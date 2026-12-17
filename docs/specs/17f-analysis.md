@@ -8,9 +8,9 @@ Distilled 17 December 2026.
 |---|---|---|
 | `BIO_Capability_Ladders_v0_1.md` §1, §2, §3, §8 (analysis), §6B.5 and §6C.5 (patterns of application), §10 | The plan's reference, written 5 October 2026 and amended to 21 October 2026. The targets are Bob's. Rungs not yet built are "planned, not held" | Whole. The status and amendment paragraphs at the head were skimmed |
 | `build/requirements/calculations.md` | In force. Its status line marks spot-check visits, the estimate over them and several later repairs "not yet met" | Whole |
-| `build/requirements/workbooks.md` | In force; entered "on GO with conditions" | Whole |
+| `build/requirements/workbooks.md` | In force; entered "on GO with conditions". Its status line marks R1, R2, R20 and R21 (the size bounds and a workbook held whole up to 250,000 cells) "not yet met" | Whole |
 | `build/requirements/calc-grammar.md` | In force | "Purpose" whole; the requirement lines that list the grammar's steps were also read. The rest was not |
-| `build/requirements/standards.md`, `conformance.md` | In force | Whole, for where they meet analysis |
+| `build/requirements/standards.md`, `conformance.md` | In force | Not whole: read for where they meet analysis (targets, measures, binding, a measure set beside a norm). Corrections on 17 December added standards R34 and R43 |
 | Bob's decisions of 17 December 2026 | Decided | From the harvest map |
 
 This spec sits under construct 17. Money facts, time and people are stated in their own specs; they appear here only where analysis touches them. "Norm" here is the word fixed on 17 December 2026 for what the canon calls a "standard" in its wide sense; see `17e-norms.md`.
@@ -28,7 +28,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 - Bob asked that analysis happen both in code and in spreadsheets.
 - Every number a case relies on must recompute without Civicsmith. A stranger's checker recomputes it.
 - The known failures of spreadsheet analysis are what the rules answer: a range that stops short of its data, silent type conversion, engines that disagree, a sample read as a census, a figure with no denominator.
-- A number is where a machine could most easily put something into the record that nobody computed. The rules make that impossible.
+- A number is where a machine could most easily put something into the record that nobody computed. The rules are written to prevent it.
 
 ## Terms
 
@@ -68,6 +68,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 **The recipe grammar**
 
 7. The grammar is closed. Its steps are: select, count, sum, difference, ratio, share, group, span, compare, round, join, sort. Anything else is refused, naming the step.
+7a. A sort orders rows by one numeric or date field the step names, ascending or descending, with ties kept in input order. A sort by a text field, or by a value composed in the recipe from more than one quantity, is refused.
 8. A recipe is data only. No code is evaluated and no user code is run. There is no general expression language.
 9. A new kind of step is a change of method version. A grammar change without a version is not allowed.
 10. A result is keyed by recipe, inputs and method version together, so an old result stays reproducible under its own version.
@@ -87,6 +88,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 21. A percentage is a percentage, never an amount. A currency mark in a cell wins over its column's.
 22. A figure that two locales would read differently, with no locale stated, is undetermined. It is never guessed.
 23. Operands of different currencies, or of different units where the step needs one, are refused, naming both.
+23a. An approximate operand makes the result approximate. A range operand makes the result a range bounding every reading.
 
 **Tables**
 
@@ -108,8 +110,9 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 34. A threshold is a value, or a held norm cited at its version.
 35. A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason.
-36. A norm whose text is not held cannot be a measure, and a calculation against it is refused.
+36. A norm whose text is not held (known only because something cites it, or looked for and not found) is not a measure. A threshold resting on it is refused or stated undetermined with the reason. Policy against practice over it is refused, naming its held state.
 37. Whether a target was met is a calculation. Where the target binds the body measured, the result is met, not met, or undetermined. Where it is a benchmark, the result is the comparison only ("at or above", "below", "faster than", "slower than"), labelled "not binding on" the body, and never "met" or "not met".
+37a. Where whether the target binds the body is undetermined, the result is the comparison with the reason. A law (statute, regulation, ordinance or court decision) that no record shows binding the body is undetermined, never a benchmark by default.
 38. No result says "nonconforming", "violated", "breach" or "not met" against a norm that does not bind the body measured.
 39. Where a measure's definition differs from the target's own, that is said beside the result. The system never judges two definitions equal.
 
@@ -134,6 +137,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 **Who sees a calculation**
 
 52. A calculation any of whose inputs the viewer may not see is withheld whole. It is answered exactly as an absent one.
+52a. A draw the viewer may not see, or one any of whose visits' testimony or exhibits the viewer may not see, is answered exactly as an absent draw.
 
 **Money**
 
@@ -142,6 +146,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 55. A total over money facts is refused, by name, across kind, phase or stage, basis, currency or period.
 56. A total across funds that includes interfund transfers is answered with a flag saying so.
 57. Ledgers stay captured tables. Money facts are written from a table only at a member's request, only from column roles a member has adopted, and only for rows whose payer and payee each resolve through an identifier. Each fact cites its row.
+57a. Money facts written from a table are attributed to the machine. A repeat request writes no row whose live money fact is already held; that row is listed as already written, with the held fact. A withdrawn fact does not block its row.
 58. Rows that could not be written are listed, each with its reason. Taking every row needs a stated reason.
 59. A unit cost is a ratio with its unit stated. Budget against actuals compares an adopted total with an actual total per fiscal period, each within one phase and basis, the bases stated beside the result.
 
@@ -164,6 +169,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 **Random draws and spot-checks**
 
 67. A draw is made over a frozen set. It records the seed, the set's fingerprint and the items drawn, and reproduces exactly from them.
+67a. A draw selects its items by ranking every key on the SHA-256 of the seed and the key and taking the first n. The seed comes from the member's act and is recorded; the draw reads no clock and no randomness source of its own. A sample larger than the set, or a set with a repeated key, is refused.
 68. A draw is a mechanical selection. It is not the machine choosing what to look into.
 69. A population estimate is answered only over a recorded draw, with its exact interval. An estimate without one is refused.
 70. A draw may carry the question each drawn item is judged by.
@@ -171,6 +177,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 72. Where visits to one item disagree, both are kept and shown in tension. Neither is picked.
 73. Items that could not be judged are counted apart by reason: could not tell, disagree, not visited. Never as "no" and never as zero.
 74. An estimate over visits states its assumption in words: that the judged items are treated as a simple random draw from the set. Its grade is testimony's. With no item judged it is refused.
+74a. The interval is exact for sampling without replacement (hypergeometric), at a confidence of 0.95 unless the terms state another, given as counts of the set and as shares of it. The estimated count is the judged share times the set's size, an exact decimal, never rounded.
 
 **The machine's patterns**
 
@@ -185,7 +192,8 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 **Patterns of application**
 
-83. The uses of a power a group can see (acts of discretion, waivers, assessments) can be frozen by a member into a table, one row per act. A machine never freezes one.
+83. The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+83a. Each row of a frozen table of uses takes the grade of its act's governing attestation. The table's grade is its weakest row's.
 84. What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
 85. Every measure states its denominator, its population and its derivation.
 86. A relationship column that is empty reads "none held", never "none".
@@ -199,8 +207,10 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 91. An input cell is a constant a formula reads. A binding ties a rectangle of input cells to a source. A range holding formulas cannot be bound.
 92. Each bound cell is compared with its source, cell for cell: numbers by exact decimal value, text exactly. A binding that differs is held and shown as differing. It is never corrected and never refused.
 93. The system recomputes the workbook's formulas with its own pinned engine and compares each result with the value the file cached.
+93a. Numbers agree within a relative difference of 1e-9; text and true-or-false values must match exactly. A recompute is recorded as agrees, differs, partial, or not recomputed here, with its counts.
 94. Agreement is agreement between two engines. It is never called accuracy.
 95. A cell the engine cannot compute is listed with its cause, never counted as a disagreement. A volatile cell is listed and never compared.
+95a. A cell whose cached value is an error while the engine gives a value is counted as a stale cache, never as a disagreement.
 96. No macro is run. No external link is followed.
 97. A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason.
 98. Every statement of a recompute carries the disclosure that it was recomputed by the engine the group's Civicsmith runs, naming the engine and version, with the engine's measured agreement, and "open it in any spreadsheet program".
@@ -230,6 +240,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 114. No second analytic engine and no separate store of discretion. Checks over tables are recipes.
 115. No drift into a dashboard or business-intelligence product. Every addition is justified by something a member needs on the path.
+115a. No place is named in analysis's behaviour, defaults or outward text. Fiscal years and schemes are profile data.
 
 ## How it works
 
@@ -285,29 +296,37 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 
 **Open, as the canon records it:**
 
-- **Is a workbook a calculation?** The ladders rule "one `CALC-` object with two engines". The workbooks requirements hold a workbook under its own key, with no calculation id, and say that making it one "needs `calculations` to accept a second engine, which its draft rules out". The two differ. The requirements leave it to the old process's coordinator, not to Bob.
+- **Is a workbook a calculation?** The ladders rule "one `CALC-` object with two engines". The workbooks requirements hold a workbook under its own key, with no calculation id, and say that making it one "needs `calculations` to accept a second engine, which its draft rules out". The two differ. The ladders (§2, and §8.4, which lists "one construct" among "Bob's decisions these rungs rest on") record it as a decision put to Bob in the synthesis; the workbooks requirements, written later, leave it to the old process's coordinator, not to Bob.
 - **Has the engine been measured?** A third-party engine's value is undetermined "until measured". The corpus measure read 98.9% of cells and 71% of workbooks whole. Whether that counts as measured is recorded as undecided.
 - Machine-raised patterns of application wait on a gold set of discretion acts, which does not exist.
 - Reading tables out of PDFs waits on a re-measurement.
 - Budget and financial-report readers are not written.
 - Charts in a published case, from an authoritative chart description with a data table, are planned at L4; their form is the design stream's.
 - The checker stays one self-contained file "until the engine passes its measure".
+- **Is a composite measure a score?** Rule 65 (calculations R17) refuses a recipe that composes several measures into one score. The ladders' cross-cutting rulings (§10) hold that "a combined measure with a stated formula is a computed fact", and `PRINCIPLES.md` §6a repeats it. The canon does not say where one ends and the other begins.
+- **The axes of strength.** This spec's sources put a calculation's grade "on the existing capture axis" and an unbound input there as testimony, at the lowest grade. Spec 08 treats testimony as an axis of its own, and other specs give a pair or two-axis grades. The model of strength's axes differs across specs and is an open question for Bob.
+- **An administrator's powers.** Rule 76 has an administrator record a pattern's measured false-alarm rate. Spec 01 gives an administrator the custodial powers over membership "and only those". The two meet.
 
-**Decided by Bob, 17 December 2026:**
+**Decided by Bob, 16 and 17 December 2026 (harvest map §6):**
 
-- Analysis is a package in the substrate, `substrate/analysis`. Every dimension is in before the beta.
+- Every dimension is in before the beta. Time and money come before inquiry; the other dimensions between inquiry and the beta.
+- The record is as global as it can be; a project is a focus on the record, not a container for part of it.
+
+**Proposed in the harvest map, not decided:**
+
+- Analysis as a package in the substrate, `substrate/analysis`, in wave S2. The map states that every mode, wave and target in it is a proposal.
 
 **Open, from the re-architecture:**
 
-- **Which storage scope a calculation is in.** The harvest map puts analysis in the substrate, whose data is group-wide. The old code keys each calculation and each workbook to a project, and the split design lists workbooks under the project scope. Neither document places calculations, tables, draws or pattern results.
-- Whether analysis is a dimension in Bob's sense. The harvest map's figure counts it as one of ten; Bob's list of 17 December does not name it.
+- **Which storage scope a calculation is in.** The harvest map puts analysis in the substrate, whose data is group-wide. The old code keys each calculation and each workbook to a project, and the split design lists workbooks under the project scope. Neither document places calculations, tables, draws or pattern results. Bob's decision that a project is a focus, not a container, meets the old code's keying of each calculation and workbook to a project.
+- Whether analysis is a dimension in Bob's sense. The harvest map's figure counts it as one of ten, and `PRODUCT-BRIEF.md` lists it among the dimensions; Bob's list of 17 December does not name it. If it is not, the decision that every dimension is in before the beta does not by itself place it.
 
 ## In the new architecture
 
-- **Tier and packages:** `substrate/analysis`, drawn from the old `calculations` and `workbooks`. The pure engine (the old `calc-grammar`) is a foundation, `found/calc`. The spreadsheet engine is a fleet worker, `fleet/sheet-worker`, already its own package.
-- **Wave:** S2, between inquiry and the beta.
-- **`kernel/work` and `kernel/ops`:** proposing a recipe or a table's types is looking, routed, and returns a proposal. Declaring, accepting, drawing, visiting and binding are authored acts and are never routed. No caller of any class has an op that sets a number.
-- **`kernel/dimension`:** how a calculation is cited and graded is declared there with the other dimensions.
+- **Tier and packages (proposed by the map):** `substrate/analysis`, drawn from the old `calculations` and `workbooks`. The pure engine (the old `calc-grammar`) is a foundation, `found/calc`. The spreadsheet engine is a fleet worker, `fleet/sheet-worker`, already its own package.
+- **Wave (proposed by the map):** S2, between inquiry and the beta.
+- **`kernel/work` and `kernel/ops`** (this spec's application of the map's general rules; the map does not place analysis's ops): proposing a recipe or a table's types is looking, routed, and returns a proposal. Declaring, accepting, drawing, visiting and binding are authored acts and are never routed. The writer reads rule 3 as meaning that no caller of any class has an op that sets a number.
+- **`kernel/dimension`:** if analysis is a dimension (open, above), how a calculation is cited and graded is declared there with the other dimensions. This is the writer's reading, not a placement the map makes.
 - **Storage scope:** not settled; see above.
 - **Imports:** analysis reads norms (thresholds, targets, binding), money, time, events and people through what those packages publish. Money facts are written only through money's own contract.
 
@@ -322,10 +341,29 @@ No module's code was read for this spec. What is built is taken from the require
 
 ## Sources
 
-- `docs/architecture/BIO_Capability_Ladders_v0_1.md` §2 (analysis; money; policies and standards; cross-cutting rulings), §3, §6B.5, §6C.5, §8, §10.
+- `docs/architecture/BIO_Capability_Ladders_v0_1.md` §1, §2 (analysis; money; policies and standards; cross-cutting rulings), §3, §6B.5, §6C.5, §8, §10.
 - `build/requirements/calculations.md`, whole.
 - `build/requirements/workbooks.md`, whole.
-- `build/requirements/calc-grammar.md`, "Purpose" and the lines listing the grammar's steps.
-- `build/requirements/standards.md` (targets, measures, binding) and `conformance.md` (a measure set beside a norm).
+- `build/requirements/calc-grammar.md`, "Purpose" and the lines listing the grammar's steps; R5, R12, R16 and R17 (added 17 December).
+- `build/requirements/standards.md` (targets, measures, binding; R34, R42, R43) and `conformance.md` (a measure set beside a norm).
 - `build/modules.json`, for which modules exist.
 - `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6, and `docs/harvest/SPLIT-DESIGN.md` (searched, not read whole) in this repository.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 36 | A norm whose text is not held is not a measure; a threshold on it is refused or undetermined with the reason; policy against practice over it is refused (was "a calculation against it is refused") | standards R34 (line 75); calculations R6, R36 (lines 25, 68) |
+| Rule 83 | "Uses of powers the asking member may see" (was "a group can see") | calculations R32 (line 64) |
+| New rules 7a, 23a, 67a, 74a | Sort on one quantity, ties in input order; approximate and range operands; how a draw selects, no clock, oversize or repeated keys refused; hypergeometric interval at 0.95, estimated count never rounded | calc-grammar R12, R5, R16, R17 (lines 35, 24, 43, 46); calculations R40 (line 77) |
+| New rules 37a, 52a, 57a, 83a | Undetermined binding gives the comparison with reason, law never a benchmark by default; draw withheld if any visit's testimony or exhibit is hidden; table-written money facts machine-attributed, no row written twice; frozen uses rows graded by attestation, table by weakest | calculations R35, R39, R14, R32 (lines 67, 76, 39, 64); standards R43 (line 90) |
+| New rules 93a, 95a, 115a | Recompute tolerance 1e-9 and its statuses; stale cached error; no place named in code | workbooks R6, R7, R18 (lines 27, 28, 64); calculations R28 (line 122) |
+| Standing | Workbooks R1, R2, R20, R21 not yet met; standards and conformance marked not read whole, matching Sources | workbooks status line (line 3) |
+| Sources | Ladders §1 added; the calc-grammar and standards requirements read for these corrections named | Standing table |
+| Why it matters; In the new architecture | "makes that impossible" softened; kernel placements and "no op sets a number" marked as the writer's reading; package and wave marked as the map's proposal | `HARVEST-MAP.md` line 3, sections 2 and 6 |
+| Settled and open | "Analysis is a package in the substrate" moved from Bob's decisions to the map's proposals; Bob's decisions on dimensions before the beta, and on a project as a focus, stated; whether analysis is a dimension expanded with the product brief | `HARVEST-MAP.md` §6 items 15, 22, 27, 29, 40; `PRODUCT-BRIEF.md` lines 82, 167 |
+| Settled and open | Workbook-as-calculation: the ladders record "one construct" as a decision put to Bob | Ladders §2 line 122, §8.4 line 1167; workbooks Suggestions line 73 |
+| Settled and open | Added: composite measure vs score; axes of strength; administrator's powers vs spec 01 | calculations R17 (line 47); Ladders §10 line 1426; `PRINCIPLES.md` §6a; calculations R23 (line 61); spec 01 rule 26 |
+

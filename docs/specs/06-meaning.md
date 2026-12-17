@@ -14,9 +14,10 @@ Distilled 17 December 2026.
 | `docs/development/DOCUMENT-PROFILES.md`, on referential and temporal connections | Design of record, built | Whole |
 | `docs/development/EXTRACTION-BREADTH-DESIGN.md` §4 | Draft of 14 September 2026, not yet reviewed by Bob | Whole |
 | `build/requirements/` for `entities`, `connections`, `connection-grammar`, `progressions`, `id-spaces`, `explore` | Their status lines were not read | "Purpose" only |
-| Bob's decisions of 16 and 17 December 2026 | Decided | From `HARVEST-MAP.md`, `STORAGE-ASSESSMENT.md` and `PRINCIPLES.md` |
+| Bob's decisions of 16 and 17 December 2026, and the harvest's proposals | Bob's are decided; the map's placements and the split design are proposals; the storage assessment is a finding | From `HARVEST-MAP.md` section 6 (Bob's), `HARVEST-MAP.md` section 2, `SPLIT-DESIGN.md`, `STORAGE-ASSESSMENT.md` and `PRINCIPLES.md` |
+| Read at correction, 17 December 2026: the Content Framework §14.4 (lines 1870-1912), the §16 bullet on positional text (lines 2128-2132), §8 lines 677-683, §8.2 lines 928-950, §8.3 lines 990-1071, §8.4, Part I §13 lines 1438-1446 and front-matter line 3 on the on-point mention and themes; `DOCUMENT-PROFILES.md` lines 312-326; `build/requirements/connections.md` "Purpose" and R24 | As above | Those passages only |
 
-Not read: Part II of the Content Framework beyond §14.2 and §16, including §14.5 on the choice of a connection's on-point mention; `BIO_Declared_Bias_v0_1.md`; the measurement files; the body of any requirements file; any module's code.
+Not read: the rest of Part II of the Content Framework, including §14.5 on the choice of a connection's on-point mention; `BIO_Declared_Bias_v0_1.md`; the measurement files; the body of any requirements file beyond what is named above; any module's code.
 
 This spec covers construct 6. How a document is read is construct 5, in `05-document-profile-and-extraction.md`, whose invariants govern here too. The dimensions that hold particular kinds of meaning (time, money, organisations, the norms) are construct 17. Intent and declared bias have their own specs.
 
@@ -56,7 +57,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 | System | The origin that publishes an identifier. A host is not an origin |
 | Crosswalk | A captured document that maps one form of an identifier to another |
 | Theme | A connection through an idea, declared by a member with its test |
-| Hunch | A connection proposed ahead of its evidence. Held apart, never counted |
+| Hunch | A connection proposed ahead of its evidence. Held apart, never counted. In Bob's own definition, a suspicion authored with no captured basis; this spec also uses it for a machine proposal the record cannot ground. Spec 07 uses the word for a member's declared, authored assertion ahead of its evidence |
 
 ## Rules
 
@@ -79,7 +80,8 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 12. There are two kinds of connection, referential and temporal. They are never collapsed into one, and they are shown apart.
 13. A temporal connection is strictly directional.
 14. An expected document that has not appeared by its due date is a dated fact about the body, not a gap in the record.
-15. Nothing is owed for a happening that did not occur. A cancelled meeting owes no minutes.
+15. Nothing is owed for a meeting that did not happen. A cancelled meeting owes no minutes.
+15a. An upcoming meeting with no agenda is a different absence, with its own due date: the meeting date itself.
 16. A time limit on an expected document is a threshold for raising a question, never for asserting a violation.
 17. Two captured documents that resolve to the same entity are connected.
 18. A connection keeps the reference that determined it on each side.
@@ -88,6 +90,8 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 21. A rule and an instance of it are different objects. "Minutes follow a meeting within N days" is a rule. "These minutes were due on this date and have not appeared" is an instance that has come due.
 22. A rule a member edits is a claim the group makes about how its institutions ought to behave. It is in the record with an author and a date.
 23. A link the source itself made is recorded as asserted by the source.
+23a. The record never moves an authored edge's target without a member's act, even when the passage is byte-identical (Bob, 14 September 2026). When a publisher updates a document, the record may derive that a cited passage is carried forward and propose the re-anchoring. Accepting it is a member's act that writes a new basis version and keeps the old.
+23b. The references of every document are held as edges between documents, so the record answers who cites what, backlinks and dangling references. A hyperlink the record resolved to a registered document is an edge asserted by the source, recorded as a link, never as a citation.
 
 **Connection grade**
 
@@ -106,7 +110,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 28. A connection between two documents through an entity is graded by the weaker of how each end resolved.
 29. Grade is improvable. A connection rises to B when the same identifier is found in both captures, and to A when the source links them itself.
 30. A grade is earned from what the record holds. No one assigns it.
-31. Where one entity is mentioned several times in a document, the connection's determining mention is the strongest-graded one unless a member has chosen the on-point mention. A part of a document that cites a connection resting only on the machine's selection among several mentions is answered "undetermined". *(From the Content Framework's status paragraphs; the section that states it was not read.)*
+31. Where one entity is mentioned several times in a document, the connection's determining mention is the strongest-graded one unless a member has chosen the on-point mention on that end. The choice is made per end. Where a part of a document would answer a definite "outside", or a reach won on a tie, that rests only on the machine's selection among several mentions, it answers "undetermined" instead. *(From the Content Framework's status paragraphs; the section that states it was not read.)*
 
 **Progressions**
 
@@ -117,15 +121,17 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 36. A skipped stage is not in itself a finding. A skipped stage with no exception document is. The table records which document discharges which skip.
 37. Junction checks are rules over an instance, held as data. They raise questions.
 38. An instance is assembled by following one entity: a contract number, a project number, a parcel, a fund.
-39. An instance inherits the weakest connection grade along its chain, and a case built on it says so.
+39. An instance inherits the weakest connection grade along its chain, and a case built on it should say so.
 40. An instance's grade, its missing stages and its overdue stages are derived on every read and never stored.
 41. A progression definition is the declared flow: the group's claim about how a body ought to behave, authored and dated. Its instances are the observed flow.
 42. A definition is append-only. A revision writes a new version with its author, its date and its basis: the member's statement of where the declared flow comes from, and a citation. A revision without both is refused.
+42a. The first version may state a basis and is not refused for lacking one; it reads back as not stated. A definition declared before versions were kept reads as version 1 with its basis "not recorded", and its first revision writes it into the history unchanged before writing version 2.
 43. The earlier version stands and can be read back. A re-definition that changes nothing writes nothing.
 44. An instance, and each finding read from it, names the version of the definition it was read against.
 45. The derived questions are gathered one per progression and stage.
 46. A member's decision about such a question records the version of the definition the member was looking at. An act that names no version, or names one that is no longer current, is refused, and the member reads again.
 47. After a revision the question is open again at the new version, and carries the earlier decision with it. A decision ages; it is never deleted.
+47a. A decision recorded before decisions carried a version reads its version as "not recorded", in words, and is never back-filled. It governs only while the definition has not been declared again since the decision was taken.
 48. A decided question shows its decision wherever it is read. A decision never hides a finding: a dismissed finding stays listed and counted.
 
 **Identifier spaces**
@@ -136,6 +142,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 52. A match counts when the referent agrees in two independent systems. The same string naming different things is not a match.
 53. Two publications of one source are one system, however many documents carry the number.
 54. A system is the origin that publishes the identifier. A host is not an origin. A host that serves many offices' publications names no system, and a pair through it is "system undetermined" and is not counted.
+54a. Each end's system is read from where the record retrieved the capture, never from the caller. A republication is judged as the system it republishes.
 55. What settles a document's origin system is a member's attributed declaration: one per document, dated, append-only, the latest governing. It is never a table a machine applies.
 56. No machine reads a referent. A referent reading supplied by a caller is labelled the caller's.
 57. Each space carries its own check that the referent agrees. A fund code counts only when the fund's name agrees too.
@@ -149,19 +156,20 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 
 **Themes**
 
-65. A theme is declared by a member. No machine declares one, and no theme is anonymous: every reading of it shows the declarer's handle.
+65. A theme is declared by a member. No machine declares one, and no theme is anonymous: every reading of it shows the declarer's handle. The declarer's member id and cover reach administrators alone.
 66. A theme carries its test: a sentence a document or a passage passes or fails, so any member can check a placement. A theme without its test cannot be declared.
 67. Placing a document or a passage in a theme is an attributed member's act, graded as any connection is.
 68. A machine's proposed placement is a hunch until a member confirms it. A hunch is never membership, and is shown apart under its own label.
-69. A theme is never the basis of a claim. It may be searched, shown and followed to find material. No support for a conclusion, and no basis for an action, may rest on a theme or on membership of one. The attempt is refused by name.
+69. A theme is never the basis of a claim. It may be searched, shown and followed to find material. No basis leg, version leg or action-basis leg may rest on a theme or on membership of one. The attempt is refused by name.
 
 **Machine-proposed connections**
 
-70. A connection the machine proposes is a hunch until the record earns it.
+70. A connection the machine proposes carries the grade the record earns for it from how it was established: A, B or C. The machine never mints D. Only a proposal the record cannot ground is held as a hunch, labelled so.
+70a. A hunch is debt that must be cleared before anything is published (Bob's own definition, as the Content Framework §14.4 records it).
 71. A machine-proposed reading carries an AI step in its chain. The grade of what it names is computed: B where an identifier is in the text, C for a name. It is never A, and is never offered by the caller.
 72. It is labelled as machine work on every surface and held apart, so that it is never counted as extraction coverage.
-73. A relation the machine infers from position or containment is labelled as machine work, graded as inferred, and never presented as the publisher's own link. *(Designed, not built.)*
-74. A link the source made explicitly is not a hunch. *(Bob's review comment of 14 September 2026, as the Content Framework's status paragraph records it; the section it was folded into was not read.)*
+73. An agenda item's membership in a file, derived from the position of its text and containment, is labelled as machine work, graded as inferred, and never presented as the publisher's own link. *(Designed, not built.)*
+74. An explicit link or an explicit textual reference is not a hunch. It is an earned connection of grade A or B. (Bob's review comment of 14 September 2026, folded into the Content Framework §14.4.)
 
 **Walking the connections**
 
@@ -221,7 +229,7 @@ The junction checks the canon names: an award with no solicitation and no except
 
 Bob, 1 August 2026: "differentiating between how things are supposed to flow and how they really flow (and the implications of those differences)." Two shapes of that difference are derived: the missing predecessor and the overdue successor. A third, a stage observed out of order, waits until a placed document carries its own date.
 
-On decisions about derived questions, Bob ruled on 24 September 2026 that "authored acts bind what was authored": a decision is about the version the member saw.
+On decisions about derived questions, a design session under Bob's delegation ruled on 24 September 2026 that "authored acts bind what was authored": a decision is about the version the member saw.
 
 ### One city's identifier spaces
 
@@ -253,17 +261,21 @@ The judgments made here (that two references resolve to one entity, that a page 
 
 ## Settled and open
 
-**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (Bob, 23 to 25 September 2026); themes and their four fences (Bob, 21 September 2026).
+**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (decided 23 to 25 September 2026 by design sessions under Bob's delegation, not by Bob himself); themes and their four fences (Bob, 21 September 2026, accepting guardrails a design session proposed; the first fence was corrected on 24 September 2026 by a design session under his delegation); the pairwise bound of 500 pairs by default and 5,000 at most (decided 23 September 2026 by a design session under Bob's delegation; see below for what stays open).
 
 **Open, as the sources record it:**
 
-- **Pairwise connections.** A connection is one row per pair of documents concerning an entity, so k documents make k(k−1)/2 rows. The canon bounds derivation at 500 pairs by default (32 documents) and 5,000 at most (100 documents), and leaves open "whether pairs should be materialised at all above some k". It reopens the model when one entity is concerned by more than 32 documents in a live record.
+- **Pairwise connections.** A connection is one row per pair of documents concerning an entity, so k documents make k(k−1)/2 rows. The bound on derivation is decided: 500 pairs by default (32 documents) and 5,000 at most (100 documents). The canon leaves open "whether pairs should be materialised at all above some k". It reopens the model when one entity is concerned by more than 32 documents in a live record.
 - A stage observed out of order is deferred, as is scoping a progression definition to one institution.
 - Progressions as a graph.
 - No surface proposes a theme placement; a member places by typing an identifier.
-- The choice of on-point mention has a rule and no finished member surface.
+- The member surface for choosing the on-point mention was built on 25 September 2026, beside the machine's pair and never in its place. A wording defect is recorded as residue: the pair's sentence still says nobody has chosen, beside a choice.
 - Rules 71 and 72 rest on `EXTRACTION-BREADTH-DESIGN.md` §4, a draft Bob has not reviewed, though the step it describes is recorded as built.
-- In the one city measured, contract numbers and parcel numbers across systems remained undetermined or unpublished.
+- In the one city measured, contract and purchase order numbers are unpublished at source. For parcel numbers the county's own layer, lineage and rolls are now captured, so a parcel pair is across institutions; every parcel still reads "undetermined" only because the record holds no roll vintage yet.
+- **The grade of a hunch.** The Content Framework §14.4 holds a proposal the record cannot ground "at the hunch's grade" without naming it. The old code records a machine's theme hunch at C and a member's placement at D. Rule 4 has D only as a member's testimony. Spec 04 holds a machine hunch "at a hunch's grade", and `PRINCIPLES.md` calls a hunch "a connection graded ahead of its evidence". Whether a hunch is D, below D or ungraded, and whether one can stand under a leg, is not settled across the specs.
+- **Two senses of "hunch".** Bob's definition is a suspicion authored with no captured basis, which spec 07 develops as a member's declared assertion. Rules 68, 70 and 70a also apply the word to a machine proposal the record cannot ground, until a member confirms it.
+- **The axes of strength.** This spec treats a member's testimony as connection grade D, not as an axis of its own. The model of strength's axes differs across specs (a pair in the product brief, `PRINCIPLES.md` and spec 12; three, adding testimony, in spec 08; a derivation cap in 04 and 05; two-axis grades in 17a to 17c). It is an open question for Bob.
+- **Machine-proposed connection and machine-proposed reading.** Rule 70 lets a machine-proposed connection earn A where the source links the two documents itself; rule 71 holds a machine-proposed reading never A. They are different objects; a contract must keep them apart.
 
 **Slip in the canon, noted and not resolved:** §8.2 calls the progression table "a generalisation of the connection table in §8.3". The connection table is in §8.1.
 
@@ -272,12 +284,12 @@ The judgments made here (that two references resolve to one entity, that a page 
 - **A declared relation's grade.** The approved text says a constitutive relation "sits outside the A-to-D scale". Bob's amendment of 5 October 2026 has it walked in exploration "at the lowest grade". Rules 8 and 9 state both: outside the scale as a resolution, lowest grade as a hop. Whether "lowest grade" means D or a mark below D is not stated in what was read.
 - **`CONSTRUCTS.md`** lists the connection table as not existing and connections as "emitted, discarded". The Content Framework and the requirements have them built. The inventory is history.
 
-**Decisions of 16 and 17 December 2026 that bear on this construct:**
+**The harvest of 16 and 17 December 2026, as it bears on this construct** (Bob's own decisions are marked; the rest is the harvest map's proposal or the storage assessment's finding):
 
-- **Entities and ties are dimensions** in the substrate tier. Each dimension meets one contract, `kernel/dimension`, and all are read across by one traversal, `substrate/traverse`. The old `connection-grammar` registry and `explore` read are the seed of both.
-- **The `connections` table is a design problem.** The storage assessment measured it growing with the square of the documents on one subject (398 MB for one subject with 1,000 documents) and says no storage engine fixes it. The canon's own bound makes the cost refusable and does not decide the model. The redesign is open.
+- **Entities and ties are dimensions** in the substrate tier. Bob decided the word "dimension" and that traversal starts with read functions through each owner's contract. That each dimension meets one contract, `kernel/dimension`, and all are read across by one traversal, `substrate/traverse`, seeded by the old `connection-grammar` registry and `explore` read, is the harvest map's proposal.
+- **The `connections` table is a design problem** (a finding of the storage assessment, not a decision). The storage assessment measured it growing with the square of the documents on one subject (398 MB for one subject with 1,000 documents) and says no storage engine fixes it. The canon's own bound makes the cost refusable and does not decide the model. The redesign is open.
 - **Nobody, member or machine, sets a grade.** The canon is consistent with this where grade is the method of establishment. Three places need a contract to be careful: a member's testimony yields D because of what it is, not because the member chose D; a theme placement is "graded like any connection" and the old code records a member's placement at D and a machine's hunch at C; and a machine-proposed reading's grade is "never offered by the caller".
-- **The record is global; a project is a focus.** Entities, resolutions and connections carry no project. A decision about a derived question is a fact about the shared record, not a project's thinking.
+- **The record is global; a project is a focus** (Bob, 17 December 2026). Entities, resolutions and connections carry no project. A decision about a derived question is a fact about the shared record, not a project's thinking.
 
 ## In the new architecture
 
@@ -300,10 +312,37 @@ No module's code was read for this spec. The list is from the Content Framework'
 
 ## Sources
 
-- `docs/architecture/BIO_Content_Framework_v0_10.md` Part I §1.1, §2, §3, §8, §8.1, §8.2, §8.3, §8.4, §9, §9.1, §11, and the two parts of §13 named above.
+- `docs/architecture/BIO_Content_Framework_v0_10.md` Part I §1.1, §2, §3, §8, §8.1, §8.2, §8.3, §8.4, §9, §9.1, §11, and the two parts of §13 named above; Part II §14.4 (lines 1870-1912) and the §16 bullet on positional text (lines 2128-2132); front-matter line 3 for rule 31 and the on-point surface.
+- `build/requirements/connections.md` "Purpose" and R24, for rule 23b.
 - `docs/architecture/CONSTRUCTS.md`, whole.
 - `docs/development/DOCUMENT-PROFILES.md`, "Referential and temporal connections are different things".
 - `docs/development/EXTRACTION-BREADTH-DESIGN.md` §4.
 - `build/requirements/`: `entities.md`, `connections.md`, `connection-grammar.md`, `progressions.md`, `id-spaces.md`, `explore.md` ("Purpose"); `text-chain.md` "Invariants" for rule 62.
 - `build/modules.json`, for the module list.
 - `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md`, `docs/harvest/STORAGE-ASSESSMENT.md` and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 70 | A machine-proposed connection carries the grade the record earns, A, B or C; the machine never mints D; only an ungroundable proposal is held as a hunch (was "a hunch until the record earns it") | Content Framework §14.4, lines 1874-1886 |
+| Rule 70a | New: a hunch is debt cleared before publication | §14.4, lines 1880-1883 |
+| Rule 74 | An explicit link or textual reference is an earned connection of grade A or B; source now read | §14.4, lines 1879-1880 |
+| Rule 31 | Only a definite "outside" or tie-won reach resting on the machine's selection answers undetermined; the choice is per end | Front matter, line 3 (the connection-pair row's moves of 18 and 23 September) |
+| Rule 73 | Narrowed to an agenda item's membership in a file derived from positional text | §16, lines 2128-2132 |
+| Rules 15, 15a | "A meeting that did not happen" (was "a happening that did not occur"); new 15a, an agenda's absence is due on the meeting date | `DOCUMENT-PROFILES.md`, lines 322-324 |
+| Rule 23a | New: an authored edge's target is never moved without a member's act | §14.4, lines 1903-1910 |
+| Rule 23b | New: edges between documents, backlinks, dangling references, links asserted by the source | `connections.md` "Purpose" (line 11) and R24 |
+| Rule 39 | "Should say so" (was "says so") | §8.2, lines 886-887 |
+| Rules 42a, 47a | New: first version not refused for lacking a basis; pre-version definitions and decisions read "not recorded", never back-filled | §8.2, lines 928-937 and 943-949 |
+| Rule 54a | New: each end's system is read from the record, never from the caller | §8.3, lines 1027-1030 and 1068 |
+| Rule 65 | Member id and cover reach administrators alone | §8.4, fence 1, lines 1081-1083 |
+| Rule 69 | Names the basis, version and action-basis legs | §8.4, fence 4 |
+| Settled | Identifier-space rulings, the progression decision-binding ruling (also "How it works") and the pairwise bound attributed to design sessions under Bob's delegation; themes' fence 1 correction likewise; pairwise bound stated as decided, materialisation open | §8, line 677; §8.3, lines 1022, 1027, 1036, 1054; §8.4, line 1081; front matter, line 3 |
+| Open | On-point member surface built 25 September with a wording residue (was "no finished member surface"); parcel numbers undetermined for lack of a roll vintage, contract numbers unpublished | Front matter, line 3; §8.3, lines 1058-1072 |
+| Open | Added: the grade of a hunch; two senses of "hunch"; the axes of strength; machine-proposed connection versus reading | Cross-cutting matters 1-3; reading notes for 06 |
+| December decisions | Bob's decisions told apart from the map's proposals and the storage assessment's finding | `HARVEST-MAP.md` section 6 |
+| Terms, Standing, Sources | Hunch row notes the other sense in spec 07; passages read at correction and `SPLIT-DESIGN.md` added | Corrector brief |
+| Rule 78 | Not changed. The reading note asked to check it against spec 09's observation log; spec 09 rules 39-40 say the log is not a record of a member's browsing, so they agree | `09-retrieval.md` rules 39-40 |

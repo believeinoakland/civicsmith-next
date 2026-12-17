@@ -16,11 +16,13 @@ Distilled 17 December 2026.
 | `build/requirements/file-scanner.md` | Requirements in force. After the last amendment round the amended requirements are marked not yet met | Whole |
 | `AUTHORITY-AND-TRUST.md` | The record of Bob's rulings of 30 and 31 July 2026 on authority and delegated trust. Mostly built | Whole. Not in the list given for this spec; read because the provenance chain is ruled there |
 | `build/requirements/capture.md` (the upload requirement) and `build/requirements/provenance.md` (the grade-by-route requirements) | Requirements in force | Those requirements only, not the files |
+| `BIO_Interaction_Constructs_v0_1.md`, the passage on opening a file and the group's security tools (lines 932-947) | A summary of Bob's rulings on file safety, drawn by a design session, 7 October 2026 | That passage only, at correction on 17 December 2026 |
 | Bob's decisions of 16 and 17 December 2026 | Decided | From `HARVEST-MAP.md` sections 2 and 6 and `PRINCIPLES.md` |
+| `SPLIT-DESIGN.md` (this repository) | A proposal on paper, not a decision | Its table of scopes only, at correction on 17 December 2026 |
 
 Not read: `CAPTURE-SCALING.md` (how much one capture may fetch), `CLIENT-RENDERED.md` (rendered pages), `MEMBER-KNOWLEDGE-DESIGN.md` (a member's firsthand observation), `MEASUREMENTS.md`, the State Rules (which hold the register's checks and the drafted expunge rule), and the Membership document's section on hand-carried material. Statements here about those matters rest on what the sources above say of them, and are marked.
 
-File safety is not in the canon documents. The two requirements files are its only statement.
+File safety's fullest statement is the two requirements files. The canon summarises Bob's rulings on it in one passage of the Interaction Constructs.
 
 ## What it is
 
@@ -49,17 +51,17 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 | Hop | One step in the chain from the group back to the origin: who, what they assert, the evidence, and whether the assertion is cryptographically bound or only stated |
 | Provenance authority | Who served the bytes at each hop |
 | Content authority | Who issued the document. Determined or undetermined, with a dated basis in both cases |
-| Co-attestation | Two independent checks on a capture: a trusted timestamp over its hash, and a third-party archive's own copy of the same address |
-| Held, released | A capture enters held ("collected" in the canon). Release ("verified") is a named member's act |
+| Co-attestation | Two independent checks on a capture: a trusted timestamp over its hash, and a third-party archive's own copy of the same address. "Attestation" is used in other senses in specs 04, 05, 11, 13 and 17a |
+| Held, released | A capture enters held ("collected" in the canon). Release ("verified") is a named member's act. Spec 03 calls the same states collected and verified, and spec 10 collected. "Release" here also names the release of a scan hold, and spec 15 uses it for a software release; "held" here also names a scan hold and the capture gate's holding out of use |
 | Set aside | Held for a stated reason, not proceeding toward release. Never deleted |
 | Knock | Material handed in through the doorbell by someone with no account. Not a capture until a member pulls it |
-| Observation | A dated note that a source was still serving the same bytes. Not a second capture |
+| Observation | A dated note that a source was still serving the same bytes. Not a second capture. Used in other senses in specs 05 and 09 |
 | Render companion | A derived copy of a captured page, made so it displays as it looked. Never the evidence |
 | Stable digest | A second, derived hash of a page with known-volatile regions normalised. Used for comparison only |
 | Expunge | Removal of material that may not lawfully be held, leaving a tombstone |
 | Verdict note | A file safety result recorded beside a capture, naming the tool, engine and version |
 | Threat grade | "Low" or "high", computed for a file from its source and contents. Not a capture grade |
-| Scan hold | What a "found" verdict places on a file |
+| Scan hold | What a "found" verdict places on a file. Not the held state of a capture |
 | Safe view | A derived, inert rendering of a file: page images, cached cell values or plain characters |
 
 ## Rules
@@ -78,7 +80,9 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 
 8. Every submission, from the system or a member, carries the bytes as obtained, and per document: the locator, the authority, the instant of retrieval in UTC, the capture method, and the capturing actor's class.
 9. Every submission carries its classification (fact, analysis or judgment) and its criticality (crucial or supporting). A work product received from another group is analysis by rule, never fact.
+9a. Where a document yields structured content, the submission carries the normalised dataset with its content hash. The hash is over the normalised dataset, never the raw capture. A document with no structured content hashes its canonical text extraction.
 10. No intake path writes the live record directly. Capture returns a provenance document, and the one write path admits it.
+10a. The system creates a capture record only from named standing intent, always held, never anything else and never higher. Elevation, release, disposition and distribution are member acts, whatever surface records them. No actor class creates an action mechanically; an action begins as a member's decision.
 11. The raw bytes as served are the primary evidence. They are hashed at receipt and never rewritten. Every derived file says it is derived.
 
 **Capture grades**
@@ -110,13 +114,14 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 30. Trust through a third party is accepted where it is disclosed in the chain and the grade is adjusted.
 31. What is inherited through a hop is the fact of publication, never the credibility of the content. A hop attests bytes, address and time.
 32. Content authority is determined or undetermined, and the basis is recorded and dated in both cases. An undetermined authority becomes a task for a person; it is never guessed.
+32a. An undetermined authority becomes a task on a todo list that behaves like an inbox. It is assigned to the project's manager, or, where a project has no manager, to a group administrator, who may forward it to the member they judge best able to attest. The task's fields carry text lifted from captured pages, so they are bounded when written, never only when shown, and the task assumes no rendering surface.
 33. For a rendered page, authority follows the data, not the code that rendered it.
 34. A capture is refused publication when it carries no chain, when any hop names no attestor, or when its content authority is undetermined with no dated basis. Bob, 31 July 2026: "A capture can be published if there are no undetermined authority links in the provenance. So recording that the capture was done through IA is proper, even if the content authority is still undetermined."
 
 **Member-original records and hand-carried material**
 
 35. A record a member makes or obtains in person is original evidence, not a capture of a published document. Its chain is custody: who made or obtained it, when, with what device or in what setting, hashed at intake with the member's attestation.
-36. A recording of an event is primary evidence. A document obtained in hand carries the issuing body's authority, with locator "in hand". Notes are a witness account, classified as one.
+36. A recording of an event is primary evidence. A document obtained in hand carries the issuing body's authority, with locator "in hand"; it cross-checks against any posted copy, which is co-attestation. Notes are a witness account, classified as one.
 37. Weight is the same everywhere: source authority, chain integrity and corroboration together.
 38. Corroboration is a recorded edge between independent records attesting the same fact. It is read from the store, never asserted in prose.
 39. A capture names two parties and never merges them: its source, and the member who brought it in. A member is never recorded as the source of what someone else gave them.
@@ -157,7 +162,7 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 
 **Who fetches, and how the group presents itself**
 
-65. The group does not disguise its requests. Every fetch by the system carries one legible identification: the product and version, a contact address that resolves and names that group, the group's copy, and the purpose.
+65. The group does not disguise its requests. By default, every fetch by the system carries one legible identification: the product and version, a contact address that resolves and names that group, the group's copy, and the purpose. Rule 66 is the one exception.
 66. For a publicly available document fetched as part of the workflow, the system may present the browser identification of the member whose work caused the fetch. That is the member speaking through a tool they run. A fabricated browser identification is never used.
 67. A refusal by a source is recorded as a refusal. "Being blocked honestly is a fact we can record; being admitted dishonestly is a claim we could not defend."
 68. The system paces its fetches per host, and learns another party's capacity only by being refused in ordinary polite use, never by probing for the limit.
@@ -168,11 +173,13 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 **The archive fallback**
 
 72. The fallback fires only after sustained failure of the direct fetch: three consecutive failures, or fourteen days, whichever comes first. The figures are the group's own choice, not measurements.
+72a. Unreachable from the system and unreachable from a member's browser are different facts. The authority rulings say only the second justifies falling back.
 73. An archive's copy is delegated attestation: a named party's dated, consistent claim, with nothing signed. The chain says so.
 74. The capture names the archive as who served the bytes. The original publisher is reached by a second hop. The content authority is left undetermined, not attributed to the archive.
 75. The group signs its own receipt for an archive-sourced capture: that on this date it fetched these bytes from this address and they hashed to this value.
 76. The archive's own digest is recorded as its claim about its holding. It is never a check on what was received. The record is keyed on the group's own SHA-256.
 77. An archive index row is used only when it records a successful response with a non-empty body. The row's stated length is never used as a size check.
+77a. An archive's index record is an immutable historical fact. It is recorded as a dated observation when first retrieved and never fetched again to answer a question the record already answers. The system's pace against the archive, 24 requests a minute, is the group's own choice; the archive's capacity is learned only by being refused.
 78. A capture from the publisher and a capture through an archive are versions of one document. Each capture records the document's address and the address actually fetched, and each observation records which source it came through.
 79. A fetch from an alternative source counts as a re-fetch for monitoring.
 
@@ -180,11 +187,12 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 
 80. The register is keyed by the bytes. A capture has one home: the document that first registered it.
 81. Registering held bytes under a second document is refused by name. The refusal tells the member the document is already in the record, and names the holder only to someone who may see it.
+81a. A re-registration under the same document (a revision) is not refused, and bytes whose home was purged register afresh. A home is fixed by the first registration. A repair of a displaced home touches only rows the record itself proves were moved; every other row stays stated as undetermined.
 82. Byte-identical content is corroboration on the one entry, never a second review item.
 83. Re-capturing a document the record already holds is the normal case. It creates no new document and no new register entry. It creates an observation.
 84. The member is told in one sentence that the document is already in the record and the source is still publishing the same thing. They are never asked to adjudicate it.
 85. Duplicate detection and change comparison use the stable digest, not the raw hash.
-86. Any count of corroboration is over distinct content and distinct authorities, never over distinct addresses or distinct documents.
+86. Any count of corroboration is over distinct content and distinct authorities, never over distinct addresses or distinct documents. (Draft design, not ratified.)
 87. A capture held in parts is never called absent or new because no object exists under its whole hash. It is sound when every part the record names is present and verified. A missing part is named. A row that cannot be resolved is undetermined, and counted apart.
 88. What cannot be established about held bytes is stated as undetermined with its reason. It is never answered "new" or "missing", and never repaired by guess.
 
@@ -196,14 +204,14 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 92. No live link survives in a render companion, and no address is lost. A reader never leaves the record without passing a surface that can say so.
 93. Whether a deferred link's target is held is decided at read time, because it is a fact about the store at a moment. What was true at capture is recorded and dated.
 94. The address is a comment on a connection, not the connection. An unresolved link is a pending observation. A resolved one is an edge between two captures.
-95. A link the source made is kept apart from a citation a member makes. Promoting one to the other is a member's act, recorded as one.
+95. A link the source made is kept apart from a citation a member makes. Promoting one to the other is a member's act, recorded as one. (Draft design; the promotion is not built.)
 96. Whether the held target is the version the page pointed at has three answers: contemporaneous, superseded, undetermined. Undetermined is the default and the expected common case.
 97. Verdicts are dated and appended, never overwritten. A basis may say only what its captures show.
 98. A superseded link offers the capture the record does hold, labelled as a different version.
 99. Undetermined links are shown as connections in a case file, and a reader who follows one is told they are leaving audited content.
 100. Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.
-101. Version rigour is available on demand, not required of every citation.
-102. Navigation and other site furniture is a classification on a link, recorded with its basis and date. It is never a deletion, and always reclassifiable.
+101. Version rigour is available on demand, not required of every citation. (Left open, deliberately, in the draft link design.)
+102. Navigation and other site furniture is a classification on a link, recorded with its basis and date. It is never a deletion, and always reclassifiable. (Draft design, not ratified. Built as a flag on each link, so it is recorded per page, not once per site.)
 103. The address is stored in normalised form beside the raw form, never in place of it.
 
 **Volatile regions**
@@ -224,7 +232,7 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 
 112. A self-recorded hash proves integrity since capture, not origin. It is the group's own attestation of what the source served.
 113. Wherever the source permits, the system requests two co-attestations at capture: a trusted timestamp over the capture's hash, and a co-archive of the same address by a third party the group does not control.
-114. A timestamp proves the bytes existed at an instant. It never proves where they came from or whether their content is credible.
+114. A timestamp proves the capture existed at the claimed instant. (That it proves nothing of where the bytes came from or whether their content is credible is this spec's reading of rules 31 and 112, not a statement of the sources.)
 115. A timestamp is requested only over bytes the system's own receipt shows it took in. It is never rested on a register entry that a caller named and the system did not read.
 116. Releasing crucial or contested material requires the reviewing member to verify the recorded co-attestations first. The review shows the source material itself, never only a machine summary.
 
@@ -243,6 +251,7 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 124. A release says exactly what the capture is and no more. A capture of an index page is released as a capture of an index page, not of the documents it lists.
 125. Material held for a stated reason stays held with the reason. It is never silently parked and never deleted.
 126. Redaction produces a derived document, never an edit in place. It removes data and does not mask it. Every redaction is logged by class and reason, so the released document declares what was withheld and why.
+126a. The unredacted original stays held under restricted handling, or is destroyed by recorded decision. The redacted derivative is an ordinary capture with its own hash and a derivation record in its provenance.
 127. A machine may flag candidates for redaction. Carrying it out and approving it are a member's acts.
 
 **Expunging**
@@ -257,12 +266,14 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 132. Every capture is queued for scanning from its receipt, including each file cut from an archive, which is scanned, graded, held and released as its own file.
 133. Verdict notes are append-only. A re-scan adds a note.
 134. "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean. A limit a scan reaches is named, never silent.
+134a. The scanner uses only the signatures mirrored into the group's own storage. With none mirrored, every file is not scanned, for want of signatures. When the newest set was published more than 72 hours before the scan, the file is not scanned, the signatures stale.
 135. The threat grade is computed at the time of asking and never stored as a fact of the capture.
 136. A file is low only if the group's copy fetched it itself, its format has been checked and holds no active content, it is not encrypted, it is under no scan hold, and no reputation service lists its address. Anything else is high, with each reason named.
 137. An upload, or a knock a member pulled, is never low.
 138. An archive is low only if it opened fully and every file in it is low.
 139. The file's kind is decided from its structure, whatever its size and whatever it is called.
 140. A "found" verdict from any engine places a scan hold. The hold names the findings and engines it covers.
+140a. When a finding holds a file, the members who can see the file are told once, naming no one.
 141. A hold is released by two different members, each with a reason. A machine identity is refused. A hold whose findings all come from the built-in scanner may instead be released by a second, different engine that finds the file clean. A hold with a finding from any other engine is released only by members.
 142. A release covers only the findings its hold named. A new finding places a new hold.
 143. An encrypted original is never opened as safe. No password prompt is built.
@@ -284,8 +295,9 @@ The construct decides what may be admitted, how faithfully a copy was obtained, 
 153. A group chooses its file safety tools from a catalogue. The built-in scanner needs no licence and is the default.
 154. Every outside tool states its data handling before it is enabled: what it sends, what it never sends, who receives it, where, how long it is kept, and whether samples are shared.
 155. A tool that shares samples with third parties or the public is refused. A tool whose handling is not stated is held back.
+155a. A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed when the tool is enabled.
 156. Enabling a tool is an administrator's act, made after the handling statement has been shown. A tool is used only after it passes a test.
-157. A tool that requires a private mode is checked before anything is sent. If the mode is not honoured, the tool is switched off.
+157. A tool that requires a private mode is checked for it on every call, before any bytes or address prefix are sent. If the mode is not confirmed, nothing is sent. If the vendor's answer states another mode, the call gives no verdict and the tool is switched off.
 158. Only a tool on the organisation's own servers may scan every file routinely. Any other runs only when a member asks.
 159. Web reputation is looked up without the address leaving the group, except as a hash prefix or within the group's own account.
 160. Security figures forwarded to a group's log tool are counts only. A figure that could not be read is sent as absent, never as zero.
@@ -357,16 +369,19 @@ The built-in scanner is ClamAV, with signatures mirrored daily into the group's 
 | A member | Names an address to capture; uploads with a statement of origin; pulls or discards a knock; brings in records made in person; releases, sets aside, redacts and expunges; verifies co-attestations for crucial material; releases a scan hold with a second member; asks for a deeper check; confirms the warnings before opening a high-risk original |
 | An administrator | Enables, tests and removes file safety tools |
 | Anyone, with no account | Knocks |
-| The assistant | Requests a capture of an address the record already points to; may flag redaction candidates and assist a review. It never captures, never releases and never touches the provenance chain |
+| The assistant | Requests a capture (which addresses it may name is stated two ways; see "Settled and open"); may flag redaction candidates and assist a review. It never captures, never releases and never touches the provenance chain |
 | The system | Fetches, identifying itself; paces its fetches; hashes, stores and receipts; builds the chain of hops; computes the capture grade; requests timestamps and co-archives; opens archives; classifies links; falls back to an archive; refuses a second home; scans and re-scans; computes the threat grade; places holds |
 
 ## Settled and open
 
-**Settled:** admission by provenance; the two axes and the three grades; co-attested Grade B as sufficient to publish; the accretive rule; files inside archives; the doorbell and a source's identity; the provenance chain and the two kinds of authority; one capture, one home; the link partitions and the three-valued verdict; the order of contemporaneity routes; volatile regions; honest identification and the closed allowlist question; the archive as backup; release as a named member's act; independent verifiability.
+**Settled:** admission by provenance; the two axes and the three grades; co-attested Grade B as sufficient to publish; the accretive rule; files inside archives; the doorbell and a source's identity; the provenance chain and the two kinds of authority; one capture, one home; the three-valued verdict; the order of contemporaneity routes; volatile regions; honest identification and the closed allowlist question; the archive as backup; release as a named member's act; independent verifiability.
+
+**Built, not ratified:** the link partitions. The link design is a draft; only its sections marked ratified or ruled are settled, and rules 86, 95, 101 and 102 rest on unratified or open parts of it.
+
+**Leaning, not yet firm (Bob, 16 and 17 December 2026):** capture and acquisition as two halves of one intake package. Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. The old code uses both names for the transfer side. Bob "can see them packaged together"; the harvest map lists this under "Leaning, not yet firm" and reads it as one package family, which is its own proposal.
 
 **Decided by Bob, 16 and 17 December 2026:**
 
-- Capture and acquisition are two halves of one intake package. Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. The old code uses both names for the transfer side. Bob "can see them packaged together"; the map records this as leaning, not yet firm.
 - The capture gate (rules 149 to 152).
 - File safety tools are chosen by each group from a catalogue, as AI providers are.
 - File safety is crucial from the first beta member, and is part of how a document enters.
@@ -404,8 +419,17 @@ The built-in scanner is ClamAV, with signatures mirrored daily into the group's 
 - *The unit of admission.* Doctrine §1, a draft position, has a document that attests two lines of evidence "captured in each". Doctrine §8, ruled later, refuses a second registration of held bytes. The re-architecture has a project hold what bears on it by reference, never by copy.
 - *A restricted tier.* Doctrine §4a says the store "has no restricted tier", so an unredacted original under restricted handling lives off the store. The decisions of 17 December 2026 support confidential sources and projects inside the record.
 - *Who directs a fetch.* Doctrine §4 says "no caller ever directs a fetch by parameter". The later sources have a member capture a named address and the assistant request a capture. The doctrine's rule is written about the system's unattended fetching; I found no text reconciling the two.
-- *Releasing a scan hold.* `PRINCIPLES.md` rests the capture gate on members, not the scanner, having the last word on a hold. The requirements let a second engine release a hold placed by the built-in scanner alone.
+- *Releasing a scan hold.* `PRINCIPLES.md` rests the capture gate on members, not the scanner, having the last word on a hold. The requirements, and the Interaction Constructs' summary of Bob's rulings ("a hold found by the built-in scanner alone is released by a second, different engine's clean check, any other finding only by two members' reasons; never by the machine"), let a second engine release a hold placed by the built-in scanner alone.
+- *Grounds for expunging.* This spec and its source allow expunging only for material that may not lawfully be held; lawful but confidential material goes to redaction (rules 5, 128). Specs 03 and 17b list four grounds: unlawful, confidential, a court order and a lawful demand. Not resolved here.
+- *When the archive fallback fires.* Rule 72 counts the system's own failures (three, or fourteen days). The authority rulings (rule 72a) say only unreachability from a member's browser justifies falling back. I found no text reconciling the two.
+- *Which addresses the assistant may ask to capture.* The capture-requests module's purpose has the assistant request "a public address under the question it is working". Spec 11 rule 7, from the AI Roles, limits it to an address the record already holds or a link inside a held capture.
+- *Restricted handling.* Rule 126a keeps an unredacted original "under restricted handling", which meets the store's "no restricted tier" above.
 - *The harvest map's own row.* Its module table says of file safety "nothing enters the record unscanned". Its section 2, later the same day, says capture is unconditional and only use is gated.
+
+- *Can a received capture be released?* Rule 16 requires Grade B or better on every attesting document; rule 22 says an upload or a pulled knock earns no fetched grade. The sources do not say plainly what grade lets it be released.
+- *The model of strength.* This spec grades the copy on one axis beside who issued it (rule 12) and puts weight on source authority, chain integrity and corroboration (rule 37). The axes of strength differ across the specs; that is an open question for Bob.
+- *A project's manager.* Rule 32a assigns a task to "the project manager". No spec defines a project's manager. "The project's" task also meets Bob's decision that the record is global and a project is a focus on it.
+- *Words in several senses.* Rule 9's classification (fact, analysis, judgment) uses words that name dimensions and norms elsewhere (specs 17e and 17f).
 
 **Open, from the re-architecture:**
 
@@ -423,7 +447,7 @@ The built-in scanner is ClamAV, with signatures mirrored daily into the group's 
 - **Waves:** the register and receipts are wave 1. Capture, file safety, the scanner, pacing, attestation and the intake screens are wave 2, starting with direct fetch and upload; Drive export, the archive fallback and rendered pages follow. The map defers the doorbell, the source disclosure history and the route assessment to "later".
 - **`kernel/ops` and `kernel/work`:** the assistant's caller class reaches no op that captures. Capture is never routed to the assistant; it requests one.
 - **The catalogue:** file safety registers its tools with a catalogue. Whether that is a shared kernel contract is open.
-- **Storage scope:** the map says captures are group-wide and the record is global by default. It names five scopes and I take captures to be in the corpus scope; `SPLIT-DESIGN.md` was not read for this spec. The map does not place the doorbell's inbox, verdict notes or holds.
+- **Storage scope:** the map says captures are group-wide and the record is global by default. `SPLIT-DESIGN.md`, a proposal, puts receipts, held files and their history, and the register in the corpus scope. Neither places the doorbell's inbox, verdict notes or holds.
 - **The intake contract** is to state, as a choice, that every document is held whole and searchable but not all content is interpreted.
 - **A layering fault goes away:** in the old code file safety imports capture to serve original bytes. Both are one package here.
 - The link sweep moves to operations, and capture requests to the assistant. The metadata stripper is not part of intake.
@@ -431,8 +455,8 @@ The built-in scanner is ClamAV, with signatures mirrored daily into the group's 
 ## In the old code
 
 - **Carrying this construct:** `capture`, `acquisition`, `capture-sources`, `provenance`, `provenance-routes`, `attestation`, `host-governor`, `doorbell`, `sources`, `subresources`, `file-safety`, `file-scanner`, `screens-intake`; beside them `capture-requests` and `link-sweep`.
-- **Built, by the sources' own account:** fetch, hash, store and receipt; the register and the one-home refusal; the chain of hops; the three-valued authority record; trusted timestamps and the co-archive request; the archive fallback and the consumer that invokes it; honest identification and per-host pacing; supporting-file capture and the render companion; the link partitions, read-time resolution and appended verdicts; the stable digest, adopted in part; the doorbell; uploads; file safety and the scanner, with the provider catalogue and its administrator's screen.
-- **Designed, not built:** Grade A capture; the link cascade; the archive interchange formats and per-document cadence; a fetch from a member's own network; expunge.
+- **Built, by the sources' own account:** fetch, hash, store and receipt; the register and the one-home refusal; the chain of hops; the three-valued authority record; trusted timestamps and the co-archive request; the archive fallback and the consumer that invokes it; honest identification and per-host pacing; supporting-file capture and the render companion; the link partitions, read-time resolution and appended verdicts; the stable digest, adopted in part; the doorbell's inbox (pulling a knock into the record is ruled and not built); uploads; file safety and the scanner, with the provider catalogue and its administrator's screen.
+- **Designed, not built:** Grade A capture; the link cascade; the archive interchange formats and per-document cadence; a fetch from a member's own network; expunge; ingestion of a distribution bag ("built when the first bag is produced or consumed"); the detached signature over release records; signed-capture provenance (C2PA) for member-original media; a member's promotion of a source's link into a citation.
 - **Stated as absent:** mechanical determination of authority; a store-wide duplicate check; any gate on reading or search by file safety verdict.
 
 No module code was read for this spec. Requirements marked "not yet met" were not confirmed either way.
@@ -447,6 +471,37 @@ No module code was read for this spec. Requirements marked "not yet met" were no
 - `docs/development/GRADE-A-CAPTURE.md`, whole.
 - `docs/development/CAPTURE-FIDELITY.md`, whole.
 - `build/requirements/file-safety.md` and `build/requirements/file-scanner.md`, whole.
+- `docs/architecture/BIO_Interaction_Constructs_v0_1.md`, the passage on opening a file and the group's security tools.
+- `build/requirements/capture-requests.md`, its purpose.
 - `build/requirements/capture.md`, the upload requirement; `build/requirements/provenance.md`, the requirements on grade by route and on what counts as fetched.
 - `build/modules.json` and the stated purposes of the modules listed above.
-- `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6 and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+- `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6, `docs/harvest/SPLIT-DESIGN.md`'s table of scopes, and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Standing | File safety is summarised in the canon; the Interaction Constructs passage and `SPLIT-DESIGN.md` added as sources read in part (was "not in the canon documents") | Interaction Constructs, opening a file and security tools, lines 932-947 |
+| Terms | Notes on other senses of attestation, held, release, observation; scan hold told apart from the held state | Cross-cutting matter 11; reading notes |
+| Rule 9a | New: normalised dataset with its content hash | Intake Doctrine §2, lines 253-256 |
+| Rule 10a | New: machine intake from named intent only, at held; elevation, release, disposition, distribution are member acts | Intake Doctrine §9, lines 889-898 |
+| Rule 32a | New: undetermined authority as a routed task with bounded fields | Authority and Trust, lines 157-178 |
+| Rule 36 | Added: an in-hand document's cross-check against a posted copy is co-attestation | Intake Doctrine §3a, lines 452-454 |
+| Rule 65 | "By default", with rule 66 as the exception | Source Access, lines 53-63 |
+| Rule 72a | New: unreachable from the system differs from unreachable from a member's browser; only the second justifies the fallback | Authority and Trust, lines 212-216 |
+| Rule 77a | New: archive index records immutable; the 24-a-minute pace is the group's own | Archive Fallback, lines 230-240 |
+| Rule 81a | New: revisions, purged homes, first registration fixes a home, repair only of proven moves. Ruled by design sessions under Bob's delegation, not by Bob himself | Intake Doctrine §8, lines 789-813 |
+| Rules 86, 95, 101, 102 | Marked draft, open or unbuilt as the link design records them; 102 built as a per-link flag | Link Fidelity, status lines 3-12, 294-295, 347-348, 418-420, 450-467 |
+| Rule 114 | Second sentence marked as this spec's reading | Intake Doctrine §3, lines 390-400 (only "existed at the claimed instant" is stated) |
+| Rule 126a | New: the unredacted original held under restricted handling or destroyed; the derivative is an ordinary capture | Intake Doctrine §4a, lines 680-690 |
+| Rule 134a | New: missing or stale (over 72 hours) signatures mean not scanned | File scanner requirements R4, R16 |
+| Rule 140a | New: members who can see a held file told once, naming no one | Interaction Constructs, lines 938-939 |
+| Rule 155a | New: a vendor keeping malicious files allowed only with that confirmed | Interaction Constructs, line 944; file scanner R21 |
+| Rule 157 | Private mode checked on every call before sending | File scanner R22; file safety R31 |
+| Who does what | The assistant's capture request no longer limited to addresses the record holds; difference stated | `capture-requests` purpose; spec 11 rule 7 |
+| Settled and open | Capture and acquisition moved from "Decided" to "Leaning"; link partitions moved to "built, not ratified"; new open lines on expunge grounds, the fallback trigger, the assistant's addresses, restricted handling, received captures' release, strength axes, a project's manager, rule 9's words; the scan-hold line given its canon source | Harvest map §6 item 42; Link Fidelity line 3; cross-cutting matters 3, 4, 7, 11 |
+| In the new architecture | Storage scope taken from `SPLIT-DESIGN.md` (was a guess) | `SPLIT-DESIGN.md` line 42 |
+| In the old code | Pulling a knock ruled and not built; bag ingestion, the detached release signature, C2PA and link promotion added as designed, not built | Intake Doctrine status line 12 and lines 124, 143, 497, 674; Link Fidelity line 8 |
+| Not changed | Omitted items left out: open public meetings recordable by right (jurisdiction-specific; private contexts deferred) | Intake Doctrine §3a, lines 446-450 |

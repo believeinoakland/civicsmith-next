@@ -6,12 +6,12 @@ Distilled 17 December 2026.
 
 | Source | Status | How it was read |
 |---|---|---|
-| `BIO_Content_Framework_v0_10.md` Part II (§14 to §19, Appendix A) | The single authoritative content design. Reviewed by Bob in full on 14 September 2026 ("those are the only comments I have on Part II"). It rules nothing itself: it restates rulings made between 3 August and 25 September 2026, and is amended in place as they arrive | Whole |
+| `BIO_Content_Framework_v0_10.md` Part II (§14 to §19, Appendix A) | The single authoritative content design. Bob reviewed it at v0.12 on 14 September 2026 and closed his review with "those are the only comments I have on Part II"; his comments were folded in at v0.12 and v0.13. Passages added after that review (among them §18.1 on versions and the dated "as built" records) were not part of it: they restate later rulings or record design and build. It rules nothing itself: it restates rulings made between 3 August and 25 September 2026, and is amended in place as they arrive | Whole |
 | `BIO_Content_Framework_v0_10.md` Part I §1, §1.1, §2, §3 | Architecture approved by Bob, 30 July 2026; frozen since | Whole. The rest of Part I was not read; other specs cover it |
 | `CONTENT-EXTENT-DESIGN-SPACE.md` | A design study. Its eight doctrine questions (§5) were answered by Bob on 14 September 2026. Its mechanism (§6) was decided by the architect under Bob's delegation, and is built | Whole |
 | `CONTENT-SEARCH-DESIGN.md` | A draft design by the architect under Bob's delegation, not reviewed by Bob. Built, with corrections recorded in place | Whole |
 | `STORE-AS-CACHE.md`, `OBSERVATION-LOG-DESIGN.md`, `RETRIEVAL-SUBSTRATE.md` | See `09-retrieval.md` | Whole |
-| `build/requirements/content.md`, "Purpose" | The old module's stated purpose | That section only |
+| `build/requirements/content.md` | The old module's requirements | "Purpose" whole. Rules R7 and R49 were read by the corrector for rules 20 and 34a; the rest was not read |
 | Bob's decisions of 16 and 17 December 2026 | Decided | From `HARVEST-MAP.md`, `SPLIT-DESIGN.md` and `PRINCIPLES.md` |
 
 The framework's opening status block is several thousand characters per bullet. I read the first part of each bullet and all of the body text it summarises.
@@ -48,7 +48,7 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 | Chain | The extraction method written out as its ordered steps, each naming its engine and version |
 | Derivation cap | The strongest fidelity the chain can support. The weakest step governs |
 | Capture grade | How the bytes' provenance was established. A fact about the document, not about any part of it |
-| Attestation | A member's statement that text matches the page over a stated extent. Verification, not extraction |
+| Attestation | A member's statement that text matches the page over a stated extent. Verification, not extraction. The word is used in other senses in specs 02, 11, 13 and 17a |
 | Reading | What the machine believes a whole capture contains: entities with stable keys, and facts. One of the forms content takes |
 | Reference | Anything in the record that points at content: a leg, a citation, a connection. The canon's word is "edge" |
 | Content address | The identity of a piece of content, computed from the capture, the extent and the chain |
@@ -68,6 +68,7 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 4. Content carries two intrinsic properties: its extent and its extraction method.
 5. Every reference points at content. There is one target vocabulary: a reference to a whole document points at content whose extent is the document.
 6. A reading is a form content takes. It is not what content is.
+6a. A reader that is absent, cannot run, or finds nothing yields a failed reading, recorded as such with its reason. A document is never emptied, and a failed reading is never backfilled with invented entities.
 7. Derived values about a capture are dated opinions, revisable, and never authoritative over the bytes. Raw bytes are never rewritten.
 
 **Extent**
@@ -79,7 +80,7 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 12. An extent inside its document is accepted, including a cell that exists and is empty. In this product an empty cell is routinely the finding.
 13. A sheet is bounded by what the format can hold, never by the range the capture happens to use. The used range is kept beside the bound under its own name, so "empty at capture" and "outside the grid" stay two facts. A format that fixes no size carries no bound, stated as such.
 14. Where the record cannot check a bound, the reference is admitted and says so in one fixed shape: undetermined, at which level, and why.
-15. A page reference is never offered for a container whose bytes hold no pages. It "would claim something the captured bytes do not say".
+15. A word-processing document (DOCX) is addressed by paragraph, never by page: its bytes hold no pages, so a page reference "would claim something the captured bytes do not say". The canon states this for DOCX; extending it to every container whose bytes hold no pages is this spec's reading, not the canon's.
 16. An extent inside a web page is refused by name while no reader produces one.
 17. A citation that names no part means the whole document. There is no "unstated" extent, and an extent is never empty.
 18. A count the record does not hold is undetermined and stated. It is never read as zero and never as an error.
@@ -87,11 +88,14 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 **Identity and lifetime**
 
 19. The content address is computed from the capture, the canonical extent and the chain. Nothing allocates it. Two members who cite the same passage get the same content.
-20. Content comes into being in three ways only: on the first reference to it, by a member's transcription, or by the machine marking a passage as citable. Searching creates none.
+20. Content comes into being on the first reference to it, by a member's transcription, by the machine marking a passage as citable, or by the system itself where a path's promotion requires a row (the old module mints a whole-document row when an authored testimony is promoted). Searching creates none.
+20a. A search hit is an address, never content. A candidate list withholds the whole row across the confidentiality fence: even a nameless hit is not shown, because it would disclose that something mentioning the subject sits in a project the viewer was not invited to.
 21. Content is never rewritten. It is removed only when its record is purged.
 22. A new capture of the same address is a new document, and its passages are new content. "The same passage across versions" is a derived relation between two pieces of content.
 23. Reading a capture again under a different chain yields new content for the same extent. The earlier content is marked stale. Stale is one-way.
 24. When a capture is read again, a reference keeps pointing at the content it pointed at. Moving it is a member's act.
+24a. Narrowing is a member's act. It writes a new version of the basis, one leg narrower, and keeps the old version. The narrowed leg carries no grade until it earns one.
+24b. The machine may propose candidate passages for narrowing, labelled as machine work. It never narrows.
 25. An image, figure, map or signature cited as itself has no chain and no cap, by meaning. Asked for either, it answers "does not apply", which is a different answer from "undetermined".
 
 **The chain**
@@ -105,6 +109,7 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 32. Confidence is recorded where the engine supplies it and stated as "none" otherwise. A self-reported figure is refused.
 33. A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed.
 34. A document that never reached a text surface carries no chain. "Its text provenance was never recorded" and "its text was not transcribed" are different facts, and neither absence stands in for the other.
+34a. A text extent narrower than the whole document is refused over a capture that has no chain, and an embedded image cited as text is refused: a chain covers a container's text parts, never its media.
 35. Machine-read text is never presented as the publisher's text. This is structural, not a convention.
 36. A conversion made at fetch time, such as an office suite's export of a hosted document, is a step in the chain, ahead of the text layer.
 37. Calibration is the content axis's staleness rule. Reading held bytes again under a better engine is the one place where deriving again is a real improvement.
@@ -146,14 +151,14 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 61. The machine may extract: turn a document into content, and resolve what it names.
 62. The machine may mark a passage as citable. Bob, 14 September 2026: "yes, an assistant may mark passages as citable on its own."
 63. Machine-made content is labelled as machine work wherever it is shown. The machine never attests it.
-64. Machine-made content is part of a finding only when a member cites it.
-65. A connection the machine proposes carries the grade the record can earn for it: the source's own link between two held documents earns A; the same identifier in both earns B; a name or a date in common is C, flagged for a member; the machine never grants D. "An explicit link or an explicit textual reference is therefore not a hunch."
+64. Machine-made content is part of a finding only when a member cites it. Until a member's leg names it, it is absent from what the record counts as earned content.
+65. A connection the machine proposes carries the grade the record can earn for it: the source's own link between two held documents earns A; the same identifier in both earns B; a name or a date in common is C, flagged for a member. So a machine-proposed connection is A, B or C; the machine never mints D. "An explicit link or an explicit textual reference is therefore not a hunch."
 66. A proposal the record cannot ground is held at a hunch's grade and labelled as one. A hunch is cleared before anything is published.
 67. Specificity is worked for, not merely allowed. Where a reference points at a whole document, a member, the assistant or another means tries to find the passages. The machine's proposal of relevance is labelled machine work; the member's choice is the authored act.
 
 **A member's own knowledge**
 
-68. A member's firsthand observation is evidence: authored content that stands on that member's trust, graded as testimony.
+68. A member's firsthand observation is evidence: authored content that stands on that member's trust, graded as testimony. On the connection grade scale that is D: "asserted on the member's stated basis, with no captured document", recorded with an author, a date and the stated basis.
 69. How it is attributed in a published case is the attesting member's choice among four: the group, the project, the member's cover, or the member by name. The record keeps the chosen level with the act.
 70. A source who spoke off the record to stay anonymous is valid.
 
@@ -162,13 +167,16 @@ The canon's own summary of why: "pointing at a 300-page PDF is not pointing."
 71. "The record never moves an authored edge's target without a member's act, even when the passage is byte-identical" (Bob, 14 September 2026).
 72. Every reference is pinned to the capture it was made against. A reference whose capture cannot be known reads "version undetermined" and is never guessed.
 73. Whether a cited passage survives into a newer capture is computed when asked and stored nowhere. A proposal that cannot be stored cannot be mistaken for a move.
+73a. The answer is asked for on demand, by a member at the citation. Nothing is asked when a page is drawn: asking on load would be the surface telling everyone.
 74. The relation is graded: A, the text at the extent is byte-identical; B, the identical text is at another position; C, similar text; not found; or undetermined, with its reason.
 75. The grade is computed from the text held for both captures, never from whether the extent still exists. Page 3 exists in a revision that rewrote page 3.
+75a. That the extent exists in the newer capture is a sufficient signal for a candidate, never evidence that the passage is the same.
 76. "Unaffected" is said only on positive evidence. "Not found" is said only where the newer capture's text is held whole. Anything else is undetermined, by name.
+76a. An undetermined answer names its cause. "The version chain could not be read" is its own state, never read as "no newer capture". Within undetermined, "the extent is outside the newer capture" (a fact about the document) and "nobody has read the newer capture" (a fact about the record) are kept apart.
 77. A and B are unaffected, and raise no notice. C and not found are affected. Undetermined is notified as undetermined, never passed over in silence.
 78. One notice goes to each holder for each pairing of a reference and a newer capture. It can be muted.
-79. For a published case, the case's owners are told once, when a cited part is affected or undetermined. Other members and the public are not told. The published case is never marked or altered.
-80. The member chooses. Adopt writes a new version of the reference pinned to the newer capture, and the old one stays readable. Keep records that the reference stays on the earlier version, with who, when and an optional reason. A machine may do neither.
+79. For a published case, the case's owners (in the canon's words, "the members who can publish a new edition") are told once, when a cited part is affected or undetermined. Other members and the public are not told. The published case is never marked or altered.
+80. The member chooses. Adopt writes a new version of the reference pinned to the newer capture, and the old one stays readable. Keep records that the reference stays on the earlier version, with who, when and an optional reason. Either act closes the notice. A machine may do neither.
 81. "No newer version" is said only where the version history was read. Where it could not be read, the answer says that.
 82. A newer version inside a project the caller cannot see is not in the history that caller reads, and the answer says its history is the one visible to the caller.
 
@@ -231,7 +239,7 @@ Part II names one gap as central: "The address exists. No edge carries it." Ever
 
 The gap's twin is the claim: "a claim that could cite a passage is exactly what neither layer can express."
 
-Bob asked that content be understood, then architected, then inventoried, and its missing pieces designed, before any build plan. The canon records that condition as met and the gap as closed on 22 September 2026. Six pieces were named to close it:
+Bob asked that content be understood, then architected, then inventoried, and its missing pieces designed, before any build plan. The canon records that condition as met and the gap as closed on 22 September 2026; the closing was recorded by a design session, not by Bob's own ruling. Six pieces were named to close it:
 
 | # | Piece | Where it stands in the canon |
 |---|---|---|
@@ -241,6 +249,8 @@ Bob asked that content be understood, then architected, then inventoried, and it
 | 4 | Extraction breadth: more readers, tables and images as content, the machine's extraction, reading again by OCR on request | Designed. Office tables and images are built; PDF tables were measured and rejected; the record's half of the machine's extraction is built and no assistant calls it. Its design document was not read for this spec |
 | 5 | Homes for a member's lead and firsthand observation | The doctrine is ruled (rules 68 to 70). The design lives elsewhere and was not read |
 | 6 | The claim | Designed elsewhere as a field of a question, not an object. The standard of proof attaches to what is produced, and is set by the project's bar and the audience's needs |
+
+Part II §18's own table of the six pieces is stale: it still says pieces 2, 3 and 4 are "none built", while §18's opening paragraph, §14.5 and the framework's status block record them as built. This table follows the later passages.
 
 ## Who does what
 
@@ -252,11 +262,13 @@ Bob asked that content be understood, then architected, then inventoried, and it
 
 ## Settled and open
 
-**Settled, by Bob's rulings:** what content is (3 August 2026); that the machine may extract and the member concludes; that OCR text is never passed off as the publisher's and never raises a capture grade; rules 17, 49 to 51, 54, 55, 62, 67 to 71 (14 September 2026); that a linked hosted document keeps its link and the open-format export is what is captured (14 September 2026); the version rules 72 and 77 to 80 (24 and 25 September 2026).
+**Settled, by Bob's rulings:** what content is (3 August 2026); that the machine may extract and the member concludes; that OCR text is never passed off as the publisher's and never raises a capture grade; rules 17, 49, 54, 55, 62, 67 to 71 (14 September 2026); that a linked hosted document keeps its link and the open-format export is what is captured (14 September 2026); the version rules 72 and 77 to 80 (24 and 25 September 2026).
 
 Bob's words on versions, 25 September 2026:
 
 > When content from a document is referenced by a basis, claim, or other construct, that reference continues to refer to that version of the content/document. If an updated version of the document is found, the member should be notified that an update exists when the update affects the referenced content, but it's up to the user as to whether they want their reference updated to the new version or to stay referring to the earlier version.
+
+**Grading of a transcription, rules 50 and 51: the canon contradicts itself.** Bob ruled the capability on 14 September 2026: "there should be a direct means for a member to select a section of a document and type in their transcription of that content." The design study (`CONTENT-EXTENT-DESIGN-SPACE.md` §5.2) then says "its grading runs under this recommendation as the provisional". Part II §14.2 says the grading was "RULED 2026-09-14 in Bob's framing". Whether the grading is Bob's ruling or a provisional is a question for Bob.
 
 **Decided by the architect under Bob's delegation, not by Bob's own ruling:** the mechanism of the content address and lazy creation; the indexed unit; the bounds on indexed text; the reading of the OCR region rule as a cap; the one-figure summary of a mixed document; that a missing page count is never backfilled. The canon marks several of these "ruled" under a session's name. Whether Bob regards them as his rulings is a question for him.
 
@@ -271,7 +283,16 @@ Bob's words on versions, 25 September 2026:
 - Human ground truth exists for one page. Buying more is not funded. It is reopened when a decision needs accuracy and agreement at once, or when an image-only document becomes load-bearing evidence.
 - Whether a page whose only text is a page number drawn over a full-page image wants OCR has no rule.
 - A hosted office document's export is not reproducible byte for byte: three exports of one unchanged document gave three hashes. A stable digest is built for spreadsheet exports. One for text documents is built and, by the canon's account, not yet usable on real exports. Slide decks are out of reach.
-- How strongly a firsthand observation is graded: Part II says "graded as testimony" and, in one place, "grade D on the member's trust". The meaning of D was corrected on 23 September 2026 in a section this spec did not read.
+- The on-point mention, rule 58. Bob ruled on 14 September 2026 that "the connection's reference pair is the ON-POINT pair, chosen, not merely the strongest-graded mention" (the design study's words for his consequence). As built, the pair is the machine's strongest-graded mention, and the member's choice is kept beside it. Rule 58 states the built shape. Whether it meets the ruling is for Bob.
+- Rules 73 and 78. Rule 73 says the cross-version answer is computed when asked and stored nowhere; rule 78 says a notice goes to each holder, which is a push. The canon records the push as not built ("Nothing is pushed yet"). How a notice is raised without storing the answer it rests on is not designed.
+
+**Firsthand observation's grade, closed by reading Part I §8.1:** grade D is "asserted on the member's stated basis, with no captured document… Recorded as testimony" (rule 68). Its label was corrected on 23 September 2026 by a design session (from "asserted with no captured basis"), so that D is read as lacking a captured document, not a basis.
+
+**Questions across specs, open for Bob:**
+
+- **Hunch.** In Part II §14.4 a hunch, "in Bob's own definition", is "a suspicion AUTHORED with no captured basis"; spec 07 defines a member's hunch in that sense. Rule 66 uses the word for a machine proposal the record cannot ground, held as a hunch until a member confirms it, as spec 06 does. What grade a hunch carries, and whether a hunch can stand under a leg, is not settled across the specs.
+- **The axes of strength.** This spec bounds a leg by the capture grade and the derivation cap (rule 39), and grades a firsthand observation as testimony. Elsewhere strength is a pair (capture, connection) in the product brief, `PRINCIPLES.md` and spec 12, and three axes (capture, connection, testimony) in spec 08. The model of strength's axes differs across specs and is an open question for Bob.
+- **"Cover".** Rule 69 uses the source's words: attribution "to the group, the project, to the member's cover, or to the member by name" (Bob, 14 September 2026), and the design study adds that "the interaction with cover and handle resolves in favour of member choice, with the cover as one of the four". In spec 01, cover is an administrator-only distinguishing label, never stored with content and never public. The word is used in both senses; this spec's source uses it as a published attribution. Which holds is for Bob.
 
 **Contradictions inside the canon:**
 
@@ -283,8 +304,8 @@ Bob's words on versions, 25 September 2026:
 **Added by the decisions of 16 and 17 December 2026, and where they change the canon's design:**
 
 - **The record is global and a project is a focus.** Content is group-wide. A project holds the content that bears on its objective by reference, never by copy. The canon's fence, by which a hidden project's interest in a passage is not disclosed, stays: focus decides what is shown first, confidentiality decides what may be seen at all.
-- **Five storage scopes, no transaction across two.** Content, readings and text are placed in the corpus scope. Legs and connections are in the meaning scope; a project's stance is in its own. In the canon, content is created inside the same write as the reference that first points at it. Across two scopes that is no longer one transaction. How the first reference and the creation of its content are kept consistent is not designed. The harvest map lists "whether any write must stay atomic across scopes" as open.
-- **"Not all content is interpreted" is a stated choice.** Every document is held whole and searchable; interpretation is selective. The canon already has the vocabulary for this: the content-axis states, the "partial" and "none" index states, and the rule that an answer says how much of its scope was never read. What changes is that an uninterpreted document is an intended state, not a backlog. Two points do not yet match the October ruling's "held whole and searchable": the canon's index holds a large document only up to a bound and reports it "partial", and workbooks and web pages have no unit below the document.
+- **Five storage scopes, no transaction across two.** This is a proposal in `SPLIT-DESIGN.md`, not a decision; Bob decided that the split is designed before the kernel contracts and leaned towards committing each write in its owning scope ("I tend to favor"). In the proposal, content, readings and text are placed in the corpus scope. Legs and connections are in the meaning scope; a project's stance is in its own. In the canon, content is created inside the same write as the reference that first points at it. Across two scopes that is no longer one transaction. How the first reference and the creation of its content are kept consistent is not designed. The harvest map lists "whether any write must stay atomic across scopes" as open.
+- **"Not all content is interpreted" as a stated choice.** That every document is held whole and searchable and not all content is interpreted is from Bob's October storage rulings; that it belongs in the intake contract "as a stated choice, not as an optimisation" is the harvest map author's suggestion, not a decision. The canon already has the vocabulary for this: the content-axis states, the "partial" and "none" index states, and the rule that an answer says how much of its scope was never read. What changes is that an uninterpreted document is an intended state, not a backlog. Two points do not yet match the October ruling's "held whole and searchable": the canon's index holds a large document only up to a bound and reports it "partial", and workbooks and web pages have no unit below the document.
 - **Nothing captured is used before a file safety verdict.** In the canon, text is read at capture and indexed at admission. Under the capture gate, reading and indexing wait for the verdict. The content-axis states have no word for "held, awaiting a verdict". Which state such a document reads is not decided.
 - **Measurement only where it is a unique and valued input to a material decision.** The canon holds that "a rule requires a measurement" and that an unmeasured step's cap is undetermined. Under the new discipline many caps will stay undetermined by choice, and each calibration names the decision it informs. The canon's own refusal to fund hand transcription already follows this pattern. The two do not conflict: one says what a rule must rest on, the other says when a measurement is worth taking.
 - **Nobody sets a grade.** No act in this construct sets a grade. Attestation, transcription, narrowing and choosing a mention are authored acts; what a leg may then claim is computed.
@@ -294,8 +315,8 @@ Bob's words on versions, 25 September 2026:
 - **Package and tier:** `slice/content`, a slice, with a "small sharp contract: extent grammar and content address". The reading ladder that produces text and readings is `intake/acquisition`. The chain rules are the foundation `found/text-chain`.
 - **Wave:** 3.
 - **Storage scope:** corpus, for content, readings, extracted text and the text index. The map places references to content in meaning and project scopes.
-- **`kernel/work`:** extraction is one of the four kinds of looking that may be routed to a member or to the assistant. The assistant's marked passages are proposals. Attesting, narrowing, choosing, adopting and keeping are authored acts and are never routed.
-- **`kernel/ops`:** the refusals in rules 45, 59 and 80 are admission rules on the assistant's caller class.
+- **`kernel/work`:** extraction is one of the four kinds of looking that may be routed to a member or to the assistant. The assistant's marked passages are proposals. The map's never-routed list names attestation among others; that narrowing, choosing a mention, adopting and keeping are also never routed is this spec's reading of the canon, not the map's.
+- **`kernel/ops`:** the map makes the canon's limits on the assistant admission rules on its caller class, and names "it never attests". Placing the refusals in rules 59 and 80 there too is this spec's reading, not the map's.
 - **Exposure:** the old `content` table is read directly by many modules. The map lists it among the first cases to decide: a read function, or a declared exposed table.
 - **Not placed by the map:** the cross-version relation and its notices; calibration is deferred to "later" under `intake/acquisition`.
 
@@ -312,7 +333,33 @@ No module's code was read for this spec.
 
 - `docs/architecture/BIO_Content_Framework_v0_10.md`: Part I §1, §1.1, §2, §3; Part II §14 to §19 and Appendix A.
 - `docs/development/CONTENT-EXTENT-DESIGN-SPACE.md`, whole; §5 for Bob's eight answers.
-- `docs/development/CONTENT-SEARCH-DESIGN.md` §3, §4.1, §4.3, §4.5.
-- `docs/development/STORE-AS-CACHE.md`, the three-axis section.
-- `build/requirements/content.md`, "Purpose"; `build/modules.json`.
+- `docs/development/CONTENT-SEARCH-DESIGN.md`, whole; chiefly §2 (the fence), §3, §4.1, §4.3, §4.5.
+- `docs/development/STORE-AS-CACHE.md`, whole; chiefly the three-axis section. `docs/development/OBSERVATION-LOG-DESIGN.md` and `docs/development/RETRIEVAL-SUBSTRATE.md`, whole (see `09-retrieval.md`).
+- `build/requirements/content.md`, "Purpose", R7 and R49; `build/modules.json`.
 - `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6, `docs/harvest/SPLIT-DESIGN.md` sections 2, 2a and 4, and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Standing, Part II row | Bob's review was of v0.12 on 14 September 2026; later passages (§18.1, the as-built records) were not part of it | Framework status block, line 3 |
+| Standing and Sources | `CONTENT-SEARCH-DESIGN.md` and `STORE-AS-CACHE.md` listed as read whole, with the sections chiefly cited; `OBSERVATION-LOG-DESIGN.md` and `RETRIEVAL-SUBSTRATE.md` added to Sources; the requirements file's rules R7 and R49 named | Digest: Standing and Sources did not match |
+| Rule 6a | New: a failed reading is recorded as failed, never emptied or backfilled | Framework §16, lines 1995-1997 |
+| Rule 15 | Stated for DOCX, as the source does; the generalisation marked as this spec's | `CONTENT-EXTENT-DESIGN-SPACE.md` §1, line 51 |
+| Rule 20 | "Three ways only" dropped; the system's own mint at a testimony's promotion added | `build/requirements/content.md` R49; design study §5.7 provisional |
+| Rule 20a | New: a hit is an address; a candidate list withholds the whole row across the fence | `CONTENT-SEARCH-DESIGN.md` §2 |
+| Rules 24a, 24b | New: narrowing as rules | Framework §18, lines 2570-2572; design study §5.3 |
+| Rule 34a | New: a narrower text extent over a capture with no chain is refused, and an image part cited as text | `build/requirements/content.md` R7; design study §4 |
+| Rule 64 | Machine-minted content is absent from earned content until a member's leg names it | Framework status block, line 9 |
+| Rule 65 | "Never grants D" made "a machine-proposed connection is A, B or C; the machine never mints D" | Framework §14.4, lines 1872-1880 |
+| Rule 68 | Testimony is grade D on the member's stated basis | Framework Part I §8.1, lines 697-702 |
+| Rules 73a, 75a, 76a | New: asked on demand, never on load; extent match is a candidate signal, not identity; an undetermined answer names its cause | Framework §18.1, lines 2441, 2491-2495, 2515 |
+| Rules 79, 80 | The case's owners defined in the canon's words; adopt or keep closes the notice | Framework §18.1, lines 2454-2456, 2474 |
+| Terms, Attestation | Note of other senses | Cross-cutting matter 11 |
+| How it works, six pieces | Closing of the gap labelled as a design session's; §18's stale table noted | Framework §18, lines 2360-2382 |
+| Settled and open | Rules 50 and 51 removed from Bob's settled list; the canon's contradiction on transcription grading stated | Design study §5.2; Framework §14.2 |
+| Settled and open | Rule 58 against Bob's on-point ruling; rule 73 against rule 78; firsthand observation's grade closed; hunch, axes of strength and "cover" stated as open | Design study §5.4, §5.6; Framework §14.5, §18.1, §8.1; cross-cutting matters 2, 3, 5 |
+| Settled and open, 16 and 17 December | Five scopes labelled a proposal; "stated choice" labelled the map author's suggestion on Bob's October ruling | `HARVEST-MAP.md` lines 391, 404 and section 6 items 21, 25; `SPLIT-DESIGN.md` §2 |
+| In the new architecture | Never-routed list and `kernel/ops` placement marked as this spec's reading | `HARVEST-MAP.md` lines 306, 326 |

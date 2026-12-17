@@ -8,10 +8,13 @@ Distilled 17 December 2026.
 |---|---|---|
 | `BIO_Interaction_Constructs_v0_1.md` | The home document of construct 12. Its two-construct shape (revision 0.2, 31 July 2026) was the writing session's answer to Bob's challenge, "not a ruling", and its own test of that shape has no recorded outcome. The dated rulings folded into it since are in force: some are Bob's own, some were made by the design session under Bob's delegation. As of 16 October 2026 | Whole. The status paragraph was skimmed |
 | `docs/development/NOTIFICATIONS.md` | Level 2. Doctrine settled and built; most of the catalogue's generators designed and not built. Current to 1 October 2026 | Whole. The status paragraph was skimmed |
-| `docs/development/QUEUE.md` | In this copy the file is one line pointing to a branch that the copy does not hold | Not read: the content is not present |
+| `docs/development/QUEUE.md` (branch `coord`) | The old build process's work ledger: Bob's inbox and job rows. Not product design. Its few queue rows are build tasks recording work as integrated | Preamble read by a read-only worker, 17 December 2026; the rest searched for the member's queue; nothing taken from it |
+| `build/requirements/queue.md` | The queue's binding contract. In force: approved by Bob, 26 September 2026, with every requirement then met. Later amendments (the producer's door, the muted list, item titles, the update to-do's section, the server's clock, what a member answered, the feeds' honesty, the set-aside list) are marked not yet met; later fix-round additions (the count for the frame) carry no met status in the file | Whole, at correction, 17 December 2026 |
+| `docs/development/DECISIONS.md`: "To do" as the members' name (Bob); the default order, re-sort and fold (Bob); "Status" as the third name (the design session under Bob's delegation); the muted list and the receipts (the design session, not Bob) | As stated for each | Named from the queue's requirements and a worker's report; the muted-list and receipts entries read in part at correction |
 | `docs/development/ux-substrate/README.md` | The design folder's index | Whole |
 | `docs/development/ux-substrate/brand-and-voice.html` | Approved by Bob, 4 October 2026, with later amendments noted on the page | Whole, as extracted text |
-| `build/requirements/` for `queue`, `tasks`, `affordances`, `wizard-scripts`, `translations`, `setup-words`, `interface-shell`, `screens-entry` | Each module's stated purpose | The "Purpose" section only, plus one rule of `interface-shell` on acts not drawn |
+| `build/requirements/` for `tasks`, `affordances`, `wizard-scripts`, `translations`, `setup-words`, `interface-shell`, `screens-entry` | Each module's stated purpose | The "Purpose" section only, plus one rule of `interface-shell` on acts not drawn |
+| `build/requirements/` for `queue-producers`, `notice-producers`, `action-producers`; `docs/development/INBOX-GRAMMAR.md` (the task inbox's field grammar and routing); the design's mock queue screens | The queue's producers and the task inbox | Not read. Owed before the feed's contract is written |
 | `BIO_System_Design.md` §3, row 12; `BIO_Publication_v0_1.md` §1, one sentence | The construct's one-line definition and the path to publication | Those passages only, found by search |
 | `docs/development/DECISIONS.md`, Bob's ruling of 10 August 2026 on nagging | Bob's ruling | Its first 37 lines only, found by search |
 | Bob's decisions of 16–17 December 2026 | Decided | First hand, from `HARVEST-MAP.md` and `PRINCIPLES.md` |
@@ -57,7 +60,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 | Labelled draft | Words placed in a field for a member to edit and adopt, marked as a draft and whose it is |
 | Frame | The distinct surround that tells a member which space they are in |
 | Protected word | A fixed term or warning whose translation needs a second check |
-| Hint | The machine's judgement of a find, as members see it. Beside a member's "hunch" and a "hypothesis"; never evidence |
+| Hint | The machine's judgement of a find, as members see it. Beside a member's "hunch" and a "hypothesis"; never evidence. "Hunch" is used in another sense in specs 04 and 06: a machine proposal the record cannot ground, held until a member confirms it |
 
 ## Rules
 
@@ -65,7 +68,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 
 1. A member learns two constructs, the queue and the act. Types the system must keep apart (a ballot, a proposal, a task, a signed act) are types inside the two, not further constructs.
 2. The accountability rules attach to the type and survive the collapse: nothing prefilled, the denominator shown on a ballot, a proposal that looks derived, "undetermined" rendered the same everywhere.
-3. A new capability takes a place in an existing construct. Needing a new one is a finding about the domain, to be stated.
+3. The home document's own test of its decomposition: when the next capability lands, it should need a place in an existing construct rather than a new screen. If it needs a new construct, that is a real finding about the domain, not a failure.
 
 **The queue**
 
@@ -75,22 +78,31 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 7. In everything members and readers see, "obligation" is kept for a public body's own duty.
 8. Each class has its own home beyond the queue: findings compose into a case, obligations into a model of how the public body is supposed to work, status into a status history. The queue reaches into all three.
 9. Items are grouped by case. All events on one question or project form a single standing entry per member and case, handled at group level and item by item.
+9a. An item about the group's own installation that belongs to no case, such as a release ready to install, is filed under its own section, "Your group's Civicsmith", never under "no case". (Not yet met.)
 10. The entry is standing and accumulating, not a stream. There is no digest and no repeat on a timer. It notifies again only on a snooze increment, or when something new lands after the member last looked.
 11. The unit of state is the event, not the notification. An event has one state and may appear under several cases.
 12. Where questions nest, an event reaches every ancestor question, and one member's resolution settles it for all of them.
 13. Resolution is attributed and visible, never a deletion. A member who did not resolve an item sees who did and when.
+13a. The feed carries a bounded list of to-dos recently resolved on subjects the member may see, each naming who resolved it and when; a to-do put aside before anyone decided it counts as resolved by the member who put it aside. A member can also ask what they answered: to-dos resolved, to-dos they forwarded (the recipient named only where it is known, never guessed), cases they snoozed, findings they set aside, and join requests they answered. Only resolutions name other members' acts; a member's forwards, snoozes and set-asides are listed to them alone. The list of set-aside findings pages through every row, uncut. (The resolved list is met; what a member answered and the set-aside list are not yet met.)
 14. An act that changes the record is itself an event, and is raised the same way.
-15. Any member who can see the case and may contribute may resolve. A machine credential may not.
+15. A Noticed item is decided by any member who can see the case and may contribute. A To-do is resolved by its assignee, by anyone when it is unassigned, or by an administrator. A machine credential may not resolve.
 16. If the walk to ancestors cannot be completed, the set of ancestors is stated as undetermined. A silently shortened set is never notified.
+16a. The ancestors are every question and project reached upward from an item's subjects by basis legs and by citations. A citation withdrawn in the citing document is not a step. The walk stops at a depth of six. An ancestor the member may not see, or a stop at the bound with an unvisited ancestor beyond it, makes the set undetermined. Whether an ancestor's state is final is stated as unknown when its state machine does not name the state.
 17. An ancestor a member may not see is stated only as an incompleteness: the member learns their item takes part in something not visible to them, and nothing else. No id, title, state or count.
 18. A status fact is one of three things: recorded only, and never surfaced; shown in place, on the thing it concerns; or actionable, which alone earns a queue item.
 19. A notice about the system's own machinery never dilutes what the record noticed about the world. The two classes are never merged.
+19a. When the group's security level becomes high, administrators are told once in their queue, as Noticed, and not again while it lasts; never as a routine count.
 20. One check across many instances is one item with many instances, never many items.
+20a. Before anything is muted, every item must carry one of the three classes and a catalogued kind of its own class. One item that fails refuses the whole feed, naming the item. (Built. Nine kinds producers minted and the catalogue lacked were found refusing members' whole queues; with each slice registering its own kinds, whether a failure stays with its producer is a contract question.)
+20b. The feed says which of its sources answered: a row for each source, whether it answered and which producers failed, and for each class whether every source that can raise it answered. A failed source never reads as "none". A screen says "looked and found none" for a class only when every source of that class answered and no item of it is held; a muted item does not make a class "not clear". Asking again is the retry. (Not yet met.)
+20c. No answer names material the member may not see, and no count reveals it. An item names its subject's title, or states it has none; a title is never taken from material the member may not see. The frame's bell reads a count of the member's open items, equal to the length of their full list. (The title is not yet met.)
+20d. The feed is judged at the server's own time. A time sent with a request is ignored, because an item's presence and its options can gate an act. (Not yet met.)
 
 **What a queue item carries**
 
 21. Every item carries a kind with a stable identity, its class, its subject, its case or none, a one-line summary, a fuller detail, its basis, its options, when it was raised and any deadline.
 22. The options come from the item's producer, never from the surface. The surface holds no table of which actions fit which kind.
+22a. An item's door belongs to its producer. A producer may declare the act a screen leads with, or a list of them. A To-do's resolving act is the producer's declared door, else the act the catalogue names for its kind, else a general "resolve". What an item offers and how it may be decided are carried separately. (Not yet met.)
 23. The summary is in the record's voice and invents nothing.
 24. The detail carries the basis. An item that asserts something about a public body shows its derivation or states that it cannot.
 25. A To-do's resolving act is a property of its kind, and the item names it. A surface never infers the act from the class.
@@ -101,24 +113,28 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 
 28. An item is marked as handled. Nothing is removed from the record, and the scope of handling differs by class.
 29. A To-do resolved is record state: it leaves everyone's list.
-30. A Noticed item leaves the group's list only by an authored act with its author and reason: adopt, defer or dismiss. Those three and no others. Nothing is adopted automatically.
+30. A Noticed item leaves the list only by an authored act with its author and reason: adopt, defer or dismiss. Nothing is adopted automatically. Setting a finding aside (deferring or dismissing it) is one project's decision, kept for that project alone: the item leaves that project's list and stays under the finding's other project homes, and leaves the feed when every project home has decided. Setting a question aside never moves the question's own state.
+30a. Not every Noticed item can be set aside. One with no project home cannot, and says so; no item offers an act that would be refused for that reason. One told to a single member alone (an answer to their standing question, a change to something they watch) is quieted by their mute, not set aside. One about a member who left offers only a mute beside the take-ups it leads with.
+30b. A finding that marks a stage of a declared flow is decided instance by instance, and each decision keeps the version of the flow it judged.
 31. A Status item is acknowledged or muted personally. The condition persists and other members still see it.
-32. Muting is personal; dismissing is a record act. A member may mute a Noticed or Status item for themself, per item or per case. A To-do cannot be muted.
-33. A mute per case covers only the kinds present when it was made. A new kind of event on that case surfaces again.
+32. Muting is personal; dismissing is a record act. A member may mute a Noticed or Status item for themself, per item or per kind within a case. There is no wildcard, and a mute naming no kind is refused. A To-do cannot be muted.
+33. A mute per case covers only the kinds named when it was made. A new kind of event on that case surfaces again.
 34. A member's own feed states what it suppresses, and a mute can be undone from there.
 35. A Status item that has no case is muted per item, never by kind.
-36. A task is never silently dropped. Unactioned, it ages with a recorded reason.
+35a. A member may snooze a case until a local date or an instant, never one in the past. A date means the start of that local day. A snooze changes no item, task or decision: the items are marked snoozed and the surface holds them back. A case can be snoozed, an item with no case cannot.
+36. A task is never silently dropped. Unactioned, it ages with a recorded reason. A proposal likewise ages rather than vanishes.
 
 **Order and selection in the queue**
 
 37. The default order is by case, then To do, Noticed, Status. A member may re-sort by time added, time due, case or kind, and fold the groups.
 38. A handler may be applied to a selection. Each item succeeds independently or stays in the list with its own reason.
-39. Where an item needs a choice only the member can make, such as which of several projects it is decided under, the member is asked and nothing is defaulted. Until then the item is held back and counted as held back.
+39. Where a selected finding is filed under several projects, the member is asked which project decides it, and nothing is defaulted. Until then the item stays selected, is counted as held back, and is not sent.
 
 **The act**
 
 40. Every act has four beats: the member chooses; sees what it will refuse and why before it runs; authors the reason where one is required; and gets a receipt.
 41. A ballot is an act whose status shows a tally. It shows the denominator ("2 of 3 endorsements"), who must still act, and what happens at the boundary. The arithmetic is computed by the system and never restated in the interface.
+41a. Where a ballot's outcome differs at two owners, the difference is displayed, not hidden.
 42. Bulk is the same act scoped to a selection.
 43. A refusal is shown in the system's own words, with the offending items named, and nothing is written.
 
@@ -220,7 +236,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 91. Informing once, at the act, is respect: what the act means, a refusal's honest reason.
 92. Repeating, re-confirming and measuring are the flaw: asking a member to affirm what they already decided; "are you sure" on a reversible or reasoned act; reminders detached from any act; grading or counting a member's attention.
 93. A member is enabled to act singly or in bulk, and forced into neither. "No, they shouldn't be forced to make decisions in bulk. But they should be enabled to when appropriate." (Bob, 10 August 2026)
-94. Nothing is preselected, and nothing is prefilled.
+94. Nothing is preselected. No reason or justification is ever prefilled. Labelled drafts are allowed only as rule 103 states.
 95. An act the member may not perform is absent, never greyed. Before the system has said who the member is, no act is drawn.
 96. A term is explained the first time a member meets it and never pushed again. Its explanation stays one hover, focus or tap away, and in one list of every term.
 97. Nothing is ever hidden: a member chooses only how soon explanations appear.
@@ -236,16 +252,19 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 104. A wizard never says or submits anything for a member. The member alone presses an act's button.
 105. Transcribed speech is machine-produced text. It is always shown for correction before it becomes anything, and that it was transcribed is recorded.
 106. When a member's prose becomes a claim, the member authored it. The machine structures only what was said, and asks when it thinks something further is implied.
+106a. From a group's self-identification the machine may propose project defaults, never set them silently: a project's required evidentiary strength is a declaration, and an inferred declaration is not one.
 
 **The assistant on the surface**
 
 107. Where it is enabled for a member, the assistant is one way in on every surface: a persistent tag that expands into a dialog, taking free input typed or spoken.
 108. The assistant panel docks and never floats.
 109. An act the assistant initiates still runs its four beats. The assistant is never a shortcut past the pre-flight, the authored reason or the receipt.
+109a. A request to the assistant is one of three kinds, each with its own ceremony: to find is a read and needs none; to create proposes objects and needs the member's confirmation; to act changes the record and runs the act's four beats.
 110. The assistant holds no copy of the rules. When it says a step cannot proceed, it relays the system's own refusal. It introduces no new trust boundary.
 111. Only the assistant's checks against the member's own objective are advisory, and they say so.
 112. Where no account reaches a member, the assistant is absent, not greyed: no button, panel, tray or "suggested" section, and nothing invites them again. Their settings say "not connected" in one line.
 113. Every journey and screen is designed both ways. Without the assistant a member walks the same journeys with the assistant's steps left out, and each thing the assistant would do has a member's own way to do the same work.
+113a. Without the assistant: "Ask" becomes "Find and count", a search with counts that show their method; drafts come from the group's own templates, labelled the same way, in the same field; a standing question still runs, its search re-running on schedule and new matches reaching the member's queue once, as a list, read by no machine.
 114. "Help me write this" works only from what the member tells it and what the group holds, never adds a fact, and is never offered on an act the assistant is refused or on an irreversible one.
 115. Machine work and another group's work are told apart from the group's own by edge, mark and word, never by colour.
 116. In conversation the assistant says "I". In every label and record it is "the assistant", with who asked. It never says "we".
@@ -284,7 +303,7 @@ The assistant's own rules are in `11-assistant-and-ai-roles.md`.
 **Access, devices and what ships**
 
 137. Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA. A screen is checked before it is accepted.
-138. On a phone a member reads everything and does everyday acts, including capturing a document. Signing, publishing, sending and every act marked irreversible are read on a phone and done on a larger screen, and the phone says where to finish.
+138. On a phone a member reads everything and does everyday acts, including capturing a document. Signing, publishing and sending are done on a larger screen "for now", and every act marked irreversible is read on a phone and done on a larger screen; the phone says where to finish.
 139. Member screens come in light and dark. Print and the complete edition are always light.
 140. Everything the interface needs ships inside the group's own installation: no outside fonts, analytics or trackers, on member screens or the public case.
 141. Every screen opens with its path in the same place.
@@ -303,6 +322,8 @@ The assistant's own rules are in `11-assistant-and-ai-roles.md`.
 151. Civicsmith's own words never name a city, county or state.
 152. Civicsmith never says "we" on the group's behalf, and never rewrites the group's words.
 153. Civicsmith never claims more protection than there is. What is not public is called "not public", never "secret", "confidential" or "safe".
+153a. Each group's administrator chooses whether members are also told, once at joining and once at the first non-public act of each kind, that a court order the group cannot defeat can still require the material to be shown.
+153b. A member may keep their own notes, seen only by them, never cited or published. A note becomes an observation, hunch or question only by the member's own act, which does not delete it. A member may revise a note in place, with no history kept, and delete it for good, leaving no marker.
 
 **The public surface**
 
@@ -375,7 +396,8 @@ One look for every screen and the published case. Colour always means something;
 
 | | Does |
 |---|---|
-| A member | Chooses; authors every reason; adopts, defers or dismisses what was noticed; resolves or forwards what is theirs; mutes for themself; signs; publishes; chooses their language, explanation pace and sounds; authors and approves wizard scripts; checks and adopts translations |
+| A member | Chooses; authors every reason; adopts, defers or dismisses what was noticed; resolves or forwards what is theirs; mutes for themself; signs; publishes; chooses their language, explanation pace and sounds; authors wizard scripts; as a project owner, approves a group's script; translates where an administrator has granted them a language |
+| An administrator | Widens a group's wizard script; grants translation per language to named members; may read the assistant's back-translation of a protected word in place of a second speaker; grants the hand-built script editor; chooses whether members are told of the court notice (see "Settled and open" on how these sit with spec 01) |
 | The system | Publishes what each act needs and what it will refuse; assigns the rung; computes tallies; raises, groups and ages queue items; states what a feed suppresses; renders "Undetermined" with its reason; checks wizard scripts |
 | The assistant, where enabled | Conducts a wizard the member performs; initiates an act the member completes; offers labelled drafts where drafting is allowed; drafts translations; relays the system's refusals |
 | A surface | Renders. It computes no refusal and holds no copy of a rule or of an item's options |
@@ -391,7 +413,15 @@ One look for every screen and the published case. Colour always means something;
 - The home document names the path to publication's steps but does not define them. `BIO_Publication_v0_1.md` and the construct 13 spec are where they must be stated.
 - "The public and verify surface" is named as part of this construct by the System Design. The sources read here state only rules 154 to 156, the frames, and that `screens-entry` draws the public pages. How a stranger verifies is Publication's.
 - The member-facing names of the rungs. The ladder says "attested"; the later ruling on weight marks lists "Reasoned, Terminal, Signed and Irreversible"; the ruling on button states lists "Terminal, Signed or Outward". "Outward" is not a rung on the ladder, and no source read here defines it.
-- "Team" and "group". Bob ruled on 15 October 2026 that members read "team" wherever the canon says "group", with identifiers keeping "group". The approved brand-and-voice page still lists "group" among the words to use.
+- "Team" and "group" is settled: Bob ruled on 15 October 2026 that members read "team" wherever the canon says "group", with identifiers keeping "group". The approved brand-and-voice page still lists "group" among the words to use and is stale on this point.
+- The canon contradicts itself on the brand page's translation part: the home document says the page's mark and translation parts "are still with Bob", while its own section on translation records Bob's rulings of 4 and 6 October 2026, and the page is marked approved.
+- Administrators' powers. Spec 01 rule 26 says an administrator holds the custodial powers over membership "and only those". This spec's sources, in Bob's rulings, give an administrator more: widening a group's wizard script (rule 129), granting translation per language (rule 145), reading a back-translation in place of a second speaker (rule 146), granting the hand-built script editor, and choosing the court notice (rule 153a). Either spec 01 rule 26 is overstated or these meet it. Not resolved here.
+- Who may resolve. The requirements read the "any member who can see the case and may contribute" ruling as governing findings only; a To-do is resolved by its assignee, anyone when unassigned, or an administrator (rule 15), as the old code does. An administrator resolving another's To-do sits beside Design Requirement 12 (no person has authority to approve or reject a member's work) and spec 01 rule 26; stated, not resolved.
+- Muting a whole case or project. The binding requirements allow a mute only per kind within a case, refuse a mute naming no kind, and say "there is no whole-project mute" (rules 32, 33). The design session's drawing of the muted list (14 October 2026) listed "each muted kind in a project, or a whole project"; a later design entry retired the whole-project word. Whether a member may mute a whole case or project is open.
+- The set-aside's states. Rule 30 names three acts (adopt, defer, dismiss), from the notification design. The queue's requirements record a set-aside only as dismissed or deferred; adoption is reached through each item's own acts (for example holding a hypothesis or accepting a find). Whether "adopt" is a fourth recorded state or the name for those acts is not settled in the sources read.
+- Snoozing is per case. The requirements record a doubt for the design: snoozing a chosen item hides the case's other items too.
+- Grade's meaning. Rule 85 says D "rests on a person's word"; spec 04 rule 43 lets a member's attestation raise a copy to B, and the product brief's glossary says a person's word reaches the second grade at most. The two senses (testimony as content, and a person's word on a copy's fidelity) need one statement.
+- The model of strength's axes differs across specs: a pair (capture and connection) here in rule 87, in the product brief and in `PRINCIPLES.md`; three in spec 08; a derivation cap in 04 and 05; two-axis grades for dimension facts in 17a to 17c. An open question for Bob.
 - Whether the assistant may capture. The home document's assistant section says it may "capture a document". Later rulings, restated in `11-assistant-and-ai-roles.md`, hold that it requests a capture and never performs one. The later rule is taken as standing; the home document's sentence is not corrected in place.
 - A member no account reaches. The home document says the assistant is absent, with one line in settings. `11-assistant-and-ai-roles.md` rule 47 says such a member "has an assistant that says so". Both are restated from the canon.
 - Transport. The queue is in the application only. Email "is a separate decision when somebody wants it".
@@ -399,14 +429,17 @@ One look for every screen and the published case. Colour always means something;
 - Whether an item's kind is named by its slug or its catalogue number.
 - The flow model and the status history, two of the three homes, do not exist.
 - Whether and how a group issues translations of a published case.
-- A member's handle is fixed at joining and never reused, "for the time being" (Bob, 12 October 2026).
+- A member's handle is fixed at joining and never reused: ruled by Bob, and provisional, "for the time being" (Bob, 12 October 2026).
+- The queue's producers (`queue-producers`, `notice-producers`, `action-producers`) and the task inbox's grammar were not read; the kinds they raise and their doors are owed before the feed's contract is written.
 - Exact marks, sentence patterns, frames and colours are left to the design.
 
 **Added by the re-architecture, 16–17 December 2026:**
 
+The first point below is Bob's decision of 16 December; the second rests on that decision (an AI is a class of caller) and on `PRINCIPLES.md`. The next two ("packages return codes, words bound at the edge" and "registrations") are in the harvest map's list of "Rules I would hold from the first commit", the map writer's proposals, not Bob's decisions; so is the reading of rule 48 as a kernel admission rule.
+
 - Every capability is fully reachable through the interface without AI, and an enabled assistant, from any provider, is a click away on every surface. This restates rules 107, 112 and 113.
-- The interface and the assistant are callers of one set of operations. The assistant is a narrower class that only looks and proposes. Rule 48 becomes an admission rule in the kernel.
-- Packages return codes, and words are bound at the edge. The canon's rule is that a refusal is shown in "the plane's own words" and that a queue item's summary comes from its producer "in the record's voice". The two must be reconciled when the contracts are written: either the edge's binding of code to words is the one authority for wording, or a package supplies words. The decision of 17 December points to the first; the canon's text reads as the second. This spec does not resolve it.
+- The interface and the assistant are callers of one set of operations. The assistant is a narrower class that only looks and proposes. Read here as making rule 48 an admission rule in the kernel (the writer's mapping).
+- Packages return codes, and words are bound at the edge. The queue's requirements point the same way: the system publishes codes and class labels, each kind carries one sentence of the code's own, and "the words members see are the design stream's", drawn by keys. The canon's rule is that a refusal is shown in "the plane's own words" and that a queue item's summary comes from its producer "in the record's voice". The two must be reconciled when the contracts are written: either the edge's binding of code to words is the one authority for wording, or a package supplies words. The decision of 17 December points to the first; the canon's text reads as the second. This spec does not resolve it.
 - Each slice registers its own feed items and declares its own acts. The canon's catalogue of kinds and its single publication of acts become lists assembled from registrations. Rules 21 to 25 and 44 to 51 are the contract those registrations must meet.
 - A project is a focus on the global record. The interface shows work inside the focus first and makes the step outside deliberate and visible. How wide the default focus is will be tuned on real investigations. The canon read here says nothing about focus; the queue's grouping by case is the nearest existing rule.
 
@@ -420,7 +453,7 @@ One look for every screen and the published case. Colour always means something;
 - **`e2e/journeys`:** the end-to-end walk, one journey per slice.
 - **`slice/public-read` and `tool/case-checker`:** the public pages and the stranger's check, wave 6, with Publication.
 - **`slice/assistant`:** presented by the interface; it registers its route with `kernel/work` only where a group enables it.
-- **Storage scope:** the map says only that the members' feed spans projects and so "needs a home that is not a project's object, or a read model that gathers from several". It does not place a member's personal state (mutes, snoozes, language, explanation pace, sounds, own notes) in any of the five scopes.
+- **Storage scope:** the map says only that the members' feed spans projects and so "needs a home that is not a project's object, or a read model that gathers from several". It does not place a member's personal state (mutes, snoozes, language, explanation pace, sounds, own notes) in any of the five scopes. A proposal in `SPLIT-DESIGN.md` (§4, the scope table and §4.5) puts the members' feed, as a read model fed by the change feed, and settings in the head scope; a proposal, not a decision.
 
 Two points where the map and this construct's rules meet awkwardly, stated and not resolved here: the three required wizards include setup and the publication ceremony, and the beta holds distribution and publication, while wizards are deferred to after the beta; and "To do" items come from `tasks`, which is deferred, while the feed is in wave 7.
 
@@ -428,6 +461,7 @@ Two points where the map and this construct's rules meet awkwardly, stated and n
 
 - **Modules:** `queue`, `queue-producers`, `machinery-producers`, `action-producers`, `notice-producers`, `tasks`, `affordances`, `op-grades`, `wizard-scripts`, `translations`, `setup-words`, `interface-shell`, `interface-assets`, the `screens-*` modules and `journey-check`.
 - **Built, by the sources' own account:** the queue surface and its three classes, with the mute fence enforced by class; the catalogue as a registry of 37 kinds; the item contract; personal mutes and their undoing; item-by-item handling of a selection, and bulk forward; the published pre-flight, by caller and position, withholding from a machine what it would be refused; the published ladder; the "Undetermined" primitive; the marker on an assistant-surfaced question.
+- **Required, not yet met, by the queue's requirements:** the producer's door, the muted list with its instants and titles, item titles, the update to-do's section, the server's clock, what a member answered, the feeds' honesty and the per-class all-clear, and the paged set-aside list (rules 9a, 13a, 20b to 20d, 22a).
 - **Designed, not built:** most of the catalogue's generators (about a dozen of 37 kinds had a producer at the last count the source gives); the flow model; the first dry run, for publication.
 - **Absent, at the System Design's last statement:** a member could not publish or ratify from the interface, nor start a check run from it. The status history has no surface.
 - The interface was later rebuilt as a fresh shell with screen modules; the sources read here do not say how much of the redesign's screens are built.
@@ -439,7 +473,37 @@ No module's code was read. The list is from the harvest map's section 4 and the 
 - `docs/architecture/BIO_Interaction_Constructs_v0_1.md`, whole: revision 0.2 and the pre-flight ruling; the retained derivation (task, ballot, proposal, justified transition, attestation, selection-scoped action, the assistant); §U, §F, §M, §L, §W, §R, §V.
 - `docs/development/NOTIFICATIONS.md`, whole.
 - `docs/development/ux-substrate/README.md` and `brand-and-voice.html`, whole.
-- `build/requirements/`: the "Purpose" of `queue`, `tasks`, `affordances`, `wizard-scripts`, `translations`, `setup-words`, `interface-shell`, `screens-entry`; `interface-shell` R12.
+- `build/requirements/queue.md`, whole: R1, R4, R7, R11, R12 (with its later amendment on the producer's door), R13, R18, R19, R21, R27, R33, R39, R40, R50, R53–R61, R91, R93–R95, and "Satisfies" on who resolves.
+- `docs/architecture/BIO_Interaction_Constructs_v0_1.md`, at correction: the ballot section (the divergence at two owners), the assistant section (three request kinds; project defaults), the rulings on devices, translation, wizard governance, members' notes and the court notice, the rules without the assistant, the security level, and the closing test.
+- `docs/development/DECISIONS.md`, the design session's entries on the muted list (14 October 2026) and on rebuilding the old interface's features (18 October 2026), in part.
+- `docs/harvest/SPLIT-DESIGN.md` §4 and §4.5, for the storage proposal.
+- `build/requirements/`: the "Purpose" of `tasks`, `affordances`, `wizard-scripts`, `translations`, `setup-words`, `interface-shell`, `screens-entry`; `interface-shell` R12.
 - `docs/architecture/BIO_System_Design.md` §3, row 12; `docs/architecture/BIO_Publication_v0_1.md` §1, the sentence naming the path to publication.
 - `docs/development/DECISIONS.md`, the ruling of 10 August 2026 on nagging, in part.
 - `docs/harvest/HARVEST-MAP.md` §2, §4 and §6, and `docs/harvest/PRINCIPLES.md`, in this repository, for the decisions of 16–17 December 2026.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Standing | `QUEUE.md` row restated as the old build ledger, not design; rows added for `build/requirements/queue.md` (read whole, binding contract, approved by Bob 26 September 2026, later amendments not yet met), the queue's decisions with their authority, and the producers and inbox grammar as owed | Branch `coord` worker's report §1, §2, §4; `queue.md` Status line |
+| Terms, Hint | Note that "hunch" has a second sense in 04 and 06 | Cross-cutting matter 11 |
+| Rule 3 | Stated as the home document's own test, not an invariant | Interaction Constructs, closing test, lines 1062-1066 |
+| Rule 15 | Findings by any contributing member who sees the case; a To-do by its assignee, anyone if unassigned, or an administrator | `queue.md` Satisfies, last line on who resolves (approved by Bob) |
+| Rule 30 | Set-aside kept for the deciding project only; leaves the feed when every home has decided; a question's state never moved. "Those three and no others" removed; tension stated under open | `queue.md` R13, R27, R59, R61 |
+| Rules 32, 33 | Mute per kind within a case; no wildcard; a mute naming no kind refused; "present" to "named" | `queue.md` R4, R19, R55 |
+| Rule 36 | A proposal ages rather than vanishes | Interaction Constructs lines 81-84 |
+| Rule 39 | Limited to a finding filed under several projects; held back and not sent | `NOTIFICATIONS.md` status line, the selection build note |
+| Rule 94 | Reworded: nothing preselected; no reason prefilled; drafts only as rule 103 | Interaction Constructs lines 230, 598-600 |
+| Rule 138 | "For now" kept for signing, publishing and sending; irreversible acts per the later design ruling | Interaction Constructs lines 809-811, 1010-1011 |
+| Rules 9a, 13a, 16a, 19a, 20a-20d, 22a, 30a, 30b, 35a | Added from the queue's contract: section for installation items; resolved list and receipts; the homes walk; security level told once; one bad item refuses the feed; sources answered and all-clear; no hidden material, titles, the bell's count; server's clock; the producer's door; findings that cannot be set aside; instance decisions with version; snooze. Not-yet-met marked | `queue.md` R54; R39, R59, R61, R95; R7; R11; R60, R91; R33, R56, R93; R53; R12 and its later amendment; R12, R18, R50, R57; R21, R40. Rule 19a: Interaction Constructs lines 928-929 |
+| Rules 41a, 106a, 109a, 113a, 153a, 153b | Added: ballot divergence at two owners; project defaults proposed never set; three request kinds; rules without the assistant; court notice; members' own notes | Interaction Constructs lines 382-383; 572-574; 560-561; 910-915; 889-894 |
+| Who does what | Member row corrected (approves scripts as project owner; translates where granted); administrator row added | Interaction Constructs lines 602-606, 827-830 |
+| Settled and open | Added: team/group settled, brand page stale; canon contradiction on the brand page's translation part; administrators' powers against spec 01 rule 26; who resolves against Design Requirement 12; whole-case mute open; set-aside states; snooze doubt; grade's meaning; axes of strength; producers owed; handle as ruled and provisional | Interaction Constructs lines 797, 822, 838; `queue.md` R55, A58 note; `DECISIONS.md` design session entry of 14 October 2026; reading notes on 12; cross-cutting matter 3 |
+| Added by the re-architecture | "Codes, words at the edge", "registrations" and rule 48 as an admission rule labelled the map writer's proposals; the queue requirements' support for words at the edge noted | `HARVEST-MAP.md` §2 "Rules I would hold", §6 decision 1; `queue.md` R1, R48, R55 |
+| In the new architecture | `SPLIT-DESIGN.md` proposal placing the feed and settings in the head noted as a proposal | `SPLIT-DESIGN.md` scope table and §4.5 |
+| In the old code | Not-yet-met requirements listed | `queue.md` Status line |
+| Not changed | Digest's other omitted rules: "Keep finding this", one element one explanation, due dates and "Overdue" said once. Left within the limit of eighteen additions; the first two are design detail, the third a mark | Digest, Interaction Constructs lines 533, 971, 990 |
+| Not changed | Rule 68 (path to publication undefined) stays flagged under open, as before | Reading notes on 12 |

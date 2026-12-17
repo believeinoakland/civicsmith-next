@@ -44,17 +44,17 @@ The construct covers the release (what a version is and how a group can know it 
 | Sovereign | Held and run by the group alone: its account, its credentials, its bytes |
 | Main program | The one program that fronts an instance's record and serves its members. The old code calls it the plane |
 | Fleet member | A program beside the main program that does one heavy thing the main program calls |
-| Release | A signed statement about bytes: a version, the main program's hash and size, one entry per fleet member, and the signatures |
+| Release | A signed statement about bytes: a version, the main program's hash and size, one entry per fleet member, and the signatures. Spec 02 uses "release" in another sense: a held capture released for use |
 | Fleet statement | The part of a release that lists each fleet member's bytes and upload facts, signed in its own namespace |
 | Namespace | What a signature is declared to be for. A signature made for one purpose is not accepted for another |
 | Installer | A program a group opens in a browser, which installs a release into the group's account and later updates it |
-| Founder | The person who runs the installer for a group. The canon also says "operator" |
+| Founder | The person who runs the installer for a group. The distribution document says "founder" for the person who gets the account ready and installs, and "operator" for whoever runs an update. Spec 01 defines the two words apart: the founder is the person who claimed the copy, the operator the holder of the root of trust. Whether they are one person here is not stated in the sources read |
 | Read back | To fetch what the account now holds and compare it with the signed release. The only thing that decides whether a step succeeded |
 | Serving | Answering requests on a given build. A build can be uploaded and not yet serving |
 | Scratch | A separate namespace of an instance used for live verification, never the real record |
 | Canary | The battery a release fires at a deployed instance to check it |
 | Short name | The permanent name a group chooses for its instance at install. Every resource the instance holds in the account is named from it |
-| Service level | What a copy can do (record size, members working at once, upload size), with the design stage and the hosting plan that needs |
+| Service level | What a copy can do (record size, members working at once, upload size), with the design stage and the hosting plan that needs. Spec 09 uses "level" in another sense, for how far a search reached |
 | Stewards | "Civicsmith's stewards": the people who receive reports of abuse of Civicsmith itself. Believe in Oakland is responsible |
 
 The canon's later documents say "team" where earlier ones say "group". This spec says "group".
@@ -69,7 +69,8 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 4. An instance runs on the provider's paid plan, "Workers Paid". This is a requirement, not an optimisation, and the installer refuses a free account. The ruling's words: "the honest description of the change is $0/month plus a card becomes $5/month plus a card — not free becomes paid".
 5. A registered domain is not required.
 6. An instance keeps its own record current unattended, and tells the truth about what it is and what it can do.
-7. A guarantee an instance states must be enforced by something the instance controls. Trusting a producer is a policy about producers, not a property of the instance.
+7. "A guarantee the store states must be enforced by something the store controls. Trusting a producer is a policy about producers, not a property of the store." The source says "the store"; reading it as covering every guarantee an instance states is this spec's widening.
+7a. No secret is ever written into the record. "The store is the thing that replicates; a secret placed in it is a published secret." *(Technical Architecture Decisions §10.5, written for the retired platform; its rule is general.)*
 
 **The release**
 
@@ -81,7 +82,7 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 13. Every part installed comes from one release's own signed fleet statement, never the main program of one release paired with the statement of another. *(From the installer's requirements, read in part.)*
 14. A committed built artifact must be exactly what its source builds. A stale artifact fails; it does not ship.
 15. A release is cut only from a fully passing main line: the whole test battery, the installer's own tests, the version check, signing with its negative controls, a deploy with the rollout waited for, live verification in scratch, and the installer rebuilt and confirmed to hold nothing of any group's.
-16. Every record an instance writes names the version of the component that wrote it, so a reader knows under which writer's contract to read it.
+16. A manifest names the version of the component that produced the write, so a consumer knows under which writer's contract to read it.
 
 **The signing keys**
 
@@ -90,16 +91,19 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 
 | Key | Signs | Public half held by | Private half held by |
 |---|---|---|---|
-| Release key | The main program's bytes and the fleet statement | The installer's list of accepted signers | Bob, generated with a passphrase |
+| Release key | The main program's bytes and the fleet statement | The installer's list of accepted signers | Generated fresh by Bob with a passphrase; Bob keeps its passphrase-protected form. Held in the work environment until, before the first real group installs, it becomes a secret only Bob's approval can use (rule 19) |
 | Recovery key | One release only: the one that replaces a lost or stolen release key | The installer's list, beside the release key | Bob alone, offline, with a passphrase. Never in an environment, a repository, a workflow or a session |
 | Ratify key | A member's ratifications | That member's own instance, never the installer | The member |
 
+18a. The development key made without a passphrase leaves the installer's list when the release and recovery keys enter it, and its file is deleted. Once it is out of the list, a copy of it left anywhere signs nothing an installer accepts.
 19. Before the first real group installs, the release key is held where only Bob's approval can use it, one approval per release. Sessions assemble a release and never sign it, and no session can change who approves.
 20. A key is replaced only when it is lost, stolen or changes hands, plus one planned replacement when the release key moves into the approval-locked place.
-21. Replacing a key takes four acts: generate a new one with a passphrase; put its public half in the installer's list and remove the old one; replace it where it is held; re-sign the current release and rebuild and redeploy the installer.
+21. While the only verifier is the installer this project deploys, replacing a key takes four acts: generate a new one with a passphrase; put its public half in the installer's list and remove the old one; replace it where it is held; re-sign the current release and rebuild and redeploy the installer.
+21a. The installer refuses a release that no key on its list signed.
 22. There is no revocation list. Removing a key from the installer's list and redeploying is the revocation. A lost key and a stolen key leave alike.
 23. Groups hold nothing to change when a key is replaced. Releases signed earlier stay verifiable against the old public half.
 24. The recovery key is needed once a verifier holds its own list of accepted signers: an installer a group runs, or a copy that updates itself. Such a verifier accepts a replacement key only if a key it already holds signed it. After its one use the recovery key is spent, and a new one is armed in the same change.
+24a. The recovery key is used offline: Bob loads it with its passphrase, signs the payload a session gives him, and returns the signature. While the installer is this project's own, the four acts of rule 21 are enough and the recovery key stays unused.
 25. Bob alone acts on the keys for now, and keeps a second copy of the recovery key in another place he controls. This is revisited when a second maintainer joins. (Bob, 8 October 2026.)
 
 **The fleet**
@@ -132,6 +136,8 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 39. The installer never asks the founder for a token or an account id.
 40. No credential travels in a URL.
 41. The installer carries the release embedded in it.
+41a. The final panel shows the address, the one-time password and the probe credential, once. It never shows the instance's internal secrets, its AI credential or the hosting provider's token. No credential generated or supplied appears in any other page, log or error text.
+41b. The install offers the jurisdiction profiles held, each by name and coverage, with none preselected. Choosing none is allowed, and the page says what that means. An update never changes the choice.
 42. Before any outside group installs there are three stages, by Bob's ruling of 22 October 2026: "A, but the 'Check my account' button is a gate that must be passed in order for the install to proceed. This allows the installer to help the team prepare for the install rather than ha[ve] it fail midway through."
     - **Get ready.** A plain guide, one numbered step each, with a button that opens the exact provider page and a line on what the founder will see: open an account in the group's name with a shared email; verify the email; add a payment card; switch to the paid plan; turn containers on. The guide links to the provider's pages and does not describe them in detail. The links are checked on a schedule.
     - **Check my account.** Every check the install will make, run at once, creating nothing that stays: the paid plan, containers on, room under the account's limits, the short name free, and a payment method. Each line reads ready or not, with its own fix and link. It can be run as often as the founder likes.
@@ -147,6 +153,7 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 48. The installer says "done" only when it has read back that each part is serving the release. A part not on the release is named; an unconfirmed part is never shown as a warning for the founder to judge.
 49. A step is "already done" only when the whole deployed state matches the release: bytes, bindings, secrets and routes. *(From the installer's requirements, read in part.)*
 50. An account that already holds a Civicsmith is a supported situation, not a question for Bob.
+50a. The installer presents no credential to a copy it did not make. What such a copy will not tell it is drawn as not known, never guessed. *(From the installer's requirements.)*
 51. Every install situation met is written down the day it is seen.
 52. The set of container images a release needs is published in a public registry at each release.
 53. The installer checks that no logging job in the account records who opens which file.
@@ -154,9 +161,12 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 **Updates**
 
 54. An update goes through the same steps as an install, and changes neither the group's credentials nor its record.
+54a. An update installs the release an administrator chose in the instance's settings, exactly that version, and no other. A release of any other version, or one that fails a check of its bytes or signature, is not installed, and the founder is told why and that the instance runs as before.
 55. An update binds the main program to all the members the copy already has before anything else, so an update never un-binds them.
 56. An instance checks once a day whether a newer signed release is out. It holds the verified notice and each administrator's decision on it. It installs nothing itself.
 57. An instance records once which group produces its record. Where an older copy still owes that act, an update tells the founder that it is owed and what the copy refuses until it is done, and offers the installed name as a suggestion only. An update never performs the act.
+57a. Every later upload of the main program restates the place of the store and its generation that the held program carries, and never invents one. An update whose held settings cannot be read is refused before anything is uploaded.
+57b. An update never restates a held key that seals members' account references: a new one would orphan every sealed reference. It binds one only when the program holds none.
 58. An instance may hold one organisation-level AI credential as a deploy secret, and it resumes only the runs that credential opened. Install and update carry a value the founder supplies and never generate one. An update keeps a value the copy already holds. A copy holding none says so.
 
 **From deployed to serving**
@@ -212,7 +222,8 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 87. No operation of the service can reach or change a group's record.
 88. A member's own hidden project is never rescued.
 89. The service also serves a plain guide to what a group holds and who could compel it.
-90. The service does not open to the public until Bob has named the stewards' contact address and the retention periods are set. No public release is cut without the address.
+89a. While open, the service serves anyone, without sign-in, a public register of standing withdrawals: the service, the item, since when and the kind of report. It never shows the report, its reasons, the reporter or the steward. A reinstated withdrawal leaves the register.
+90. The service does not open to the public until Bob has named the stewards' contact address and both retention periods are set. No public release is cut without the address. The configuration the module commits sets them by Bob's decision: a reporter's contact is erased 90 days after a report's latest decision, and the report is deleted after 365 days, except a withdrawal that still stands.
 
 **Cost, limits and service levels**
 
@@ -223,7 +234,7 @@ The canon's later documents say "team" where earlier ones say "group". This spec
 95. An instance shows a measured gauge of how full its record is, with stated warnings.
 96. A group moves up a level by changing its own hosting plan, which is its own act.
 97. The move from level 1 to level 2 is a step a copy runs on its own data.
-98. A level 1 group pays nothing for anything only a larger level uses.
+98. A level 1 group pays nothing for anything only a larger level uses. *(The storage assessment's stated aim: "A level 1 team never creates a bulk table, never enables the catalog and never sees a charge for it. That has to stay true." Bob accepted the assessment's starting position on 17 December 2026; this sentence is the assessment's, not his.)*
 
 **Region**
 
@@ -266,10 +277,10 @@ The site and the stewards' service are the only two things in this construct tha
 
 | | Level 1, Team | Level 2, Organization | Level 3, Coalition or institution |
 |---|---|---|---|
-| Design, as studied in October 2026 | One store per group | The record split across stores, bulk text in file storage | Level 2, with very busy tables split further and reads cached |
+| Design, as studied in October 2026 | One store per group | The record split across stores per project, bulk text in file storage | Level 2, with very busy tables split further and reads cached |
 | Hosting plan | Workers Paid; any domain | Workers Paid; a business plan optional, for an uptime guarantee and larger uploads | An enterprise contract |
-| Size | About 50 GB of captured files, 8,000 to 12,000 documents | About 10 GB of database per store; hundreds of GB in total | Larger |
-| Members working at once | About 15 to 25 | Grows with the number of stores | Larger |
+| Size | About 50 GB of captured files, 8,000 to 12,000 documents | About 10 GB of database per project; hundreds of GB in total | Not stated |
+| Members working at once | About 15 to 25 | Grows with the number of active projects | Not stated |
 | Uploads | To 100 MB | To 200 MB with the business plan | To 5 GB |
 | Adds | | | Data kept in chosen regions; higher limits on request; round-the-clock support |
 | Cost a month | $5 to about $25 | About $10 to $60, plus $200 to $250 with the business plan | By quote |
@@ -278,7 +289,7 @@ All sizes and counts are the study's estimates. "They should be confirmed by a l
 
 ### What limits a copy
 
-In the order a growing group meets them, from the October study: one store serves one request at a time; a store holds 10 GB, and past it every write fails; the main program must start within one second; memory is 128 MB per program; an upload through the main program is capped by the plan; browsers for capturing pages and containers for the scanner are metered. The first two and the fourth are lifted only by Civicsmith's own design, on any plan. The settings screen warns at 70% and 90% of the store.
+In the order a growing group meets them, from the October study: one store serves one request at a time; a store holds 10 GB, and past it every write fails; the main program must start within one second; memory is 128 MB per program; an upload through the main program is capped by the plan; browsers for capturing pages and containers for the scanner are metered. None of the first four is lifted by a higher plan. The first, second and fourth are lifted only by Civicsmith's own design; the start-up limit is the same on every plan, and a technical fix was in progress. The settings screen warns at 70% and 90% of the store.
 
 The first charge past the plan's allowance is rows written, heaviest when large documents are read in.
 
@@ -291,7 +302,7 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 | The installer | Checks the account; installs and binds every part; reads everything back; names what lags; holds nothing |
 | The instance | Reports which build each part serves and whether its bindings are healthy; checks daily for a release; shows its storage gauge; states what an absent member costs |
 | The stewards | Read reports; dismiss or withdraw a shared service, with a reason |
-| Bob | Holds the release and recovery keys; approves each signing; names the stewards' contact address |
+| Bob | Holds the release and recovery keys; approves each signing (ruled, not built at the sources' dates); deploys the installer, whose releases are his gate; names the stewards' contact address |
 
 ## Settled and open
 
@@ -308,17 +319,22 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 - A shared assistant's worker serving several instances is "named as the hard case and not designed".
 - Interchange of web archives and the custody of captured bytes at scale are not designed.
 - The region shown on the install screen, and the region picker, were not yet built when the requirement was written. *(By search.)*
-- The stewards' contact address and the retention periods are not set in the sources read.
+- The stewards' contact address is not set in the sources read. The retention periods are set in the stewards' requirements as configuration values (90 days and 365 days, by Bob's decision); the requirements' status line states them as "contact kept 90 days and the report 1 year".
 - Not stated anywhere the study found: whether the provider's business uptime guarantee covers the products Civicsmith runs on, and enterprise prices.
 
 **Differences inside the canon, not resolved here:**
 
 - **Did the fleet reach groups?** The home document's §4 says the one remaining act is Bob's, and that until then no group receives the fleet. Its §8 says the installer that installs the fleet is built and deployed at every cut since Bob's standing permission of 18 September 2026. The second is the later text.
-- **Several instances.** The home document and the isolation plan say planned and not built, sequenced after the member surfaces. Bob's later product ruling says an account already holding a Civicsmith is a supported situation, and the installer's requirements specify installing alongside. The plan offered two forms, a set of programs per instance or shared programs with structural partition. The requirements, as far as I read them, take the first for every fleet member. Whether the shared form is still wanted is not stated.
+- **Several instances.** The home document and the isolation plan say planned and not built, sequenced after the member surfaces. Bob's later product ruling says an account already holding a Civicsmith is a supported situation, and the installer's requirements specify installing alongside. The plan offered two forms, a set of programs per instance or shared programs with structural partition. The requirements, as far as I read them, take the first for every fleet member. Whether the shared form is still wanted is not stated. The installer's own requirements still carry a rule refusing a second copy in one account, "one installation of Civicsmith per Cloudflare account is supported for now"; the later rules on an account that already holds a copy state that they replace that refusal.
 - **How many fleet members.** The home document names three (PDF, OCR, the assistant's). The requirements add the file scanner and the spreadsheet worker, and "turn containers on" in Bob's ruling of 22 October presumes the scanner.
 - **Where groups are listed.** The site's stated purpose has the listed groups on civicsmith.org. The product brief places the public directory at believeincities.org. I did not read the source of the brief's statement.
 
+- **One person holding the keys.** Design Requirement 14 holds that no person is essential. Rule 25 has Bob alone act on the release and recovery keys, "revisited when a second maintainer joins". The sources do not discuss the two together.
+- **The stewards and a network with no central authority.** Design Requirement 1 holds "no hierarchy, no headquarters, no central authority", and Requirement 4 "quality by publishing standards and reproducibility, not gatekeepers". The stewards' service is run by Civicsmith and can withdraw a shared service or a public listing (rule 86). The sources do not discuss the stewards against these requirements.
+
 **Differences between the canon and the decisions of 16 and 17 December 2026:**
+
+- **The stewards and Design Requirement 12.** The wording Bob approved on 17 December 2026 says no person has authority "to approve or reject a member's work or to gate who takes part". The stewards decide reports and may withdraw a group's shared contribution or public listing (rule 86). Whether that is gating is not settled.
 
 - **How the record splits at level 2.** The October study splits "per project", with about 10 GB per project. On 17 December Bob made the October design an input, not a constraint. The split now proposed is by kind of data, into five scopes: head, corpus, meaning, project and published. So the level 2 column above changes: each scope has its own store, with one per project for that project's own thinking. The sizes and counts in the table were estimated for the October shape and have not been re-estimated.
 - **Region.** A placement is per store and cannot move. At level 2 there are several stores. No source says how each new store's region is chosen or kept the same.
@@ -328,11 +344,11 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 
 - Distribution is in the beta.
 - The record stays in SQLite at every level and scales by splitting across stores. Iceberg or Parquet are additions for bulk data only.
-- A level 2 or 3 deployment may depend on a Cloudflare product a level 1 group never uses. A level 1 group never enables it and never sees a charge for it.
+- A level 2 or 3 deployment may depend on a Cloudflare product a level 1 group does not use. That a level 1 group never enables it and never sees a charge for it is the storage assessment's stated aim, not part of Bob's answer.
 - The move from level 1 to level 2 stays a step a copy runs on its own data.
 - A group chooses its AI providers and its file safety tools from catalogues. Whether one catalogue contract fits both is decided when both are designed.
 - Nothing captured is used before it has a file safety verdict. The file scanner is therefore part of how a document enters, from the first beta member.
-- The new code is a set of separately testable packages, and the old bundler's "verify what you ship" is kept.
+- The new code is a set of separately testable packages. Keeping the old bundler's "verify what you ship" is the harvest map's note on the bundler's row, a proposal, not one of Bob's decisions.
 
 ## In the new architecture
 
@@ -353,7 +369,7 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 
 - **The fleet's tier.** The map lists the fleet workers among the foundations: packages that take bytes and return results, with no storage of their own. The old file scanner also keeps signatures in the group's file store and holds the tool catalogue, and the assistant's worker holds state for a run. The map does not say how those fit a tier with no storage.
 - **The first spine installs nothing.** "A group can install nothing yet": distribution arrives in the second half of the road to the beta.
-- **Storage scopes.** The map does not place distribution's own data in a scope. The installer holds none. What an instance records about itself (its group, its settings, its release notices) is settings, and settings are in the head. The published file store corresponds to the published scope, which is all the public door reads. The stewards' service has a store of its own, outside every group's record and so outside the five scopes.
+- **Storage scopes.** The map does not place distribution's own data in a scope. The installer holds none. What an instance records about itself (its group, its settings, its release notices) is settings, and settings are in the head. The published file store is not the published scope: the published scope holds signed editions in the record and is all the public door reads, while file bytes, published ones included, are in a sixth place, the file storage, beside the five scopes. The map does not say how the published file store and the published scope relate. The stewards' service has a store of its own, outside every group's record and so outside the five scopes.
 - **The level 1 to level 2 step.** With each package declaring its scope and tables private to packages, the step is: create the new stores; copy each scope's tables to its store, package by package, verifying hashes; switch the routing in the head; remove the copied tables from the original. No id changes and no record is rewritten. A level 1 copy is "level 2 with one of everything". The map does not say which package delivers the step to a group, or whether the installer's update path runs it.
 - **Several instances.** If each store of a level 2 copy is a separate named resource, the naming-by-short-name rule must cover every scope's store. The map does not say so.
 - **Catalogues.** The file safety tool catalogue lives in the old file scanner. The map proposes a small kernel contract for a catalogue entry that the assistant and intake each register with, "if appropriate".
@@ -363,7 +379,7 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 
 - **Modules:** `installer` and `installer-steps` (the installer, already a package of its own); `bundler` (the build of each program, the release tooling, the deploy believed only from bytes read back); `site`; `stewards`; `instance-setup` (what a copy is, its reports on itself, the daily release check); and the fleet members `pdf-worker`, `ocr-worker`, `sheet-worker`, `file-scanner`, `agent-worker`, each already its own package.
 - **Built, by the home document's own table (September 2026):** version authority; signing and namespaces; byte verification; the rollout wait; the account pin; the installer with sign-in, plan check, file stores, main program and fleet uploaded and verified; three fleet members deployed one at a time; each part's build read back.
-- **Built since, by the requirements' stated purposes:** the file scanner and the spreadsheet worker; the daily release check; the site; the stewards' service; installing alongside and guided removal (read in part).
+- **Since, by the requirements' status lines:** the site, the stewards' service, and installing alongside and guided removal are specified and marked not yet met. The file scanner, the spreadsheet worker and instance setup, which carries the daily release check, were met at earlier dates and each now has requirements marked not yet met.
 - **Ruled or designed, not built, at the dates of the sources:** custody of the release key behind Bob's approval; the sweep of scratch's identity; run-time limits carried from the signed release; the region picker.
 - **Absent:** the split record of levels 2 and 3, and so the level 1 to level 2 step.
 
@@ -379,3 +395,33 @@ None of these modules' code was read. The list is from the sources' own statemen
 - `build/plan/lane-performance/service-levels.html`, whole.
 - `build/requirements/`: the "Purpose" of `installer`, `installer-steps`, `bundler`, `site`, `stewards`, `instance-setup`, `pdf-worker`, `ocr-worker`, `sheet-worker`, `file-scanner`, `agent-worker`; and `installer`'s requirements on an account that already holds a copy, in part.
 - `docs/harvest/HARVEST-MAP.md` §2, §4, §6, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/STORAGE-ASSESSMENT.md` in this repository, for the decisions of 16 and 17 December 2026.
+- Read in correction, 17 December 2026: `installer` R9, R16, R17, R19, R21, R26, R32, R55, R62 to R64; `installer-steps` R42; `stewards` R15, R22; the status lines of `site`, `stewards`, `installer`, `file-scanner`, `sheet-worker`, `instance-setup`; Technical Architecture Decisions §10.10, §10.11.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 7 | Quotes the source's "store"; marks the reading for the whole instance as the spec's widening | Technical Architecture Decisions §10.11, lines 1574-1577 |
+| Rule 7a | New: no secret of either tier is written into the record | Technical Architecture Decisions §10.5, lines 1354-1399 |
+| Rule 16 | A manifest names the version of the component that produced the write (was "every record an instance writes") | Technical Architecture Decisions §10.10, lines 1527-1558 |
+| Rule 18, table | Release key: Bob keeps the passphrase-protected form; held in the work environment until step two, then behind Bob's approval | Distribution §10, lines 176, 182-185, 199-201 |
+| Rule 18a | New: the passphrase-less development key leaves the list and its file is deleted | Distribution §10, line 180 |
+| Rule 21 | Adds "while the only verifier is the installer this project deploys" | Distribution §10, line 187 |
+| Rule 21a | New: the installer refuses a release no listed key signed | Distribution §10, line 192; `installer` R26 |
+| Rule 24a | New: the recovery key used offline; unused while the installer is this project's own | Distribution §10, line 196 |
+| Rules 41a, 41b | New: the final panel and what is never shown; jurisdiction profiles, none preselected, unchanged by update | `installer` R16, R19, R21 |
+| Rule 50a | New: no credential to a copy the installer did not make | `installer` R63 |
+| Rule 54a | New: an update installs the chosen release only | `installer` R55 |
+| Rules 57a, 57b | New: store place and generation restated, update refused if unreadable; the sealing key never restated | `installer-steps` R42; `installer` R9, R17 |
+| Rules 89a, 90 | New: the public register of withdrawals. Rule 90: the retention periods are set as configuration, 90 and 365 days | `stewards` R15, R22 and status line |
+| Rule 98 | Marked as the storage assessment's stated aim, not Bob's ruling | `STORAGE-ASSESSMENT.md` line 126; status line 8 |
+| Terms | Founder and operator as the sources use them, against spec 01; "release" and "level" used in other senses in specs 02 and 09 | Distribution §5; spec 01 Terms; cross-cutting matter 11 |
+| Service levels table; what limits a copy | Level 2 "per project", restored; level 3's "Larger" replaced by "Not stated"; the start-up limit also not lifted by any plan | `service-levels.html`, sections 1 and 3 |
+| Who does what | Bob deploys the installer; signing approval ruled, not built | Distribution §4, §10; `installer` status line |
+| Settled and open | Retention periods; installer R32 against R62 and R64; Design Requirements 14, 1 and 4, and 12 as approved, against the keys and the stewards | `stewards` R15; `installer` R32, R62, R64; `PRODUCT-BRIEF.md` §4 |
+| Decided list | "Never sees a charge" and "verify what you ship" labelled as the assessment's aim and the map's note | `STORAGE-ASSESSMENT.md` line 126, §8; `HARVEST-MAP.md` line 519, §6 item 14 |
+| In the new architecture | The published file store is not the published scope | `SPLIT-DESIGN.md` lines 45, 47 |
+| In the old code | Site, stewards, installing alongside and removal are not yet met; scanner, spreadsheet worker and instance setup have unmet requirements | Status lines of those requirement files |
+| Omitted list | Not added: none. All ten listed omissions were confirmed and added | |

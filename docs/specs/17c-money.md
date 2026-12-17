@@ -6,8 +6,8 @@ Distilled 17 December 2026. One of the specs for construct 17, one per dimension
 
 | Source | Status | How it was read |
 |---|---|---|
-| `BIO_Capability_Ladders_v0_1.md` §1, §2, §3, §5C (MONEY), §10, §11 | A planning reference, written 5 October 2026 and amended in place up to 21 October 2026. It states no single approval. §5C says of itself that it is no longer provisional; the rulings it rests on are Bob's of 5 October 2026 | Whole |
-| `build/requirements/` for `money`, `money-checks`, `budget-doctypes` | Each in force | The "Purpose" paragraph and the status line only |
+| `BIO_Capability_Ladders_v0_1.md` §1, §2, §3, §5C (MONEY), §10, §11 | A planning reference, written 5 October 2026 and amended in place up to 21 October 2026. It states no single approval. The amendment note at the document's head (line 7) says §5A to §5C are no longer provisional. §5C's own header says it was written by a design session under Bob's delegation from a study and two reviews, with Bob's rulings of 5 October 2026 as premises, and that each rung is re-verified when its stage is planned (line 620) | Whole |
+| `build/requirements/` for `money`, `money-checks`, `budget-doctypes` | Each in force | The "Purpose" paragraph and the status line; in the verification of 17 December 2026, the bodies of `money` and `money-checks` at the requirements it named |
 | Bob's decisions of 16 and 17 December 2026 | Decided | Through `HARVEST-MAP.md` and `PRINCIPLES.md` |
 
 Not read: the Ladders' §6 to §9A, including §8 on analysis, where totals and calculations are ruled; the two studies the Ladders cite; the body of any requirements file; any module's code.
@@ -53,7 +53,7 @@ It is never a single bare "amount", never a total, and never a truth about the w
 
 **Every dimension**
 
-1. Every fact is cited to content, dated, and carries a grade. The grade says how the fact was established, never that it is true.
+1. Every fact carries its basis and a grade that says how it was established, never truth. (For a money fact, the basis is its one source, rule 23.)
 2. Nobody sets a grade. Each step of derivation can only weaken it. No dimension invents a scale of its own.
 3. "Undetermined" is a first-class answer, given with its reason. It is never a default and never zero, and it is counted apart.
 4. A statement of absence names which of the record's four search levels it was found at. What lies beyond them is "outside the record's reach".
@@ -89,11 +89,14 @@ It is never a single bare "amount", never a total, and never a truth about the w
 20. Amounts at different precision are not a contradiction. "About $2 million" and "$2,097,431" may be the same transfer.
 21. A figure read from a scan or by a machine is marked as such, and that never raises a grade.
 22. A figure's revision history is evidence.
+22a. Withdrawing a money fact deletes nothing: the fact remains, shown withdrawn with who, when and why, and is never counted. A fact's adjustments are answered beside it, never netted into it.
 
 **One source, one grade on two axes**
 
 23. Each money fact cites exactly one source: a part of captured content (a page region, a cell, a range, a table, or a row of a table derived from captured bytes), or another money fact.
+23a. A money fact follows its source capture's visibility; a fact whose source is another fact follows that fact's. A check's or detector's result is answered only to a viewer who may see every input it cites.
 24. A money fact's source is never a calculation.
+24a. No hypothesis appears in any field of a money fact, or as an input, subject or parameter of a check or detector.
 25. A money fact carries a two-axis grade: one for the reading, one for the parties.
 26. A fact drawn from a table a member bound, with identifiers at both ends, may be written by the machine and is marked as machine-written.
 27. Until reading figures from PDFs is measured and passed, a figure from a PDF enters as a typed transcription attested by a second member.
@@ -101,7 +104,8 @@ It is never a single bare "amount", never a total, and never a truth about the w
 **Parties and funds**
 
 28. Payer and payee live on the money fact, once. They are never roles on an event.
-29. Funds and accounts are entities with scheme identifiers, so flows join by identifier. A fund is never a name held as text.
+28a. A party the source does not state reads "not stated in this source". It is never filled from another fact, an event's participants or an entity's role.
+29. Funds and accounts are entities with scheme identifiers, so flows join by identifier. A party may also be held only as the source wrote it; such a party joins nothing.
 30. A fund's balance uses the classes of its fund type's family.
 31. A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade. Never by name alone as a fact.
 32. Money a person gave or received is a money fact with that person as payer or payee. It is never a line between entities.
@@ -112,8 +116,9 @@ It is never a single bare "amount", never a total, and never a truth about the w
 34. A total is given only within one kind, one phase or stage, one basis, one currency and one period.
 35. A total across any of those is refused, and the refusal names the axis.
 36. Transfers between funds are flagged when amounts are summed across a whole city.
-37. A total is a calculation. It is never entered again as a money fact.
+37. A total is a calculation. It is never entered again as a money fact. A read of money facts answers facts, never a total.
 38. A reading that differs from another is reconciled by naming the dimension that differs: basis, period or rounding. No event is created only to join two readings.
+38a. Reconciling answers "consistent" where two readings are equal, or equal within the coarser one's precision. Otherwise it names each dimension that differs (basis, period, rounding, kind, phase or stage, currency, parties) with the value on each side. It never answers "contradiction".
 
 **Ledgers and bulk tables**
 
@@ -134,19 +139,24 @@ It is never a single bare "amount", never a total, and never a truth about the w
 **Committed against paid, and rules**
 
 49. A commitment's amount is a money fact that an obligation cites. An obligation never holds an amount (`17d-obligations.md`).
+49a. A money fact never concerns an obligation. The link between them lives on the obligation.
 50. A rule on the movement of money is a norm or an obligation, never a thing of this dimension: a restriction, a threshold, a transfer authority, a fee limit.
-51. Setting a flow against a rule or a commitment raises a question, never a violation.
+51. Setting a flow against a rule or a commitment raises a question, never a violation. Committed against paid never answers "overpaid".
 52. The chain of authority is read with the level searched. It never answers "unauthorised".
 53. "Improper" is never a stored state.
 
 **Checks**
 
 54. An amount check compares held facts with each other on one contract or one declared flow: committed against paid, a signed amount against its award, change orders against the award.
+54a. A threshold or share a check reads is a parameter stated in the check's definition with its citation (a held norm or the member's own word), never a default. A check with none answers "undetermined: no threshold stated".
 55. Checks that involve no amount stay with declared flows: an award without a solicitation, a single response, payments past term by date.
 56. A detector is data-defined and carries its denominator and its cited derivation.
-57. The machine runs detectors on its own. A member may add one, or switch any one off per project.
+56a. A detector's subject is a money fact, a money set, a contract or a pattern over facts, never a person. No result, label or text says "violation", "breach", "conflict" or "suspicious", or ranks a person.
+57. The machine runs detectors on its own, but only those switched on for a project. A detector is off for a project until a member who takes part in that project switches it on; the latest act governs. A member may add a detector.
 58. A detector's results are held in their own table. They reach members only as "Noticed", labelled as the machine's, as a hypothesis.
+58a. Everything labelled "Noticed" that reaches a member carries the mark "Hint · machine work". Words shown to a member call what the machine raised a "hint", never a "signal".
 59. No detector is shown before its false-alarm rate is measured.
+59a. A detector version's results are shown only where its recorded false-alarm rate, measured on a named gold set, is at most 20%. Every other result is withheld and not counted.
 60. Nothing a check produces is a fact, a finding about a person, or a score standing for a judgment. It is never called a "conflict".
 61. A ranking by a stated, measured quantity names its quantity, scope and period, and is a calculation. "The contractor with the most Public Works business, FY2024, with its share" is allowed.
 
@@ -160,7 +170,7 @@ It is never a single bare "amount", never a total, and never a truth about the w
 **Words and naming**
 
 66. Civicsmith's own words for money are "committed", "spent", "paid", "money trail" and "counted toward this contract".
-67. Civicsmith never says "ledger", "obligation", "diverted" or "misused" in its own words.
+67. In its own words about money, Civicsmith never says "ledger", "obligation", "diverted", "misused", "unauthorised" or "conflict", and money's own text never ranks payees (a ranking by a stated quantity is a calculation, rule 61).
 68. A private payee is named in a published case where the payment bears on the finding. Otherwise the case says "a private party" with the amount.
 69. An answer's figure is accepted only when it is a money fact or a calculation.
 
@@ -211,36 +221,47 @@ What must exist first, across dimensions: L1 needs entities, events, lines, norm
 
 | | Does |
 |---|---|
-| A member | Types or includes every figure; attests a second member's typed figure; declares a trail and each inclusion and exclusion, with a reason; attributes a payment to a contract; asks for rows of a ledger to be read into facts; adds or switches off a detector; decides which "Noticed" items to pursue |
+| A member | Types or includes every figure; attests a second member's typed figure; declares a trail and each inclusion and exclusion, with a reason; attributes a payment to a contract; asks for rows of a ledger to be read into facts; adds a detector, or switches one on or off for a project they take part in; decides which "Noticed" items to pursue |
 | The system | Refuses a total across axes, by name; reconciles two readings; derives committed against paid and the chain of authority; runs amount checks and detectors; writes facts from a table a member bound where identifiers back both ends |
 | The assistant, where enabled | Proposes money facts, the roles of a table's columns, and trail inclusions, labelled, at a member's request. Never a sweep over every budget book |
 
 ## Settled and open
 
-**Settled,** by Bob's rulings of 5 October 2026 as the Ladders record them: money as stated amounts on separate axes; exact decimals; the refusal to sum across axes; one source per fact, never a calculation; ledgers as tables until asked; commitments as amounts an obligation cites; questions and never verdicts; the group's own money followed and unmarked; detectors run by the machine and shown as labelled hypotheses; the words members see; when a private payee is named.
+**Settled,** by Bob's own rulings of 5 October 2026 as the Ladders and requirements record them: money as a construct and held as stated amounts; the group's own money followed and unmarked; extraction targeted, ledgers as tables until asked, and a fact's source never a calculation; commitments as amounts an obligation cites, with flows against commitments raising questions; machine signals in the hypothesis layer and rankings by a stated quantity allowed; detectors run by the machine and shown as labelled hypotheses; the words members see; when a private payee is named.
+
+**Settled by others, not by Bob's own ruling:** the detailed money model (the closed lists of the axes, exact decimals, the two-axis grade, the summation refusals by axis) was written into §5C by a design session under Bob's delegation from a study and two reviews, with Bob's rulings as premises; the machine writing facts from a table a member bound, with identifiers at both ends, is that session's extension of a ruling of Bob's; the 20% false-alarm gate (rule 59a) and the split of checks and detectors into their own module were decided by a design session under Bob's delegation; the mark "Hint · machine work" (rule 58a) is a decision the requirements cite without saying whose.
 
 **Open, as the sources record it:**
 
 - Figures from PDFs wait on a re-measurement of how exactly they are read (rule 27).
 - Which identifiers join awards and contracts to payments in a real city. Oakland publishes no contract or purchase-order numbers, which is why attribution (rule 46) exists.
 - The Ladders list measurements to make first, among them the export format and basis statement of a city's finance portal, and whether any vendor-payment ledger is published at all.
+- Left open in the `money` requirements, for a decision by a design session: whether two periods must be equal for a sum, or one may contain the other (proposed: equal); which kinds take which stage family; where a fund's type is held, so a balance's class can be checked (rule 30). Where a team states its fiscal year waits on Bob's ruling.
+- The model of strength's axes differs across specs and is an open question for Bob. Here a money fact carries a two-axis grade (reading, parties); `17b` gives a line two axes (assertion, resolution); `06` grades a connection with one letter; `08` and the product brief name the axes of a leg's strength differently. No spec says how a dimension's two-axis grade feeds a leg's strength.
+- The word "obligation". Rule 67 keeps the Ladders' ban on "obligation" in Civicsmith's own words about money (§5C.5 L4, a ruling of Bob's); the `money` requirements' list of banned words omits it; and these specs name a whole dimension `17d-obligations.md` and use "obligation" for what the canon called a duty. Whether the ban stands, and in what scope, is for Bob.
 
 **Stated two ways in the sources; the later is followed here:**
 
 - The Ladders' §5C places amount checks and detectors in the money store, with a split "if" size requires it. The requirements files record that the split was made: checks and detectors have their own owner, and restrictions, thresholds, transfer authority and pay obligations belong to obligations. Rules 54 to 60 follow the split.
+- The Ladders' L4 has detectors run by the machine, which a member "may add or switch off per project". The `money-checks` requirements make a detector off for a project until a member switches it on, and only a participant of the project may switch it. Rule 57 follows the requirements.
+
+**Stated two ways in one source:**
+
+- The `money-checks` requirements give the checks that involve no amount (one response, a payment past term) to declared flows in their first requirement, and in their open questions say that requirement keeps all four checks in `money-checks`. Rule 55 follows the requirement; which holds is not settled.
 
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - Each dimension is one package that meets one contract and is read across by one traversal.
 - Time and money are built first, before inquiry, to prove that contract. The map's reason for choosing money: it is table-heavy and has document kinds of its own, unlike time.
-- The record is global to the group. Money facts carry no project. A detector switched off "per project" (rule 57) is a project's own setting.
+- The record is global to the group. Money facts carry no project. A detector switched on "per project" (rule 57) is a project's own setting. Two things in the `money` requirements meet this and are not settled: a trail started in a project holds that project as what it concerns, so the project's trails can be listed; and a fact recorded while asking an inquiry keeps that inquiry beside it, shown only to a viewer who may see the inquiry.
 - Nobody, member or machine, sets a grade.
 - A machine score is a signal, shown only after a false-alarm test and never stored as a label on a person. Rules 10 and 58 to 60 already hold this.
 
 **Not settled by the map:**
 
-- Money is built before obligations, norms and the organisations package. Rule 33 keeps it free of people and obligations, but a money fact may concern a line or a norm (L1's needs above). How the first build refers to dimensions that do not yet exist is a contract question. The canon's own order puts money after events, lines, norms and declared flows.
+- Money is built before obligations, norms and the organisations package. Rule 33 keeps it free of people and obligations, but a money fact may concern a line (never a norm or an obligation: what a fact may concern is events, contracts, funds, programs, proceedings and lines), and the L1 design uses lines, norms and declared flows (L1's needs above). How the first build refers to dimensions that do not yet exist is a contract question. The canon's own order puts money after events, lines, norms and declared flows.
 - Whether checks and detectors are one package with money facts or a part inside it.
+- Money is placed in wave S1, but exact decimals (rule 16), which every money fact needs, are in `found/calc`, which the map places in wave S2. The map does not say how the first build of money gets them.
 
 ## In the new architecture
 
@@ -263,6 +284,28 @@ No module's code was read for this spec.
 ## Sources
 
 - `docs/architecture/BIO_Capability_Ladders_v0_1.md` §1, §2 (MONEY, ANALYSIS's last item, CONNECTIONS, cross-cutting rulings), §3, §5C, §10, §11.
-- `build/requirements/money.md`, `money-checks.md`, `budget-doctypes.md`: "Purpose" and status line.
+- `build/requirements/money.md`, `money-checks.md`, `budget-doctypes.md`: "Purpose" and status line; in the verification, `money.md` R7, R9, R11, R14, R20 to R22, R25, R28, R34, R35 and its open questions, and `money-checks.md` R1, R3 to R5, R9, R10, R12 to R14, R17 and its open questions.
 - `build/modules.json`, for each module's layer.
 - `docs/harvest/HARVEST-MAP.md` §2, §4, §6, `docs/harvest/SPLIT-DESIGN.md` (the scope table only) and `docs/harvest/PRINCIPLES.md` in this repository.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Standing, Ladders row | "No longer provisional" placed in the document's amendment note; §5C's header gives its author (a design session under Bob's delegation) and says each rung is re-verified when planned | Ladders line 7; §5C header, line 620 |
+| Standing, requirements row; Sources | Records the requirements read in verification | `money.md`, `money-checks.md` as listed in Sources |
+| Rule 1 | Now "every fact carries its basis and a grade that says how it was established, never truth"; "cited to content, dated" dropped as not universal | Ladders §10, line 1412 (cross-cutting matter 8) |
+| Rule 29 | A party may be held only as written, joining nothing (was "a fund is never a name held as text") | `money.md` Terms (party `as_written`), R35 |
+| Rule 37; rule 51 | A read answers facts, never a total; committed against paid never answers "overpaid" | `money.md` R9, R14 |
+| Rule 57 | Detectors off for a project until a participant switches them on; latest act governs (was "switch any one off") | `money-checks.md` R5, R6 |
+| Rule 67 | Limited to words about money; adds "unauthorised", "conflict" and no ranking of payees | `money.md` R22; Ladders §5C.5 L4 |
+| Rules 22a, 23a, 24a, 28a, 38a, 49a | New: withdrawal deletes nothing, adjustments never netted; sight follows the source; no hypothesis in money; unstated party never filled; reconcile's full list and "consistent"; a fact never concerns an obligation | `money.md` R7, R11, R20, R21, R25, Terms (`concerns`); `money-checks.md` R12, R13; Ladders §5C.4 L1 |
+| Rules 54a, 56a, 58a, 59a | New: cited threshold or undetermined; detector subject never a person, banned words; the "Hint · machine work" mark; the 20% gate | `money-checks.md` R3, R4, R8, R9, R10, R14, R17 |
+| Who does what | Member switches a detector on or off, per project | As rule 57 |
+| Settled and open, "Settled" | Split into Bob's own rulings and those by a design session under his delegation | Ladders line 7, §5C header and §5C.4; `money.md`, `money-checks.md` Satisfies |
+| Settled and open, open items | Added: periods, stage families, fund type, team fiscal year; axes of strength; the word "obligation"; detector default stated two ways; amount-free checks stated two ways in `money-checks`; project on trails and the asking inquiry; `found/calc` in S2 against money in S1 | `money.md` open questions, R2, R28, R34; `money-checks.md` R1 and open question 1; Ladders §5C.5 L4; reading notes for 17c; cross-cutting matter 3 |
+| Not settled by the map | A money fact may concern a line, never a norm (was "a line or a norm") | Ladders §5C.4 L1; `money.md` Terms (`concerns`) |
+| Terms; In the new architecture | Not changed: no term in the table is one of the multi-sense terms, and the digest names no module placed after the beta | Cross-cutting matters 11, 12 |
+
