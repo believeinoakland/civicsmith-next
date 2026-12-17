@@ -2,6 +2,8 @@
 
 Written 17 December 2026, at the end of the session that reconciled Bob's architecture with the harvest map, created this repository and distilled the canon. It is for the fresh session that continues. It replaces the earlier handoffs. Read it whole before anything else.
 
+**Update, 17 December 2026 (later):** steps 1 and 2 below are done. Read `docs/specs/verification/README.md` next; its last section is the handoff for the next session.
+
 ## The situation
 
 Civicsmith is civic-accountability software a community group runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be outside what Claude Code can work on as one codebase.
