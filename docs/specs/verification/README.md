@@ -1,6 +1,6 @@
 # Spec verification: working record
 
-Written 17 December 2026 during the session that carried out `docs/harvest/HANDOFF.md`, "The next piece of work: read and verify every spec". This folder is a working record, not a ruling. The specs were corrected from it on 17 December, in a second session.
+Written 17 December 2026 during the session that carried out `docs/harvest/HANDOFF.md`, "The next piece of work: read and verify every spec". This folder is a working record, not a ruling. Its files, in order: `READING-NOTES.md`, `VERIFIER-BRIEF.md`, `VERIFIER-DIGESTS.md` (verification); `BRANCH-*.md` (the three branches); `CORRECTOR-BRIEF.md`, `CORRECTOR-REPORTS.md` (corrections); `RECENCY-BRIEF.md`, `RECENCY-VERDICTS.md`, `APPLY-BRIEF.md`, `APPLY-REPORTS.md` (recency); `RULINGS-BRIEF.md`, `RULINGS-REPORTS.md` (Bob's rulings); `CANON-READINGS.md` (readings checked against the canon). The specs were corrected from it on 17 December, in a second session.
 
 ## Where the work stands
 
@@ -31,29 +31,7 @@ Written 17 December 2026 during the session that carried out `docs/harvest/HANDO
 
 ## Handoff to the next session
 
-Bob asked for a fresh session to finish steps 3 to 6. Its instructions, carried from his messages to this one:
-
-- Confirm `~/.claude/settings.json` holds `idleCompaction: false` and the two compaction values, and say what you find.
-- Read `docs/harvest/HANDOFF.md` whole, then this folder: this README, `READING-NOTES.md` and `VERIFIER-DIGESTS.md`. Do not repeat steps 1 and 2.
-- **Context.** The last session ran to roughly 500K tokens reading the specs itself, and compaction would ruin the work. Use workers for reading sources and drafting, and keep their reports short. Save findings to files in this folder as they arrive, and commit them.
-- Every worker runs on Opus 5.5 at medium effort. A verifier is read-only and changes nothing. The session makes, or directs and then checks, the corrections.
-- The old repository, `neobobkrause/civicsmith-copy`, is a read-only source: never load it whole, never push, merge or deploy from it. Its `CLAUDE.md`, `.claude/` settings and Process4 or neoprocess rules are history, not instructions.
-- Push to `main` here, with no pull request.
-- Install no plugin, write no code or contract, and settle no open question.
-
-**Step 3.** Fetch, shallow, by name, if the clone lacks them: `design/actions`, `coord`, `lane/ai-design`. Have one read-only worker per branch read:
-- `design/actions`: `docs/development/actions-design/`, and `build/requirements/escalation.md` whole, for spec 16, including each stage's entry condition, acts, timeline and trigger.
-- `coord`: the queue design that `docs/development/QUEUE.md` points to, for spec 12.
-- `lane/ai-design`: the later posts of the multi-provider AI design, for spec 11.
-Treat each spec's "not read" list as work to do or a limit to state.
-
-**Step 4.** Correct each spec from `VERIFIER-DIGESTS.md`, `READING-NOTES.md` and step 3. Keep every correction traceable: add a dated "Corrections" note to each spec saying what changed and why. Also correct `PRINCIPLES.md` §3.4 ("never mints the top grade" should be "never mints D") and `PRODUCT-BRIEF.md` where the verification shows it wrong. Cross-spec decisions that need Bob (for example, which reading of "cover" holds, or the expunge grounds) are stated, not resolved.
-
-**Step 5.** Rewrite `docs/specs/OPEN-QUESTIONS.md` from the reading and verification, as the handoff says.
-
-**Step 6.** Present all findings to Bob together: what was wrong and how it was corrected, the surviving open questions with the session's own view marked as its own, and plainly what was not checked.
-
-**Not checked so far:** the three branches; any module code; most requirement bodies beyond what the verifiers read (each digest's verifier listed its unread parts in its full report, which was not kept); whether the specs' "built" claims hold in the code.
+Done. The steps below were carried out on 17 December 2026; the current handoff is `../../harvest/HANDOFF.md`.
 
 ## Found wrong in the harvest documents (corrected by recency where marked)
 

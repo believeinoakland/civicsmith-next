@@ -18,7 +18,7 @@ Bob ruled on 17 December 2026 that contracts are a dimension of their own ("also
 | `build/requirements/entities.md`, `lines.md`, `events.md`, `progressions.md`, `standards.md`, `people.md`, `calculations.md`, `id-spaces.md` | Each in force | Status line, "Purpose", and each requirement that names a contract, a contractor, an award, a change order or a vendor, found by search. Not read whole |
 | `build/rulings.md` | The rulings log | Searched for real-world uses of "contract" (contractor, franchise, `contracts_with`, contract register, the `contract` kind). Four entries read: the obligor ruling of 5 October 2026, the rankings ruling of 5 October 2026, the money measurements of 5 October 2026, and the settlement of 7 October 2026 giving `standards` a `contract` kind. Not read whole |
 | Specs `06-meaning.md`, `17a`, `17b`, `17c`, `17d`, `17e`, `17f` in this repository | Distilled 17 December 2026 | Searched for what each already says of contracts; 17c, 17d and 17e read whole |
-| Bob's decisions of 16 and 17 December 2026 | Decided | `HARVEST-MAP.md` §2 (the tiers, storage and scale, the rules held from the first commit) and §6 whole; `PRINCIPLES.md` §3.0 and §3.7; `OPEN-QUESTIONS.md` part 2 at the contracts items |
+| Bob's decisions of 16 and 17 December 2026 | Decided | `HARVEST-MAP.md` §2 (the tiers, storage and scale, the rules held from the first commit) and §6 whole; `PRINCIPLES.md` §3.0 and §3.7; `OPEN-QUESTIONS.md` part 2 at the contracts items. §6 includes the rulings of items 77 and 78 |
 
 Not read: the Ladders' §4 to §9A apart from the lines named; the studies and reviews the Ladders cite, including the money study's measurements; the Functional Architecture; `entities.md`, `lines.md`, `events.md`, `progressions.md`, `standards.md` and `duties.md` whole; any module's code.
 
@@ -39,7 +39,7 @@ The canon has no object for a contract's terms, its value, its period of perform
 
 | Term | Meaning |
 |---|---|
-| Contract | An agreement a body enters, held today as an entity of kind "contract" with aliases and scheme identifiers. The canon gives no fuller definition |
+| Contract | An agreement a body enters, held today as an entity of kind "contract" with aliases and scheme identifiers. Franchises, grants, memoranda of understanding and settlement agreements are contracts (rule 15a). The canon gives no fuller definition |
 | Contractor | An organisation or person who contracts with a body. "Contractors acting for government" are among the organisations the record holds |
 | Party role | The role a party takes on a "contracts with" line, from the open contracting party-role codelist |
 | Award | The event in which a body awards a contract |
@@ -76,6 +76,7 @@ The canon has no object for a contract's terms, its value, its period of perform
 
 14. Contracts are a dimension of their own (Bob, 17 December 2026: "also valuable").
 15. A contract is not a norm. It is neither a law, a standard, a policy nor a judgment. A body's commitment or promise stays a policy (`17e-norms.md`, rule 4a).
+15a. Franchises, grants, memoranda of understanding and settlement agreements are contracts, held in this dimension. A consent decree is a court's order, so a judgment, a norm (`17e-norms.md`, rule 133a); the agreement it approves may also be held here as a contract (Bob, 17 December 2026 (harvest map §6, item 78)).
 16. A contract is registered as an entity of kind "contract", with aliases and scheme identifiers, so that documents resolve to it with a grade and everything that concerns it can be found.
 17. A contract's text is captured content like any other. Its passages may be cited as legs.
 18. Each fact about a contract lives in its owner's home:
@@ -151,6 +152,7 @@ The canon has no object for a contract's terms, its value, its period of perform
 **Time and wording of answers**
 
 56. A contract's dates are held where their facts are: the award's and the signing's on their events, with precision and zone; sequence is three-valued.
+56a. A contract's deadline is a commitment, one of the four kinds of due-date basis (rule, commitment, dependency, window). It is cited to the contract and its parties and binds them. It is never presented as a legal deadline unless a law or order makes it one (Bob, 17 December 2026 (harvest map §6, item 77)).
 57. An answer sets a baseline beside what it rests on, with the measured difference: "900 days since the notice to proceed; contract time 540 days." It gives no verdict, likelihood or rating words.
 58. Members' conclusions may say "late" where a finding at the bar shows that the contract's date has passed.
 
@@ -226,6 +228,8 @@ The canon gives contracts no ladder. They appear on the rungs of others:
 
 - Contracts are a dimension of their own (17 December 2026, harvest map §6 item 59).
 - A combined measure may order contracts, with its formula shown (17 December 2026, item 71).
+- A contract's deadline is a commitment, cited to the contract and its parties, binding on them, never presented as a legal deadline unless a law or order makes it one (17 December 2026, item 77; rule 56a).
+- Franchises, grants, memoranda of understanding and settlement agreements are contracts. A consent decree is a court's order, so a judgment (a norm, `17e-norms.md`); the agreement it approves may also be held as a contract (17 December 2026, item 78; rule 15a).
 - A ranking by a stated, measured quantity is analysis: "the contractor who has gotten the most business from the department of public works" (Bob, 5 October 2026).
 - Procurement is one of the many shapes a happening takes, held as data (30 July 2026).
 - How answers set a contract's time beside the measured time (the Investigation document, approved 9 October 2026).
@@ -246,9 +250,8 @@ The canon gives contracts no ladder. They appear on the rungs of others:
 - **Parties.** Parties are "contracts with" lines and signatories are event participants. No rule says which parties a contract must have, or how subcontracts are held.
 - **Terms.** Now that a contract is not a norm, nothing says whether its clauses are held as portions with requirements, as a norm's are, or how its text is versioned.
 - **Amendments.** A change order is a money fact and an event that amends the award, and the procurement chain's last stage. No rule models an amendment to a contract's text or scope. The canon notes that one contract "amended into a different scope" is a progression that forks or merges, which it does not yet model.
-- **Performance and due dates.** A contract's deliverables are tracked as obligations ("Track each deliverable the hauler owes"). A due date's basis is one of four kinds, and a "rule" is "a law or order, cited". With contracts no longer law, which kind a contract's deadline takes is not stated. For Bob.
 - **The term.** "Payments past the contract term" are judged by the placements' own dates in a progression. Where a contract's term is held is not stated.
-- **Scope.** The canon names franchises, grants, memoranda of understanding, settlements, consent decrees and debt schedules beside contracts ("a public law, contract, franchise or grant"; "commitments beyond contracts: grants, debt schedules, a body's promise, MOUs"). Which of them belong to this dimension is not stated. For Bob.
+- **Debt schedules.** The canon names debt schedules among "commitments beyond contracts". Bob's ruling on scope (item 78) does not name them; where they are held is not stated.
 - **Measurements.** Which identifiers join awards and contracts to payments in a real city: in the one city measured, contract and PO numbers are unpublished at source and no contract register or payment ledger is published, so payments reach a team by its own records request. How well obligations can be proposed from contracts: the canon cites a best published result of about 70% and asks for a hand-built set (one franchise among it) first.
 - **Exports.** The canon names the open contracting standard for money exports, party roles and obligation milestones. Formats and timing are a technical choice.
 
@@ -301,3 +304,17 @@ No module's code was read for this spec.
 - `build/rulings.md`: the obligor ruling and the rankings ruling of 5 October 2026; the money measurements of 5 October 2026; the investigation settlement of 7 October 2026.
 - `build/modules.json`, for each module's layer.
 - In this repository: `docs/harvest/HARVEST-MAP.md` §2, §4 (the rows for `entities`, `events`, `progressions`, `money-checks`, `lines`, `duties`, `people`, `calculations`, `id-spaces`) and §6; `docs/harvest/PRINCIPLES.md` §3.0, §3.7; `docs/specs/OPEN-QUESTIONS.md` part 2; specs `06-meaning.md`, `17a` to `17f`.
+
+## Corrections
+
+### 17 December 2026, Bob's rulings on contracts
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 56a (new) | A contract's deadline is a commitment (one of the four due-date basis kinds), cited to the contract and its parties, binding on them, never presented as a legal deadline unless a law or order makes it one | Bob, 17 December 2026 (harvest map §6, item 77) |
+| Open: performance and due dates | Closed and removed: which kind a contract's deadline takes is settled by rule 56a | Bob, 17 December 2026 (harvest map §6, item 77) |
+| Rule 15a (new) | Franchises, grants, memoranda of understanding and settlement agreements are contracts; a consent decree is a court's order, so a judgment (a norm, `17e-norms.md` rule 133a); the agreement it approves may also be held as a contract | Bob, 17 December 2026 (harvest map §6, item 78) |
+| Terms: Contract | Franchises, grants, memoranda of understanding and settlement agreements named as contracts | Bob, 17 December 2026 (harvest map §6, item 78) |
+| Open: scope | Closed and removed: settled by rule 15a. Debt schedules, which the ruling does not name, kept as a narrower open item | Bob, 17 December 2026 (harvest map §6, item 78) |
+| Settled by Bob | Both rulings added | Bob, 17 December 2026 (harvest map §6, item 77); Bob, 17 December 2026 (harvest map §6, item 78) |
+| Standing | Items 77 and 78 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 77); Bob, 17 December 2026 (harvest map §6, item 78) |

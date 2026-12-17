@@ -12,7 +12,7 @@ Distilled 17 December 2026.
 | `build/requirements/law-relations.md` | In force; split from `standards` for size, meaning unchanged | Whole |
 | `build/requirements/conformance.md` | In force; approved by Bob, 26 September 2026, with later additions | Whole |
 | `court-citations`, `court-doctypes`, `jurisdictions` requirements | In force | "Purpose" only |
-| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41, and the rulings of items 59 and 76). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
+| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41, and the rulings of items 59, 76 and 78). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
 
 This spec sits under construct 17. It covers the four kinds of norm and the shape they share. Obligations (who owes what, to whom, by when) are joined to norms but are stated in the canon under organisations and obligations, and are not distilled here. The determination of whether an act complied belongs to Action; this spec states only what a determination asks of a norm. Numbers set against a norm are in `17f-analysis.md`.
 
@@ -271,6 +271,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 ### Judgments
 
 133. A court decision or order is held as a norm, with its text, its period, and passages cited to the paragraph.
+133a. A consent decree is a court's order, so a judgment: a norm held under rule 133. The agreement it approves may also be held as a contract, in the contracts dimension (`17g-contracts.md`); the decree, not the agreement, is the norm (Bob, 17 December 2026 (harvest map §6, item 78)).
 134. A court's link to the law it reads is one of: interprets, applies, holds invalid. It runs from a passage of the decision to a portion of a held statute, regulation or ordinance.
 135. A fourth link, requires, runs from a decree paragraph or court order to a portion of a held policy: "Task 41 requires this policy".
 136. A link is refused when its source is not a court decision or order.
@@ -555,3 +556,10 @@ Bob asked that the readings applied by recency be confirmed by consulting the ca
 | Open, from the re-architecture | "Put to Bob: a body's own target" closed and removed | Bob, 17 December 2026 (harvest map §6, item 76) |
 | Standing | Item 76 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 76) |
 | What members read; Standards rules 111-113 | Checked; nothing changed. No label or rule there names a body's own target | Bob, 17 December 2026 (harvest map §6, item 76) |
+
+### 17 December 2026, Bob's rulings on contracts
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 133a (new) | A consent decree is a court's order, so a judgment (a norm); the agreement it approves may also be held as a contract in the contracts dimension | Bob, 17 December 2026 (harvest map §6, item 78) |
+| Standing | Item 78 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 78) |

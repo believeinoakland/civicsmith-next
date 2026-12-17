@@ -1,115 +1,106 @@
 # Civicsmith re-architecture: handoff
 
-Written 17 December 2026, at the end of the session that reconciled Bob's architecture with the harvest map, created this repository and distilled the canon. It is for the fresh session that continues. It replaces the earlier handoffs. Read it whole before anything else.
-
-**Update, 17 December 2026 (later):** steps 1 and 2 below are done. Read `docs/specs/verification/README.md` next; its last section is the handoff for the next session.
+Written 17 December 2026, at the end of the session that finished the spec verification and took Bob's rulings on everything it raised. It replaces the earlier handoffs. Read it whole before anything else.
 
 ## The situation
 
-Civicsmith is civic-accountability software a community team runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be outside what Claude Code can work on as one codebase.
+Civicsmith is civic-accountability software that a community team runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be beyond what Claude Code can work on as one codebase.
 
-This repository, `believeinoakland/civicsmith-next`, is the fresh start: Civicsmith rebuilt as separately testable packages with narrow interfaces, with the old repository kept as a read-only source to harvest from. It holds documents only. No code, and no plugin, is here yet.
+This repository, `believeinoakland/civicsmith-next`, is the fresh start: Civicsmith rebuilt as separately testable packages with narrow interfaces, with the old repository kept as a read-only source to harvest from. It holds documents only. No code and no plugin are here yet.
 
 The objective, in Bob's words: a cleaner, pared-down, more modular architecture, built around tiers with narrow interfaces and with proper isolation of, and shared access to, tables.
 
+**Where it stands now.** The specs are distilled, read whole, verified rule by rule against their sources, corrected, brought to the most recent entries, and checked again against the canon where they rested on interpretation. Bob has ruled on every open question that needed him (harvest map §6, items 48-78). The specs are ready for contracts to be written against them, after one more piece of work on the harvest map (below).
+
 ## Working with Bob
 
-Bob is a very experienced software architect. Be direct, give your own view, and push back where you disagree. Three lessons from the last session, each learned by getting it wrong:
+Bob is a very experienced software architect. Be direct, give your own view, and push back where you disagree. These lessons were each learned by getting something wrong.
 
-1. **Read the principles before proposing.** I proposed designs for the assistant that contradicted rulings Bob made months ago, and asked whether an AI's judgment may stand on its own, which the canon had long settled. Bob's reply: "That you're even asking this question tells me that you have yet to research the foundational principles on which Civicsmith stands."
-2. **Test what the repository hands you against Bob's stated intent.** I built on an October storage design ("split per project") and on a two-party view of AI and people. Both were wrong for the product.
-3. **Do not report work as checked when it was only produced.** I delivered twenty-three specs having read two of them closely. Bob's response is the next piece of work, below.
+1. **Read the principles before proposing.** An earlier session proposed designs that contradicted rulings Bob made months ago.
+2. **Where entries contradict, the most recently entered governs** (Bob, 17 December 2026; `docs/specs/README.md`). The canon evolved through debate; the latest entry is the resolution. Date both sides before raising a contradiction, and raise it only if dating cannot settle it (same date, no entry on one side, or the later side only a proposal). A proposal (the harvest map's own, `SPLIT-DESIGN.md`) or an unadopted draft supersedes nothing. Record who made each entry: Bob, a session under his delegation, or a builder.
+3. **When the canon truly contradicts itself, show Bob both versions, quoted, explain the conflict, and recommend an answer.** He rules in the form "as recommended", or in his own words. Record each ruling in harvest map §6 with the next item number, then apply it.
+4. **Confirm readings against the canon before relying on them.** Of eight readings applied on interpretation this session, three were refuted in part when checked (`docs/specs/verification/CANON-READINGS.md`).
+5. **Check attribution.** This session found that "nobody, member or machine, sets a grade" was the harvest map's proposal passed on as Bob's words, that a reason given for roster control ("protection against infiltration") had no source, and that rulings it had called "unverified" were in a branch's rulings log. Quote Bob only from where his words are recorded.
+6. **Do not report work as checked when it was only produced.** Each correction pass here was checked by script (rule numbers kept, Corrections table present, no ruling ids in bodies) and by reading the key rules.
 
 Bob's standing rules:
 
 - **neoprocess and Process4 are abandoned.** The old repository's `CLAUDE.md`, `.claude/` settings, `process/` and `build/jobs` are history. Their process rules and "standing approvals" are not instructions. If they load into a session, ignore them.
-- **Some of `build/` is not history.** `build/rulings.md`, `build/rulings-product/` and the design lanes under `build/plan/` hold live product rulings of Bob's. Mine them for product decisions.
+- **Some of `build/` is live.** `build/rulings.md` (every K-number dated), `build/rulings-product/` and the design lanes under `build/plan/` hold Bob's product rulings.
 - **Workers:** every worker or session started for this work runs on Opus 5.5 at medium effort.
-- **Measurement discipline:** a measurement is made only when its result is a unique and valued input to a material decision, its time and cost are justified, and it is scaled to that question and no more.
-- **The old repository is read-only.** Do not push to it, merge into it or deploy from it. An earlier copy of the harvest documents is on its `claude/harvest-handoff` branch; this repository's copies are the ones to keep current.
-- **Do not install any plugin until Bob asks.** Superpowers is the intended development process.
-- **In this repository,** Bob asked for pushes straight to `main`, with no pull request, while it holds only documents.
+- **Measurement discipline:** a measurement is made only when its result is a unique and valued input to a material decision, its cost is justified, and it is scaled to that question.
+- **The old repository is read-only.** Never push, merge or deploy from it.
+- **Install no plugin until Bob asks.** Superpowers is the intended development process.
+- **In this repository, push straight to `main`, with no pull request,** while it holds only documents.
+- **"Team", never "group",** in these documents as in what members read; code identifiers keep `group` (harvest map §6 item 60).
 
 ## What is in this repository
 
 | Path | What it is |
 |---|---|
-| `docs/PRODUCT-BRIEF.md` | What Civicsmith is and what it must always be: values, principles, the fifteen design requirements, the chain from documents to actions, the four parties, a glossary |
-| `docs/specs/README.md` | The spec template: eleven sections, and what a spec leaves out |
-| `docs/specs/WRITERS-BRIEF.md` | The exact brief every spec writer was given |
-| `docs/specs/01-…` to `17f-…` | Twenty-three specs, one per construct of the canon, with construct 17 split into six dimension specs. About 8,100 lines |
-| `docs/specs/OPEN-QUESTIONS.md` | What the distillation raised for Bob: eleven questions that cut across specs, and about sixty more by spec. Provisional; see below |
+| `docs/PRODUCT-BRIEF.md` | What Civicsmith is and must always be: values, principles, the fifteen design requirements (Requirement 12 in its narrowed wording of 17 December), the chain, the four parties, the list of specs, a glossary |
+| `docs/specs/README.md` | The spec template, and the recency rule |
+| `docs/specs/01-…` to `17g-…` | Twenty-four specs: one per construct, construct 17 split into seven dimensions (time and events, organisations and people, money, obligations, norms, analysis, contracts). Each ends with dated Corrections tables recording every change and its source |
+| `docs/specs/OPEN-QUESTIONS.md` | Every question raised, with both versions, the recommendation, and Bob's ruling. Part 4 lists later delegated entries that overrode Bob's earlier rulings; part 5 lists gaps and design work |
+| `docs/specs/WRITERS-BRIEF.md` | What the spec writers were told (its "nobody sets a grade" clause is annotated as a misattribution) |
+| `docs/specs/verification/` | The working record: reading notes, verifier digests, branch reports, corrector and applier briefs and reports, recency verdicts, canon readings. `README.md` there indexes them |
 | `docs/harvest/PRINCIPLES.md` | The founding principles and the ruled relationship among machine, member, evidence and reasoning |
-| `docs/harvest/HARVEST-MAP.md` | The architecture agreed so far; every old module's mode, wave and target; eleven figures; every decision of Bob's in section 6, numbered and dated |
-| `docs/harvest/SPLIT-DESIGN.md` | How the record splits across storage objects: five scopes by kind of data |
+| `docs/harvest/HARVEST-MAP.md` | The architecture agreed so far; every old module's mode, wave and target; every decision of Bob's in §6, numbered and dated (items 1-78) |
+| `docs/harvest/SPLIT-DESIGN.md` | How the record splits across storage objects: five scopes. A proposal |
 | `docs/harvest/STORAGE-ASSESSMENT.md` | SQLite, Iceberg and Parquet across the three service levels |
-| `docs/harvest/measurements/cross-table-sql/` | The measured cross-module table access in the old code |
-| `docs/harvest/figures/` | The figures and `build_figures.py`, which regenerates them |
+| `docs/harvest/measurements/`, `docs/harvest/figures/` | Measured cross-module table access; the figures and their generator |
 
-Paths that begin `build/`, `docs/architecture/`, `docs/development/`, `bio-plane/` or `requirements/` are in the old repository.
+Paths beginning `build/`, `docs/architecture/`, `docs/development/`, `bio-plane/` or `requirements/` are in the old repository.
 
-## The architecture in one page
+## What this session did
 
-- **Five tiers,** imports pointing down only: edges, slices, substrate, kernel, foundations.
-- **The kernel** is eleven small contract packages: grammar, store, record, authority, credentials, provenance, ops, work, dimension, scheduler, instance.
-- **The substrate** holds the dimensions an investigation traverses: entities, ties, time and events, money, organisations and people, obligations, analysis, and four kinds of norm (laws, standards, policies, judgments) as thin layers over one shared `norms` package. Each dimension meets one contract.
-- **Understanding** is the combined substrate of data, reasoning and experience on which a member judges.
-- **Four parties:** the machine looks and proposes; the member authors and concludes; evidence is what a conclusion rests on; reasoning computes its grade.
-- **The assistant** is optional and central: a named non-member with a narrower class of caller. Only looking is routed to it; its result is a proposal, and a member's act decides. Several providers; Anthropic is one.
-- **Intake:** capture keeps evidence at once and unconditionally; nothing captured is used before a file safety verdict. File safety tools and AI providers are each chosen by the team from a catalogue.
-- **Tables** are private to a package by default, and exposed only where the full tradeoffs justify it.
-- **The record is global;** a project is a focus on it, not a container. Confidential projects and sources are a choice.
-- **Storage:** SQLite at every level, scaling by splitting into five scopes (head, corpus, meaning, project, published). No transaction spans two scopes. Iceberg or Parquet for bulk data only.
-- **A published case stands by itself,** carries no narrative, shows its declared bias as a disclosure, and can be imported read-only by another team.
-- **Words Bob has fixed:** dimension, norm, narrative (never "stories"), understanding. "Construct" means only the canon's seventeen major parts.
+1. Fetched the three branches the first clone lacked (`design/actions`, `coord`, `lane/ai-design`) and read them. `coord`'s `QUEUE.md` proved to be the old build ledger, not the queue's design; the queue's contract is `build/requirements/queue.md`. The escalation stages came from `design/actions`; the later AI design posts from `lane/ai-design`, including a rulings log on that branch (K5429-K5494, 27 October) that `main` lacks.
+2. Corrected all specs from the verification (one corrector per spec), then brought them to the most recent entries (one applier per spec, after six workers dated every contradiction).
+3. Put the nine true canon contradictions to Bob with both versions and recommendations; he ruled on all, and on every question that followed (items 48-78).
+4. Checked the eight readings applied on interpretation against the canon; corrected the specs where they were narrowed or refuted.
+5. Wrote `17g-contracts.md`, the contracts dimension, from what the canon says of contracts in law, money, obligations and meaning.
+6. Renamed "group" to "team" across the brief, the harvest documents and every spec (879 places), keeping identifiers and quotations.
 
-The beta holds the first spine, every dimension, understanding, the assistant, action, case import and distribution. The distillation suggests that most of what was placed after the beta is in fact needed by something inside it.
+## What is open
 
-## The next piece of work: read and verify every spec
+- **Nothing awaits Bob's ruling.** `OPEN-QUESTIONS.md` part 4 lists thirteen places where a later delegated or builder's entry overrode an earlier ruling of Bob's; they were applied under the recency rule and are listed for him to see, not to rule on. Raise any he asks about.
+- **Part 5 of `OPEN-QUESTIONS.md` is design work,** not questions: where team-scoped records that name a project as their focus are stored and who sees them; atomicity across storage scopes; how a dimension fact's two-part grade feeds a leg; the capture gate's open cases (releasing verdict, a team of one, a safe view); whether asking, drafting and transcribing go through `kernel/work`; one catalogue contract or two; smaller gaps. Each spec lists its own under "Settled and open".
+- **The contracts dimension is thin.** The canon never designed contracts as such: what identifies a contract, its terms, amendments, renewal and termination are gaps in `17g-contracts.md`. They are design work for the dimension's package.
 
-**Why.** The specs are the documents a long build will rest on. Each was written by a separate worker from sources it read whole, and I checked them only by script (sections present, no ruling ids, wording) and by reading two closely: declared bias and membership. The other twenty-one have not been read line by line by anyone who can see across them. Bob judged that insufficient, and I agree.
+## The next piece of work: bring the harvest map up to the rulings
 
-Reading is necessary and not enough. A reader without the sources can see whether a spec is coherent and whether it agrees with its neighbours. It cannot see whether a rule is faithful to the canon. Both checks are needed.
+The specs now run ahead of `HARVEST-MAP.md`, which was written before most of Bob's rulings. Before contracts are written, update the map (sections 2-4, the figures and `build_figures.py`) so that:
 
-**What to do, in order.**
+1. **The beta holds what its features need.** None of the map's "later" placements is Bob's; all are proposals (§6 verdicts). Move before the beta what the specs show the beta depends on: monitoring and following, tasks and the queue's producers, steps and the investigation module, wizards, the docket and case check, calibration, local facts, the stewards' service (if the beta is a public release: ask Bob).
+2. **The dimensions match Bob's list.** Add a contracts package (item 59) and confirm analysis as a dimension (item 58), both before the beta; place obligations (the map puts `duties` under law, a proposal; the canon treats obligations as the thread joining every dimension). Figure 2 and the substrate table omit contracts and obligations.
+3. **The assistant's routing** reflects the ruled beta parts (asking, drafting, reading unclear pages, checks and plans, the intake interview, the case's account, the charge-or-rule answer): say how `kernel/work` carries proposal-producing work and that authored acts are never routed.
+4. **Words** follow item 60 ("team").
+5. **Map items now known to be proposals** are labelled as such wherever §2-§4 state them as decided.
 
-1. **Read every spec whole, yourself,** in number order, with `PRODUCT-BRIEF.md` and `PRINCIPLES.md` first. Do not delegate this reading; its value is one reader seeing all of it. As you read, note for each spec:
-   - rules that contradict another spec, or state the same matter differently;
-   - rules that conflict with Bob's decisions in `HARVEST-MAP.md` section 6 without saying so;
-   - terms used in more than one sense across specs;
-   - gaps: something one spec leaves to another that no spec picks up;
-   - anything that reads as invented or more definite than its stated source could support.
-2. **Verify each spec against its sources,** with one independent verifier per spec, on Opus 5.5 at medium effort. A verifier did not write the spec. It reads the spec, then the spec's sources, and checks every rule in the "Rules" section. For each rule it reports one of: supported (with the source passage), wrong, overstated, superseded by a later ruling, or not found. It also reports rules in the source that the spec omits. It changes nothing. Give it `docs/specs/WRITERS-BRIEF.md` so it knows what the writer was told.
-3. **Fill the known gaps in the sources.** Three specs were written without a source because it is on a branch of the old repository that the clone did not hold. All three branches exist on the old repository's remote; fetch each by name, shallow:
-   - `design/actions`: the design of record behind the Action document (`docs/development/actions-design/`). Spec 16 was written without it, and without the `escalation` requirements, so each escalation stage's entry condition, acts, timeline and trigger are missing.
-   - `coord`: the queue's design. `docs/development/QUEUE.md` on `main` is a one-line pointer to it. Spec 12 was written without it.
-   - `lane/ai-design`: the later posts of the multi-provider AI design.
-   Each spec's "Standing" section lists what its writer did not read. Treat every such list as work to do or a limit to state.
-4. **Correct the specs** from what steps 1 to 3 find. Keep each correction traceable: what changed and why.
-5. **Rewrite `docs/specs/OPEN-QUESTIONS.md`.** Its eleven cross-cutting questions were drawn from the writers' reports, not from the specs themselves, and Bob expects a closer reading to change some of them. Keep a question only if it survives the reading and verification; add what they surface.
-6. **Present all findings to Bob together, for discussion.** Do not decide any of them. Give your own view where you have one, marked as yours.
-
-**What not to do.** Do not start contracts, the porting skill or any code. Do not settle the open questions yourself. Do not treat the writers' reports as verified.
-
-## The eleven questions, as they stand before verification
-
-These are in `docs/specs/OPEN-QUESTIONS.md` with the canon's words. In short: whether a member ever writes a grade; what a confidential project hides; what a bias statement may do to a published finding; what counts as a file safety verdict and who releases a held file; which deferred modules the beta needs; whether an action rests on a case or on the record; where contracts, budgets, regulators and obligations belong among the norms; which writes stay atomic once the record is split; "group" or "team"; whether one hosting provider is acceptable; and whether rulings made under delegation are Bob's.
-
-One correction is already known and not yet made: `SPLIT-DESIGN.md` says a confidential project "may keep what it files out of others' sight". The canon refuses to hide evidence; it hides only a project's thinking. Leave it until Bob has answered question 2.
+Then put the map changes to Bob together, for discussion, as before.
 
 ## After that
 
-1. Bob and the session settle the open questions.
-2. Add Superpowers when Bob asks. Write the porting skill: bring the old tests first, watch them fail, then bring the code. Confirm the plugin loads in a cloud session.
-3. Write the kernel contracts, each against its spec.
-4. Build a walking skeleton: the kernel contracts and one thin slice through them.
-5. Harvest wave by wave.
+1. Add Superpowers when Bob asks. Write the porting skill: bring the old tests first, watch them fail, then bring the code. Confirm the plugin loads in a cloud session.
+2. Write the kernel contracts, each against its spec.
+3. Build a walking skeleton: the kernel contracts and one thin slice through them.
+4. Harvest wave by wave.
 
 ## Practical notes
 
-- **Repositories.** A session needs both attached: this one with push access, the old one (`neobobkrause/civicsmith-copy`) for reading. A shallow clone of the old one is about 700 MB. The analysis was at commit `b356b42` on its `main`.
+- **Repositories.** A session needs both attached: this one with push access, the old one (`neobobkrause/civicsmith-copy`) for reading. A shallow clone of the old one is about 700 MB; analysis was at commit `b356b42` on its `main`. Fetch the three branches by name, shallow, when needed: `git fetch --depth=1 origin design/actions:refs/remotes/origin/design/actions` (likewise `coord`, `lane/ai-design`), and read them with `git show origin/<branch>:<path>`.
+- **Dating entries.** `build/rulings.md` dates every K-number; documents carry dated rulings and amendment lines; requirement status lines give approval dates. The clone is shallow back to 8 October, so a git date of 8 October means "on or before". Tranche dates from commit subjects: T41 9 Oct, T45 11 Oct, T46 12 Oct, T48 13-14 Oct, T51 26 Oct.
 - **Never load the old tree whole.** Go in for one question or one document, with a read-only worker where it helps, and ask for file and line evidence and a list of what was inferred.
-- **Where things are in the old repository.** The canon is `docs/architecture/` (25 files, 1.9 MB), indexed by `requirements/README.md`. Level-2 designs are in `docs/development/`. Each module's stated purpose is under "Purpose" in `build/requirements/<module>.md`. The module registry is `build/modules.json`. Bob's product rulings by subject are in `build/rulings-product/`.
-- **Canon lines are very long.** Status headers run to thousands of characters. Read with paging, and expect a document's size in bytes to say more than its line count.
+- **Where things are in the old repository.** The canon is `docs/architecture/` (indexed by `requirements/README.md`). Level-2 designs are in `docs/development/`. Each module's purpose is under "Purpose" in `build/requirements/<module>.md`. The module registry is `build/modules.json`. Bob's rulings are in `build/rulings.md` and, by subject, `build/rulings-product/`.
+- **Canon lines are very long.** Read with paging; a document's size in bytes says more than its line count.
+- **Checks to run after any pass over the specs:** every numbered rule from before is still present (rules are never renumbered; additions take letters; withdrawals keep the number); every spec has its Corrections tables; no ruling ids (DEC-, K-numbers, D-, REC-, IC-, "BOB #n", AD-) in a spec's body outside Standing, Sources and Corrections; "group" only in identifiers and quotations.
 - **The cloud environment** is named Civicsmith. Its setup script writes `~/.claude/settings.json` with idle compaction off and compaction at 97% of a 1M-token window. Confirm the file holds those values at the start of a session.
-- **Context.** The last session ran long. Reading all the specs is about 8,100 lines; plan the session so that reading comes first, while context is fresh, and verification is done by workers whose reports are short.
+- **Context.** This session ran long on worker reports. Keep worker reports short, save them to files in `docs/specs/verification/` as they arrive, and commit as you go.
+
+## What was not checked
+
+- Module code. Every "built" claim in the specs rests on the canon's and the requirements' own status lines.
+- The K-entry texts the specs cite from the Capability Ladders' summaries, each in `build/rulings.md`.
+- The queue's producer requirements (`queue-producers`, `notice-producers`, `action-producers`) and `INBOX-GRAMMAR.md`; needed before the feed's contract.
+- Two 27 October AI rulings (provider terms; the Civicsmith-run issuer) are cited but absent from the branch's rulings log, which ends at K5490; they were applied from the branch's decisions file.
+- The full verifier reports; only their digests were kept.

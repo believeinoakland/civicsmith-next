@@ -834,6 +834,8 @@ Bob ruled on `../specs/OPEN-QUESTIONS.md` part 2 "as recommended", except item 2
 74. **Contracts get their own spec,** `17g-contracts.md`, written from the canon's sources.
 75. **The readings applied under recency** (`../specs/OPEN-QUESTIONS.md` part 3) are to be confirmed against the canon.
 76. **A body's own measurable target is a policy** (a commitment), carrying its metric, threshold and period; "standard" is kept for codes set by others. This moves self-set targets out of standards, where the Capability Ladders of 6 October placed them (17 December, "as recommended").
+77. **A contract's deadline is a commitment,** cited to the contract and its parties, binding on them, and never presented as a legal deadline unless a law or order makes it one (17 December, "as recommended").
+78. **Franchises, grants, memoranda of understanding and settlement agreements are contracts.** A consent decree is a court's order, so a judgment (a norm); the agreement it approves may also be held as a contract (17 December, "as recommended").
 
 ### Leaning, not yet firm
 

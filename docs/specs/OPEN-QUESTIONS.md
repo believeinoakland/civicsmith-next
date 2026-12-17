@@ -378,6 +378,8 @@ These came up while the rulings were applied. Each needs Bob's word.
 
 ### 2.3 Raised by the contracts spec
 
+**Ruled by Bob, 17 December 2026: both as recommended** (harvest map §6, items 77, 78).
+
 `17g-contracts.md` was written on 17 December from what the canon says about contracts in its other dimensions; the canon has no contracts document. Most of what it leaves open is design (what identifies a contract, its terms, amendments, renewal and termination). Two questions need Bob:
 
 1. **What kind of deadline does a contract set?** A due date's basis is one of four kinds: a rule (a law or order), a commitment, a dependency, or a window. Only a rule is presented as a legal deadline. With contracts no longer under law, a contract's deadline needs a kind. *Recommendation:* a commitment, cited to the contract and its parties, binding on them, but never presented as a legal deadline unless a law or order makes it one. That keeps "legal deadline" for what the law itself imposes.
