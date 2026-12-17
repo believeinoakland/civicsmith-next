@@ -893,6 +893,19 @@ Bob ruled on `../specs/OPEN-QUESTIONS.md` part 2 "as recommended", except item 2
 77. **A contract's deadline is a commitment,** cited to the contract and its parties, binding on them, and never presented as a legal deadline unless a law or order makes it one (17 December, "as recommended").
 78. **Franchises, grants, memoranda of understanding and settlement agreements are contracts.** A consent decree is a court's order, so a judgment (a norm); the agreement it approves may also be held as a contract (17 December, "as recommended").
 
+### Decided by Bob on the map revision's questions (17 December)
+
+Bob ruled on the eight questions in `MAP-QUESTIONS.md` "as recommended". The recommendation each ruling adopts is stated in full there, with its evidence in `../specs/verification/MAPQ-*.md`.
+
+79. **The stewards' service is in the beta,** in the distribution wave, because the civicsmith.org listing it polices ships there; whether the beta is a public release no longer decides it, the address having been named (K5298, 26 October 2026).
+80. **Obligations are a dimension package of their own,** `substrate/obligations`, in S2. Organisations read obligations through a registered read, so the two packages do not import each other; a contract's clause is a fifth source kind for an obligation.
+81. **Local facts are in S1** with time, RESHAPE, provisional.
+82. **The modules after the beta, placed:** `case-tensions`, `case-inputs` (its publishing part; open requests and carried outcomes wait for action's contract), `project-stage`, `doc-clean`, `image-cover` and `sources` in wave 6; `retrieval-browse` in wave 4; `review` in wave C; `stewards` in dist (item 79). `provenance-routes`, `publish-schedule`, `network-notices` and `translations` stay after the beta, except that the weekly seal of `network-notices` (its R14) is carried into wave C, since a week left unsealed can never be sealed later.
+83. **Every AI call passes the assistant package's one seam** (payer, ordered list, disclosure, estimate, gate, metering), conversation included; every read the assistant makes goes through the ops its caller class may reach (keep-away, reading limits); `kernel/work` routes only work a package asks for, which returns a proposal; the op that receives a result decides whether it enters the record, as a labelled proposal.
+84. **A contract that commits a body to a standard** binds the parties as a commitment under the contract, like a contract's deadline (item 77): a failure is a breach of the contract, never presented as unlawful unless a law adopted the standard. A contract's signing is not an adopting act for a norm; the standard's "whom it binds" read lists commitments made under contracts.
+85. **The contracts package's record** (terms, value, period, amendments, renewal, termination) is designed with its contract, after the norms core. The shape contracts and norms share (instrument, version, portion) lives below both packages, not in the norms' storage; a clause's identity is fixed before obligations are adopted from contracts.
+86. **The wave names M and C** are kept.
+
 ### Leaning, not yet firm
 
 42. **Capture and acquisition.** Bob can see them packaged together. This map now shows one intake package with two halves named in his sense. I read "together" as one package family with one published contract and two parts inside, because the two halves together draw on about 26K old source lines before the readers and screens, which is past any sensible size budget for a single package.
@@ -907,7 +920,7 @@ Bob ruled on `../specs/OPEN-QUESTIONS.md` part 2 "as recommended", except item 2
 
 ### Open
 
-One question waits on Bob: whether the beta is a public release, which decides whether the stewards' service comes before it (`MAP-CHANGES.md`, questions for Bob, with the other questions the tenth revision raises). The rest is design work that arises as the contracts are written (`../specs/OPEN-QUESTIONS.md` part 5): whether any write must stay atomic across scopes, which of the five most-read kernel tables are exposed, whether one provider catalogue fits both AI and file safety, and the modes of the modules not yet examined.
+Nothing waits on a ruling. The rest is design work that arises as the contracts are written (`../specs/OPEN-QUESTIONS.md` part 5): whether any write must stay atomic across scopes, which of the five most-read kernel tables are exposed, whether one provider catalogue fits both AI and file safety, and the modes of the modules not yet examined.
 
 ## 7. What was examined, and what was not
 
