@@ -131,7 +131,7 @@ It is the working middle of the product: where captured documents become evidenc
 52. Before publication, every sentence is checked against the evidence it cites. An unsupported sentence is flagged: the member ties it to evidence or removes it. A sentence the record contradicts is refused outright.
 53. Only framing that follows a documented bias statement may stay, marked as such in the text. "An unsupported claim cannot be relabelled as bias. Lying is not bias."
 54. The case's statements about itself (what it says, why this subject, its scope, what was left out and why, the bias acknowledgement, what changed) are held to the same check.
-55. A case carries no stories, context or human-interest accounts, however relevant.
+55. A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, framing, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more.
 56. The bias in force is printed in the case.
 57. A group may require the approval of named members before a case is signed. The rule is off by default, so a group of one is never blocked.
 58. The publisher decides which evidence to cite and states what was left out. A reviewer's objection does not travel with the case automatically; the reviewer may add it to the published case afterwards, as anyone outside may.
@@ -181,6 +181,10 @@ When a bias statement is applied to a leg or conclusion, that statement is recor
 - The names members see for a step, a milestone and a status report, and a name that keeps the investigation's work apart from the action plan.
 - Re-checking under a lens depends on regrade, which is ruled to be built and is not built.
 - The placement and name of the reading-guide library.
+
+**Amended by Bob, 17 December 2026:**
+
+- Rule 55 read "a case carries no stories" in the source. Bob corrected the word: a case carries no **narrative**. Telling a story is part of what Civicsmith exists to do, and a case tells one, built from evidence and reasoning. What a case excludes is narrative, which the source already defines in its section on narrative and evidence and which the product's stance separates from evidence. The source document in the old repository still has the earlier wording.
 
 **Added by the re-architecture, 17 December 2026:**
 

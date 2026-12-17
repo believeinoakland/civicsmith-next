@@ -114,7 +114,7 @@ People tend to insert and over-weight their own bias and narrative. Civicsmith l
 6. **Every authored act is attributed** to the person who performed it.
 7. **Bias is declared.** A hunch is held and labelled, and never counted as support. Every hunch is cleared before publication. The declared bias is shown in a published case as a disclosure.
 8. **Publication is one-way.** A correction is a new edition.
-9. **A case carries no stories.** "There are other publications where those stories belong - in a Civicsmith published case is not one of those places." (Bob)
+9. **A case carries no narrative.** Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish. The story a case tells is the one its evidence and reasoning establish. (Bob, 17 December 2026, correcting the canon's earlier wording, "no stories".)
 10. **Every capture is kept as evidence** and never altered. Nothing captured is used before it has a file safety verdict.
 11. **The product works fully without AI.** The assistant is optional and, where enabled, a click away on every surface.
 12. **A group can leave** with a verifiable copy of its record.
@@ -149,7 +149,7 @@ The canon divides the system into seventeen major constructs. Each gets one spec
 
 - **Not a hosted service.** Each group installs its own copy in its own account. The distribution model is the product.
 - **Not an advocate for policy.** It holds government to existing law and stated policy and takes no position on what policy should be. Candidate support and policy advocacy are outside it.
-- **Not a publisher of stories.** A case carries evidence and reasoning.
+- **Not a carrier of narrative.** Civicsmith exists, among other things, to tell a story, and a case tells one. It is the story the evidence and reasoning establish, with no narrative added.
 - **Not a judge.** It assembles what a judgment is made from. Members judge what a finding signifies and whether to act.
 - **Not a gatekeeper.** No board, no approver, no ranking of groups or members.
 - **Not a tool for investigating private lives.**
@@ -172,6 +172,7 @@ The canon divides the system into seventeen major constructs. Each gets one spec
 | Bar | The grade a project requires before it will publish |
 | Grade | How directly something is established. Earned, never asserted |
 | Hunch | A connection held ahead of its evidence. Kept apart, never counted |
+| Narrative | What someone recalls, believes or wishes to convey that the evidence does not itself establish. It says where to look. It is never evidence and never in a published case |
 | Case | What a project produces and the group publishes |
 | Edition | One published state of a case. Never changed; superseded by a new one |
 | Construct | One of the canon's seventeen major parts of the system |
