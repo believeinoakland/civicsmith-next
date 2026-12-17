@@ -50,7 +50,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 | Ranking | An ordering by one stated, measured quantity |
 | Pattern | A shipped, data-defined computation the machine runs on its own. Its results are signals, not facts |
 | Signal | A machine's judgement-like output. Labelled, kept apart, never cited |
-| Workbook | A member's analysis spreadsheet, held as a capture and added to a project |
+| Workbook | A member's analysis spreadsheet, held as a capture of the group's record, naming as its focus the project it was made in, if any |
 | Binding | A tie from a rectangle of a workbook's input cells to a source: a range of a declared table or a cited figure |
 | Lint | A check of a workbook for the usual spreadsheet defects. It blocks nothing |
 
@@ -59,7 +59,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 **What a calculation is**
 
 1. A calculation is one kind of record object. Recipes and workbooks are two engines of one construct, with one way of being cited, one grade rule, and one way of being carried in a case.
-2. A calculation records its question, terms, period, inputs, recipe, kind, method version, method note and project.
+2. A calculation records its question, terms, period, inputs, recipe, kind, method version, method note, and as its focus the project it was made in, if any.
 3. Only the evaluator computes. Every stored number is the evaluator's result over held inputs. No number is taken from a caller's field or from a model.
 4. A number a model states in conversation is labelled as derived and is not stored. It is kept only by becoming a recipe.
 5. No input and no threshold may name a hypothesis. A calculation rests on facts.
@@ -127,10 +127,10 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 **Grades**
 
-46. A calculation adds no new scale. Its grade is on the existing capture axis.
+46. A calculation adds no new scale. Its grade is on the existing capture axis, one of strength's three axes (capture, connection, testimony).
 47. Each input carries its capture grade, capped by how it was derived. The calculation's grade is its weakest input's.
 48. Recipe arithmetic is not a weakening step. The method is disclosed, not graded.
-49. An input bound to no source is testimony, at the lowest grade.
+49. An input bound to no source is testimony, at grade D, the lowest: it rests on a person's word alone, with no captured document to check it against.
 50. A value a third-party engine computed is a derivation step. Its grade is undetermined until that engine's agreement is recorded as measured.
 51. Each input a calculation names states the fingerprint of the bytes it was computed over, so a case file can name every input's bytes.
 
@@ -138,6 +138,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 52. A calculation any of whose inputs the viewer may not see is withheld whole. It is answered exactly as an absent one.
 52a. A draw the viewer may not see, or one any of whose visits' testimony or exhibits the viewer may not see, is answered exactly as an absent draw.
+52b. Calculations, tables, frozen sets, draws and workbooks are records of the group, not of a project. Each records the project it was made in, if any, as its focus and context. Those made in a confidential project are fenced to that project until publication.
 
 **Money**
 
@@ -203,7 +204,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 **Workbooks**
 
-90. A workbook is a held capture of a member's spreadsheet, added to a project with its question and period.
+90. A workbook is a held capture of a member's spreadsheet, recorded with its question and period, and with the project it was made in, if any, as its focus (rule 52b).
 91. An input cell is a constant a formula reads. A binding ties a rectangle of input cells to a source. A range holding formulas cannot be bound.
 92. Each bound cell is compared with its source, cell for cell: numbers by exact decimal value, text exactly. A binding that differs is held and shown as differing. It is never corrected and never refused.
 93. The system recomputes the workbook's formulas with its own pinned engine and compares each result with the value the file cached.
@@ -213,7 +214,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 95a. A cell whose cached value is an error while the engine gives a value is counted as a stale cache, never as a disagreement.
 96. No macro is run. No external link is followed.
 97. A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason.
-98. Every statement of a recompute carries the disclosure that it was recomputed by the engine the group's Civicsmith runs, naming the engine and version, with the engine's measured agreement, and "open it in any spreadsheet program".
+98. Every statement of a recompute carries the disclosure that it was recomputed by the engine the team's Civicsmith runs, naming the engine and version, with the engine's measured agreement, and "open it in any spreadsheet program".
 99. A workbook is recomputed only by a member's act, never on a read.
 100. Lint reports: a range that stops short of its data; a constant inside a formula; an input in a hidden row, column or sheet; a number stored as text; an error value; totals that do not cross-foot. Lint changes nothing and blocks nothing. A member may record a note against a finding.
 101. A method note states purpose, sources, steps and limitations. Each is required. Every note is kept.
@@ -296,16 +297,14 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 
 **Open, as the canon records it:**
 
-- **Is a workbook a calculation?** The ladders rule "one `CALC-` object with two engines". The workbooks requirements hold a workbook under its own key, with no calculation id, and say that making it one "needs `calculations` to accept a second engine, which its draft rules out". The two differ. The ladders (§2, and §8.4, which lists "one construct" among "Bob's decisions these rungs rest on") record it as a decision put to Bob in the synthesis; the workbooks requirements, written later, leave it to the old process's coordinator, not to Bob.
-- **Has the engine been measured?** A third-party engine's value is undetermined "until measured". The corpus measure read 98.9% of cells and 71% of workbooks whole. Whether that counts as measured is recorded as undecided.
+- **A workbook's identity key.** The construct is one: a calculation with two engines, recipe and workbook (rule 1). What stays open is only whether a workbook carries a calculation's identity or keeps its own key. The ladders record "one construct" as a decision put to Bob; the workbooks requirements hold a workbook under its own key and defer the identity. Both entries carry the same date, 5 October 2026, so recency cannot settle it.
+- **Has the engine been measured?** A third-party engine's value is undetermined "until measured". The corpus measure read 98.9% of cells and 71% of workbooks whole. Whether that counts as measured is left to Bob by the workbooks requirements; no entry decides it (a gap, not a contradiction).
 - Machine-raised patterns of application wait on a gold set of discretion acts, which does not exist.
 - Reading tables out of PDFs waits on a re-measurement.
 - Budget and financial-report readers are not written.
 - Charts in a published case, from an authoritative chart description with a data table, are planned at L4; their form is the design stream's.
 - The checker stays one self-contained file "until the engine passes its measure".
-- **Is a composite measure a score?** Rule 65 (calculations R17) refuses a recipe that composes several measures into one score. The ladders' cross-cutting rulings (§10) hold that "a combined measure with a stated formula is a computed fact", and `PRINCIPLES.md` §6a repeats it. The canon does not say where one ends and the other begins.
-- **The axes of strength.** This spec's sources put a calculation's grade "on the existing capture axis" and an unbound input there as testimony, at the lowest grade. Spec 08 treats testimony as an axis of its own, and other specs give a pair or two-axis grades. The model of strength's axes differs across specs and is an open question for Bob.
-- **An administrator's powers.** Rule 76 has an administrator record a pattern's measured false-alarm rate. Spec 01 gives an administrator the custodial powers over membership "and only those". The two meet.
+- **Is a composite measure a score?** Rule 65 refuses a recipe that composes several measures into one score. The ladders' cross-cutting rulings hold that "a combined measure with a stated formula is a computed fact", and `PRINCIPLES.md` §6a repeats it. Both entries carry the same date, 5 October 2026, so recency cannot settle where one ends and the other begins. A likely reconciliation, not an entry: rule 65's "score" is a score standing for a judgment, and a combined measure with a stated formula is not one.
 
 **Decided by Bob, 16 and 17 December 2026 (harvest map §6):**
 
@@ -318,8 +317,13 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 
 **Open, from the re-architecture:**
 
-- **Which storage scope a calculation is in.** The harvest map puts analysis in the substrate, whose data is group-wide. The old code keys each calculation and each workbook to a project, and the split design lists workbooks under the project scope. Neither document places calculations, tables, draws or pattern results. Bob's decision that a project is a focus, not a container, meets the old code's keying of each calculation and workbook to a project.
-- Whether analysis is a dimension in Bob's sense. The harvest map's figure counts it as one of ten, and `PRODUCT-BRIEF.md` lists it among the dimensions; Bob's list of 17 December does not name it. If it is not, the decision that every dimension is in before the beta does not by itself place it.
+- Whether analysis is a dimension in Bob's sense. The harvest map's figure counts it as one of ten, and `PRODUCT-BRIEF.md` lists it among the dimensions; Bob's list of 17 December names dimensions "and the like" but not analysis. Stays open as a gap: no entry says either way. The map's own test for a dimension would include it, which is an inference, and the map already proposes `substrate/analysis` in S2.
+
+**Settled by recency, 17 December 2026:**
+
+- Strength has three axes: capture, connection and testimony. A calculation's grade counts on the capture axis; an unbound input is testimony at grade D.
+- An administrator's powers are a closed, named list that includes recording a pattern's measured false-alarm rate (rule 76), so rule 76 and spec 01 no longer meet.
+- Calculations, tables, frozen sets, draws and workbooks are records of the group; the project they were made in is their focus, recorded as context; a confidential project's are fenced until publication (rule 52b).
 
 ## In the new architecture
 
@@ -327,7 +331,7 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 - **Wave (proposed by the map):** S2, between inquiry and the beta.
 - **`kernel/work` and `kernel/ops`** (this spec's application of the map's general rules; the map does not place analysis's ops): proposing a recipe or a table's types is looking, routed, and returns a proposal. Declaring, accepting, drawing, visiting and binding are authored acts and are never routed. The writer reads rule 3 as meaning that no caller of any class has an op that sets a number.
 - **`kernel/dimension`:** if analysis is a dimension (open, above), how a calculation is cited and graded is declared there with the other dimensions. This is the writer's reading, not a placement the map makes.
-- **Storage scope:** not settled; see above.
+- **Storage scope:** group-wide (rule 52b), with the project recorded as focus and context. How the store holds them is design.
 - **Imports:** analysis reads norms (thresholds, targets, binding), money, time, events and people through what those packages publish. Money facts are written only through money's own contract.
 
 ## In the old code
@@ -336,6 +340,7 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 - **Marked not yet met in the requirements' own status lines:** spot-check visits and the estimate over them; several later repairs to table reading and bounds.
 - **Planned, not built, by the ladders:** budget and financial-report readers; portal snapshots with keyed diffs; charts; the assistant's proposals.
 - **Absent:** machine-raised patterns of application.
+- **Keyed differently from the rules:** the old code keys each calculation and each workbook to a project. Rule 52b holds them group-wide, with the project as focus.
 
 No module's code was read for this spec. What is built is taken from the requirements' status lines, the module registry and the harvest map.
 
@@ -367,3 +372,19 @@ No module's code was read for this spec. What is built is taken from the require
 | Settled and open | Workbook-as-calculation: the ladders record "one construct" as a decision put to Bob | Ladders §2 line 122, §8.4 line 1167; workbooks Suggestions line 73 |
 | Settled and open | Added: composite measure vs score; axes of strength; administrator's powers vs spec 01 | calculations R17 (line 47); Ladders §10 line 1426; `PRINCIPLES.md` §6a; calculations R23 (line 61); spec 01 rule 26 |
 
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rules 2, 90, new 52b; Terms (Workbook); In the new architecture (Storage scope); In the old code; Settled and open | Calculations, tables, frozen sets, draws and workbooks are group-wide; the project is recorded as focus and context; a confidential project's are fenced until publication. The storage-scope open item is removed | Old code and `workbooks` keyed to a project (5 Oct, K1505); `SPLIT-DESIGN.md` project scope (a proposal, not an entry) | Bob, HARVEST-MAP §6 items 22, 29 (record global, project a focus) and 32 (confidential until publication) (17 Dec) |
+| Rules 46, 49; Settled and open | Strength has three axes; a calculation counts on capture; an unbound input is testimony at grade D, with D's meaning. The "axes of strength" open item is removed | Case Making R2, two axes (Bob DEC-21, 2 Aug) | `strength` R1, R10, R36 (approved 26 Sep, amended to about 20 Oct); Bob DEC-82 (29 Sep), DEC-102 (1 Oct) |
+| Settled and open | Administrator's powers: closed. Rule 76 stands; spec 01's "and only those" becomes a named list that includes the false-alarm record. This is a later entry by a session under delegation (`calculations` R23, on K1504) widening Bob's earlier rule | Membership §4.9, "and only those" (Bob, 26 Jul) | `calculations` R23 false-alarm gate (session under delegation, 5 Oct) |
+| Rule 98 | "the team's Civicsmith" in the disclosure a member reads (was "group's") | brand-and-voice "group" (on or before 8 Oct, git) | K3472, Bob (15 Oct): "team" in every text a member reads; identifiers keep "group" |
+| Settled and open | Stays open: a workbook's identity key. Restated: the construct is one calculation with two engines; only the key is open. Amends today's verification row, which called the workbooks requirements "written later" | Ladders B14 (i), one `CALC-` object (5 Oct) | `workbooks` (K1505, 5 Oct): same date, so recency cannot settle it |
+| Settled and open | Stays open: composite measure or score. Same date on both sides; a likely reconciliation is noted as inference | K1471, K1473, Bob (5 Oct): a stated-formula measure is a computed fact | `calculations` R17 (K1505, 5 Oct): refuses composing into one score |
+| Settled and open | Stays open: whether analysis is a dimension. A gap, not a contradiction | `PRODUCT-BRIEF.md` lines 82, 167 (a distillation); harvest map figure 2 (a proposal) | Bob, HARVEST-MAP §6 item 40 (17 Dec), which does not name analysis |
+| Settled and open | Stays open: whether the engine counts as measured. A gap: the workbooks requirements leave it to Bob and no entry decides it | `workbooks` Suggestions (5 Oct or later) | None |
+| Settled and open | Not contradictions, left as status: patterns of application wait on a gold set; PDF tables wait on re-measurement; readers unwritten; charts planned; checker one file until the engine passes | Ladders, requirements status lines | None |
+| Corrections (17 December, verification) | The row adding "axes of strength" and "administrator's powers" as open items is superseded by the rows above; the composite item it added stays open | Today's verification pass (17 Dec) | This pass (17 Dec) |

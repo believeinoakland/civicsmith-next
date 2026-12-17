@@ -32,7 +32,7 @@ It is never a single bare "amount", never a total, and never a truth about the w
 
 | Term | Meaning |
 |---|---|
-| Money fact | One source's reading of one amount, with its axes and its grade |
+| Money fact | One source's reading of one amount, with its axes (kind, phase or stage, basis, currency, period) and its grade |
 | Kind | What sort of amount it is: revenue, expenditure, transfer and so on |
 | Phase | Where in the cycle a figure stands: proposed, adopted, adjusted or actual |
 | Stage | For an actual figure, how far it has gone: encumbered, incurred, paid; or assessed, collected |
@@ -54,7 +54,8 @@ It is never a single bare "amount", never a total, and never a truth about the w
 **Every dimension**
 
 1. Every fact carries its basis and a grade that says how it was established, never truth. (For a money fact, the basis is its one source, rule 23.)
-2. Nobody sets a grade. Each step of derivation can only weaken it. No dimension invents a scale of its own.
+2. A grade comes from the evidence. A letter a member writes, where a rule allows one, is bounded by a ceiling the record computes. Each step of derivation can only weaken a grade. No dimension invents a scale of its own.
+2a. A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning. A confidential source's grade in a published case cannot equal a named source's.
 3. "Undetermined" is a first-class answer, given with its reason. It is never a default and never zero, and it is counted apart.
 4. A statement of absence names which of the record's four search levels it was found at. What lies beyond them is "outside the record's reach".
 5. Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
@@ -91,13 +92,13 @@ It is never a single bare "amount", never a total, and never a truth about the w
 22. A figure's revision history is evidence.
 22a. Withdrawing a money fact deletes nothing: the fact remains, shown withdrawn with who, when and why, and is never counted. A fact's adjustments are answered beside it, never netted into it.
 
-**One source, one grade on two axes**
+**One source, one grade in two parts**
 
 23. Each money fact cites exactly one source: a part of captured content (a page region, a cell, a range, a table, or a row of a table derived from captured bytes), or another money fact.
 23a. A money fact follows its source capture's visibility; a fact whose source is another fact follows that fact's. A check's or detector's result is answered only to a viewer who may see every input it cites.
 24. A money fact's source is never a calculation.
 24a. No hypothesis appears in any field of a money fact, or as an input, subject or parameter of a check or detector.
-25. A money fact carries a two-axis grade: one for the reading, one for the parties.
+25. A money fact carries a grade in two parts: one for the reading, one for the parties. These are parts of the fact's grade, not axes of strength; strength has three axes, capture, connection and testimony.
 26. A fact drawn from a table a member bound, with identifiers at both ends, may be written by the machine and is marked as machine-written.
 27. Until reading figures from PDFs is measured and passed, a figure from a PDF enters as a typed transcription attested by a second member.
 
@@ -229,39 +230,37 @@ What must exist first, across dimensions: L1 needs entities, events, lines, norm
 
 **Settled,** by Bob's own rulings of 5 October 2026 as the Ladders and requirements record them: money as a construct and held as stated amounts; the group's own money followed and unmarked; extraction targeted, ledgers as tables until asked, and a fact's source never a calculation; commitments as amounts an obligation cites, with flows against commitments raising questions; machine signals in the hypothesis layer and rankings by a stated quantity allowed; detectors run by the machine and shown as labelled hypotheses; the words members see; when a private payee is named.
 
-**Settled by others, not by Bob's own ruling:** the detailed money model (the closed lists of the axes, exact decimals, the two-axis grade, the summation refusals by axis) was written into §5C by a design session under Bob's delegation from a study and two reviews, with Bob's rulings as premises; the machine writing facts from a table a member bound, with identifiers at both ends, is that session's extension of a ruling of Bob's; the 20% false-alarm gate (rule 59a) and the split of checks and detectors into their own module were decided by a design session under Bob's delegation; the mark "Hint · machine work" (rule 58a) is a decision the requirements cite without saying whose.
+**Settled by others, not by Bob's own ruling:** the detailed money model (the closed lists of the axes, exact decimals, the two-part grade, the summation refusals by axis) was written into §5C by a design session under Bob's delegation from a study and two reviews, with Bob's rulings as premises; the machine writing facts from a table a member bound, with identifiers at both ends, is that session's extension of a ruling of Bob's; the 20% false-alarm gate (rule 59a) and the split of checks and detectors into their own module were decided by a design session under Bob's delegation; the mark "Hint · machine work" (rule 58a) is a design session's wording under Bob's delegation.
 
-**Open, as the sources record it:**
+**Settled by the later entry:**
 
-- Figures from PDFs wait on a re-measurement of how exactly they are read (rule 27).
-- Which identifiers join awards and contracts to payments in a real city. Oakland publishes no contract or purchase-order numbers, which is why attribution (rule 46) exists.
-- The Ladders list measurements to make first, among them the export format and basis statement of a city's finance portal, and whether any vendor-payment ledger is published at all.
-- Left open in the `money` requirements, for a decision by a design session: whether two periods must be equal for a sum, or one may contain the other (proposed: equal); which kinds take which stage family; where a fund's type is held, so a balance's class can be checked (rule 30). Where a team states its fiscal year waits on Bob's ruling.
-- The model of strength's axes differs across specs and is an open question for Bob. Here a money fact carries a two-axis grade (reading, parties); `17b` gives a line two axes (assertion, resolution); `06` grades a connection with one letter; `08` and the product brief name the axes of a leg's strength differently. No spec says how a dimension's two-axis grade feeds a leg's strength.
-- The word "obligation". Rule 67 keeps the Ladders' ban on "obligation" in Civicsmith's own words about money (§5C.5 L4, a ruling of Bob's); the `money` requirements' list of banned words omits it; and these specs name a whole dimension `17d-obligations.md` and use "obligation" for what the canon called a duty. Whether the ban stands, and in what scope, is for Bob.
+- A detector is off for a project until a member who takes part in it switches it on (rule 57). Bob's earlier ruling had the machine run detectors with a member free to switch one off per project; the later entry, made under his delegation, reads "switched on" as the latest act, with no act meaning off. The later entry governs; it overrides an earlier ruling of Bob's.
+- Checks and detectors have their own owner, and restrictions, thresholds, transfer authority and pay obligations belong to obligations (rules 50, 54 to 60). The Ladders allowed this split "if" size required it; the requirements record that it was made. Not a contradiction.
+- The checks that involve no amount (one response, a payment past term) belong to declared flows (rule 55). The `money-checks` requirements' open question, written when the module was drafted, kept all four checks in the module; the requirement itself was later amended to give the amount-free two to declared flows. The later governs.
+- The word "obligation". Rule 67 bans it only in Civicsmith's own words about money; members see "obligation" for a duty elsewhere. Not a contradiction: the two entries are of the same date and have different scopes.
+- The fact's grade in two parts (reading, parties) is the form of a dimension fact's grade; it does not compete with strength's three axes (capture, connection, testimony). Not a contradiction: "axis" is used in a second sense (rule 25).
+- Money is built before obligations, norms and the organisations package, though the canon's order put it after events, lines, norms and declared flows. Bob's later decision that time and money come before inquiry, and the other dimensions between inquiry and the beta, governs. Rule 33 keeps money free of people and obligations.
+- The record is global to the group, and a project is a focus on it. Money facts carry no project. A detector's switch is a project's own setting (rule 57). A trail is a record of the group that may name a project as its focus, so a project's trails can be listed; a fact recorded while asking an inquiry keeps that inquiry beside it, shown only to a viewer who may see the inquiry, by the rule that a project's thinking is hidden.
 
-**Stated two ways in the sources; the later is followed here:**
+**Open:**
 
-- The Ladders' §5C places amount checks and detectors in the money store, with a split "if" size requires it. The requirements files record that the split was made: checks and detectors have their own owner, and restrictions, thresholds, transfer authority and pay obligations belong to obligations. Rules 54 to 60 follow the split.
-- The Ladders' L4 has detectors run by the machine, which a member "may add or switch off per project". The `money-checks` requirements make a detector off for a project until a member switches it on, and only a participant of the project may switch it. Rule 57 follows the requirements.
-
-**Stated two ways in one source:**
-
-- The `money-checks` requirements give the checks that involve no amount (one response, a payment past term) to declared flows in their first requirement, and in their open questions say that requirement keeps all four checks in `money-checks`. Rule 55 follows the requirement; which holds is not settled.
+- Figures from PDFs wait on a re-measurement of how exactly they are read (rule 27). A gap: no entry dates the re-measurement.
+- Whether Design Requirement 12 in its new wording ("no person has authority to approve or reject a member's work") reaches rule 27's attestation by a second member. Not raised among the contradictions resolved by recency, so left as written; the like rule for jurisdiction rules in action was resolved by making others' confirmations a disclosure, never a condition. For Bob.
+- Which identifiers join awards and contracts to payments in a real city. Oakland publishes no contract or purchase-order numbers, which is why attribution (rule 46) exists. A gap: a measurement.
+- The Ladders list measurements to make first, among them the export format and basis statement of a city's finance portal, and whether any vendor-payment ledger is published at all. A gap.
+- Left open in the `money` requirements, for a decision by a design session: whether two periods must be equal for a sum, or one may contain the other (proposed: equal); which kinds take which stage family; where a fund's type is held, so a balance's class can be checked (rule 30). Where a team states its fiscal year waits on Bob's ruling. Gaps: no entry decides them.
+- How a money fact's two-part grade feeds a leg's strength. A gap: the strength requirements list no leg kind for a money fact.
+- Where trails, and a fact's asking inquiry, are stored, and what replaces project membership for "a member who takes part" (rule 57). Design: the only entry on placement is a proposal.
+- How the first build of money refers to dimensions not yet built (lines, norms, declared flows). Design: no entry addresses it.
+- Whether checks and detectors are one package with money facts or a part inside it. Design: no entry.
+- Money is placed in wave S1, but exact decimals (rule 16), which every money fact needs, are in `found/calc`, which the map places in wave S2. Bob's decision puts money first, so the map must give money exact decimals before it; how is open, as the map's waves are a proposal.
 
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - Each dimension is one package that meets one contract and is read across by one traversal.
 - Time and money are built first, before inquiry, to prove that contract. The map's reason for choosing money: it is table-heavy and has document kinds of its own, unlike time.
-- The record is global to the group. Money facts carry no project. A detector switched on "per project" (rule 57) is a project's own setting. Two things in the `money` requirements meet this and are not settled: a trail started in a project holds that project as what it concerns, so the project's trails can be listed; and a fact recorded while asking an inquiry keeps that inquiry beside it, shown only to a viewer who may see the inquiry.
-- Nobody, member or machine, sets a grade.
+- Bob's decisions of 17 December on grades: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning." "A confidential source's grade in a published case cannot equal a named source's." And Design Requirement 12's new wording: "No tool, and no person, has authority to approve or reject a member's work or to gate who takes part. The one gate is the record's own: a work product carries only what its evidence supports through reasoning the record can show, and that check is mechanical, the same for everyone, and open to inspection." Rules 2 and 2a.
 - A machine score is a signal, shown only after a false-alarm test and never stored as a label on a person. Rules 10 and 58 to 60 already hold this.
-
-**Not settled by the map:**
-
-- Money is built before obligations, norms and the organisations package. Rule 33 keeps it free of people and obligations, but a money fact may concern a line (never a norm or an obligation: what a fact may concern is events, contracts, funds, programs, proceedings and lines), and the L1 design uses lines, norms and declared flows (L1's needs above). How the first build refers to dimensions that do not yet exist is a contract question. The canon's own order puts money after events, lines, norms and declared flows.
-- Whether checks and detectors are one package with money facts or a part inside it.
-- Money is placed in wave S1, but exact decimals (rule 16), which every money fact needs, are in `found/calc`, which the map places in wave S2. The map does not say how the first build of money gets them.
 
 ## In the new architecture
 
@@ -309,3 +308,26 @@ No module's code was read for this spec.
 | Not settled by the map | A money fact may concern a line, never a norm (was "a line or a norm") | Ladders §5C.4 L1; `money.md` Terms (`concerns`) |
 | Terms; In the new architecture | Not changed: no term in the table is one of the multi-sense terms, and the digest names no module placed after the beta | Cross-cutting matters 11, 12 |
 
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 2; new rule 2a | "Nobody sets a grade" removed: it is the harvest map's proposal and the principles writer's text, not Bob's. Replaced by a grade from the evidence, a member's letter bounded by a computed ceiling (no later entry removes it), and Bob's words on hunches and confidential sources | `strength` R9, `provenance` R51 (Bob-approved 26 Sep) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec); HARVEST-MAP L419 is a proposal |
+| Settled and open, "Added by the re-architecture" | "Nobody, member or machine, sets a grade" replaced by quotations of Bob's items 20, 32 and 36 | as above | as above |
+| Rule 25; heading; Terms; "Settled by others" | "Two-axis grade" now "a grade in two parts", not axes of strength; strength has three axes | Case Making R2 two axes (Bob DEC-21, 2 Aug) | `strength` R1, R10 three axes (Bob-approved 26 Sep, amended to ~20 Oct); DEC-82 (Bob, 29 Sep); `connections` R63 grade parts (5 Oct) |
+| Open item, axes of strength | Removed; restated as a gap: how the two-part grade feeds a leg (`strength` R35 lists no leg kind for a money fact) | as above | as above |
+| Open item, the word "obligation" | Closed: not a contradiction, same date, different scopes; rule 67 stands, money words only | K1486 C3 (Bob, 5 Oct) | B20, DEC-107 (Bob, 5 Oct) |
+| Rule 57; "Settled by the later entry" | Rule stands; moved from "stated two ways" to settled. A later delegated entry overrides Bob's earlier ruling | K1491 C8 (Bob, 5 Oct; rulings log): a member may switch a detector off | `money-checks` R5, K1787 (a session under delegation, 6 Oct; rulings log): off until switched on |
+| Rule 55; "Settled by the later entry" | Rule stands; "stated two ways in one source" closed | `money-checks` open question 1, written at drafting, K1505 (5 Oct; rulings log) | `money-checks` R1 as amended citing K1521 (5 Oct) and K1563 (a session under delegation, 6 Oct; rulings log). K-number order within 5 Oct |
+| Split of checks and detectors | Closed: not a contradiction; the Ladders' split was conditional and the requirements record it was made | Ladders §5C (5 Oct) | K1504 (5 Oct; rulings log) |
+| Trails and the asking inquiry; "Settled by the later entry" | A trail is a group-scoped record that may name a project as its focus; the asking inquiry is shown through the hidden-thinking rule. Placement and what replaces membership stay open as design (the only entry is a proposal) | `money` requirements (Sep-Oct) | HARVEST-MAP §6 items 22, 25, 29 (Bob, 17 Dec) |
+| Build order (was "Not settled by the map") | Money before lines, norms, obligations and organisations is settled; how the first build refers to them stays open as design | Ladders §5C, L1's needs (5 Oct) | HARVEST-MAP §6 items 15, 27 (Bob, 17 Dec) |
+| Exact decimals in S2 | Stays open: Bob's item 27 puts money first, so decimals must come before it; the waves are the map's proposal, so how is design | HARVEST-MAP waves (proposal) | item 27 (Bob, 17 Dec) |
+| Checks one package or a part | Stays open: design, no entry on either side | — | — |
+| "Settled by others", mark "Hint · machine work" | Now names its author: a design session under delegation | — | DEC-131 (a session under delegation, 5 Oct), cited by `money-checks` R17 |
+| Open: rule 27 and Design Requirement 12 | Added; stays open. Not among the verdicts, so rule 27 is left as written; whether a second member's attestation is a person approving a member's work is a reading for Bob. `money` R3 (in force) says only that a typed transcription is the member's act | Ladders §5C.5 (5 Oct) | DR12 new wording (Bob, 17 Dec) |
+| Open: PDFs, identifiers, measurements, periods, stage families, fund type, team fiscal year | Stay open: gaps no entry decides | — | — |
+| Earlier correction row "Settled and open, open items" (17 December, from verification) | Amended: of the items it added, the axes of strength, the word "obligation", the detector default, the amount-free checks, and the project on trails are now settled as above; the rest stay open | as above | as above |

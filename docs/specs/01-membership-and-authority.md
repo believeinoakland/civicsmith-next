@@ -16,7 +16,9 @@ Many rules below were made not by Bob himself but by design sessions working und
 
 Not read: the canon's own rulings on confidential sources and on an anonymous member's testimony, which sit in the Intake Doctrine, the Publication document and the Content Framework. Where this spec states them it says so, and it rests there on `PRINCIPLES.md` section 3.6a, not on the sources themselves. Those rules belong to the specs for intake and for publication.
 
-The home document speaks of "Information", "Focus" and "Project". It notes that the live name for a Focus is an inquiry. This spec writes "captured material" and "question".
+The home document speaks of "Information", "Focus" and "Project". It notes that the live name for a Focus is an inquiry. This spec writes "captured material" and "question". Bob's decision of 17 December 2026 gives "focus" a new sense: a project is a focus on the record, not a container for part of it. The legacy record type is therefore called a question here, and "focus" is used only in Bob's sense.
+
+Words a member reads say "team"; identifiers, codes, operations and tables keep "group". This spec writes "group" for the construct and "team" where it describes text on a screen.
 
 ## What it is
 
@@ -37,10 +39,10 @@ The construct adds accountability and access control. It does not add integrity:
 | Term | Meaning |
 |---|---|
 | Member | A participant in one group's copy. Membership never crosses a group boundary |
-| Cover | The label an administrator gives a participant to tell them apart on the roster. Not a claim about who they are in the world. Specs 04 and 13 use "the member's cover" in another sense, as a published attribution |
+| Cover | The label an administrator gives a participant to tell them apart on the roster. Not a claim about who they are in the world. The same label is one of the attributions a member may choose for published work: it is published only at the member's choice |
 | Handle | The name a member chooses at enrolment. It is what the record shows |
 | Pairing | A member's cover and handle seen together |
-| Founder | The person who claimed the copy. The founder's session sees what an administrator sees |
+| Founder | The person who claimed the copy. The founder's session sees what an administrator sees. Founder and operator are roles, which one person may hold |
 | Administrator | A member with the custodial powers over membership, and no powers over projects |
 | Root of trust | Whoever can set the hosting credential (the canon's `ADMIN_TOKEN`). Today this means "whoever controls the hosting account" |
 | Operator | The holder of the root of trust, acting by the founder's session or by a bearer credential |
@@ -67,7 +69,7 @@ The construct adds accountability and access control. It does not add integrity:
 1. Membership is scoped to one group's copy. Nothing in it crosses a group boundary, and an administrator administers that copy and nothing else.
 2. Membership is not integrity. The record's integrity rests on the store's own rules, not on identifying callers. "A hostile authenticated member can corrupt the record no more than an anonymous one can."
 3. Membership is not a security boundary. The load-bearing fence is between the working record and the published record. Any credential, if compromised, exposes what its holder could see.
-4. No interface may describe the administrator model as though it bounds the root of trust, or imply that governance decides who runs the machine. No interface may imply that project visibility is secrecy: "Project visibility is organization, not secrecy."
+4. No interface may describe the administrator model as though it bounds the root of trust, or imply that governance decides who runs the machine. No interface may imply that hiding a project protects it from the root of trust or from a compromised credential (rule 3).
 5. In a group of one, the solo participant is the administrator and none of the membership apparatus is visible until a second person exists.
 
 **Cover and handle**
@@ -76,9 +78,9 @@ The construct adds accountability and access control. It does not add integrity:
 7. A cover is a distinguishing label, never a legal name. Wherever the field appears it is labelled and documented that way.
 8. A handle is chosen by the member at enrolment and is unique across the group's copy.
 9. The record shows handles: the author of a write, the attestor of a ratification, the capturing member of hand-carried material, a project's participants. Members and the public see handles.
-10. The record never stores a cover alongside content. The handle is the join key everywhere.
-11. Only administrators see cover and handle together.
-12. Whether a member's pairing is published is decided per member, by the member or by an administrator. Known and anonymous members coexist without structural difference.
+10. The record never stores a cover alongside content, except where the member chooses attribution by cover. The handle is the join key everywhere.
+11. Only administrators see cover and handle together, except where the member chooses attribution by cover.
+12. Whether a member's pairing is published is decided per member, by the member or by an administrator; where the two differ, the member's choice governs. Known and anonymous members coexist without structural difference.
 13. The id `admin` is reserved for the founder and is refused to any member.
 
 **Administrators**
@@ -98,7 +100,7 @@ The construct adds accountability and access control. It does not add integrity:
 
 **What an administrator may do**
 
-26. An administrator holds the custodial powers over membership, and only those: add a member; deactivate and reactivate a member; set a member's capabilities; confirm, and withdraw confirmation of, declared expertise, another administrator's included; approve signing keys.
+26. An administrator holds these powers, and only these. Over membership: add a member; deactivate and reactivate a member; set a member's capabilities; confirm, and withdraw confirmation of, declared expertise, another administrator's included; approve signing keys. Beyond membership, as later entries give them: adopt a bias set for the group (spec 07, rule 38); declare, revise or retire the group's aspiration (spec 08, rule 2a); enable a file safety tool (spec 02, rule 156); choose whether members are told about court orders (spec 12, rule 153a); grant translation of a language to named members (spec 12, rule 145); pause and resume unattended fetching (spec 10, rule 8a); resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can (spec 12, rule 15; spec 14, rules 59a, 60a); set the group's display name and logo, and list the group in the public directory (spec 13, rules 90, 92, 160); choose the release an update installs (spec 15, rule 54a); clear an AI account stopped for a credits charge, and switch off re-testing they pay for (spec 11, rules 42c, 48a); record a pattern's false-alarm rate (spec 17f, rule 76). Nothing else is an administrator's.
 27. A member is never deleted. Deactivation ends access and leaves the history intact. Reactivation restores the same person, handle and history.
 28. Administrators do not touch project participation. They do not invite to projects, remove from them, or deactivate or reactivate them. The one exception is rule 87.
 29. Sight and authority are separate. The custodial role may audit what it is allowed to see and "direct nothing".
@@ -111,7 +113,7 @@ The construct adds accountability and access control. It does not add integrity:
 33. Holding it must be a deliberate, named arrangement, shared among at least two individuals and transferable.
 34. Hosting access and administrator status are separate things, held by different people wherever a group can manage it. The hosting account is never one person's personal login.
 35. The claim page and the last setup screen tell the group plainly who controls the copy: whoever can sign in to the hosting account can replace the one-time password, claim the copy again, read everything in it and lock everyone else out, and no vote of the administrators can stop them.
-35a. That block is written as practical steps: use an account that belongs to the group, not a personal login; add at least one other trusted person to it; where possible let someone other than the administrators hold it; and the same account is the way back in if the password is lost. The standing card of rule 36 also shows the date the copy was last claimed or re-claimed, where the copy can show it. No acknowledgement act is recorded.
+35a. That block is written as practical steps: use an account that belongs to the team, not a personal login; add at least one other trusted person to it; where possible let someone other than the administrators hold it; and the same account is the way back in if the password is lost. The standing card of rule 36 also shows the date the copy was last claimed or re-claimed, where the copy can show it. No acknowledgement act is recorded.
 36. Administrator settings carry a standing card, "Who controls this copy", with who the group recorded as holding hosting access and when.
 37. Authority does not carry from one part of the record's namespace to another.
 
@@ -141,7 +143,7 @@ The construct adds accountability and access control. It does not add integrity:
 55. Every invitation or join made that way is listed for the administrators, as "through the website" or "through the join link".
 56. A website invitation expires after seven days unless the administrator chooses otherwise. An unused one can be withdrawn.
 57. Civicsmith sends no email. The website or the approver sends the link.
-58. Creating a key or enabling the link shows once that anyone let through can join and see the group's shared work, including people the group is looking into, "so sensitive work belongs in hidden projects".
+58. Creating a key or enabling the link shows once that anyone let through can join and see the team's shared work, including people the team is looking into, "so sensitive work belongs in hidden projects".
 59. A signing key is registered only to a member who has enrolled and is active. Nothing attests in a membership's name before enrolment.
 60. The roster of keys says, for each key, whether a signature under it would be accepted now, and why not where it would not.
 
@@ -210,7 +212,7 @@ The construct adds accountability and access control. It does not add integrity:
 
 **The shared record**
 
-110. The evidence stays shared. Captured material and questions are visible to the group's members generally.
+110. The evidence stays shared. Captured material and questions are visible to the group's members generally. The exceptions: testimony, identity claims, interest checks and hypotheses held in a hidden project stay fenced and uncounted, and policy text captured from a hidden project's confidential material answers as absent.
 111. What participation scopes is "the group's thinking: where an argument has got to, what has been ruled out, what is being prepared."
 112. A project does not own a line of inquiry. "Anybody can ask a question related to anything - even something also being explored in a project they're not a member of." (Bob, 18 September 2026)
 113. Whether a member may start a run over a question never depends on a project the member cannot see.
@@ -269,7 +271,7 @@ The construct adds accountability and access control. It does not add integrity:
 151a. A rendered capture's content authority is determined as the host only when the host alone supplied the render's data and ran its code. Otherwise it is undetermined, with a dated basis naming each other origin.
 152. Content authority is determined or undetermined, and its basis is recorded and dated in both cases.
 152a. Where authority can be determined mechanically, it is assigned during capture; where it cannot, it is marked as needing a human or an AI, and every capture so marked is kept on a visible record to be followed up (Bob, 30 July 2026). Mechanical determination is not built.
-153. An undetermined authority raises a task for "the project manager", or for a group administrator where the project has none. The source does not define a project's manager, and this spec has no such role; nor does it say which project a captured document belongs to. The assignee may forward it to the member best placed to attest.
+153. An undetermined authority raises a task. The task is a group-scoped record that may name a project as its focus. Where it names one, the task goes to that project's owners (the source's "project manager" is the owner role; there is no third role); where it names none, or the project has no owner, to a group administrator. Who may see the task follows the rule for a hidden project's thinking. The assignee may forward it to the member best placed to attest.
 154. A task's field limits are enforced when it is written, and the task record assumes no particular surface.
 155. A capture may be published only if its route is recorded, every hop names who attests it, and an undetermined content authority is stated with a dated basis. "Publishing 'we do not know who issued this, and here is when we recorded that' is honest."
 155a. A capture's route is an ordered chain of hops from the group back to the origin. Each hop names who, what they assert, the evidence, and whether the assertion is cryptographically bound or merely stated; confidence is recorded per hop. The grade is a function of the chain, not of the method: an archive-sourced capture is two hops, the weaker unsigned, and grades below a direct capture of the same document. "Grade tracks directness, never technique."
@@ -326,7 +328,7 @@ There are two exits. A group that controls its hosting account takes a full, ver
 |---|---|
 | A member | Chooses a handle; declares expertise; joins and leaves projects; asks to join; forks; captures hand-carried material; marks their own paid-service results |
 | A project owner | Invites and removes participants; sets discoverable or hidden; answers requests to join; votes on owners; deactivates and reactivates; signs the project's case; asks for a check by expertise |
-| An administrator | Invites, deactivates and reactivates members; sets capabilities; confirms expertise; approves signing keys; votes on administrators; rescues a project whose owners are all inactive; sees, and directs nothing |
+| An administrator | Invites, deactivates and reactivates members; sets capabilities; confirms expertise; approves signing keys; votes on administrators; rescues a project whose owners are all inactive; adopts a group bias set; grants translation; records a pattern's false-alarm rate; sees, and directs nothing else |
 | The operator | Holds the hosting account; claims the copy; takes the full export; sets what belongs to whoever runs the machine |
 | A source | Consents to, or withdraws consent from, what is shown about them, with or without an account |
 | A machine credential | Looks and proposes within what its principal may see. Holds no capability, owns nothing, endorses for nobody, attests nothing |
@@ -336,56 +338,52 @@ There are two exits. A group that controls its hosting account takes a full, ver
 
 **Settled, and by whom.** The rules rest on three kinds of authority, and they are not the same:
 
-- **Bob's own decisions:** the home document's sections as he confirmed them on 24 and 26 July 2026; his rulings of 18 September 2026 (each project chooses discoverable or hidden; a project owns no line of inquiry; names stay unique); of 1 and 5 October 2026 (rules 14 to 16, 21, 35 and 35a, 52 to 58); of 9 October 2026 (administrators' sight of a hidden project, rule 104; the question exception, rule 99); and, for the authority of a captured document, his rulings of 30 and 31 July 2026 (rules 151, 152, 152a, 153 to 156).
-- **Decisions by design sessions under Bob's delegation, not by Bob himself:** the mechanism of discoverable and hidden and the request to join (rules 88 to 98, 100, 101, 117 to 123), designed from his ruling of 18 September; the proposal that counts as endorsement (rule 18); the operator's governor setting (rule 30); authority not crossing namespaces (rule 37); the delivery rule for a case (rules 140, 141); what a refusal may say (rules 94 to 96); ids that carry no count and are never reissued (rule 108); hidden run output (rule 114); who drives a run and what a run's context is (rules 146 to 148a); the provenance and calibration acts (rules 145, 149, 150); leaving and the last owner (rule 82); Unicode-equivalent names (rule 65); rendered capture (rule 151a). The canon records each as "ruled" by a numbered session.
+- **Bob's own decisions:** the home document's sections as he confirmed them on 24 and 26 July 2026; his ruling of 10 August 2026 that a project's "manager" is its owner, with no third role (rule 153); his rulings of 18 September 2026 (each project chooses discoverable or hidden; a project owns no line of inquiry; names stay unique); of 1 and 5 October 2026 (rules 14 to 16, 21, 35 and 35a, 52 to 58; the 5 October ruling also reaffirmed that removing an administrator needs a vote of the others, rules 19 to 23, and fenced a hidden project's testimony, identity claims, interest checks and hypotheses, rule 110); of 1 October 2026 (attribution by cover resolves in favour of the member's choice, rules 10 to 12); of 9 October 2026 (administrators' sight of a hidden project, rule 104; the question exception, rule 99); for the authority of a captured document, his rulings of 30 and 31 July 2026 (rules 151, 152, 152a, 154 to 156); and his decisions of 17 December 2026 that the record is global, that a project is a focus on it, and that confidential sources and projects are supported until publication with existing decisions on them standing.
+- **Decisions by design sessions under Bob's delegation, not by Bob himself:** the mechanism of discoverable and hidden and the request to join (rules 88 to 98, 100, 101, 117 to 123), designed from his ruling of 18 September; the proposal that counts as endorsement (rule 18); the operator's governor setting (rule 30); authority not crossing namespaces (rule 37); the delivery rule for a case (rules 140, 141); refusing publication of a project's own document (rule 142); what a refusal may say (rules 94 to 96); ids that carry no count and are never reissued (rule 108); hidden run output (rule 114); who drives a run and what a run's context is (rules 146 to 148a); the provenance and calibration acts (rules 145, 149, 150); leaving and the last owner (rule 82); Unicode-equivalent names (rule 65); rendered capture (rule 151a); the administrator's recording of a pattern's false-alarm rate (rule 26), which widened the "only those" of the home document. The canon records each as "ruled" by a numbered session.
 - **Builders' choices** while closing a gap: the directory's page limit (rule 102); the grant refused to an inactive requester (rule 118a). The grant refused to a requester already invited is recorded as a design gap the builder decided.
 
-The forced choice at creation (rule 91) replaced a design session's earlier recommendation of discoverable as the default, and the canon adds that "Bob may overrule it".
+The forced choice at creation (rule 91) replaced a design session's earlier recommendation of discoverable as the default. Bob's decision of 17 December 2026 that existing decisions on confidential projects stand confirms it.
 
-**Open, as the canon records it:**
+**Open.** Each stays open for the reason given; none is a contradiction that the later entry settles.
 
-- What the root of trust is for a group: named key holders, a threshold, an instrument kept outside the software. "A doctrine question of the same weight as the membership model itself." Deferred.
-- Whether a project's own document may ever be published, and under whose signature. The canon contradicts itself: its status list calls the question "UNDECIDED", while §7.9 records it "CLOSED" by a builder under a design session's ruling, with publication of a project's own document refused outright (rule 142).
-- An invitation made to a member while their request to join is open: the design names no rule. A grant is refused and the request stays open.
-- Whether the earliest-look date in the observation log may be moved by a hidden project's run. Routed to Bob and not ruled.
-- The capability a session needs for the provenance and calibration acts is provisionally contribute.
-- Closing the bearer write route for provenance judgements is ruled and not built.
-- Transport of notices beyond the app (email or another surface) is Bob's and undecided, so an administrator who never opens the app is not reached by an export notice.
-- Mechanical determination of a document's authority does not exist. Every capture nobody asserted an authority for is undetermined by construction.
-- The publishing ceremony for a member. Until it exists the founder is the interim delivery route.
-- The grade cap of "one rank below" for a paid-service result is a reading named to Bob, not his ruling, and is not yet applied by the modules that grade.
+- **What the root of trust is for a group:** named key holders, a threshold, an instrument kept outside the software. "A doctrine question of the same weight as the membership model itself." A gap: no entry decides it. More pressing now that corpus export is in the first spine.
+- **Administrators choose who is invited and with which capabilities** (rules 26, 38, 39, 49 to 54). Design Requirement 12's wording of 17 December 2026, "No tool, and no person, has authority to approve or reject a member's work or to gate who takes part", is later than these rules and on its face reaches capabilities and arguably invitation. Applying it would end a group's control of its own roster, on which the protection against infiltration relies. Bob to confirm the wording's scope.
+- **Owners choose who joins a project and answer requests to join** (rules 68, 118). Same date: on 17 December 2026 Bob both supported confidential projects with "existing decisions on them" standing, and gave Design Requirement 12 its new wording.
+- **Whether publication opens a hidden project's thinking beyond what the case carries.** A gap. A published case carries all its supporting evidence and reasoning, and a source's identity stays withheld; no entry says whether the rest of the project opens.
+- **Where a task, or another record that names a project as its focus, is stored, and what replaces project membership in deciding who sees it** (rule 153). Design: the only entry on placement is `SPLIT-DESIGN.md`, a proposal.
+- **Whether founder and operator must be one person.** A gap: the entries treat them as roles.
+- **An invitation made to a member while their request to join is open.** A gap: the design names no rule. A grant is refused and the request stays open.
+- **Whether the earliest-look date in the observation log may be moved by a hidden project's run.** Routed to Bob and not ruled.
+- **The capability a session needs for the provenance and calibration acts** is provisionally contribute. No entry settles it.
+- **Transport of notices beyond the app** (email or another surface) is Bob's and undecided, so an administrator who never opens the app is not reached by an export notice.
+- **The grade cap of "one rank below" for a paid-service result** is a reading named to Bob, not his ruling, and is not yet applied by the modules that grade. Rule 136's "a lower grade" stands.
 
-**How the canon fits Bob's decision of 17 December 2026.** Bob decided that the record is global to the group by default, and that confidentiality of a project or a source is a choice that lasts until publication.
+**Ruled and not built.** Closing the bearer write route for provenance judgements; mechanical determination of a document's authority, so that every capture nobody asserted an authority for is undetermined by construction; the publishing ceremony for a member, until which the founder is the interim delivery route.
+
+**How the canon fits Bob's decisions of 17 December 2026.** Bob decided that the record is as global as it can be and a project is a focus on it, not a container for part of it; that confidential sources and projects are supported until publication, with existing decisions on them standing; and that a published case stands by itself, carrying all its supporting evidence and reasoning.
 
 | Point | The canon | Fit |
 |---|---|---|
 | The record is global | Rules 110 to 116: the evidence stays shared; a project scopes only its thinking; a project owns no line of inquiry | Fits. The canon states the same thing and gives the reason |
 | A project may be confidential | Rules 88 to 108: an owner may set a project hidden, and hiding reaches acts, reads, counts and ids | Fits |
-| The default | Rule 90: with no setting, a project is hidden. Rule 91: the screens force a choice with neither preselected. An earlier recommendation of discoverable as the default was replaced by the forced choice, and the canon adds that "Bob may overrule it" | Differs. Under the canon no project is open by default, and every project made before the setting existed is hidden |
-| What is confidential | In both settings a project's contents are private to its participants. "Discoverable" opens only existence and name | Differs in degree. The canon has no setting under which a project's thinking is open to the whole group |
-| The evidence a hidden project gathers | Rule 114: it stays shared; only the attribution is withheld. The canon refuses to compartment evidence | Differs from `SPLIT-DESIGN.md`, which says a confidential project "may keep what it files out of others' sight until publication". The canon hides the project's own material, not the captures and readings its work adds to the record |
-| "Until publication" | The sources read here state no rule that a project's hidden setting ends, or its thinking opens, when its case is published. The setting is the owner's and stands until an owner changes it | Silent |
-| A confidential source | Rules 124 to 135: a source's details open only by consent or because they are already public elsewhere. Publication does not open them; a consent is what permits a detail in a publication | Differs from a literal reading. A source's confidentiality is not ended by publication. It persists into the published case, which is why the case grades it as an unnamed source |
-| A confidential source's grade | Not stated in the sources read whole for this spec. `PRINCIPLES.md` section 3.6a restates it from the canon: the grade "reflects an unnamed source", and a finding resting on an anonymous member's testimony needs an independent corroborating leg | Fits, on that restatement. To be confirmed when publication's spec is written |
+| The default | Rule 90: with no setting, a project is hidden. Rule 91: the screens force a choice with neither preselected | Fits. The record is global; a project's thinking is hidden by default. The evidence it adds stays global (rule 110), so a hidden default does not narrow the record |
+| What is confidential | In both settings a project's contents are private to its participants. "Discoverable" opens only existence and name | Fits. Confidentiality covers a project's thinking, not the shared evidence |
+| The evidence a hidden project gathers | Rules 110 and 114: it stays shared, only the attribution is withheld, except testimony, identity claims, interest checks, hypotheses and policy text from confidential material, which stay fenced | Fits. `SPLIT-DESIGN.md`'s "may keep what it files out of others' sight until publication" is a proposal, not an entry |
+| "Until publication" | The setting is the owner's and stands until an owner changes it | Publication opens what the case carries, which is all its supporting evidence and reasoning; a source's identity persists. Whether the rest of the project opens is open (above) |
+| A confidential source | Rules 124 to 135: a source's details open only by consent or because they are already public elsewhere | Fits. A source's confidentiality persists into the published case |
+| A confidential source's grade | Not stated in the sources read whole for this spec | Bob, 17 December 2026: a confidential source's grade in a published case cannot equal a named source's. How it is computed belongs to the specs for strength and publication |
 | What administrators see | Rule 104: of a hidden project, its existence, name and owners | Consistent with confidentiality as a choice, with a stated custodial exception |
 
-**A second contradiction inside the canon.** Its §4.4 heading says "Administrator status cannot be taken away", and §4.6 and §5 call it "irrevocable", reasoning that a captured administrator "cannot be removed by the other administrators". Its §4.7, confirmed on 24 July 2026, provides removal by a majority of all administrators (rules 19 to 23). The rules above follow §4.7; the text of §4.4, §4.6 and §5 has not been amended to match.
+**Closed by the later entry.**
 
-**Design Requirement 12.** Bob's new wording of 17 December 2026 says "No tool, and no person, has authority to approve or reject a member's work or to gate who takes part." Under this construct, administrators choose who is invited and with which capabilities (rules 26, 38, 39, 49 to 54), and owners choose who joins a project and answer requests to join (rules 68, 118). Whether these meet the new wording, or the wording is about work and not about access to a group or a project, is a question for Bob.
+- *Administrator status irrevocable, or removable by majority.* The home document's §4.4, §4.6 and §5 call it irrevocable; its §4.7, confirmed on 24 July 2026 and reaffirmed by Bob on 5 October 2026, provides removal by a majority of all administrators. The later governs: rules 19 to 23 stand. Rule 42 stands, though the reason the text gave for it, irrevocability, has lapsed.
+- *A project's own document.* The status list's "UNDECIDED" is earlier than the closing ruling of 18 September 2026, which refuses its publication. Rule 142 stands.
+- *"Project visibility is organization, not secrecy."* Bob's later rulings built hidden projects and supported confidential projects. Rule 4 now says only that hiding a project does not protect it from the root of trust or a compromised credential, which rule 3 already states.
+- *Stale text in the home document.* Its §4.2, §4.3, §4.5 and §7.10 describe a floor of two administrators, and §4.8 ties recording the hosting holder to adding the second administrator. The ruling of 5 October 2026 is later; rules 14 to 16 apply it.
+- *Administrators' powers elsewhere.* Later entries gave administrators acts beyond membership; rule 26 now lists them. Widening a wizard script and the back-translation reading fall under Design Requirement 12 and are not administrators' powers.
+- *Two senses of "cover"* and *"a document's project"*: settled in the Terms and rule 153.
 
-**Administrators' powers elsewhere.** Rule 26 says an administrator holds custodial powers over membership "and only those". Other specs give administrators further acts: adopting a group bias set (07), widening a group's wizard script and granting translation (12), recording a pattern's false-alarm rate (17f). The canon's "only those" is said of membership; whether those other acts fit it is open.
-
-**Two senses of "cover".** Here a cover is the administrator's label: "Cover is assigned by an administrator when the invitation is created. It distinguishes one participant from another in the administrator's roster" (§3). Specs 04 and 13 use "the member's cover" as a published attribution option. This spec does not decide which holds.
-
-**"A document's project".** Rule 153 routes a task to the manager of a captured document's project. Bob decided on 17 December 2026 that the record is global and that a project is a focus on the record, not a container for part of it. Under that decision a document has no owning project; the canon's routing and the decision meet here, unresolved.
-
-**Axes of strength.** Rules 136 and 155a touch a grade. The model of strength's axes differs across specs and is an open question for Bob.
-
-**A tension inside the canon.** The home document's §2 says: "Project visibility is organization, not secrecy… a member who believes projects are private will put things in the working record that should not be there." Its later sections build hidden projects to disclose nothing, down to counts and ids, and the join-link notice tells administrators that "sensitive work belongs in hidden projects". Both stand in the text. They are reconcilable if §2 is read as a statement about compromised credentials and the hosting account, and the later sections as a statement about other members. The canon does not say so itself, and Bob's word "confidential" on 17 December makes the reading worth his confirming.
-
-**Stale text in the home document.** Its §4.2, §4.3 and §4.5 still describe a floor of two administrators, and §7.10 still refers to it. The ruling of 5 October 2026 made the floor a recommendation; the rules above apply that ruling. Its §4.8 still says recording who holds hosting access is triggered by adding the second administrator; the same ruling moved that to setup.
-
-**Two kinds of machine credential.** The home document says "a machine credential sees no more than its principal member" and also that machine credentials "already see every bundle". The first is said of an AI credential minted for a member; the second of the operator's bearer classes. The rules above keep them apart. This spec's writer recommends that the new architecture name the classes so the two statements cannot be confused; that is a recommendation, not a source's rule.
+**Not contradictions.** The home document says "a machine credential sees no more than its principal member" and that machine credentials "already see every bundle". The first is said of an AI credential minted for a member, the second of the operator's bearer classes; the rules keep them apart. Naming the classes in the new architecture is this spec's writer's recommendation, not a source's rule.
 
 ## In the new architecture
 
@@ -440,3 +438,32 @@ None of these modules' code was read for this spec.
 | Two kinds of machine credential; In the new architecture | Naming the classes marked as the writer's recommendation; `kernel/ops` admission placement marked as this spec's reading; "sight as a value" and "head" marked as `SPLIT-DESIGN.md` proposals | `HARVEST-MAP.md` lines 181-184; `SPLIT-DESIGN.md` lines 1-4, 41, 123 |
 | Rule 136 | Not changed. "A lower grade" is quoted from the ruling the source cites; only the "one rank below" cap is a reading, already stated as such under Settled and open | `sources.md` R17 and "T33" note |
 | Omitted rules | Not added: founder's session refused custodial acts on an unclaimed store; the legacy-id limitation (counted at 0); the requester's own list never naming the answering owner. Limit of ten; least material | Membership §4.9 lines 351-354; §7.9 lines 929-934; §7.14 line 1352 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs. Verdicts from `verification/RECENCY-VERDICTS.md`.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 26 | "Only those" becomes a closed list: membership custody, group bias-set adoption (07 r38), translation grant (12 r145), false-alarm record (17f r76). Script widening and back-translation reading not listed (under DR12). The false-alarm record is a design session's later entry widening Bob's earlier text: flagged to Bob | Membership §4.9 (Bob, 26 Jul) | `bias` R11 (Bob, 26 Sep); translation grant (Bob, 6 Oct); `calculations` R23 (session under delegation, 5 Oct) |
+| Rules 26, 38, 39, 49-54 | Stays open: DR12 governs by recency, but applying it ends a group's control of its roster, which the protection against infiltration relies on; Bob to confirm scope | Membership §4.9, §5, §6 (26 Jul); website key, join link (Bob, 1, 5 Oct) | DR12 new wording (Bob, 17 Dec) |
+| Rules 68, 118 | Stays open: same date | Membership §7.2 (26 Jul); request to join (session, Sep) | HARVEST-MAP §6 item 32 "existing decisions on them stand" and item 36, DR12 (both Bob, 17 Dec) |
+| Rules 19-23, 42; Settled and open | Contradiction closed: removal by majority governs; r42 stands though its stated reason lapsed | §4.4, §4.6, §5 "irrevocable" (26 Jul) | §4.7 (24 Jul), reaffirmed DEC-134 (Bob, 5 Oct) |
+| Terms "Cover"; rules 10, 11 | One sense: the same label, published at the member's choice; r10, r11 "except where the member chooses attribution by cover"; two-senses item removed | Membership §3 (≤26 Jul) | Bob 14 Sep; Publication §3 r7, amended by Bob 1 Oct |
+| Rule 12 | Added: where member and administrator differ, the member's choice governs (dated by this spec) | Membership §3 (≤26 Jul) | Publication §3 r7 (Bob, 1 Oct) |
+| Rule 153 | "Project manager" reads "owner" (no third role); the task is a group-scoped record that may name a project as its focus; sight by the hidden-thinking rule. Reverses today's earlier "undefined" correction. Placement stays open (design; only `SPLIT-DESIGN.md`, a proposal) | `AUTHORITY-AND-TRUST.md` (Bob, 30-31 Jul) | DEC-72 (Bob, 10 Aug); HARVEST-MAP §6 items 22, 29 (Bob, 17 Dec) |
+| Rule 4 | Last clause now: hiding a project does not protect it from the root of trust or a compromised credential; tension item closed. Amends today's earlier correction | Membership §2 (≤26 Jul) | Bob 18 Sep, 9 Oct; HARVEST-MAP §6 items 29, 32 (17 Dec) |
+| Rule 110 | Exceptions added: testimony, identity claims, interest checks, hypotheses in a hidden project; policy text from confidential material | r110, r114 (session, 24 Sep) | K1489 (Bob, 5 Oct); K1740 / `standards` R37 (≤8 Oct); kept by item 32 (17 Dec) |
+| Rule 142; Settled and open | Open point dropped; r142 stands (inferred) | Status line "UNDECIDED" (≤18 Sep) | "CLOSED 2026-09-18" (session under delegation) |
+| Fit table: default, what is confidential, evidence | "Differs" becomes "Fits"; a project's thinking hidden by default, evidence global | 01 r90-91 (session from Bob's 18 Sep ruling) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec); PRINCIPLES §5.2 "global by default" is the writer's inference |
+| Fit table: "until publication" | Publication opens what the case carries; source identity persists. Whether the rest opens stays open (gap) | Canon silent | Items 30, 32 (Bob, 17 Dec); DEC-112, DEC-119 (Bob, 1-2 Oct) |
+| Fit table: confidential source's grade | Rests on Bob's item 32 (cannot equal a named source's), not on PRINCIPLES' restatement | PRINCIPLES §3.6a (writer) | Item 32 (Bob, 17 Dec) |
+| Settled and open | "Axes of strength" item removed: three axes (capture, connection, testimony) | Case Making R2 two (DEC-21, 2 Aug) | `strength` R1, R10; DEC-82 (Bob, 29 Sep) |
+| Settled and open | Stale two-administrator floor text closed: the later ruling applies | Membership §4.2, §4.3, §4.5, §4.8, §7.10 (≤26 Jul) | Bob, 5 Oct |
+| Terms "Founder"; Settled and open | Founder and operator are roles one person may hold; whether they must be stays open (gap). Not a contradiction | Distribution §5 (unreviewed draft, 14 Sep) | — |
+| Settled and open | Two kinds of machine credential: not a contradiction; naming only | — | — |
+| Settled and open | Root of trust stays open (gap); more pressing with export in the first spine | — | HARVEST-MAP §6 item 18 (17 Dec) |
+| Settled and open | Stay open, no verdict, dating cannot settle (gaps or unruled): invitation during an open request; earliest-look date; capability for provenance acts; notice transport; "one rank below" cap. Not-built items moved to "Ruled and not built" | — | — |
+| Opening; rules 35a, 58 | "Focus" used only in Bob's sense (a project is a focus); member-facing text says "team", identifiers "group" | Legacy record type "Focus"; brand-and-voice "group" (≤8 Oct) | Item 29 (Bob, 17 Dec); K3472 (Bob, 15 Oct) |
+| Settled and open: forced choice | "Bob may overrule it" replaced: confirmed by item 32 | Session recommendation (Sep) | Item 32 (Bob, 17 Dec) |
+| Rule 26 | The closed list completed with every administrator act that later entries give: group aspiration, file safety tools, court-order notice, pausing unattended fetching, To-dos and tasks, display name, logo and directory listing, the release an update installs, AI account and re-testing switches. Added by the session after the appliers for specs 02, 08 and 12 found omissions | Membership §4.9 "and only those" (26 July 2026) | The entries cited in each named rule, 26 September to 27 October 2026 |

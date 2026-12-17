@@ -50,7 +50,7 @@ It is how the record stays current. It is not how the record decides anything: t
 | Watch mark | A member's private bookmark on an item. It sets nothing running |
 | Frontier | The derived list of what the record has looked for, or knows of, and does not hold |
 | Due slate | Every named request and sweep currently due |
-| Finding, obligation, condition | The three classes of thing the system may put before a member. Members see them as "Noticed", "To do" and "Status". Each word has another sense elsewhere: a finding in spec 08 is a concluded inquiry; obligations in spec 17d are a public body's duties; a condition in spec 08a is an objective's condition. A finding here is not a concluded inquiry |
+| Noticed item, To-do, Status item | The three classes of thing the system may put before a member, by the words members see. A Noticed item is something true about the world or the record that may become evidence; a To-do is something a named person must do for the record to proceed; a Status item is a signal about a working system. The notification design and the catalogue name them finding, obligation and condition. In these specs "finding" means a concluded inquiry, "obligation" a public body's duty, and "condition" an objective's condition, so this spec uses the members' words. What the internal classes are named is not settled |
 
 ## Rules
 
@@ -59,8 +59,9 @@ It is how the record stays current. It is not how the record decides anything: t
 1. The instance fetches only what the record's own state authorises. No caller ever directs a fetch by a parameter.
 2. Fetching is governed by policy, never by the caller. Breadth is acceptable exactly when the breadth is the group's ratified policy.
 3. The reasons are identity (the group chooses what it retrieves under its own name), auditability, and editorial choice (what the group declines to hold is the group's decision). The reason is not store integrity, which is protected regardless.
-4. Standing intent takes two forms, the named request and the ratified sweep. Both are recorded state, and both are written by a member through the record's one write path.
-5. Unattended, the instance creates only captured documents, only from named standing intent, and always at collected: "never anything else and never higher."
+4. Standing intent takes two forms, the named request and the ratified sweep. Both are recorded state, and both are written by a member through the record's one write path. Two later rulings add unattended reading that no member writes: every policy the group holds whose text came from a public address is watched (rule 59), and the government's own sites may also be read automatically. How the second is scheduled, and what recorded state names the sites, is not stated.
+5. Unattended, the instance creates only captured documents, only from named standing intent or the two readings rule 4 adds, and always at collected: "never anything else and never higher."
+5a. What unattended work captures passes the capture gate like any capture: it is kept, and nothing is used before a scan verdict. A clear verdict releases it to acquisition, where it is read.
 6. Bias never shapes what is captured or monitored, only how conclusions are weighed. A statement of scrutiny must not cause the system to collect less from a source, or more.
 7. A goal may direct what is sought. It never filters what is recorded, retained or shown about what was found.
 8. The instance's unattended fetching can be paused. The due slate can be exported for a member to run by hand. "The tool never becomes the only way the group's standing intent gets executed."
@@ -72,7 +73,7 @@ It is how the record stays current. It is not how the record decides anything: t
 10. A request's addresses are ordered fallbacks for that one document, tried in order until one yields. They are never a list of several documents.
 11. Capturing several documents means one request for each, so that a request's status means one thing: this document is, or is not, in the record.
 12. The cadence vocabulary is closed. A value outside it is a grammar fault. An instance that meets one in a degraded record treats it as monthly, and neither refuses the request nor polls harder.
-13. What a named request fetches may enter at the state its verification earns.
+13. What a named request fetches enters at collected, like everything the instance captures unattended (rule 5). Verification is a member's act afterwards; the instance never verifies.
 14. A document a member already has in hand enters under the intake rules directly. A request for it is optional and may be added afterwards, so that the source is watched from then on.
 
 **The ratified sweep**
@@ -82,8 +83,9 @@ It is how the record stays current. It is not how the record decides anything: t
 17. What is ratified up front is the sweep's scope. What is decided afterwards is each document's standing, by a member, document by document. "AI and broad discovery range wide; verified stays earned by human decision."
 18. Each document a sweep brings in records, in its provenance, the sweep that matched it and the actor that fetched it.
 19. Any member who may write the record a sweep sits in may add or change an unratified sweep. Only an owner of its project may ratify one, and an owner's change to a ratified sweep ratifies it again. A machine never adds, changes or ratifies a sweep.
-20. Anyone, the instance included, may take a sweep out of force. Stopping breadth is never refused.
-21. A sweep follows one hop from its listing pages and no further. No sweep fetch reaches an address outside its scope; a redirect out of scope is recorded with its target and not followed.
+20. Anyone, the instance included, may take a sweep out of force. Stopping breadth is never refused. There are two doors: a member who may write the record does it by their own act, and the instance by the record's write rule.
+20a. A sweep is a group-scoped record that names a project as its focus. Rules 19, 22 and 32 read "its project" in that sense.
+21. A sweep follows one hop from its listing pages and no further. No sweep fetch reaches an address outside its scope; a redirect out of scope is recorded with its target and not followed. Only the instance fetches for a sweep, and only what matches.
 22. A sweep does not run while it is unratified, while unattended fetching is paused, while its project is closed, or while it is held.
 
 **Constraints that are security controls**
@@ -143,12 +145,13 @@ It is how the record stays current. It is not how the record decides anything: t
 
 **Following**
 
-55. Following watches and captures. Like monitoring, it never says what a change means. A difference between two snapshots of a portal's dataset is never a finding. (Monitoring's own items for a modified or removed source are findings: see "What generates items".)
+55. Following watches and captures. Like monitoring, it never says what a change means. A difference between two snapshots of a portal's dataset is never a Noticed item. (Monitoring's own items for a modified or removed source are Noticed items: see "What generates items".)
 56. A register or address behind a member's account or a fee is never read unattended. It is read only at that member's act, and the follow shows that a member's act is required.
 56a. A member may follow a register's own query for one identifier they name, such as a filer id or a licence number. A query by name alone, or across registers, is refused. Each read takes only that query's answer, follows no link out of it and never searches for the person elsewhere.
 57. A follow that is not being read says so, with the reason, wherever follows are listed, without waiting for the next run.
 58. A follow may carry an end date, after which it ends by itself and is recorded as ended once.
 59. Every policy the group holds, whose text came from a capture of a public address, is watched with no member's act. The watch ends only when the policy is superseded or withdrawn, and takes no end date. Each capture takes the sight of the policy it watches.
+59a. A member may also choose to follow a whole policy portal, catching policies the group does not yet hold, within each site's terms.
 
 **Watches**
 
@@ -159,19 +162,19 @@ It is how the record stays current. It is not how the record decides anything: t
 
 **What the system may put before a member**
 
-64. There are three classes, and they are not levels of severity. A finding is something true about the world or the record that may become evidence. An obligation is something a named person must do for the record to proceed. A condition is a signal about a working system, the instance's own machinery included.
-65. A finding and a condition are never merged. "Merging them lets our plumbing dilute the record's findings."
-66. A condition has one of three dispositions: recorded, with no surface at all; shown in place, as status where the thing lives; or actionable, which alone earns a queue item. A condition is never a queue item merely because the system noticed something about itself.
-67. There is one queue. Each class also has a home beyond it: findings compose into a case, obligations into a model of how the institution is supposed to work against how it does, and conditions into a status history.
+64. There are three classes, and they are not levels of severity. A Noticed item is something true about the world or the record that may become evidence. A To-do is something a named person must do for the record to proceed. A Status item is a signal about a working system, the instance's own machinery included.
+65. A Noticed item and a Status item are never merged. "Merging them lets our plumbing dilute the record's findings."
+66. A Status item has one of three dispositions: recorded, with no surface at all; shown in place, as status where the thing lives; or actionable, which alone earns a place in the queue. Nothing is put in the queue merely because the system noticed something about itself.
+67. There is one queue. Each class also has a home beyond it: Noticed items compose into a case, To-dos into a model of how the institution is supposed to work against how it does, and Status items into a status history.
 68. Members see the classes as "To do", "Noticed" and "Status". In everything members and readers see, "obligation" is kept for a public body's own duty.
 69. The options on an item come from the part of the system that raised it, never from the screen.
 70. An item's summary is in the record's voice and invents nothing.
 71. An item carries its basis. An item asserting something about a public body shows how it was derived, or says that it cannot.
 72. Nothing is ever deleted from the record by handling an item. The word is "handled", and its scope differs by class:
-    - An obligation resolved is record state and leaves everyone's list. The act that resolves it is a property of its kind, and the item names it.
-    - A finding is adopted, deferred or dismissed by an authored act with its author and reason. It leaves the list and stays in the record.
-    - A condition is acknowledged or muted personally. It leaves that member's list and persists for everyone else.
-73. A mute is personal. A member may mute a finding for themself, per item or per case over the kinds present when the mute is made; their own feed states what it suppresses, and no other member's list moves. An obligation cannot be muted. A condition cannot be muted by kind across the whole record.
+    - A To-do resolved is record state and leaves everyone's list. The act that resolves it is a property of its kind, and the item names it.
+    - A Noticed item is taken up through its own acts (for example holding a hypothesis or accepting a find), or set aside, as deferred or dismissed, by an authored act with its author and reason. It leaves the list and stays in the record.
+    - A Status item is acknowledged or muted personally. It leaves that member's list and persists for everyone else.
+73. A mute is personal. A member may mute a Noticed or Status item for themself, per item or per kind within a case. There is no wildcard, and a mute naming no kind is refused. A mute per case covers only the kinds named when it was made; their own feed states what it suppresses, and no other member's list moves. A To-do cannot be muted.
 74. When a member applies one act to a selection of items, each item independently succeeds or is kept in the list with the reason it was kept.
 75. Kinds of item have stable ids in one catalogue. The scheduler and the catalogue share one vocabulary and never grow two.
 76. Items now reach members inside the application only. This is the current position, not an invariant: Bob flagged that the transport "might one day BE email" (see "Settled and open").
@@ -237,7 +240,7 @@ A follow is due daily from its last read unless it names a longer cadence. A rea
 
 ### A source that stops answering
 
-A source that has stopped answering becomes eligible for an archive fallback after three failures or fourteen days. That figure is from the notification catalogue's one-line entry; the fallback's design was not read.
+A source that has stopped answering becomes eligible for an archive fallback after three consecutive failures, or after at least two failures with the first fourteen or more days old. The three figures are instance settings with those defaults. A refusal by the instance's own pacing is never counted as a failure (rule 42). The fallback's own design was not read.
 
 ### The frontier of deferred links
 
@@ -249,7 +252,7 @@ Bob, 1 August 2026, on why a catalogue is needed:
 
 > we're dealing with several notification-ish constructs that are generated by the system due to ongoing data flows and the clock just moving forward… it's important that we appreciate the complete set of, groups of, and general types of these notifications.
 
-On findings: "The system is about developing grounded, justified, and meaningful analysis and conclusions. These are built upon evidence and findings from that evidence." A finding is a unit the analysis composes with; a notification is one way it arrives.
+On findings: "The system is about developing grounded, justified, and meaningful analysis and conclusions. These are built upon evidence and findings from that evidence." A finding in this framing is a unit the analysis composes with; a notification is one way it arrives. Members now see such items as "Noticed", and these specs keep "finding" for a concluded inquiry.
 
 On obligations: "Obligations are the flows (edges) that go on in a living civic system. Understanding those flows, evolving that understanding, and differentiating between how things are supposed to flow and how they really flow (and the implications of those differences)." A public body's duty and a member's task are two things. They are related in one direction only: a member's task often arises because a public body's duty was seen unmet.
 
@@ -265,66 +268,55 @@ The catalogue counts about thirty generators. Those that belong to this construc
 
 | Driven by | Item | Class |
 |---|---|---|
-| The clock | A required successor in a progression is overdue | Finding |
-| The clock | A recheck or deadline sweep is due | Condition |
-| The clock | Archive-fallback eligibility reached | Condition |
-| Data flow | A monitored source was modified, or removed | Finding |
-| Data flow | A source is unreachable; and, distinguishably, held by the instance's own pacing | Condition |
-| Data flow | A duplicate document was detected | Finding |
-| Data flow | A link's verdict was established or changed when its target arrived | Finding |
-| Data flow | A capture a member walked away from has completed | Condition |
-| Data flow | A capture stopped at a platform ceiling with parts outstanding | Condition |
-| Data flow | A shell was captured and is not citable | Condition |
-| Sweeps | The five sweep conditions above | Condition |
+| The clock | A required successor in a progression is overdue | Noticed |
+| The clock | A recheck or deadline sweep is due | Status |
+| The clock | Archive-fallback eligibility reached | Status |
+| Data flow | A monitored source was modified, or removed | Noticed |
+| Data flow | A source is unreachable; and, distinguishably, held by the instance's own pacing | Status |
+| Data flow | A duplicate document was detected | Noticed |
+| Data flow | A link's verdict was established or changed when its target arrived | Noticed |
+| Data flow | A capture a member walked away from has completed | Status |
+| Data flow | A capture stopped at a platform ceiling with parts outstanding | Status |
+| Data flow | A shell was captured and is not citable | Status |
+| Sweeps | The five sweep conditions above | Status |
 
 ## Who does what
 
 | | Does |
 |---|---|
-| A member | Writes named requests and sweeps; as a project owner, ratifies a sweep; releases or sets aside what was collected; follows a body, register or portal; links a watch to a plan and answers whether to keep it; adopts, defers or dismisses a finding; mutes for themself |
+| A member | Writes named requests and sweeps; as a project owner, ratifies a sweep; releases or sets aside what was collected; follows a body, register or portal; links a watch to a plan and answers whether to keep it; takes up, defers or dismisses a Noticed item; mutes for themself |
 | The instance, unattended | Fetches what standing intent names; files sweep finds at collected; looks again at monitored addresses; assesses change mechanically; records every look; raises flags and items |
 | The assistant, in a run a member started | Reads what was gathered; proposes new requests; assists a review. Never releases, never ratifies |
 
 ## Settled and open
 
-**Settled:** the two forms of standing intent and that only recorded state authorises a fetch; that a sweep lands at collected; who ratifies; the security constraints; batch release and its limits; the held-captures list and the set-aside rule; one request per document; that detection is mechanical; the layers and the single entry point; the three contracts and the frequency rule; the three classes, their member names and the scope of handling; that bias never shapes collection; that no AI runs unattended except a member-authored standing question (and the second exception in `11-assistant-and-ai-roles.md`, rule 33).
+**Settled:** the two forms of standing intent and that only recorded state authorises a fetch, with the two unattended readings of rule 4; that what the instance captures unattended, a named request's capture included, lands at collected and passes the capture gate; that a sweep fetches only what matches, one hop from its listing pages, by the instance alone; that a session never plants a request: the assistant proposes one and a member writes it; who ratifies (subject to the open point on Requirement 12), and the two doors for taking a sweep out of force; the security constraints; batch release and its limits; the held-captures list and the set-aside rule; one request per document; that detection is mechanical; the layers and the single entry point; the three contracts and the frequency rule, with an address's own frequency set by a reasoned member's act (rule 51a); the three classes, their member names ("Status" for the third) and the scope of handling; that an item's kind is its name, with the catalogue id beside it; that a mute is per item or per kind within a case; that bias never shapes collection; that no AI runs unattended except a member-authored standing question (and the second exception in `11-assistant-and-ai-roles.md`, rule 33).
 
-**Open, as the sources record it:**
+**Open:**
 
-- An address-level frequency setting: Content Framework §6 says it is not built and nothing holds one. The later `monitoring` requirement carries it in force, as Bob agreed it, with a reasoned act (rule 51a), and an op of that name exists in the old code (found by search). The canon's line is stale.
-- The retention of collected material never released.
-- A fresh capture that the instance performs by itself for a shell baseline is not built.
-- Which conditions earn a queue item is decided per generator, and is answered for few of them.
-- Transport: Bob flagged that the inbox's transport "might one day BE email". An email rendering re-raises the threat the field grammar was bounded for, and "is a separate decision when somebody wants it."
-- The model of the institution's declared flow against its observed flow is designed and not built. The status history is absent: not designed and not built. Until they exist an item's "Open…" link goes to the thing it is about.
-- Staging against expunge (Intake Doctrine §10, open with decision criteria): whether what a sweep brings in is staged before its first promotion, or lands visible and durable at collected with expunge for late discoveries. To be decided at the first sweep ratification; both together remain admissible.
-- Who may take a sweep out of force: `link-sweep`'s write rule lets any writer, the instance included, set a sweep unratified; its served act lets any member who may write the record do so. Rule 20 follows the first.
-- Following a whole policy portal, and a standard's new editions, is not in `following`.
+- The retention of collected material never released. A gap: the doctrine defers it "until forced".
+- Staging against expunge (Intake Doctrine §10, open with decision criteria): whether what a sweep brings in is staged before its first promotion, or lands visible and durable at collected with expunge for late discoveries. A gap no later entry addresses; the doctrine has it decided at the first sweep ratification, and both together remain admissible.
+- How the government's own sites are read automatically (rule 4): which sites, on what schedule, under what recorded state. A gap: the ruling permits it and nothing designs it.
+- Whether Design Requirement 12 reaches rule 19 (only a project owner ratifies a sweep) and rule 51a (only an owner sets an address's frequency). The later requirement bars any person approving or rejecting a member's work; whether a member's sweep or setting is "a member's work" is a reading no entry settles, and ratification is also the security control of rules 2 and 24-25. For Bob.
+- A fresh capture that the instance performs by itself for a shell baseline is not built. A gap.
+- Which Status items earn a place in the queue is decided per generator, and is answered for few of them. A gap.
+- Transport: Bob flagged that the inbox's transport "might one day BE email". An email rendering re-raises the threat the field grammar was bounded for, and "is a separate decision when somebody wants it." A gap.
+- The model of the institution's declared flow against its observed flow is designed and not built. The status history is absent: not designed and not built. Until they exist an item's "Open…" link goes to the thing it is about. A gap.
+- Following a standard's new editions is not in `following`. A gap.
+- What the internal classes are named, now that "finding" means a concluded inquiry. A gap.
+- What of this construct the beta needs. The harvest map places monitoring, following and the link sweep after the beta, but its placements are proposals. The Investigation rules in force rely on them (a quiet investigation may "choose to watch"; "change tracking" brings later-found data to a step and its questions: `08a-investigation.md`, rules 28 and 34), so what those rules need comes before the beta. Which parts that is, is not stated.
+- One alarm or one per object (see "In the new architecture"): the per-object alarm is a proposal, so the canon's one alarm stands until an entry decides otherwise.
 
-**Differences between sources, not resolved here:**
-
-- **A sweep and "nearby".** Intake Doctrine §4 says that within a sweep's scope "the daemon or an AI session may fetch what matches and what it deems relevant nearby". The later `link-sweep` requirement admits only what matches, one hop from a listing page, fetched by the instance. The assistant's own rules (`11-assistant-and-ai-roles.md`, rules 7 and 15) have it request a capture only of an address the record already holds or a link inside a held capture, and never perform one. Whether "deems relevant nearby" survives is not stated.
-- **Blanket direction.** Intake Doctrine §6 lets a member direct a session, within a named investigation scope, to plant the requests its discovery warrants; the direction is recorded, is the ratification for each request in scope, and never extends to release. §4 says standing intent is "written through the gated path by a human". The doctrine treats these as reconciled. Whether an assistant's run may plant a request under such a direction, given the assistant's rules above, is not stated in what I read.
-- **The third class's name.** Bob ruled "Signal" on 1 October 2026. On 5 October the design session, under Bob's delegation, changed it to "Status", because "signal" is used for the machine's judgement scores. This spec uses "Status".
-- **What "obligation" is.** The catalogue's own table defines it as a member's task. Bob's framing of 1 August makes the public body's duty the primary object and the member's task downstream. The ruling of 1 October settles the words members see. The internal class still covers member tasks.
-- **What a named request's capture enters at.** Intake Doctrine §4 says what a named request fetches "may enter at the state its verification earns" (rule 13). §9 of the same document says the instance creates documents "from named standing intent only, always at collected, never anything else and never higher" (rule 5). The `monitoring` requirement lands a named request's capture at the state its grade earns for a mechanical writer, never verified.
-- **An item's kind.** A design session ruled that an item's kind stays its name (slug), with the catalogue id carried beside it. The catalogue's own list of incomplete sections notes this is not the item contract's sketch, which carries the id as the kind.
-- **Government sites.** `17b-organisations-and-people.md`, rule 86, says "Government sites are also read automatically" (Capability Ladders, line 459). Rules 1, 4 and 5 here say the instance fetches unattended only what member-written standing intent names. Rule 59 here also watches every held policy with no member's act. Neither says how unattended reading of government sites or held policies rests on standing intent.
-- **A stale cross-reference.** §6 cites "invariant 7" for the rule that finding nothing is a finding. In the same document that rule is invariant 9, and invariant 7 is the rule against goal-directed collection.
-
-**From the re-architecture, 16 and 17 December 2026:**
-
-- Monitoring, following and the link sweep are placed after the beta. The Investigation rules already distilled rely on them: a quiet investigation may "choose to watch", and "change tracking" brings later-found data to a step and its questions (`08a-investigation.md`, rules 28 and 34). The map does not say how those rules are met in the beta.
-- The capture gate decided on 17 December (nothing is used before a scan verdict) applies to what monitoring and sweeps bring in as to any capture. The sources predate it and are silent.
+**A citation error, not a contradiction:** Content Framework §6 cites "invariant 7" for the rule that finding nothing is a finding. In the same document that rule is invariant 9, and invariant 7 is the rule against goal-directed collection.
 
 ## In the new architecture
 
-- **Packages.** The map places the old `monitoring`, `following` and `link-sweep` modules in `slice/operations`, mode deferred, wave "later": after the beta. It names them, with network notices and the docket, as what is left for after the beta.
+- **Packages.** The map places the old `monitoring`, `following` and `link-sweep` modules in `slice/operations`, mode deferred, wave "later": after the beta. It names them, with network notices and the docket, as what is left for after the beta. The placement is the map's proposal; what the beta needs from this construct is an open point (see "Settled and open").
 - **The feed.** The old `queue` becomes `ui/feed`, a feed core with a producer registry, in wave 7. The four old modules that derived items centrally are dropped: "each slice registers its own feed items". The map does not say where the catalogue of kinds or the three classes live; a registry of producers is all it states.
-- **The scheduler.** The map gives `kernel/scheduler`, wave 1: one alarm, consumers register. This construct's clocks are consumers. The split design instead gives each object its own alarm for its own consumers, with the head holding the list of what is due (`SPLIT-DESIGN.md` §4.5). See `14-scheduler-and-operations.md`.
+- **The scheduler.** The map gives `kernel/scheduler`, wave 1: one alarm, consumers register. This construct's clocks are consumers. The split design, a proposal, instead gives each object its own alarm for its own consumers, with the head holding the list of what is due (`SPLIT-DESIGN.md` §4.5). See `14-scheduler-and-operations.md`.
 - **Pacing.** The host governor is in `intake/capture`, wave 2.
 - **Readers.** The reader of legislative records is a foundation package, `found/readers-civic`, and "comes with following and events", after the beta.
-- **Storage scope.** The split design puts the schedule and the members' feed in the head scope, the feed as a read model fed by the change feed. It also makes the observation log, which holds every look, a read model in the head fed by the change feed (§4.5). It does not place monitoring's own state, a sweep's runs or a follow. A sweep's finds are captures, and captures are in the corpus scope. Which scope owns the rest is not decided.
+- **Storage scope.** The split design puts the schedule and the members' feed in the head scope, the feed as a read model fed by the change feed. It also makes the observation log, which holds every look, a read model in the head fed by the change feed (§4.5). It does not place monitoring's own state, a sweep's runs or a follow. A sweep's finds are captures, and captures are in the corpus scope. Which scope owns the rest is not decided. A request, a sweep or a follow is a group-scoped record that may name a project as its focus; where it is stored is design.
 - **Re-evaluation.** `slice/understanding` holds re-evaluation, "fed by the change feed", wave U, before the beta. A detected change is one of its inputs.
 
 ## In the old code
@@ -347,6 +339,7 @@ No module's code was read for this spec.
 - `docs/development/NOTIFICATIONS.md`, whole; `docs/development/SCHEDULER.md`, whole.
 - `build/requirements/monitoring.md` (Purpose, Invariants), `link-sweep.md` (whole), `following.md` (Purpose and the sections named above).
 - `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/PRINCIPLES.md` in this repository.
+- For the recency pass: `docs/specs/verification/RECENCY-VERDICTS.md`; `build/rulings.md` K1019, K1492, K1727; `build/requirements/capture.md` R8; `monitoring.md` R28, R75; `link-sweep.md` R14; Intake Doctrine §0, §4, §6, §9; `docs/PRODUCT-BRIEF.md`, Requirement 12.
 
 ## Corrections
 
@@ -380,3 +373,32 @@ No module's code was read for this spec.
 | In the old code | Status history absent; address frequency moved out of "designed, not built" | `NOTIFICATIONS.md` line 3; `monitoring.md` R52 |
 | Rule 55 | Not changed: did not add "a difference between versions of a policy is never itself a finding" | A changed policy reaches members as "Noticed" (`following.md` sources, Ladders §6B.4) |
 
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rules 4, 5 | Two unattended readings no member writes: held policies' addresses (rule 59) and government sites; how the second is scheduled added as an open gap. Rule 1 stands; 17b rule 86 stands; the "Government sites" difference dropped | Intake Doctrine §4 (18 Jul, Bob's word), §9 (20 Jul); `monitoring` Purpose, R1 (Bob-approved 26 Sep) | K1492 C9 (Bob, 5 Oct): government sites "may also be read automatically"; K1727 D8 (Bob, 6 Oct), `following` R20 |
+| Rule 13 | Was "may enter at the state its verification earns"; now enters at collected, verification a member's act after. Difference dropped | Intake Doctrine §4 (18 Jul) | §9 (20 Jul); K1096, `monitoring` R28 "never verified" (session under delegation, 2 Oct) |
+| Rule 5a (new) | Unattended captures pass the capture gate; the open line on the gate dropped | Sources silent | Bob, 17 Dec (HARVEST-MAP §6 item 7; §2 "only a clear verdict releases the document ... to acquisition") |
+| Rule 20; open list | Who may unratify closed: not a contradiction, two doors (the write rule; R14's member act) | `link-sweep` R3 (Bob, about 1-2 Oct) | R14 (K4189, session under delegation, 20 Oct) |
+| Rule 20a (new); In the new architecture, storage | A sweep, request or follow is a group-scoped record naming a project as its focus; storage is design | Requirements keyed to a project's bundle (Sep-Oct) | Bob, 17 Dec, items 22, 29 |
+| Rule 21; Differences | "What it deems relevant nearby", fetched by "the daemon or an AI session", superseded: only the instance fetches, only what matches. Difference dropped | Intake Doctrine §4 (18 Jul, dated by its ratification; the passage is unamended) | `link-sweep` (Bob-approved, about 1-2 Oct); `capture-requests` R49 (session under delegation, 7 Oct); spec 11 rules 7, 15 |
+| Differences: blanket direction | Superseded: a session never plants a request; the assistant proposes, a member writes each request. A delegated entry over doctrine ratified on Bob's word | Intake Doctrine §6 (v1.1, 20 Jul) | `capture-requests` R49 (7 Oct, delegated); `monitoring` R75 `MACHINE_CANNOT_SET_REQUEST` (T51, K4189, delegated, 26 Oct); spec 11 rule 12 |
+| Terms; rules 55, 64-73; generators; Who does what | The classes named by members' words (Noticed item, To-do, Status item); "finding" kept for a concluded inquiry; internal class names an open gap. Amends today's rule 55 correction, which called monitoring's items "findings" | NOTIFICATIONS class FINDING (Bob, 1 Aug) | "Noticed" (Bob, DEC-110, 1 Oct); finding as a concluded inquiry (Bob, DEC-72, 10 Aug) |
+| Differences: "Signal" or "Status" | Closed: "Status" stands. **A delegated entry overrode Bob's word**, for Bob to see | Bob, 1 Oct: "Signal" | DEC-131 (session under delegation, 5 Oct), on K1473 (Bob, 5 Oct, "signal" kept for scores) |
+| Differences: what "obligation" is | Closed: not a contradiction; members' words settled, "obligation" kept for a public body's duty (rule 68); the internal class name joins the open gap | NOTIFICATIONS table (1 Aug) | DEC-107 (Bob, 5 Oct) |
+| Differences: an item's kind | Dropped: the kind is the slug, the catalogue id beside it. Today's correction moving it to a difference reversed | NOTIFICATIONS sketch (1 Aug) | D-52 (session under delegation, 23 Sep) |
+| Rule 72 | A Noticed item is taken up through its own acts, or set aside as deferred or dismissed; "adopt" is no recorded state | NOTIFICATIONS (Bob, 1 Aug): adopted, deferred, dismissed | `queue` requirements (26 Sep on) |
+| Rule 73 | Mute per item or per kind within a case; no wildcard; a per-case mute covers only the kinds named | Design drawing (14 Oct), "or a whole project" | `queue` R55 (K3317, 14 Oct); DEC-328 (17 Oct), DEC-366 (19 Oct, delegated) |
+| How it works: a source that stops answering | Eligibility as `capture` R8: three consecutive failures, or two with the first fourteen or more days old; figures are instance settings | Archive & Transport "RULED ... for MONITORING" (30 Jul); the catalogue's one line | `capture` R8 (Bob-approved 26 Sep); R90 amended 12 Oct (delegated) |
+| Open: address frequency | Moved to Settled; rule 51a stands | Content Framework §6 (rulings of 23 Sep): not built, nothing holds one | `monitoring` R17, R52 as Bob agreed them (K1019, 1 Oct) |
+| Open: policy portal | Rule 59a added; only a standard's new editions stays open | `following` silent | K1727 D8 (Bob, 6 Oct) |
+| Open / re-architecture: after the beta | The map's placement is a proposal; the Investigation rules govern, so what they need comes before the beta | HARVEST-MAP §3, §4 placements (proposal) | Investigation (Bob-approved 9 Oct); Bob, 17 Dec, items 15, 24, 34, 35 |
+| Stays open | Retention of unreleased collected material | Gap: doctrine defers it until forced | — |
+| Stays open | Staging against expunge | Gap: Intake Doctrine §10, no later entry | — |
+| Stays open | Rules 19, 51a under Requirement 12 | A reading no verdict settles; ratification is also a security control | Requirement 12 (Bob, 17 Dec) against `link-sweep` R3, R14 and `monitoring` R52 (Oct) |
+| Stays open | Shell baseline capture; which Status items reach the queue; transport; flow model and status history; a standard's editions; internal class names; government-site scheduling | Gaps no entry addresses | — |
+| Stays open | One alarm or one per object | The later side is a proposal (`SPLIT-DESIGN.md` §4.5) | — |
+| Differences: stale cross-reference | Kept as a citation error, not a contradiction | — | — |

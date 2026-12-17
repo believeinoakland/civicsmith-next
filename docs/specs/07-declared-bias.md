@@ -6,7 +6,7 @@ Distilled 17 December 2026.
 
 | Source | Status | How it was read |
 |---|---|---|
-| `BIO_Declared_Bias_v0_1.md` | The home document. Titled a draft of 27 July 2026 and never re-dated, but most of it is now ruled: it carries dated rulings by Bob layered in place (1, 2, 4 and 5 August; 23 and 24 September; 1, 2 and 9 October 2026), one struck sentence, and its own list of stale sections. Its statement that "nothing here is ratified doctrine" is, by its own header, no longer true | Whole |
+| `BIO_Declared_Bias_v0_1.md` | The home document. Titled a draft of 27 July 2026 and never re-dated, but most of it is now ruled: it carries dated rulings by Bob layered in place (1, 2, 4 and 5 August; 1, 2 and 9 October 2026), rulings of 23 and 24 September 2026 that the source labels with Bob's question numbers but that sessions made (the verification counts them as delegated), one struck sentence, and its own list of stale sections. Its statement that "nothing here is ratified doctrine" is, by its own header, no longer true | Whole |
 | `BIO_Content_Framework_v0_10.md` §13, §13.1 | Part I of that document: architecture approved by Bob, 30 July 2026, with corrections of 5 August and 5 October 2026 made in place | Whole (those two sections) |
 | `BIO_Design_Requirements_v2.md`, revision note | The requirements are finalised and govern on conflict. The declared-bias addendum of 27 July 2026 is Bob's direction recorded as a requirement; its middle clause is superseded by the amendment of 2 August 2026 | Whole (the revision note, its addendum and amendment) |
 | `BIO_Investigation_v0_1.md` §8, §11 | In force; approved by Bob, 9 October 2026 | Whole (those two sections) |
@@ -39,7 +39,7 @@ A hunch is temporary declared bias: a connection a member asserts ahead of its e
 | Declared bias | The construct. The modifier is deliberate: "bias" also names the flaws the construct exists to counter (exaggeration, false attribution, selective or falsified evidence) |
 | Statement | One declarative that affects belief about evidence and about the attributed source of evidence |
 | Scrutiny statement | Assigns an elevated scrutiny process to a source before its claims may bear load |
-| Inference statement | Licenses or blocks one specific pattern of inference |
+| Inference statement | Licenses or blocks one specific pattern of inference. A licensed inference serves the investigation only; it never carries a published finding (rule 68a) |
 | Pattern statement | An evidenced empirical claim about how an institution or source behaves. It is analysis, and must cite the record |
 | Bias set | A bundle of statements, kept with append-only history |
 | Group statement | A statement in force for the whole group. (The canon's earlier word, "instance statement", is retired in everything a member reads) |
@@ -52,7 +52,7 @@ A hunch is temporary declared bias: a connection a member asserts ahead of its e
 | Override | A project statement that nullifies, replaces or loosens a group statement |
 | Interaction | A project statement on a subject a group statement also addresses, naming no statement it overrides |
 | Subject registry | The group's registry of what statements may be about, with aliases and declared relations. It is the same thing as the entity registry |
-| Hunch | A connection a member asserts ahead of its evidence. Temporary declared bias. (Specs 04 and 06 also use the word for a machine proposal the record cannot ground, "held as a hunch" until a member confirms it) |
+| Hunch | A connection a member asserts ahead of its evidence. Temporary declared bias. It carries the label hunch and no grade. (Specs 04 and 06 also use the word for a machine proposal the record cannot ground, "held as a hunch" until a member confirms it) |
 | Hunch debt | What an uncleared hunch owes. **Disqualifying:** it must be cleared before publication |
 | Bias debt | What a piece of work owes when the lens it was made under has since changed: a re-run. **Disclosed:** it never blocks publication |
 | Work product | What a lens shaped, and so what can carry bias debt: an AI run, a question's findings made under a project's lens |
@@ -68,16 +68,16 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 1. **Hunch debt is disqualifying.** A case cannot be published while any hunch it leans on is uncleared. The refusal comes by name, lists every leg concerned, and comes before any signature exists.
 2. **Bias debt is disclosed.** It marks the work, travels with it and is shown to the reader. It never blocks publication, ratification, a run or any other work.
-3. The principle that separates them: "a hunch inflates a grade, and ordinary bias only frames interpretation." A case published over an uncleared hunch states a strength that is not true. A declared lens costs the reader nothing to be told.
+3. The principle that separates them: a hunch would make the case claim more than its evidence supports, and ordinary bias only frames interpretation. A case published over an uncleared hunch states a strength that is not true. A declared lens costs the reader nothing to be told. (The canon first put this as "a hunch inflates a grade"; since a hunch carries no grade, it is stated by its effect.)
 4. The test for whether something left unsettled blocks publication is whether it makes the record claim more than it can support. It is not whether the thing was authored.
 
    | | What changed | Who changed it | Blocks publication? |
    |---|---|---|---|
-   | Hunch debt | A grade, asserted ahead of its evidence | The member, by an authored act | **Yes** |
-   | Bias debt | The lens | The group, by an authored act | **No.** Disclosed |
+   | Hunch debt | A connection, asserted ahead of its evidence | The member, by an authored act | **Yes** |
+   | Bias debt | The lens | The group, or a project's owners, by an authored act | **No.** Disclosed |
    | Measure decay | The world | Nobody | **No.** Reported |
 
-   The table follows the Content Framework's wording. Its "a grade" meets the open point on a hunch's grade (rules 12 and 13, and "Settled and open"); a project's adoption (rule 38) also changes a lens, which the source's "the group" does not name.
+   The Content Framework's table says "a grade" and "the group". The later rulings govern: a hunch carries no grade (rule 12), and a project's owners also adopt a lens (rule 38).
 
 5. Say "hunch debt" wherever the disqualifying rule is meant. "Bias debt" names only the disclosed class. Nothing may state or imply that bias debt blocks.
 6. Bob, 2 August 2026: "Not all bias needs to be cleared before a piece is published. The only bias type that must be clear before publication is hunches." And: "Bias is public and accompanies every published case produced under that bias."
@@ -89,9 +89,9 @@ The two terms sound alike and mean opposite things for publication. The home doc
 9. A hunch is declared, never tacit. It carries its author and date.
 10. A hunch is visible as a hunch on every surface from the moment it is made. It is not first disclosed at publication. "The failure this construct invites is a hunch quietly ageing into a fact because nobody re-read the leg, and the defence is that it never stops announcing itself."
 11. While open, a hunch links the evidence it joins, for traversal, search and suggestion. That is its use.
-12. A hunch counts for nothing in any strength reading. A strength reading says how many hunches it left out.
-13. The letter a member gave a hunch stays on the link, in the hunch style, as the member's stated confidence when the guess was made, beside the words "not counted".
-14. A hunch is never treated as an undetermined leg. An undetermined leg has no grade; a hunch is present and asserted.
+12. A hunch carries the label hunch and no grade. It never moves a grade and counts for nothing in any strength reading. A leg whose source is a hunch is inert and named. A strength reading says how many hunches it left out.
+13. **Withdrawn 17 December 2026.** It kept a member's letter on a hunch as stated confidence, "not counted". The later rulings give a hunch no grade, so it carries no letter; it is held as a hunch, ungraded, labelled.
+14. A hunch is never treated as an undetermined leg. An undetermined leg is a leg whose grade the record cannot yet give; a hunch is present, asserted and labelled as a hunch.
 15. A standing "Hunches to clear" list sits on the question and project pages. It is status where the work lives, never a notification. The check before publishing lists them again.
 16. Clearing a hunch means the case still holds when the hunch is removed from the set. It does not mean deleting the leg, and it does not mean leaving the leg in unrated.
 17. By then a leg that leaned on a hunch has either earned a real grade from the record or has none. A leg with no grade suspends what rests on it, so the case cannot publish at a claimed strength.
@@ -118,8 +118,8 @@ The two terms sound alike and mean opposite things for publication. The home doc
 31. The subject registry and the entity registry are one construct. It is not built twice.
 32. Registry entries carry aliases and declared relations (proxy for, member of, overlaps). Each relation is authored, justified and citable, and editable by members.
 33. Mechanical equivalence between subjects extends exactly as far as the registry declares, and no further.
-34. A declared relation without a source is walked in exploration as a hop marked "declared, not evidenced", at the lowest grade, and is upgraded by attaching a source. It never resolves a reference.
-35. What constrains a statement is the same whatever its subject's kind: the verdict rule, the citation rule for patterns, strictest-wins, the loud review of a new subject, and the group as backstop.
+34. A declared relation without a source is walked in exploration as a hop marked "declared, not evidenced", at grade D, the lowest, and is upgraded by attaching a source. It never resolves a reference.
+35. What constrains a statement is the same whatever its subject's kind: the verdict rule, the citation rule for patterns, strictest-wins, the loud disclosure of a new subject, and the reader as backstop.
 
 **Adoption**
 
@@ -140,14 +140,14 @@ The two terms sound alike and mean opposite things for publication. The home doc
 **Group and project statements, locks and masking**
 
 47. A project's bias set may add statements, and may override group statements. An override names the group statement it nullifies or replaces.
-48. An override is recorded as an override, shown as a difference against the group's set, and reviewed at ratification.
-49. A group statement may be locked. A project override naming a locked group statement is a conformance error; the group statement stands and the violation is reported. Bob's ruling: if the project's managers do not like it, they can build their project in another group's copy.
+48. An override is recorded as an override, shown as a difference against the group's set, and listed loudly in the manifest and in the case as a disclosure. No person approves or rejects it.
+49. A group statement may be locked. A project override naming a locked group statement is a conformance error; the group statement stands and the violation is reported. Bob's ruling: if the project's owners do not like it, they can build their project in another group's copy. (Bob's word was "managers"; he ruled on 10 August 2026 that a project's manager is its owner, with no third role.)
 50. A lock binds projects only. The group may amend or retire its own locked statements through its adoption process.
 51. Override is defined by effect, not by form. A project statement whose effect loosens a group statement on the same subject (weakens its scrutiny, licenses an inference it blocks, narrows its reach) is an override whatever it calls itself, and must name the statement it loosens. Loosening a locked statement is a conformance error however it is framed.
 52. Strictest wins. Where statements conflict and no named override resolves them, the strictest applicable statement applies.
-53. Subject collisions are loud. A project statement whose subject is also a group statement's, and which names no override, is listed as an interaction, must carry a justification that addresses the group statement, and travels the same review as an override. Listing it refuses nothing.
-54. Introducing a new subject is a loud, reviewed act. A project statement on a subject the registry does not carry is flagged for the same review.
-55. The group is the backstop. The machine guarantees that nothing on a shared subject is quiet. Human review at ratification finishes the judgement. The design does not pretend pattern statements and artful language are fully machine-judgeable.
+53. Subject collisions are loud. A project statement whose subject is also a group statement's, and which names no override, is listed as an interaction, must carry a justification that addresses the group statement, and is disclosed as an override is. Listing it refuses nothing.
+54. Introducing a new subject is a loud, disclosed act. A project statement on a subject the registry does not carry is flagged and disclosed in the same way.
+55. The reader is the backstop. The machine guarantees that nothing on a shared subject is quiet: overrides, interactions and new subjects are listed loudly in the manifest and the case, and no person approves them. The judgement is finished by whoever reads the case, including a group that reruns it. The design does not pretend pattern statements and artful language are fully machine-judgeable.
 
 **The lens in force**
 
@@ -171,6 +171,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 66. There is no credence, reputation or trust score for a source or a piece of content: not computed, not authored, not shared, not a group's own. A score like that is a prior against a class of actor. What a member brings is declared as bias, and evidence accrues to it.
 67. The system's own judgements about how a document was made (a page's platform, a mechanical difference, two references resolving to one entity) are not bias. They carry their own provenance and are revised by improving the recogniser, not by declaring a lens.
 68. Bias is disclosed and never blocks. Nothing refuses publication, ratification or a run because a lens exists or has changed. Only a bias set's own structure is refused.
+68a. Nothing in a published case rests on the declared bias. A licensed inference may be used while investigating; it cannot carry a published finding, nor a finding the published case relies on. A published finding must still meet the bar under the "bias removed" lens (rule 109). A scrutiny or blocking statement may make a finding harder to support; that is disclosed, as the lens is.
 
 **Bias debt**
 
@@ -225,11 +226,12 @@ The two terms sound alike and mean opposite things for publication. The home doc
 100. Every statement in force is printed in the signed case: its kind in plain words, its subject, its text, and its justification and evidence directly beneath.
 101. The printed evidence cites only published or otherwise public material, and states how many citations are withheld, never which.
 102. The published page shows "The lens this case was produced under": the publisher's acknowledgement first, then each statement with its reasons, then two sentences on why groups declare bias.
-103. Those two sentences, verbatim (Bob, 2 October 2026): "Everyone who investigates looks through a lens: what they care about and expect to find. An undeclared lens is the most dangerous kind." and "This group declares its lens, with its reasons and its evidence, so that you can weigh its findings knowing how it looked at the material."
+103. Those two sentences, verbatim but for one word (Bob, 2 October 2026; rule 103a): "Everyone who investigates looks through a lens: what they care about and expect to find. An undeclared lens is the most dangerous kind." and "This team declares its lens, with its reasons and its evidence, so that you can weigh its findings knowing how it looked at the material."
+103a. Bob's second sentence said "This group"; members and visitors read "team", so it is printed with "team".
 104. On screen the section opens collapsed to one line per statement with its justification. In print it is always full.
 105. The publisher sees exactly what will be printed before signing.
 106. Cases published before this rule keep only the manifest's fingerprint.
-107. Framing carried under a bias statement is optional in a case. It is allowed only when marked as such in the text and tied to a bias statement printed in the case.
+107. Framing carried under a bias statement is allowed only in drafts and working products, marked as such in the text and tied to a declared bias statement. A published case carries no such framing; it carries the lens only as a disclosure.
 
 **Regrade and rerun**
 
@@ -271,7 +273,7 @@ For this to bind mechanically, and not remain guidance members apply by hand, ev
 
 > Sometimes a valuable element of putting a case together comes down to a hunch. A hunch can come in many shapes and sizes. They can also be dead wrong. But they're important factors that can help bring an investigation together when there doesn't appear to be any other way to do so. But another way of looking at a hunch is that it's temporary bias. The investigator thinks this is true. In order for it to be useful during the investigative phases of an inquiry, hunch-based connections must be given a temporary high enough grade that otherwise disconnected evidence can be brought together and related where they otherwise wouldn't without that hunch. However — and this is important — a hunch is bias debt. It must be cleared before a finding can be published. A published case must pass the gate of sound and credible without any hunch connections. (Bob, 1 August 2026)
 
-Where Bob says "a hunch is bias debt", the canon now says hunch debt. His rule is unchanged; the term was made unambiguous on 5 August 2026 because "bias debt" had come to mean the class that does not block. The quotation is left as he said it.
+Where Bob says a hunch is given "a temporary high enough grade", his later rulings of 5 October 2026 govern: a hunch carries the label hunch and no grade, and its use while investigating is the link it makes (rules 11 and 12). Where Bob says "a hunch is bias debt", the canon now says hunch debt. His rule is unchanged; the term was made unambiguous on 5 August 2026 because "bias debt" had come to mean the class that does not block. The quotation is left as he said it.
 
 "Exploration and discovery are distinct processes from publishing." The hunch belongs to the first and cannot survive into the second.
 
@@ -311,10 +313,10 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 | A member | Writes statements and justifications; holds a hunch and clears it; resolves a bias debt with a reason; writes the acknowledgement at publication |
 | An administrator | Adopts a bias set for the group, which puts its locked statements in force. (The home document says "Admins define instance bias" and that adopted group statements may carry a lock; who sets a lock is inferred from that, not stated) |
 | A project's owners | Adopt a bias set for the project; write overrides, naming what they override |
-| The group | Documents its own adoption process; reviews overrides and interactions at ratification |
-| The system | Refuses malformed statements and illegal moves; computes the lens and its fingerprint; lists interactions and lock violations; raises, restates and records settlement of bias debt; keeps every hunch visible and uncounted; refuses publication over an uncleared hunch; stamps the manifest and prints the lens; computes measures |
+| The group | Documents its own adoption process. Overrides and interactions are disclosed, not approved |
+| The system | Refuses malformed statements and illegal moves; computes the lens and its fingerprint; lists overrides, interactions, new subjects and lock violations in the manifest and the case; raises, restates and records settlement of bias debt; keeps every hunch visible and uncounted; refuses publication over an uncleared hunch; stamps the manifest and prints the lens; computes measures |
 | The assistant, where enabled | Works under the lens in force and records it with the run. It adopts nothing, resolves nothing and writes no statement. A policy it reads becomes a proposal only |
-| A reader or another group | Reads the printed lens; re-checks under another lens; reruns under their own |
+| A reader or another group | Reads the printed lens and the overrides listed in it; re-checks under another lens; reruns under their own. The backstop |
 
 ## Settled and open
 
@@ -336,24 +338,27 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 4. Only conclusions and findings supported by evidence through sound reasoning go into a work product. Narrative enters only as declared bias, and bias is factored out of the published case and the action options. "That's a gate." (Recorded in `PRINCIPLES.md` and `HARVEST-MAP.md`; only the last three words are quoted there as Bob's.)
 5. Declared bias is in the first spine of the rebuild, in the publication wave. This is a decision of 16 December, not 17 (`HARVEST-MAP.md` §6, "Decided by Bob (16 December)", item 2).
 
-**Points where the sources do not fully agree. Stated, not resolved here:**
+**Settled by recency (Bob's instruction of 17 December 2026: where entries contradict, the most recent governs):**
 
-- **The hunch's grade.** Bob's words of 1 August 2026 give a hunch "a temporary high enough grade", and the home document calls it "the only authored grade permitted above D". Bob's correction of 1 October 2026 says a hunch counts for nothing in any strength reading and its letter is the member's stated confidence, "not counted". The decisions of 17 December say grades are computed and no caller sets one. Rules 12 and 13 state the corrected rule. Whether a hunch's letter is still to be called a grade at all, and whether a member still chooses it, is not stated anywhere.
-- **"Nothing in the case rests on it" and the lens's effect on evaluation.** The home document says conclusions are graded "under the declared bias set in force", that an inference statement may license an inference as well as block one, and that regrade reports "which statements made the difference" to whether a finding meets the bar, with "bias removed" as one lens. So a statement can, by the canon's own design, change whether a published finding stands. A scrutiny or blocking statement can only make a finding harder to support. A licensing inference statement could make one easier. The sources do not say whether a published finding may rest on a licensed inference.
-- **"A case carries no narrative" and framing under bias.** The Investigation document allows framing that follows a documented bias statement to stay in a case, marked in the text and tied to a printed statement (rule 107). The 17 December decisions say narrative enters a work product only as declared bias, and also that bias is factored out of the published case. Whether marked framing in the case's text is consistent with "factored out" is not stated.
-- **One project, one lens.** The canon scopes a case to one project with one effective lens, and treats a question's findings as made under a project's lens. The re-architecture places questions and findings group-wide, in the meaning scope, and lets several projects draw on one question. Spec 08 reads this so that concluding stays each project's act, written in the project's scope (its rule 58 and its open point "Where a finding lives"), which keeps one lens per project's conclusion; but 08 also records a question's own conclusion belonging to no project. Which lens such a conclusion, or a shared question's legs and versions, was made under, and whose bias debt it carries, is not addressed in the sources read.
-- **The administrator's powers.** Rule 38 and "Who does what" give an administrator group adoption of a bias set, and with it the group's locks. Spec 01 rule 26 says an administrator holds the custodial powers over membership "and only those". Both cannot hold as written. Neither spec notes the other.
-- **"Manager" of a project.** Rule 49 keeps Bob's ruling on "the project's managers". No spec defines a project manager, and spec 01 has no such role. The old `bias` requirements cite a ruling that "a project's managers are its owners", which would make rule 49 and rule 38 agree; that mapping is not in any spec.
-- **Review at ratification and Design Requirement 12.** Rules 48, 53 and 55 send overrides and interactions to human review at ratification, and rule 38 limits group adoption to administrators. The new wording of Design Requirement 12 says no tool and no person has authority to approve or reject a member's work. The rules are kept as the sources state them; whether review at ratification is such an authority is open.
-- **The hunch's grade across specs.** Beyond the point above, what grade a hunch carries, and whether a hunch can stand under a leg, is not settled across the specs (04, 06, 08 and this one). Open for Bob.
-- **The axes of strength.** This spec speaks of strength and grades without naming their axes. The model of strength's axes differs across specs (a pair, capture and connection, in the product brief, `PRINCIPLES.md` and spec 12; three in spec 08; a derivation cap in 04 and 05) and is an open question for Bob.
-- **Relations in the registry.** The Content Framework first calls a declared relation constitutive and outside the grade scale; Bob's note of 5 October 2026 has it walked at the lowest grade as "declared, not evidenced". Rule 34 states the later one.
+- **The hunch's grade.** A hunch carries the label hunch and no grade (Bob, 5 October 2026), over his "temporary high enough grade" of 1 August and the stated-confidence letter of 1 October. Rules 12 and 13. What Bob decided on 17 December is: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning"; "A confidential source's grade in a published case cannot equal a named source's"; and the new wording of Design Requirement 12. The sentence "nobody, member or machine, sets a grade", once given here as his, is a proposal in the harvest map and not his decision.
+- **A licensed inference and the published case.** Bob's decisions of 17 December (bias is factored out of the published case; nothing in the case rests on it) govern the canon's "licenses or blocks" for publication. Licensing stays available while investigating; a published finding must stand under the "bias removed" lens (rule 68a).
+- **Marked framing in a case.** The same decisions govern: framing under a bias statement stays in drafts and working products; a published case carries the lens only as a disclosure (rule 107).
+- **Review at ratification.** The new wording of Design Requirement 12 governs: overrides, interactions and new subjects are disclosed loudly, approved by nobody, and the reader is the backstop (rules 48, 53 to 55).
+- **The administrator's powers.** Group adoption of a lens by administrators stands (rule 38): it assigns a group act to a role and approves no member's work. Spec 01's "and only those" gives way to a closed, named list of administrators' powers that includes it. That administrators set locks is still only inferred from adoption.
+- **"Manager" of a project** means its owner (Bob, 10 August 2026). Rule 49.
+- **The axes of strength** are three: capture, connection, testimony (Bob, 29 September 2026; the `strength` requirements).
+- **Relations in the registry.** A declared relation without a source is walked at grade D, the lowest, "declared, not evidenced" (Bob, 5 October 2026), over the Content Framework's "outside the grade scale". Rule 34.
+- **The refusal to publish over an uncleared hunch, built or not.** The home document's list of stale sections (status as of 9 October 2026) says it is deferred, correcting the body's "exists". See "In the old code".
+
+**Still open:**
+
+- **The lens of a question's own conclusion.** A question outside any project carries its own conclusion, as the relationship with no project. Which lens that conclusion, or a shared question's legs and versions, was made under, and whose bias debt it carries, no entry addresses (a gap). Where a project concludes, it concludes in its own scope under its one lens (spec 08 rule 58).
 
 **Open, as the canon records it:**
 
 - The mechanical binding of statements to evidence has no ruling. Override by effect and strictest-wins (rules 51, 52) are deferred until evaluation findings exist to apply a lens to.
 - Regrade is ruled to be built and is not built. Rerun is prose only.
-- The no-credence-score ruling was put to Bob on 23 September 2026 with the note that he may overrule it. The source records no answer.
+- The no-credence-score ruling, made by a session on 23 September 2026, was put to Bob with the note that he may overrule it. The source records no answer. It stands; no later entry contradicts it.
 - The natural-person scrutiny residue, with its trigger, above.
 - Whether bias debt and the dated expectations of progressions share one mechanism. The Content Framework says they should.
 - Hunch debt on plan premises is named as Case Making's. That document was not read.
@@ -367,8 +372,8 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 - **Hunches:** the map places `hypotheses` ("hunches held as hypotheses") in `slice/understanding`, wave U, after the first spine. The old requirements place hunch debt with inquiry, which is wave 5. The map does not say where the hunch on a leg and the refusal to publish over one live. The first spine needs both, since every hunch is cleared before publication.
 - **The manifest and acknowledgement in a case:** `slice/publication`, wave 6, calling the lens read that `slice/bias` publishes.
 - **Regrade for a reader:** the standalone checker, `tool/case-checker`, wave 6. The importing group's lens: `slice/import`, wave I, in the beta.
-- **`kernel/ops`:** adoption, resolving a debt and the acknowledgement are authored acts; the assistant's caller class reaches none of them. No op of any class sets a grade or a strength.
-- **Storage scope:** the map and the split design do not place bias. By their own logic a group's bias sets and adoptions are group-wide and a project's adoption belongs to the project, but that is an inference and not a stated placement.
+- **`kernel/ops`:** adoption, resolving a debt and the acknowledgement are authored acts; the assistant's caller class reaches none of them. No op gives a hunch a grade. Grades and strength follow the strength rules (spec 08), where a member's letter, where allowed, stays bounded by a computed ceiling.
+- **Storage scope:** the map and the split design do not place bias. Bob's decision of 17 December 2026 that a project is a focus on the record governs: bias sets and adoptions are group-scoped records, and a project's adoption names its project as its focus. Where to store them is design.
 - **Scheduler:** the bias debt sweep is a consumer of `kernel/scheduler`.
 
 ## In the old code
@@ -377,7 +382,7 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 - **Built, by the canon's own account:** the bias set and its checks (structure, verdict, bar, citation, residue section); the state machine; adoption with a required reason and pins; the effective lens and its fingerprint, with lock violations reported; reading an outside policy into a proposal; the group's description as a starting draft; bias debt raised, swept and settled three ways; the manifest stamped into a published case and required there; the authored acknowledgement with its freshness check; the marker for an adoption pinning a proposed revision.
 - **Designed, not built, or built: the requirements disagree.** Listing an interaction and a subject outside the registry: the `bias` requirements list them under "Not yet built", while their own status line says every requirement is met except the strictest-wins and override-by-effect one. Both are stated; the code was not read.
 - **Designed, not built:** override by effect and strictest-wins (deferred); regrade and rerun; evidence accruing to statements and the measurable form.
-- **Unclear from the sources:** the home document's body says the pre-publication refusal of an uncleared hunch "exists"; its own header says that check is deferred. The printing of the full lens (ruled 1 October 2026) is not covered by the `bias` requirements; it would be publication's.
+- **Deferred:** the pre-publication refusal of an uncleared hunch. The home document's body says it "exists"; its list of stale sections, the later entry (status as of 9 October 2026), says it is deferred. The printing of the full lens (ruled 1 October 2026) is not covered by the `bias` requirements; it would be publication's.
 
 No module's code was read for this spec.
 
@@ -410,3 +415,30 @@ No module's code was read for this spec.
 | In the old code | The requirements contradict themselves on listing interactions and unregistered subjects; both stated | `bias.md` status line and "Not yet built" R24, R25 |
 | Rule 101 | Not changed. The reading note flags it against "a published case stands by itself"; the evidence limited there is evidence for a bias statement, not for a finding | Reading notes, "## 07" |
 | Omitted rules | Not added: the 12- and 500-sentence limits of the policy reader and the paging limits of the manifest, as detail below a contract's level | `bias.md` R18, R20 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Standing, home document | The rulings of 23 and 24 September (BOB #31, #32) recorded as sessions' rulings, not Bob's | Spec 07 Standing, this morning's text | RECENCY-VERDICTS, question 19 (17 Dec): a mislabel |
+| Rules 12, 13, 14; Terms, Hunch; "The hunch, in Bob's words" | A hunch carries the label hunch and no grade; a leg with a hunch source is inert and named; rule 13 (the "not counted" letter) withdrawn | Bob 1 Aug "a temporary high enough grade"; DEC-104 (Bob, 1 Oct) letter as stated confidence; CF §13.1 (30 Jul, amended 5 Aug) | K1467, K1487 (Bob, 5 Oct; dated in `build/rulings.md`); `connection-grammar` R1; `strength` R9 (~20 Oct) |
+| Rule 3 | The principle restated by effect; "a hunch inflates a grade" kept as the canon's earlier wording | Declared Bias (1 Aug) | K1467 (Bob, 5 Oct) a hunch never moves a grade |
+| Rule 4, table | **Reverses this morning's correction:** hunch debt row "a connection, asserted ahead of its evidence" (not "a grade"); bias debt row "the group, or a project's owners" (not "the group") | CF §13.1 table (30 Jul, amended 5 Aug) | K1467, K1487 (Bob, 5 Oct); `bias` R11 (Bob-approved 26 Sep) project owners adopt |
+| Rule 34 | "At grade D, the lowest" | CF: declared relation outside the grade scale (30 Jul) | `entities` R26 on K1487 (Bob, 5 Oct); lowest = D inferred |
+| Rules 35, 48, 53, 54, 55; Who does what (the group, the reader, the system) | Review at ratification becomes disclosure: listed loudly in the manifest and case, approved by nobody; the reader is the backstop | Declared Bias (27 Jul); DEC-20 (Bob, 2 Aug) | Design Requirement 12, new wording (Bob, 17 Dec; HARVEST-MAP §6 item 36) |
+| Rule 38 | Stands: group adoption by administrators assigns a group act to a role, approves no member's work. Spec 01 r26's closed list includes it | Membership §4.9 "and only those" (26 Jul) | `bias` R11 (Bob, 26 Sep) |
+| Rule 49 | "Managers" reads "owners" | Declared Bias "project managers" (Jul) | DEC-72 (Bob, 10 Aug): manager is the owner role |
+| Rule 68a (new); Terms, Inference statement | A licensed inference serves the investigation only; a published finding must stand under the "bias removed" lens | Declared Bias "licenses or blocks" (27 Jul and later) | Bob 17 Dec, HARVEST-MAP §6 items 23, 33 |
+| Rule 107 | Marked framing only in drafts and working products; a published case carries the lens only as a disclosure | Investigation §8 (Bob, 9 Oct) | Bob 17 Dec items 23, 33 (inferred reading of "factored out") |
+| Rules 103, 103a (new) | "This group" printed as "This team" | DEC-117 (Bob, 2 Oct) | K3472 (Bob, 15 Oct): "team" in every text a member or visitor reads |
+| Settled and open: hunch's grade | Closed; the misattributed "nobody, member or machine, sets a grade" replaced by Bob's items 20, 32, 36 | This spec's text (from PRINCIPLES §3.0, HARVEST-MAP §2, a proposal) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec) |
+| Settled and open: licensing, framing, review, administrator, manager, hunch grade across specs, axes, registry relations | Closed, each moved to "Settled by recency". This morning's added open points (administrator, manager, review, hunch grade, axes) are thereby closed | As in the rows above; axes: Case Making two (DEC-21, Bob, 2 Aug) | As above; axes: DEC-82 (Bob, 29 Sep), `strength` R1, R10 (to ~20 Oct): capture, connection, testimony |
+| Settled and open: one project, one lens | **Stays open (gap):** no entry says which lens a question's own conclusion, or a shared question's legs, was made under, nor who owes its debt. A question outside any project carrying its own conclusion is not a contradiction (INVESTIGATIVE-SESSION §7.1, 18 Sep, approved 26 Sep) | — | — |
+| Open, canon: no credence score | Stays: a session's ruling (23 Sep) put to Bob, unanswered; no later entry contradicts it, so it stands | — | — |
+| Open, canon: other items (mechanical binding, regrade unbuilt, natural-person residue, bias debt and progressions, Case Making's hunch debt on plan premises, measures without requirements) | **Stay open (gap):** none is a contradiction between entries | — | — |
+| In the new architecture, `kernel/ops` | "No op of any class sets a grade or a strength" replaced: no op gives a hunch a grade; a member's letter, where allowed, stays bounded by a computed ceiling | HARVEST-MAP §2 L419 (a proposal) | No later entry removes a bounded letter (RECENCY-VERDICTS, grade and strength) |
+| In the new architecture, storage scope | Bias sets and adoptions are group-scoped; a project's adoption names its project as focus; placement is design | SPLIT-DESIGN (a proposal) | HARVEST-MAP §6 item 29 (Bob, 17 Dec) |
+| In the old code, refusal over an uncleared hunch | Stated as deferred | Declared Bias body "exists" (1 Aug onward) | Its stale-sections list, status as of 9 Oct |
+| In the old code, interactions and unregistered subjects | **Stays open (same date):** `bias.md`'s status line and its "Not yet built" list are one document of one date | — | — |

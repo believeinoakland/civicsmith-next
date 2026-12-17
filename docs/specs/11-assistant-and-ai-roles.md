@@ -12,7 +12,7 @@ Distilled 17 December 2026.
 | `BIO_Interaction_Constructs_v0_1.md` | In force | In part: lines 633-640, at correction |
 | `build/rulings-product/ai.md` | Bob's product rulings on the assistant and AI accounts. Stale on two points, by later words of Bob's recorded on main: failover, and the four AI policy choices | Whole |
 | `build/rulings.md`, the lines recording Bob's AI words of 14, 17, 18, 21 and 22 October 2026 (around lines 3347, 3733, 3802, 4417, 4438, 4459, 4618) | Bob's own words, recorded on main as provisional. Of the direction he said: "I agree with your recommendations for now, though this is a conversation in which they're bound to evolve" (Bob, 17 October 2026) | Those lines, read directly at correction |
-| `build/plan/lane-ai-design/` on branch `lane/ai-design` (not on main; main holds 5 of its 38 files) | Bob's direction for several AI providers, provisional as above. His answers of 27 October 2026 to the lane's questions are recorded only on the branch, citing rulings that are not on main: unverified. The lane's module drafts are marked "READY for PLANNING", each "Not a ruling"; none was adopted. The lane's own reconciliation lines were never recorded on main | At correction, read directly: `DECISIONS.md`, `RULINGS-FOR-BOB.md`, `QUESTIONS-FOR-BOB.md` whole; `HANDOFF.md` section 0 and its last entries; each draft's status line; a few draft rules (the six parts of the assistant, the test bank's private answers, the closed catalogue, owners seeing members' use, the per-entry test bar). The draft bodies otherwise through a read-only worker's report (`docs/specs/verification/BRANCH-lane-ai-design.md`) |
+| `build/plan/lane-ai-design/` on branch `lane/ai-design` (not on main; main holds 5 of its 38 files) | Bob's direction for several AI providers, provisional as above. His answers of 27 October 2026 to the lane's questions are recorded on the branch's own rulings log (`build/rulings.md` on `lane/ai-design`, lines 5423-5484), not on main; two answers (provider terms, Civicsmith's own small service) are in the branch's `DECISIONS.md` only. The lane's module drafts are marked "READY for PLANNING", each "Not a ruling"; on 27 October a session under delegation decided their points for Bob as the lane recommended and began folding them into the beta plan; the drafts are not rules of this spec except where Bob's answers rule a point | At correction, read directly: `DECISIONS.md`, `RULINGS-FOR-BOB.md`, `QUESTIONS-FOR-BOB.md` whole; `HANDOFF.md` section 0 and its last entries; each draft's status line; a few draft rules (the six parts of the assistant, the test bank's private answers, the closed catalogue, owners seeing members' use, the per-entry test bar). The draft bodies otherwise through a read-only worker's report (`docs/specs/verification/BRANCH-lane-ai-design.md`) |
 | Bob's decisions of 17 December 2026 | Decided | First hand |
 
 Not read: the level-2 documents beneath the construct (`INVESTIGATIVE-SESSION.md`, `ASSISTANT-PILOT.md`, `EXTRACTION-BREADTH-DESIGN.md`, the skill pack). This spec states the construct's rules and shape. The design of a run's internals needs those documents read whole.
@@ -60,11 +60,12 @@ The construct is, above all, a set of boundaries that hold whichever model, prom
 
 **What it may do**
 
-6. Four roles, and no others:
+6. Four roles name what the machine does when it looks:
    - **Find:** search content and claims at all four levels, naming the level it searched and the level at which it found nothing.
    - **Pursue:** treat an unsupported claim as a standing objective, and return material that bears on it, supporting and cutting against.
    - **Extract:** turn a document into content by proposing passages, readings and structure.
    - **Check:** read the record adversarially and raise what it finds.
+6a. The beta offers every built part of the assistant (asking, drafting, reading unclear pages, checks and plans) and three more: the intake interview, the case's account, and answers to "what does this charge or rule mean". Investigating, extracting and exploring stay behind their bars: investigating at no more than 20% false alarms, exploring only after investigating clears its bar, extracting only when a member asks. Each switches on for an AI as soon as that AI clears it under rule 48. Bob, 27 October 2026.
 7. It may request a capture, only of an address the record already holds or a link inside a held capture. A page it found elsewhere it names to a member, who captures it.
 8. It may initiate an act, which then runs with the member acting. "The assistant conducts and the member acts."
 9. It may read any public site to plan research. Nothing it reads that way enters the record.
@@ -95,7 +96,7 @@ The construct is, above all, a set of boundaries that hold whichever model, prom
 24. Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words.
 25. Machine work is labelled as machine work wherever it is shown.
 26. A fact the AI found loses no strength for that. A passage whose words are the publisher's own, verified in the document by code, and any number or date in them read there by code and checked by the member, keeps the document's capture grade. What the passage means is the member's reading when they accept it, recorded as proposed or edited. "The machine only pointed."
-27. A connection the machine proposes carries the grade the record earns from how the link is established: A when the source's own link joins two captured documents, B when the same identifier is in both, C when only a name or a date is shared, plausible and flagged for a member to confirm. The machine never mints D. A reading the machine proposes is never A. Only a proposal the record cannot ground is held as a hunch, and labelled so.
+27. A connection the machine proposes carries the grade the record earns from how the link is established: A when the source's own link joins two captured documents, B when the same identifier is in both, C when only a name or a date is shared, plausible and flagged for a member to confirm. The machine never mints D. A reading the machine proposes is never A. Only a proposal the record cannot ground is held as a hunch: ungraded, and labelled so.
 28. Text the AI read from a picture of a page is graded "undetermined" until its accuracy is measured. A member who checks a passage against the page may confirm it.
 29. A machine-proposed row is part of a finding only when a member cites it. An uncited one is a proposal: never deleted, never counted as coverage.
 30. The ratio of what the machine proposed to what members cited is published, per run and per project.
@@ -123,18 +124,26 @@ The construct is, above all, a set of boundaries that hold whichever model, prom
 40. For a member's act, the paying account is the project's if it has one, else the member's own, else the group's. The account chosen is the one used, except along an ordered list (rule 41).
 40a. The record names which account paid. When no account resolves, the capability is unavailable and says so.
 41. An account at its limit refuses, unless its owner has declared an ordered list of accounts: then the work may carry on along that list. A use its owner switched off always refuses and never moves on. Another owner's account joins a list only with that owner's standing opt-in, off by default. Bob, 21 October 2026, provisional: "Failover versus [the earlier rule that an account at its limit refuses, never passing the act on]: allowed".
+41a. When work moves along an ordered list, the member is asked only when the payer changes. A move to another account of the same owner goes ahead, is shown, and can be stopped. Bob, 27 October 2026.
 42. A member's own subscription serves only that member: never at project or group level, and never as another member's account on an ordered list. Bob, 21 October 2026, provisional: "no CS members other then the personal subscription owner will be able to run their assistant using a member's personal subscription."
+42a. A member's personal subscription is used for the group's work only if its AI is also on the group's allowed list. Bob, 27 October 2026.
+42b. Once a group account's owner allows it, a member may add that account to the AI list of any project the member has joined, not only projects the member leads. Bob, 27 October 2026.
+42c. When a call is found to have been charged to Cloudflare's own credits instead of the group's key, Civicsmith keeps that one answer, tells the group's administrators, and stops the account's further calls until an administrator clears it. Bob, 27 October 2026.
+42d. API keys are a supported way to connect from the first build of the multi-AI assistant; no subscription route is a precondition. Bob's words of 21 October 2026 (rules 53a, 53b; OpenRouter; "both API and subscription"), as reconciled under delegation on 27 October 2026.
 43. Keep-away binds every account.
 43a. Privacy checks, provisional by Bob's words of 21 October 2026. The group's administrators decide which checks are required; a check they leave ticked cannot be unticked by a project or a member; one they untick a project or a member may tick. A check a project's owner ticks binds all work done directly in that project. The checks in force bind every account used for the work, a member's own subscription included. Models from Chinese developers follow the same rules as the privacy checks: "Yes, models from Chinese developers follow the same rules as the privacy checks."
 44. A project's "no AI" covers what is its own. Material it shares with other projects follows the group's setting.
 45. A member is told, before first use, that their questions and the material read go to the provider, and the host that serves it, under that account. Work that would move to a provider or host not yet disclosed to them waits, and a run with no member present waits too (agreed by Bob, 21 October 2026, provisional).
-46. Before an AI act an estimate is shown, and after it the actual cost. Both are shown only to the paying account's owners. Nobody sees another member's spending.
-46a. Use is tracked per account, per type of use, over time. A member sees their own use. A project's owners see the project account's use. Administrators see the group account's totals by type of use, naming no member.
+45a. Each provider's binding terms are shown at connection, quoted with page and date, as optional reading the member may open or not, as any website shows its terms at sign-up. They restrict nothing. Bob, 27 October 2026.
+46. Before an AI act an estimate is shown, and after it the actual cost. Where a plan reports no money cost the cost reads "not measurable in money", never $0; a newly listed AI shows "no estimate yet" until measured. Spend against each limit, alerts at levels the owner sets, and what a move to another account would add are shown too. Who sees whose cost follows rule 46a. Bob, 27 October 2026.
+46a. Use and cost are tracked per account, per member, per type of use, over time. A member always sees their own. The group's administrators, or a project's owners, see the use and cost of an AI account their group or project pays for, per member and by name, at any time, for the accounts they pay for only. A member's personal subscription's use stays the member's alone. Bob, 27 October 2026: "If the team or project is paying for the AI usage, then they should see who's using what so that they can manage usage with that member before it gets out of control."
 
 **Without AI, and before AI**
 
 47. Every capability works fully without the assistant. A member no account reaches has an assistant that says so. The assistant is never silently degraded.
-48. No AI part reaches members before it passes Civicsmith's own test investigations: real public matters, frozen with their documents, with answers written by people.
+47a. A member waiting on a provider that is down or very slow is told at once and offered the choices: wait, switch to another account she may use, move to another payer (asked first, rule 41a), or continue without AI. She may also choose to wait a set length first and switch only if the provider is still down; the switch then goes ahead, shown and stoppable. Work nobody is waiting on pauses and resumes by itself. Brief errors are retried a few times; nothing done is lost and a retry never writes twice. Bob, 27 October 2026.
+48. A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part (the first test gate), scored by code, at pass marks Bob sets after the first measuring run. When the test set of real public matters (frozen with their documents, answers written by people) exists, it becomes a standing accuracy check shown to groups, and a part that falls below its mark there is switched off for that AI. Bob, 27 October 2026, replacing for the beta the earlier rule that no AI part reaches members before it passes the real test investigations.
+48a. Regular re-tests cover only the AIs groups actually use, each within a monthly cap Bob sets. The administrator whose accounts pay for the re-tests may switch re-testing off; while it is off, an item in that administrator's queue says so. Bob, 27 October 2026.
 49. A member sees the assistant's progress as it happens, and its answer only after the system's check.
 
 **Transcripts**
@@ -176,76 +185,73 @@ A guide says what to look for in one kind of document. Civicsmith ships a librar
 
 ### Drafting a case's account
 
-The system may draft a case's written account from the evidence, in more than one framing, each labelled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. Before publication every sentence is checked against the evidence it cites. A sentence the evidence does not support is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. Only framing that follows a documented bias statement may stay, marked in the text; an unsupported claim cannot be relabelled as bias. This is the one drafted text the canon allows beside assembling the member's own prior words; no justification is ever generated.
+The system may draft a case's written account from the evidence, in more than one framing, each labelled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. Before publication every sentence is checked against the evidence it cites. A sentence the evidence does not support is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. Only framing that follows a documented bias statement may stay, marked in the text; an unsupported claim cannot be relabelled as bias. The case's account and the drafts of the assistant's drafting part (rule 6a) are allowed, each as a labelled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated (rule 13).
 
 ### The provider catalogue
 
-A catalogue of known providers lets administrators and members choose. The intended shape is one adapter and one catalogue entry per provider, with plans, prices and models held as data. The group's administrator sets which AIs the group's members may use; a project may only narrow it; a member chooses among those allowed and may add their own where the group permits. This is a requirement Bob agreed provisionally (17 October 2026), not a ruled design. By his later words, also provisional: models are offered only where they meet the privacy requirements and Civicsmith's tests show them capable and efficient enough; a group's own unlisted endpoint reaches the assistant only through the test flow; and "The latest catalogue updates should be accessible at all times regardless of the CD software release schedule" (Bob, 20 and 21 October 2026).
+Civicsmith keeps the list of AIs, "standardized and controlled by CS" (Bob, 21 October 2026); adding an AI to it, or bringing one back, is Bob's decision. The group's administrator sets which listed AIs the group's members may use; a project may only narrow it; a member chooses among those allowed and adds their own accounts, not entries. The intended shape is one adapter per provider, with plans, prices and models held as data. By Bob's words of 20 and 21 October 2026, provisional: models are offered only where they meet the privacy requirements and Civicsmith's tests show them capable and efficient enough; a group's own unlisted endpoint reaches the assistant only through the test flow; and "The latest catalogue updates should be accessible at all times regardless of the CD software release schedule".
+
+By Bob's answers of 27 October 2026:
+
+- Each listed AI names an exact version. Civicsmith watches its re-tests, the provider's announced retirement dates, a different model answering than the one listed, and groups' results drifting from Civicsmith's; groups may opt in to send counts of errors and refusals, never their content.
+- A standing rule lets Civicsmith mark an AI "watch", "lapsed" or "retired" when a stated trigger fires, telling Bob each time. A lapsed AI takes no new work, and nothing it already produced changes.
+- A group sees its own test result at once, marked as reported by the group and not yet confirmed. The shared results page shows every AI groups have tested, listed or not; each group's result stays active for six months, and the active results are combined statistically into each AI's overall figures.
+- A copy that cannot fetch the list keeps offering the last list it had, and says plainly after two weeks that the list is old.
+- One small service on Civicsmith's own account publishes the signed list and its notices, and receives sealed test results it cannot open; opening and scoring happen apart from it.
 
 ## Who does what
 
 | | Does |
 |---|---|
 | A member | Poses the question; starts a run; decides on every proposal; concludes; attests; captures |
-| The assistant | Finds, pursues, extracts, checks; requests captures of what the record already points to; conducts an act the member performs; drafts where drafting is allowed |
+| The assistant | Finds, pursues, extracts, checks; in the beta, answers questions, drafts, reads unclear pages, works through checks and plans, conducts the intake interview, drafts a case's account and explains a charge or rule (rule 6a); requests captures of what the record already points to; conducts an act the member performs |
 | The system | Enforces every fence by refusal; bounds and logs each run; checks a run's output; captures; labels and grades; chooses the paying account; keeps the record |
 
 ## Settled and open
 
-**Settled:** the boundary; the four roles; that every machine write is a proposal; who may deliver an attested act; capture by the system only; runs start at a member's act; the order of accounts; keep-away; signals and hunches; the product without AI; several providers with Anthropic as one ("Anthropic support will be included just like all other providers", Bob, 21 October 2026).
+**Settled:** the boundary; the four roles as the names of what the machine does when it looks, and the beta's parts beside them (rule 6a); that every machine write is a proposal; who may deliver an attested act; capture by the system only; runs start at a member's act; the order of accounts, with failover along an owner's list and the member asked only when the payer changes; keep-away; signals and hunches, a hunch held ungraded; the product without AI; API keys as a supported way to connect (rule 42d); who sees AI cost (rule 46a); the first test gate before a part reaches members (rule 48); a list of AIs kept by Civicsmith, listing decided by Bob, chosen and narrowed by the group; several providers with Anthropic as one ("Anthropic support will be included just like all other providers", Bob, 21 October 2026).
 
-**Decided by Bob, 17 December 2026:** work routing lives in the kernel, and the assistant package has four jobs: a provider-neutral interface, a provider catalogue, account transition, and routing of work between a member and an AI. That only looking (finding, pursuing, extracting, checking) is routed is the harvest map author's derivation from the canon's boundary (map §2), not Bob's ruling.
+**Decided by Bob, 17 December 2026:** work routing lives in the kernel, and the assistant package has four jobs: a provider-neutral interface, a provider catalogue, account transition, and routing of work between a member and an AI. That only looking (finding, pursuing, extracting, checking) is routed was the harvest map author's derivation (map §2), not Bob's ruling; Bob's words route "work between a member and an AI", and the beta's assistant includes parts that are not looking (rule 6a). Routed work is work that produces proposals; a member's authored act is never routed.
 
 **Provisional:** Bob's words on several providers, accounts, failover, privacy checks, ways of connecting, keys and free tiers (rules 41, 42, 43a, 45, 53a-53c and the catalogue). Recorded on main as provisional; of the direction he said "I agree with your recommendations for now, though this is a conversation in which they're bound to evolve" (Bob, 17 October 2026). The lane's requirement files are a working bar, not rulings.
 
-**Answered since the canon was written:** the four AI policy choices the canon held as Bob's own research, not to be raised. Bob's later words, recorded on main as provisional, answer each: the ways of connecting (rule 53a), providers in certain jurisdictions (first "At this point in time, Chinese models should not be considered as capable", then made a check under the privacy checks' rules, rule 43a), free tiers (rule 53c), and consumer subscriptions (rule 42). No line on main closes the canon's "not to be raised" against them; `build/rulings-product/ai.md` and `scope.md` still read as before.
+**Answered since the canon was written:** the four AI policy choices the canon held as Bob's own research, not to be raised. Bob's later words answer each: the ways of connecting (rule 53a), providers in certain jurisdictions (first "At this point in time, Chinese models should not be considered as capable", then made a check under the privacy checks' rules, rule 43a), free tiers (rule 53c), and consumer subscriptions (rules 42, 42a). A session under delegation recorded on 27 October 2026, on the branch's rulings log, that none stays open; `build/rulings-product/ai.md` and `scope.md` on main still read as before.
 
-**A reconciliation for Bob, not a question to re-ask.** On 14 October 2026 Bob ruled: "Do NOT add API support unless and until we get subscription support fully running and debugged. And make a note NOT TO ASK AGAIN. PERIOD!" The canon's account options include an API key at the group level and a project's API key. His later words imply API keys (pasted keys, OpenRouter, a key held by the gateway, "both API and subscription"), but he never set the earlier ruling aside: only the AI design lane did, in reconciliation lines it drafted and that were never recorded on main. Whether the 14 October ruling still binds is for Bob to confirm.
+**API keys.** On 14 October 2026 Bob ruled: "Do NOT add API support unless and until we get subscription support fully running and debugged. And make a note NOT TO ASK AGAIN. PERIOD!" His later words of 21 October (pasted keys, OpenRouter, a key held by the gateway, "both API and subscription") govern: API keys are supported (rule 42d). The 14 October ruling was given for the Anthropic-only assistant.
 
-**Later answers recorded only on the branch, unverified on main.** Bob's answers of 27 October 2026 to the lane's questions cite rulings that are not on main; two came by another session's relay. Where they meet a rule here, the rule stands and the later answer is stated beside it:
+**Bob's answers of 27 October 2026** to the lane's questions are recorded on the branch's rulings log, not on main; two (provider terms, Civicsmith's own small service) only in the branch's decisions list. They are later than the rules they meet and govern: rules 6a, 41a, 42a-42c, 45a, 46, 46a, 47a, 48, 48a and the catalogue state them.
 
-- Beside rule 46: "If the team or project is paying for the AI usage, then they should see who's using what so that they can manage usage with that member before it gets out of control" (relayed, 27 October 2026). A personal subscription's use stays private.
-- Beside rule 48: "as recommended" (relayed, 27 October 2026) to the option that a part reaches members once the chosen AI passes Civicsmith's own synthetic test for that part, scored by code, at marks Bob sets after a first measuring run; the real public-matters set, once written, becomes a standing check, and a part below its mark there is withdrawn for that AI.
-- Others of the same date: ask the member before a run continues only when the payer changes; a personal subscription must also be on the group's allowed list; a shared account may go on any project the member has joined; the beta offers every built part plus the intake interview, the case's account and the charge-or-rule answer, with investigating, extracting and exploring behind their bars; an estimate before and the actual after, "not measurable in money" where a plan reports none; when a provider is down, the member may choose to wait before switching; provider terms shown as optional reading.
+**What the AI design lane's drafts propose: not rules of this spec.** The lane wrote module drafts, each marked "READY for PLANNING" and "Not a ruling". On 27 October 2026 a session under delegation decided their points for Bob as the lane recommended and began folding them into the beta plan; where Bob's answers of that day rule a point, the rule is stated above. A contract writer should know they exist. In outline:
 
-**What the AI design lane's drafts propose: unadopted drafts, not in force.** The lane wrote module drafts, each marked "READY for PLANNING" and "Not a ruling"; none was adopted, and later rounds of its work were never taken into a plan. A contract writer should know they exist; none is a rule of this spec. In outline:
-
-- A closed catalogue signed by Civicsmith: an entry is one model at one host; an entry moves listed, watch, lapsed, retired by signed notices; no group's copy can list an entry itself.
-- A first test gate: a bank of synthetic items, its expected answers held privately by Civicsmith, scored by code, with a verdict per part of the assistant; pass marks set by Bob after measurement.
+- A closed catalogue signed by Civicsmith: an entry is one model at one host; an entry moves listed, watch, lapsed, retired by signed notices (the moves now Bob's, see the catalogue); no group's copy can list an entry itself.
+- A first test gate: a bank of synthetic items, its expected answers held privately by Civicsmith, scored by code, with a verdict per part of the assistant; pass marks set by Bob after measurement (now Bob's, rule 48).
 - Seven privacy and origin checks, set as rule 43a describes.
-- Accounts: several per owner in an ordered list; each with a means of holding its credential; credentials checked against the gateway's log; a payment by the gateway's own credits stops the account until an administrator clears it.
-- Cost: an estimate before and the actual after; provider-side limits counted as limits; thresholds and alerts.
+- Accounts: several per owner in an ordered list; each with a means of holding its credential; credentials checked against the gateway's log; a payment by the gateway's own credits stops the account until an administrator clears it (now Bob's, rule 42c).
+- Cost: an estimate before and the actual after; provider-side limits counted as limits; thresholds and alerts (now Bob's, rule 46).
 - A run record naming the AI, account and payer of each segment, and a "How this run went" read.
 - Named refusals for each way AI use can be refused; an unreadable state fails closed; never a silent degradation.
-- A small Civicsmith service on Civicsmith's own account that publishes the signed list and receives sealed test results it cannot open.
+- A small Civicsmith service on Civicsmith's own account that publishes the signed list and receives sealed test results it cannot open (now Bob's, see the catalogue).
 
-**Open, as the canon records it:**
+**Open: gaps the entries never address:**
 
 - A standing check over a project is not designed.
 - The member-facing surface on which a run is requested and its productions reviewed is not designed.
 - Whether `new-version` is among the kinds of suggestion the machine may make.
-
-**Open, from the verification of 17 December 2026:**
-
-- Provider terms on an application that holds a customer's key. This came from the AI design lane's hand-off, not the canon. Bob's later words on keys held by the gateway (rule 53b) bear on it; the lane records it as answered by those words and by terms shown as optional reading, the latter unverified on main.
-- Whether a published case must say that AI was used. The record keeps that a text began as a machine draft and whether it was edited; no rule requiring disclosure at publication was found.
-- "Four roles, and no others" (rule 6) against the six parts the lane's drafts assess and name to members: asking, drafting, reading inside documents, reading unclear pages, working through checks and plans, drafting a case's account. Most of the beta's assistant falls outside find, pursue, extract and check.
-- "The one drafted text" (the case's account) against the many kinds of draft the lane's drafts list: the member's own words, a translation, an infraction draft, a bearing draft, a status report, a group description.
-- That only looking is routed through `kernel/work`, against the parts of the beta's assistant that are not looking: asking, drafting, transcribing, the case's account.
-- A catalogue curated centrally by Civicsmith and decided by Bob, against Design Requirement 1 (no central authority) and Design Requirement 14 (no single point of failure).
-- The test gate's privately held answers, against Design Requirement 12's one gate, "mechanical, the same for everyone, and open to inspection". Whether a gate on which tools a group may use is a gate in Design Requirement 12's sense is for Bob.
-- A hunch: rule 27 holds an ungroundable machine proposal "as a hunch". What grade a hunch carries, and whether one can stand under a leg, is not settled across the specs.
-- The model of strength's axes differs across specs (a pair, capture and connection, in some; three in others; a derivation cap in others). An open question for Bob.
-
-**Open, from the re-architecture:**
-
+- Whether a published case must say that AI was used. The record keeps that a text began as a machine draft and whether it was edited; no entry requires disclosure at publication.
 - Whether one provider catalogue fits both AI providers and file safety tools. Bob (17 December): "if appropriate". The lane's draft catalogue carries far more than file safety would need.
+- Which kinds of draft count as a justification, which is never generated (rule 13). The lane's drafts list the member's own words, a translation, an infraction draft, a bearing draft, a status report, a group description. No entry sorts them.
+- Whether asking, drafting and transcribing pass through `kernel/work` like looking. A design question; no entry on either side.
+
+**Open: no entry settles it:**
+
+- The first test gate's privately held answers, against Design Requirement 12's "open to inspection". That wording governs "the one gate", the record's check on work products; the gate on which AI a group may use gates a tool, not a member's work, so it is no conflict on gating. Whether the test, as a tool, must be transparent is for Bob: no entry says.
+- A member's reading guide becomes the group's only after another member reviews it, and a group reviews a shared guide's copy before it becomes its own (Investigation, 9 October 2026). Whether that is a person approving a member's work under Design Requirement 12 (17 December 2026) is a reading the verdicts do not make. If it is, the later entry governs, and by the verdict on templates the review would stay, recorded and shown, while ceasing to be a condition.
 
 ## In the new architecture
 
 - **Tier and package:** the assistant is a slice, `slice/assistant`, with a fleet worker beside it in `fleet/agent`. The map places the provider adapter in `fleet/agent`, behind the one seam every model turn passes through. It names the catalogue as one of the assistant package's four jobs but places no old module or table for it.
 - **`kernel/ops`:** the assistant is a caller class of its own. An op declares which classes may call it, and the assistant's class reaches only ops that look or propose.
-- **`kernel/work`:** how any package asks for looking to be done, without importing the assistant. Routes register; the assistant's route exists only where a group enables it.
+- **`kernel/work`:** how any package asks for work that produces proposals, looking above all, to be done, without importing the assistant; a member's authored act is never routed. Routes register; the assistant's route exists only where a group enables it.
 - **`kernel/credentials`:** the map places AI credentials here, later ("Sessions, passwords, signer keys now; AI credentials and security tally later"). This spec first named `kernel/authority`; the map does not place the credential class there. Where its task scope and the rule that it sees no more than the member it acts for are enforced is not placed.
 - **Wave:** before the beta, after the first spine.
 - **Storage scope:** only AI spend is placed: the split design's proposal puts `ai_usage` in the head. Runs, accounts and a project's account and limits are not placed.
@@ -301,3 +307,30 @@ A catalogue of known providers lets administrators and members choose. The inten
 | In the old code | Modules named | HARVEST-MAP §4 L554-555, L622-635 |
 | Omitted rules not added | Suggestions off by default, the member's own switch (a limit of the read-only pilot, superseded for the investigative session); teammates see the running indicator, not the reasoning, and a hold stops deletion on every device (rule 50 already covers the hold) | Ten-rule limit; AI Roles §3 rules 6, 7, L67-68 |
 
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Standing, lane row; Settled and open | The 27 October answers are recorded on the branch's rulings log (`origin/lane/ai-design:build/rulings.md` L5423-5484, K5429-K5490), not on main; no longer "unverified". AD57 and AD58 cite K5493, K5494, which that log does not hold (log ends at K5490): those two rest on the branch's `DECISIONS.md` only. Today's earlier Standing row and "branch-only, unverified" wording amended | Correction of this morning (17 Dec) | Branch rulings log, dated 27 Oct 2026 (document date) |
+| Rule 6; rule 6a (new); Who does what; Settled | "and no others" dropped; the four roles stay as vocabulary for looking; the beta's parts added | DEC-24 (early Aug); AI Roles draft §2 (14 Sep); "and no others" the writer's | K5485 (Bob, 27 Oct, AI2) |
+| Drafting a case's account | "The one drafted text" removed: the drafting part's drafts and the case's account are allowed as labelled proposals; rule 13 (no generated reason) stands | AI Roles r9 on D56 (Bob, 9 Oct) | K5485 (Bob, 27 Oct) |
+| Rule 27 | A hunch is held ungraded | CF §14.4 "held at the hunch's grade" (in force; Bob 1 Aug "a temporary high enough grade") | K1467, K1487 (Bob, 5 Oct); `connection-grammar` R1 |
+| Rule 41a (new) | Member asked only when the payer changes | K2352 "never passing the act on" (Bob, 8 Oct, rulings log date) | K4421 (Bob, 21 Oct); K5477 (Bob, 27 Oct, AI3) |
+| Rules 42a, 42b, 42c (new) | Personal subscription only if on the allowed list; shared account on any joined project; gateway credits stop the account | Gaps; K5471 (2) drafted "owns" (delegated, 27 Oct) | K5479, K5486, K5478 (Bob, 27 Oct, AI5, AI11, AI4); K5486 settles K5471 (2) |
+| Rule 42d (new); "API keys" paragraph | The reconciliation for Bob closed: API keys supported. Applied from a delegated entry (K5429) overriding Bob's own earlier ruling, resting on Bob's own later words | K3347 (Bob, 14 Oct) | AD17/K4421, K4443, K4464 (Bob, 21 Oct); K5429 (session under delegation, 27 Oct) |
+| Rule 45a (new); open list | Provider terms shown as optional reading; the "provider terms" open item removed | Lane's question | AD30/K4464 (Bob, 21 Oct); AD57 (Bob, 27 Oct, AI15; branch `DECISIONS.md` only) |
+| Rules 46, 46a | Rewritten: paying group's administrators or project's owners see each member's use and cost by name; personal subscription private; "not measurable in money"; limits, alerts. Reverses this morning's "Rules 46, 48 not changed" row | Investigation §6 L126, L128 (Bob, 9 Oct) | K5459 (Bob, 27 Oct, U1); K5488 (Bob, 27 Oct, AI13) |
+| Rule 47a (new) | Provider down: the member's choices, wait before switching | Gap (rule 47) | K5489 (Bob, 27 Oct, AI14) |
+| Rule 48; rule 48a (new) | Rewritten for the beta: Gate 1 at Bob's marks; real-matters set becomes a standing check; re-tests capped, switchable off with a queue reminder. Reverses this morning's row. PRINCIPLES §3.8's last bullet needs the same correction (not in this file) | Investigation §6 (Bob, 9 Oct); N829; K2479 (delegated, 9 Oct) | K5475 "supersedes N829's and K2479's gate for the beta"; K5480 (Bob, 27 Oct, AI1, AI6) |
+| Provider catalogue | Civicsmith keeps the list, Bob decides listing, the group chooses and narrows, members add accounts not entries; status moves, results, stale list, issuer added. Reverses this morning's "where the group permits" for entries; drops the catalogue against Design Requirements 1 and 14 item | DR1, DR4, DR14 (Apr-Jun 2026); AIR10 (17 Oct) | AD10 (Bob, 20 Oct), AD11 (21 Oct); K5481, K5482, K5483, K5487 (Bob, 27 Oct); AD58 (Bob, 27 Oct, branch `DECISIONS.md` only) |
+| Settled, "Decided by Bob"; In the new architecture, `kernel/work` | "Only looking is routed" replaced: routed work is proposal-producing work, authored acts never routed; whether asking, drafting, transcribing pass through `kernel/work` stays open (design) | HARVEST-MAP §2 L301 (proposal) | Bob 17 Dec, map §6 items 6, 9; K5485 (27 Oct) |
+| Settled and open: drafts paragraph | "None was adopted" amended: a delegated session decided the drafts' points as recommended and began folding them into the plan; points Bob ruled marked | Correction of this morning | K5457, K5464 (session under delegation, 27 Oct) |
+| Open list: strength axes | Removed: three axes govern | Case Making R2 (Bob, 2 Aug) | `strength` R1, R10; DEC-82 (Bob, 29 Sep) |
+| Open list: hunch | Removed: a hunch has no grade | As rule 27 | As rule 27 |
+| Open list: test gate and Design Requirement 12 | Stays open, narrowed: no conflict on gating (the gate is on a tool); whether the test must be transparent has no entry | AD13-AD15 (Bob, 21 Oct) | DR12 (Bob, 17 Dec) |
+| Open list: standing check, run surface, `new-version`, AI-use disclosure, one catalogue or two | Stay open: gaps no entry addresses | — | — |
+| Open list: which drafts count as justification | Stays open: no entry sorts the draft kinds | D56 (Bob, 9 Oct) | K5485 (Bob, 27 Oct) |
+| Open list: reading guides and Design Requirement 12 (new) | Stays open: whether another member's review of a member's guide is approval of a member's work is a reading no verdict makes; if it is, the review stays recorded and shown and stops being a condition | Investigation §6, §11 (Bob, 9 Oct) | DR12 (Bob, 17 Dec) |

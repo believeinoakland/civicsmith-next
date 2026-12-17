@@ -42,9 +42,9 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 | Term | Meaning |
 |---|---|
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
-| Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions, budgets as law, and contracts and commitments held as binding |
-| Standard | A documented requirement set by a standards body, a profession, a regulator or an accreditor, or by a body itself as a measurable target. A building code, a fire code, accounting and audit standards |
-| Policy | A rule a body or organisation sets for its own conduct, and what it has promised. The canon's kinds are "adopted policy" and "public commitment" |
+| Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions and budgets as law. Commitments are policies, not law. Where contracts belong is open |
+| Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes count as "the like". A body's own measurable target is a commitment, so a policy, not a standard |
+| Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation that is not a government holds a policy that is a norm only where it acts as or for an administration |
 | Judgment | A court decision or order held as a norm. Whether a regulator's or agency's decision is one is new work; see "Settled and open". Spec 02 uses "judgment" in another sense, a classification of material (fact, analysis or judgment) |
 | Issuer | The body that made the norm. A registered organisation of any sector, or a name |
 | Citation | How the norm is cited, as written |
@@ -167,7 +167,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
     - the body adopted it;
     - a norm that binds the body incorporates it;
     - a member has recorded that a held law imposes it on the body, citing the passage that says so.
-59. Otherwise a policy, a standard or a commitment is a benchmark, labelled "not binding on" the body.
+59. Otherwise a policy (a commitment included) or a standard is a benchmark, labelled "not binding on" the body.
 60. Otherwise a statute, regulation, ordinance or court decision is undetermined: "whether this law binds the body is not recorded". A law is never a benchmark by default.
 61. The answer is also undetermined where a date or an adoption needed to decide is undetermined.
 62. An imposition binds from the imposing law's own in-force date.
@@ -238,6 +238,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 107. A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
 108. A clause's force is requires, recommends or allows, read from the text and cited.
 109. A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
+109a. A body's own measurable target is a commitment, held as a policy; rules 109 and 110 apply to it there. A target set within a code stays with the standard.
 110. Whether a target was met is a calculation. The norm holds the target and never computes it.
 111. A standard that binds no body here is still held, as a benchmark.
 112. An accreditation assessment is an event, and the standards it found unmet are cited.
@@ -248,11 +249,12 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 114. A policy is held in its family (its series, with issuer and number), provision by provision.
 115. A policy provision's force is mandatory or discretionary. For a discretionary one, the office or body that holds the discretion is named, and the stated criteria are cited or recorded as "no criteria stated".
 116. A policy binds the body that issued it.
-117. An organisation's own policy is held with that organisation as issuer, and is measured on its own terms. Policies cover governments and organisations of every sector, and the treatment by, toward and between organisations and governments, their employees, partners and former employees.
+117. An organisation's own policy is held with that organisation as issuer, and is measured on its own terms. A policy of an organisation that is not a government is a norm only where the organisation acts as or for an administration; otherwise it is held as evidence. Policies cover the treatment by, toward and between administrations and others, their employees, partners and former employees.
 118. The group holds a body to its stated policies and takes no position on what they should be.
 119. A policy's history is rebuilt from captures and productions. Every copy seen is kept, and a changed text between two captures of one address is a version.
 120. A portion may override a portion of another policy until an event or a later revision. Where that event has no date, the answer is undetermined, never in force.
 121. A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the group, with a reason; a release is never undone.
+121a. A case published from that project carries the policy passages it rests on; the source's identity stays withheld. What the case does not carry keeps the source's sight until released.
 122. Members' words for such a policy are "Not public", with whose it is to release. Never "confidential".
 123. Where a policy's force comes from is recorded and cited: delegation, resolution, oversight approval, court order, or contract.
 124. A policy's review date and owner are the body's own commitment. An overdue review is shown as "Noticed" and is never a violation.
@@ -292,7 +294,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 
 ### Declaring a norm
 
-A member captures the text, then declares the norm from it: citation, kind, issuer, period, and their reason for holding the government to it. "Hold this as a standard" on a found passage does the same from a search result. The assistant, where enabled, may look for the governing norm and propose it with its passage; the member adopts or does not.
+A member captures the text, then declares the norm from it: citation, kind, issuer, period, and their reason for holding the government to it. A one-step action on a found passage (its label is open, and never calls a law or a policy a "standard") does the same from a search result. The assistant, where enabled, may look for the governing norm and propose it with its passage; the member adopts or does not.
 
 A norm the group knows of but has not seen is entered as cited, naming the passage that cites it, and can prompt a records request. A norm the group looked for and could not find is entered as not found, with the search.
 
@@ -303,12 +305,12 @@ Every read of a norm is worded from the record, never from a caller:
 | The record holds | Members read |
 |---|---|
 | A force | "Requires", "Recommends", "Allows"; for a policy "Required" or "At the discretion of" the holder, with "criteria stated" or "no criteria stated", always beside the provision's own words |
-| Binding | "Standard · binds" the body, or "Benchmark · not binding on" the body |
+| Binding | That the norm binds the body, or "Benchmark · not binding on" the body. The exact labels are open; none calls a law or a policy a "standard" |
 | Held state | "Cited, not seen", with who cited it and where; "Looked for, not found", with the searches made |
 | A confidential policy | "Not public", with whose it is to release |
 | Access | "Free to read", "Reading room only", "Behind a paywall" |
 
-Members see "standard" for a law, policy or commitment held and "requirement" for one thing it requires. Those member-facing words predate the decision of 17 December 2026 and are listed as open below.
+Members see "requirement" for one thing a norm requires. No label calls a law or a policy a "standard"; "standard" is said only of a code. The exact labels for a norm held and for binding are open below.
 
 ### Measuring conduct
 
@@ -382,7 +384,7 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - Benchmarks: a norm not binding on a body is held, shown and publishable, labelled; nonconformity only against a binding norm.
 - Cited, not seen; not found: two kinds of entry, each a fact a finding may state, neither a measure.
 - Copyrighted and paywalled standards: text only by a member's own act, kept inside the group.
-- Confidential policies keep their source's sight until released; standards keep group-wide sight.
+- Confidential policies keep their source's sight until released, or until a published case carries the passages it rests on; standards keep group-wide sight.
 - Discretion and patterns: every exercise of discretion a group can see is a record.
 - Rulings stay quote-only until accuracy is measured. A condition-by-condition layout of a procedural question may be offered; an attorney-supervised mode waits until a group with a lawyer member asks.
 - Court-ordered removal: Bob ruled that the path is to be "designed and built now" (Ladders §7.5). The old `docket` and `publication` requirements hold it.
@@ -392,6 +394,18 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - "Norm" is the word for the wide sense. "Standard" is the narrow sense.
 - Laws, standards, policies and judgments are four dimensions, in the substrate. They leave the Action layer.
 - The four kinds are thin layers over one shared `norms` package.
+
+**Settled by the most recent entry:**
+
+- Commitments and promises are policies, and the "public commitment" kind goes with `substrate/policies`. Bob's definition is recorded only in the harvest map's wording.
+- Budgets, charters and resolutions stay law, as the canon holds; no later entry moves them.
+- A standard is a code: building and fire codes and the like. Accounting, audit and accreditation codes are "the like". A body's own target is a commitment, so a policy (rule 109a).
+- A policy is what an administration must follow. A policy of an organisation that is not a government is a norm only where it acts as or for an administration (rule 117).
+- A policy that grants discretion does not conflict with "must follow": the administration must follow the provision, which names who decides and on what criteria (rule 115).
+- Members' words: no label calls a law or a policy a "standard".
+- A policy captured from confidential material stays answered as absent to others (rule 121). This is a specific exception to evidence staying shared, kept by Bob's decision that existing decisions on confidential projects stand. A published case carries the passages it rests on (rule 121a).
+- A policy departed from: a body can be found noncompliant with its own policy, which is not the same as acting unlawfully. The harvest map's table ("a broken promise, not an unlawful act") is the map author's reading, and the map itself says the same.
+- Strength has three axes: capture, connection and testimony. Rule 72's grades use them.
 
 **What the canon says about regulators, commissions and agencies.** This is stated exactly, because the judgments dimension is to hold "court, regulator and agency judgments" and the old code does not.
 
@@ -415,17 +429,13 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 - The backward question as a whole (what else would have to be true) is deferred by Bob as "a capability added later to a structure that already exists".
 - A separate proceedings package is planned on a stated trigger.
 
-**Open, from the re-architecture. Each needs Bob:**
+**Open, from the re-architecture:**
 
-- **Where commitments and contracts belong.** The canon's law construct claims "contracts and commitments held as binding" and budgets as law. Bob's definition of 17 December places promises and covenants with policies, and the harvest map places the "public commitment" kind with policies. Contracts, charters, resolutions and budgets are not placed by the map.
-- **How wide "policy" is.** Bob's definition speaks of principles "administrations must follow". The canon's policies include discretionary provisions, and the policies of companies, utilities and nonprofits.
-- **How wide "standard" is.** Bob's examples are building and fire codes. The canon's standards also hold accounting and audit standards, accreditation, and a body's own measurable targets; and a target may sit on a policy or a commitment as well as a standard.
-- **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. The map has it issuing a judgment.
-- **Members' words.** The canon has members see "standard" for any norm held, and the labels "Standard · binds" and "Benchmark · not binding on". Under the words of 17 December these would say "standard" of a law or a policy.
-- **A policy that is departed from.** The harvest map's table calls a departure from a policy "a broken promise, not an unlawful act". The canon has a policy bind its issuer, so a body can be found noncompliant with its own policy. The map notes the point; the wording a member sees is not settled.
-- **Where obligations live.** The harvest map lists `duties` under `substrate/law`. The canon holds obligations under organisations and obligations.
-- **A policy from confidential material, and shared evidence.** Rule 121 has a policy whose text was captured from confidential material (a hidden project, a source's material) answered to any other viewer exactly as an absent norm, counted nowhere, until an owner releases it (`standards` R37). Spec 01 rules 110 and 114 hold that evidence stays shared and that a hidden project's captured bytes stay shared, only attribution being withheld. Whether rule 121 is a deliberate exception to those rules or conflicts with them is not stated in either source. It also bears on Bob's decision that the record is global and that confidentiality lasts until publication (open question 2).
-- **The axes of strength.** Rule 72 grades relations between norms. The model of strength's axes differs across specs and is an open question for Bob.
+- **Where contracts belong.** Bob's definition sets policies "beyond the regulations and judgments it is legally bound to" and does not place contracts; the canon's law claims "contracts ... held as binding". A gap no entry settles.
+- **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. Only the harvest map, a proposal, has it issuing a judgment.
+- **Where obligations live.** The canon holds obligations under organisations and obligations. Only the harvest map, a proposal, lists `duties` under `substrate/law`.
+- **Members' exact labels.** The meaning is settled; the labels for a norm held and for binding are a gap no entry fills.
+- **For Bob to confirm.** Three readings above are inferred from his definitions, not stated by him: accounting, audit and accreditation codes as "the like"; a body's own target as a policy; and a non-government organisation's policy as a norm only where it acts as or for an administration. Rule 121a follows the reading that publication opens what a case carries.
 
 ## In the new architecture
 
@@ -434,7 +444,7 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 - **To a member and in a case** these are four dimensions. To the code that measures conduct they are one interface.
 - **Foundations:** jurisdiction profiles are `found/jurisdictions`, in wave 0 (map §4, line 512). The vendored reporter and court data (`found/court-citations`) and the civic document readers (`found/readers-civic`) are foundations that come with these packages, in S2.
 - **`kernel/dimension`:** each package declares its record and relationship kinds, how its records cite and grade, and what it publishes for traversal and find.
-- **`kernel/work` and `kernel/ops`:** proposing a norm, a force or a relation is looking. Declaring, adopting, confirming and recording are authored acts and are never routed.
+- **`kernel/work` and `kernel/ops`:** work routed between a member and an AI is proposal-producing work: proposing a norm, a force or a relation. Declaring, adopting, confirming and recording are authored acts and are never routed.
 - **Wave:** S2, between inquiry and the beta. Every dimension is in before the beta.
 - **Storage scope:** meaning, group-wide. A confidential policy's sight follows its source project; the map does not say how that is carried in the meaning scope.
 - **Action:** determination, its comparison proposals and the cure stay in `slice/action`, deferred to the action wave, and read norms through the one interface.
@@ -484,3 +494,23 @@ No module's code was read for this spec. What is built is taken from the require
 | Rules 143-148 | Not marked "planned, not held" | The Ladders' 5 October state is stale: `entities` R45 (proceeding kind), `following` R29-R33 and member-act refresh, `court-doctypes`, `duties` R31 (`arising_in`, `reported_status`) hold them |
 | Omitted rules | Not added: in-force-through withdrawals as a separate rule (folded into rule 33) | `standards` R50 |
 
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Terms: Law, Policy; rule 59; Settled; Open | Commitments and promises are policies, `public commitment` in `substrate/policies`; the Law row no longer claims commitments; Bob's wording kept only as the map's paraphrase (question 19). Open item "where commitments and contracts belong" narrowed to contracts | Ladders §6 L731, law includes "contracts and commitments held as binding" (canon, 5-6 Oct, dated by the document) | Bob's definition of a policy, HARVEST-MAP §2 (Bob, 17 Dec) |
+| Open: contracts | Stays open: a gap; the definition does not place contracts | Ladders §6 (5-6 Oct) | none |
+| Settled: budgets, charters, resolutions | Stay law: no contradiction, the canon stands | Ladders §6 (5-6 Oct) | none |
+| Terms: Standard; rule 109a; Settled | A standard is a code "and the like"; accounting, audit and accreditation codes read as "the like"; a body's own target is a commitment, so a policy. Inferred; listed for Bob to confirm. Open item "how wide standard is" closed | Ladders §6C (6 Oct, canon) | Bob's definition of a standard, HARVEST-MAP §2 (Bob, 17 Dec) |
+| Terms: Policy; rule 117; Settled | A policy is what an administration must follow; a non-government organisation's policy is a norm only where it acts as or for an administration (inferred; Bob to confirm). Discretionary provisions closed as not a contradiction (inferred). Open item "how wide policy is" closed | Ladders §6B (6 Oct, canon); `standards` (approved 26 Sep) | Bob's definition of a policy (Bob, 17 Dec) |
+| Open: regulator's decision | Stays open: the later side, the harvest map's table, is a proposal | Ladders §6C, §7 (5-6 Oct, canon) | HARVEST-MAP §2 table (proposal, 17 Dec) |
+| Open: where obligations live | Stays open: the later side is a proposal | Canon, organisations and obligations (5 Oct) | HARVEST-MAP `duties` in `substrate/law` (proposal) |
+| What members read; How it works; Open | Meaning settled: no label calls a law or a policy a "standard"; "Standard · binds" and "Hold this as a standard" removed. Exact labels stay open: a gap | Old labels, `standards` and `conformance` wording (on or before 8 Oct) | Map §6 item 16, "norm" wide, "standard" narrow (Bob, 17 Dec) |
+| Open: a policy departed from | Closed, not a contradiction: the map's "broken promise, not an unlawful act" is its author's reading (a proposal), and the map itself says a body can be noncompliant with its own policy without acting unlawfully | `standards`: a policy binds its issuer (approved 26 Sep) | HARVEST-MAP §2 table (proposal, 17 Dec) |
+| Rule 121; Settled; Open | Rule 121 stands as a specific exception to shared evidence; open item closed. **Amends today's earlier row** "Open, re-architecture: added rule 121 against spec 01" | Spec 01 r110, r114 (session under delegation, 24 Sep) | K1489 (Bob, 5 Oct; Ladders §2 L156); K1740 as `standards` R37 (delegated, about 5-8 Oct); both kept by map §6 item 32 (Bob, 17 Dec) |
+| Rule 121a (new); Settled by the canon | A published case carries the policy passages it rests on; source identity stays withheld; the rest keeps its sight until released. Follows the verdict that publication opens what the case carries | `standards` R37: release only by an owner's act (about 5-8 Oct) | Map §6 items 30, 32 (Bob, 17 Dec) |
+| Open: axes of strength | Closed: strength has three axes, capture, connection, testimony. **Amends today's earlier row** that added the item | Corrector brief, cross-cutting 3 (17 Dec, a corrector's reading, not an entry) | `strength` R1, R10; DEC-82 (Bob, 29 Sep) |
+| In the new architecture: `kernel/work` | Routed work stated as proposal-producing work; authored acts never routed. "Only looking" was the map's proposal | HARVEST-MAP §2 L301 (proposal) | Map §6 items 6, 9 (Bob, 17 Dec) |
+| Open, as the canon records it | Not changed: each is a gap or a deferral, not a contradiction between entries | — | — |

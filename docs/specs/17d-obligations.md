@@ -52,7 +52,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 **Every dimension**
 
 1. Every fact carries its basis and a grade that says how it was established, never truth.
-2. Nobody sets a grade. Each step of derivation can only weaken it. No dimension invents a scale of its own.
+2. Each step of derivation can only weaken a grade. No dimension composes or invents a scale of its own. A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning. A confidential source's grade in a published case cannot equal a named source's.
 3. "Undetermined" is a first-class answer, given with its reason. It is never a default and never zero, and it is counted apart.
 4. A statement of absence names which of the record's four search levels it was found at. What lies beyond them is "outside the record's reach".
 5. Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
@@ -84,7 +84,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 20. A person may be the obligor only where a law binds them by name or role, as a filer, a registrant or a licensee is bound.
 21. A contractor's breach is routed to the office that enforces the contract.
 22. A private body acting for government may owe a duty: a hauler's duty under its franchise.
-22a. An obligor that is not a government body must name the public body it acts for (under a public law, contract, franchise or grant) and the office that enforces the duty. An organisation's own policy otherwise stays held as a norm, measured on its own terms, and is never tracked as an obligation.
+22a. An obligor that is not a government body must name the public body it acts for (under a public law, contract, franchise or grant) and the office that enforces the duty. An organisation's own policy otherwise is never tracked as an obligation. Whether it is held as a norm at all is stated in `17e-norms.md` (what a policy is).
 
 **Sources**
 
@@ -98,7 +98,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 | A dependency | Labelled as a dependency |
 
 24. An obligation from practice or a dependency is always labelled as such. "The City Clerk must post minutes within a stated period (labelled practice, not law)."
-25. A body's own commitments are among what is held. A commitment's stated date is a due date of the "commitment" kind, cited.
+25. A body's own commitments are among what is held. A commitment is a policy, one of the norms (`17e-norms.md`), and may be an obligation's source as a held norm. A commitment's stated date is a due date of the "commitment" kind, cited.
 25a. A policy's own review date, and its owner, are held as the body's own commitment, never as a rule. An overdue review is an occurrence shown "Noticed", never a violation.
 26. A deadline in a jurisdiction's profile is a generic obligation ("the agency asked"). The clock on a records request is one occurrence of the addressed office's obligation.
 27. The group's own duties are kept apart from a body's. "That's our checkpoint, not the city's deadline." The members' own to-do items are a separate thing and are unchanged.
@@ -110,7 +110,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 
 **Due dates**
 
-30. A due date's basis is one of four kinds: a rule (a law or an order, cited), a commitment, a dependency or a window. Only a rule may be called a deadline the law sets. The full rules are in `17a-time-and-events.md`.
+30. A due date's basis is one of four kinds: a rule (a law or an order, cited), a commitment, a dependency or a window. Only a rule may be called a deadline the law sets. A fifth kind, the other side's stated deadline, is a deadline on the group, held by the action layer's clocks; it never sits on an obligation and is never presented as a legal one. The full rules are in `17a-time-and-events.md`.
 31. A missed dependency date is a fact about sequence, never a violation unless a rule also applies.
 32. No deadline is invented.
 
@@ -141,7 +141,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 47a. The derivation names the source in force, the trigger date, the due date and the search level. A met occurrence is shown with the same derivation.
 48. An overdue occurrence of an adopted obligation reaches members once.
 49. An occurrence that was met is shown with the same care as one that was missed.
-50. A claim that a rule was broken rests on a determination, which is a member's act in Action. What findings a determination may rest on is stated in `16-action.md` rule 13; the sources differ (see "Settled and open").
+50. A claim that a rule was broken rests on a determination, which is a member's act in Action. A determination rests on findings of three kinds: published; run through every publication check and held unsigned by the project's choice; or another group's findings the group has accepted (`16-action.md` rule 13).
 
 **Powers**
 
@@ -213,38 +213,32 @@ What must exist first, across dimensions: entities and lines for the obligor; he
 
 ## Settled and open
 
-**Settled,** by the rulings the Ladders cite: one obligation object; the three modalities; who may owe one; the union of sources; occurrences derived on read with their changes of state recorded; "overdue" as a question; powers as instruments and never verdicts; the four basis kinds of a due date; the words members see, "obligation" and "power".
+**Settled,** by the rulings the Ladders cite and the later entries that govern by recency: one obligation object; the three modalities; who may owe one; the union of sources; occurrences derived on read with their changes of state recorded; "overdue" as a question; powers as instruments and never verdicts; the four basis kinds of a due date on an obligation, the fifth kind being the action layer's; what a determination rests on, three kinds of findings (rule 50); the words members see, "obligation" and "power". Strength has three axes, capture, connection and testimony; rule 1's grade and rule 45's legs follow them.
 
 **Open, as the sources record it:**
 
 - How well obligations can be proposed from contracts and codes is to be measured on a hand-built set first. The Ladders cite a best published result of about 70% for contract obligations.
 - Export formats for an obligation register, and their timing, are left as a technical choice.
-- Whether matching an event to an occurrence stays only a member's act, or the machine may later propose matches, is recorded in `duties.md` as open for Bob (proposed there: a member's act, with machine proposals later).
-
-**Where the specs or sources differ:**
-
-- **What a determination rests on.** The Ladders (§3) say a determination "rests on published findings", and so does the first sentence of the `conformance` purpose. The same purpose paragraph, written later, and `16-action.md` rule 13, give three kinds: published; checked for publication and held unsigned; or another group's findings the group has accepted. Spec 16 states this as open. Rule 50 points to spec 16 and does not choose.
-- **The basis kinds of a due date.** This spec and `17a-time-and-events.md` list four. `16-action.md` rule 55 lists five, adding the other side's stated deadline, never presented as a legal one. `duties.md` R23 treats that fifth kind as a deadline on the group, held by the action layer's clocks and never as an obligation here.
-- **The axes of strength.** Rule 1 and rule 45 touch grades and legs. The model of strength's axes differs across specs (a pair in the product brief, `PRINCIPLES.md` and spec 12; three in spec 08; a derivation cap in 04 and 05; two-axis grades for dimension facts in 17a, 17b, 17c). This is an open question for Bob.
+- Whether matching an event to an occurrence stays only a member's act, or the machine may later propose matches, is recorded in `duties.md` as open for Bob (proposed there: a member's act, with machine proposals later). No entry answers it: a gap, not a contradiction. Matching itself is a member's act (rule 38a).
 
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - Each dimension is one package that meets one contract and is read across by one traversal. Obligations are built after inquiry and before the beta (Bob, 17 December).
-- The record is as global as it can be; a project is a focus, not a container (Bob, 17 December). That obligations carry no project is a proposal in `SPLIT-DESIGN.md`, not a decision. Confidentiality is separate from focus: a confidential project's material is fenced from other members until publication (Bob, 17 December; rule 14a).
-- Nobody, member or machine, sets a grade.
+- The record is as global as it can be; a project is a focus, not a container (Bob, 17 December). Obligations, occurrences and their recorded changes are group-scoped records; one may name a project as its focus. Where they are stored is design, not an open conflict. Confidentiality is separate from focus: a confidential project's material is fenced from other members until publication (Bob, 17 December; rule 14a).
+- Grades (Bob, 17 December): a hunch or bias may be part of an investigation, and is graded as true only when the evidence supports it through solid reasoning; a confidential source's grade in a published case cannot equal a named source's (rule 2). Design Requirement 12 now reads that no tool and no person gates a member's work or who takes part, the one gate being the record's own evidence check; adopting and matching stay each member's own act.
 
-**Not settled by the map:**
+**Still open after the recency pass:**
 
-- **Where obligations live.** The map places the old `duties` module in `substrate/law`. The canon holds the obligation as the thread joining every dimension, and its sources include a court's order, measured practice and a dependency as well as a law (rule 23). The map's own split of norms into law, standards, policies and judgments makes this sharper: an obligation may rest on any of the four, or on none. Whether obligations are a package of their own, sit with the shared norms package, or stay under law is a decision the map does not record. This spec is written apart because construct 17 names obligations as one of its parts.
-- **Order of building.** Money is built first and obligations later. A pay obligation cites money facts, and money never depends on obligations (`17c-money.md`, rule 33), so the order is consistent with the canon.
-- **The recorded changes of state** are the one thing in this dimension that is not derived. Bob has said he tends to favour the write path committing in the owning scope (17 December, recorded in the map as his inclination, not firm); a plan step in a project waits on a change recorded in the group-wide scope. Whether that crosses scopes is a contract question.
+- **Where obligations live.** The map places the old `duties` module in `substrate/law`. The canon holds the obligation as the thread joining every dimension, and its sources include a court's order, measured practice and a dependency as well as a law (rule 23). The map's own split of norms into law, standards, policies and judgments makes this sharper: an obligation may rest on any of the four, or on none. Whether obligations are a package of their own, sit with the shared norms package, or stay under law is a decision the map does not record. It stays open: the canon is the only entry, and the map's placement is a proposal, which cannot supersede it. This spec is written apart because construct 17 names obligations as one of its parts.
+- **Order of building** (settled, not open). Money is built first and obligations later. A pay obligation cites money facts, and money never depends on obligations (`17c-money.md`, rule 33), so the order is consistent with the canon.
+- **The recorded changes of state** are the one thing in this dimension that is not derived. Bob has said he tends to favour the write path committing in the owning scope (17 December, recorded in the map as his inclination, not firm); a plan step that names a project as its focus waits on a change recorded in the group-wide scope. Whether that crosses scopes is a contract question. It stays open: the only other side is `SPLIT-DESIGN.md`'s proposal, and no entry addresses the write's atomicity or sequence (a gap).
 
 ## In the new architecture
 
 - **Package:** `substrate/law`, as the map now stands (substrate tier, wave S2). See the open point above.
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` walks an office's powers and an obligation's obligor.
-- **Storage scope:** meaning, as `SPLIT-DESIGN.md` proposes (`duties` group-wide). A proposal, not a decision; the confidentiality fence of rule 14a applies.
+- **Storage scope:** group-scoped records that may name a project as their focus (Bob, 17 December: the record global, a project a focus). `SPLIT-DESIGN.md` proposes the meaning scope; where they are stored is design. The confidentiality fence of rule 14a applies.
 - **`kernel/work`:** proposing obligations and powers is looking, returned as a proposal. Adopting one is a member's authored act and is never routed.
 - **`kernel/scheduler`:** raising "overdue" once needs a scheduled check. The map does not place it. In the old code the changes of state are recorded by a consumer the scheduler runs (`duties.md` R13).
 - **Action:** the determination, and a plan step that waits on an occurrence, belong to `slice/action`.
@@ -284,4 +278,22 @@ No module's code was read for this spec.
 | Standing; Sources | Neighbours 17e and 17f added; `duties.md` body read now stated; §2 read list made consistent | Digest; the spec files present |
 | Rule 45 | Not changed: an occurrence may be a leg. Spec 08 rule 23 is the stale one | Corrector brief, matter 10 |
 | Omitted rules | All ten listed were added; none left | — |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 50; Settled; "Where the specs or sources differ" | A determination rests on three kinds of findings: published, checked and held unsigned, or accepted from another group. The "differ" item struck; today's earlier correction to rule 50 (pointing to spec 16 without choosing) amended | Ladders §3 L174 (5 Oct); `conformance` Purpose sentence 1 (T41, 9 Oct); `escalation` R4 (on or before 8 Oct): "published findings" | D24 (Bob, 9 Oct); D16 (Bob, 11 Oct); Action v0.2 §2 (Bob-approved, 11 Oct); `conformance` Purpose sentence 2 (T45, 11 Oct); R40 (T48, 13-14 Oct) |
+| Rule 30; Settled; "differ" | Four basis kinds for an obligation; the fifth, the other side's stated deadline, is the action layer's clock, never on an obligation, never presented as legal. "Differ" item struck | K1431 (Bob, 5 Oct): four | Action v0.2 rule 6 (11 Oct): five; `duties` R23 (T45, 11 Oct; builder on Bob-approved v0.2): a duty takes four |
+| Settled; "differ" | Axes-of-strength item removed: strength has three axes, capture, connection, testimony. Today's earlier "Settled and open" row adding the item reversed | Case Making R2, two axes (Bob DEC-21, 2 Aug) | `strength` R1, R10 (Bob-approved 26 Sep, amended to about 20 Oct); DEC-82 (Bob, 29 Sep) |
+| Rule 2; "Added by the re-architecture" | "Nobody sets a grade" and "Nobody, member or machine, sets a grade" removed: not Bob's words but the harvest map's proposal (§2 L419) and `PRINCIPLES.md` writer's text. Replaced by Bob's items 20 and 32 and DR12's new wording (item 36); "derivation weakens, no composed or new scale" kept from the Ladders | Ladders §10 L1412 basis-and-grade rule (5 Oct, amended to 21 Oct) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec) |
+| "Added by the re-architecture"; In the new architecture | "Obligations carry no project" restated: group-scoped records that may name a project as focus; storage is design. Today's earlier row labelling it only a proposal amended | `duties` keyed to projects in the old code (5 Oct on); `SPLIT-DESIGN.md` (proposal) | HARVEST-MAP §6 items 22, 29 (Bob, 17 Dec) |
+| Rule 22a | "stays held as a norm, measured on its own terms" replaced by a pointer to `17e-norms.md`; never tracked as an obligation kept. The verdict's reading that a non-government policy is a norm only where it acts as or for an administration is inferred, for Bob to confirm | `duties` R22 (T33-35, 5-8 Oct); Ladders §6B (6 Oct): company, utility, nonprofit policies | Bob's definition of a policy, 17 Dec (HARVEST-MAP §2, as the map paraphrases it) |
+| Rule 25 | A commitment is a policy, one of the norms, and may be an obligation's source as a held norm | Ladders §6 L731 (5-6 Oct): law includes commitments held as binding | Bob's definition of a policy, 17 Dec (map §2 paraphrase: promises, understandings and other covenants) |
+| Still open: where obligations live | Stays open: the later side, the map's `substrate/law`, is a proposal | Canon: the obligation as the joining thread (Ladders §3, 5 Oct) | HARVEST-MAP §4 (proposal) |
+| Still open: recorded changes across scopes | Stays open: item 25 is Bob's inclination; the cross-scope sequence exists only in `SPLIT-DESIGN.md`, a proposal; the atomicity question is a gap | `duties` R13 (T33-35) | HARVEST-MAP §6 item 25 (Bob, 17 Dec, "I tend to favor") |
+| Open: matching | Stays open: a gap. No entry says whether the machine may propose matches; R12 (a member's act) stands | `duties` R12, Suggestions (1) (T33-35, 5-8 Oct) | None |
+| Open: proposal accuracy; export formats | Stay open: research to be measured and a technical choice, not contradictions | Ladders §5 (5 Oct) | None |
 

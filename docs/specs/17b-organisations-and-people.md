@@ -44,7 +44,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 | Holder | The person who holds an office over a period |
 | Capacity | In what way a post is held: elected, appointed, acting and so on |
 | Line | A dated, cited, graded claim about the world that links two entities |
-| Two-axis grade | A line's two grades, kept apart: who asserts the line, and how each end was resolved to an entity |
+| Two-part grade | A line's grade in two parts, kept apart: who asserts the line, and how each end was resolved to an entity. The Ladders call the parts "axes"; they are parts of one grade, not axes of strength |
 | Scheme identifier | An identifier with the scheme that issued it and its basis: a source system's own id, a licence number, a filer number |
 | Person | Someone the record is about |
 | Member | One of the group's own people. Pseudonymous by design |
@@ -63,7 +63,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 **Every dimension**
 
 1. Every fact carries its basis and a grade that says how it was established, never truth.
-2. Nobody sets a grade. Each step of derivation can only weaken it. No dimension invents a scale of its own.
+2. A grade is earned from its basis and is never set above what the basis earns. Each step of derivation can only weaken it. No dimension invents a scale of its own.
 3. "Undetermined" is a first-class answer, given with its reason. It is never a default and never zero, and it is counted apart.
 4. A statement of absence names which of the record's four search levels it was found at. What lies beyond them is "outside the record's reach".
 5. Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
@@ -83,13 +83,13 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 15. An identifier carries its scheme and its basis. Anything shared or exported between groups is keyed on scheme identifiers, never on a copy's own ids.
 15a. Identifier schemes are profile data. A person's scheme identifier may carry a validity. An identifier resolves a reference at grade A, so a later import matches at grade A.
 16. A resolution of a document's reference to an entity is graded A, B or C by the recogniser. Grade D comes only from a member's testimony.
-17. An entity's declared relations carry no evidence and no grade, and never resolve a reference. Structure is never held in them.
+17. An entity's declared relations carry no evidence and no grade of their own, and never resolve a reference. Structure is never held in them. When walked, a declared relation is a hop marked "declared, not evidenced" at grade D, the lowest (rule 66).
 18. Where the number of documents shown as concerning an office is capped, the truncation is stated, never hidden.
 
 **Lines**
 
-19. A line is a claim about the world: evidentiary, dated, cited and graded on two axes.
-20. The first axis is who asserts the line: a captured source with its passage, a system rule, or a member's testimony. The second is how each end resolved.
+19. A line is a claim about the world: evidentiary, dated, cited and given a two-part grade.
+20. The first part is who asserts the line: a captured source with its passage, a system rule, or a member's testimony. The second is how each end resolved.
 21. Line kinds are a closed list, revised only by a deliberate change to the specification:
 
 | Family | Kinds |
@@ -140,8 +140,9 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 | A | An identifier at both ends |
 | B | A name corroborated by a cited fact true at both documents' dates: the same post, licence or filer number |
 | C | A name alone |
-| D | A member's word |
+| D | A member's word alone, with no captured document to check it against |
 
+45a. A member decides each identity claim and its grade, never above what its basis earns under rule 45.
 46. The identity cluster is derived and rebuilt whenever a claim changes. It is transitive within a component, and undetermined where a "not the same as" sits inside it.
 47. Civicsmith's own words are "claimed the same person, grade B, because …". Never "is the same person".
 48. A possible match is explained field by field, never with a probability.
@@ -183,7 +184,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 63. Every overlap carries the size of its shared set: "both employed by the City, 2015–2018, with 5,000 others held".
 64. A hub is named "too common to walk" by its measured size.
 65. Independence fails on a shared person: two accounts that trace to one person are one source.
-66. A declared grouping without a source is walked as "declared, not evidenced" at the lowest grade. A hunch may be a labelled hop in a member's working inquiry. No finding rests on a chain with either.
+66. A declared grouping without a source is walked as "declared, not evidenced" at grade D, the lowest. A hunch may be a hop in a member's working inquiry, held as a hunch, ungraded and labelled. No finding rests on a chain with either.
 
 **Rosters**
 
@@ -193,7 +194,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 
 **Interest checks**
 
-70. The machine runs interest checks on its own over what the record holds. A member may also declare one.
+70. The machine runs interest checks on its own over what the record already holds. A check computes; it never fetches about a person no member has tied to a question (rule 113). A member may also declare one.
 71. A check is data-defined. Its condition names line kinds and reaches at most two hops through "related to" and "associate of".
 72. Results go to their own table. They are never stored on the person.
 73. A result reaches members as "Noticed", labelled as the machine's, with its cited derivation and its denominator. It is a hypothesis, never a fact, and never called a "conflict".
@@ -317,48 +318,48 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 
 | | Does |
 |---|---|
-| A member | Registers entities; decides every line from a name match; makes identity claims; declares their own ties; adds or switches off checks; decides which "Noticed" items to pursue; looks up a person on a personal or paid site by their own act; decides any removal; records each named person's basis |
+| A member | Registers entities; decides every line from a name match; makes identity claims and grades them within what their basis earns; declares their own ties; adds or switches off checks; decides which "Noticed" items to pursue; looks up a person on a personal or paid site by their own act; decides any removal; records each named person's basis |
 | The system | Resolves references with a grade; derives the identity cluster, holders, staffing and overlaps on read; seeds offices and identifier-backed seats; runs interest checks; refuses publication where a named person has no recorded basis |
 | The assistant, where enabled | Proposes people, roles and lines, labelled, at a member's request. It never explores a person on its own |
 
 ## Settled and open
 
-**Settled,** by Bob's rulings of 5 October 2026 as the Ladders record them: that people are tracked; one entity per person; identity linked and never merged, and what earns each grade; holders as people; where each fact lives; no "knows" and no connectedness score; interest checks as labelled hypotheses; members' ties; sight; lookup conduct; removal; the amended Design Requirement 6. The Ladders record that the earlier doctrine "offices, never private individuals" was replaced, and that the earlier limits (holders only of registered offices; per-person rows only aggregated) were retired, keeping one: no bulk copy of home addresses or phone numbers. By Bob's ruling of 21 October 2026: registers, unassisted, in the alpha.
+**Settled,** by Bob's rulings of 5 October 2026 as the Ladders record them: that people are tracked; one entity per person; identity linked and never merged, and what earns each grade; holders as people; where each fact lives; no "knows" and no connectedness score; interest checks as labelled hypotheses; members' ties; sight; lookup conduct; removal on four grounds; the amended Design Requirement 6. The Ladders record that the earlier doctrine "offices, never private individuals" was replaced, and that the earlier limits (holders only of registered offices; per-person rows only aggregated) were retired, keeping one: no bulk copy of home addresses or phone numbers. By Bob's ruling of 21 October 2026: registers, unassisted, in the alpha.
 
-**Decided under Bob's delegation, not by Bob himself:** the closed list of line kinds (rules 21, 22) and the two-axis grade (rules 19, 20) rest on a design decision the Ladders record as made under Bob's delegation (§11, line 1449; §5.4, line 356), with a review's finding for the two axes; the identifier-backed seeding of rule 36 is a design session's extension of an earlier ruling of Bob's (§5A.4, line 463).
+**Settled by the most recent entry** (Bob's instruction of 17 December 2026: where entries contradict, the most recent governs):
 
-**Open, as the sources record it:**
+- Grades. A member decides each identity claim and its grade, never above what its basis earns (rules 45, 45a), as the Ladders record. No later entry removes a member's grade bounded by what the basis earns. What Bob decided on 17 December 2026 is: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning"; a confidential source's grade in a published case cannot equal a named source's; and the new wording of Design Requirement 12. "Nobody sets a grade" is not Bob's wording.
+- Interest checks and gathering. The system gathers about a person only once a member has tied them to the question (rule 113); the machine's interest checks compute over what the record already holds and fetch nothing (rule 70).
+- Removal. Four grounds (rule 94), as spec 03 has them; spec 02 and the product brief are brought into line.
+- Unattended reading. Government sites are read automatically (rule 86); spec 10 gains that exception.
+- Declared relations. They carry no grade of their own and are walked as "declared, not evidenced" at grade D, the lowest (rules 17, 66).
+- Hunches. A hunch is held as a hunch, ungraded and labelled (rule 66). In this spec "hunch" means a member's, in their working inquiry.
+- A line's grade. Its two parts (who asserts it; how each end resolved) are parts of one grade, not axes of strength. Strength has three axes: capture, connection, testimony. A connection's one letter (spec 06) is the weaker end's, held as the first part, each end in the second.
+- Naming people. Rules 99 to 102 follow the amended Design Requirement 6, which the Investigation document's §9 cites and summarises.
+- Fencing. Testimony, identity claims, interest checks and hypotheses inside a hidden project stay fenced and uncounted (rule 82); Bob's decisions of 17 December 2026 keep existing decisions on confidential projects.
 
-- The Ladders record an earlier open question about people that "stays on its own trigger", without stating it in the sections read.
-- Export formats for structure and people, and their timing, are left to a design session under Bob's delegation (§5.5, line 379).
-- Rule 69 once said that reading a roster "is reading, not extraction". No source read says so. The Ladders say rosters "are not connections until a member's request reads rows into facts" (§2, line 146), and rule 8 makes extraction targeted. Whether reading a roster for staffing as of a date falls under rule 8 is not stated.
-- Rule 110 quotes the Ladders' own terse wording. Whose act "their own act" is, the third party's or the group's, is not stated in the sections read.
-- How many documents an office's connections may reach is capped at 32 to 100, while a city body is concerned by thousands. The Ladders record a fuller mechanism to be reopened when a stated trigger fires.
+**Decided under Bob's delegation, not by Bob himself:** the closed list of line kinds (rules 21, 22) and the two-part grade (rules 19, 20) rest on a design decision the Ladders record as made under Bob's delegation (§11, line 1449; §5.4, line 356), with a review's finding for the two parts; the identifier-backed seeding of rule 36 is a design session's extension of an earlier ruling of Bob's (§5A.4, line 463).
 
-**Differences between sources, not resolved here:**
+**Open:**
 
-- The Ladders say "the member decides: identity claims and their grade". The same passage fixes what earns each grade (rule 45), and Bob's decision of 17 December 2026 is that nobody sets a grade. Rule 45 is written here as earned, and the Ladders' sentence is noted.
-- The Investigation document says "the system never explores a person on its own". The Ladders have the machine run interest checks "on its own over everything the record holds". They can be read together, since a check computes over held facts and gathers nothing, but neither source says so.
-
-**Differences with other specs and the product brief, for Bob:**
-
-- Grounds for removal. Rule 94 lists four grounds: unlawful to hold, confidential, a recorded court order, a lawful demand of a kind the profile lists. Spec 03 lists the same four. Spec 02 and the product brief allow expunging only material that may not lawfully be held, and send lawful but confidential material to redaction. Open.
-- Unattended reading. Rule 86 has public registers and pages read by default and government sites "also read automatically" (the Ladders' words, §5A.4). Spec 10 allows an unattended fetch only from a member's written, named standing intent. The Ladders do not say whether "read automatically" means unattended. Open.
-- Grading a link. A line here carries two grades kept apart (who asserts it; how each end resolved). Spec 06 grades a connection with one letter, a connection through an entity taking the weaker of its ends' resolutions; spec 17a grades event relations "on two axes"; spec 17c gives a money fact a two-axis grade. How these grades relate is open.
-- The axes of strength. The model of strength's axes differs across specs (a pair, capture and connection, in the product brief, `PRINCIPLES.md` and spec 12; three in spec 08; a derivation cap in 04 and 05; two-axis grades for dimension facts here and in 17a and 17c). It is an open question for Bob.
-- Declared relations. Rule 17 says declared relations carry no grade; rule 66 (and specs 06 and 07) walk them as "declared, not evidenced" at the lowest grade. Both are the Ladders' words (§10; §2, line 146). Whether such a hop has a grade is open.
-- Hunches. Rule 66 lets a hunch be a labelled hop in a working inquiry. "Hunch" is used in two senses across the specs (a member's declared assertion ahead of its evidence, spec 07; a machine proposal the record cannot ground, specs 04 and 06), and what grade a hunch carries is not settled across them.
-- The attestation of no undeclared tie (rule 79) is a pre-publication check that spec 13's list of checks before signing does not include.
+- The Ladders record an earlier open question about people that "stays on its own trigger", without stating it in the sections read. Nothing to date: the question is not stated.
+- Export formats for structure and people, and their timing, are left to a design session under Bob's delegation (§5.5, line 379). A gap: no entry decides them.
+- Whether reading a roster for staffing as of a date falls under rule 8 (targeted extraction). The Ladders say rosters "are not connections until a member's request reads rows into facts" and have staffing read from roster tables; no source says whether that read is extraction. A gap, both sides of one date.
+- Rule 110 quotes the Ladders' own terse wording. Whose act "their own act" is, the third party's or the group's, is not stated. A gap.
+- How many documents an office's connections may reach is capped at 32 to 100, while a city body is concerned by thousands. The Ladders record a fuller mechanism to be reopened when a stated trigger fires. A gap until then.
+- How a line's two grade parts feed a strength leg. No leg kind for a line, an event relation or a money fact is listed. A gap.
+- How government sites are scheduled for automatic reading (rule 86). A gap.
+- The attestation of no undeclared tie (rule 79) is a check before publication that spec 13's list of checks before signing does not include. Not a contradiction: a gap between the specs. It is the member's own act about themselves, not an approval by another, so Design Requirement 12 does not withdraw it.
 
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - Each dimension is one package that meets one contract and is read across by one traversal. This one is built after inquiry and before the beta.
-- The record is global to the group. Rules 80 to 84 already hold the registry of people group-wide, with hidden-project material fenced. That this fencing is the choice of confidentiality the December decisions keep is the writer's reading; the map does not say so.
+- The record is global to the group, and a project is a focus on it. Rules 80 to 84 already hold the registry of people group-wide, with hidden-project material fenced; Bob's decisions of 17 December 2026 keep existing decisions on confidential projects, and so this fencing.
 - A machine score is a signal, shown only after a false-alarm test and never stored as a label on a person. The canon already holds this (rules 10, 60, 72).
 
 **Not settled by the map:**
 
-- The map lists organisational structure, roles and participants under `substrate/organisations`, and "ties" under `substrate/ties`, noting that "people's ties are held in `lines` today". The canon holds a person's ties as lines beside their posts, with one owner (rule 51). Which package owns a person's ties is a contract question.
+- The map lists organisational structure, roles and participants under `substrate/organisations`, and "ties" under `substrate/ties`, noting that "people's ties are held in `lines` today". The canon holds a person's ties as lines beside their posts, with one owner (rule 51). Bob's decisions of 17 December 2026 name "ties" among the dimensions without placing them. Which package owns a person's ties stays open: the later side is only the map's proposal.
 - The map recommends a safeguard (a recommendation in its §3, line 456, not a recorded decision): before the first dimension wave (time and money) is declared done, each remaining dimension's contract is written out on paper and checked against the dimension contract, so that what time and money do not exercise, identity claims among them, is found before inquiry is built.
 
 ## In the new architecture
@@ -366,7 +367,7 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 - **Packages:** `substrate/entities` for the registry (wave 4); `substrate/organisations` for lines, people, identity claims, person facts, members' ties and interest checks (wave S2); `found/readers-civic` for the roster reader (wave S2). The check on who a case names is in `slice/publication`.
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` is the one exploration. Chains, overlaps and paths are its presets.
-- **Storage scope:** meaning. Group-wide; no project. The map does not say in which scope the fenced rows of a hidden project, members' ties, or the link from a source to a person are kept.
+- **Storage scope:** meaning. Group-wide; no project. The fenced rows of a hidden project are group-scoped records that name the project as their focus; members' ties and the link from a source to a person take their own narrowest visibility. Where each is stored is design.
 - **`kernel/work`:** proposing people, lines and matches is looking, returned as a proposal. This is the writer's reading; the map does not say it.
 - **`kernel/authority`:** the writer's reading is that the narrowest-visibility rules (41, 77, 83) are for it to enforce. The map does not place them.
 
@@ -414,3 +415,28 @@ No module's code was read for this spec.
 | Settled and open | Added: removal grounds, unattended reading, link grading, axes of strength, declared-relation grade, hunch, the tie attestation missing from spec 13 | Reading notes, "17b"; cross-cutting matters 2, 3, 4 |
 | Added by the re-architecture; Not settled by the map | Fencing sentence marked as the writer's reading; the safeguard's trigger is "before S1 is declared done", and it is a recommendation | `HARVEST-MAP.md` §3, line 456 |
 | In the new architecture | `kernel/work` and `kernel/authority` statements marked as the writer's reading | `HARVEST-MAP.md` does not place them |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 2; Settled and open | "Nobody sets a grade" replaced: a grade is earned from its basis, never set above it; the attribution of "nobody sets a grade" to Bob's decisions of 17 December removed, Bob's items 20, 32 and 36 quoted instead | Ladders §10 "derivation steps weaken; no composed or new scale" (Bob's rulings, 5 Oct, Ladders date) | "Nobody, member or machine, sets a grade" is a proposal (HARVEST-MAP §2, line 419) and writer's text in `PRINCIPLES.md`, not an entry; Bob's entries are HARVEST-MAP §6 items 20, 32, 36 (17 Dec). Earlier stands |
+| Rule 45a (new); rule 45, grade D; Who does what | A member decides each identity claim and its grade within what its basis earns; D reads "a member's word alone, with no captured document to check it against"; the Ladders' "the member decides: identity claims and their grade" item closed | Ladders §5A.4, line 464, K1488 C5 (Bob, 5 Oct, Ladders date) | No later entry removes a grade bounded by what the basis earns (RECENCY-VERDICTS, "Does a member write a letter"); D's meaning: DEC-82 (Bob, 29 Sep) and CF §8.1, as verdict "What D means". Earlier stands |
+| Rule 70 | Adds "over what the record already holds"; a check never fetches about an untied person; item closed | K1491 (Bob, 5 Oct): checks on the machine's own | Investigation §9 (Bob-approved 9 Oct): gathers only once tied. Later governs gathering; checks over held records are computation and survive (verdict, inferred) |
+| Rule 94; Settled and open | Four grounds stand; the "grounds for removal" item closed | Intake Doctrine 0.7 (18 Jul): only unlawful; confidential to redaction | K1493 C10 (Bob, 5 Oct), built as `record-core` R79. Later governs |
+| Rule 86; Settled and open | Stands; the "unattended reading" item closed; how government sites are scheduled added as an open gap | Intake §4, §9 (18, 20 Jul); `monitoring` R1 (Bob-approved 26 Sep) | K1492 C9 (Bob, 5 Oct) "may also be read automatically"; K1727 D8 (Bob, 6 Oct). Later governs |
+| Rules 17, 66; Settled and open | Declared relations: no grade of their own, walked at grade D, the lowest; item closed | Approved text "outside the A-to-D scale" (verdict, date as given there) | `entities` R26 on K1487 (Bob, 5 Oct) "walked ... at the lowest grade"; `connection-grammar` R1. Later governs; "lowest = D" is inferred |
+| Rule 66; Settled and open | A hunch is held as a hunch, ungraded, labelled; hunch-grade item closed; this spec uses only the member's sense of "hunch" | Bob 1 Aug "a temporary high enough grade"; DEC-104 (1 Oct); CF §14.4 | K1487 (Bob, 5 Oct) via `connection-grammar` R1, `explore` R6 "no grade"; `strength` R9 (~20 Oct). Later governs |
+| Terms; rules 19, 20; Settled and open | "Two-axis grade" renamed "two-part grade"; the parts are not strength's axes; the "grading a link" item closed except how the parts feed a leg (stays open, gap) | CF §8.1, `connections` (26 Sep), Case Making R2: one letter, weaker end | Ladders line 141 (session on K1469, 5 Oct) `grade {assertion, ends}`; `connections` R63 (5 Oct). Later governs the form; no conflict in substance. The later entry is a session's, under delegation |
+| Settled and open | "Axes of strength" item removed: strength has three axes, capture, connection, testimony | Case Making R2 two axes (DEC-21, 2 Aug) | `strength` R1, R10 (Bob-approved 26 Sep, amended to ~20 Oct); DEC-82 (Bob, 29 Sep). Later governs |
+| Rules 99 to 101; Settled and open | Stand, following K1483; noted under "Settled by the most recent entry" | Investigation §9 (Bob-approved 9 Oct), a summary citing DR6 | K1483 (Bob, 5 Oct). The verdict lets K1483 govern because §9 cites it; strict date order would favour §9. Bob may confirm |
+| Settled and open, "Investigation never explores a person" | Closed by rule 70's new wording | As rule 70 | As rule 70 |
+| Added by the re-architecture; In the new architecture | Fencing no longer "the writer's reading": Bob's item 32 keeps existing decisions on confidential projects; hidden-project rows are group-scoped records naming the project as focus, storage is design | K1489 (Bob, 5 Oct; Ladders §2, line 156) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec). Later keeps the earlier as a specific exception |
+| Settled and open, ties' owner | Stays open: the later side is only the map's proposal (`substrate/ties`); Bob's item 40 names "ties" as a dimension without placing them | Ladders (5 Oct): lines beside posts | HARVEST-MAP `substrate/ties` (proposal); item 40 (Bob, 17 Dec) |
+| Settled and open, tie attestation | Stays open as a gap between specs (spec 13's list omits rule 79); not withdrawn by Design Requirement 12, since it is the member's own act | Ladders §5A (5 Oct) | DR12 new wording (Bob, 17 Dec): no person approves a member's work; a mechanical precondition stands |
+| Settled and open, roster reading | Stays open: a gap, both sides the Ladders' (5 Oct, same date) | Ladders §2, line 146 | Ladders §2, line 72 |
+| Settled and open, rule 110 | Stays open: a gap; neither the Ladders nor DR6's amendment says whose act | Ladders §10, C2 row 14 (5 Oct) | — |
+| Settled and open, document cap; export formats; the people question "on its own trigger" | Stay open: gaps (a reopening trigger not yet fired; formats left to design; the question not stated in the sections read) | Ladders (5 Oct) | — |
+| 17 December corrections from verification | Reviewed; none conflicts with a later entry. The row adding the open items (removal, unattended reading, link grading, axes, declared relations, hunch) is superseded by the closures above | — | — |

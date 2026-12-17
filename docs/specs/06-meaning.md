@@ -57,7 +57,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 | System | The origin that publishes an identifier. A host is not an origin |
 | Crosswalk | A captured document that maps one form of an identifier to another |
 | Theme | A connection through an idea, declared by a member with its test |
-| Hunch | A connection proposed ahead of its evidence. Held apart, never counted. In Bob's own definition, a suspicion authored with no captured basis; this spec also uses it for a machine proposal the record cannot ground. Spec 07 uses the word for a member's declared, authored assertion ahead of its evidence |
+| Hunch | A connection proposed ahead of its evidence. Held apart, never counted, and carrying no grade. In Bob's own definition, a suspicion authored with no captured basis; this spec also uses it for a machine proposal the record cannot ground. Spec 07 uses the word for a member's declared, authored assertion ahead of its evidence |
 
 ## Rules
 
@@ -71,7 +71,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 6. The entity registry and the declared-bias subject registry are one construct. It is built once.
 7. Aliases and declared relations are first-class: editable by members, each justified and citable.
 8. A relation the group declares between two entities is constitutive, not evidentiary. It carries an author and a justification. It is not graded as testimony.
-9. In exploration, a declared relation with no source is walked as a hop marked "declared, not evidenced", at the lowest grade. Attaching a source raises it. (Bob, 5 October 2026.)
+9. In exploration, a declared relation with no source is walked as a hop marked "declared, not evidenced", at grade D, the lowest. Attaching a source raises it. (Bob, 5 October 2026.)
 10. A declared relation never resolves a reference.
 11. A theme is not an entity. The entity kinds stay named things.
 
@@ -102,14 +102,14 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 | A | The source's own identifier, with both ends captured and hashed |
 | B | An identifier the source uses, matched exactly in captured content at both ends |
 | C | Correspondence, not identity: a name, a title, a nearness in date. Plausible, never presented as established, flagged for a member to confirm |
-| D | Asserted on a member's stated basis, with no captured document. Recorded as testimony, with an author, a date and the basis stated |
+| D | Rests on a person's word alone, with no captured document to check it against: asserted on a member's stated basis, and recorded as testimony, with an author, a date and the basis stated |
 
 25. Grade is not credibility. A grade D connection from a member who was in the room may be the most valuable thing in a case. It is labelled by its author, not discounted.
 26. Grade is not the author. The author says who claims the connection; the grade says what would be needed to check it. A case file shows both.
 27. What grade D lacks is a captured document, not a basis.
-28. A connection between two documents through an entity is graded by the weaker of how each end resolved.
+28. A connection between two documents through an entity is graded by the weaker of how each end resolved. It is presented with that weaker letter as the connection's grade and each end's resolution grade beside it.
 29. Grade is improvable. A connection rises to B when the same identifier is found in both captures, and to A when the source links them itself.
-30. A grade is earned from what the record holds. No one assigns it.
+30. A connection's grade is the one the record earns for it from how it was established. A member's testimony yields D because of what it is, not because the member chose D, and no caller offers a letter.
 31. Where one entity is mentioned several times in a document, the connection's determining mention is the strongest-graded one unless a member has chosen the on-point mention on that end. The choice is made per end. Where a part of a document would answer a definite "outside", or a reach won on a tie, that rests only on the machine's selection among several mentions, it answers "undetermined" instead. *(From the Content Framework's status paragraphs; the section that states it was not read.)*
 
 **Progressions**
@@ -159,13 +159,14 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 65. A theme is declared by a member. No machine declares one, and no theme is anonymous: every reading of it shows the declarer's handle. The declarer's member id and cover reach administrators alone.
 66. A theme carries its test: a sentence a document or a passage passes or fails, so any member can check a placement. A theme without its test cannot be declared.
 67. Placing a document or a passage in a theme is an attributed member's act, graded as any connection is.
-68. A machine's proposed placement is a hunch until a member confirms it. A hunch is never membership, and is shown apart under its own label.
+68. A machine's proposed placement is a hunch until a member confirms it. A hunch is never membership, carries no grade, and is shown apart under its own label.
 69. A theme is never the basis of a claim. It may be searched, shown and followed to find material. No basis leg, version leg or action-basis leg may rest on a theme or on membership of one. The attempt is refused by name.
 
 **Machine-proposed connections**
 
-70. A connection the machine proposes carries the grade the record earns for it from how it was established: A, B or C. The machine never mints D. Only a proposal the record cannot ground is held as a hunch, labelled so.
+70. A connection the machine proposes carries the grade the record earns for it from how it was established: A, B or C. The machine never mints D. Only a proposal the record cannot ground is held as a hunch, ungraded and labelled so.
 70a. A hunch is debt that must be cleared before anything is published (Bob's own definition, as the Content Framework §14.4 records it).
+70b. A hunch has no grade. It is never a fact, never a leg, and never moves a grade or influences a finding (Bob, 5 October 2026).
 71. A machine-proposed reading carries an AI step in its chain. The grade of what it names is computed: B where an identifier is in the text, C for a name. It is never A, and is never offered by the caller.
 72. It is labelled as machine work on every surface and held apart, so that it is never counted as extraction coverage.
 73. An agenda item's membership in a file, derived from the position of its text and containment, is labelled as machine work, graded as inferred, and never presented as the publisher's own link. *(Designed, not built.)*
@@ -176,6 +177,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 75. Every relationship the record holds is presented in one shape. Each owner of a kind of relationship registers its kinds and how to read its neighbours.
 76. There is one read across every registered owner. It is bounded, and it answers as of a date.
 77. Every hop is cited and graded, and the weakest hop governs the path.
+77a. A declared hop is walked at the lowest grade, D. A hunch hop is walked only within the inquiry that holds it, by a viewer who may see that inquiry, and is marked a hunch with no grade. A path through either is labelled a lead: no finding rests on it until each such hop is replaced by evidence.
 78. The read writes nothing, asserts no connection, ranks nothing, and keeps no log of who explored what.
 
 ## How it works
@@ -257,38 +259,35 @@ The judgments made here (that two references resolve to one entity, that a page 
 |---|---|
 | A member | Declares aliases and relations, with a justification; testifies to a connection, stating the basis; chooses the on-point mention; edits connection rules; defines and revises a progression, with basis and citation; decides a derived question; declares a document's origin system; declares a theme with its test and places material in it; confirms or sets aside a hunch |
 | The system | Resolves references and records the method; derives connections and their grades; threads instances; derives missing and overdue stages on read; judges whether a shared identifier counts; walks the registered relationships |
-| The assistant, where enabled | Proposes readings, connections and theme placements, each labelled and held apart as a hunch |
+| The assistant, where enabled | Proposes readings and connections, each labelled as machine work and graded as the record earns it, a proposal the record cannot ground held apart as an ungraded hunch; proposes theme placements, each held apart as a hunch |
 
 ## Settled and open
 
-**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (decided 23 to 25 September 2026 by design sessions under Bob's delegation, not by Bob himself); themes and their four fences (Bob, 21 September 2026, accepting guardrails a design session proposed; the first fence was corrected on 24 September 2026 by a design session under his delegation); the pairwise bound of 500 pairs by default and 5,000 at most (decided 23 September 2026 by a design session under Bob's delegation; see below for what stays open).
+**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (decided 23 to 25 September 2026 by design sessions under Bob's delegation, not by Bob himself); themes and their four fences (Bob, 21 September 2026, accepting guardrails a design session proposed; the first fence was corrected on 24 September 2026 by a design session under his delegation); the pairwise bound of 500 pairs by default and 5,000 at most (decided 23 September 2026 by a design session under Bob's delegation; see below for what stays open); a hunch has no grade, is never a leg and never moves a grade (Bob, 5 October 2026, superseding the earlier readings of a hunch as graded); a declared relation is walked at grade D, the lowest (Bob, 5 October 2026); D rests on a person's word alone, with no captured document to check it against (Bob, 29 September 2026); strength has three axes, capture, connection and testimony, and this spec's grade is the connection axis (Bob, 29 September 2026); a connection is presented with the weaker end's letter as its grade and each end's grade beside it (5 October 2026).
 
-**Open, as the sources record it:**
+**Open, as the sources record it** (none of these is a contradiction recency settles; each says why it stays):
 
-- **Pairwise connections.** A connection is one row per pair of documents concerning an entity, so k documents make k(k−1)/2 rows. The bound on derivation is decided: 500 pairs by default (32 documents) and 5,000 at most (100 documents). The canon leaves open "whether pairs should be materialised at all above some k". It reopens the model when one entity is concerned by more than 32 documents in a live record.
-- A stage observed out of order is deferred, as is scoping a progression definition to one institution.
-- Progressions as a graph.
-- No surface proposes a theme placement; a member places by typing an identifier.
-- The member surface for choosing the on-point mention was built on 25 September 2026, beside the machine's pair and never in its place. A wording defect is recorded as residue: the pair's sentence still says nobody has chosen, beside a choice.
-- Rules 71 and 72 rest on `EXTRACTION-BREADTH-DESIGN.md` §4, a draft Bob has not reviewed, though the step it describes is recorded as built.
-- In the one city measured, contract and purchase order numbers are unpublished at source. For parcel numbers the county's own layer, lineage and rolls are now captured, so a parcel pair is across institutions; every parcel still reads "undetermined" only because the record holds no roll vintage yet.
-- **The grade of a hunch.** The Content Framework §14.4 holds a proposal the record cannot ground "at the hunch's grade" without naming it. The old code records a machine's theme hunch at C and a member's placement at D. Rule 4 has D only as a member's testimony. Spec 04 holds a machine hunch "at a hunch's grade", and `PRINCIPLES.md` calls a hunch "a connection graded ahead of its evidence". Whether a hunch is D, below D or ungraded, and whether one can stand under a leg, is not settled across the specs.
-- **Two senses of "hunch".** Bob's definition is a suspicion authored with no captured basis, which spec 07 develops as a member's declared assertion. Rules 68, 70 and 70a also apply the word to a machine proposal the record cannot ground, until a member confirms it.
-- **The axes of strength.** This spec treats a member's testimony as connection grade D, not as an axis of its own. The model of strength's axes differs across specs (a pair in the product brief, `PRINCIPLES.md` and spec 12; three, adding testimony, in spec 08; a derivation cap in 04 and 05; two-axis grades in 17a to 17c). It is an open question for Bob.
-- **Machine-proposed connection and machine-proposed reading.** Rule 70 lets a machine-proposed connection earn A where the source links the two documents itself; rule 71 holds a machine-proposed reading never A. They are different objects; a contract must keep them apart.
+- **Pairwise connections.** A connection is one row per pair of documents concerning an entity, so k documents make k(k−1)/2 rows. The bound on derivation is decided: 500 pairs by default (32 documents) and 5,000 at most (100 documents). The canon leaves open "whether pairs should be materialised at all above some k". It reopens the model when one entity is concerned by more than 32 documents in a live record. (A gap the canon leaves open; the storage assessment's finding below is not a decision.)
+- A stage observed out of order is deferred, as is scoping a progression definition to one institution. (Gap: deferred, no entry decides it.)
+- Progressions as a graph. (Gap: the canon expects to bend here and no entry decides it.)
+- No surface proposes a theme placement; a member places by typing an identifier. (Not built; no entry requires it.)
+- The member surface for choosing the on-point mention was built on 25 September 2026, beside the machine's pair and never in its place. A wording defect is recorded as residue: the pair's sentence still says nobody has chosen, beside a choice. (A defect recorded as residue, not a contradiction.)
+- Rules 71 and 72 rest on `EXTRACTION-BREADTH-DESIGN.md` §4, a draft Bob has not reviewed, though the step it describes is recorded as built. (The only source is an unadopted draft.)
+- In the one city measured, contract and purchase order numbers are unpublished at source. For parcel numbers the county's own layer, lineage and rolls are now captured, so a parcel pair is across institutions; every parcel still reads "undetermined" only because the record holds no roll vintage yet. (Findings of measurement, not contradictions.)
+- **Two senses of "hunch".** Bob's definition is a suspicion authored with no captured basis, which spec 07 develops as a member's declared assertion. Rules 68, 70 and 70a also apply the word to a machine proposal the record cannot ground, until a member confirms it. Both are now ungraded and held apart, so the treatment agrees; the word's two senses stay open because no later entry redefines it.
+- **How a connection's grade parts feed a leg.** The presentation gives the weaker end's letter and each end's grade; what a case's leg takes from them is not stated (a gap: no entry names a leg kind for them).
 
 **Slip in the canon, noted and not resolved:** §8.2 calls the progression table "a generalisation of the connection table in §8.3". The connection table is in §8.1.
 
 **Differences between the sources:**
 
-- **A declared relation's grade.** The approved text says a constitutive relation "sits outside the A-to-D scale". Bob's amendment of 5 October 2026 has it walked in exploration "at the lowest grade". Rules 8 and 9 state both: outside the scale as a resolution, lowest grade as a hop. Whether "lowest grade" means D or a mark below D is not stated in what was read.
-- **`CONSTRUCTS.md`** lists the connection table as not existing and connections as "emitted, discarded". The Content Framework and the requirements have them built. The inventory is history.
+- **`CONSTRUCTS.md`** lists the connection table as not existing and connections as "emitted, discarded". The Content Framework and the requirements, both later, have them built. The inventory is history.
 
 **The harvest of 16 and 17 December 2026, as it bears on this construct** (Bob's own decisions are marked; the rest is the harvest map's proposal or the storage assessment's finding):
 
 - **Entities and ties are dimensions** in the substrate tier. Bob decided the word "dimension" and that traversal starts with read functions through each owner's contract. That each dimension meets one contract, `kernel/dimension`, and all are read across by one traversal, `substrate/traverse`, seeded by the old `connection-grammar` registry and `explore` read, is the harvest map's proposal.
 - **The `connections` table is a design problem** (a finding of the storage assessment, not a decision). The storage assessment measured it growing with the square of the documents on one subject (398 MB for one subject with 1,000 documents) and says no storage engine fixes it. The canon's own bound makes the cost refusable and does not decide the model. The redesign is open.
-- **Nobody, member or machine, sets a grade.** The canon is consistent with this where grade is the method of establishment. Three places need a contract to be careful: a member's testimony yields D because of what it is, not because the member chose D; a theme placement is "graded like any connection" and the old code records a member's placement at D and a machine's hunch at C; and a machine-proposed reading's grade is "never offered by the caller".
+- **What Bob decided about grades** (17 December 2026): "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning"; "A confidential source's grade in a published case cannot equal a named source's"; and Design Requirement 12's new wording, that no tool and no person gates a member's work or who takes part, the one gate being the record's own evidence check. The phrase "nobody, member or machine, sets a grade" is the harvest map's proposal, not Bob's. The canon fits Bob's decisions where grade is the method of establishment: a member's testimony yields D because of what it is; a theme placement is graded like any connection; a machine's theme proposal is a hunch and ungraded (the old code's grade C for it is superseded); and a machine-proposed reading's grade is never offered by the caller.
 - **The record is global; a project is a focus** (Bob, 17 December 2026). Entities, resolutions and connections carry no project. A decision about a derived question is a fact about the shared record, not a project's thinking.
 
 ## In the new architecture
@@ -319,6 +318,7 @@ No module's code was read for this spec. The list is from the Content Framework'
 - `docs/development/EXTRACTION-BREADTH-DESIGN.md` §4.
 - `build/requirements/`: `entities.md`, `connections.md`, `connection-grammar.md`, `progressions.md`, `id-spaces.md`, `explore.md` ("Purpose"); `text-chain.md` "Invariants" for rule 62.
 - `build/modules.json`, for the module list.
+- Read at the recency pass, 17 December 2026: `docs/specs/verification/RECENCY-VERDICTS.md`; `build/requirements/connections.md` R9, R16, R41, R63; `entities.md` R26; `connection-grammar.md` R1, R12; `explore.md` R6; `build/rulings.md` K1467, K1487; Content Framework §8.1 (lines 685-722).
 - `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md`, `docs/harvest/STORAGE-ASSESSMENT.md` and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
 
 ## Corrections
@@ -346,3 +346,27 @@ No module's code was read for this spec. The list is from the Content Framework'
 | December decisions | Bob's decisions told apart from the map's proposals and the storage assessment's finding | `HARVEST-MAP.md` section 6 |
 | Terms, Standing, Sources | Hunch row notes the other sense in spec 07; passages read at correction and `SPLIT-DESIGN.md` added | Corrector brief |
 | Rule 78 | Not changed. The reading note asked to check it against spec 09's observation log; spec 09 rules 39-40 say the log is not a record of a member's browsing, so they agree | `09-retrieval.md` rules 39-40 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 9; Differences | Declared relation walked "at grade D, the lowest"; the "declared relation's grade" difference closed | Content Framework approved text, "outside the A-to-D scale" (Bob, 30 July) | `entities` R26 and `connection-grammar` R1 on K1487 (Bob, 5 October); "lowest" read as D (inferred from R1's "the lowest grade" on one A-D scale) |
+| Terms (Hunch); rules 68, 70; new 70b; Settled; Open "the grade of a hunch" closed | A hunch has no grade, is never a leg, never moves a grade; held as a hunch, ungraded, labelled | Bob, 1 August, "a temporary high enough grade"; CF §8.1 "a member's Grade C hunch"; CF §13.1, §14.4 "held at the hunch's grade" (≤9 October, git); `connections` R41 machine theme hunch at grade C (23 September) | K1467 (Bob, 5 October); `connection-grammar` R1 and `explore` R6 on K1487 (Bob, 5 October); `strength` R9 (~20 October) |
+| New rule 77a | A declared hop at D; a hunch hop walked only in its inquiry, ungraded; a path through either is a lead | Rule 77 alone (CF Part I, 30 July) | `explore` R6 on K1487 (Bob, 5 October) |
+| Rule 24 (D row); Settled | D "rests on a person's word alone, with no captured document to check it against" | CF §8.1 D label, corrected 23 September (Bob) | DEC-82 (Bob, 29 September); the earlier wording fits it and is kept as the method |
+| Rule 28; Settled; new open item | Presentation: the weaker end's letter as the connection's grade, each end's grade beside it. How the parts feed a leg stays open (gap: `strength` R35 names no leg kind for them) | CF §8.1 one letter, weaker end (30 July); `connections` (26 September) | `connections` R63 and the Ladders `grade {assertion, ends}` (a session on Bob's K1469, 5 October; a session's entry, applied) |
+| Rule 30 | Restated: a connection's grade is the one the record earns; testimony yields D by what it is; no caller offers a letter (was "No one assigns it", an echo of the map's proposal) | Harvest map §2 "Rules I would hold" (a proposal, 16-17 December), carried into this spec as if Bob's | CF §14.4 "the grade the record can EARN" (≤9 October, git); Bob 17 December items 20, 32, 36 |
+| December decisions | "Nobody, member or machine, sets a grade" no longer attributed to Bob; Bob's items 20, 32, 36 quoted; the old code's grade C for a machine theme hunch marked superseded | Writer's attribution of the map's proposal (17 December) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 December) |
+| Open "the axes of strength" closed; Settled | Strength has three axes, capture, connection and testimony; this spec's grade is the connection axis | Case Making R2, two axes (Bob DEC-21, 2 August) | DEC-82 (Bob, 29 September); `strength` R1, R10 (Bob-approved 26 September, amended ~20 October) |
+| Open "machine-proposed connection and reading" closed | Not a contradiction: rule 70 (a connection, which may earn A) and rule 71 (a reading, never A) govern different objects | CF §14.4 | `EXTRACTION-BREADTH-DESIGN.md` §4 (draft) |
+| Who does what (assistant) | Machine readings and connections graded as earned; only ungroundable proposals and theme placements held as hunches (today's earlier correction to rule 70 had left this row saying every proposal is a hunch) | DEC-24 summary "a hunch until earned" | CF §14.4 (≤9 October, git) |
+| Open "two senses of hunch" | Stays open: a word in two senses, neither superseded; both senses now ungraded and held apart | Bob's definition, DEC-15 (as CF §14.4 records it) | CF §14.4 and `connections` R41 machine sense (no later entry redefines the word) |
+| Open: pairwise model, out-of-order stage, scoping, graph, theme-proposal surface | Stay open: gaps no entry decides | — | — |
+| Open: rules 71, 72 | Stay open: the only source is an unadopted draft | — | — |
+| Open: on-point wording residue; city measurements | Stay as recorded: a defect and measurement findings, not contradictions. Rule 31 matches `connections` R9 and R16 (amended T51, 26 October) | — | — |
+| Rule 65 | Not changed. The cover verdict (one label, published at the member's choice) concerns publication's attribution; a theme's reading shows the handle, so no contradiction | §8.4 fence 1, corrected 24 September (a session under delegation) | Publication §3 r7 (Bob, amended 1 October) |
+| Rules 4, 42, 46, 66, 69 | Not changed. Their refusals are mechanical preconditions, which Design Requirement 12 keeps; no rule here lets a named person approve a member's work or gates who takes part | — | Design Requirement 12's new wording (Bob, 17 December) |
+| Settled (identifier spaces, decision binding, themes' fence 1, pairwise bound) | Not changed: these are delegated sessions' entries; where fence 1's correction (24 September) overrides Bob's acceptance of 21 September, it is applied, as before | Bob, 21 September | Design session under delegation, 24 September |

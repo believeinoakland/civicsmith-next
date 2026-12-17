@@ -102,6 +102,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 32. An interrupted creation is completed at the same id, never duplicated.
 33. An edition set to publish at a time whose moment passed while no alarm fired is taken at the next firing, and checked again when taken. It is never taken early. (The requirement states this for publishing at a set time only.)
 33a. An assistant run waiting on a request that expires is woken on the alarm that expires it, the expiry told to it as a completion, exactly once.
+33b. A publication set for a time does not go out while a litigation hold covers what it would publish.
 
 **Concurrent executions**
 
@@ -137,7 +138,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 56. No queued event is dropped by a count of attempts. The consumer backs off, to at most an hour between tries, and keeps trying while the event is queued.
 57. Every field of a task is bounded at the write. Fields a member reads are limited in length, stripped of line breaks and shown as quoted data. Fields that drive a machine decision are limited to a closed list or a pattern. A malformed task is refused before it lands. "A leaked write token can litter the inbox but never steer the member reading it."
 58. The same grammar check runs at ratification (the gate refuses a bundle whose task file fails it), at the drain, which is the write, and in the audit. It is one function in all three, never a copy.
-59. A task goes to the manager of the document's project; failing that, to a group administrator. The fallback taken is named on the task so that it can be audited.
+59. A task goes to an active owner of a project the document bears on, in this order: the document itself when it is a project; else the project the document is filed in; else the first project that cites it. Failing that it goes to an administrator (rule 59a), and with none it is unassigned. The fallback taken is named on the task so that it can be audited. The owner role is the one that receives tasks; a project has no separate manager. A task is a record of the group; the project it names is its focus, and who may see it follows rule 60b.
 59a. The founder is never a routing target. The administrator fallback picks only an administrator who may see the task's subject; with none, the task is unassigned.
 60. A task can be forwarded to a member better placed to attest. Forwarding is a member's act. Declared expertise is offered as a hint and never reassigns a task by itself.
 60a. A task may be forwarded, decided or resolved by its assignee, by anyone when it is unassigned, or by an administrator who may see its subject. A forwarded task is decided by the member it was forwarded to, not by the one before.
@@ -153,7 +154,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 65. A knock writes one inbox row and its bytes, and changes nothing else. "Its worst case is by construction a full inbox." It is not a capture and does not enter the record by knocking.
 66. Nothing leaves the doorbell's inbox except to a signed-in member, who resolves each knock as pulled, discarded or back to new, recorded with when and by whom.
 67. A knocker's contact details stay in the inbox. They are readable by members and are never in the record or in any publication.
-68. Handled knocks stay visible. Discarded knocks go to an archive that is cleared automatically on a short schedule.
+68. Handled knocks stay visible. Discarded knocks go to an archive that is cleared automatically on a short schedule, except while any litigation hold is in place in the group. When whether a hold is in place cannot be read, nothing is cleared.
 69. The instance keeps a count-only tally of the knocks it turned away: totals by day, never addresses, fingerprints, individual times or content. It is shown to members as status on the inbox page and never as a notification.
 69a. The doorbell accepts at most 5 knocks from one source and 10 in total in any 10 minutes, estimated by a sliding window and counted with the write. The bound is published together with its method, and a would-be knocker is told whenever a limit is in effect.
 70. A store that does not answer is reported as silence. It is never reported as a rate refusal, and never as an empty success.
@@ -250,33 +251,31 @@ It reads like an email inbox. Knocks not yet handled are highlighted, and member
 
 ## Settled and open
 
-**Settled:** one reconciling alarm and how a consumer joins; self-termination; no starvation; that cadences belong to their owners; recovery by re-deriving from durable state; the governor's rules; a task created automatically at capture through a queue, its grammar and its routing; that the two inboxes are separate things.
+**Settled:** one reconciling alarm and how a consumer joins; one cron trigger only, the watchdog, which runs no owed work; self-termination; no starvation; that cadences belong to their owners; recovery by re-deriving from durable state, with self-expiring claims kept as part of that rule; the governor's rules; a task created automatically at capture through a queue, its grammar and its routing to a project's owner, then an administrator; that the two inboxes are separate things; that a litigation hold stops a scheduled publication and the clearing of discarded knocks.
 
 **Stated as requirements and marked not yet met in the old code:** holding a stuck consumer; the firing's budget and rotation; calls that outlast the budget; idempotent re-entry; the watchdog and the health reading; the scheduler holding no interval of its own for file safety's consumers; the file safety, member-document copy and question-exploring consumers; the later amendments to the firing's answer, the registry and the producers. The arming of a spent alarm and the reconcile at every deploy and restart were added in the same last round; the status line does not mark them separately. In the governor, the state read at the governor's own clock; in the task inbox, a later amendment to forwarding.
 
-**Open, as the sources record it:**
+**Open:**
 
-- The construct has no level-1 document.
-- The transport of the task inbox "might later be email". That clause is why every field is bounded. An email rendering is a separate decision.
-- Several consumers state no due or wake of their own; registering them as due once a local day would be an interval held by the scheduler, against rule 10, and the requirement says that needs a ruling.
-- The cadence of recalibration is "chosen rather than measured" and "revisable by measurement".
-- The audit pass is not designed in any source read for this spec.
-- **"Manager" of a project** is defined nowhere in the specs, and spec 01 has no such role. Rule 59 keeps the source's words ("task for the **project manager**", `INBOX-GRAMMAR.md` §Routing). "The document's project" (the source: "the referred bundle's project") meets Bob's decision that the record is global and a project is a focus on it, not a container. The built routing (an owner of a project the document is filed in or that cites it) is closer to that decision. Not resolved here.
-- **Claims.** Rules 27 and 34 keep self-expiring claims from Technical Architecture §10.7 and §10.8, whose status says the models are live "each stated as the rule rather than as the mechanism that first proved it", while the mechanisms they name (the promotion queue, the 5-minute trigger, doorbells) are retired. §10.7's own text names "Advisory claims (the promoter's and the daemon's)", both of the retired runtime. Spec 03 lists "advisory claims and presence markers" as gone; its source, State Rules §10, means a different thing: the folder store's editing claims, "never load-bearing", with a 10-minute stale threshold. The scheduler requirement in force carries the interruption rule as re-deriving from durable state and names no claim. Whether a self-expiring claim is still a live rule or only a retired mechanism is open.
+- The construct has no level-1 document. A gap, not a contradiction.
+- The transport of the task inbox "might later be email". That clause is why every field is bounded. An email rendering is a separate decision no entry makes (gap).
+- Several consumers state no due or wake of their own; registering them as due once a local day would be an interval held by the scheduler, against rule 10, and the requirement says that needs a ruling. None has been made (gap).
+- The cadence of recalibration is "chosen rather than measured" and "revisable by measurement". Not a contradiction; no measurement is recorded.
+- The audit pass is not designed in any source read for this spec (gap).
+- **"Filed in" a project.** Rule 59's second step routes by the project a document is filed in. Bob's decision of 17 December makes a project a focus on a global record, not a container. What takes the place of "filed in" is design; the only entry proposing a placement is the split design, a proposal.
+- **The capture gate's wait.** Capture is unconditional, and under the gate Bob decided on 17 December nothing captured is used before its scan has a verdict; the scan is queued at capture and run by the scheduler, so use of a capture waits for a firing. No entry states a bound on that wait (gap).
+- **One alarm, or one per object.** The canon's rule is one alarm and no consumer timer of its own (rules 1 to 9). The split design proposes, for a record split across objects, that "each object gets its own alarm for its own consumers; the head holds the list of what is due." At service level 1 all five scopes share one object, so there is one alarm. The later side is only a proposal, so the rules stand; how rules 4 to 9 would read across objects is open until Bob accepts, changes or strikes it.
+- **Registration replaces a central list.** The canon's rule 11 lets only later parts register, into a fixed list whose order carries weight. The map proposes that every consumer register. The later side is only a proposal, so rule 11 stands; the map does not say how order would be kept.
+- **The task inbox in the beta.** The ruling in force is that a capture with undetermined authority creates a task automatically (rule 53), and capture is in the beta. The map's deferral of the old `tasks` module until after the beta is a proposal and does not override that ruling; Bob's beta decisions of 17 December require the map to place before the beta what the beta needs. Where the task inbox goes is open only as the map's placement.
 
-**Differences between sources, not resolved here:**
+**Closed by recency, 17 December 2026** (see Corrections):
 
-- **A cron.** `SCHEDULER.md` records the decision as one alarm, "never a Worker cron, never a second alarm". The requirement, later, allows exactly one cron trigger, the watchdog, which never runs owed work. Rule 2 states the later text. The decision record has not been amended to match.
-- **Which inbox the construct means.** The System Design's row for this construct lists "the inbox" and gives its built state as "the inbox (knock / resolve)", which is the doorbell's. `INBOX-GRAMMAR.md`, the document that row cites, is the task inbox. The Intake Doctrine says the two share only the word, and that the doorbell is intake. This spec gives the task inbox in full and the doorbell's inbox only where it meets operations.
-- **Routing.** `INBOX-GRAMMAR.md` gives the ruled order as project manager, then group administrator. What was built, by that document's own note and the `tasks` requirement, is: an active owner of the document when it is itself a project; else an active owner of the project the document is filed in; else an active owner of the first project that cites it; else the earliest active administrator after the founder who may see the subject; else unassigned. Rule 59 states the ruling. Whether the extra hop is ruled, I did not find.
-- **The transport.** `INBOX-GRAMMAR.md` leaves open a platform queue or a durable table drained on a schedule. The build chose the table, and the document never recorded the choice.
-
-**From the re-architecture, 16 and 17 December 2026:**
-
-- **One alarm, or one per object.** The harvest map gives `kernel/scheduler` as "one alarm, consumers register", and says of the old module: "One alarm and a consumer registry is right." The split design proposes that when the record is split across objects, "each object gets its own alarm for its own consumers; the head holds the list of what is due." At service level 1 all five scopes share one object, so there is one alarm. At level 2 there would be several. The canon's rule is that no consumer sets its own timer and there is no second alarm. The split design is a proposal on paper, Bob's to accept, change or strike, and does not say how rules 4 to 9 read across objects.
-- **Registration replaces a central list.** The old scheduler imports 28 modules. The map proposes that consumers register with it instead. The canon's rule 11 lets only later parts register, into a fixed list whose order carries weight; registration by every consumer would need that order kept some other way. The map does not say how.
-- **The capture gate.** File safety's scan is queued at capture and run by the scheduler. Under the gate Bob decided on 17 December, nothing captured is used before it has a verdict, so a capture waits for a firing that runs its scan. No source read states a bound on that wait.
-- **Tasks after the beta.** The map defers the old `tasks` module until after the beta. The ruling in force is that a capture with undetermined authority creates a task automatically. The map does not say what holds such a capture's question in the beta.
+- "Manager" of a project is the owner role; there is no third role. Rule 59 reads "owner".
+- Routing: the requirement in force, as later amended, governs the order over the contract's earlier "manager, then administrator" (rule 59).
+- A cron: the later requirement allows exactly one, the watchdog; the decision record's "never a Worker cron" is superseded on that point (rule 2).
+- Claims: not a contradiction. The architecture document's status line keeps §10.7's rule and names its retired mechanisms, claims not among them; spec 03's "advisory claims" are the folder store's editing claims, another sense.
+- Which inbox: not a contradiction. Both inboxes exist and share only the word; the System Design's row names the doorbell's built state and cites the task inbox's contract.
+- The transport: the requirement in force records the choice (a queue drained by a scheduler consumer), which the contract had left open.
 
 ## In the new architecture
 
@@ -287,7 +286,7 @@ The harvest map is an analysis: every mode, wave and placement below is a propos
 - **The host governor:** `intake/capture`, wave 2, to be moved nearly as it is: "small, self-contained pacing."
 - **The task inbox:** the old `tasks` is placed in `ui/feed`, deferred, after the beta. The feed core, the old `queue`, is `ui/feed`, wave 7, with a producer registry.
 - **The doorbell:** `intake/capture`, deferred, after the beta.
-- **A gap in the beta:** with `tasks` placed after the beta, nothing in the map holds rules 52 to 63 in the beta, though capture with undetermined authority is in it.
+- **A gap in the beta:** with `tasks` placed after the beta, nothing in the map holds rules 52 to 63 in the beta, though capture with undetermined authority is in it. The ruling in force stands over the placement, which is a proposal.
 - **Storage scope:** the split design puts the schedule in the head scope, as the list of what is due, with each object holding its own alarm. It does not place the governor's state or the task inbox. The members' feed is a read model in the head.
 - **Recovery across scopes.** The split design's write path is a commit in the owning scope and an outbox delivered to other scopes at least once, with each projection idempotent. That is the interruption model's shape, though the split design does not cite it.
 - **Audit:** the map does not place it.
@@ -334,3 +333,24 @@ No module's code was read for this spec.
 | How it works | Clocks table adds the selection sweep and calculations' ingest; the healing of an alarm behind an overdue wake; recalibration's "costs nothing" quoted as its own, not general | `scheduler.md` R5, R24 (ingest), R28 amendment; `SCHEDULER.md` lines 153-158 |
 | Settled and open | Not-yet-met list completed; built routing corrected (the document itself if a project, then the project it is filed in, before the cites hop); "manager" undefined and "the document's project" against the global record; claims stated as open; registration note and capture-gate gloss corrected | `scheduler.md` Status; `host-governor.md` Status; `tasks.md` Status, R1; `INBOX-GRAMMAR.md` lines 94-104; Technical Architecture §10.7-10.8, lines 17, 150-155, 1430-1506; State Rules lines 1674-1686; `HARVEST-MAP.md` §6 items 7, 22, 29 |
 | Standing; In the new architecture | The map's placements and the split design labelled as proposals; the task inbox's absence from the beta stated as a gap | `HARVEST-MAP.md` line 3 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 59; open item "Manager" | "Manager" reads "owner"; the open item is closed. Reverses this morning's row keeping the source's "project manager" and calling it undefined | `INBOX-GRAMMAR.md` §Routing, "project manager" (contract, 30 Jul, from Bob's A&T ruling of 30-31 Jul) | DEC-72 (Bob, 10 Aug): manager is the existing owner role, no third role. Verdict, RECENCY-VERDICTS "Manager" row |
+| Rule 59; difference "Routing" | Rule 59 states the built order (the document if a project, the project it is filed in, the first citing project, an administrator, unassigned); difference closed. A later delegated/build entry extends the order Bob ruled: flagged for Bob | `INBOX-GRAMMAR.md` (30 Jul): manager, then administrator, "exactly as RULED" | `tasks` R1 (in force; K2575 10 Oct applying Bob's D54; K4218 20 Oct; K5148 25 Oct adds the filed-in arm, a fix-round entry in the build log). Dated by the K-log |
+| Rule 59; open items | Restated as a group record naming a project as its focus; what replaces "filed in" kept open as design | Action and task requirements (Sep-Oct) | Bob 17 Dec, HARVEST-MAP §6 #29 (a project is a focus), #22, #25. Verdict "Project-owned things": placement stays open (only the split design, a proposal) |
+| Rule 33b (new); rule 68 | A litigation hold stops a scheduled publication and the clearing of discarded knocks; an unreadable hold state clears nothing | Spec silent; research note S1 §D 11 (not an entry) | `action-holds` Purpose, R4 (T45, K2781 delegated, 11 Oct; amended T51, 26 Oct). Verdict "Hold and scheduled publication" |
+| Difference "A cron" | Closed: rule 2 already states the later text | `SCHEDULER.md` (31 Jul) "never a Worker cron" | `scheduler` R14, R29 (T51; K4566, Bob, 22 Oct): exactly one cron trigger, the watchdog. Dated by the requirement's tranche |
+| Open item "Claims" | Closed as not a contradiction; rules 27 and 34 stand | Technical Architecture §10.7 (Jul) | Its status line (on or before 8 Oct, git) keeps §10.7's rule, names the retired mechanisms, not claims; spec 03's sense is State Rules' editing claims; `scheduler` R-series names no claim (silence, not an entry) |
+| Difference "Which inbox" | Closed: not a contradiction, two things sharing a word | System Design row (on or before 8 Oct) | Intake Doctrine §2a (amended by Bob 29 Sep, 1 Oct) |
+| Difference "The transport" | Closed: the requirement in force records the queue drained by a consumer | `INBOX-GRAMMAR.md` (30 Jul) leaves it open | `tasks` R1 (in force, amended to 25 Oct) |
+| Open item "The capture gate" | Reworded: capture is unconditional; use waits for a verdict; the bound on the wait stays open (gap). Amends this morning's gloss "a capture waits" | HARVEST-MAP `file-safety` row (writer) | Bob 17 Dec, HARVEST-MAP §6 item 7, §2 L342-348. Verdict "Does capture wait for a scan" |
+| Open item "One alarm, or one per object" | Stays open: the later side is a proposal; rules 1 to 9 stand | Canon one alarm (31 Jul; `scheduler` R14) | `SPLIT-DESIGN.md` §4.5 (proposal). Verdict "One alarm or per object" |
+| Open item "Registration" | Stays open: the later side is a proposal; rule 11 stands | Canon rule 11 (`scheduler` R5, R8) | HARVEST-MAP (proposal). Verdict "Registration; no task inbox in beta" |
+| Open item "Tasks after the beta"; In the new architecture | Stays open as a placement only: the ruling in force (rule 53) stands over the map's deferral, and Bob's beta decisions require the map to place before the beta what it needs | Tasks ruling (`tasks` R1; capture R45) | HARVEST-MAP placement (proposal); Bob 17 Dec items 15, 24, 34, 35. Verdicts "Registration; no task inbox in beta", "Modules placed after the beta" |
+| Open items: no level-1 document; email transport; consumers with no wake; recalibration cadence; audit | Stay open, each marked a gap: no entry on one side | — | — |
+| Terms: Knock; rule 52 | Unchanged: "group" here is design-document wording or a source quotation, not text a member reads; the word these documents use is open for Bob (verdict "Word these design documents use") | — | K3472 (Bob, 15 Oct): "team" in member-facing text |

@@ -44,7 +44,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 | Validity | The period over which something held: from, to, precision, zone and basis |
 | Time rule | A rule for counting a period, held as profile data with its citation |
 | Due date | A date by which something is expected, with its basis kind |
-| Basis kind | Why a due date exists: a rule, a commitment, a dependency or a window. Spec 16 lists a fifth (see "Settled and open") |
+| Basis kind | Why a due date exists: a rule, a commitment, a dependency, a window, or the other side's stated deadline. The fifth is never on a duty and never presented as a legal one |
 | Deadline | A due date whose basis is a rule: a law or an order. No other due date is called a deadline the law sets |
 | Local fact | A fact about the local calendar or offices that members confirm: holidays, office hours and zone. The weekend is profile data (rule 9), not a local fact |
 | Confirmation | A member's recorded confirmation, correction or dispute of a local fact. Specs 05 and 10 use the word in another sense (identical bytes on a later look) |
@@ -60,7 +60,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 **Every dimension**
 
 1. Every fact carries its basis and a grade that says how it was established, never truth.
-2. Nobody sets a grade. Each step of derivation can only weaken it. No dimension invents a scale of its own.
+2. Each step of derivation can only weaken a grade. No dimension invents or composes a scale of its own. A hunch has no grade: it is held as a hunch, ungraded and labelled, and a hunch or bias is graded as true only when the evidence supports it through solid reasoning.
 3. "Undetermined" is a first-class answer, given with its reason. It is never a default and never zero, and it is counted apart.
 4. A statement of absence names which of the record's four search levels it was found at, and uses the record's five absence terms. What lies beyond them is "outside the record's reach".
 5. Each fact has one owner. Every one-owner rule is a check at the record's gate, not a writer's convention.
@@ -106,6 +106,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 | Commitment | The body's own stated date, cited |
 | Dependency | The event it must precede, the lead, and why. Derived from that event's date and recomputed if the event moves |
 | Window | The group's own |
+| The other side's stated deadline | A date the counterparty states, cited. It belongs to an action's clocks, never to a duty, which takes only the first four kinds, and it is never presented as a legal deadline |
 
 27. Only a rule may be called a deadline the law sets.
 28. A missed dependency date is a dated fact about sequence ("the report was published after the vote"). It is never a violation unless a rule also applies.
@@ -156,7 +157,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 
 **Relations, cause and sequence**
 
-62. Relations between events are a closed, cited list: authorises, answers, amends, reverses, stated cause and precedes. A sub-event is "within" a larger one. There is no generic "related". Each relation carries two grades, never combined: its assertion's (its attestation's) and its ends' (the governing attestations' grades). "Precedes" is a cited order, recorded only by a member, for a pair whose dates leave the order undetermined; once dates settle the order, the dates govern and the relation is shown beside them, agreeing or not.
+62. Relations between events are a closed, cited list: authorises, answers, amends, reverses, stated cause and precedes. A sub-event is "within" a larger one. There is no generic "related". Each relation carries two grades, never combined: its assertion's (its attestation's) and its ends' (the governing attestations' grades). These are two parts of the relation's grade, not axes of strength. "Precedes" is a cited order, recorded only by a member, for a pair whose dates leave the order undetermined; once dates settle the order, the dates govern and the relation is shown beside them, agreeing or not.
 63. Event relations are kept apart from the lines between organisations and from the relations between laws.
 63a. Event relations and participants are walked across dimensions only within the one bounded exploration, as of a date, each hop cited and graded, the weakest hop governing. That walk writes nothing and asserts no connection.
 64. Cause is stated, never inferred. A source's stated cause is held as that source's claim.
@@ -245,39 +246,36 @@ What must exist first, across dimensions: time's L3 needs events and obligations
 
 ## Settled and open
 
-**Settled,** by the rulings the Ladders cite: one engine; precision and zone on every world date-time; the four basis kinds; rules as cited profile data adopted by a member; two objects for dated facts and events; participants as documents state them; the closed relation list; cause stated and never inferred; sequence computed; the two lanes; the timeline in a published case; the words members see ("events and timeline", "what they did", "what we did", "placed nowhere").
+**Settled,** by the rulings the Ladders cite: one engine; precision and zone on every world date-time; the five basis kinds, of which a duty takes four; rules as cited profile data adopted by a member; two objects for dated facts and events; participants as documents state them; the closed relation list, with "precedes" as a cited order recorded by a member only where dates leave a pair undetermined; a relation's grade in two parts, assertion and ends; the fencing of testimony and hypotheses in a hidden project (rule 7a), as an exception to the global record; cause stated and never inferred; sequence computed; the two lanes; the timeline in a published case; the words members see ("events and timeline", "what they did", "what we did", "placed nowhere").
 
 **Open, as the sources record it:**
 
-- The relation "precedes" (rules 62, 67) was added later to the `events` requirements and is marked not yet met there. The Ladders were not amended for it. The requirement keeps sequence computed on each read, treating the relation as a held statement of order; whether that meets rule 67's "never stored" is for Bob.
-- Due dates' basis kinds: this spec and spec 17d list four (rule, commitment, dependency, window). Spec 16 rule 55 lists five, adding the other side's stated deadline, never presented as a legal one. Not reconciled.
-- The model of strength's axes differs across specs: here and in 17b and 17c, facts and links carry two grades kept apart (for an event relation, assertion and ends); spec 06 grades a connection with one letter; specs 08 and 12 and the product brief name other axes. How a dimension's two grades feed a leg's strength is an open question for Bob.
-- Rule 8 limits extraction of dated facts to a member's request or act. Specs 06 and 09 describe background derivation of connections and readings at admission. They likely concern different things, but no source says how they meet.
-- Rule 7a fences rows in a hidden project, while Bob's decision of 17 December holds that the record is global and a project is a focus. His decision of the same day that confidential projects are supported until publication may cover it; not settled here.
-- The record's five absence terms (rule 4) are named in the Ladders (§10) but not listed there.
-- What happens to dependent findings when a re-import moves thousands of event dates. The Ladders record this as a question to be answered before timelines are built.
-- Whether the runtime's newer date library replaces the present one. A technical choice with no effect a member sees.
-- The Ladders list measurements to make first, among them how accurately the calendar, agenda and minutes readers read dates.
+- How a relation's two grade parts (assertion and ends) feed a leg's strength. A gap: strength has three axes (capture, connection, testimony), and the strength requirements list no leg kind for an event relation.
+- Rule 8 limits extraction of dated facts to a member's request or act. Specs 06 and 09 describe derivation of connections and readings at admission. No entry sets them against each other: they concern different acts, and no source says how they meet. A gap.
+- The record's five absence terms (rule 4) are named in the Ladders (§10) but not listed there. A gap.
+- What happens to dependent findings when a re-import moves thousands of event dates. The Ladders record this as a question to be answered before timelines are built. A gap.
+- Whether the runtime's newer date library replaces the present one. A technical choice with no effect a member sees; no entry on either side.
+- The Ladders list measurements to make first, among them how accurately the calendar, agenda and minutes readers read dates. A plan, not a conflict.
 
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - "Dimension" is Bob's word for a body of knowledge an investigation traverses. The Investigation document calls these "the maps". Bob used the word in the canon already: "the same is true of other dimensions, singularly and in combination" (21 October 2026).
 - Each dimension is one package that meets one contract and is read across by one traversal.
 - Time and money are built first, before inquiry, to prove that contract.
-- The record is global to the group (Bob's decision). The split design names events among the group-wide meaning tables; it does not name dated facts or declared flows, which this spec places there by reading.
-- Nobody, member or machine, sets a grade.
+- The record is as global as it can be, and a project is a focus on it, not a container for part of it (Bob's decisions). Events, dated facts and declared flows are therefore group-wide; the split design, a proposal, names only events among its group-wide tables. Confidential projects are supported until publication, and existing decisions on them stand, which keeps rule 7a.
+- Evidence and reasoning are parties to the relationship: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning" (Bob). A confidential source's grade in a published case cannot equal a named source's (Bob). Design Requirement 12's new wording: no tool and no person gates a member's work or who takes part; the one gate is the record's own evidence check.
 
 **Not settled by the map:**
 
-- The map marks `local-facts` as deferred, "comes with deadlines". Rule 41 needs it at time's L2, and every dimension is due before the beta. Its wave should be confirmed.
-- The canon holds time and events as two constructs with separate owners. The map puts `events` and `progressions` in the one time package. Whether rule 5's "one owner" is then one package or two parts inside it is a contract question.
+- `local-facts`: the map's proposal marks it deferred, "comes with deadlines". Bob's later decisions govern: every dimension is in before the beta, and time comes before inquiry. So `local-facts` is in before the beta. That it comes with time, before inquiry, is this spec's reading, because rule 41 needs it at time's L2; its exact wave is design.
+- The canon holds time and events as two constructs with separate owners. The map puts `events` and `progressions` in the one time package. Whether rule 5's "one owner" is then one package or two parts inside it is a contract question with no entry on the map's side but a proposal; it stays open as design.
 
 ## In the new architecture
 
-- **Packages:** `found/civil-time` for the engine (foundations tier, wave 0); `found/jurisdictions` for the profiles (wave 0); `substrate/time` for events, dated facts and declared flows (substrate tier, wave S1). `local-facts` is assigned to `substrate/time` with no wave before the beta.
+- **Packages:** `found/civil-time` for the engine (foundations tier, wave 0); `found/jurisdictions` for the profiles (wave 0); `substrate/time` for events, dated facts and declared flows (substrate tier, wave S1). `local-facts` is assigned to `substrate/time`; the map gives it no wave before the beta, but Bob's decision puts every dimension in before the beta (see "Not settled by the map").
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` reads across it. Event relations and participants are among what it walks.
-- **Storage scope:** meaning. Group-wide; no project.
+- **Storage scope:** meaning. Group-wide; a project is only a focus. Rule 7a's fenced rows follow the rule for confidential projects.
 - **`kernel/work`:** proposing dated facts and events is looking, routed to a member or the assistant, and returned as a proposal.
 - **`kernel/scheduler`:** the map does not say where the check for overdue items runs. The canon's general rule is that periodic work runs on the one scheduler alarm (rule 11a); its "one consumer on the one alarm, waking at the next local midnight" is said of the planned dated waits on an inquiry.
 
@@ -319,3 +317,21 @@ No module's code was read for this spec.
 | The ladders | Time's L5 needs find and plan mode | Ladders §4.4, line 251 |
 | Settled and open | "Precedes" bullet rewritten; added: four vs five basis kinds, strength axes, targeted extraction vs background derivation, hidden-project fencing vs the global record, unlisted absence terms. "No project" attributed: the split design names events only | Cross-cutting matters 3, 9; reading notes; `SPLIT-DESIGN.md` line 43 |
 | In the new architecture | Scheduler bullet: the general rule is one alarm; "one consumer" is said of dated waits | Ladders lines 274, 1421 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Terms "Basis kind"; rule 26; Settled | Five basis kinds; the fifth, the other side's stated deadline, never on a duty and never presented as legal; open bullet struck | K1431, Bob, four kinds (Ladders L168; 5 Oct) | Action v0.2 r6, five (Bob-approved, 11 Oct); `duties` R23, a duty takes four (T45, 11 Oct) |
+| Rules 62, 67; Settled | "Precedes" stands as written; open bullet dropped, moved to Settled. A delegated entry refining the Ladders' line, for Bob to see | Ladders L81 "Sequence is never stored" (5 Oct) | `events` R51 (T48, K3145, delegated, 14 Oct) |
+| Rule 7a; Settled; Storage scope | Rule 7a stands as an exception to the global record; open bullet closed | Spec 01 r110, r114, evidence shared (session, 24 Sep) | K1489 (Bob, 5 Oct), kept by Bob's decision on confidential projects (17 Dec) |
+| Rule 62; Settled and open | A relation's two grades are parts of one grade, not strength axes; "axes differ across specs" bullet removed; how the parts feed a leg stays open (gap: `strength` R35 lists no leg kind for an event relation) | Connections CF §8.1, one letter (26 Sep) | Ladders L141 `grade {assertion, ends}` (session on Bob's K1469, 5 Oct); `connections` R63 (5 Oct); strength's three axes, `strength` R1, R10, DEC-82 (Bob, 29 Sep) |
+| Rule 2; Added by the re-architecture | "Nobody sets a grade" removed: not Bob's wording but a proposal (HARVEST-MAP §2 L419) and writer's text (PRINCIPLES §3.0). Replaced by the Ladders' rule (derivation weakens; no new or composed scale), a hunch has no grade, and Bob's decisions 20, 32, 36 | HARVEST-MAP L419 (proposal, 16-17 Dec); Ladders §10 L1412 (5 Oct); CF §14.4 hunch's grade | `connection-grammar` R1, K1487 (Bob, 5 Oct) a hunch has no grade; HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec) |
+| Added by the re-architecture; Storage scope; Correction row "'No project' attributed" amended | Group-wide by Bob's decisions, not by this spec's reading; the split design is a proposal | `SPLIT-DESIGN.md` (proposal) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec) |
+| Not settled by the map; In the new architecture | `local-facts` before the beta; its coming with time before inquiry is a reading | HARVEST-MAP §4 `local-facts` "deferred" (proposal) | HARVEST-MAP §6 items 15, 27 (Bob, 17 Dec) |
+| Today's verification row "Settled and open" | Of the items it added, four (basis kinds, strength axes, precedes, hidden-project fencing) are now closed by the rows above | Verification correction (17 Dec) | This pass (17 Dec) |
+| Settled and open, rule 8 | Stays open: a gap, not a contradiction. K1468 (Bob, 5 Oct) governs extraction of facts; derivation at admission is a different act, and K1505 (9) (5 Oct) already allows an after-read hook opted in by the administrator | — | — |
+| Settled and open, absence terms; re-import; date library | Stay open: gaps with no entry on either side | — | — |
+| Not settled by the map, "one owner" | Stays open: design question; the map's side is a proposal | Canon, two constructs (5 Oct) | HARVEST-MAP §4 (proposal) |

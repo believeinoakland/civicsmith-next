@@ -42,7 +42,7 @@ Every judgment here is derived, revisable and attributed to the rule that made i
 | Reading | What the record believes a capture contains: entities with stable keys and named facts, and document-level facts. Derived, never authoritative over the bytes |
 | Observation | What the record believes happened between two captures or at one moment: a change, a confirmation or a connection. Dated and attributed. The word is used in other senses in `02` and `09` |
 | Recogniser | A rule that answers one question about a capture and says how sure it is |
-| Axis | One question recognisers answer. Three are built: host stack, content type, format. "Axis" is used in other senses in `08` (axes of a grade) and `09` |
+| Axis | One question recognisers answer. Three are built: host stack, content type, format. "Axis" is used in other senses in `08` (the three axes of strength: capture, connection, testimony) and `09` |
 | Region | A part of a document by its role: evidentiary, presentational or mechanical |
 | Digest | A hash of a document after some regions are set aside. There are three |
 | Fidelity (of a rendition) | The claim the record can make about showing a capture: faithful, degraded or insufficient |
@@ -72,6 +72,10 @@ The Content Framework calls these "the short list of things that have not change
 7. A goal may direct what is sought. It never filters what is recorded, kept or shown about what was found. A finding that cuts against a goal is shown as prominently as one that supports it.
 8. Derived things inform; authored acts bind. A measure, a grade, a confidence and an assistant's proposal all report, and none decides.
 9. The negative result is a finding. "Nothing changed" is dated first-party evidence and is stored.
+
+**The capture gate**
+
+9a. Nothing captured is profiled, digested beyond its identity hash, read or extracted until it has a clear file safety verdict. The identity hash is part of capture itself and is computed at once. A threat found, or no verdict, leaves the bytes held as evidence and out of use, and the member is told why.
 
 **Recognisers**
 
@@ -192,7 +196,7 @@ The Content Framework calls these "the short list of things that have not change
 95. A machine reading of a page image carries the rectangle of the image it read.
 96. An AI step names its function and its version. Text an AI cleaned or normalised is a further derivation: it weakens, never raises a cap, and is not a transcription.
 97. OCR never raises a capture's grade.
-98. A member's typing of what a page says is recorded in the chain as a step of its own kind, typed by that member. Its cap is undetermined by the kind's own declaration and stated, and a letter on it is refused. The canon calls the typing both an authored act and, in the chain grammar, a derivation.
+98. A member's typing of what a page says is recorded in the chain as a step of its own kind, typed by that member. Its cap is undetermined by the kind's own declaration and stated, and a letter on it is refused. The typing is the member's authored act; the step it leaves in the chain is a derivation. These are two senses, not a conflict.
 99. Attestation is verification, not derivation. A member states that text matches the page over a stated extent. It sits outside the cap arithmetic, covers only its extent, and is refused to any machine credential.
 99a. An attestation raises what a leg citing that extent may claim to B, the ceiling for an earned act. A is the record's own byte proof and is never reached by a person's word. Nothing outside the extent inherits it.
 100. A member cannot attest their own typing. A second member attests it.
@@ -215,7 +219,7 @@ The Content Framework calls these "the short list of things that have not change
 
 ### From capture to reading
 
-The path is capture, then profile, then reading, then observation. A capture is profiled on each axis: the stack recogniser says how it was built, the format entry says what its bytes are, and the content type says what kind of thing it is. Text is produced by the format entry and, where needed, the two workers. The content type's reader runs over that text and produces the reading. A later, better recogniser can find every judgment a worse one made and revise everything downstream of it.
+The path is capture, then a file safety verdict, then profile, then reading, then observation. Only a clear verdict releases a capture to profiling and reading (rule 9a). A capture is profiled on each axis: the stack recogniser says how it was built, the format entry says what its bytes are, and the content type says what kind of thing it is. Text is produced by the format entry and, where needed, the two workers. The content type's reader runs over that text and produces the reading. A later, better recogniser can find every judgment a worse one made and revise everything downstream of it.
 
 ### The three axes
 
@@ -314,16 +318,17 @@ On the scope of the reconciliation that produced the one recogniser shape, Bob, 
 
 - Content Framework §3 says "Only four" core objects and lists five: capture, profile, reading, entity, observation.
 - §6 cites "invariant 7" for the rule that nothing changed is a finding. In the current numbering that is invariant 9.
-- §16's table of what is specified and absent lists read-time re-extraction to tier 3 and a per-page rule for tier-2 replacement as absent. `EXTRACTION-BREADTH-DESIGN.md` §5.1 and §5.2 describe both as built, on 18 and 14 September 2026.
-- Member typing: §14.2 says the record treats a person's reading of a page "as an AUTHORED act and not a derivation", and in the next sentences records the built `typed(member)` step as "a DERIVATION, its cap undetermined by the kind's own declaration". Rule 98 states both.
 
-**Strength.** This spec's sources bound what a leg may claim by two graded facts, the capture's grade and the derivation cap (rule 87a). The model of strength's axes differs across specs (a pair in the product brief, `PRINCIPLES.md` and `12`, three in `08`, two-axis grades in `17a` to `17c`) and is an open question for Bob.
+These are slips in the text, not contradictions between entries, and are kept as noted.
+
+**Strength** has three axes: capture, connection and testimony. This spec's sources bound what a leg citing content may claim by two graded facts, the capture's grade and the derivation cap (rule 87a).
 
 **Decisions of 16 and 17 December 2026 that bear on this construct:**
 
-- **Naming,** which the harvest map records as leaning, not yet firm. What the old code calls reading and extraction is "acquisition": the parsing half of the intake package. The old code's `capture` and `acquisition` are both the transfer half.
-- **Nothing captured is read before it has a file safety verdict.** The sources differ from this. Content Framework §16 says "the path from bytes to a stored reading runs at acquire", the profile is stamped at the same moment, and the old code scans afterwards. Under the decision, profiling, digests, text and readings all wait for a clear verdict. Whether computing the identity hash and the profile counts as "reading" is not stated in the harvest map; the identity hash is part of capture itself.
-- **Nobody, member or machine, sets a grade.** The canon already has the cap computed by the chain and never declared, and has a calibration re-grade nothing. One point is not settled by what was read: a calibration is recorded with a cap letter beside its probe scores, and the calibration requirements do not say that the letter is computed from the scores. Whether the system must compute it is a question for Bob.
+- **Naming,** which the harvest map records as leaning, not yet firm, and so stays open. What the old code calls reading and extraction is "acquisition": the parsing half of the intake package. The old code's `capture` and `acquisition` are both the transfer half.
+- **Nothing captured is used before it has a file safety verdict.** Capture is unconditional and keeps evidence; only a clear verdict releases a document to acquisition, where it is read. This governs over the Content Framework's §16, which has the path from bytes to a stored reading run at acquire with the profile stamped at the same moment, and over the old code, which scans afterwards. Profiling, digests beyond the identity hash, text and readings all wait for a clear verdict (rule 9a). That digests count as reading is inferred; the identity hash is part of capture itself.
+- **Grades.** "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning." "A confidential source's grade in a published case cannot equal a named source's." Design Requirement 12 now reads that no tool and no person gates a member's work or who takes part, and that the one gate is the record's own evidence check. The canon already has the cap computed by the chain and never declared, and has a calibration re-grade nothing.
+- **Open, a design question:** a calibration is recorded with a cap letter or an honest undetermined beside its probe scores, and the calibration requirements do not say that the letter is computed from the scores. No entry requires the system to compute it.
 - **Not all content is interpreted.** Bob ruled in October 2026 that every document is held whole and searchable, but not all content is interpreted. The harvest map makes that a stated choice in the intake contract. The sources read here do not say which documents are left uninterpreted or how that is shown.
 
 ## In the new architecture
@@ -387,3 +392,21 @@ No module's code was read for this spec.
 | Settled and open | Naming of acquisition marked as leaning | `HARVEST-MAP.md` §6 item 42 |
 | In the new architecture; In the old code | Added `found/formats-container` and `ooxml`; the map places `calibration` in `intake/acquisition`, deferred, stated as a gap at the beta | `HARVEST-MAP.md` §4, lines 523, 577 |
 | Rule 63 | Not changed: the dialect as its own key on the reading is already stated | `OFFICE-FORMATS.md` line 261 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 9a (new); How it works, From capture to reading; Decisions, file safety | Profiling, digests beyond the identity hash, text and readings wait for a clear verdict; the open point on whether profiling counts as reading closed. That digests count as reading is inferred | Content Framework §16, reading and profile at acquire (Part II, reviewed by Bob 14 Sep; document date); old code scans after capture | HARVEST-MAP §6 item 7 and §2, figure 6, the capture gate (Bob, 17 Dec) |
+| Decisions: "Nobody, member or machine, sets a grade" | Replaced: the words are a proposal in the harvest map (§2, line 419) and the writer's text in `PRINCIPLES.md`, not Bob's. Quoted his decisions instead: §6 items 20, 32, 36 | Misattributed in this spec's first pass (17 Dec) | Bob, 17 Dec, HARVEST-MAP §6 items 20, 32, 36 |
+| Decisions: calibration cap letter | Stays open: restated as a design question with no attribution to Bob. A gap: no entry requires computing the letter | `calibration` R1, R13: a letter or null, "no machine mints a grade" (approved by Bob, 26 Sep) | None |
+| Strength paragraph; Terms, Axis | Three axes, capture, connection, testimony; the open item on axes removed. `PRINCIPLES.md` and the product brief's pair are writer's text | Case Making R2, two (Bob DEC-21, 2 Aug) | `strength` R1, R10 (approved by Bob 26 Sep, amended to about 20 Oct); DEC-82 (Bob, 29 Sep) |
+| Rule 98; Slips in the canon, member typing | Not a contradiction: an authored act and a derivation step are two senses. Rule stands; slip removed. Reverses the 17 December verification row that listed it as open | Content Framework §14.2 (14 Sep), authored act | REC-87 (18 Sep), `text-chain` R3 `typed(member)` step |
+| Slips in the canon, §16 table | Not a contradiction: the Content Framework's own front matter corrects the §16 table's ABSENT row (tier-3 re-read built, CPDF-19; per-page tier-2 rule landed, CPDF-20, REC-98) and keeps the table as the as-built snapshot. Removed. Reverses the 17 December verification row that added it | §16 closing table (14 Sep) | Content Framework front matter, "CORRECTED 2026-09-18 by CPDF-19" (builder corrections recorded in the canon, 18 Sep); `EXTRACTION-BREADTH-DESIGN.md` §5.1, §5.2 status |
+| Slips in the canon, §3 and §6 | Kept as textual slips; recency does not apply | — | — |
+| Decisions, naming of acquisition | Stays open: the later side is a leaning, not a decision | Old code's use of `capture`, `acquisition`, `reading-pipeline` | HARVEST-MAP §6 item 42 (17 Dec, leaning) |
+| Decisions, not all content interpreted | Stays open (gap): no entry says which documents are left uninterpreted or how that is shown | Bob, October 2026 | None |
+| Open, as the sources record it (all twelve items) | Stay open: each is a gap or unbuilt part, not a contradiction between entries | — | — |
+| Decided and not funded (OCR tier, hand transcription) | Stands: no later entry. A decision by a session under delegation (DEC-74) | DEC-74 (14 Sep) | None |

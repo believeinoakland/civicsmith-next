@@ -52,7 +52,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 | Basis | The legs a claim rests on. What a leg may rest on is listed in rule 23 |
 | Basis version | One complete, named, described account of the support for a claim. Frozen once written |
 | Ground | A set of legs a member asserts is enough by itself to support the conclusion. Members see "a set of reasons" |
-| Axis | What a grade measures: capture, connection, or testimony. Other specs and the product brief count the axes differently (see "Settled and open") |
+| Axis | What a grade measures: capture, connection, or testimony. There are three axes. A dimension fact's "two grades" (spec 17) are parts of one grade, not strength axes |
 | Strength | What a claim is worth: one answer per axis, derived from the basis, never one value |
 | Load-bearing | A leg that has an earned grade and so counts toward strength |
 | Unrated | The strength of an axis on which no leg is load-bearing |
@@ -60,7 +60,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 | Bar | The standard of evidence a project declares. A property of the project, never of a question or a claim |
 | Case | A production of a project: a set of findings at pinned versions, plus the project that publishes it |
 | Completeness statement | The publisher's authored statement that the case is the material set, naming what was left out and why |
-| Hunch, hypothesis | A connection or proposition a member holds ahead of its evidence. Labelled, never a fact. A hypothesis is never a leg; a leg whose grade rests on a hunch is inert (rule 90). Specs 04 and 06 also use "hunch" for a machine proposal the record cannot ground, and spec 07 for a member's declared assertion |
+| Hunch, hypothesis | A connection or proposition a member holds ahead of its evidence. Labelled, never a fact, and carrying no grade. A hypothesis is never a leg; a leg whose source is a hunch is inert (rule 90). Specs 04 and 06 also use "hunch" for a machine proposal the record cannot ground, and spec 07 for a member's declared assertion |
 | Contradiction | Two assertions that cannot both hold in the same respect |
 | Candidate | An apparent contradiction: the two sides are assumed, not shown, to share every respect |
 | Coordinate | One respect in which two assertions may differ: subject, time or occasion, scope, meaning of terms, observer or method, accurate capture, and for rules, applicability |
@@ -87,7 +87,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 **The discovery loop**
 
 10. A finding nobody asked for is first-class. It arrives as a proposal, never an assertion, with its grade and its basis.
-11. Only a member's act adopts it into an objective or sets it aside. Adoption is authored and dated. Whether a machine may open a question from it is not consistent in the sources (see "Settled and open").
+11. Only a member's act adopts it into an objective, defers it or sets it aside, each authored and dated. A machine may open a question from it, at the surfaced state, and is refused every other act: the machine may point; members decide what to pursue.
 12. Setting aside is recorded with its reason. A finding that silently disappears is indistinguishable from one never made.
 13. A finding that cuts against a goal takes the same path, with the same prominence, as one that supports it. A goal may direct what is sought. It never filters what is recorded, retained or shown.
 14. The assistant may propose at any point in the loop and adopts at none.
@@ -122,6 +122,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 37. A capture or testimony grade on a leg that points at an inquiry has nothing to refer to. It is refused when written; where one is held, it is named and not counted. (requirements, read in part)
 38. Testimony is the lowest grade and no other. (requirements, read in part)
 38a. A testimony leg on an observation credited only to the group or the project counts as an anonymous tip: it counts only when an independent corroborating leg, sharing no origin with it, stands beside it in the same basis. Otherwise it is inert and named as uncorroborated anonymous testimony. The same holds for a document leg on a capture attested at those levels. No answer names the observation's author. (requirements, read in part)
+38b. In a published case, a confidential source's grade cannot equal a named source's (Bob, 17 December 2026). How that grade is computed is open (see "Settled and open").
 39. No surface may display the top capture grade for a direct capture. The top grade means a held chain of custody, which a direct fetch does not reach.
 40. A leg with no earned grade is inert. Bob, 2 August 2026: "An ungraded leg doesn't contribute to a conclusion, but if there are other graded legs, then it doesn't suspend the conclusion either."
 41. Every ungraded leg is named. Bob, same review: "more than one leg may have no established grade, in which case every such leg will be named." Inert never means invisible.
@@ -152,7 +153,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 57. A machine may only add a suggested version. It holds no act that moves, hides or makes current a version, and none that concludes. (requirements, read in part)
 58. Concluding is per project: the project adopts the claim of the version it stands on. One project's act never moves another's stance. (requirements, read in part)
 59. A project's record of conclusions and withdrawals is append-only, dated and authored. The latest entry is its stance. (requirements, read in part)
-60. A question may also carry a conclusion of its own, belonging to no project: concluded without a project, the question itself moves to concluded, with the version and claim adopted and the falsifier accounted for. It reads as adopted only while the named version still states that claim. (requirements, read in part)
+60. A project's conclusion is written on the project, never on a shared question the project draws on. A question outside any project carries its own conclusion, as its relationship with no project: concluded without a project, the question itself moves to concluded, with the version and claim adopted and the falsifier accounted for. It reads as adopted only while the named version still states that claim. (requirements, read in part)
 
 **The falsifier**
 
@@ -177,11 +178,12 @@ Its rules defend against the product's own characteristic failure. The threat mo
 72. Only findings that are part of a project can be published.
 73. "The bar — that is, the standard of evidence — is a property of a project, not an inquiry or claim" (Bob, 10 August 2026). Nothing composes across projects: one finding may clear one project's bar and fall short of another's, and both facts stand.
 73a. A project that declares no bar has none, stated as absent and never as a bar of zero. An axis the project does not declare is stated in words as having no bar, never given a default. (requirements, read in part)
+73b. A project's bar is declared, changed or withdrawn by a member joined to the project, with a reason: an authored, dated act. A machine cannot declare it. (requirements, read in part)
 74. Every load-bearing finding of a case meets the project's bar. Findings that do not may be included and are not presented as load-bearing. The publisher authors which is which.
 75. A case has at least one load-bearing finding.
 76. Each finding's own strength is shown beside the project's bar.
-77. The bar is a declaration beside the strength reached. It is never a gate on strength itself. Where it does mechanical work is at an outward act: an act's pre-flight refuses when its plan step has not reached the project's declared strength, naming the premise and the shortfall (the action plan, which belongs to Action).
-78. Bob, 10 August 2026: "The publisher of a project … must be a manager of the project." By the default ruled with it, a manager is the existing project owner role; no third role is made.
+77. The bar is a declaration beside the strength reached. It is never a gate on strength, on drawing a leg or on concluding. At publication, a finding the case relies on that falls below the bar is refused, a mechanical precondition (spec 13). It does the same mechanical work at an outward act: an act's pre-flight refuses when its plan step has not reached the project's declared strength, naming the premise and the shortfall (the action plan, which belongs to Action).
+78. The publisher of a project's case must be an owner of the project. Bob's words, 10 August 2026, were "a manager of the project"; by the default ruled with them, a manager is the existing owner role, and no third role is made.
 79. Publishing pins versions. A finding changed after publication becomes a new version.
 80. A finding asserts no completeness, so that it can be reused. A case asserts it, so that it can be trusted.
 81. The completeness statement is an explicit authored act at publication, never the by-product of a change of state. What was left out is named by its author and never prefilled. No gate can verify completeness; the record makes the claim visible, attributable and stated.
@@ -196,7 +198,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 87. Only a member holds a hypothesis. The system's own are kept apart, under the rules of `11-assistant-and-ai-roles.md`.
 88. A hypothesis is never edited in place. Revising and withdrawing are appended, each with who, when and why.
 89. A hypothesis is never a leg. A chain of connections that passes through one is a lead, and a lead is never a leg.
-90. A leg whose grade rests on a hunch is inert on every axis whatever letter it carries, and is always named as a hunch.
+90. A hunch carries no grade. A leg whose source is a hunch is inert on every axis and is always named as a hunch.
 91. Nothing that rests on a hunch is published while the hunch stands.
 92. Reasoning is free and the gate is at the act. Bob, 3 August 2026: "the process of building up an understanding of what's needed to justify an action isn't the same as claiming that the action is justified." A premise not yet established may be held and reasoned from, labelled; an act that reaches outside the group may not be taken on it.
 
@@ -326,40 +328,33 @@ The construct's summary in the System Design names "check" as one of its parts. 
 
 | | Does |
 |---|---|
-| A member | Declares aspirations and goals; opens questions; cites and withdraws legs; groups legs into sets of reasons; writes and moves versions; concludes and states the falsifier; divides; holds hypotheses; dismisses a lead; resolves a contradiction; records a re-evaluation; declares the project's bar; publishes a case and states what it leaves out |
+| A member | Declares aspirations and goals; opens questions; cites and withdraws legs; groups legs into sets of reasons; writes and moves versions; concludes and states the falsifier; divides; holds hypotheses; dismisses a lead; resolves a contradiction; records a re-evaluation; declares the bar of a project they have joined; publishes a case as an owner of its project, and states what it leaves out |
 | The system | Computes progress, gaps and strength; bounds a leg's grade by what the record earns; refuses cycles; pairs assertions; fills in facts with their sources; derives re-evaluation obligations and notifies; measures false conflicts and acceptance rates |
-| The assistant, where enabled | Surfaces questions; proposes a version; judges a pair, as a labelled proposal; recommends which coordinates may differ |
+| The assistant, where enabled | Surfaces questions, opening them at the surfaced state; proposes a version; judges a pair, as a labelled proposal; recommends which coordinates may differ |
 
 ## Settled and open
 
-**Settled:** the three kinds of intent and the discovery loop (Bob, 30 July 2026); the inquiry as one recursive object (1 August); the composition of strength (2 to 4 August); the case as a production of a project, and the bar as the project's (10 August); the falsifier accounted for (17 September); contradiction in three cases (17 September), conditional and resolved by kind (29 September); hunches and hypotheses (5 October). The way grounds are elicited (rule 46c: consequences asked, never structure; default all-needed; structure before strength) was decided by a design session under Bob's delegation of 31 July 2026, not by Bob himself. That a manager is the existing owner role (rule 78) is recorded as a default ruled with Bob's 10 August ruling.
+**Settled:** the three kinds of intent and the discovery loop (Bob, 30 July 2026); the inquiry as one recursive object (1 August); the composition of strength (2 to 4 August); the case as a production of a project, and the bar as the project's (10 August); the falsifier accounted for (17 September); contradiction in three cases (17 September), conditional and resolved by kind (29 September); hunches and hypotheses (5 October); strength's three axes, capture, connection and testimony (Bob, 29 September, and the `strength` requirement in force); a hunch carries no grade (Bob, 5 October, and the requirements after it). The way grounds are elicited (rule 46c: consequences asked, never structure; default all-needed; structure before strength) was decided by a design session under Bob's delegation of 31 July 2026, not by Bob himself. That the publisher is an owner (rule 78) rests on the default ruled with Bob's 10 August ruling: a "manager" of a project is the owner role. That any member joined to a project declares its bar (rule 73b) is a later delegated entry over Bob's earlier ruling that the owner sets it.
 
-**Where the sources disagree with each other.** In each, the later ruling is stated in the rules above.
+**Where the sources disagree with each other.** In each, the later entry governs and is stated in the rules above.
 
 - The Case Making body says a case is the same object as a finding in a later phase, with states open, concluded, published. Bob's ruling of 10 August makes the case its own object, and "published" is no longer a state of an inquiry.
 - The Case Making body says in places that the falsifier is required. It is accounted for (rules 61 to 64). The construct's one-line summary still says "the required falsifier".
 - The Case Making document's header says identify, present and resolve are "specified as separable mechanisms and NONE is built". The level-2 documents and the `contradiction` requirement record identify as built, and present and resolve as designed and approved.
 - The identify design says two projects' conclusions on one question are plurality and are never compared. The later ruling adds a fifth pairing key for the case where they cannot both hold in the same respect (rule 130). That key is to be shown only once the test corpus holds such a case.
 - The Content Framework rules that an assistant may open a question unattended. It marks that passage superseded: every AI run starts at a member's act, a member's own standing question excepted.
-- The System Design's summary lists goals and aspirations as absent objects. The `intent` requirement, in force, defines both.
-- The System Design's summary also says "an objective is a zero-leg open inquiry". The `intent` requirement defines an objective as a project's aim with a condition the record is measured against. Not reconciled in the sources.
-- The System Design's summary says the claim's "standard of proof attach[es] to the PRODUCTION (Bob, 2026-09-14)". Bob's ruling of 10 August makes the bar a property of the project, and the `strength` requirement reads only the project's. Not reconciled in the sources.
-- **Who may open a question from a proposal.** The `intent` requirement's purpose says only a member's act adopts, opens a question from, or sets aside an unasked-for finding. Its own act rule lets a machine open a question (and refuses it every other act). A later ruling of Bob's (5 October 2026) lets the machine raise "worth a look" items on its own: "the machine may point, members decide what to pursue". Which governs opening a question is open.
-- **A question's own conclusion.** The `basis-versions` requirement holds both a conclusion with no project, written on the question itself (rule 60), and an invariant that "CURRENT and a conclusion are written on the project, never on the shared question". The product brief's glossary repeats only the invariant ("a conclusion is written on the project, never on the shared question"). Rule 60 rests on the requirement; whether the brief or the no-project conclusion should give way is for Bob.
-- **The bar as a gate.** The Case Making document calls the bar "a declaration, not a gate" against sufficiency in the claim, yet its action-plan section makes the project's declared strength refuse an outward act's pre-flight (rule 77), and rule 74 makes it decide which findings of a case may be load-bearing.
+- The System Design's summary lists goals and aspirations as absent objects, and calls an objective "a zero-leg open inquiry". That summary is a draft that rules nothing; the `intent` requirement, in force, defines all three (rule 9).
+- The System Design's summary attaches the standard of proof to the production. Not a contradiction: Bob's later approval of the publication design gives the production a standard "set by the project's bar", so the bar stays the project's (rule 73).
+- **Who may open a question from a proposal.** Settled by the later entry: Bob, 5 October 2026, "the machine may point, members decide what to pursue", with the `intent` requirement's act rule. A machine opens a question at the surfaced state; adopting, deferring and dismissing stay a member's (rule 11).
+- **A question's own conclusion.** Not a contradiction: the no-project conclusion and the rule that a conclusion is never written on the shared question come from one design, in which a question outside any project keeps its own conclusion (rule 60). Still open, a gap: a question concluded both with no project and by a project that later withdraws.
+- **The bar as a gate.** Not a contradiction: the bar never gates strength, drawing a leg or concluding; it is a mechanical refusal at publication and at an outward act (rule 77).
 
-**Where the canon and the decisions of 16 and 17 December 2026 differ.** These are Bob's to settle.
+**Where the canon and the decisions of 16 and 17 December 2026 meet.**
 
-- **Who sets a grade.** The December decision: no caller of any class, member or machine, has an operation that sets a grade or a strength. The canon as read: a leg may carry a grade a member wrote, and the record bounds it. The `strength` requirement says "each leg's grade comes from the record, never the authored letter alone", and that a capture leg carries "its authored grade bounded by the capture ceiling". The `inquiry` requirement says nothing gives a leg "a grade the record did not earn or a member did not author". A hunch is defined in the canon as a connection graded ahead of its evidence. So the old design lets a member write a letter that can lower, and never raise, what counts. The December decision reads as removing the written letter altogether.
-- **What a project is.** The Case Making document says a project is "a CONTAINER WITH MEMBERSHIP AND ACCESS CONTROL". The December decision: a project is a focus on the record, not a container for part of it. The governance the canon gave the project (owners, participants, visibility) is not withdrawn by that decision.
-- **Where a finding lives.** Bob's December decision makes the record as global as it can be, with a project a focus on it. Placing questions and findings in the meaning scope, and a project's stance in the project's scope, is a proposal in `SPLIT-DESIGN.md`, not a decision. In the canon, concluding is the project's act: a project's conclusion is written on the project and "never on the shared question". So what is group-wide is the question, its legs and its versions with their claims; the adoption that makes a finding is in the project's scope, except for a question's own conclusion. The harvest map does not say which of these it means by "findings".
-- **"No stories".** The Case Making document says a case carries "no stories". Bob corrected the word on 17 December: a case carries no narrative. See `08a-investigation.md`.
-- **"Manager".** Rule 78 uses "manager of the project". The case-as-production ruling defines it by default as the existing owner role. Specs 01, 07, 13 and 14 use the word without that definition, and spec 01 has no such role. A project's owners also meet Bob's decision that a project is a focus, not a container.
-
-**Across the specs, for Bob:**
-
-- The model of strength's axes differs across specs and is an open question for Bob. This spec's sources give three axes (capture, connection, testimony); the Case Making document's own resolution speaks of two (capture and connection), as do the product brief, `PRINCIPLES.md` and spec 12; specs 04 and 05 use a derivation cap; the dimension specs grade facts on two axes. Spec 04 also lets a member's attestation raise a grade to B, which is not testimony, while rule 38 holds testimony at the lowest grade.
-- What grade a hunch carries, and whether a leg may rest on one, is not settled across the specs: rule 90 treats a leg whose grade rests on a hunch as inert, while Bob ruled on 5 October 2026 that hunches are "never legs", and specs 04, 06 and 07 use "hunch" in other senses.
+- **Who sets a grade.** "No caller, member or machine, sets a grade" is not Bob's wording: it is a proposal in the harvest map and text in `PRINCIPLES.md`. Bob decided on 17 December: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning"; "A confidential source's grade in a published case cannot equal a named source's" (rule 38b); and Design Requirement 12's new wording, that no tool and no person gates a member's work or who takes part, the one gate being the record's own evidence check. None of these removes a member's letter bounded by what the record earns, so rule 36 stands. A hunch's letter goes (rule 90).
+- **What a project is.** The Case Making document calls a project "a CONTAINER WITH MEMBERSHIP AND ACCESS CONTROL". Bob's later decision governs: a project is a focus on the record, not a container for part of it. Its governance (owners, joined members, hidden projects) is not withdrawn: existing decisions on confidential projects stand.
+- **Where a finding lives.** The question, its legs and its versions are group-wide. A project's stance is a group-scoped record that names the project as its focus. Where it is stored is design; the placement in `SPLIT-DESIGN.md` is a proposal.
+- **"No stories".** Bob corrected the word on 17 December: a case carries no narrative. See `08a-investigation.md`.
 
 **Open, as the canon records it:**
 
@@ -367,23 +362,27 @@ The construct's summary in the System Design names "check" as one of its parts. 
 - Whether stating every component proposition as a full inquiry costs a volunteer too much. To be measured, not predicted.
 - Whether an observed absence of a reply may be a leg. Deferred until a real non-response case needs the absence graded; it would be designed as an observation, never as an action.
 - The over-strictness threshold is zero and provisional. It was set on a small synthetic corpus that no longer discriminates. A corpus from real captured documents, several times larger, is the binding gap.
-- A standard of proof per production or per audience. Only the project's bar exists.
+- A standard of proof per audience. A production's standard is set by the project's bar; no entry provides one per audience (a gap).
 - An administrator's own copy holds the public body's own material: what the line between working and published material protects there, and from whom.
-- The Case Making document's list of eight open questions was never reconciled with its own answers. Among them: "Is a case ONE object with audience renderings, or several?" Its observation 3 argues one ("probably RENDERING") and names the test: when a second audience arrives, does it cost a rendering or a new case model.
+- The Case Making document's list of eight open questions was never reconciled with its own answers. Among them: "Is a case ONE object with audience renderings, or several?" Its observation 3 argues one ("probably RENDERING") and names the test: when a second audience arrives, does it cost a rendering or a new case model. No later entry settles it.
+
+**Open, gaps no entry addresses:**
+
+- How a confidential source's grade in a published case is computed so that it falls below a named source's (rule 38b).
 
 **Added by the re-architecture, 17 December 2026:**
 
 - Hypotheses, contradiction, re-evaluation and intent are "understanding": part of the combined substrate of data, reasoning and experience on which a member judges. They are due before the beta.
 - A proposal in `SPLIT-DESIGN.md`, not a decision: a check that reads across storage scopes records what it relied on (this version of that finding, this state of that capture), and re-evaluation fires when that changes. The canon's re-evaluation is thereby applied to the system's own writes.
-- A judgement is never routed. The looking that prepares one may be done by a member or the assistant.
+- Bob decided that routing work between a member and an AI lives in the kernel, and that an AI's judgment may not stand on its own: the machine may do the looking; the member does the concluding. That only looking is routed, and a judgement never, is the harvest map's proposal, consistent with the canon's rule that concluding and resolving are a member's acts.
 
 ## In the new architecture
 
 - **`slice/inquiry`, wave 5:** the inquiry and its grammar, earned grades for a leg, citation, basis versions, strength and the bar. The map marks `inquiry`, `citation` and `basis-versions` to be rebuilt on the new kernel, the others reshaped. Time and money come before it.
 - **`slice/understanding`, wave U, before the beta:** hypotheses, contradiction, re-evaluation, and intent with its discovery loop. Their modes are provisional in the map.
 - **`slice/publication`, wave 6,** carries the case; `slice/import` carries accepted findings from other groups. Both have their own specs to come.
-- **Storage scope,** as proposed in `SPLIT-DESIGN.md`: questions and findings in meaning; a project's stance in that project's scope. See the open point above on what "finding" covers. The map does not place aspirations and goals by scope; a group's aspiration is group-wide by nature and a project's is the project's.
-- **`kernel/ops`:** no op of any caller class sets a grade or a strength. The assistant's class reaches only ops that look or propose: surfacing a question, suggesting a version, proposing a judgement or a coordinate.
+- **Storage scope,** as proposed in `SPLIT-DESIGN.md`: questions and findings in meaning; a project's stance in that project's scope. The stance is a group-scoped record naming the project as its focus; where it is stored is design. The map does not place aspirations and goals by scope; a group's aspiration is group-wide by nature and a project's is the project's.
+- **`kernel/ops`:** no op of any caller class sets a strength. A member's authored letter on a leg is kept and bounded by what the record earns (rule 36); the map's wider "no caller sets a grade" is its proposal. The assistant's class reaches only ops that look or propose: surfacing a question (opening it at the surfaced state), suggesting a version, proposing a judgement or a coordinate.
 - **`kernel/work`:** pairing judgement and coordinate recommendation are looking, routed and returned as proposals. Concluding, resolving and dismissing are authored acts and are never routed.
 - **`kernel/record`:** re-evaluation is fed by the change feed. Strength reads what the dimensions and `substrate/ties` publish.
 - **Sight:** every read that names a question or project the caller may not see answers as an absent one. This holds across scopes, and a hidden project is never named or counted.
@@ -408,6 +407,7 @@ The modules are `inquiry-grammar`, `inquiry`, `leg-earning`, `citation`, `basis-
 - `BIO_System_Design.md` line 87.
 - `build/requirements/`: `inquiry-grammar.md`, `inquiry.md`, `leg-earning.md`, `basis-version-grammar.md`, `basis-versions.md`, `strength.md`, `citation.md`, `contradiction.md`, `hypotheses.md`, `intent.md`, `reevaluation.md`: "Purpose", and the parts named under "Standing".
 - `docs/architecture/BIO_System_Design.md` §3, the row for construct 8.
+- `docs/specs/verification/RECENCY-VERDICTS.md` (17 December 2026); `build/rulings.md` K1467 and K1491 (5 October 2026); `build/requirements/strength.md` R5, R9 (amended T51, 26 October), R40 (T47); `intent.md` R16; `INVESTIGATIVE-SESSION.md` status and §7.1 gap (f).
 - `docs/specs/08a-investigation.md`, `docs/harvest/HARVEST-MAP.md` §2, §4 and §6, `docs/harvest/PRINCIPLES.md` and `docs/harvest/SPLIT-DESIGN.md` in this repository.
 
 ## Corrections
@@ -437,3 +437,26 @@ The modules are `inquiry-grammar`, `inquiry`, `leg-earning`, `citation`, `basis-
 | Settled and open | Added: System Design's "zero-leg open inquiry" and "standard of proof attaching to the PRODUCTION" against the sources; axes of strength and hunch grade as open for Bob | `BIO_System_Design.md` line 87; cross-cutting 2, 3 |
 | Standing; Settled; New architecture | `SPLIT-DESIGN.md` labelled a proposal (storage scopes, a check recording what it relied on); `DECISIONS.md` entry on hidden-project conflicts and `build/rulings.md` added | `HARVEST-MAP.md` lines 362-364; `SPLIT-DESIGN.md` lines 89, 142 |
 | Not changed | Wrong-subject dissolution reporting a defect in entities not added: tenth-rule limit reached, least material | `DECISIONS.md` line 1249 |
+
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs.
+
+| Where | Change | Earlier entry (date) | Later entry (date) |
+|---|---|---|---|
+| Rule 11; Settled and open; Who does what | A machine may open a question at the surfaced state; adopt, defer, dismiss stay a member's. Reverses today's earlier correction that stated it open | `intent` Purpose, Bob-approved (26 Sep) | `intent` R16, same approval (26 Sep); K1491, Bob (5 Oct), "the machine may point, members decide what to pursue" (dated in the K-log) |
+| Rule 60; Settled and open | Restated: a project's conclusion never on a shared question it draws on; a question outside any project keeps its own. Closed as not a contradiction. Amends today's earlier correction | `basis-versions` R31; brief glossary | R19, R23; all from INVESTIGATIVE-SESSION §7.1 (session at Bob's direction, 18 Sep; approved 26 Sep). Stays open: §7.1 gap (f), a question concluded both ways (a gap) |
+| Rule 77; Settled and open | Restored "never a gate on drawing a leg or on concluding" (reverses today's earlier correction); added the mechanical refusal at publication; "bar as a gate" closed as not a contradiction | `strength` R21 (26 Sep), R40 "gates nothing" (T47, ~12-14 Oct); Case Making §6a | Investigation §2, Bob (9 Oct), "gates publication; never gates drawing a leg or concluding"; DEC-112 (Bob, 1 Oct); DR12 (Bob, 17 Dec) |
+| Rule 73b (new); Who does what; Settled | Any member joined to the project declares the bar. A delegated entry over Bob's ruling, for him to see | DEC-105, Bob (1 Oct): the owner | `strength` R40 `projectBarSet`, a session (T47, ~12-14 Oct; dated by tranche) |
+| Rule 78; Settled; December list | "Manager" read as the owner role; publisher is an owner; the "manager" open item closed | A&T "project manager", Bob (30-31 Jul), undefined | DEC-72, Bob (10 Aug): the existing owner role, no third role |
+| Rule 90; Terms "Hunch"; Across the specs | A hunch carries no grade; "whatever letter it carries" dropped; the hunch-grade item closed. That a hunch-sourced leg may be held, inert and named, comes from a builder's amendment later than Bob's "never legs", applied for him to see | Bob (1 Aug) "a temporary high enough grade"; DEC-104 (1 Oct); K1467, Bob (5 Oct) "never legs, never move a grade" | `connection-grammar` R1, `explore` R6 on Bob's K1487 (5 Oct) "no grade"; `strength` R5, R9 amended T51 (26 Oct, K4213): a hunch-sourced leg inert and named |
+| Terms "Axis"; Across the specs | Three axes; the "axes differ across specs" item removed; spec 04's attestation to B fits D's meaning | Case Making R2, DEC-21 (Bob, 2 Aug): two axes | `strength` R1, R10 (Bob-approved 26 Sep, amended to ~20 Oct); DEC-82 (Bob, 29 Sep) |
+| Settled and open: "Who sets a grade" | Misattribution removed: "no caller sets a grade" is the harvest map's proposal and `PRINCIPLES.md` text, not Bob's. Bob's 17 Dec items 20, 32, 36 quoted; member's bounded letter stands; closed | `strength` R9 authored letter bounded by ceiling (26 Sep, amended T51) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec); none removes the bounded letter |
+| Rule 38b (new); Open gaps | A confidential source's grade in a published case cannot equal a named source's; how computed stays open (a gap) | DEC-112, DEC-119 (Bob, 1-2 Oct); `strength` R34 | HARVEST-MAP §6 item 32 (Bob, 17 Dec) |
+| Settled and open: System Design lines | "Zero-leg open inquiry" and "standard of proof on the production" closed; reverses today's earlier additions of both as unreconciled | System Design L87 (construct-status draft summary); DEC-72 (Bob, 10 Aug) | `intent` (Bob, 26 Sep); Publication §3 r8 (Bob "Okay", 14 Sep): production's standard "set by the project's bar" |
+| Open: standard of proof | Restated: per production answered by the project's bar; per audience stays open (a gap, no entry) | Case Making open question | Publication §3 r8 (Bob, 14 Sep) |
+| December list: "What a project is", "Where a finding lives" | A project is a focus; governance stands; a stance is a group-scoped record naming its project; storage is design | Case Making "container" | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec); SPLIT is a proposal |
+| Added by the re-architecture; New architecture `kernel/ops` | "A judgement is never routed" attributed to the map as a proposal; Bob's items 9 and 19 quoted; `kernel/ops` keeps "no op sets a strength", drops "a grade" as a decision | HARVEST-MAP §2 L161, L301, L419 (proposals) | HARVEST-MAP §6 items 6, 9, 19 (Bob, 17 Dec) |
+| Open: Case one object or several | Stays open: no later entry; the canon's own open question | Case Making observation 3 | — |
+| Rule 2a | Stays as is. A group aspiration declared by an administrator assigns a group act to a role, as lens adoption does (verdict: stands). Spec 01's closed list of administrators' acts does not name it; flagged, not changed here | `intent` R9-R11 (Bob-approved 26 Sep) | — |
+
