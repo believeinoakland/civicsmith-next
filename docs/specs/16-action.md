@@ -8,21 +8,25 @@ Distilled 17 December 2026.
 |---|---|---|
 | `BIO_Action_v0_2.md` | In force. Approved by Bob as a whole, 11 October 2026 ("Approve the canon draft as a whole"). The home document of this construct | Whole |
 | `BIO_Action_v0_1.md` | Superseded by v0.2 and kept as history. Approved by Bob, 30 September 2026 | Whole, to understand v0.2. No rule that v0.2 replaced is distilled here |
-| `BIO_Capability_Ladders_v0_1.md` §9A (ACTIONS) and §10 (doctrine every rung keeps) | §9A was added on 11 October 2026 and approved together with Action v0.2. §10 binds every rung of every dimension | Both whole. The rest of the document was not read |
+| `BIO_Capability_Ladders_v0_1.md` §9A (ACTIONS) and §10 (doctrine every rung keeps) | §9A was added on 11 October 2026 and approved together with Action v0.2. §10 binds "every rung of every construct" | Both whole. The rest of the document was not read |
 | `BIO_Design_Requirements_v2.md`, requirements 7 and 8 | Finalised; govern on conflict. Requirement 7 was amended by Bob on 26 and 30 September 2026, requirement 8 on 26 September 2026 | Both whole, with the document's status paragraph |
 | `BIO_Functional_Architecture_v3.md`, "Layer 2: Analysis" and "Layer 3: Action" | A working document; no approval is stated. Action v0.2 governs where they differ | Both layers whole. The rest was not read |
 | `docs/development/action-design/ACTION-PLAN.md` | A draft design of 29 September 2026 for the action plan, with Bob's ten rulings of that day. Its content was carried into Action v0.1 and then v0.2, which changed parts of it | Whole |
 | `build/requirements/`: `conformance`, `consequences`, `action-grammar`, `action-records`, `actions`, `action-holds`, `action-clocks`, `action-replies`, `filing-templates`, `filings`, `escalation`, `action-plans`, `plan-work`, `standards`, `duties` | Module requirements of the old build | The "Purpose" paragraph of each only |
 | Bob's decisions of 16 and 17 December 2026 | Decided | From `HARVEST-MAP.md` and `PRINCIPLES.md` |
+| `build/requirements/escalation.md` (old `main`, at `b356b42`) | In force: approved by Bob on 26 September 2026. Its stage 6 and stage 7 requirements are Bob's own ruling; the refusal to end an escalation while consequences are undetermined was approved by him; the opening reason, the decline to escalate and its read are as Bob approved them, the pre-assembled reason being his own addition. Its section "Decided by BOB" (lines 140-147: the stage table with its edges 6 to 4 and 7 to 4, one open escalation per determination, one escalation per attached action, paging) holds decisions by a session working under Bob's delegation, not Bob's own. Its requirements from stopping pursuit onward (lines 69-83, 149) were added by later build sessions and were last recorded as not yet met | Whole. Added 17 December 2026 at correction |
+| Branch `design/actions` (commit `9185526c`, 11 October 2026): `docs/development/actions-design/DECISIONS.md` | The design register behind v0.2. Rows 1-28 (lines 7-34) are Bob's rulings, each quoting his words; rows 12-16 and 18 were typed by Bob in a delegated session and relayed verbatim. Where a row says "Read", the reading is the design session's, not Bob's words: rows 20-23 and 26 are such readings, which Bob did not object to. The "settled readings" at line 37 await Bob's confirmation. Line 35 records his approval of v0.2 as a whole | Whole. Added at correction |
+| Same branch: `DESIGN.md` | The design session's design, written for Bob; his rulings govern it. Its §8 and §10 are details "settled by the lane", that is, by the design session under delegation; they bind only through Bob's approval of v0.2 as a whole | §2.8, §8, §9 and §10 whole; the rest searched. Added at correction |
+| Same branch: `build/requirements/escalation.md`, `REQUIREMENTS-HANDOFF.md`, `canon-draft/ladder-ACTIONS.md`, `research/S1-synthesis.md` | The branch's `escalation.md` is an older copy of the one on `main` and is not used here. The others are the session's proposals, the ladder approved with v0.2, and its synthesis | Through a read-only worker's report (`docs/specs/verification/BRANCH-design-actions.md`), checked against the documents above; `S1-synthesis.md` §D item 11 read |
 
 Not read:
 
-- **The design of record that v0.2 was written from.** v0.2 names it as `docs/development/actions-design/` (`DESIGN.md`, `DECISIONS.md`, twenty use cases and a synthesis) on a branch `design/actions`. That folder is not in this copy of the old repository. The folder that is present, `docs/development/action-design/`, belongs to the earlier design round behind v0.1.
 - In `action-design/`: `INVENTORY.md` and `MATRIX.md` beyond their opening paragraphs, and the four files under `sources/`.
-- Every requirement of the fifteen modules beyond its "Purpose" paragraph.
+- Every requirement of the fifteen modules beyond its "Purpose" paragraph, except `escalation`, read whole.
+- On the branch: the twenty use cases and the research files other than as named above.
 - `BIO_State_Rules_Consistency_v1_5.md` §4.4 and §5.1, which hold the action's stored shape and the closed list of links.
 
-Two consequences. The entry condition, defined acts, timeline and trigger of each of the seven stages are not stated in any source read; they are in the `escalation` requirements. And the fixed vocabularies are given here only as far as Action v0.2 gives them. Both must be read whole before a contract for this construct is written.
+One consequence: the fixed vocabularies are given here only as far as Action v0.2 gives them, and must be read whole before a contract for this construct is written. (The stages' entry conditions, acts and triggers, unread when this spec was first written, are now given under "How it works" from the `escalation` requirement.)
 
 This spec follows the home document. Matters it cites and does not restate (questions, findings, the publication checks, the docket, import and acceptance, the jurisdiction profile, the assistant's rules) belong to their own specs.
 
@@ -39,7 +43,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 ## Why it matters
 
 - It is the "impacting" end of the member's path, and what Operational Principle 6 asks for: "We pursue accountability to completion. Compliance restored. Consequences addressed."
-- It is where the record first speaks outward in the group's name to a public body. A sentence sent that the record cannot support damages the one thing the product is.
+- It is where the record first speaks outward in the group's name to a public body. A sentence sent that the record cannot support damages the one thing the product is. (This sentence is the spec writer's gloss, not a source's.)
 - Groups act differently on the same record: "a reporter reports, an activist works to fix, a lawyer supports or changes a claim, an oversight body refers, an administrator responds." A group may take many actions on one matter, or none, and may act on a success as well as on a breach.
 - Bob, 9 October 2026: "we need to dive every bit as deeply into the requirements, current capabilities, additional capabilities needed, design, and use cases of Actions" as for investigations, so that Civicsmith supports members "throughout the action plan to the greatest and most appropriate extents possible".
 
@@ -62,9 +66,9 @@ It is the last step of the chain Bob stated on 16 December 2026:
 | Filing template | Approved starting wording, with named blanks, for one kind of filing |
 | Procedure guide | A sourced guide to one kind of action, labelled legal information, not legal advice |
 | Clock | An action's deadlines, each with its basis |
-| Basis | Why a date is due: one of five kinds (rule 55) |
+| Basis | Why a date is due: one of five kinds (rule 55). Spec 08 uses "basis" in another sense, for what a finding's legs rest on |
 | Reminder | A member's own request to be told about a date |
-| Hold | A litigation hold: a member's act that stops anything it names from being purged |
+| Hold | A litigation hold: a member's act that stops anything it names from being purged. Spec 02 uses "hold" in other senses: a scan hold on a file, and a capture's held state |
 | Pressure | Stonewalling, retaliation, discrediting or legal harassment aimed at the group or its supporters. Recorded as evidence |
 | Response | What came back, wherever it is found: a direct reply, a press quote, a report, a decision |
 | Escalation | The seven-stage protocol that pursues one noncompliant determination |
@@ -109,11 +113,13 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 21. A consequence states who or what was affected (a class, a fund, a programme, a service, a body, or a person a document names), the measure, and the period.
 22. A consequence is computed from the record where the record holds the figures, each with its basis and grade. Otherwise it is undetermined, and a member assesses it. Each part is recorded as what it is.
+22a. "Undetermined" is first-class: never a default, never zero, and counted apart (Capability Ladders §10).
 23. That the harm follows from the act is a finding of its own and needs evidence. Cause is stated by a source or established by evidence, never inferred from sequence.
 24. Published text names a harmed person only with their consent or where Design Requirement 6 allows. A whistleblower who is a source stays protected.
 25. Whether each part of a consequence is addressed is a member's reasoned statement with evidence for that part. Plain words are offered (remedied, mitigated, compensated, acknowledged, cannot be undone). No percentage is ever given.
 26. Consequences belong to breaches only. A success record is never a consequence.
 27. A success record may state the sequence of events. It says the group's action caused the change only on evidence other than the group's own act.
+27a. A success record may carry figures, computed from cited sources.
 28. A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome.
 
 **No significance, no score**
@@ -209,6 +215,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 91. A project may declare the kind of work it does (reporting, fixing, legal, oversight, other). This shapes what the assistant suggests and nothing else.
 92. No attribute of a member gates, filters or orders anything. Nobody's reading of a notice is tracked.
+92a. The people the record holds may be searched and sorted by any held fact and ranked by a measured quantity. A judgment score appears only as a signal in the hypothesis layer.
 93. Nobody assigns anybody. Nothing counts hours or measures members.
 
 **Jurisdiction lives in data**
@@ -254,8 +261,8 @@ It is the last step of the chain Bob stated on 16 December 2026:
 120. Every plan is checked for a branch that answers a hostile response.
 121. Pressure against the group or its supporters is recorded as evidence wherever it arrives, on a received entry or outside any action, and can open an inquiry of its own.
 122. Lawful demands are complied with openly.
-123. Any member who can see an action, an entry, a case or a project may place a litigation hold there with a reason, and release it.
-124. Nothing named in a hold is purged. A hold also stops a scheduled publication.
+123. Any member who can see an action or a case may place a litigation hold on it with a reason. (The old `action-holds` requirement, written by a build session, widens this to an entry and a project, and adds a member's release of the hold. Action v0.2 says neither.)
+124. Nothing named in a hold is purged. (Whether a hold also stops a scheduled publication, as the old `action-holds` requirement says, with a doorbell clearance, is open: see "Settled and open".)
 125. A plain notice telling members what to keep outside Civicsmith is prepared and sent by a member's own hand. Nothing records whether any member received, read or complied with it.
 126. What counsel or another group needs to carry a matter on survives the group's disruption.
 
@@ -293,18 +300,29 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 148. An escalation pursues one noncompliant determination. Each determined breach keeps its own.
 149. There are seven stages: Discovery and Documentation; Notification; Clock Starts; Response Evaluation; Escalation to Legal Tools; Sustained Attention; Political Accountability.
+149a. A member may move an escalation only along an edge of the stage table: 1 to 2, 2 to 3, 3 to 4, 4 to 5, 4 to 7, 5 to 6, 5 to 7, 6 to 4, 7 to 4. No stage is skipped. (The table, with its edges back from 6 and 7 to 4, was decided by a session under Bob's delegation, not by Bob; see "How it works".)
 150. Each stage has defined entry conditions, defined actions, defined timelines and documented trigger conditions for the next stage.
-151. A met trigger proposes the next stage, with its age. A member advances it, or declines with a reason. The protocol never advances itself.
+151. A met trigger proposes the next stage, with its age. A member advances it with a reason, and only along an edge whose trigger is met; or declines it with a reason, and the proposal stays, with its age and the declines. The protocol never advances itself.
+151a. At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). Evaluations are never edited; the latest is the one in force. "Complied" proposes no next stage and points to ending (rule 154a).
 152. The proposal is computed from the record at the time of reading.
-153. Any group or individual can start the protocol independently.
+153. Any group or individual can start the protocol independently (Design Requirement 7). In the old `escalation` requirement, an escalation is opened by a member joined in the determination's project, never by the machine; it is refused when the determination is missing, superseded or void, or has no noncompliant outcome; and at most one escalation of a determination is open or suspended at a time (that last a decision by a session under Bob's delegation).
+153a. Opening an escalation takes the member's reason why the breach is worth pursuing. The system may offer that reason pre-assembled from the determination's record, labelled as machine work; it is a reason only once a member sends it, as offered or edited, as their own.
 154. An escalation ends only when compliance is restored and the consequences are addressed.
-155. Compliance is restored by a cure: a later act of the same office, determined compliant against the same norm and linked by a member as the cure. A fix made in answer to the group's notice counts as a cure.
-156. Partial compliance is documented and does not stop the clock.
+154a. Ending is a member's act. It is refused, naming what is missing, unless for every norm the escalation pursues a live compliant determination, recorded after it opened, exists of the same act or of a curing act; and unless the consequences of the determination read addressed. Consequences never recorded read undetermined and block the end. A group that judges the breach did no harm records an assessed part saying so, and addresses it. An ended escalation is never reopened; a new breach is a new determination.
+155. Compliance is restored by a cure: a later act of the same office, determined compliant against the same norm and linked by a member as the cure. Action v0.2 also says a fix "counts as the cure that ends an escalation" (see "Settled and open").
+156. Partial compliance is documented and does not stop the clock (Functional Architecture, Layer 3, Function 5, a working document).
 157. A member may stop pursuing an escalation, with a reason. Stopping is never shown as success or as ended, and proposes no next stage.
+157a. A member may record, with a reason, why the group is not pursuing a live noncompliant determination now. A decline to escalate is refused where an opening would be, so none is recorded while an escalation of the determination is open or suspended. It is never edited: a later decline, or a later opening, supersedes it, and every decline stays readable. A determination reads as escalated, declined or neither, by the latest of its openings and declines. (That a later decline supersedes an earlier one is a reading by a session under Bob's delegation.)
+157b. A member may suspend an escalation with a reason, and resume it at the same stage. While it is suspended, its proposals are not reported as due, and its actions' clocks keep running. Suspending is not stopping and never ends it.
 158. A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped.
 159. A published record of actions shows "stopped pursuing" with its date. The reason stays inside unless a member writes it into the case.
-160. A breach action joins its determination's escalation.
-161. The plan never opens, advances or ends an escalation.
+159a. In the old `escalation` requirement (written by a build session), an escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the group's deliberation and are not. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+160. A member attaches a breach action to its determination's escalation, by an act with a reason, and only at stage 2, 5 or 7. An action is attached to one escalation at one stage.
+160a. An action sent on the override grounds (rule 37) is attached only once a member's revision makes it rest on the determination. The override then shows in the escalation's history.
+160b. At stage 7 each attachment states one of five purposes (asking an elected office to act on the breach, an oversight request, an audit request, testimony, or legislation that restores or enforces an existing requirement) and names a norm the escalation pursues. An official request to an office the profile marks not elected is refused; an oversight or audit request to an office with no oversight line to the actor's office, valid on the day, and marked by the profile as no oversight body, is refused. Where neither the record nor the profile says, the attachment lands and the office's standing reads undetermined.
+161. The plan never moves an escalation. (The action plan draft says "never opens, advances or ends".)
+161a. Nothing the machine writes opens, declines to open, attaches to, evaluates, advances, declines, suspends or ends an escalation. Every opening, decline to escalate, stage move, evaluation, decline, suspension and end is kept with who, when and why, and never edited. No stage act has a purpose outside enforcing a norm the escalation pursues.
+161b. Every read of an escalation honours the reader's sight. An attached action the reader may not see is withheld whole, with no id, placeholder or count, and meets no trigger for that reader; the escalation says only that something was withheld.
 
 **Infractions: document first, and always offer the chance to fix**
 
@@ -312,6 +330,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 163. Documenting is first and the default, never a gate. A member who takes another step first records why.
 164. Every plan for an infraction offers the violating party the chance to fix and remediate: a notice saying what correcting the act and remedying its harm would look like, with the law's period or a time the group sets.
 165. The chance to fix is offered before any other step and again after each later step. The plan never withdraws it.
+165a. When the violating party fixes the act, recognition is offered.
 166. A notice offering the chance to fix, or a demand, asks only for what the rule requires, for remedy of the harm, and for the routes the law provides. Nothing is prepared that asks anything for the benefit of the group or its members.
 167. When an action is prepared, the group's open items with the same office are shown as facts, never as a block.
 
@@ -410,9 +429,23 @@ The Functional Architecture describes the comparison: given a government act and
 
 Political Accountability was added by Bob on 26 September 2026. It is entered from Response Evaluation or from Escalation to Legal Tools, and is aimed, like the others, at compliance restored and consequences addressed.
 
-At any stage, the protocol shows the current stage, the available actions by risk tier, and the coming deadlines. Design Requirement 7 says the protocol "is designed to be mechanical: when trigger conditions are met, the next stage is proposed, and a member advances it. This removes the human hesitation that the protection system exploits."
+At any stage, the protocol shows the current stage, the available actions by risk tier, and the coming deadlines. Design Requirement 7 says the protocol "is designed to be mechanical: when trigger conditions are met, the next stage is proposed, and a member advances it. This removes the human hesitation that the protection system exploits." Bob's amendment of 30 September 2026 adds that the protocol never advances itself.
 
-The sources read for this spec do not state each stage's entry condition, acts, timeline or trigger. See "Standing".
+### Each stage: entry, acts, trigger
+
+From the old `escalation` requirement (lines 24-33), approved by Bob on 26 September 2026. The stage table itself, with its edges back to stage 4, was decided by a session under Bob's delegation, not by Bob; stages 6 and 7 rest on Bob's own ruling. Each trigger is a fact about the record; a met trigger proposes, and a member moves (rules 149a, 151).
+
+| # | Entered | Its acts | Trigger to the next |
+|---|---|---|---|
+| 1 Documentation | By a member opening the escalation, with a reason | "The published findings and the determination" (see "Settled and open" on held and accepted findings) | To 2: the determination is live and the act's actor is an office, so a notice has an addressee. An actor whose office is not held still triggers, and the read says it is unresolved |
+| 2 Notification | From 1 | A breach action to the actor's office, attached by a member | To 3: that action is recorded as sent |
+| 3 Clock | From 2 | A clock entry with its basis on the notification, stated by a member (the system may propose it) | To 4: after the sending, a reply or a recorded non-response, or the earliest pending clock date is past. With no clock entry, or on an action stating that no reply is owed, it never triggers by time, and the read says so |
+| 4 Response Evaluation | From 3, 6 or 7 | A member's evaluation of the response (rule 151a) | To 5 and to 7: the evaluation in force reads denied, partial or none. "Complied" proposes no stage |
+| 5 Legal Tools | From 4 | Breach actions attached with their filings or counsel packets; what is available is listed by tier from the profile | To 6: an attached action is sent. To 7: as from stage 4 |
+| 6 Sustained Attention | From 5 | None of its own; monitoring watches the attached actions' clocks and the office's responses | To 4: a reply on an attached action later than the latest evaluation |
+| 7 Political Accountability | From 4 or 5 | Breach actions attached with one of five purposes (rule 160b) | To 4: as from stage 6 |
+
+The requirement states no timeline for any stage but stage 3, whose clock a member states; no waiting time between a met trigger and its proposal; and no exit from stage 6 except a new response. Partial compliance is recorded and does not stop the clock or end the escalation. The design session offered the stages, for the screens, as questions: "Is it documented? Did we tell them? How long do we give them? What did they say? What can we file? Are we still watching? Who answers for it?"
 
 ### The three risk tiers
 
@@ -450,7 +483,8 @@ The plan shows one timeline of everything the group has done and every coming da
 
 The draft design of 29 September 2026 holds detail that Action v0.2 neither restates nor withdraws. It is a draft, and is given here as such:
 
-- Option categories: mitigation, legal, awareness, journalistic, grassroots, other.
+- Option categories: mitigation, legal, awareness, journalistic, grassroots, other. (These are one of Bob's own rulings of 29 September 2026, carried in the draft, not the draft's own design.)
+- At a checkpoint, "the system reminds once" (see "Settled and open").
 - An option's dispositions: open, chosen, declined, done, blocked.
 - Within a project, a matter is in at most one active plan. Another project may plan the same matter its own way.
 - Two kinds of time never mix: a plan's checkpoints are the group's own intentions, and a regulated date names its basis.
@@ -476,21 +510,29 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 
 | | Does |
 |---|---|
-| A member | Declares a norm; determines; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; advances, declines or stops a stage; links a cure; places and releases a hold; resolves an action; closes a plan |
+| A member | Declares a norm; determines; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan |
 | The assistant, where enabled | Prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labelled proposal |
 | The system | Computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses an override without a ground |
 
 ## Settled and open
 
-**Settled:** everything under "Rules", by Bob's approval of Action v0.2 on 11 October 2026 and by Design Requirements 7 and 8 as amended.
+**Settled:** the rules under "Rules" that restate Action v0.2, by Bob's approval of it as a whole on 11 October 2026, and by Design Requirements 7 and 8 as amended. Not every rule comes from there:
+
+- Rules 5, 6, 8, 9, 20, 22a, 58, 60, 61 and 65 come from the Capability Ladders §10, which binds every construct.
+- Rules 11, 57, 59, 69, 102-104, 123-125, 135 and 152, in whole or part, come from the old modules' "Purpose" paragraphs, which are build requirements, not canon. In particular rules 123 and 124 are not settled by v0.2 beyond "an action or case" and "nothing named in it is purged".
+- Rule 156 comes from the Functional Architecture, a working document.
+- Parts of rules 161, 168 and 175 come from the action plan draft.
+- Rules 149a, 151a, 153, 153a, 154a, 157a, 157b, 159a, 160, 160a, 160b, 161a and 161b come from the old `escalation` requirement, whose standing is given part by part under "Standing" and in the rules themselves.
+- Rules 3, 35, 40, 55 (its fifth kind), 98, 134, 136, 182 and 187 were first settled by the design session under Bob's delegation (`DESIGN.md` §10), not in Bob's words. They bind through his approval of v0.2 as a whole.
+- Rule 155's "a fix counts as the cure" began as the design session's reading of Bob's words, to which he did not object; it is in v0.2, which he approved.
 
 **Decided on 16 and 17 December 2026:**
 
 - **"Norm" is the word for the wide sense.** The canon says "standard" for anything a government act is measured against. Bob's word for that is "norm"; "standard" now means a technical code such as a building or fire code. This spec uses "norm" throughout, except in quotations.
-- **Norms leave this construct.** Action v0.2 lists the Standard among the action layer's constructs. The decision moves it to the substrate, as a shared norms package with four thin kinds over it: laws, standards, policies and judgments. Action reads norms and never owns them. Duties move to the law dimension.
+- **Norms leave this construct.** Action v0.2 lists the Standard among the action layer's constructs. The decision moves it to the substrate, as a shared norms package with four thin kinds over it: laws, standards, policies and judgments. Action reads norms and never owns them. (That duties move to the law dimension, `substrate/law`, is the harvest map's target placement, not one of Bob's decisions.)
 - **A departure from a norm that does not bind is not a violation.** The canon already holds this (rule 9).
 - **Action is in the beta.**
-- **Only conclusions and findings supported by evidence through sound reasoning go into a work product.** Narrative enters only as declared bias, and bias is kept out of what a published case and its action options rest on.
+- **Only conclusions and findings supported by evidence through sound reasoning go into a work product.** As `PRINCIPLES.md` (§5, item 1) records Bob's view: narrative cannot be inserted except as bias, and bias is factored out of the published case and the action options. "That's a gate."
 - **Every outward act is a member's.** The assistant looks and proposes. A determination is never routed to the assistant.
 - **Design Requirement 12 has a new wording,** approved by Bob on 17 December 2026: the one gate is the record's own evidence check.
 
@@ -502,10 +544,21 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 4. **Who gets a counsel packet.** Design Requirement 8 as amended prepares it "for Tier 3" and "for counsel the group names". Action v0.2 and the `filings` purpose offer it at any tier and any stage, with named counsel required at tier 3 and optional below it, or for the group's own use.
 5. **Tier 2 templates.** Design Requirement 8 lists court petitions under tier 2 with templates included. Action v0.2 says court-petition templates wait until a licensed professional can certify an output.
 6. **Legal theories in a packet.** Design Requirement 8 lists "candidate legal theories and remedies" among a packet's contents. Action v0.2 says a packet "never says 'you have a claim'". Both stand in the canon; a contract must say how.
-7. **"Activates".** The Functional Architecture says the protocol "activates" when findings reveal noncompliance. Design Requirement 7 as amended, and Action v0.2, have a met trigger propose and a member advance. The latter govern.
+7. **"Activates".** The Functional Architecture says the protocol "activates" when findings reveal noncompliance. Design Requirement 7 as amended, and Action v0.2, have a met trigger propose and a member advance. The latter govern. The design session's reading, "activate" means the phase opens and offers its options, still awaits Bob's confirmation.
 8. **Scenarios.** The action plan draft and the `action-plans` purpose paragraph say "up to three scenarios". Action v0.2 says "any number". v0.2 is the later and governing text.
 9. **Published findings only.** The first sentence of the `conformance` purpose says a determination rests on published findings. The same paragraph, and Action v0.2, give three kinds.
-10. **Monitoring.** Action v0.2 relies on monitoring to watch clocks, duties, triggers and watches and to tell members. The harvest map places action before the beta and monitoring after it.
+10. **Monitoring, the docket and the case check.** Action v0.2 relies on monitoring to watch clocks, duties, triggers and watches and to tell members, on the docket for outcome entries and replies (rules 141, Endings), and on the case's sentence check (rule 43). The harvest map places action before the beta and monitoring, `docket` and `case-check` after it.
+11. **A fix as the cure.** Action v0.2 rule 19 says a fix "counts as the cure that ends an escalation (rule 17)". Its rule 17, and rules 154a and 155 here, end an escalation only when a later act is determined compliant and linked by a member as the cure, and the consequences are addressed. Whether a fix ends an escalation by itself, or only through those acts, the sources do not say.
+12. **Reminders at a checkpoint.** The action plan draft says "the system reminds once at each checkpoint". Action v0.2 rule 20 says "a reminder comes only because the group asked for it" (rules 66-67 here).
+13. **Holds.** Whether a hold stops a scheduled publication was left by the design session as conflicting reports for Bob to verify (`S1-synthesis.md` §D item 11, `DESIGN.md` §9). The old `action-holds` requirement says it does, and stops a doorbell clearance too, and lets a hold be placed on an entry or a project. Action v0.2 and Bob's ruling say "an action or case" and that nothing named is purged. Spec 03's purge rules do not mention holds.
+14. **What stage 1 rests on.** The `escalation` requirement's stage 1 still names "the published findings", while Action v0.2 lets a determination rest on published, checked-and-held or accepted findings (rule 13). Spec 13 defines no "checked for publication and held" state of a case.
+15. **Suspending and stopping.** The `escalation` requirement keeps both (rules 157 and 157b). The wording of its refusal for an escalation that is not open ("a suspended one is resumed first") does not match its rule that a suspended escalation may be stopped directly; it was returned to Bob unresolved.
+16. **Timelines.** Design Requirement 7 says each stage has "defined timelines". The `escalation` requirement gives one only at stage 3, through a clock a member states, and none for the other stages.
+17. **The stage table's authority.** The table's edges, including 6 to 4 and 7 to 4, and one open escalation per determination, were decided by a session under Bob's delegation. Bob has not ruled on them himself.
+18. **Design Requirement 12.** Its new wording says no tool and no person has authority to approve or reject a member's work or to gate who takes part, and the one gate is the record's own evidence check. These rules meet it: a second member's approval required by a project's owners (rule 53); template versions reviewed by a professional and approved by a member who is not the sole author (rules 100, 102); a jurisdiction rule confirmed by a second member, a professional for tier 2 or 3, never by its drafter (rules 97, 98, where the stated qualification is recorded only on the act but still decides who may confirm); joint approval across groups (rule 189); the bar on preparing anything that asks for the group's own benefit (rule 166); and the system's refusals of a member's act: an override without a ground (rule 38), a move whose trigger is not met (rule 151), an opener not joined in the project (rule 153), and the stage 7 refusals (rule 160b). In the other direction, the override (rule 37) and sending a sentence the record contradicts (rule 44) let a member pass the record's own check. Rule 50 meets it only where the approver is not the author. The rules stand as the sources state them; how they meet the new wording is open.
+19. **The record is global.** Bob decided that the record is as global as it can be and a project is a focus on it. These rules are written per project: a plan belongs to a project, with one active plan per matter in a project (rule 168 and the draft); opening an escalation requires joining the determination's project (rule 153); reads honour project sight (rule 161b); a counsel matter is a project of its own (rule 129); a member's hidden project holds their role as a source and their advocacy text (rules 88, 130); re-examination reaches the project and projects linked by a response (rule 136); a new matter from a response stays in the same or a linked project (rule 138); and the harvest map puts determinations and escalations in the project scope.
+20. **Strength.** Rules 14 and 117 speak of grades and of findings "never stronger" than their edition. The model of strength's axes differs across specs (a pair in the product brief and spec 12, three in spec 08, a derivation cap in 04 and 05, two-axis grades in the dimension specs) and is an open question for Bob.
+21. **Basis kinds of a clock.** Rule 55 lists five kinds. Specs 17a and 17d list four (rule, commitment, dependency, window), without the other side's stated deadline.
 
 **Not yet, as the canon records it:**
 
@@ -516,9 +569,20 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 
 **Open, from this reading:**
 
-- The seven stages' entry conditions, acts, timelines and triggers were not read.
 - The words members see for the three risk tiers, and the full fixed vocabularies, are not in the sources read.
 - Regulator and agency judgments are not held in the old code. A determination against one waits on new work in the judgments dimension.
+
+**Questions for Bob, from the design of record:**
+
+1. Under the new Design Requirement 12, do a second member's approval, template approval, a jurisdiction rule's confirmation and joint approval across groups survive, and in what wording?
+2. Do the breach override and sending a sentence the record contradicts survive "the one gate is the record's own"?
+3. With the record global, are determinations, escalations and plans scoped to the group? What replaces joining the determination's project as the condition to open an escalation, and project sight in reads?
+4. Is a counsel matter still a project, or a scope on the global record?
+5. Should stages have defined timelines beyond stage 3's clock, as Design Requirement 7 says?
+6. Does a hold stop a scheduled publication, and may a hold be placed on a project or an entry?
+7. Are both suspending and stopping pursuit kept, and what should the refusal for an escalation that is not open say?
+8. Does Bob rule, himself, the stage table with its edges 6 to 4 and 7 to 4, and one open escalation per determination?
+9. Should stage 1 allow held and accepted findings beside published ones?
 
 ## In the new architecture
 
@@ -532,6 +596,7 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 - **Screens:** the old `screens-action` module travels with the slice, in the action wave.
 - **Storage scope:** plans, determinations and escalations are in the project scope. The map does not say where actions, correspondence, clocks, holds, filings or the template library live. A counsel matter is a project of its own.
 - **What the slice needs from others:** findings, the publication checks, the docket and the sentence check from `slice/publication`; accepted findings from `slice/import`; offices by role from `substrate/organisations`; dates from `substrate/time` and the civil-time foundation; the jurisdiction profiles; and the scheduler for clocks. The map does not place the jurisdiction profile's templates and guides.
+- **Gaps before the beta:** the map places `monitoring` (map line 692), `docket` (line 655) and `case-check` (line 668) in its "later" wave, after the beta, while action, which is in the beta, relies on them for its clocks and triggers, outcome entries and replies on the docket, and the check of what is sent.
 
 ## In the old code
 
@@ -551,5 +616,46 @@ No module's source code was read for this spec.
 - `docs/architecture/BIO_Functional_Architecture_v3.md`, "Layer 2: Analysis" and "Layer 3: Action".
 - `docs/development/action-design/ACTION-PLAN.md`, whole.
 - `build/requirements/`, the "Purpose" paragraph of: `conformance`, `consequences`, `action-grammar`, `action-records`, `actions`, `action-holds`, `action-clocks`, `action-replies`, `filing-templates`, `filings`, `escalation`, `action-plans`, `plan-work`, `standards`, `duties`.
+- `build/requirements/escalation.md` on `main`, whole; `build/requirements/action-holds.md`, "Purpose".
+- Branch `design/actions` at `9185526c`: `docs/development/actions-design/DECISIONS.md`, whole; `DESIGN.md` §2.8, §8-§10; `research/S1-synthesis.md` §D item 11; the rest through `docs/specs/verification/BRANCH-design-actions.md` in this repository.
 - `build/modules.json`, for each module's layer.
 - `docs/harvest/HARVEST-MAP.md` (sections 2, 4 and 6), `docs/harvest/SPLIT-DESIGN.md` (the scopes table) and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Standing | Rows added for the `escalation` requirement on `main` (read whole) and for the design of record on branch `design/actions`, each with its standing part by part; the "not read" note on the design of record and the stage details withdrawn | `build/requirements/escalation.md` status line, lines 140-147; branch `DECISIONS.md` lines 3-37; `DESIGN.md` §8, §10 |
+| Standing, Ladders row | §10 binds "every rung of every construct" (was "every dimension") | Capability Ladders §10, opening line |
+| What it is / Why it matters | The sentence about a sentence sent damaging the product marked as the writer's gloss ("impacting" kept: the product brief's word) | No source; `PRODUCT-BRIEF.md` line 13 |
+| Terms: Basis, Hold | Notes that spec 08 uses "basis", and spec 02 "hold", in other senses | Cross-cutting matter 11; reading notes, 16 |
+| Rules 22a, 27a, 92a | New: undetermined is first-class; a success record's figures; people searched, sorted and ranked by held facts | Ladders §10 ("Basis and grade; undetermined"); Action v0.2 §2 Terms (success record), rule 10 |
+| Rules 123, 124 | Hold placed on "an action or a case"; the entry, project, release and stopping a scheduled publication marked as the build requirement's, the last as open | Action v0.2 rule 12; `DECISIONS.md` row 10; `action-holds` Purpose; `S1-synthesis.md` §D 11; `DESIGN.md` §9 |
+| Rule 149a | New: the stage table's edges, marked as a decision by a session under delegation | `escalation.md` Provides (line 15), "Decided by BOB" (line 143) |
+| Rule 151 | Advancing also takes a reason, only along an edge whose trigger is met; a declined proposal stays | `escalation.md` R13 |
+| Rule 151a | New: the evaluation at stage 4 | `escalation.md` R7, R10 |
+| Rule 153 | Kept Design Requirement 7's words; added the requirement's opening conditions and one open escalation per determination, attributed | `escalation.md` R1, line 144 |
+| Rule 153a | New: the opening reason and the labelled pre-assembled draft | `escalation.md` R1, R29 |
+| Rule 154a | New: ending is a member's act, refused while compliance is not restored or consequences are not addressed or undetermined; never reopened | `escalation.md` R14 |
+| Rule 155 | "A fix made in answer to the group's notice counts as a cure" replaced by v0.2's own words, with the tension stated | Action v0.2 rules 17, 19 |
+| Rule 156 | Attributed to the Functional Architecture, a working document | Functional Architecture, Layer 3, Function 5 |
+| Rules 157a, 157b | New: decline to escalate; suspend and resume | `escalation.md` R27, R28, R15, line 147 |
+| Rule 159a | New: what of an escalation is public; evidence-seeking actions as context | `escalation.md` R30, R32 |
+| Rules 160, 160a, 160b | A breach action is attached by a member's act with a reason, at stages 2, 5, 7 only (was "joins"); an overridden action attaches once it rests on the determination; stage 7 purposes and counterparty checks | `escalation.md` R9, R23, R12 |
+| Rule 161 | "The plan never moves an escalation" (v0.2's words); the draft's wording noted | Action v0.2 §7 line 87; action plan draft A12 |
+| Rules 161a, 161b | New: the machine moves nothing, history never edited, no purpose outside a pursued norm; reads honour sight | `escalation.md` R17-R20, R26 |
+| How it works: the seven stages | Bob's 30 September amendment added; new subsection with each stage's entry, acts and trigger, the stage table marked as decided under delegation; what the requirement leaves silent | Design Requirement 7, amendment line 180; `escalation.md` R4-R12; `DESIGN.md` §2.8 |
+| What the action plan draft adds | Option categories attributed to Bob's ruling of 29 September; the draft's checkpoint reminder noted | `ACTION-PLAN.md` ruling 9, A9 |
+| Who does what | The member's escalation acts listed | `escalation.md` R1, R9, R10, R13-R15, R27, R31 |
+| Settled | "Everything under Rules" replaced by a list of which rules come from v0.2 and which from the Ladders, module purposes, the Functional Architecture, the draft, the `escalation` requirement and the design session's settlements; rules 123 and 124 no longer called settled by v0.2 | Verifier digest 16; `DESIGN.md` §10; `DECISIONS.md` row 26 |
+| Decided on 16 and 17 December | "Duties move to the law dimension" marked as the map's placement, not Bob's decision; the bias bullet given in the words `PRINCIPLES.md` records | `HARVEST-MAP.md` §4 line 597, §6 item 41; `PRINCIPLES.md` §5 item 1 |
+| Where the sources differ, items 7, 10 | "Activate" reading awaiting Bob added; docket and case check added to the beta conflict | `DECISIONS.md` line 37; `HARVEST-MAP.md` lines 655, 668, 692 |
+| Where the sources differ, items 11-21 | New: fix as cure; checkpoint reminders; holds; stage 1's findings; suspend and stop; timelines; the stage table's authority; Design Requirement 12; the global record; strength's axes; clock basis kinds | Action v0.2 rules 17, 19, 20; `escalation.md` R4, R15, R35; `PRINCIPLES.md` §5; `HARVEST-MAP.md` §6 items 22, 29, 36; cross-cutting matters 3, 6, 7, 9; reading notes, 16 |
+| Open, from this reading | The unread-stages item withdrawn; nine questions for Bob added from the design of record | `BRANCH-design-actions.md` §6, checked against the sources above |
+| In the new architecture | Gap added: monitoring, docket and case check after the beta | `HARVEST-MAP.md` lines 655, 668, 692 |
+| Sources | The `escalation` requirement, `action-holds` purpose and the branch documents added | As above |
+| Not changed: omitted "binding sketches" and "date-times carry precision and zone" | Confirmed in the source but left out to keep the additions to fifteen; the sketches bind screens, and the date-time rule belongs to the time dimension | Action v0.2 line 93; Ladders §10 |
+| Not changed: omitted "a concluded question is a suspected matter concluded there" | Not checked in the `action-plans` requirement beyond its Purpose | — |
+| Not changed: action states planned, active, awaiting, resolved (reading note on spec 03) | Not in any source read for this spec; they would be in the State Rules §4.4, not read | — |

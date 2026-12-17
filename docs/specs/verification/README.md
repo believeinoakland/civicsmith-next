@@ -1,6 +1,6 @@
 # Spec verification: working record
 
-Written 17 December 2026 during the session that carried out `docs/harvest/HANDOFF.md`, "The next piece of work: read and verify every spec". This folder is a working record, not a ruling. Nothing in the specs has yet been corrected from it.
+Written 17 December 2026 during the session that carried out `docs/harvest/HANDOFF.md`, "The next piece of work: read and verify every spec". This folder is a working record, not a ruling. The specs were corrected from it on 17 December, in a second session.
 
 ## Where the work stands
 
@@ -8,10 +8,10 @@ Written 17 December 2026 during the session that carried out `docs/harvest/HANDO
 |---|---|
 | 1. Read every spec whole | Done. One reader read `PRODUCT-BRIEF.md`, `PRINCIPLES.md`, `HARVEST-MAP.md` §6, `SPLIT-DESIGN.md`, `OPEN-QUESTIONS.md` and all 23 specs. Cross-spec findings are in `READING-NOTES.md` (terse, by spec) |
 | 2. Verify each spec against its sources | Done. 23 read-only verifiers, one per spec, each given `VERIFIER-BRIEF.md`. Their reports were condensed into `VERIFIER-DIGESTS.md`: only what needs correcting or adding, with source locations. Supported rules are not listed there |
-| 3. Fill the known gaps | Started. The branches `design/actions`, `coord` and `lane/ai-design` were fetched (shallow) into the old repository's clone. Not yet read |
-| 4. Correct the specs | Not started |
-| 5. Rewrite `OPEN-QUESTIONS.md` | Not started |
-| 6. Present findings to Bob | Not started |
+| 3. Fill the known gaps | Done, 17 December (second session). Three read-only workers read the branches; their reports are `BRANCH-design-actions.md` (spec 16), `BRANCH-coord.md` (spec 12) and `BRANCH-lane-ai-design.md` (spec 11). `coord`'s `QUEUE.md` proved to be the old build ledger, not the queue's design; the queue's contract is `build/requirements/queue.md`, now read whole for spec 12 |
+| 4. Correct the specs | Done. One corrector per spec, each given `CORRECTOR-BRIEF.md`. Every spec ends with a dated "Corrections" table; rules keep their numbers, additions are lettered; cross-spec conflicts are stated, not resolved. Condensed reports in `CORRECTOR-REPORTS.md`. `PRINCIPLES.md` §3.4 and §5.1 and `PRODUCT-BRIEF.md` corrected by the session, each with its note |
+| 5. Rewrite `OPEN-QUESTIONS.md` | Done |
+| 6. Present findings to Bob | Done in the session's closing message, 17 December |
 
 ## How to read the two files
 
@@ -53,3 +53,16 @@ Treat each spec's "not read" list as work to do or a limit to state.
 **Step 6.** Present all findings to Bob together: what was wrong and how it was corrected, the surviving open questions with the session's own view marked as its own, and plainly what was not checked.
 
 **Not checked so far:** the three branches; any module code; most requirement bodies beyond what the verifiers read (each digest's verifier listed its unread parts in its full report, which was not kept); whether the specs' "built" claims hold in the code.
+
+## Found wrong in the harvest documents, not corrected
+
+Step 4 named only `PRINCIPLES.md` and `PRODUCT-BRIEF.md`. These were found in `HARVEST-MAP.md` and `SPLIT-DESIGN.md` and left for Bob's word:
+
+- `HARVEST-MAP.md` line 303, "A limit reached refuses; it never passes the work on": Bob allowed failover, 21 October 2026 (old `build/rulings.md` line 4417).
+- `HARVEST-MAP.md` line 285, "boundary design not started": READY drafts exist on `lane/ai-design`, never adopted.
+- `HARVEST-MAP.md` §4 file-safety row, "nothing enters the record unscanned", against its own §2: capture is unconditional, only use is gated.
+- `HARVEST-MAP.md` §6 item 25 files "commits in the owning scope" under Decided; Bob's words were "I tend to favor".
+- `HARVEST-MAP.md` §6 dates "declared bias in the first spine" 16 December; the specs cite 17.
+- `HARVEST-MAP.md` line 650 paraphrases Membership v2 line 1364 ("a group that cannot leave is a group that can be held").
+- `HARVEST-MAP.md` §2 lines 208-209 give Bob's definitions of norm and dimension only in paraphrase.
+- `SPLIT-DESIGN.md`: a confidential project "may keep what it files out of others' sight" (already known; waits on open question 4).
