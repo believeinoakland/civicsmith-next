@@ -12,8 +12,8 @@ Distilled 17 December 2026.
 | `BIO_Investigation_v0_1.md` §11 | In force; approved by Bob, 9 October 2026 | Whole |
 | `BIO_Membership_Architecture_v2.md` §8 | Specified by Bob, July 2026. The only canon text on leaving with a copy of the record | §8 only |
 | `build/requirements/corpus-export.md` | In force | Whole |
-| The "Purpose" paragraphs of nineteen old modules' requirements (listed under "Sources") | In force, except `publish-schedule`, which is a draft for review | Purpose and status line only |
-| Bob's decisions of 16 and 17 December 2026 | Decided | First hand, and through `HARVEST-MAP.md` and `PRINCIPLES.md` |
+| The "Purpose" paragraphs of eighteen old modules' requirements (listed under "Sources") | In force, except `publish-schedule`, a draft for review, and `case-inputs`, drafted and not in force. Several in-force files carry requirements marked not yet met: `review`, `case-import`, `accepted-work` and `sources` | Purpose and status line only |
+| Bob's decisions of 16 and 17 December 2026 | Decided | First hand, and through `HARVEST-MAP.md` and `PRINCIPLES.md`. Several of the quotations under "Settled and open" are not found in those words in the harvest documents, which paraphrase them; each is marked there |
 
 Two documents named as sources for this construct turned out not to bear on it, and nothing here rests on them. `CORPUS-STANDARD.md` is the standard for the form of the old repository's design documents, and says nothing about exporting a group's record. `VERIFICATION.md` is the old repository's account of how its tests are checked, and says nothing about verifying a published case. Both were read whole.
 
@@ -32,9 +32,9 @@ The construct also covers what surrounds that act: preparing and signing a case,
 - Everything below publication is the group's own. Publication is where it meets readers who owe the group no trust.
 - The record must be able to prove later what it published, so the published record is addressed by hash, signed, and readable by tools that are not Civicsmith.
 - What is published must not claim more than the record supports, so the checks sit on evidence and provenance, the bar sits on the project, and the declared bias travels with the case.
-- A correction moves forward, never back. A published case is revised as a new edition, and "the history is what may never change."
+- A correction moves forward, never back. A published case is revised as a new edition: what may change between editions is everything, and what may not is the history.
 - Import is how the network works without a centre: each group keeps its own accepted body of work, and another group's case becomes evidence only by the importing group's own reasoned act.
-- "A group that cannot leave can be held." Exit is what makes every other rule enforceable.
+- "A group that cannot leave is a group that can be held." Exit is what makes every other rule enforceable.
 
 ## Terms
 
@@ -47,7 +47,7 @@ The construct also covers what surrounds that act: preparing and signing a case,
 | Edition | One published state of a case. Never changed; superseded by a new one, which is treated as a separate document |
 | Case document | The signed artefact: the case's identity, edition, project, scope, its findings and their roles, and the disclosures listed in rules 37 to 44 |
 | Statement of what was left out | The publisher's authored statement of what the case excludes (the canon also says "exclusion statement") |
-| Acknowledgement | A dated, attributed act by a second person saying they have read the statement of what was left out |
+| Acknowledgement | A dated, attributed act by a second person saying they have read the statement of what was left out. Spec 07 uses the word for another act in the same ceremony: the publisher's authored account of what the declared lens did to the edition's findings |
 | Bias disclosure | The declared bias the case was produced under, printed in the case |
 | Published record | The store of signed editions that the public reads are answered from, and from nothing else |
 | Public page | The published case as a reader meets it on the group's public address |
@@ -86,6 +86,7 @@ The construct also covers what surrounds that act: preparing and signing a case,
 
 8. Only findings that are part of a project can be published. A project publishes through its cases, and its own document is never published as a finding.
 9. The publisher is a manager of the project, by default its owner.
+9a. There is no review board and no approval process. Any group publishes at any time. Quality is enforced by the publishing standard, not by gatekeepers (design requirement 4). See "Settled and open" on rule 55.
 10. Nothing crosses to the public outside a signed case. A finding crosses only at the exact version a signed case names.
 11. Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
 12. What has already crossed stays crossed.
@@ -104,8 +105,10 @@ The construct also covers what surrounds that act: preparing and signing a case,
 
 20. The bar belongs to the project. It is never a property of a question, a claim, or a member's role. Where more than one bar applies, the strictest governs.
 21. Every relied-on finding meets the bar. A supporting finding may appear and is never presented as relied on.
+21a. A case requires at least one relied-on finding.
 22. The bar is a pair. A project may set it on one axis only. The case document then says in words that no bar is set on the other axis. It never supplies a default and never omits the axis.
 23. A project's owner sets the bar in plain letter grades, each shown with its one-line meaning. Readers see the bar in those words.
+23a. When guidance on what an audience expects exists, each researched audience standard is a sourced fact, shown beside the owner's choice of bar. Where none has been researched it reads "Undetermined: nobody has researched what this audience expects". It is never preselected and never a default.
 24. The standard of proof attaches to the production, set by the project's bar and the audience's needs.
 25. A leg that rests on another published finding takes its grade from that finding, names the edition, and can be no stronger than it on either axis. This applies to published findings only. A document or observation that crossed as a case's evidence keeps its own grade.
 
@@ -126,13 +129,14 @@ The construct also covers what surrounds that act: preparing and signing a case,
 **What the case document states**
 
 37. Its identity, edition, project and scope; each finding with its role, the version named, its own edition, and the strengths and grounds as read for this case; the bar; the statement of what was left out and the list of exclusions; what was searched and with what outcome.
+37a. Every published work product carries the standard metadata of design requirement 6: a summary; the area of government addressed; its content classification (facts, analysis, judgment, or a combination); every data source, in enough detail for independent retrieval and verification; methodology sufficient for an independent group to reproduce the analysis; any relationship between the producing group or its members and those analysed; its status (draft, published, challenged, updated) with links to any challenges or updates; a point of contact; and references to related work from any group. How each item maps onto the case document is open (see "Settled and open").
 38. The bias disclosure, as it stood at signing. Where no declared bias was in force but one was pending adoption, the document states both facts and says nothing about whether or when the pending one takes effect.
 39. Each citation the case makes, with the version of the document it was made against. Where the record cannot say which version was cited, the document says "undetermined" and never fills it in afterwards.
 40. Who wrote the statement of what was left out, and who prepared and published the case. These are two acts and two names.
 41. The acknowledgements of the statement, or that nobody but its author acknowledged it.
 42. The timeline of its findings, fixed at signing. Each item shows its source. "What they did" and "what we did" are never mixed.
 43. The version of the grading method and of the publication checks the case was judged against. One version names exactly one set of checks: any check added, removed or changed moves the version.
-44. An older case document is read in the form it was signed in. It is never re-signed and never rewritten. Where an older form is silent on something a newer form states, the silence is shown as "the document says nothing", never as "none".
+44. An older case document is read in the form it was signed in. It is never re-signed and never rewritten. The sources name what this means for three things a newer form states: an older document without the acknowledgement list "says nothing" about acknowledgements, never that nobody acknowledged; one written before the writer of the statement was recorded says nothing about the writer, which is neither a name nor the stated undetermined; and one signed before citations were pinned to versions has its citations read as "version undetermined (signed before capture pins)", never as the project's citations as they stand today.
 
 **Bias in the case**
 
@@ -147,8 +151,11 @@ The construct also covers what surrounds that act: preparing and signing a case,
 50. The statement is checked by a second person, and the check is disclosed, never enforced. Publication is never refused for want of an acknowledgement, because a group may be one person.
 51. An acknowledgement may be made by a joined participant of the publishing project other than the statement's writer, or by a review-copy recipient through their grant.
 52. The writer of the statement is whoever wrote its current words. The writer's own reading is not a second reading: it is left out of the list, counted, and the count and its reason are stated beside the list. The publisher's own is treated the same way.
+52a. Where no draft holds the published sentence, the publisher is named as the statement's writer, because the sentence arrived in their act of publishing. The document states where the name came from, beside the name. A publisher who retypes a sentence an editor wrote is credited with it, because no record keeps a draft's statement history; this residue is stated.
+52b. A review-copy recipient's reading is never withheld as the writer's, because a recipient can never be the writer. Where the writer is undetermined, every participant's reading is withheld from the signed list and counted, because any of them may be the writer's own; publication proceeds.
 53. An acknowledgement binds to one case. It never counts for another case whose statement has the same words. An edited statement starts with none.
 54. Where the record cannot say who wrote the statement, or which case a reading belongs to, that is stated as undetermined and counted. It is never written as "nobody".
+54a. A draft is bound to the case it produced only by the publisher's named act: at publishing, the publisher names the draft, and readings taken through that draft bind to that case. The link is recorded with who made it and when, and the case document states it in words, so the signer signs a stated link and not an inference. Binding is by the named draft, never by the statement's words. One draft produces one case. Without that act, a reading that cannot be bound is counted and stated as undetermined, never named.
 55. A group may require the approval of named members before any of its cases is signed. The rule is off by default, so a group of one is never blocked.
 
 **Signing and ratification**
@@ -200,7 +207,7 @@ The construct also covers what surrounds that act: preparing and signing a case,
 88. A refusal by the system is never shown to a reader as a negative finding about the case.
 89. The group's short name (its slug) is public and written once. It is the group's identity in everything signed.
 90. A display name is the group's own words, set by an administrator. It is never in signed material and is always shown with the slug, never instead of it.
-91. A web domain is recorded as a claim and shown publicly only while it is verified. The verdict is re-checked daily. A check that could not complete is "undetermined", and the domain is not shown.
+91. A web domain is recorded as a claim and shown publicly only while its latest verdict is verified. The verdict is re-checked periodically, because a check made once certifies a file the domain can change (the old build re-checks once a day). A check that could not complete is "undetermined"; the domain is not shown, and members see the undetermined state as such, never as absent.
 92. An administrator may add the group's logo. The name always appears in words beside it. It is never required.
 93. A group may record what kind of group it is, its focus and why it exists. The public sees it only if the group chooses, after a warning that those it examines will see it.
 94. The group's public page lists its owners' public signing keys, without names, so a reader can check that a case's or a notice's key belongs to that group.
@@ -220,6 +227,7 @@ The construct also covers what surrounds that act: preparing and signing a case,
 105. At the export, and at the grant, the member is told that what leaves cannot be revoked, and that the grant is the thing that can.
 106. The record does not log that a file left, because the system cannot observe it. It says what it can: who was granted a read, and when each grant was withdrawn.
 107. The date on a review copy is the date of its last change of any kind. A comment that changes the copy's hash changes its date.
+107a. The author of a review copy does not move with its date. A recipient who comments has not authored the copy; the record names who made the last change beside it.
 108. A reviewer's objection does not travel with the case automatically. The publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
 
 **After publication: the docket**
@@ -304,10 +312,11 @@ The construct also covers what surrounds that act: preparing and signing a case,
 
 **Platforms**
 
-165. No single platform is essential. Work products are publicly reachable at a stable address, and critical ones are held in at least two independent places.
+165. No single platform is essential. Work products are publicly reachable at a stable address. Critical ones, particularly evidence packages and work cited as a dependency by other groups, "should be hosted on at least two independent platforms".
 166. Groups communicate internally however they choose. Civicsmith mandates no internal tool.
 167. No single administrator or moderator has the power to silence a group or remove its work. Individual blocking is acceptable; top-down content control is not. Automated moderation is advisory and transparent, and removes nothing without community review.
 168. Published work survives the dissolution of the group that produced it.
+168a. Evidence packages are classified in three risk tiers: file freely; file with caution; do not file without counsel, in which case the evidence is published and the filing templates are withheld. Where no member stated a tier, the tier is written as undetermined. (The Publication document places the field on the action, under Action.)
 
 **Leaving with a verifiable copy of the record**
 
@@ -320,6 +329,7 @@ The construct also covers what surrounds that act: preparing and signing a case,
 175. A row removed as unlawful to hold is not carried; a marker travels in its place, with none of the removed content.
 176. The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. Home addresses and phone numbers are never rendered.
 177. Rebuilding the published record requires nothing at all: no credential and no cooperation from the copy it came from.
+177a. The honest limit is stated to groups plainly: if the root of trust itself is captured, the remaining members leave with everything published and lose the unpublished thinking. A group worried about this keeps its own local copies through normal use.
 
 ## How it works
 
@@ -355,7 +365,7 @@ A member brings in another group's case file. The checker recreates each finding
 
 ### Notices and the network directory
 
-The directory's own policy is Bob's direction as holder of the network's domains, and is not a rule of Civicsmith. It lives at believeincities.org by place, files notices under the public body examined, and shows each as "Stated" (typed by hand, no project behind it; lapses after 60 days), "Reported" (signed by a group's copy) or "Proven" (seals opened at publication). It shows each group's record as facts, never a score; shows notices on the same matter side by side; never uses the word "claim"; and allows a group with no published work at most two open notices. A rival directory is not bound by this.
+Rules 158 and 159 rest on design requirement 10, which is finalised. The rest of this paragraph is the directory's own policy: Bob's direction as holder of the network's domains, the network site's policy and not a rule of Civicsmith. It lives at believeincities.org by place, files notices under the public body examined, and shows each as "Stated" (typed by hand, no project behind it; lapses after 60 days), "Reported" (signed by a group's copy) or "Proven" (seals opened at publication). It shows each group's record as facts, never a score; shows notices on the same matter side by side; never uses the word "claim"; and allows a group with no published work at most two open notices. A rival directory is not bound by this.
 
 ### The outside platforms
 
@@ -367,9 +377,11 @@ The April 2026 platform document recommends, by function: for discussion between
 |---|---|
 | A project's owner | Prepares the case; sets the bar; signs the case document; issues and revokes review grants; posts a "working on" notice |
 | A project's manager | Publishes; places docket entries in public; withdraws an edition |
-| A member with edit permission | Writes the case's account; writes and edits a draft; writes the statement of what was left out |
+| The member who writes the case | Writes the case's account, from a draft or from nothing; it is published as theirs, and they tie each flagged sentence to evidence or remove it |
+| A member with edit permission | Writes and edits a draft; writes the statement of what was left out |
 | A second participant or review recipient | Reads and acknowledges the statement; comments |
-| Any member | Chooses their own attribution level; files to the docket in the group's record; accepts another group's findings |
+| Any member | Chooses their own attribution level; files to the docket in the group's record |
+| A group, by a reasoned act | Accepts another group's findings, finding by finding or the whole case |
 | An administrator | Sets the display name, domain and logo; lists the group; reads the export log. Directs nothing on a project |
 | The holder of the root of trust | Takes a full export |
 | The system | Runs every check; writes the case document from the record; computes every grade and the activity level; recreates findings on import; re-checks a scheduled edition; logs exports |
@@ -380,11 +392,11 @@ The April 2026 platform document recommends, by function: for discussion between
 
 **Settled by Bob, 17 December 2026:**
 
-- **A published case stands by itself,** like a scientific paper, with all its supporting evidence and reasoning. "Published case are, well, published. They include all the supporting evidence and reasoning. Like a scientific paper, they stand up by themselves."
+- **A published case stands by itself,** like a scientific paper, with all its supporting evidence and reasoning. (The quotation that follows is not in these words in the harvest documents, which paraphrase it.) "Published case are, well, published. They include all the supporting evidence and reasoning. Like a scientific paper, they stand up by themselves."
 - **A case carries no narrative.** The Investigation document's §11 reads "No stories. A case carries no stories, context or human-interest accounts". Bob corrected the word: what a case excludes is narrative. A case does tell a story, the one its evidence and reasoning establish. The source in the old repository still has the earlier wording.
-- **The declared bias is shown in a published case as a disclosure, and every hunch is cleared before publication.** Bob first said: "Bias is a powerful though temporary tool used in support of investigations. Bias is not an element of a published case." The canon prints the declared bias in the case. Asked which holds, he answered: "Show as disclosure". So the canon stands: the bias is printed, and nothing in the case rests on it.
-- **Cases can be imported read-only by other groups** and "be an evidentiary basis of further work", with "a means to confirm the conclusions of a case as it's being imported". This is the canon's import, recreation and acceptance.
-- **A confidential source is graded as one.** "The grade given to confidential sources vouched for by the member or project in published cases can't be the same as named sources."
+- **The declared bias is shown in a published case as a disclosure, and every hunch is cleared before publication.** Bob first said: "Bias is a powerful though temporary tool used in support of investigations. Bias is not an element of a published case." The canon prints the declared bias in the case. Asked which holds, he answered: "Show as disclosure" (quoted in spec 07; not in these words in the harvest documents). So the canon stands: the bias is printed, and nothing in the case rests on it.
+- **Cases can be imported read-only by other groups** and "be an evidentiary basis of further work", with "a means to confirm the conclusions of a case as it's being imported". (The harvest map paraphrases these: "can be an evidentiary basis for further work; each finding is confirmed on import".) This is the canon's import, recreation and acceptance.
+- **A confidential source is graded as one.** "The grade given to confidential sources vouched for by the member or project in published cases can't be the same as named sources." (`PRINCIPLES.md` and the harvest map paraphrase this; the words are not found there.)
 - **Confidential sources and confidential projects** exist so that a member or project may keep its work confidential before publication. Existing decisions on them stand.
 - **Case import and corpus export are both in the beta.** Corpus export is in the first spine.
 
@@ -404,6 +416,7 @@ The April 2026 platform document recommends, by function: for discussion between
 - How each item of the standard metadata in design requirement 6 (content classification, point of contact, status with links to challenges) maps onto the case document is not stated in the sources read.
 - Design requirement 4 defines compliance by a published skill file. The canon notes those skills remain unbuilt. The open checker and the published check versions are the mechanical means the Publication document describes; the sources do not say the one replaces the other.
 - The activity level's cut-offs (10 to 13, 7 to 9, 4 to 6, 1 to 3, none) are proposed and tunable.
+- The domain's fourth verdict, "undetermined", and the well-known file's path were ruled by a design session under Bob's delegation, not by Bob; the Publication document's later build note calls the same points "not ruled, and chosen provisionally". The daily re-check is the build's schedule, not a ruling.
 
 **Contradictions between sources, not resolved here:**
 
@@ -411,7 +424,19 @@ The April 2026 platform document recommends, by function: for discussion between
 - **Where the directory lives.** The platform document and the original requirement 10 put it at believeinoakland.org. Bob moved it to believeincities.org by place on 1 October 2026. A separate list of groups on civicsmith.org was ruled on 14 October 2026. The sources do not state how the two relate.
 - **Hosting.** The platform document has a group host its work on a shared-folder service, and says cross-group communication and published work "flow through the shared infrastructure". It predates the software. The Publication document has a case published at the group's own copy, and the forum and directory outside Civicsmith and only linked to.
 - **What is built.** The Publication document says of the complete edition, the case file, import, the docket, withdrawal and notices: "NOT BUILT". The old modules' requirement files for the checker, import, the docket and notices are in force, and most say every requirement is met. The Publication document's status is the older of the two.
-- **Scheduled publishing.** The Investigation document cites it as Publication's. The Publication document has no text on it. It is known here only from two module purposes, one of which is a draft.
+- **Scheduled publishing.** The Investigation document cites it as Publication's. The Publication document has no text on it. It is known here from module purposes: `publish-schedule`'s, a draft, and `ratification`'s, which is in force and says a case edition "may be signed now and published at a time the owner sets", checked again at that time.
+
+**Open, across specs and against Bob's decisions:**
+
+- **Pre-publication checks other specs assign to publication.** Spec 17f rule 110: "Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such. This check belongs to publication." Spec 17b rule 79: "Before publication, each publishing member attests that they have no undeclared tie." Neither is among this spec's checks before signing (rules 26 to 36). They are assigned to publication by those specs and are not this spec's own rules here.
+- **A held, unsigned case.** Spec 16 rule 13 lets a determination rest on findings "checked for publication and held (the case passed every publication check and is held unsigned)". This spec defines no such state of a case. Its checks run without writing anything (rule 26), and its scheduled edition (rule 61) is signed, not unsigned.
+- **Who publishes.** Spec 08 rule 78 quotes Bob, 10 August 2026: "The publisher of a project … must be a manager of the project", and says that by the default ruled with it a manager is the existing owner role, with no third role. This spec's sources say "a manager of the project, by default its owner" (rule 9) and give the manager and the owner different acts. "Manager" of a project is used in specs 01, 07, 13 and 14 and defined nowhere; spec 01 has no such role.
+- **"Cover" in two senses.** Spec 01 makes a cover an administrator-only distinguishing label, never stored with content and never public. This spec's source uses it as a published attribution level: "the group, the project, the member's cover, or the member by name … Cover and handle (Membership v2 §3) resolve in favour of member choice, the cover being one of the four" (Publication §3 rule 7). Spec 04 uses it the same way. Which sense holds is open.
+- **A member's choice moves a weight.** Rule 69 lets the attribution level a member chooses set the weight of their testimony. Bob's words of 17 December 2026 say nobody sets a grade. Whether a chosen level that changes the computed weight is consistent with that is not stated.
+- **Approval of a member's work.** Rule 55 lets a group require named members' approval before a case is signed. Design requirement 4 says "No review board. No approval process. Any group publishes at any time" (rule 9a), and the new wording of design requirement 12 gives no tool and no person authority to approve or reject a member's work. The rule is kept as the source states it.
+- **The axes of strength.** This spec holds the bar as a pair, one grade per axis. The model of strength's axes differs across specs (a pair here and in spec 12; three in spec 08; a derivation cap in 04 and 05; two-axis grades in the dimension specs) and is an open question for Bob.
+- **Removing a personal fact.** Rule 131 removes a personal fact of the classes the canon lists, leaving a marker. Spec 03 rule 82 says expunging is "never for a personal fact outside the other grounds". The two are not reconciled.
+- **Who sets the bar.** Rule 23 has the project's owner set it; spec 08's "Who does what" has a member declare it.
 
 **Open, from the re-architecture:**
 
@@ -434,9 +459,10 @@ The April 2026 platform document recommends, by function: for discussion between
 
 - **Modules that carry the construct:** `publication`, `ratification`, `case-authoring`, `case-grammar`, `case-catalogue`, `case-disclosures`, `case-inputs`, `case-account`, `case-carriage`, `case-tensions`, `case-check`, `project-stage`, `publish-schedule`, `public-read`, `review`, `docket`, `case-checker`, `case-import`, `accepted-work`, `network-notices`, `corpus-export`, and `sources` for what of a source may be published.
 - **Built, by the Publication document's account:** one-way publication and editions; the bar; the fence; the case document and both signings; the published record and the public verification reads; the review copy with its grants, comments and export; acknowledgements; the group's public identity.
-- **Stated as not built by the Publication document, with requirements files that say otherwise:** the complete edition, the case file, the checker, import and acceptance, the docket and withdrawal, notices. See the contradiction above.
-- **Not built, by every source read:** the attribution surface; the audience catalogue; verification of a rendering by its pixels; regrade; a member-facing chooser for risk tiers.
-- **Draft or not yet met:** `publish-schedule` is a draft for review; `case-check`, and parts of `accepted-work`, `sources` and `review`, are marked not yet met.
+- **Stated as not built by the Publication document, with requirements files that say otherwise:** the complete edition, the case file, the checker, import and acceptance, the docket and withdrawal, notices. See the contradiction above. `case-import` and `accepted-work` themselves carry requirements marked not yet met.
+- **The attribution surface:** the Publication document says the attribution levels have no surface; the purposes of `publication` and `case-tensions`, in force, say those modules let a member choose how their words are credited in a case edition. Which is current is not stated.
+- **Not built, by every source read:** the audience catalogue; verification of a rendering by its pixels; regrade; a member-facing chooser for risk tiers.
+- **Draft or not yet met:** `publish-schedule` is a draft for review; `case-inputs` is drafted and not in force; `case-check`, and parts of `accepted-work`, `sources` and `review`, are marked not yet met.
 - **A known structural gap:** between groups sharing one hosting account, the published store was not yet separate per group.
 
 No module's code was read. The lists are from the Publication document, the module registry, the harvest map, and each requirements file's status line and purpose.
@@ -449,6 +475,31 @@ No module's code was read. The lists are from the Publication document, the modu
 - `docs/architecture/BIO_Investigation_v0_1.md` §11.
 - `docs/architecture/BIO_Membership_Architecture_v2.md` §8.
 - `build/requirements/corpus-export.md`, whole.
-- The "Purpose" of `build/requirements/` for: `case-grammar`, `case-authoring`, `case-carriage`, `case-catalogue`, `case-checker`, `case-disclosures`, `case-inputs`, `case-account`, `publication`, `ratification`, `public-read`, `docket`, `publish-schedule`, `review`, `case-import`, `accepted-work`, `network-notices`, `sources`.
+- The "Purpose" (and status line) of `build/requirements/` for these eighteen: `case-grammar`, `case-authoring`, `case-carriage`, `case-catalogue`, `case-checker`, `case-disclosures`, `case-inputs`, `case-account`, `publication`, `ratification`, `public-read`, `docket`, `publish-schedule`, `review`, `case-import`, `accepted-work`, `network-notices`, `sources`.
 - `docs/architecture/CORPUS-STANDARD.md` and `docs/development/VERIFICATION.md`, read whole and found not to bear on this construct.
 - `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
+- In this repository, for the cross-spec matters under "Settled and open": `docs/specs/01`, `03`, `07`, `08`, `16` (rule 13), `17b` (rule 79) and `17f` (rule 110).
+
+## Corrections
+
+### 17 December 2026, from verification
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 44 | Limited to the three cases the sources name (acknowledgement list, statement writer, citations read "version undetermined") | Publication §3 rule 13, lines 119-123; header, line 12; §3 rule 18, lines 220-237 |
+| Rule 91 | "Re-checked daily" becomes re-checked periodically, the daily schedule the old build's; members see undetermined as such | Publication §7 point 3, lines 609-619 and 643-657 |
+| Rule 165 | Two independent places is "should", for critical work products | Design requirement 10, lines 287-291 |
+| Rules 9a, 21a, 23a, 37a | New: no review board or approval process; at least one relied-on finding; audience guidance sourced, undetermined, never a default; requirement 6's metadata | Design requirement 4, lines 109-115; Publication §3 rule 2, line 65; §7, lines 679-685; design requirement 6, lines 138-149 |
+| Rules 52a, 52b, 54a | New: publisher named as writer where no draft holds the sentence; a recipient's reading never withheld as the writer's, all withheld when the writer is undetermined; a draft bound to its case by the publisher's named act, one draft one case, undetermined without the link | Publication §3 rule 13, lines 128-158; §6A.4, lines 557-562 |
+| Rule 107a | New: the review copy's author does not move with its date | Publication §6A.3, lines 509-512 |
+| Rule 168a | New: three risk tiers for evidence packages, undetermined where unstated | Publication §8, line 720; Communications Platforms, lines 284-300 |
+| Rule 177a | New: the honest limit of exit | Membership §8.2, lines 1412-1418 |
+| Standing | "Nineteen" module purposes becomes eighteen; `case-inputs` a draft, not in force; modules with requirements not yet met named; Bob's 17 December quotations marked where the harvest documents only paraphrase them | Status lines of the eighteen requirement files; `HARVEST-MAP.md` §6 items 30-32; `PRINCIPLES.md` §3.6a |
+| Why it matters | Two quotations corrected to the source's words | Publication, table of objects, line 54; Membership §8, line 1364 |
+| Terms, Acknowledgement | Notes spec 07's other sense of the word | Spec 07, Terms |
+| How it works, directory | Says rules 158-159 rest on requirement 10 and the rest is the network site's policy | Design requirement 10, lines 279-285 and 297-303 |
+| Who does what | The account is written by the member who writes the case; acceptance is a group's reasoned act | Investigation §11, lines 165 and 172 |
+| Settled and open | Scheduled publishing also in `ratification`'s purpose (in force); the domain ruling's standing; new "Open, across specs": checks assigned by 17f rule 110 and 17b rule 79, 16 rule 13's held unsigned state, who publishes (08 rule 78), "manager", "cover", rule 69, rule 55 against requirements 4 and 12, the axes of strength, rule 131 against 03 rule 82, who sets the bar | `ratification` Purpose; Publication §7, lines 616-619 and 656-657; the specs named; reading notes |
+| Old code | Attribution surface: Publication document against the `publication` and `case-tensions` purposes; `case-inputs` a draft; `case-import` and `accepted-work` not yet met | Those requirement files' Purpose and status lines |
+| Rule 33 | Not changed. A reading note asked whether "never identical to the last edition's" presses an invention. The old interfaces register separates an authored claim about this edition's material (the statement of what was left out, byte-checked) from a fact about the case (scope, not byte-checked); the rule is the former | `docs/development/INTERFACES.md`, line 513, contract 7.0.0 |
+| Omitted (digest) | Not added: none; all eleven listed items are covered by the ten new rules and the existing rule 54 | As above |
