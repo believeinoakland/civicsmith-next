@@ -2,7 +2,7 @@
 
 Distilled 17 December 2026 from the old repository's canon, chiefly the Design Requirements, the System Design and the Investigation document, and from Bob's decisions of 16 and 17 December 2026. It states what the product is and what it must always be. It rules nothing: where it and its sources differ, the sources and Bob's rulings govern.
 
-This is a first distillation. I read the Design Requirements, the Investigation document and the Assistant and AI Roles document whole. The rest of the canon is drawn on here only through the System Design's summary of it, and each construct's spec will correct this brief where it is wrong.
+I read the Design Requirements, the Investigation document and the Assistant and AI Roles document whole. The rest of the canon reaches this brief through the specs in `specs/`, each written from sources read whole. This brief was corrected against those specs on 17 December 2026. Questions the distillation raised for Bob are in `specs/OPEN-QUESTIONS.md`.
 
 ## 1. What Civicsmith is
 
@@ -14,7 +14,7 @@ It supports a member along one path: questioning, exploring, discovering, docume
 
 **The stance.** The objective is better government, through greater understanding, increased accountability, and the separation of narrative from evidence. All stakeholders are presumed to want better outcomes. Bad actors are identified by evidence, never assumed by role. Less narrative lets the full range of possibilities be seen and considered.
 
-**The product is the trustworthiness of the record.** A group captures what a public body published and can prove later that it said what the group claims. A defect that lets the record claim more than it can support is worse than a missing feature.
+**The product is the trustworthiness of the record.** A group captures what a public body published and can prove later that it said what the group claims. The record may hold any information that carries honest provenance, including what members bring and what arrives unasked. What a capture proves is that the bytes are unchanged since the group took them; it is the group's attestation of what the source served. A defect that lets the record claim more than it can support is worse than a missing feature.
 
 **Names.** "Believe in Oakland" is the framework and the first community to adopt it; the canon abbreviates it BIO. Civicsmith is the software. The framework is location-neutral, and other communities adopt it under their own names.
 
@@ -79,11 +79,11 @@ The product's work forms a chain. Each step rests on the one before it.
 |---|---|
 | Documents | The group captures what a public body published, with proof of what the bytes are, where they came from and when. Admission requires provenance, never relevance |
 | Content | The documents are read. Content is a reference to a part of a document, up to the whole, and is the unit everything else cites |
-| Meaning | What the content says about the world is held in dimensions: time, money, organisations and people, ties, and the norms conduct is measured against (laws, standards, policies, judgments). The Investigation document calls these "the maps" |
+| Meaning | What the content says about the world is held in dimensions: time and events, money, organisations and people, ties, obligations, analysis, and the norms conduct is measured against (laws, standards, policies, judgments). The Investigation document calls these "the maps". "What joins the constructs is the obligation: who owes what, to whom, by when, under which authority" |
 | Understanding | Data, reasoning and experience brought together for a member who is about to judge: what the record holds, what follows from it, and the hunches, leads and contradictions people bring |
 | Investigations | A project has an objective and a stated condition for meeting it. Members pose questions, take steps, draw on evidence and conclude. Progress is computed from the record, never reported |
 | Cases | A group stands behind its findings and publishes. A published case stands by itself: a stranger can check it, and another group can import it and recreate each finding |
-| Actions | The group turns what it has learned into what it does: a determination against the rule that binds, a plan, filings and communications, and escalation by stages |
+| Actions | The group turns what it has learned into what it does: a determination against the norm that binds, a plan, filings and communications, and escalation by stages. A group may act on compliance and success as well as on a breach: "Recognition is an action" |
 
 "Investigations and actions are processes on that data. Steps are smaller operations within them." (Investigation §4)
 
@@ -109,41 +109,43 @@ People tend to insert and over-weight their own bias and narrative. Civicsmith l
 1. **Undetermined is a first-class answer,** and is stated with its reason.
 2. **An outcome that costs nothing to produce is not evidence.**
 3. **Derived things inform; authored acts bind.**
-4. **Strength is derived, never stated.** No act of a member declares an objective met.
-5. **Absence is recorded.** A look that found nothing is a finding, and it is said at which level nothing was found.
+4. **Strength is derived, never stated.** No act of a member declares an objective met. Strength is a pair, never one number: how well the documents are established, and how well the connections are. The weakest leg governs where legs are joined by "and"; independent branches joined by "or" are read differently.
+5. **Absence is recorded.** A look that found nothing is a finding, and it is said at which level nothing was found. An absence is recorded only with the authority it was looked for under; "never looked" is not stored as an absence.
 6. **Every authored act is attributed** to the person who performed it.
-7. **Bias is declared.** A hunch is held and labelled, and never counted as support. Every hunch is cleared before publication. The declared bias is shown in a published case as a disclosure.
-8. **Publication is one-way.** A correction is a new edition.
+7. **Bias is declared.** No process consults an undeclared lens, and bias never shapes what is captured or monitored, only how conclusions are weighed. A hunch is held and labelled, and never counted as support. Every hunch is cleared before publication. Work made under a lens that has since changed carries bias debt: it is disclosed, travels with the work, and does not block publication. The declared bias is shown in a published case as a disclosure.
+8. **Publication is one-way.** A correction is a new edition. A withdrawal is not a correction, and is never lifted.
 9. **A case carries no narrative.** Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish. The story a case tells is the one its evidence and reasoning establish. (Bob, 17 December 2026, correcting the canon's earlier wording, "no stories".)
-10. **Every capture is kept as evidence** and never altered. Nothing captured is used before it has a file safety verdict.
-11. **The product works fully without AI.** The assistant is optional and, where enabled, a click away on every surface.
-12. **A group can leave** with a verifiable copy of its record.
+10. **Every capture is kept as evidence** and never altered. Nothing is evicted. The one exception is expunging material that may not lawfully be held, by a named member, leaving a mark that it was done. Nothing captured is used before it has a file safety verdict.
+11. **The product works fully without AI.** The assistant is optional and, where enabled, a click away on every surface. Where it is not available to a member it is absent, never greyed, and nothing invites them again.
+12. **A group can leave** with a verifiable copy of its record. A full copy, unpublished thinking included, depends on the group's root of trust, which the canon has not yet settled.
 13. **No investigation has a private person's private life as its subject.** Officials are investigated in their official acts.
-14. **The member is respected.** Inform once at the act; never nag. Nothing measures a member.
+14. **The member is respected.** Inform once at the act; never nag. Nothing is preselected. An act a member cannot perform is absent, never greyed. Nothing measures a member.
+15. **Every number a case relies on recomputes without Civicsmith.**
+16. **No jurisdiction is written into the product's code.** What is particular to a place is data.
 
 ## 8. The seventeen constructs
 
-The canon divides the system into seventeen major constructs. Each gets one spec in `docs/specs/`. Specs marked "written" exist; the others are to come.
+The canon divides the system into seventeen major constructs. Each has a spec in `specs/`. Construct 6's line was corrected: resolutions and connections carry grades; an entity does not.
 
 | # | Construct | In one line | Spec |
 |---|---|---|---|
-| 1 | Membership and authority | Who may perform which act, and what an act is worth | to come |
-| 2 | Intake, capture and provenance | How material enters the record; the record's trust root | to come |
-| 3 | The record | The shape everything is stored in and checked against | to come |
-| 4 | Content | The unit the record points at: "the heart of the system" | to come |
-| 5 | Document profile and extraction | How bytes become readable text and readings, honestly | to come |
-| 6 | Meaning | Entities, connections and progressions, each with a grade | to come |
-| 7 | Declared bias | What a member brings to the record, stated | to come |
-| 8 | Intent and inquiry | From goal to case: questions, legs, findings, contradiction | to come; `08a-investigation.md` is written |
-| 9 | Retrieval | The store as a read-through cache; search at four levels | to come |
-| 10 | Standing intent and monitoring | The record stays current without anyone asking | to come |
-| 11 | The assistant and the AI roles | What the machine may do, and never do | `11-assistant-and-ai-roles.md`, written |
-| 12 | Member surfaces and interaction | How a member reaches the record and walks the path | to come |
-| 13 | Publication, audiences and communications | Where trustworthiness becomes public and irreversible | to come |
-| 14 | Scheduler and operations | The instance keeps itself current and recovers by state | to come |
-| 15 | Distribution | The installer, releases and the fleet: sovereign instances | to come |
-| 16 | Action | Where the record becomes civic effect | to come |
-| 17 | People, events, money and obligations | The dimensions, each with its one owner and one shared shape | to come, one spec per dimension |
+| 1 | Membership and authority | Who may perform which act, and what an act is worth | `01-membership-and-authority.md` |
+| 2 | Intake, capture and provenance | How material enters the record; the record's trust root | `02-intake-capture-and-provenance.md` |
+| 3 | The record | The shape everything is stored in and checked against | `03-the-record.md` |
+| 4 | Content | The unit the record points at: "the heart of the system" | `04-content.md` |
+| 5 | Document profile and extraction | How bytes become readable text and readings, honestly | `05-document-profile-and-extraction.md` |
+| 6 | Meaning | Entities, graded resolutions and connections, progressions, identifier spaces and themes | `06-meaning.md` |
+| 7 | Declared bias | What a member brings to the record, stated | `07-declared-bias.md` |
+| 8 | Intent and inquiry | From goal to case: questions, legs, findings, contradiction | `08-intent-and-inquiry.md`, `08a-investigation.md` |
+| 9 | Retrieval | The store as a read-through cache; search at four levels | `09-retrieval.md` |
+| 10 | Standing intent and monitoring | The record stays current without anyone asking | `10-standing-intent-and-monitoring.md` |
+| 11 | The assistant and the AI roles | What the machine may do, and never do | `11-assistant-and-ai-roles.md` |
+| 12 | Member surfaces and interaction | How a member reaches the record and walks the path | `12-member-surfaces-and-interaction.md` |
+| 13 | Publication, audiences and communications | Where trustworthiness becomes public and irreversible | `13-publication-and-import.md` |
+| 14 | Scheduler and operations | The instance keeps itself current and recovers by state | `14-scheduler-and-operations.md` |
+| 15 | Distribution | The installer, releases and the fleet: sovereign instances | `15-distribution.md` |
+| 16 | Action | Where the record becomes civic effect | `16-action.md` |
+| 17 | People, events, money and obligations | The dimensions, each with its one owner and one shared shape | `17a-time-and-events.md`, `17b-organisations-and-people.md`, `17c-money.md`, `17d-obligations.md`, `17e-norms.md`, `17f-analysis.md` |
 
 ## 9. What Civicsmith is not
 
@@ -161,16 +163,17 @@ The canon divides the system into seventeen major constructs. Each gets one spec
 | Record | Everything a group's copy holds, from captured documents through to understanding. Global to the group by default |
 | Capture | A document taken into the record with proof of what it is and where it came from |
 | Content | A reference to part of a document, up to the whole |
-| Dimension | A body of knowledge an investigation traverses: time, money, organisations, ties, and the norms |
+| Bundle | The record's unit: one object with its front matter, state and history |
+| Dimension | A body of knowledge an investigation traverses: time and events, money, organisations and people, ties, obligations, analysis, and the norms |
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
 | Understanding | Data, reasoning and experience brought together for a member about to judge |
 | Project | A focus on the record with an objective. It owns its own thinking and little else |
 | Question | What a project poses in pursuit of its objective. Several projects may draw on one question |
 | Step | Work done in pursuit of an answer. Never evidence in itself |
 | Leg | A piece of support a member draws for a conclusion, with its grade |
-| Finding | A question concluded |
-| Bar | The grade a project requires before it will publish |
-| Grade | How directly something is established. Earned, never asserted |
+| Finding | A question concluded. Concluding is each project's own act: a conclusion is written on the project, never on the shared question |
+| Bar | What a project requires of a finding it relies on before it will publish. A pair, like strength. Findings below the bar may be published, but not as load-bearing |
+| Grade | How directly something is established. Earned, never asserted. Three graded facts are kept apart: a document's capture grade, a reading's cap from how it was derived, and a connection's grade. A leg may claim no more than the weakest of those it rests on. A person's word reaches the second grade at most; the top grade is the record's own proof of the bytes |
 | Hunch | A connection held ahead of its evidence. Kept apart, never counted |
 | Narrative | What someone recalls, believes or wishes to convey that the evidence does not itself establish. It says where to look. It is never evidence and never in a published case |
 | Case | What a project produces and the group publishes |

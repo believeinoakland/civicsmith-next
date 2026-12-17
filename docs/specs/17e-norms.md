@@ -1,0 +1,449 @@
+# Norms: laws, standards, policies and judgments
+
+## Standing
+
+Distilled 17 December 2026.
+
+| Source | Status | How it was read |
+|---|---|---|
+| `BIO_Capability_Ladders_v0_1.md` §1, §2, §3, §6 (law), §6B (policies), §6C (standards), §7 (courts), §10 | The plan's reference, written 5 October 2026 and amended to 21 October 2026. The targets are Bob's. Every decision of §6B and §6C is ruled. Rungs not yet built are "planned, not held" | Whole. The status and amendment paragraphs at the head were skimmed |
+| `BIO_Functional_Architecture_v3.md`, "The three layers", Layer 2 whole, and "The eighth skill" | Working document, April 2026, annotated July 2026 | Those parts whole. Layers 1 and 3 and the cross-cutting sections were not read |
+| `build/requirements/standards.md` | In force; approved by Bob, 26 September 2026, with later additions | Whole |
+| `build/requirements/law-relations.md` | In force; split from `standards` for size, meaning unchanged | Whole |
+| `build/requirements/conformance.md` | In force; approved by Bob, 26 September 2026, with later additions | Whole |
+| `court-citations`, `court-doctypes`, `jurisdictions` requirements | In force | "Purpose" only |
+| Bob's decisions of 17 December 2026 | Decided | From the harvest map and the task given to me |
+
+This spec sits under construct 17. It covers the four kinds of norm and the shape they share. Obligations (who owes what, to whom, by when) are joined to norms but are stated in the canon under organisations and obligations, and are not distilled here. The determination of whether an act complied belongs to Action; this spec states only what a determination asks of a norm. Numbers set against a norm are in `17f-analysis.md`.
+
+## What it is
+
+A norm is anything conduct is measured against: a law, a standard, a policy or a judgment. The record holds each norm's own words as captured, with its citation, its issuer, the standing of the copy, and the period it was in force. It answers which norms were in force on a date and whether a norm binds a given body on that date.
+
+It judges nothing about an act, and nothing about whether a norm is a good one.
+
+## Why it matters
+
+- The Functional Architecture's core analytical function is to compare what a government did with what the norm requires: "what the law requires, what the city did, where they match, where they don't, and what questions remain unanswered."
+- "Law and regulations are at the very heart of much of this work." (Bob, quoted in Ladders §6.1)
+- A claim that a rule was broken is only as good as three answers the record must give: what the rule said, whether it was in force on the date of the act, and whether it bound the body that acted.
+- The product holds government to the law and its stated policies and takes no position on what they should be. A norm that binds nobody here is still worth holding, as a comparison that is labelled as one.
+
+## Terms
+
+The canon and the old code use "standard" in a wide sense: "what a government act is measured against: a statute, regulation, ordinance, court decision or order, adopted policy, or public commitment". On 17 December 2026 Bob fixed the words. The wide sense is a **norm**. A **standard** is only the narrow sense. **The canon's "standard" is this spec's "norm".** Where this spec quotes the canon, the quoted "standard" keeps the canon's wide sense.
+
+Bob's definitions of 17 December 2026:
+
+> A building code is a standard, as is a fire code.
+
+> Policies are the stated principles which administrations must follow. They're promises, understandings, messages, and other important covenants that define administrations' relationships to others beyond regulations and judgments that they're legally bound to.
+
+| Term | Meaning |
+|---|---|
+| Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
+| Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions, budgets as law, and contracts and commitments held as binding |
+| Standard | A documented requirement set by a standards body, a profession, a regulator or an accreditor, or by a body itself as a measurable target. A building code, a fire code, accounting and audit standards |
+| Policy | A rule a body or organisation sets for its own conduct, and what it has promised. The canon's kinds are "adopted policy" and "public commitment" |
+| Judgment | A court decision or order held as a norm. Whether a regulator's or agency's decision is one is new work; see "Settled and open" |
+| Issuer | The body that made the norm. A registered organisation of any sector, or a name |
+| Citation | How the norm is cited, as written |
+| Instrument | One work, such as one ordinance or one code, apart from its versions |
+| Version | The instrument's text as it stood over one period |
+| Portion | A path within an instrument (a section, a clause, a paragraph) with the passage it points at |
+| Requirement | One thing a portion requires, quoted |
+| Period | When a version was in force: a start and an end. A missing bound means "not stated in the record", never "always" |
+| Copy | What kind of copy of the text is held: official, codifier, in force, draft, superseded, production, vendor model, or undetermined |
+| Held state | Whether the text is held, the norm is known only because a held document cites it, or it was looked for and not found |
+| Measure | A norm whose own text is held. Only a measure can be used to judge an act |
+| Force | What one provision's own words say of it: requires, recommends or allows; for a policy, mandatory or discretionary |
+| Adoption | A body's recorded act of taking an edition of a standard as its own |
+| Incorporation | A law's reference that brings an edition of a standard into the law |
+| Imposition | A law's provision that places a norm on a named body |
+| Binds | The norm applies to this body on this date, by issue, adoption, incorporation or imposition |
+| Benchmark | A norm held and compared against that does not bind the body. Always labelled "not binding on" the body |
+| Treatment | What a later decision did to an earlier one: reversed, vacated, depublished, overruled, affirmed |
+| Proceeding | A matter before a court or tribunal. Members never see "case" or "docket" for it; those words are taken |
+| Register | A proceeding's list of entries |
+| Profile | The jurisdiction's local facts, held as data with their sources |
+
+## Rules
+
+### What all four share
+
+**What a norm is, and what it is not**
+
+1. A norm is held as content in the record: its own words as captured, with its citation, kind, issuer, where it comes from, and its period.
+2. Nothing here judges a government act. Nothing here accepts or answers a judgment of a norm's merit or desirability.
+3. A force, a binding answer and a benchmark are readings of the text and the record, never positions on what the norm should be.
+4. A norm is a record object of its own type, with history, audit and export.
+
+**Who may write**
+
+5. Only a member declares a norm. Nothing a machine writes is a norm.
+6. A machine, or a member, may propose a norm. A proposal is stored apart, labelled with who proposed it and whether it is machine work, and is never read as a norm.
+7. A proposal becomes a norm only by a member's adopting act. A proposal is adopted at most once.
+8. The declaring or adopting member states, in their own words, why the group holds its government to this norm. A proposer's stated reason never serves as the member's.
+9. Relations between norms, forces, adoptions, impositions and treatments are each recorded by a member's act. A machine's reading of one is a proposal and never moves an answer.
+
+**The text**
+
+10. A norm used as a measure is never held without a capture of its own text.
+11. A norm is held in one of three states: its text is held; it is known only because a held document cites it; or it was looked for and not found.
+12. A cited entry records the passage that cites it. A not-found entry records the search made: the places searched, any records request, and its answer.
+13. A cited or not-found entry is never a measure. Asked whether it was in force, the answer is undetermined, because its text is not held.
+14. A cited or not-found entry is a fact a finding may state: "relies on a policy it has not produced"; "no written procedure exists".
+15. When the text is found, a norm holding it supersedes the cited or not-found entry.
+16. A proposal may be stored with no captured text. It cannot be adopted as a measure until a member names its captured text. A member may adopt it as cited instead.
+17. A passage found by search may be made a norm's text by the declaring member's own act. Being found changes no check and no grade.
+
+**Identity: issuer, citation, kind**
+
+18. A declaration names a citation, a kind and an issuer. Each is required.
+19. The citation is matched against the sources of norms in the group's active profiles. A match gives the source, its issuer and its level.
+20. No match leaves the source undetermined, with the reason. The norm is still held: the profile describes local sources and does not decide what a group may hold its government to.
+21. Where a member's declared kind or issuer differs from the matched source's, the declaration is kept as declared and the difference is stated beside it. It is never corrected.
+22. A fact the profile does not supply is answered undetermined, never by a default.
+23. No place is named in the product's behaviour or wording. Rules, ranks, series, issuers and citation forms are profile data with their sources.
+
+**Instrument, version, portion**
+
+24. An instrument's key is composed only from profile data and the instrument's own number or section path as the citation states it. Where the profile cannot supply a part, the key is undetermined with the reason.
+25. Norms that share an instrument key are its versions.
+26. A portion is a path within the instrument with the passage it points at. The passage must be part of the norm's held text.
+27. What a portion requires is held as quoted passages of its text, never as a paraphrase.
+
+**The copy**
+
+28. The copy is one of: official, codifier, in force, draft, superseded, production (produced in answer to a records request), vendor model, or undetermined.
+29. What the copy says of itself (a header reading "DRAFT", an effective date, a supersession line) is held apart from what the member declares of it. Both are answered, with any difference stated and never resolved.
+30. A copy may state the date it is current through, with the captured passage that says so.
+
+**Correction and history**
+
+31. A declaration is never edited. A correction is a new norm that supersedes the old one, and both name the link.
+32. A norm is superseded by at most one norm.
+33. Declarations, supersessions, proposals, adoptions, relations, forces and treatments are append-only. One that is wrong is withdrawn with a reason, kept with who, when and why.
+34. Every read carries who declared the norm and when.
+35. Every version seen is kept. A version may rest on an enactment, or on two held captures of one address whose texts differ.
+36. A version that rests on two captures starts in the band after the earlier capture's retrieval and on or before the later's. It never takes an enactment date it does not have.
+
+**Period, and what was in force on a date**
+
+37. A period's bound is a date, an event, or not stated. Not stated is never read as "always" or as "current".
+38. What a period rests on is recorded: a cited passage, or an enactment event.
+39. "In force on this date?" has four answers: in force, not in force, overridden, or undetermined. Each carries its reason.
+40. "Not in force" is answered only when a stated bound excludes the date.
+41. "Undetermined" is answered when a bound needed to decide is not stated; when a bounding event has no date; when two versions both cover the date; or when none decides it. It is never a default.
+42. Two versions that both cover a date are answered undetermined, naming both. The later one is not preferred.
+43. An adopted amendment, repeal, renumbering or recodification bounds the period of the version it acts on, at its effective date.
+44. A date after the date a codifier's copy says it is current through, with no later version held, is undetermined: "versions after that date not held". It is never in force.
+45. A portion that another norm overrides on the date is answered overridden, naming the overriding norm and portion.
+46. A member may record that a version is known to be in force through a date, from a held source checked that day. Up to that date the answer is in force, naming the record. After it, the answer is undetermined, never "not in force".
+47. The date known through may not be later than the day the source was retrieved.
+48. Valid time and record time are kept apart. "What was in force on a date" and "what did the group know on a date" are different reads.
+49. The read writes nothing.
+
+**Force, per provision**
+
+50. Force is held per provision, never as one flag for a whole document.
+51. A force is taken only from the provision's own words, and cites them. None is derived from another provision, from a reader, or from a default.
+52. The machine never raises a force the text does not state.
+53. A member confirms each force. A machine's force label is a proposal until a member confirms it.
+54. A provision holds at most one confirmed force. A correction withdraws it, with a reason, before a new one.
+55. A finding names the force it rests on.
+
+**Binding**
+
+56. Whether a norm binds a body on a date is computed from the record. It is never stored as a property of the norm and never taken from a proposal.
+57. The answer is one of three: binds, benchmark, or undetermined. Each names what it rests on.
+58. A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+    - the body issued it;
+    - the body adopted it;
+    - a norm that binds the body incorporates it;
+    - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+59. Otherwise a policy, a standard or a commitment is a benchmark, labelled "not binding on" the body.
+60. Otherwise a statute, regulation, ordinance or court decision is undetermined: "whether this law binds the body is not recorded". A law is never a benchmark by default.
+61. The answer is also undetermined where a date or an adoption needed to decide is undetermined.
+62. An imposition binds from the imposing law's own in-force date.
+63. A member may declare a comparison a benchmark. A declaration never makes a norm bind, and nothing labels a benchmark binding.
+64. An act may be called "nonconforming" or "violated" only against a norm that binds the body. Against a benchmark the words are a comparison: "below", "slower than", "above".
+65. A benchmark is held, shown and publishable. The comparison is a fact, not a position on policy.
+66. Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration.
+
+**Relations between norms**
+
+67. Relations are of two closed sets, kept apart and never mixed in one list or one read.
+68. The temporal set: amends, repeals, renumbers, recodifies.
+69. The referential set: refers to, defines, excepts, implements, incorporates.
+70. A temporal relation cites the amending instrument's passage and states an effective date or an enactment event. A referential relation cites the referring passage.
+71. A relation is answered only to a viewer who may see both of its ends. Otherwise it is neither answered nor counted.
+72. Relations between norms are claims about the world, cited and graded. They are walked only inside the one bounded exploration, as of a date, with the weakest hop governing.
+
+**Who sees a norm**
+
+73. A norm is group-wide: every member sees it. Public law is shared by every project.
+74. The one exception is a policy captured from confidential material. See rule 121.
+
+**Finding what cites a norm**
+
+75. For a held norm, the record answers every document whose reading cites it. For a document, it answers the held norms its readings cite. A document the viewer may not see is neither answered nor counted.
+
+**What a determination asks of a norm**
+
+76. A determination reads each norm it names as in force at the date of the act. Not in force is refused. Undetermined is accepted and stated beside that norm with its reason.
+77. A determination of noncompliance is refused against a benchmark, and refused against a norm whose binding is undetermined until a member settles it.
+78. A comparison prepared before a determination carries rows (requires, did, reading) and never an outcome.
+79. The rest of the determination's rules belong to Action.
+
+### Laws and regulations
+
+80. Law is held at the version in force on the date of an act, at section level, with the standing of the copy.
+81. Amendment, repeal, renumbering and recodification are relations recorded from captured enactments, each citing the amending instrument. A member adopts any relation that changes an in-force answer.
+82. Whole-norm supersession is never the only model of a version.
+83. Recodification is followed across addresses. Asked about a provision, the record answers every key and portion it has been held under, each with the relation and effective date that moved it.
+84. A notice that cited law changed follows the provision across addresses.
+85. A codifier's copy is never treated as the official text. The copy's standing and the date it is current through are stated.
+86. Rank among kinds of law is profile data. Where two norms conflict, a proposal of which governs is labelled and never picks a side.
+87. Definitions, cross-references and exceptions are held as referential relations, so a requirement is read with its exceptions.
+88. A requirement can become a question: one question per requirement.
+89. A due date may be called a deadline the law sets only when its basis is a rule, cited to a held law.
+90. The machine proposes laws with their captured text. It never states the law.
+91. A machine's explanation of a rule quotes the provision at its version and states its limits: an undefined term, an exception elsewhere, versions not held. It says "legal information, not legal advice". It never says "the law is", a member's rights, a likely outcome, or what to file.
+92. Watching for a change in law rests on enactment records, not on rendered codifier pages.
+93. Imported law arrives as captured documents with provenance, on the same instrument keys and portions, stating its copy and what its period rests on.
+94. A group shares held norms only by an explicit act. A receiving group accepts them by a reasoned act, and they are recreated, never installed.
+95. A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first, and never unattended. No vendor key is ever required.
+
+### Standards
+
+96. A standard is held at its edition, with its designation as its issuer writes it. An edition is never defaulted.
+97. Its issuer may be an organisation of any sector: a standards body, a profession, a regulator, an accreditor.
+98. An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode: by reference, voluntary, or by accreditation.
+99. An adoption cites the passage of the adopting act that states it. The adopting body is the issuer of that act.
+100. Local amendments are portions of the adopting act that amend the adopted edition.
+101. Incorporation is a referential relation from a law to a standard, carrying the edition incorporated. One with no edition is refused.
+102. "Which edition was in force for this body on this date?" is answered from the body's adoptions, with the adoption it rests on and the lag between the edition's own date and the adoption's start. None deciding, two deciding, or an undetermined start is answered undetermined.
+103. Access is held with every standard: free, reading room, or paywalled. Not recorded reads undetermined.
+104. Edition, citation, adoption and access are held whatever is held of the text.
+105. The text of a reading-room or paywalled standard is taken only from a capture a member made by their own act, never by a machine credential.
+106. That text is kept inside the group. It is answered to no caller that is not a member.
+107. A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
+108. A clause's force is requires, recommends or allows, read from the text and cited.
+109. A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
+110. Whether a target was met is a calculation. The norm holds the target and never computes it.
+111. A standard that binds no body here is still held, as a benchmark.
+112. An accreditation assessment is an event, and the standards it found unmet are cited.
+113. Standards keep group-wide sight.
+
+### Policies
+
+114. A policy is held in its family (its series, with issuer and number), provision by provision.
+115. A policy provision's force is mandatory or discretionary. For a discretionary one, the office or body that holds the discretion is named, and the stated criteria are cited or recorded as "no criteria stated".
+116. A policy binds the body that issued it.
+117. An organisation's own policy is held with that organisation as issuer, and is measured on its own terms. Policies cover governments and organisations of every sector, and the treatment by, toward and between organisations and governments, their employees, partners and former employees.
+118. The group holds a body to its stated policies and takes no position on what they should be.
+119. A policy's history is rebuilt from captures and productions. Every copy seen is kept, and a changed text between two captures of one address is a version.
+120. A portion may override a portion of another policy until an event or a later revision. Where that event has no date, the answer is undetermined, never in force.
+121. A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the group, with a reason; a release is never undone.
+122. Members' words for such a policy are "Not public", with whose it is to release. Never "confidential".
+123. Where a policy's force comes from is recorded and cited: delegation, resolution, oversight approval, court order, or contract.
+124. A policy's review date and owner are the body's own commitment. An overdue review is shown as "Noticed" and is never a violation.
+125. Each exercise of discretion and each waiver a group can see is an event of the power used: decider, subject, date, provision, stated reason, outcome; for a waiver, its scope, conditions and expiry. There is no separate store of discretion.
+126. The machine never names an unstated reason.
+127. What an office does is held beside the rule, never as the rule. No wording calls a held policy's text a "practice".
+128. A policy is always shown with its owner.
+129. A spoken commitment is a norm only once it is confirmed in writing or stated publicly. A commitment whose only text is a member's own account of what they heard is refused.
+130. The group's own confirming letter is not the body's confirmation. A commitment whose only text is the group's own sending is refused.
+131. A member's "as heard" account stays their own observation.
+132. The published copy of each policy a group holds is watched on a schedule. Every version seen is kept, and a change is shown as "Noticed" for a member to review. A member may follow a whole policy portal, within each site's terms.
+
+### Judgments
+
+133. A court decision or order is held as a norm, with its text, its period, and passages cited to the paragraph.
+134. A court's link to the law it reads is one of: interprets, applies, holds invalid. It runs from a passage of the decision to a portion of a held statute, regulation or ordinance.
+135. A fourth link, requires, runs from a decree paragraph or court order to a portion of a held policy: "Task 41 requires this policy".
+136. A link is refused when its source is not a court decision or order.
+137. A treatment records that a later decision reversed, vacated, depublished, overruled or affirmed an earlier one, citing the later decision's passage. It takes effect at the later decision's stated start.
+138. "Does this decision still stand on this date?" is answered standing, not standing, or undetermined. Not standing needs a held reversal, vacating, depublication or overruling effective on or before the date. Where the later history has not been read the answer is undetermined, saying so. Standing is never a default.
+139. A court citation is "verified" only when a held capture the viewer may see states that citation. Otherwise it is "not verified". Nothing is refused for being unverified.
+140. An outside citation lookup is optional, switched on by the group with its own key, and its matches are labelled as the service's, never as verified.
+141. Rulings stay quote-only until the machine's accuracy on them is measured. The machine never states what a ruling holds as its own sentence.
+142. Any citation in machine output that does not resolve to a held opinion is labelled "not verified".
+143. A proceeding is registered with its forum, number, kind and parties by role. Its label is forum, number and a neutral description. The caption is a citable passage and may be an alias.
+144. A forum is an organisation: a court, a commission, a grand jury, an auditor.
+145. A party who is a person is the same person as in every other role they hold.
+146. A register is a reading, not a store. Its rows are never findings.
+147. Duties that arise from orders, decree paragraphs, grand jury reports and audits are held as obligations, with the proceeding they arise in. A body's reported status is quoted as written and never graded.
+148. A register behind a member's account is refreshed only by that member's act. No unattended path uses a member's credential.
+149. A court order addressed to the group is complied with openly: the order is captured, a signed entry names it, and the edition is stamped. A sealing order is complied with the same way; an unsealing order is captured and named before the material is used.
+150. For a procedural question, the machine may lay out each condition with its source and the facts that bear on it, each marked met, unmet or undetermined as a computed fact. It never says "you have standing", "you should file", what to file, or a likely outcome. The result is a work list, never a determination.
+
+## How it works
+
+### Declaring a norm
+
+A member captures the text, then declares the norm from it: citation, kind, issuer, period, and their reason for holding the government to it. "Hold this as a standard" on a found passage does the same from a search result. The assistant, where enabled, may look for the governing norm and propose it with its passage; the member adopts or does not.
+
+A norm the group knows of but has not seen is entered as cited, naming the passage that cites it, and can prompt a records request. A norm the group looked for and could not find is entered as not found, with the search.
+
+### What members read
+
+Every read of a norm is worded from the record, never from a caller:
+
+| The record holds | Members read |
+|---|---|
+| A force | "Requires", "Recommends", "Allows"; for a policy "Required" or "At the discretion of" the holder, with "criteria stated" or "no criteria stated", always beside the provision's own words |
+| Binding | "Standard · binds" the body, or "Benchmark · not binding on" the body |
+| Held state | "Cited, not seen", with who cited it and where; "Looked for, not found", with the searches made |
+| A confidential policy | "Not public", with whose it is to release |
+| Access | "Free to read", "Reading room only", "Behind a paywall" |
+
+Members see "standard" for a law, policy or commitment held and "requirement" for one thing it requires. Those member-facing words predate the decision of 17 December 2026 and are listed as open below.
+
+### Measuring conduct
+
+During investigation, a comparison sets what a norm requires beside what was done, row by row, with a reading of aligns, diverges or open. The Functional Architecture gives three outcomes for an examined act: compliant, noncompliant, or unclear. The outcome is a member's determination, made per norm and never composed into one verdict. Against a benchmark a diverging row reads "below the benchmark", never a breach.
+
+Measured against a norm across many acts (inspections against a code's interval, closures against a policy), conduct is a calculation with its denominator. A pattern against a benchmark says "below", never "nonconforming". See `17f-analysis.md`.
+
+### The four ladders
+
+The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes those below it. These tables say what each rung adds.
+
+**Laws and regulations**
+
+| Rung | What it adds |
+|---|---|
+| L0 | Law as plain evidence: capture a code page, ordinance or contract and cite its passages |
+| L1 | Law named: citations typed and recognised; every document citing one found |
+| L2 | Law held during investigation: declared from captured text; "in force on this date?"; cited from a question, a flow or a deadline; the assistant proposes candidates with captured text |
+| L3 | Law structured and versioned: instrument, versions, portions; amendment, repeal and recodification citing the amending instrument; cross-references and definitions; rank from the profile; codifier lag stated |
+| L4 | Law applied and explained: comparison rows prepared for a member; labelled proposals where norms conflict; a labelled reading of a rule; determinations |
+| L5 | Law shared and watched: imports from structured public sources or another group's case; legislative systems watched; court interpretations linked to portions |
+
+**Standards**
+
+| Rung | What it adds |
+|---|---|
+| L0 | A standard as plain evidence: captured and cited |
+| L1 | Named: designation and edition recognised |
+| L2 | Held at an edition: issuer, edition, adoption and amendments, access; text only by a member's act; passages only in publications |
+| L3 | Structured and measured: clauses with force; the edition in force on a date; targets measured; benchmarks labelled; accreditation |
+| L4 | Conformance across acts, with the patterns of application; nonconformity only against a binding norm |
+| L5 | Imported from structured sources and followed to new editions |
+
+**Policies**
+
+| Rung | What it adds |
+|---|---|
+| L0 | A policy as plain evidence: captured and cited |
+| L1 | Named: policy citations recognised from the profile's series; every document citing one found |
+| L2 | Held: its family; each provision's force; cited, not seen, or not found; the copy's identity; sight from its source; a reader for policy documents; the assistant's proposals |
+| L3 | In time and use: history from captures; overrides until an event; its source of force; review cycles; each act of discretion and each waiver; organisations' policies and treatment; decree links |
+| L4 | Applied: policy against what the office does, with denominators; the patterns of application |
+| L5 | Watched and shared: held policies' published copies watched; whole portals followed; policy sets shared; a vendor's manual held as a base with local changes |
+
+**Judgments (the canon's "courts")**
+
+| Rung | What it adds |
+|---|---|
+| L0 | Court documents captured and cited; the group's own filing or a decision recorded as correspondence |
+| L1 | Court-aware reading and citation: documents read by type (register, order, oversight report); numbers and reporter citations recognised; citations verified or "not verified"; a decision held as a norm |
+| L2 | A proceeding followed: forum, number, kind, parties by role, related proceedings; new register rows flagged; dates with their basis |
+| L3 | Duties from proceedings tracked: order and decree paragraphs, grand jury and audit recommendations held as obligations; mandated replies on a clock; reported status quoted |
+| L4 | Interpretation and precedent: decisions linked to the provisions they read, with later treatment as of a date; the assistant proposes precedent and related proceedings, labelled |
+| L5 | Procedural reasoning and patterns: the condition-by-condition layout; patterns across proceedings as calculations; alerts from outside register services |
+
+## Who does what
+
+| | Does |
+|---|---|
+| A member | Captures the text; declares and adopts norms; states the reason; confirms each force; records relations, adoptions, impositions, links and treatments; records "cited, not seen" and "not found" with the search; captures paywalled text by their own act; releases a confidential policy; declares a comparison a benchmark; determines |
+| The system | Matches a citation to the profile; composes the instrument key; answers what was in force and whether a norm binds; follows a provision across addresses; verifies a court citation against held captures; watches held copies; refuses "nonconforming" against a benchmark |
+| The assistant, where enabled | Finds and proposes the governing norm with its passage; proposes force labels, version differences, relations, links and treatments; prepares comparison rows; explains a rule within the stated limits. Never states a norm, a force or a binding; never determines |
+
+## Settled and open
+
+**Settled, by the canon:**
+
+- One shape for everything conduct is measured against, in one home.
+- Policies and standards are two constructs beyond law, each with its own needs and ladder. Ruled; recorded in the Capability Ladders' amendment of 6 October 2026, §6.1, §6B.8 and §6C.8. Bob, 6 October 2026: standards are "more likely to be documented in detail" than policies, and are "not the same construct". The canon keeps both in the same home as law and courts.
+- Force per provision, read from its own words and cited; the assistant proposes, a member confirms.
+- Benchmarks: a norm not binding on a body is held, shown and publishable, labelled; nonconformity only against a binding norm.
+- Cited, not seen; not found: two kinds of entry, each a fact a finding may state, neither a measure.
+- Copyrighted and paywalled standards: text only by a member's own act, kept inside the group.
+- Confidential policies keep their source's sight until released; standards keep group-wide sight.
+- Discretion and patterns: every exercise of discretion a group can see is a record.
+- Rulings stay quote-only until accuracy is measured. A condition-by-condition layout of a procedural question may be offered; an attorney-supervised mode waits until a group with a lawyer member asks.
+- Court-ordered removal is designed and built now.
+
+**Decided by Bob, 17 December 2026:**
+
+- "Norm" is the word for the wide sense. "Standard" is the narrow sense.
+- Laws, standards, policies and judgments are four dimensions, in the substrate. They leave the Action layer.
+- The four kinds are thin layers over one shared `norms` package.
+
+**What the canon says about regulators, commissions and agencies.** This is stated exactly, because the judgments dimension is to hold "court, regulator and agency judgments" and the old code does not.
+
+- The canon's courts construct "covers administrative and quasi-judicial proceedings (commissions, hearing officers, inspectors general, audits, grand juries, Attorney General opinions)". (Ladders §7.1)
+- Its needs register lists "Administrative and quasi-judicial decisions; AG opinions", to be held and cited at L1 and reached again at L4, with the example "What did the Ethics Commission decide, and does the AG's opinion support our reading?" It notes that Attorney General opinions are advisory. It lists regulatory proceedings (a utility's rate case) as a need at L2.
+- A proceeding's forum is "an entity: court, commission, grand jury, auditor". So a regulator appears as the forum of a proceeding.
+- Duties from "orders, decrees, grand jury reports and audits" are obligations, with the status the body reports quoted beside them.
+- Attorney General opinions are supplied to law as "persuasive readings".
+- The only kind of norm for a decision is "court decision or order". Links and treatments are refused unless their source is of that kind. No kind exists for a regulator's or agency's decision, and no rule says how such a decision is held as a norm, what its links are, or whether it has treatment and standing.
+- Separately, the canon names a regulator as one of the bodies that set a standard.
+
+So holding a regulator's or agency's judgment as a norm is new work, with no canon rule to distil.
+
+**Open, as the canon records it:**
+
+- Whether imported law counts as an official copy. Not studied.
+- Whether the instrument becomes a record object of its own, apart from its versions.
+- Members' words for a policy, a waiver and a discretionary provision, and for "known in force through".
+- Following whole policy portals, sharing policy sets, and a vendor's manual as a base, each wait on a measurement or on the sharing path.
+- Machine-raised patterns of application wait on a gold set that does not exist.
+- The backward question as a whole (what else would have to be true) is deferred by Bob as "a capability added later to a structure that already exists".
+- A separate proceedings package is planned on a stated trigger.
+
+**Open, from the re-architecture. Each needs Bob:**
+
+- **Where commitments and contracts belong.** The canon's law construct claims "contracts and commitments held as binding" and budgets as law. Bob's definition of 17 December places promises and covenants with policies, and the harvest map places the "public commitment" kind with policies. Contracts, charters, resolutions and budgets are not placed by the map.
+- **How wide "policy" is.** Bob's definition speaks of principles "administrations must follow". The canon's policies include discretionary provisions, and the policies of companies, utilities and nonprofits.
+- **How wide "standard" is.** Bob's examples are building and fire codes. The canon's standards also hold accounting and audit standards, accreditation, and a body's own measurable targets; and a target may sit on a policy or a commitment as well as a standard.
+- **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. The map has it issuing a judgment.
+- **Members' words.** The canon has members see "standard" for any norm held, and the labels "Standard · binds" and "Benchmark · not binding on". Under the words of 17 December these would say "standard" of a law or a policy.
+- **A policy that is departed from.** The harvest map's table calls a departure from a policy "a broken promise, not an unlawful act". The canon has a policy bind its issuer, so a body can be found noncompliant with its own policy. The map notes the point; the wording a member sees is not settled.
+- **Where obligations live.** The harvest map lists `duties` under `substrate/law`. The canon holds obligations under organisations and obligations.
+
+## In the new architecture
+
+- **Tier and packages:** substrate. `substrate/norms` owns the shared shape and its storage, and answers the questions that do not depend on kind: read, in force, binds. Four thin packages register their kinds with it: `substrate/law` (amendment and codification), `substrate/standards` (editions, adoption, access), `substrate/policies` (mandatory and discretionary force, sight and release), `substrate/judgments` (links, treatments, standing, and the new regulator and agency work).
+- **Why the core is shared:** the links that cross kinds (a law incorporates a standard, a court requires a policy, a policy implements a law) and the binding answer that walks all of them. By the map's estimate about four fifths of the old module is common to every kind.
+- **To a member and in a case** these are four dimensions. To the code that measures conduct they are one interface.
+- **Foundations:** jurisdiction profiles, the vendored reporter and court data, and the civic document readers are foundations that come with these packages.
+- **`kernel/dimension`:** each package declares its record and relationship kinds, how its records cite and grade, and what it publishes for traversal and find.
+- **`kernel/work` and `kernel/ops`:** proposing a norm, a force or a relation is looking. Declaring, adopting, confirming and recording are authored acts and are never routed.
+- **Wave:** S2, between inquiry and the beta. Every dimension is in before the beta.
+- **Storage scope:** meaning, group-wide. A confidential policy's sight follows its source project; the map does not say how that is carried in the meaning scope.
+- **Action:** determination, its comparison proposals and the cure stay in `slice/action`, deferred to the action wave, and read norms through the one interface.
+
+## In the old code
+
+- **Built:** `standards` holds all four kinds as one module with seven kinds of norm, the shared shape, proposals and adoption, the binding answer, force, adoption, access, targets, sight and release. `law-relations` holds relations, court links, treatments, the address read and the citation resolver. `jurisdictions` holds the profiles; `court-citations` the reporter and court data; `court-doctypes` the register readers. `conformance` holds determinations and comparisons.
+- **Marked not yet met in the requirements' own status lines:** "known in force through a date", who recorded from a passage, the proposals made for a project, and wording read by key.
+- **Planned, not built, by the ladders:** imports of structured law; sharing of held norms; legislative watching; following policy portals; vendor bases; imported standards and followed editions; machine proposals of links and treatment; the procedural layout.
+- **Absent:** any holding of a regulator's or agency's decision as a norm. Only court decisions are held.
+
+No module's code was read for this spec. What is built is taken from the requirements' status lines, the module registry and the harvest map. The ladders' own "state" columns date from 5 and 6 October 2026 and are older than the requirements.
+
+## Sources
+
+- `docs/architecture/BIO_Capability_Ladders_v0_1.md` §1, §2 (law; policies and standards; courts; connections; cross-cutting rulings), §3, §6, §6B, §6C, §7, §10.
+- `docs/architecture/BIO_Functional_Architecture_v3.md`, "The three layers"; Layer 2, Functions 1 to 4, "Analysis outputs", "Skills that power Layer 2"; "The eighth skill".
+- `build/requirements/standards.md`, whole.
+- `build/requirements/law-relations.md`, whole.
+- `build/requirements/conformance.md`, whole; used here only for what a determination asks of a norm.
+- `build/requirements/court-citations.md`, `court-doctypes.md`, `jurisdictions.md`, "Purpose".
+- `build/modules.json`, for which modules exist and their layers.
+- `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6, and `docs/harvest/SPLIT-DESIGN.md` (searched, not read whole) in this repository, for the decisions of 17 December 2026 and the storage scope.

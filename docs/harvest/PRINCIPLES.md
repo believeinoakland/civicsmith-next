@@ -192,6 +192,21 @@ These are mine to raise and Bob's to settle.
 - Whether a standing CHECK over a project is designed: it is not.
 - Whether a published case must say that AI was used. The record keeps that a text began as a machine draft and whether it was edited; I found no rule requiring disclosure at publication.
 
+## 6a. Corrections from the specs
+
+The twenty-three specs were written after this document, each from sources read whole. Their writers found these points here incomplete or imprecise. The specs are the fuller statement.
+
+- **Strength.** "The weakest leg governing" holds where legs are joined by "and". Across "or" it does not. And strength is "a pair, never a scalar": capture and connection, reported side by side.
+- **Machine grades.** A proposed reading's grade is "computed from what it names… never A, never offered by the caller". That is stricter than "the machine never mints the top grade".
+- **Two machine credentials.** "Holds no capabilities" and "sees no more than its principal member" are said of an AI credential minted for a member. The operator's bearer classes are a different kind and "already see every bundle". The canon does not name them apart; the new design should.
+- **Capture.** Material also enters by received routes: an upload is "graded received, never fetched".
+- **Scores.** A machine's judgment score is a signal. But "a combined measure with a stated formula is a computed fact", and rankings built from facts are analysis and allowed.
+- **Bias.** Two companion rules were missing: "no BIO process may consult an undeclared lens", and "bias never shapes what is captured or monitored, only how conclusions are weighed."
+- **Mechanical verification.** Its corollary: an invariant "enters the ratified set only together with its executable check… until then it binds nothing."
+- **A run's start.** Section 3.6 lists two exceptions to "a run starts at a member's act". One source names only the member's standing question; the Investigation document, approved later, adds exploring that an account's owner has switched on.
+
+Questions the distillation raised for Bob are in `../specs/OPEN-QUESTIONS.md`.
+
 ## 7. What was not read
 
 - `build/plan/lane-ai-design/NOTES.md`, and the later lane posts that are on a branch not present in this copy.

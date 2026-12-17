@@ -1,0 +1,454 @@
+# Publication, audiences and communications
+
+## Standing
+
+Distilled 17 December 2026.
+
+| Source | Status | How it was read |
+|---|---|---|
+| `BIO_Publication_v0_1.md` | Draft awaiting Bob's review, dated to 15 October 2026. It rules nothing itself: every rule in it is restated from a ruling made elsewhere. Its later sections (§5 to §5E, parts of §7) carry rulings Bob made between 29 September and 15 October 2026 | Whole. The status and "incomplete sections" paragraphs at its head, which are build history, were skimmed |
+| `BIO_Communications_Platforms.md` | A working document of April 2026, with no version and no approval stated. It predates the software entirely. The Publication document leaves it only the choice of outside platforms | Whole |
+| `BIO_Design_Requirements_v2.md`, requirements 4, 5, 6, 9, 10 and 14 | Finalised; governs on conflict. Requirement 6 was amended by Bob on 5 October 2026 and requirement 10 on 1 October 2026 | Those six, whole |
+| `BIO_Investigation_v0_1.md` §11 | In force; approved by Bob, 9 October 2026 | Whole |
+| `BIO_Membership_Architecture_v2.md` §8 | Specified by Bob, July 2026. The only canon text on leaving with a copy of the record | §8 only |
+| `build/requirements/corpus-export.md` | In force | Whole |
+| The "Purpose" paragraphs of nineteen old modules' requirements (listed under "Sources") | In force, except `publish-schedule`, which is a draft for review | Purpose and status line only |
+| Bob's decisions of 16 and 17 December 2026 | Decided | First hand, and through `HARVEST-MAP.md` and `PRINCIPLES.md` |
+
+Two documents named as sources for this construct turned out not to bear on it, and nothing here rests on them. `CORPUS-STANDARD.md` is the standard for the form of the old repository's design documents, and says nothing about exporting a group's record. `VERIFICATION.md` is the old repository's account of how its tests are checked, and says nothing about verifying a published case. Both were read whole.
+
+Not read: the Declared Bias, Case Making, State Rules and Action documents; the Membership document beyond §8; the level-2 documents the Publication document cites (the audiences study, member knowledge, multi-instance isolation); and the bodies of the module requirement files other than `corpus-export`. A rule marked "(module purpose)" below rests on one paragraph of a requirements file and not on a canon document.
+
+## What it is
+
+Publication is the act by which a group stands behind a case and lets a stranger, with no account and without the group's cooperation, verify that the group said what it claims and rested it on what it says it did. It is the point where the record's trustworthiness becomes public and irreversible.
+
+The construct also covers what surrounds that act: preparing and signing a case, the forms a published case takes, review before publication, what happens beside a case afterwards, another group importing and accepting it, the notices and directories by which groups find each other, and a group leaving with a verifiable copy of its record.
+
+> Publishing IS an irreversible act! It's (one of?) the only irreversible acts. (Bob, 3 August 2026)
+
+## Why it matters
+
+- Everything below publication is the group's own. Publication is where it meets readers who owe the group no trust.
+- The record must be able to prove later what it published, so the published record is addressed by hash, signed, and readable by tools that are not Civicsmith.
+- What is published must not claim more than the record supports, so the checks sit on evidence and provenance, the bar sits on the project, and the declared bias travels with the case.
+- A correction moves forward, never back. A published case is revised as a new edition, and "the history is what may never change."
+- Import is how the network works without a centre: each group keeps its own accepted body of work, and another group's case becomes evidence only by the importing group's own reasoned act.
+- "A group that cannot leave can be held." Exit is what makes every other rule enforceable.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Case | A production of a project, made of one or more findings. "A case is a different object, not just a different phase of a finding" |
+| Relied-on finding | A finding the case rests on (the canon also says "load-bearing"). Every one must meet the bar. A case needs at least one |
+| Supporting finding | A finding that appears in a case and is not presented as relied on |
+| Bar | The standard of evidence a case is held to. A property of the project, as a pair, one grade for each of the two strength axes. An axis nobody set is stated as unset |
+| Edition | One published state of a case. Never changed; superseded by a new one, which is treated as a separate document |
+| Case document | The signed artefact: the case's identity, edition, project, scope, its findings and their roles, and the disclosures listed in rules 37 to 44 |
+| Statement of what was left out | The publisher's authored statement of what the case excludes (the canon also says "exclusion statement") |
+| Acknowledgement | A dated, attributed act by a second person saying they have read the statement of what was left out |
+| Bias disclosure | The declared bias the case was produced under, printed in the case |
+| Published record | The store of signed editions that the public reads are answered from, and from nothing else |
+| Public page | The published case as a reader meets it on the group's public address |
+| Complete edition | A self-contained file anyone can open with nothing installed, and use to read, check and recreate the case |
+| Case file | The complete structured record of a case, in a published, versioned format, always containing the complete edition |
+| Presentable | Able to travel whole in the case file |
+| Off-the-record source | A source whose identity the group withholds |
+| Attribution level | How a member's contribution to a published case is credited: the group, the project, the member's cover, or the member by name |
+| Review copy | A draft of a case shown inside the group's copy to members and to named recipients. Also "advance copy". Never "pre-publish" |
+| Grant | A scoped, revocable permission for one named recipient to read and comment on one review copy |
+| Docket | Dated entries kept beside a published case, each naming the edition it concerns |
+| Standing | The right to have one's responses listed on a case's public docket |
+| Withdrawal | A signed, final notice that the group no longer stands behind an edition |
+| Checker | The one program that checks a case file and recreates its findings. Civicsmith runs it on import; anyone runs it offline |
+| Recreate | To confirm a finding from the case file alone: signatures, fingerprints, passages, grades, bar and checks |
+| Accept | An importing group's reasoned act that lets a recreated finding support its own work |
+| "Working on" notice | A signed public statement, from a project, that a group is working on a matter |
+| Audience | A reader of a published case, in one of eight professional roles. Distinct from a kind of member |
+| Output act | The act of rendering a case for an audience: who certifies it, whether it persists, and to whom it is delivered |
+| In-band stamp | The four facts a rendering carries on itself when it leaves addressed to someone: its hash, its date, its author, and the bar on both axes |
+| Corpus export | A verifiable copy of the group's whole working record, taken in order to leave |
+
+## Rules
+
+**One-way publication and editions**
+
+1. Publication cannot be undone. Below it, acts cannot be undone silently. A correction always moves forward.
+2. A published case is revised only as a new edition, numbered upward and treated as a separate document. Everything may change between editions except the history.
+3. A citation names an edition. When a newer edition exists, that fact is shown; the citation is not silently redirected.
+4. A claim can be removed from a finding, returning it to an open question in the group's record. The published edition stays.
+5. Every edition after the first carries a statement, "What changed in this edition, and why". It is shown at the top of the new edition and quoted where the older edition points to its successor. A new edition cannot be signed without it.
+6. The assistant may draft that statement, labelled as machine work until a member adopts or rewrites it. The draft is a description of what changed and, as far as the system can tell, why; it is not a diff. The signed statement is the group's, and the record keeps that it began as a machine draft.
+7. Publication is the only act of this construct that cannot be walked back. A review copy is not a small publication.
+
+**Who publishes, and what crosses**
+
+8. Only findings that are part of a project can be published. A project publishes through its cases, and its own document is never published as a finding.
+9. The publisher is a manager of the project, by default its owner.
+10. Nothing crosses to the public outside a signed case. A finding crosses only at the exact version a signed case names.
+11. Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
+12. What has already crossed stays crossed.
+13. A caller who cannot see a project is answered exactly as if it did not exist.
+14. Publishing writes nothing on a finding. A finding is shared: several projects may cite it and several cases may name it. Everything a case says about a finding (its role, the version named, the strengths as read for this case, and the grounds) is stated once, in the case document.
+15. A case has no strength of its own. Where two cases read different strengths for the same finding, each is shown under its own case, and no single value is shown for the finding.
+
+**The fence**
+
+16. The publication fence sits on the provenance chain, not on a judgment of content. Every captured document a published item rests on carries its chain of custody, and every hop names who.
+17. Who authored a document's content may be undetermined, but that must be "STATED, dated, and carried into what the public reads. Silence is refused."
+18. What a published fingerprint claims is "these bytes, this address, this date, this chain of custody", and no more.
+19. No gate may press a member into inventing an attribution, a bar, or a filled gap.
+
+**The bar**
+
+20. The bar belongs to the project. It is never a property of a question, a claim, or a member's role. Where more than one bar applies, the strictest governs.
+21. Every relied-on finding meets the bar. A supporting finding may appear and is never presented as relied on.
+22. The bar is a pair. A project may set it on one axis only. The case document then says in words that no bar is set on the other axis. It never supplies a default and never omits the axis.
+23. A project's owner sets the bar in plain letter grades, each shown with its one-line meaning. Readers see the bar in those words.
+24. The standard of proof attaches to the production, set by the project's bar and the audience's needs.
+25. A leg that rests on another published finding takes its grade from that finding, names the edition, and can be no stronger than it on either axis. This applies to published findings only. A document or observation that crossed as a case's evidence keeps its own grade.
+
+**The checks before signing**
+
+26. The publication checks run in full, without writing anything, before the first step of signing, so an owner learns of a blocker before beginning and not at the signature.
+27. Every hunch is cleared before publication. An uncleared hunch refuses publication. It is the only kind of bias that must be cleared first.
+28. A case below its project's bar on a relied-on finding is refused.
+29. Every sentence of the case's account is checked against the evidence it cites. An unsupported sentence is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright.
+30. The case's statements about itself (what it says, why this subject, its scope, what was left out and why, the bias disclosure, and what changed) are held to the same check.
+31. A case carries no narrative. The story a case tells is the one its evidence and reasoning establish, and nothing more.
+32. Every person a case names has a recorded basis, checked before publication. A person outside any official, professional or public role is named only where their documented act, tie or interest bears on a finding.
+33. A case cannot be signed before its statement of what was left out is authored. The statement is authored fresh for each edition and is never identical to the last edition's.
+34. Publication is refused while a relied-on finding rests on material that is not presentable (rules 62 to 65).
+35. An unresolved contradiction in the group's own record on a finding of the case is disclosed in the case.
+36. The subject's right of reply is a declaration, not a gate. The publisher's decision on it, with their reason, is recorded as part of the group's declared bias.
+
+**What the case document states**
+
+37. Its identity, edition, project and scope; each finding with its role, the version named, its own edition, and the strengths and grounds as read for this case; the bar; the statement of what was left out and the list of exclusions; what was searched and with what outcome.
+38. The bias disclosure, as it stood at signing. Where no declared bias was in force but one was pending adoption, the document states both facts and says nothing about whether or when the pending one takes effect.
+39. Each citation the case makes, with the version of the document it was made against. Where the record cannot say which version was cited, the document says "undetermined" and never fills it in afterwards.
+40. Who wrote the statement of what was left out, and who prepared and published the case. These are two acts and two names.
+41. The acknowledgements of the statement, or that nobody but its author acknowledged it.
+42. The timeline of its findings, fixed at signing. Each item shows its source. "What they did" and "what we did" are never mixed.
+43. The version of the grading method and of the publication checks the case was judged against. One version names exactly one set of checks: any check added, removed or changed moves the version.
+44. An older case document is read in the form it was signed in. It is never re-signed and never rewritten. Where an older form is silent on something a newer form states, the silence is shown as "the document says nothing", never as "none".
+
+**Bias in the case**
+
+45. The declared bias in force is printed in every published case, as a disclosure a reader can apply or discount.
+46. Nothing in a published case rests on the declared bias or on a hunch.
+47. Framing carried under a declared bias is optional, and is allowed only where it is marked in the text and tied to a bias statement printed in the case. "An unsupported claim cannot be relabelled as bias. Lying is not bias."
+48. Where a bias statement was applied to a leg or a conclusion, the case file carries that record, so a reader can re-check the case under another lens.
+
+**The statement of what was left out, and its second reader**
+
+49. The publisher decides which evidence to cite and which to leave out, and states what was left out.
+50. The statement is checked by a second person, and the check is disclosed, never enforced. Publication is never refused for want of an acknowledgement, because a group may be one person.
+51. An acknowledgement may be made by a joined participant of the publishing project other than the statement's writer, or by a review-copy recipient through their grant.
+52. The writer of the statement is whoever wrote its current words. The writer's own reading is not a second reading: it is left out of the list, counted, and the count and its reason are stated beside the list. The publisher's own is treated the same way.
+53. An acknowledgement binds to one case. It never counts for another case whose statement has the same words. An edited statement starts with none.
+54. Where the record cannot say who wrote the statement, or which case a reading belongs to, that is stated as undetermined and counted. It is never written as "nobody".
+55. A group may require the approval of named members before any of its cases is signed. The rule is off by default, so a group of one is never blocked.
+
+**Signing and ratification**
+
+56. Publication takes two kinds of signature. An owner of the publishing project signs the case document. Each finding, and the evidence it rests on, then crosses by its own signature.
+57. The case document is signed first. A finding is signed only at the version a signed case names.
+58. An attested act is delivered only by a person's own signed-in session. The canon names the founder or a joined member as the deliverer. No machine credential and no bearer token delivers one.
+59. An owner signs in their own browser, with a signing key the browser holds and that is registered as theirs. Signing is a deliberate act confirmed by passphrase or device unlock. A lost key is revoked and replaced.
+60. The signature is in a standard form that a stranger verifies with ordinary tools, without Civicsmith.
+61. A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. (module purpose)
+
+**Everything a conclusion rests on must be presentable**
+
+62. Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints.
+63. Where relied-on material cannot travel whole, the group finds a presentable copy, stops relying on the material, or moves the finding to supporting.
+64. Material that rests only under supporting findings may travel as fingerprint, origin and archived copy, labelled as not included.
+65. The publishing warning says that the case republishes these documents in full, and that judging whether they may be republished, copyright included, is the group's.
+66. A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out.
+67. A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Inside the group both stay as they came. (module purpose; see "Settled and open")
+
+**Off-the-record sources, attribution, and how their material is graded**
+
+68. A member's material contribution to a published case is attributed at one of four levels, chosen by that member at the act and recorded with it: the group, the project, the member's cover, or the member by name.
+69. The level chosen sets the weight of the member's testimony. Credited at the group or project level it is anonymous: it is treated like an anonymous tip and corroborated before a finding rests on it. Identified by cover or name it may carry greater strength.
+70. A source who spoke off the record is valid. Their material is presentable like any other and travels whole, with its attestations: the attesting member's, the project's and the group's, any co-attestation, and what of the source the group may publish.
+71. Only the source's identity is withheld. It is labelled "Withheld", with the reason.
+72. The grade of that material "reflects an unnamed source and those attestations", and recreates from the same recorded facts.
+73. A relied-on finding that rests on anonymous testimony or evidence cannot be signed without an independent corroborating leg. This holds equally when an anonymous member is the one attesting an off-the-record source.
+74. A named member's own capture may still carry a case, with a stated reason.
+75. Consent is obtained for any source identity a case would reveal.
+76. The group need not disclose its off-the-record contacts with a case's subject.
+
+**The three forms of a published case**
+
+77. The test of a published case is that anybody can review it, and even recreate it, without a Civicsmith copy.
+78. On the public page, each finding opens with one line naming its role and the project's bar, never a bare "meets"; then its two grades, each opening its plain meaning; then the detail. The strength section opens with "a case has two strengths, never one".
+79. The complete edition has no length limit and is ordered so a reader can stop early: the claims; each finding's chain down to the exact passages relied on, quoted with their location; every document with its fingerprint, origin and archived copy; what was searched; the declared bias; disclosed contradictions; the grading method, "so a grade can be recomputed by hand"; and "How to check this case yourself", in plain language.
+80. Every page of the complete edition carries the notice that identifies it.
+81. The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations and signatures; and the versions of the grading method and the publication checks.
+82. A large case file is split into parts, each fingerprinted. It is never trimmed.
+83. The case file's format is published and versioned, under an open specification.
+84. A published rendering that is an image is verified by its pixels. The file's own hash is recorded beside it, labelled as that file's bytes, and is informative only.
+85. The group leads on the public face. A published case is headed by the group as publisher and signer. "Made with Civicsmith" appears in small type at the foot of the public page, in the complete edition and in the case file. Civicsmith is never presented as the publisher.
+
+**The public read and the group's public identity**
+
+86. The public reads need no credential and are answered from the published record only. Any member or any stranger can "rebuild and independently verify the published record without this instance's cooperation, permission, or continued existence."
+87. A signed case document answers anybody. An unsigned one is working material: it answers only to members with standing in its project and to a live grant holder, and everyone else receives exactly the answer a case that does not exist receives.
+88. A refusal by the system is never shown to a reader as a negative finding about the case.
+89. The group's short name (its slug) is public and written once. It is the group's identity in everything signed.
+90. A display name is the group's own words, set by an administrator. It is never in signed material and is always shown with the slug, never instead of it.
+91. A web domain is recorded as a claim and shown publicly only while it is verified. The verdict is re-checked daily. A check that could not complete is "undetermined", and the domain is not shown.
+92. An administrator may add the group's logo. The name always appears in words beside it. It is never required.
+93. A group may record what kind of group it is, its focus and why it exists. The public sees it only if the group chooses, after a warning that those it examines will see it.
+94. The group's public page lists its owners' public signing keys, without names, so a reader can check that a case's or a notice's key belongs to that group.
+
+**The review copy**
+
+95. A review copy stands beside publication. It is marked as what it is, is as complete as a publication can be, and names what is missing.
+96. A review copy never leaves the group's copy of Civicsmith. It is mutable. Only a real publication is not.
+97. It is taken from a draft of the case, identified before any publication check runs. The checks' refusals become the draft's list of what is missing, in the same words, shown as gaps and never applied as a wall.
+98. The statement of what was left out leads the review copy. The reviewer is shown first what the case leaves out, and may acknowledge it or comment on it.
+99. Anyone with the project's edit permission may write or edit a draft. Only the project's owner issues or revokes a grant. No administrator may do either in the owner's place.
+100. A grant is scoped to one case and one edition, revocable, read-and-comment only, and attributed: it names who issued it, to whom and when. Comments carry their author.
+101. A grant is not an account, not membership, and not a weaker class of member.
+102. A recipient gets in by a secret that belongs to the grant. It reads only, is stored only as a hash, dies on revocation or when the draft moves to another edition, and a dead secret is indistinguishable from one that never existed.
+103. Joined participants can list a project's drafts, under the same fence as reading one.
+104. Only a member may export a review copy to a file. Every page of the file carries the in-band stamp. The file does not carry the names of the recipients or their comments, and says so.
+105. At the export, and at the grant, the member is told that what leaves cannot be revoked, and that the grant is the thing that can.
+106. The record does not log that a file left, because the system cannot observe it. It says what it can: who was granted a read, and when each grant was withdrawn.
+107. The date on a review copy is the date of its last change of any kind. A comment that changes the copy's hash changes its date.
+108. A reviewer's objection does not travel with the case automatically. The publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+
+**After publication: the docket**
+
+109. "A case is a waypoint, not an end product." After publication the world responds without changing the case. Each case has a docket, which grows while the signed editions never change.
+110. Every docket entry is dated, attributed, names its edition, and has a captured copy with its origin. Checks on entries are on form, never on merit.
+111. A docket entry never makes anything evidence. To affect a finding, material is captured, read and made to support it, and a new edition follows.
+112. The docket has three shelves: what the group stands behind as accurately listed (vouching that each is what it says, not agreeing with it); "Reactions elsewhere", labelled "Listed by the group. Not evidence. Not endorsed."; and "In our record only", seen by members and never published.
+113. The subject named in a case has standing. A group may grant standing to others by a signed entry with a reason. A grant gives exactly the subject's rights, is permanent for what the holder has already submitted, and a later withdrawal of standing covers only future submissions.
+114. Anyone without standing may submit. Listing it publicly is the group's decision.
+115. There are no confidential entries. An entry is public whole, or it is not on the public docket.
+116. Only the submitter redacts its own material. The group never redacts what others submit, and may decline any submission that contains redactions.
+117. The first shelf has a required core, each item a task for the project's manager until done: every response the subject sends; any public statement by the subject that the group has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing.
+118. A subject's reply that names a private person is listed as received, by date, without its text and with the reason. The subject is asked to resend it without the name. The group trims nothing.
+119. Any member files to the group's record. Only the project's manager places an entry in public, signing with their registered key.
+120. An entry is taken back by a later entry with a reason. It is never deleted.
+121. An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. A member then chooses, with a reason: record only, public, or both.
+122. A public "Reactions elsewhere" entry shows the date, the source, links to the original and to the archive copy, and a short summary marked as the group's words. It never carries the article whole.
+123. The docket travels by pull only: the public page, a feed per case at a fixed address with no list of readers kept, citing groups' copies, and directories. Nothing is pushed and Civicsmith sends no email.
+124. A citing copy that cannot reach a publisher's docket says "Could not read the publisher's docket", never that nothing changed.
+
+**Withdrawal**
+
+125. A withdrawal is not a correction. "A correction says 'here is what we now conclude'; a withdrawal says 'we no longer stand behind this'."
+126. It is the manager's signed docket entry, naming one edition or all, with a published reason.
+127. The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases.
+128. A withdrawal is never lifted. Standing behind the case again needs a new edition.
+129. A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition.
+130. A court order addressed to the group is complied with, never silently: it is captured, a signed docket entry names it, and the edition is stamped. A sealing or unsealing order is handled the same way.
+131. Removal of a personal fact, of the classes the canon lists, leaves a marker and reaches this copy, future exports and future editions. Past editions stand, and a later edition states the correction.
+
+**The checker**
+
+132. There is one checker. It is built from the same check code Civicsmith runs, Civicsmith runs it on import, and anyone runs it offline against a case file. It is open.
+133. The checker takes a lens: as published, bias removed, or the reader's own. For each finding it reports whether the finding still meets the bar and which bias statements made the difference.
+134. Every such report states the honest limit: a re-check re-weighs the analysis that exists, but cannot write what another lens would have written.
+
+**Importing another group's case**
+
+135. A Civicsmith copy imports a case file into a new, read-only project. A newer edition arrives beside the old, not over it.
+136. The system confirms each finding by recreating it from the case file: signatures and fingerprints check; each passage is found where it is said to be; each grade recomputes the same by the stated method version; each relied-on finding meets the declared bar; and the case passes the same publication checks.
+137. Each finding is then "Recreated", "Recreated in part" (naming what is missing), or "Did not recreate" (naming what differs). A fetched document that matches its fingerprint completes a finding recreated in part.
+138. "Recreating is not endorsing: it shows the case intact and consistent, not true."
+139. The copy shows each finding against the importing group's own bar. The source's bar never travels as the importer's.
+140. No case file is "import-only": it always carries the complete edition.
+
+**Accepting an edition**
+
+141. A group accepts an edition by its own reasoned act: finding by finding, or the whole case in one act with one reason.
+142. Only findings that recreated may be accepted. Findings that recreated in part are included only where their gaps are stated in the accepting act. Those that did not recreate are listed and never accepted.
+143. An accepted finding becomes read-only evidence in the importer's record, marked as another group's, and is never stronger than the edition it came from.
+144. A leg on another group's finding is refused unless an acceptance of the named edition is in force. (module purpose)
+145. Acceptance is public and traceable. Each group keeps its own accepted body of work; there is no canonical source of truth.
+146. If the source withdraws or revises, the acceptance is raised for re-evaluation.
+147. A copy can be set to watch the published cases of other groups that it cites or follows. When a new edition appears, it tells the members whose work rests on the cited edition, through the group's own queue. Nothing is pushed between groups.
+
+**"Working on" notices**
+
+148. A notice can come only from a project that is working on the matter, and only that project's owner can post it, after a warning that the public, including anyone being examined, will see it and that stopping later will not unsay it.
+149. A notice carries the group's slug and never a member's name; the owner's own wording, never filled in from the project's contents; "Working on this since", a date no earlier than the project's creation and no later than today; the date posted; the activity level; "Interested in collaborating", only if the owner chooses; and links to any case the project has published.
+150. There are no anonymous notices. Every notice says that other groups are welcome: no group owns an issue.
+151. The activity level is one of five worded steps (Very active, Active, Some work, Quiet, Dormant), computed by the copy from how many of the last 13 weeks had real work by members on the project. Only members' acts count, never the assistant's, and volume does not count. The method is published.
+152. The copy re-signs the notice monthly while the project is open.
+153. Each counted week gets an independent timestamp on a sealed summary of that week's work. The seal reveals nothing until opened. When the project publishes, the group opens the seals that relate to the case.
+154. A project owner signs the notice as a case is signed. It is published in the group's own public index, where any directory or mirror reads it.
+155. Stopping a notice, or closing its project, says so on the notice, with an optional handoff note. A notice that stays Dormant for a further month lapses into the group's record unless its owner renews or stops it.
+156. The honest limit is stated: a signature proves who said it, not that it is true.
+
+**Directories and listings**
+
+157. The network's directory and forum are outside Civicsmith. After publication a member is offered links out to them and a prefilled directory submission (the case's public link, title and summary), after the outward-act warning. Nothing is sent automatically.
+158. Directory entries appear without pre-approval. Flagged entries stay visible and are marked as flagged.
+159. Directory data is kept in a downloadable structured format, so any group can keep a mirror and republish it.
+160. A group appears in civicsmith.org's list of groups only by its own administrators' outward act.
+161. The site's stewards may decline or remove a listing only under the short published listing rule, never for a group's views, its conclusions, or whom it holds to account. The group is told the reason and the part of the rule it rests on. A decline touches only the listing.
+
+**Audiences and output acts**
+
+162. An audience is a reader of a published case. Every difference between audiences is "a property of the OUTPUT ACT rather than of the case: who certifies it, whether it persists, and to whom it is delivered."
+163. Serving a second audience costs a new kind of output act and a rendering. If it would cost a field on the case, the design is wrong.
+164. Anything leaving the group's copy addressed to someone carries the in-band stamp: its hash, its date, its author, and the bar on both axes.
+
+**Platforms**
+
+165. No single platform is essential. Work products are publicly reachable at a stable address, and critical ones are held in at least two independent places.
+166. Groups communicate internally however they choose. Civicsmith mandates no internal tool.
+167. No single administrator or moderator has the power to silence a group or remove its work. Individual blocking is acceptable; top-down content control is not. Automated moderation is advisory and transparent, and removes nothing without community review.
+168. Published work survives the dissolution of the group that produced it.
+
+**Leaving with a verifiable copy of the record**
+
+169. A group can export its whole working record. This is the path for a group moving hosts, splitting or dissolving.
+170. A full export requires the root-of-trust credential, not administrator status inside the application. A captured administrator cannot take one.
+171. Every export is recorded in an append-only log that every administrator can read, and every administrator is notified. An export never happens silently. The log is exempt from purging.
+172. An export carries its own manifest and is checked on both sides. The receiving side re-derives every file's hash and every item's history chain, compares every registered capture byte for byte, and "trusts nothing the sending instance asserts."
+173. The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+174. Rows travel in pages, each with its own fingerprint, so a page can be fetched, checked and resumed alone.
+175. A row removed as unlawful to hold is not carried; a marker travels in its place, with none of the removed content.
+176. The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. Home addresses and phone numbers are never rendered.
+177. Rebuilding the published record requires nothing at all: no credential and no cooperation from the copy it came from.
+
+## How it works
+
+### From a concluded finding to a published edition
+
+A project's owner prepares a case: which concluded findings it rests on and in what role, what it covers and excludes, what was searched, and what bias it discloses. The system writes the case document from the record and the owner's words and holds it unsigned. The checks run before the first screen. The ceremony then has five steps:
+
+| Step | What the owner is shown |
+|---|---|
+| What becomes permanent | The edition, the findings it names, and the evidence that crosses |
+| What this rests on | Each finding's role and its two strengths against the project's bar |
+| What you are leaving out | The statement and its acknowledgements, what was searched, the bias disclosed, any unresolved contradiction in the group's own record, and consent for any source identity revealed |
+| The edition this creates | The edition number and what it supersedes |
+| Sign | The owner's signature, in the browser |
+
+After the case document is signed, each finding and its evidence crosses by its own signature.
+
+### The three forms
+
+The public page is for reading. The complete edition is for reading, checking and recreating with nothing installed. The case file is the full structured record and contains the complete edition. All three are headed by the group.
+
+### The review copy
+
+An editor drafts a case. The owner may give a named person a link that lets them read and comment inside the group's copy, and may withdraw it. The copy shows the statement of what was left out first, then what a publication would still refuse. Bob's reasoning for keeping it inside: "Agreed that a review copy never leaves the instance", and because nothing leaves, "An 'advance copy' or 'review copy' (both valid names) is mutable. Only a real publish is not."
+
+### After publication
+
+Responses are found by a member pasting a link, by standing watches over known sources, or by the assistant's labelled suggestion. In the group's record a contesting response prompts a re-evaluation notice and may become a checkpoint in a plan; a threat is marked as pressure. On the public docket it is listed on the shelf the manager chooses.
+
+### Import, recreation and acceptance
+
+A member brings in another group's case file. The checker recreates each finding and reports one of three results. The group sees each finding against its own bar, and may accept. From then on its own findings may rest on the accepted ones, marked as another group's.
+
+### Notices and the network directory
+
+The directory's own policy is Bob's direction as holder of the network's domains, and is not a rule of Civicsmith. It lives at believeincities.org by place, files notices under the public body examined, and shows each as "Stated" (typed by hand, no project behind it; lapses after 60 days), "Reported" (signed by a group's copy) or "Proven" (seals opened at publication). It shows each group's record as facts, never a score; shows notices on the same matter side by side; never uses the word "claim"; and allows a group with no published work at most two open notices. A rival directory is not bound by this.
+
+### The outside platforms
+
+The April 2026 platform document recommends, by function: for discussion between groups, a self-hosted open-source forum as the hub, with a public subreddit for outreach only; for a group's internal communication, the group's choice, with an encrypted messenger recommended; and for the directory, a simple website with downloadable data. Its resilience plan is that each of these can fail without stopping the network. These are recommendations to be revisited as platforms change, not rules.
+
+## Who does what
+
+| | Does |
+|---|---|
+| A project's owner | Prepares the case; sets the bar; signs the case document; issues and revokes review grants; posts a "working on" notice |
+| A project's manager | Publishes; places docket entries in public; withdraws an edition |
+| A member with edit permission | Writes the case's account; writes and edits a draft; writes the statement of what was left out |
+| A second participant or review recipient | Reads and acknowledges the statement; comments |
+| Any member | Chooses their own attribution level; files to the docket in the group's record; accepts another group's findings |
+| An administrator | Sets the display name, domain and logo; lists the group; reads the export log. Directs nothing on a project |
+| The holder of the root of trust | Takes a full export |
+| The system | Runs every check; writes the case document from the record; computes every grade and the activity level; recreates findings on import; re-checks a scheduled edition; logs exports |
+| The assistant, where enabled | Drafts the account and the statement of what changed, labelled; suggests outside responses. Never signs, publishes or accepts |
+| A stranger | Reads, verifies and recreates, with no account |
+
+## Settled and open
+
+**Settled by Bob, 17 December 2026:**
+
+- **A published case stands by itself,** like a scientific paper, with all its supporting evidence and reasoning. "Published case are, well, published. They include all the supporting evidence and reasoning. Like a scientific paper, they stand up by themselves."
+- **A case carries no narrative.** The Investigation document's §11 reads "No stories. A case carries no stories, context or human-interest accounts". Bob corrected the word: what a case excludes is narrative. A case does tell a story, the one its evidence and reasoning establish. The source in the old repository still has the earlier wording.
+- **The declared bias is shown in a published case as a disclosure, and every hunch is cleared before publication.** Bob first said: "Bias is a powerful though temporary tool used in support of investigations. Bias is not an element of a published case." The canon prints the declared bias in the case. Asked which holds, he answered: "Show as disclosure". So the canon stands: the bias is printed, and nothing in the case rests on it.
+- **Cases can be imported read-only by other groups** and "be an evidentiary basis of further work", with "a means to confirm the conclusions of a case as it's being imported". This is the canon's import, recreation and acceptance.
+- **A confidential source is graded as one.** "The grade given to confidential sources vouched for by the member or project in published cases can't be the same as named sources."
+- **Confidential sources and confidential projects** exist so that a member or project may keep its work confidential before publication. Existing decisions on them stand.
+- **Case import and corpus export are both in the beta.** Corpus export is in the first spine.
+
+**Settled in the canon:** one-way publication and editions; the bar on the project; the fence on the provenance chain; who publishes and what crosses; the three forms; presentability; off-the-record sources; the review copy; the docket, standing and withdrawal; import and recreation; notices; the listing rule; the group's public identity; export through the root of trust.
+
+**Open, as the canon records it:**
+
+- The canon says an off-the-record source's grade "reflects an unnamed source and those attestations". It does not state the rule by which that grade is computed, or that it is always strictly below a named source's. Bob's statement of 17 December requires that it never equal a named source's. Whether a source vouched for by a *named* member is also bound by this, and by how much, is not stated.
+- Whether a member identified only by their cover counts as named for grading. The canon says identification "at cover or name" may carry greater strength.
+- The Publication document says that whether an unresolved objection to the statement of what was left out travels with the case is "NOT ruled". The Investigation document, approved later, says a reviewer's objection does not travel automatically. Rule 108 follows the later document.
+- The Publication document uses "manager" for who publishes, files publicly and withdraws, and "owner" for who signs and issues grants, and says the manager is "by default its owner". It does not say what a manager who is not an owner may do.
+- Two of the three differences between audiences are unmade: certification (who stands behind a rendering) and persistence (whether it lasts as an edition). Only addressing is answered, by the review copy.
+- The catalogue of what each audience expects does not exist. Until it does, "Civicsmith has no guidance yet on what particular audiences expect." Research begins when a group asks or a case is challenged.
+- The attribution levels are ruled and the Publication document records no surface for choosing one.
+- Re-checking under a lens depends on regrade, which is ruled to be built.
+- A finding signed before its evidence is not linked to that evidence in the published record. Raised, not decided.
+- How each item of the standard metadata in design requirement 6 (content classification, point of contact, status with links to challenges) maps onto the case document is not stated in the sources read.
+- Design requirement 4 defines compliance by a published skill file. The canon notes those skills remain unbuilt. The open checker and the published check versions are the mechanical means the Publication document describes; the sources do not say the one replaces the other.
+- The activity level's cut-offs (10 to 13, 7 to 9, 4 to 6, 1 to 3, none) are proposed and tunable.
+
+**Contradictions between sources, not resolved here:**
+
+- **Whole and unredacted, against obscured and cleaned.** Requirement 6 says "the documents it relies on travel whole and unredacted", and the presentability rule says relied-on material travels whole. One old module's purpose says a published case carries a photo only as a copy with marked areas covered, and a member-supplied document only as a cleaned copy (rule 67). I did not read the rulings behind that purpose, so I cannot say how the canon reconciles them.
+- **Where the directory lives.** The platform document and the original requirement 10 put it at believeinoakland.org. Bob moved it to believeincities.org by place on 1 October 2026. A separate list of groups on civicsmith.org was ruled on 14 October 2026. The sources do not state how the two relate.
+- **Hosting.** The platform document has a group host its work on a shared-folder service, and says cross-group communication and published work "flow through the shared infrastructure". It predates the software. The Publication document has a case published at the group's own copy, and the forum and directory outside Civicsmith and only linked to.
+- **What is built.** The Publication document says of the complete edition, the case file, import, the docket, withdrawal and notices: "NOT BUILT". The old modules' requirement files for the checker, import, the docket and notices are in force, and most say every requirement is met. The Publication document's status is the older of the two.
+- **Scheduled publishing.** The Investigation document cites it as Publication's. The Publication document has no text on it. It is known here only from two module purposes, one of which is a draft.
+
+**Open, from the re-architecture:**
+
+- The harvest map defers the old modules for the case's account, review, the docket, scheduled publishing and notices to "later", after the first spine. The sentence-by-sentence check of the account (rule 29), which `PRINCIPLES.md` calls the evidence gate at work, lives in a deferred module. So does withdrawal, on which re-evaluation of an accepted edition depends, while import is in the beta. The map does not say how these rules hold before those modules arrive.
+- The map defers the old `sources` module, which answers what of a source may be published. Minimal disclosures are in the first spine.
+- "A project is a focus on the record, not a container for part of it." The canon imports a case "into a new, read-only project". The map does not say where an imported case's documents and findings are stored.
+- The map does not place the docket's public shelves, the notices or the group's public identity in a storage scope, though the public door reads only the published scope.
+
+## In the new architecture
+
+- **Packages and waves.** `slice/publication`, wave 6: preparing a case, the case document's grammar and checks, the two signings, what a case carries, minimal disclosures, and corpus export. `slice/public-read`, wave 6: the credential-free reads, kept a separate package with its own door. `tool/case-checker`, wave 6: a pure function a stranger can run, kept standalone. `slice/bias`, wave 6: the disclosure a case prints. `slice/import`, wave I, before the beta: import, recreation and acceptance. `slice/network`, later: notices.
+- **The first spine** ends with a member publishing a signed case with its declared bias that a stranger can check, and with corpus export. The map asks for a minimal two-signature ceremony and minimal preparation and disclosures first.
+- **Storage scope.** Published editions are their own scope: signed, pinned by hash, read-only. The public door reads only that scope, so a caller with no credential never touches the working record. A project's drafts and working material are in the project's scope. For corpus export, each scope exports its part and the verifier checks hashes across the whole.
+- **`kernel/record`.** The case-document checks register with the check gate; the kernel does not import them.
+- **`kernel/ops` and `kernel/work`.** Signing, publication, acceptance and attestation are authored acts. They are never routed, and no machine credential reaches them. Drafting the account or the statement of what changed is looking, and returns a proposal.
+- **Tables.** Corpus export reads many packages' tables in bulk. The map expects that to be a justified, declared exposure.
+- **Not placed by the map:** see the last four items under "Settled and open".
+
+## In the old code
+
+- **Modules that carry the construct:** `publication`, `ratification`, `case-authoring`, `case-grammar`, `case-catalogue`, `case-disclosures`, `case-inputs`, `case-account`, `case-carriage`, `case-tensions`, `case-check`, `project-stage`, `publish-schedule`, `public-read`, `review`, `docket`, `case-checker`, `case-import`, `accepted-work`, `network-notices`, `corpus-export`, and `sources` for what of a source may be published.
+- **Built, by the Publication document's account:** one-way publication and editions; the bar; the fence; the case document and both signings; the published record and the public verification reads; the review copy with its grants, comments and export; acknowledgements; the group's public identity.
+- **Stated as not built by the Publication document, with requirements files that say otherwise:** the complete edition, the case file, the checker, import and acceptance, the docket and withdrawal, notices. See the contradiction above.
+- **Not built, by every source read:** the attribution surface; the audience catalogue; verification of a rendering by its pixels; regrade; a member-facing chooser for risk tiers.
+- **Draft or not yet met:** `publish-schedule` is a draft for review; `case-check`, and parts of `accepted-work`, `sources` and `review`, are marked not yet met.
+- **A known structural gap:** between groups sharing one hosting account, the published store was not yet separate per group.
+
+No module's code was read. The lists are from the Publication document, the module registry, the harvest map, and each requirements file's status line and purpose.
+
+## Sources
+
+- `docs/architecture/BIO_Publication_v0_1.md`, whole: §1 to §3 (the construct, its objects, its rules), §5 (the ceremony), §5A (what changed; watching), §5B (notices), §5C (forms, presentability, off-the-record sources, import), §5D (docket and withdrawal), §5E (listing), §6 and §6A (audiences; the review copy), §7 (attribution; public identity; who leads), §8 (risk tiers, which belong to Action), §9.
+- `docs/architecture/BIO_Communications_Platforms.md`, whole.
+- `docs/architecture/BIO_Design_Requirements_v2.md`, requirements 4, 5, 6, 9, 10 and 14.
+- `docs/architecture/BIO_Investigation_v0_1.md` §11.
+- `docs/architecture/BIO_Membership_Architecture_v2.md` §8.
+- `build/requirements/corpus-export.md`, whole.
+- The "Purpose" of `build/requirements/` for: `case-grammar`, `case-authoring`, `case-carriage`, `case-catalogue`, `case-checker`, `case-disclosures`, `case-inputs`, `case-account`, `publication`, `ratification`, `public-read`, `docket`, `publish-schedule`, `review`, `case-import`, `accepted-work`, `network-notices`, `sources`.
+- `docs/architecture/CORPUS-STANDARD.md` and `docs/development/VERIFICATION.md`, read whole and found not to bear on this construct.
+- `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.

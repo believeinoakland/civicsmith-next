@@ -1,0 +1,342 @@
+# Retrieval: the store as a read-through cache
+
+## Standing
+
+Distilled 17 December 2026.
+
+Construct 9 has no level-1 document of its own. The canon says so: its adopted tables live in the Content Framework, and its design lives in the level-2 documents below.
+
+| Source | Status | How it was read |
+|---|---|---|
+| `BIO_Content_Framework_v0_10.md` Part II §14.3, §17, and Part I §2 | Part II was reviewed by Bob in full on 14 September 2026. §14.3 carries Bob's two corrections of 4 August 2026 as ruled, and is the authority to cite for the three axes and the four levels | Whole (all of Part II) |
+| `STORE-AS-CACHE.md` | A research note of 4 August 2026, at Bob's direction. It carries no ruling of its own. It records Bob's corrections of that day as authoritative text, and marks parts of itself superseded or withdrawn. Its build recommendations are partly built since | Whole |
+| `RETRIEVAL-SUBSTRATE.md` | A measurement study of 25 July 2026 carrying five design questions Bob settled that day. Everything it recommends is built. Its figures are from a test harness on 20,000 synthetic rows and were never taken again on the shipped system | Whole |
+| `CONTENT-SEARCH-DESIGN.md` | A draft design by the architect under Bob's delegation, not reviewed by Bob. All of its build items are done, with corrections recorded in place | Whole |
+| `OBSERVATION-LOG-DESIGN.md` | A draft design by the architect under Bob's delegation, not reviewed by Bob. All four build items are done. It carries several later rulings, some Bob's own and some the architect's | Whole |
+| `CONTENT-EXTENT-DESIGN-SPACE.md` | See `04-content.md` | Whole |
+| `build/requirements/` for `retrieval`, `query-language`, `retrieval-browse`, `observation-log`: "Purpose" | The old modules' stated purposes | Those sections only |
+| Bob's decisions of 16 and 17 December 2026 | Decided | From `HARVEST-MAP.md`, `SPLIT-DESIGN.md`, `STORAGE-ASSESSMENT.md` (searched, not read whole) and `PRINCIPLES.md` |
+
+Not read: `INVESTIGATIVE-SESSION.md` (the assistant's run and the graded options for search at meaning grain), `MEMBER-KNOWLEDGE-DESIGN.md` (the member's lead), `RETRIEVAL-PROBE.md`, the membership document's rules on what a viewer may see, and any module's code. Statements about the lead and about a viewer's sight are given only as far as the sources above state them.
+
+Terms defined in `04-content.md` (content, extent, chain, cap, capture, reference) are used here without being defined again.
+
+## What it is
+
+Retrieval is how anything in the record is found, and how the record says what it could not find. Bob's framing, 4 August 2026:
+
+> An instance's data store should be viewed (and used) as a read-through cache of documents and content. The full set of information that's ultimately available for analysis is what's ready in the data store together with any additional content that can be identified and added to the data store that directly or indirectly relate to the objective of an inquiry.
+
+The research that followed fixed how far the metaphor goes: "read-through acquisition over a write-once archive — a cache in mechanism, an archive in policy." Material enters as into a cache. Nothing leaves as from one.
+
+## Why it matters
+
+- Search is the entry point to the work. "Searching is mining, and mining is the workflow."
+- It is where the record is most likely to claim more than it knows. An empty answer reads as "there is nothing" unless the record can say which of several different absences is true.
+- It is what lets a look that found nothing count as a finding, and stops a silence that cost nothing from being read as one.
+- A member's next move depends on it. "We have nothing on Y" is three different claims: nothing was ever fetched about Y; documents about Y are held and unread; they were read and nothing was derived.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Axis | One of three altitudes at which the store is a cache: document, content, meaning |
+| Level | One of four places a search may look: meaning, content, documents, the open internet |
+| Miss | The thing sought is not held at this axis. A fact, not a failure |
+| Repair | What turns a miss into a hit: fetch, extract or derive |
+| Frontier | For one level, every subject known or believed to exist, with its current state and the look that last set it |
+| Look | One attempt to find something, at one level, under a named authority |
+| Observation | The record of one look. Append-only, and kept apart from the record |
+| Authority | Why a look was made: a run, a sweep, a link found in a document, a ratification, a capture, an extraction, a derivation, a member's lead, an objective |
+| Lead | Something a member was told or has reason to believe exists. Somewhere to look, never evidence |
+| Governed | Said of a look our own pacing held back. A fact about us, not about the source |
+| Query language | The one grammar a member types to search the record |
+| Arm | One part of a query that selects on one kind of thing: the group's own text, a field, passages, content, legs, resolved mentions |
+| Viewer | The caller a search is run for, with what they may see |
+| Gate | The condition, built from the viewer, that every search statement carries |
+| Indexed unit | One searchable unit of a capture's text: a page, a paragraph, a slide |
+| Selection | A set of results held by the system under a published time limit, so an act lands on the set the member chose |
+| Tally | Counts of a scope's captures by content-axis state, carried on a search answer |
+
+## Rules
+
+**What the store is, and is not**
+
+1. The store is entered as a cache is and kept as an archive is.
+2. Nothing is evicted. A citation resolves to the exact bytes cited, for good.
+3. A hit is not a revalidation. Serving from the store proves nothing about the source now, and fetching identical bytes again is an equality that costs nothing to produce.
+4. Freshness is not the property maintained. Provenance is.
+5. A miss is a fact, not a failure. It is recorded, not retried away.
+6. The record never changes to make room for any of this. Looks are kept in a log of their own.
+
+**Three axes**
+
+7. The store is a read-through cache at three altitudes, and the same pattern holds at each: a question, a repair, a frontier and a set of stated states.
+
+| Axis | The question | A miss repairs by | Who can repair it | Its states |
+|---|---|---|---|---|
+| Document | Do we hold the bytes? | Fetch, from outside | Only the outside world | Never looked; looked, absent; looked, indeterminate; partial; present |
+| Content | Have we extracted what is in the bytes? | Extract, over bytes held | The system alone | Not extracted; partial; extracted; unextractable |
+| Meaning | Have we resolved and connected what was extracted? | Derive, over content held | The system alone | Unresolved; resolved; undetermined |
+
+8. A statement that information is missing names its axis.
+9. A state is recorded as data. It is never inferred from a missing row.
+10. On the content axis, the engine version is what makes a held result out of date. Reading held bytes again under a better engine is a real improvement, where fetching the same bytes again is not.
+11. "Unextractable" is a property of the document. "Not extracted" is a limit of a run, which a later run may lift. They are never merged.
+
+**Four levels**
+
+12. Four levels may need to be searched: meaning, content, documents and the open internet. The internet is the fourth level, not something outside the model.
+13. They may be searched in any order. They are not a hierarchy to be exhausted from the top.
+14. Absence at one level is not evidence of absence at the next. Nothing derived may only mean nothing was extracted. Nothing extracted may only mean the document was never read. No document may only mean nobody looked.
+15. Every answer names the level it searched. An answer that found nothing names the level at which it found nothing. "Saying which of those is true is a first-class obligation."
+16. A search that returns documents has not finished.
+17. It is one process. The searching that grows the set of documents is the same searching that finds content in them and connects it.
+18. A searcher that finds nothing in meaning concludes that nothing has been derived yet and goes down, to content, to documents and out to the internet. It does not report the empty answer as a finding.
+
+**Absence**
+
+19. "Never looked" is never stored. It is read, under rule 22.
+20. An absence with no authority behind it is not recordable. A look the record cannot say why it made is not recorded.
+21. A member's lead is an authority. "We went looking for what this lead described, in these places, on this date, and there is none" is a finding with a name behind why it was sought. The same search with no lead behind it is silence.
+22. A subject with no recorded look has three possible causes, read in this order: the look happened before looks were recorded; the record of it was purged; nobody looked. "Nobody looked" is said only where the first two can be excluded.
+23. Where they cannot be excluded, the answer is undetermined and names which causes it could not rule out. That set is published on the row.
+24. Where the only trace an earlier look would have left is a positive result, the record can confirm that a look happened and can never confirm that one did not. For such subjects the answer over the earlier period is undetermined, naming all three causes. No absence may be used to infer that a look took place.
+25. A subject whose entry falls within the stored precision of the first recorded look is undetermined, by name. The reader does not pick.
+26. "The source could not be reached" and "our own pacing held us" are different facts. A definite state on a governed look is refused.
+27. A captured page that is only an application shell is "looked, indeterminate". It never reads as present.
+28. A look recorded as present names what it found. Without that reference it is refused.
+29. A summary row over a run's looks reads present only if one of those looks did, and points at that look, as a reference to a row of the log and not to anything obtained.
+30. An indeterminate result never inherits a definite result's lifetime.
+31. An absence is never generalised ("nothing exists under this path") without an authority for the generalisation.
+
+**The observation log**
+
+32. The record and the observation log are separate, with different lifetimes. The record is write-once. The log is append-only events about looking.
+33. There is one log, one shape for every level, and one place where a row is appended. Every refusal lives there.
+34. A row is never updated. Nothing is deleted from the log except by purging the whole store.
+35. A row carries: when; the class of actor and the actor; the kind of authority and the authority; the level; the kind of subject and the subject; the state; whether governed; the condition; which bound stopped it; whether it ends a run; what the look produced and a reference to it; and a detail such as "unchanged" or "changed".
+36. Purging one record item leaves its observations. A reference to a purged capture is marked as purged when read, never rewritten.
+37. First looks and transitions are logged. A routine revisit that finds a subject present and unchanged updates a counter and a last-seen date, and writes no row. A change, a disappearance, an indeterminate result, a governed hold or a first look each writes one.
+38. The log is never written into a record item's own document. Its value is the failure path.
+39. The log is not a transcript, not a measurement of the system's own cost, not a capture, and not a record of a member's browsing.
+40. A member's ad hoc search, view or read is not an observation. A member who wants a search on the record states it as a lead. (A provisional; see "Settled and open".)
+41. A look made by the machine for a run is recorded with the run as its authority. A model's own judgement that something was "present", with nothing it can name as found, is recorded as indeterminate.
+42. The frontier at a level is the latest row for each subject. It is a view of the log, not a second table.
+43. "Last verified" is the date of the latest look that found the subject present. "Source unreachable since" is the earliest indeterminate look after it.
+44. When a watched address is found changed, the new bytes are captured, with their own provenance, and the look points at the new capture. The baseline stays the version a person accepted; a watch never advances it.
+
+**The frontier and what feeds it**
+
+45. The frontier has two sources. Derived: links found in held documents, things mentioned, computed adjacency. Authored: a member's lead.
+46. A derived frontier reaches only what the held documents already point at, and is blind where they are blind. The authored lead is the only channel that reaches outside.
+47. A proposed plan of where to look is a proposal. It is never itself a fetch. A machine that fetches on its own inference is refused: the store would then be shaped by a judgement nobody authored.
+48. A proposed area to explore looks derived, and is never indistinguishable from a member's own lead. The record keeps which channel produced a frontier entry.
+49. Where relatedness is computed from a connection held as a hunch, that stays visible in whatever builds the plan.
+50. A record assembled in pursuit of an objective is silent about everything else for free. A published case's completeness statement can therefore say what the record was assembled for.
+51. A case's statement of what was searched is computed when the case is written, before it is signed, and does not move afterwards.
+52. Its subjects are taken from the case downward: the case's members, their legs, the content cited, the captures, the addresses. Never from the log's own subjects, which would read "everything searched" by construction.
+53. It publishes three negatives as first-class answers: never looked, undetermined, and no subjects. Zero of zero is not everything. What the check refuses is silence, never an unfavourable value.
+
+**The query language**
+
+54. There is one grammar, and one compiler that turns it into every statement a search runs.
+55. The compiler is pure. It holds no store handle, no clock and no network, and builds statements without running them.
+56. A bare string of several words means all of them.
+57. When all-of-them returns nothing, the any-of-them reading is run and the answer says so: none for all terms, this many for any.
+58. Quoted phrases, a prefix marker, proximity, nested and/or/not, and a term limited to one field are always available.
+59. The default order is relevance. It is published as an order, never as a score.
+60. Relevance is computed only over what the viewer can see.
+61. Every sort ends in a stable tiebreak on the item's id, so no row appears on two pages or on none. Sorting is part of the query syntax, and every listed field can be sorted on.
+62. A result carries its ids and its full provenance, not ids alone.
+63. A source's address and authority are searchable.
+64. Selecting everything in a result is a different request from fetching a page of it.
+65. A selection is held by the system, not by the client, so the set a member chose is the set an act lands on.
+66. A selection is a lease. Its term is published when it is made. Reading it renews it and reports what has moved underneath. Running out is a defined outcome, not an error.
+67. A query that needs more arms than the engine allows in one statement is refused, with the reason.
+68. The group's own notes and what the documents say are searched by two different arms, labelled apart. A term that appears only inside a captured page is found by the second and not by the first.
+69. Fields and arms are resolved from registries. The vocabulary a member can use is published.
+70. An answer is an envelope, never a bare list. It states the limit actually applied and whether the answer was cut.
+
+**Visibility**
+
+71. Every search statement is compiled through one function that takes the viewer and returns the gate. It is the only gate.
+72. A statement without the gate is refused by the store. A check asserts that no search reaches the store by another path.
+73. An unrecognised viewer sees nothing.
+74. Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+75. A hit inside a project the viewer is not part of is withheld whole. Even a nameless hit would disclose that something mentioning the subject sits in a project they were not invited to.
+76. The same applies to the log: a row is published only when everything it names is something the viewer may see.
+77. A count is a disclosure of existence. The count of withheld rows is not published.
+78. The public never reaches the working record. A public listing reads only what has been published.
+79. A hidden project's run is that project's thinking until something outside uses it. The bytes it gathered stay shared; only the run's attribution is withheld.
+80. The date of the first recorded look at a level is the same for every viewer. It is never narrowed to what a viewer can see.
+
+**Full-text search**
+
+81. The text index is kept inside the protected store. An index held elsewhere is a second copy that has left the fence.
+82. Document text is visible to members only. The public checking surface never reads it.
+83. The index is maintained in the same write that changes what it indexes, so it cannot drift from the record.
+84. Extracted text is indexed as one unit per addressable part: a page of a PDF, a paragraph of a word-processing document, a slide of a deck. The unit's address is an extent.
+85. A hit is an address, never content. Searching creates nothing.
+86. A unit with no visible character is not a unit: not emitted, not indexed, not counted.
+87. The index holds the text of the capture's current chain only. When the chain moves, the units are replaced.
+88. A unit or a capture indexed only up to a bound says it was cut, and says which bound: too large, or too many pieces.
+89. Text below the OCR floor is never indexed.
+90. A container with no indexed unit says so on the capture. It does not stay silent.
+91. Every answer from a search of passages carries its level, the counts of documents in scope, and a tally of the scope's captures by state: fully indexed; partly indexed; not indexed, with the reason; not yet extracted; undetermined.
+92. The tally is taken over what the query's other arms put in scope, never over what the text search itself matched. Otherwise an answer that matched nothing would read "0 hits over 0 captures".
+93. The tally is bounded and publishes its bound. "A number that looks like a census and is a sample is worse than a smaller number that says what it is."
+94. When a tally is shown: the denominator is named in the heading; counts only, never proportions; when the bound bites, the word "sample" appears beside the figures and the captures past the bound are said to be in no bucket; the bucket wording is the system's own.
+95. A question about content that has no chain or no cap by meaning answers "does not apply". Every piece of content answers exactly one of: a value, undetermined, does not apply.
+
+## How it works
+
+### One pattern at three altitudes
+
+The first version of the model was six stacked layers, written from the point of view of documents. Bob corrected it on 4 August 2026:
+
+> Documents are what's harvested. But from those documents we extract content… As important as finding missing documents is extracting, connecting, and creating meaning from what's in the documents.
+
+The table under rule 7 is the result. Its consequences: the observation is one shape shared by all three axes ("extracted by this method on this date under this engine", "derived a connection", and "fetched and unchanged" are the same kind of fact); the content axis is the cheapest place to repair a miss, because the documents are already held and no outside party is needed; and deriving connections already ran as a read-through, in the background, before anyone named it so.
+
+### Four levels, in any order
+
+The same day Bob corrected a second assumption, that an assistant's services rest on the meaning axis alone:
+
+> Be careful about assuming that when an AI goes looking for something that the set of meaning, content, and documents are complete. Making that assumption will short-circuit the exploration and discovery processes from which new material is found. In the end, all FOUR levels (meaning, content, documents, the internet) may need to be searched in order to find what's needed.
+
+| Level | Searched by | What a miss here means |
+|---|---|---|
+| Meaning | The reads of legs, resolved mentions and connections | Nothing has been derived, which may only mean nothing was extracted |
+| Content | Search of passages and of content | Nothing was extracted, which may only mean the document was never read |
+| Documents | The query language over record items | We hold nothing, which may only mean nobody looked |
+| The internet | Capture, and the member's own shoe leather | It is not there, or we have not found where it is |
+
+And on why the member's own knowledge matters to it:
+
+> A reporter faces the same hazard — that corpus silence gets read as evidence of absence. That's why tips and shoe leather are so valuable.
+
+### What each level's looks record
+
+| Level | Looks recorded |
+|---|---|
+| Internet | A capture attempt at an address nothing is held for; a run's searches of the open internet; a look made on a member's lead, with the member's own words as the subject |
+| Document | A capture, as new, unchanged or changed; gone, with the status; could not tell, with the condition; a watch's sweep; the re-fetch at ratification; a capture taken from an archive, recorded as a second observation of the same address |
+| Content | One row per extraction attempt, per capture, per method, each stating the capture's state after that attempt: text over the whole; text over part, with which pages or which bound; no text possible, with the reason; the document has no text. A reading taken again on a member's request is a new row |
+| Meaning | One row per reader run over a capture; one per attempt to resolve a mention, including the attempt that matches nothing; one per derivation of connections |
+
+The frontier read at each level is the list of candidates for the next repair. At the content level it is the list of captures whose text is below what the system can now produce, so reading again is a choice a member makes from a list, not a fact they must remember.
+
+### The five things a search surface does
+
+| Verb | What it is | What it needs |
+|---|---|---|
+| Search | Saying what is looked for, from a bare string up to nested conditions with typed selectors | The grammar and its compiler |
+| Filter | Saying which subset to search within | Indexed conditions on typed fields, and counts per value to fill the control |
+| List | What is shown for each match | Any field beside each hit, with ranking and a snippet |
+| Sort | The order | Ordering by any listed field, stably |
+| Select | Which results are acted on | A stable, complete set, not just the visible page |
+
+Typed fields are held as indexed columns; the long tail of fields that differ by kind of item is held whole and reachable without being indexed. A separate table of field and value pairs was measured and rejected.
+
+### Search at content grain
+
+Three questions the canon found it could not ask, and treated as three capabilities, not one:
+
+| Question | What it searches |
+|---|---|
+| Which passages mention X | The text the readers produced, below document grain |
+| Every leg citing page 14; every OCR'd region below a given cap; every stale piece of content; every machine-marked passage no member has cited | Content itself, and the references that hold it |
+| Which documents in scope are unread, partly read, or read under an engine older than its calibration | The content-axis states |
+
+The first is answered by indexed units. Indexing the text of content that already exists was rejected: content exists only for what has been cited, and the point is to find what nobody has cited yet. The second is answered by an arm over content (by extent kind, staleness, who made it, cap, last step of the chain, and whether any leg cites it) and by a row shape that returns the content itself. The third is the tally every passage answer carries.
+
+A workbook is not indexed by cell: a cell is not a passage. A deck's unit is the slide. A web page's text is searchable at document grain only.
+
+### "Find in this", and browse
+
+The old requirements name two reads that are not a search of the whole record's text. "Find in this" finds, within one capture, one selection, a set of ids or a project's holdings, by kind: people, money, dates, requirements, events, a term. Each match is a citable address with who already recorded it, and "Nothing here" is said only when every capture was read for that kind and none matched. Browse lists what the viewer may see, newest first, with no words, narrowed to what is new, watched, flagged or awaiting review. Neither writes anything. These are stated here from the module's purpose alone; no canon document read for this spec designs them.
+
+### What the platform measured
+
+Two limits of the storage engine were found by measurement and are guarded in code: about a hundred bound values in one statement, and five terms in one compound statement. Neither is the vendor's published behaviour. Relevance over only the visible rows costs more than the engine's own ranking, and the canon judged no fix owed at the sizes then held. A ranking computed over rows a viewer cannot see was measured to disclose them, which is why rule 60 exists.
+
+## Who does what
+
+| | Does |
+|---|---|
+| A member | Searches; selects; states a lead; asks for a document to be read again; reads the frontier and decides what to look for next; writes the case's completeness statement |
+| The assistant, where enabled | Finds at all four levels, naming the level searched and the level at which nothing was found; proposes where to look. Its looks are logged under its run. It never fetches on its own inference |
+| The system | Compiles and gates every statement; keeps the index in step with the record; records looks; reads a missing row under rule 22; computes the tally and the statement of what was searched; withholds what a viewer may not see |
+
+## Settled and open
+
+**Settled, by Bob:** the read-through framing, the three axes and the four levels (4 August 2026); that a search returning documents has not finished; that a fetch plan is a proposal; the search design points in rules 59, 62, 63 and 65, with sorting as part of the syntax (25 July 2026; rule 56 was delegated and decided the same day; rules 61 and 64 followed from the measurements); that a hidden project's run attribution is withheld (24 September 2026); rules 25 and 80 (24 September 2026).
+
+**Recorded as ruled under a session's name, where the source does not say whether the words are Bob's own:** rule 44, that a changed watched page is captured (23 September 2026) and that a watch never advances the baseline (25 September 2026).
+
+**Decided by the architect under Bob's delegation, in drafts Bob has not reviewed:** the single log and its columns; the indexed unit and its bounds; the tally and how it is shown; the reading of a missing row in three causes; the summary row's reference; that tallies at the document, content and meaning levels are not narrowed by viewer except for a hidden project's run rows, while the internet level's are.
+
+**Provisional:** rule 40. The design states it "as a provisional, with its cost": the record would otherwise hold what its members looked for, and the record is what a legal process can reach. The alternative it names is to log a member's searches so their own history backs a completeness statement.
+
+**Open, as the canon records it:**
+
+- Graded retention, how long each state holds before the record looks again, is not designed. Only rule 30 is fixed. It is to be designed with the first unattended consumer that looks again by state.
+- Objective-driven planning of where to fetch is not built. The research sets a gate before building it: the share of fetches that prove relevant, measured on a real objective. It also recommends capping any speculative queue from the first version.
+- Whether "partial" owes a reference to what was obtained is undecided.
+- Things mentioned are not fenced by project in the meaning-level frontier, deliberately; the design asks for a ruling.
+- A second store shaped like the log exists for a member's standing assessment of how a document arrived. Whether it belongs in the one log is undecided.
+- At the internet level only looks made on a lead can be read as a frontier. A run's internet searches and a capture attempt at an unheld address cannot.
+- "No reader exists for this kind of document" and "the reader ran and found nobody" cannot yet be told apart at the point the look is recorded.
+- The research's recommendation never to fill a store from another instance without a hold-off and a stated residual is unbuilt and unruled. It bears on case import.
+
+**Contradictions inside the canon:**
+
+- The content-search design chose its mechanism partly because "text is stored once"; as built it is stored twice. Recorded there as open.
+- `RETRIEVAL-SUBSTRATE.md` says the gate lets a shared machine credential see everything, because "a shared instance-level token has no person behind it". The assistant's rule is that it "sees no more than the member it acts for" (`11-assistant-and-ai-roles.md`, rule 3). These may be two different kinds of credential. The sources read here do not say, and the membership document was not read.
+- The framework's §17 marks the recording of looks as absent at two grains; the log's design records them built. This spec follows the later document.
+- The research note states four document states and adds "partial" as a fifth in the same breath; the framework's table lists four and its built vocabulary has five. Rule 7 gives five.
+
+**Added by the decisions of 16 and 17 December 2026, and where they change the canon's design:**
+
+- **Search and traversal start inside a project's selection.** The canon's search runs over everything the viewer may see, and its only narrowing is the gate. The new default scope is the project's focus, with the whole record one deliberate, visible step away. Focus is not a fence: it decides what is shown first, never what a member may see. Rule 92 already gives the mechanism for honesty here, since an answer names its scope and says what in that scope was never read; the answer must now also say whether it searched the focus or the whole record. How wide the default focus is will be tuned on real investigations.
+- **"The record of the look says that they did."** `SPLIT-DESIGN.md` says that when a member widens to the whole record, the record of the look says so. Rule 40 says a member's ad hoc search is never recorded. Both cannot hold as written. Either the step outside is recorded only for looks that already carry an authority, or rule 40's provisional is reversed for this case. This is Bob's to settle.
+- **Five storage scopes; a search fans out.** The canon's search is one statement in one store: every arm joins back through the record item, and the gate, the ranking and the totals are computed together. Under the split, a search fans out to the corpus, to meaning and to the caller's own projects. Each applies the caller's sight and ranks over what that caller can see, and the results are merged. The head computes the caller's sight once per call and passes it along. What this changes: "one compilation point" becomes one compiler whose statements run in several scopes; rule 60's ranking is per scope and the merge of orders is not designed; rule 74's unmoving totals must hold across a merge; a query that joins legs (meaning) to passages (corpus) is no longer one statement. None of this is designed.
+- **The text index stays inside the protected store.** The storage assessment keeps the index in SQLite inside the store for the canon's reason, and places text bodies in bulk storage by digest. Rule 81 holds; at level 2 "the store" is the corpus scope's own object, and at level 3 the corpus splits further.
+- **The observation log gathers from every scope.** The split design proposes it as a read model in the head, fed by the change feed. In the canon a look is written inside the same transaction as the act it records (an extraction's row inside the admission's write). With no transaction across two scopes, that is no longer available, and rule 33's "one place where a row is appended" needs restating.
+- **Background search is accepted** for a question that spans a whole large record. The canon has no answer shape for a search that returns later. Rules 15, 70 and 91 must hold for it: the eventual answer names its level, its limit and what it did not read.
+- **Search starts with the narrowest option:** read functions through each owner's contract, measured only if the first two dimensions show a problem. The old `retrieval` reads twenty-two tables owned by other modules; the map rebuilds it as an index fed by what packages publish.
+- **"Not all content is interpreted" is a stated choice.** The tally in rule 91 is how that choice is kept honest: an uninterpreted document is counted and named in every answer whose scope includes it. Rule 16 stands beside it: a search that returns documents is still unfinished, and says so.
+- **Nothing captured is searched before a file safety verdict.** The canon indexes at admission. A held document is outside every search until its verdict, and the tally has no bucket for "held". Not decided.
+- **Measurement discipline.** `RETRIEVAL-SUBSTRATE.md`'s figures were never taken on the shipped system, and the research's three "measure before building" items were never run. Under the new discipline each is taken only if it decides something: the relevance gate decides whether planning is built at all; the storage curve is superseded by the split design.
+- **"Nothing is evicted" and paring the record.** Bob's October ruling lists "its willingness to pare the record" among what sets a record's realistic size. Rule 2 says nothing is evicted, because eviction would break every leg resting on a capture. What may be pared without breaking rule 2 is not stated in the sources read here.
+
+## In the new architecture
+
+- **Packages:** `slice/find`, drawn from the old `retrieval` (rebuilt), `query-language` (reshaped: "pure once it stops reading other tables"), `observation-log` (reshaped) and `retrieval-browse` (deferred). `substrate/traverse` is the one read across the dimensions. Each dimension publishes typed reads for find, under `kernel/dimension`.
+- **Tier:** slice, over the substrate.
+- **Wave:** 4 for find, the query language and the log. The map keeps recording a look that found nothing in the first spine, as "core doctrine". Browse is "later".
+- **Storage scope:** the text index and extracted text are in the corpus. Meaning-grain rows are in meaning. A project's selection is in its project scope, by reference. The log is proposed as a read model in the head. Selections are not placed by the map.
+- **`kernel/ops`:** the gate becomes the caller's sight, computed by the head and applied in each scope. The assistant's class reaches the search ops; they look and do not propose.
+- **`kernel/work`:** finding is one of the four kinds of looking that may be routed to a member or the assistant.
+- **`kernel/authority`:** what a viewer may see.
+- **Not placed by the map:** the frontier reads; the statement of what a case searched (it belongs with publication); the lead.
+
+## In the old code
+
+- **Modules:** `retrieval` (runs searches, keeps the projection and text index, the four-level statement, selections, the frontier reads), `query-language` (grammar and compiler), `retrieval-browse` ("Find in this" and browse), `observation-log` (the append site, the vocabulary, the writers, the missing-row rules, the fence, and the member's lead). `explore` is the traversal across dimensions and belongs to meaning.
+- **Built, by the canon's own account:** the full-text index and the typed projection; the grammar and compiler with one gate; facet counts; selections as leases; relevance over visible rows; the arms over legs, resolved mentions, content and passages; indexed units for pages, paragraphs and slides; the four-level statement and the tally on every meaning-grain answer; the log with its refusals; writers at all four levels; the frontier reads at all four levels; the statement of what a case searched; the member's lead and looks made on it.
+- **Designed, not built:** graded retention; objective-driven planning; a member-facing frontier surface beyond the search surface.
+- **Absent:** indexed units for workbooks and web pages; any search that spans more than one store; any answer that returns later.
+
+No module's code was read for this spec. The list of modules is from the module registry and the harvest map.
+
+## Sources
+
+- `docs/architecture/BIO_Content_Framework_v0_10.md`: Part I §2; Part II §14.3, §14.5, §17, §18, Appendix A.4.
+- `docs/development/STORE-AS-CACHE.md`, whole.
+- `docs/development/RETRIEVAL-SUBSTRATE.md`, whole.
+- `docs/development/CONTENT-SEARCH-DESIGN.md`, whole.
+- `docs/development/OBSERVATION-LOG-DESIGN.md`, whole.
+- `build/requirements/retrieval.md`, `query-language.md`, `retrieval-browse.md`, `observation-log.md`: "Purpose". `build/modules.json`.
+- `docs/harvest/HARVEST-MAP.md` sections 2, 4 and 6; `docs/harvest/SPLIT-DESIGN.md` sections 2, 2a, 4.2, 4.3 and its line on the feed and the log; `docs/harvest/STORAGE-ASSESSMENT.md`, by search; `docs/harvest/PRINCIPLES.md`, in this repository.

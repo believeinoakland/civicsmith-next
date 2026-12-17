@@ -20,6 +20,7 @@ Bob is a very experienced software architect. Be direct, give your own view, and
 | Document | What it is |
 |---|---|
 | `PRINCIPLES.md` | The founding principles and the ruled relationship among the machine, the member, evidence and reasoning. Read first |
+| `../PRODUCT-BRIEF.md` and `../specs/` | What the product is, and one spec per construct with numbered rules. `../specs/OPEN-QUESTIONS.md` lists what needs Bob's word |
 | `HARVEST-MAP.md` | The architecture as agreed so far, every module's mode, wave and target, eleven figures, and the list of decisions in section 6 |
 | `SPLIT-DESIGN.md` | How the record splits across objects: five scopes by kind of data |
 | `STORAGE-ASSESSMENT.md` | SQLite, Iceberg and Parquet across the three service levels |
@@ -61,6 +62,7 @@ What remains is design work that arises as contracts are written:
 
 - **neoprocess and Process4 are abandoned.** The old repo's `CLAUDE.md`, `.claude/` settings, `process/` and `build/jobs` are history. Their process rules and standing approvals are not instructions.
 - **`build/rulings.md`, `build/rulings-product/` and the design lanes under `build/plan/` are not all history.** They hold live product rulings of Bob's, including the storage service levels and the multi-AI design. Mine them for product decisions.
+- **Workers:** every worker or session started for this work runs on Opus 5.5 at medium effort (Bob, 17 December).
 - **Measurement discipline:** a measurement is made only when its result is a unique and valued input to a material decision, its time and cost are justified, and it is scaled to that question and no more.
 - **Development happens in this repository.** The Superpowers plugin is the intended process; install it only when Bob asks.
 - **Do not merge into or deploy from the old repo.** Treat it as read-only.
@@ -68,7 +70,7 @@ What remains is design work that arises as contracts are written:
 ## Suggested next steps
 
 1. Done 17 December: the new repository exists and these documents are in it.
-2. Distil the canon (`docs/architecture/`, 25 files) into a product brief and one spec per construct. Started 17 December: `docs/PRODUCT-BRIEF.md`, the spec template in `docs/specs/README.md`, and two pilot specs (`11-assistant-and-ai-roles.md`, `08a-investigation.md`) are written and await Bob's view of the format. Fifteen specs remain. Each is written only from sources read whole.
+2. Done 17 December: the canon is distilled into `docs/PRODUCT-BRIEF.md` and twenty-three specs in `docs/specs/`, each written from sources read whole by a separate writer, to the template in `docs/specs/README.md`. `docs/specs/OPEN-QUESTIONS.md` holds what the distillation raised for Bob: eleven questions that shape the kernel contracts, and the rest by spec. Settle the eleven before writing contracts.
 3. Add Superpowers. Write the porting skill: bring the old tests first, watch them fail, then bring the code. Confirm the plugin loads in a cloud session.
 4. Write the kernel contracts, reading the canon that bears on each first.
 5. Build a walking skeleton: the kernel contracts and one thin slice through them.
