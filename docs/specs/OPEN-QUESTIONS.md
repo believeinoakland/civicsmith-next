@@ -112,7 +112,7 @@ The drafts that implement it keep "a private part (expected answers, held by Civ
 **How they contradict.** A test whose expected answers are secret is not fully open to inspection. A test whose answers are public can be trained or tuned against, and then it proves nothing.
 
 **Recommendation.** Transparency of method, not of the live answer key. Publish:
-- what Gate 1 tests and why (the item teams, including restraint and "civic work not refused");
+- what Gate 1 tests and why (the item groups, including restraint and "civic work not refused");
 - the scoring code and the thresholds Bob sets;
 - every result per part, with its interval;
 - the retired items with their answers, as they rotate out;

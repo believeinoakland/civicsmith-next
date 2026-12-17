@@ -10,7 +10,7 @@ This repository, `believeinoakland/civicsmith-next`, is the fresh start: Civicsm
 
 The objective, in Bob's words: a cleaner, pared-down, more modular architecture, built around tiers with narrow interfaces and with proper isolation of, and shared access to, tables.
 
-**Where it stands now.** The specs are distilled, read whole, verified rule by rule against their sources, corrected, brought to the most recent entries, and checked again against the canon where they rested on interpretation. Bob has ruled on every open question that needed him (harvest map §6, items 48-78). The specs are ready for contracts to be written against them, after one more piece of work on the harvest map (below).
+**Where it stands now.** The specs are distilled, read whole, verified rule by rule against their sources, corrected, brought to the most recent entries, and checked again against the canon where they rested on interpretation. Bob has ruled on every open question that needed him (harvest map §6, items 48-78). The harvest map has been revised to match; its open questions are the next thing to put to Bob (below). After that, contracts can be written against the specs.
 
 ## Working with Bob
 
@@ -46,6 +46,7 @@ Bob's standing rules:
 | `docs/specs/verification/` | The working record: reading notes, verifier digests, branch reports, corrector and applier briefs and reports, recency verdicts, canon readings. `README.md` there indexes them |
 | `docs/harvest/PRINCIPLES.md` | The founding principles and the ruled relationship among machine, member, evidence and reasoning |
 | `docs/harvest/HARVEST-MAP.md` | The architecture agreed so far; every old module's mode, wave and target; every decision of Bob's in §6, numbered and dated (items 1-78) |
+| `docs/harvest/MAP-CHANGES.md` | The map's revision of 17 December after Bob's rulings: every change with its reason, what each figure shows, and eight questions for Bob |
 | `docs/harvest/SPLIT-DESIGN.md` | How the record splits across storage objects: five scopes. A proposal |
 | `docs/harvest/STORAGE-ASSESSMENT.md` | SQLite, Iceberg and Parquet across the three service levels |
 | `docs/harvest/measurements/`, `docs/harvest/figures/` | Measured cross-module table access; the figures and their generator |
@@ -59,25 +60,36 @@ Paths beginning `build/`, `docs/architecture/`, `docs/development/`, `bio-plane/
 3. Put the nine true canon contradictions to Bob with both versions and recommendations; he ruled on all, and on every question that followed (items 48-78).
 4. Checked the eight readings applied on interpretation against the canon; corrected the specs where they were narrowed or refuted.
 5. Wrote `17g-contracts.md`, the contracts dimension, from what the canon says of contracts in law, money, obligations and meaning.
-6. Renamed "group" to "team" across the brief, the harvest documents and every spec (879 places), keeping identifiers and quotations.
+6. Renamed "group" to "team" across the brief, the harvest documents and every spec (879 places), keeping identifiers and quotations. Where "group" meant a set rather than people ("item groups" of test items), the rename was wrong and has been reversed; watch for others.
+7. Revised the harvest map and its figures to the rulings (below).
 
 ## What is open
 
-- **Nothing awaits Bob's ruling.** `OPEN-QUESTIONS.md` part 4 lists thirteen places where a later delegated or builder's entry overrode an earlier ruling of Bob's; they were applied under the recency rule and are listed for him to see, not to rule on. Raise any he asks about.
+- **The map revision's eight questions await Bob** (next section). Nothing in the specs awaits his ruling. `OPEN-QUESTIONS.md` part 4 lists thirteen places where a later delegated or builder's entry overrode an earlier ruling of Bob's; they were applied under the recency rule and are listed for him to see, not to rule on. Raise any he asks about.
 - **Part 5 of `OPEN-QUESTIONS.md` is design work,** not questions: where team-scoped records that name a project as their focus are stored and who sees them; atomicity across storage scopes; how a dimension fact's two-part grade feeds a leg; the capture gate's open cases (releasing verdict, a team of one, a safe view); whether asking, drafting and transcribing go through `kernel/work`; one catalogue contract or two; smaller gaps. Each spec lists its own under "Settled and open".
 - **The contracts dimension is thin.** The canon never designed contracts as such: what identifies a contract, its terms, amendments, renewal and termination are gaps in `17g-contracts.md`. They are design work for the dimension's package.
 
-## The next piece of work: bring the harvest map up to the rulings
+## The harvest map revision (done) and its questions for Bob (next)
 
-The specs now run ahead of `HARVEST-MAP.md`, which was written before most of Bob's rulings. Before contracts are written, update the map (sections 2-4, the figures and `build_figures.py`) so that:
+The map was brought up to Bob's rulings on 17 December 2026: the five changes the earlier handoff listed are made, the figures redrawn, and every change logged with its reason in `docs/harvest/MAP-CHANGES.md`. In short:
 
-1. **The beta holds what its features need.** None of the map's "later" placements is Bob's; all are proposals (§6 verdicts). Move before the beta what the specs show the beta depends on: monitoring and following, tasks and the queue's producers, steps and the investigation module, wizards, the docket and case check, calibration, local facts, the stewards' service (if the beta is a public release: ask Bob).
-2. **The dimensions match Bob's list.** Add a contracts package (item 59) and confirm analysis as a dimension (item 58), both before the beta; place obligations (the map puts `duties` under law, a proposal; the canon treats obligations as the thread joining every dimension). Figure 2 and the substrate table omit contracts and obligations.
-3. **The assistant's routing** reflects the ruled beta parts (asking, drafting, reading unclear pages, checks and plans, the intake interview, the case's account, the charge-or-rule answer): say how `kernel/work` carries proposal-producing work and that authored acts are never routed.
-4. **Words** follow item 60 ("team").
-5. **Map items now known to be proposals** are labelled as such wherever §2-§4 state them as decided.
+- **The beta now holds what its features need.** Seventeen modules move before it: new wave M (monitoring, following, link sweep, the legislative-records reader, tasks, the doorbell, calibration), new wave C (the case's account, the docket, the held case check, `sources`), wave U (steps, the investigation module with the intake interview, the investigation screens), local facts into S1 with time, and the wizards with distribution. About 406K old source lines are drawn on before the beta, 14K after. The stewards' service waits on Bob's question 1.
+- **Eleven dimensions:** time and events, organisations and people, ties, money, obligations, contracts, analysis, and the four norms; `substrate/contracts` added, `substrate/obligations` proposed as its own package.
+- **Routing:** any work that ends in a proposal may be routed to the assistant; authored acts never are.
+- **"Team"** throughout; proposals labelled as proposals.
 
-Then put the map changes to Bob together, for discussion, as before.
+**Next: put `MAP-CHANGES.md`'s eight questions for Bob to him,** each with its recommendation, as part of presenting the map changes together. They are:
+
+1. Is the beta a public release, so that the stewards' service joins it?
+2. Obligations as a package of their own.
+3. Local facts moving into the spine.
+4. The twelve modules still after the beta, one by one (`case-tensions` may be a spine dependency the earlier map missed).
+5. Whether asking, drafting and transcribing pass through `kernel/work`.
+6. A contract that commits a body to a standard.
+7. Designing the contracts package's own record.
+8. The new wave names M and C.
+
+Record his rulings in harvest map §6 with the next item numbers (the last is 78), apply them to the map and, where they touch a spec, to the spec, as this session did. If Bob has already ruled on them in the conversation that started the session, apply those rulings first.
 
 ## After that
 

@@ -66,7 +66,7 @@ def key(f, x, y, tiers):
 # ---------------------------------------------------------------- 1 couplings
 f = Fig('fig-1-couplings', 960, 500, 'The four hidden couplings today, and the inversion that removes each')
 f.panel(16, 16, 456, 468, 'Today: four couplings the folders do not show')
-f.panel(488, 16, 456, 468, 'Target: each one turned round')
+f.panel(488, 16, 456, 468, 'Target (proposed): each one turned round')
 # today
 f.box(144, 66, 200, 44, [('Module tests', 'b')])
 f.box(94, 170, 300, 50, [('Central registries', 'b'), ('ops, capabilities, feed, the test world', 's')])
@@ -97,11 +97,12 @@ f.lines(800, 331, [('registers its ops,', 'n'), ('checks and kinds', 's')], 'sta
 f.save()
 
 # ---------------------------------------------------------------- 2 chain
-f = Fig('fig-2-chain', 960, 440, "The chain from documents to actions, and the dimensions meaning is held in")
+f = Fig('fig-2-chain', 1120, 572, "The chain from documents to actions, and the dimensions meaning is held in")
 steps = [('Documents', ['intake/capture'], 'slice'), ('Content', ['intake/acquisition', 'content'], 'slice'),
          ('Meaning', ['the substrate'], 'sub'), ('Understanding', ['data, reasoning,', 'experience'], 'slice'),
-         ('Investigations', ['inquiry'], 'slice'), ('Cases', ['publication', 'bias'], 'slice'), ('Actions', ['action'], 'slice')]
-w, g, x0, y0, h = 118, 17, 16, 52, 78
+         ('Investigations', ['inquiry, steps,', 'investigation'], 'slice'), ('Cases', ['publication, bias,', 'account, docket,', 'import'], 'slice'),
+         ('Actions', ['action'], 'slice')]
+w, g, x0, y0, h = 140, 18, 16, 52, 78
 f.text(x0, 34, 'Each step rests on the one to its left', 13, 'start', 400, GREY)
 cx = {}
 for i, (n, subs, t) in enumerate(steps):
@@ -109,35 +110,62 @@ for i, (n, subs, t) in enumerate(steps):
     f.box(x, y0, w, h, [(n, 'b')] + [(s_, 's') for s_ in subs], t)
     if i: f.arrow([(x - g + 2, y0 + h / 2), (x - 2, y0 + h / 2)])
 by = 196
-f.panel(16, by, 928, 228, 'Dimensions: the bodies of knowledge an investigation traverses', TIER['sub'][0], TIER['sub'][1])
+f.panel(16, by, 1088, 360, 'Dimensions: the bodies of knowledge an investigation traverses', TIER['sub'][0], TIER['sub'][1])
 f.arrow([(cx['Meaning'], y0 + h), (cx['Meaning'], by - 2)]); f.text(cx['Meaning'] - 10, 168, 'is held in', 12, 'end', 400, GREY)
 f.arrow([(cx['Understanding'], by), (cx['Understanding'], y0 + h + 2)]); f.text(cx['Understanding'] + 10, 168, 'comes from traversing', 12, 'start', 400, GREY)
-chips = [('Time', 'events, sequences, deadlines'), ('Money', 'amounts, flows, budgets'), ('Laws and regulations', 'what binds by force of law'),
-         ('Standards', 'building code, fire code'), ('Policies', 'stated principles, promises'),
-         ('Judgments', 'court, regulator, agency'), ('Organisations', 'structures, roles, people'), ('Ties', 'connections between records'),
-         ('Entities', 'who and what is named'), ('Analysis', 'calculations a finding rests on')]
-cw, cg = 170, 11
-for i, (a, b) in enumerate(chips):
-    x = 32 + (i % 5) * (cw + cg); y = by + 44 + (i // 5) * 86
-    f.box(x, y, cw, 70, [(a, 'b'), (b, 's')], 'plain')
+# two rows of five dimensions, joined by the obligations band, all hung on the entity axis
+row1 = [('Time and events', ['events, sequences, deadlines']), ('Organisations and people', ['structures, roles, people']),
+        ('Ties', ['connections between records']), ('Money', ['amounts, flows, budgets']), ('Contracts', ['agreements a body enters'])]
+row2 = [('Analysis', ['calculations a finding', 'rests on']), ('Laws and regulations', ['what binds by force of law']),
+        ('Standards', ['codes set by others:', 'building code, fire code']), ('Policies', ['stated principles, promises,', "a body's own targets"]),
+        ('Judgments', ['court, regulator, agency'])]
+cw, cg, cx0, ch = 200, 14, 32, 70
+r1y, bandy, bandh, r2y = by + 44, by + 130, 40, by + 186
+for row, ry in ((row1, r1y), (row2, r2y)):
+    for i, (a, subs) in enumerate(row):
+        x = cx0 + i * (cw + cg)
+        f.box(x, ry, cw, ch, [(a, 'b')] + [(s_, 's') for s_ in subs], 'plain')
+        # thread from the obligations band to each box
+        ya, yb = (ry + ch, bandy) if ry == r1y else (bandy + bandh, ry)
+        f.raw(f'<path d="M{x + cw / 2} {ya} L{x + cw / 2} {yb}" stroke="{TIER["sub"][1]}" stroke-width="2"/>')
+bw_ = 5 * cw + 4 * cg
+f.box(cx0, bandy, bw_, bandh, [], 'plain', r=20, sw=2)
+f.text(cx0 + bw_ / 2 - 8, bandy + 25, 'Obligations', 14, 'end', 700)
+f.text(cx0 + bw_ / 2 + 8, bandy + 25, 'who owes what, to whom, by when: the thread joining the others', 11.5, 'start', 400, GREY)
+# norms bracket under the four norms
+nx0, nx1, ny = cx0 + cw + cg, cx0 + 5 * cw + 4 * cg, r2y + ch + 10
+f.raw(f'<path d="M{nx0} {ny - 6} L{nx0} {ny} L{nx1} {ny} L{nx1} {ny - 6}" fill="none" stroke="{INK}" stroke-width="1.5"/>')
+f.text((nx0 + nx1) / 2, ny + 18, 'Norms', 13, 'middle', 700)
+# the entity axis
+ay = by + 318
+f.raw(f'<path d="M{cx0} {ay} L{cx0 + bw_} {ay}" stroke="{INK}" stroke-width="3"/>')
+for i in range(5):
+    xx = cx0 + i * (cw + cg) + cw / 2
+    f.raw(f'<path d="M{xx} {r2y + ch} L{xx} {ay}" stroke="{RULE}" stroke-width="1.5" stroke-dasharray="3 3"/>')
+f.text(cx0, ay + 22, 'Entities', 14, 'start', 700)
+f.text(cx0 + 66, ay + 22, 'the axis every dimension hangs on: who and what is named', 11.5, 'start', 400, GREY)
 f.save()
 
 # ---------------------------------------------------------------- 3 tiers
-f = Fig('fig-3-tiers', 960, 600, 'The five tiers: imports point down only')
-bands = [('edge', 'Edges', ['Nothing imports them'], ['words', 'interface', 'composition', 'journeys']),
-         ('slice', 'Slices', ['One capability each,', 'end to end'], ['intake', 'content', 'find', 'inquiry', 'bias', 'publication', 'public read', 'action', 'assistant']),
-         ('sub', 'Substrate', ['One package per dimension;', 'traverse reads across all'], ['entities', 'ties', 'time', 'money', 'organisations', 'norms', 'law', 'standards', 'policies', 'judgments', 'analysis', 'traverse']),
+bands = [('edge', 'Edges', ['Nothing imports them'], ['words', 'interface', 'composition', 'journeys', 'wizards']),
+         ('slice', 'Slices', ['One capability each,', 'end to end'], ['intake', 'content', 'find', 'inquiry', 'understanding', 'bias', 'publication', 'public read', 'action', 'assistant', 'operations', 'import']),
+         ('sub', 'Substrate', ['One package per dimension;', 'traverse reads across all'], ['entities', 'ties', 'time', 'money', 'organisations', 'norms', 'law', 'standards', 'policies', 'judgments', 'obligations', 'contracts', 'analysis', 'traverse']),
          ('kernel', 'Kernel', ['Small contract packages'], ['grammar', 'store', 'record', 'authority', 'credentials', 'provenance', 'ops', 'work', 'dimension', 'scheduler', 'instance']),
-         ('found', 'Foundations', ['Pure: no storage,', 'no clock, no words'], ['formats', 'recognisers', 'civil time', 'signatures', 'jurisdictions', 'fleet workers'])]
+         ('found', 'Foundations', ['Pure: no storage, no clock,', 'no words (proposed; the', "fleet's tier is open)"], ['formats', 'recognisers', 'civil time', 'signatures', 'jurisdictions', 'fleet workers'])]
+def band_h(desc, chips_):
+    return max(30 + (len(chips_) + 5) // 6 * 40, SIZE['h'][3] + len(desc) * SIZE['s'][3] + 20)
+y_end = 20 + sum(band_h(d, c) for _, _, d, c in bands) + 14 * (len(bands) - 1)
+f = Fig('fig-3-tiers', 960, y_end + 28, 'The five tiers: imports point down only')
 y = 20
-f.arrow([(40, 30), (40, 572)]); f.text(26, 300, 'may import: downward only', 12.5, 'middle', 400, GREY, rot=-90)
+f.arrow([(40, 30), (40, y_end + 2)]); f.text(26, (30 + y_end) / 2, 'may import: downward only', 12.5, 'middle', 400, GREY, rot=-90)
 for t, name, desc, chips_ in bands:
-    rows = (len(chips_) + 5) // 6; bh = 30 + rows * 40
+    rows = (len(chips_) + 5) // 6; bh = band_h(desc, chips_)
     fl, st = TIER[t]
     f.raw(f'<rect x="64" y="{y}" width="880" height="{bh}" rx="12" fill="{fl}" stroke="{st}" stroke-width="1.5"/>')
     f.lines(84, y + bh / 2, [(name, 'h')] + [(d, 's') for d in desc], 'start')
+    y0_ = y + (bh - (rows * 40 - 8)) / 2
     for i, c in enumerate(chips_):
-        x = 268 + (i % 6) * 111; cy_ = y + 15 + (i // 6) * 40
+        x = 268 + (i % 6) * 111; cy_ = y0_ + (i // 6) * 40
         f.raw(f'<rect x="{x}" y="{cy_}" width="103" height="32" rx="6" fill="#fff" stroke="{st}"/>')
         f.text(x + 51.5, cy_ + 20.5, c, 12.5)
     y += bh + 14
@@ -162,8 +190,9 @@ for i, (a, b) in enumerate([('Cite content', 'for every record, with a grade'), 
                             ('Use the one write path', 'and contribute its checks'), ('Publish typed reads', 'for traversal and for find')]):
     yy = 252 + i * 40; f.badge(48, yy, i + 1)
     f.lines(68, yy, [(a, 'b'), (b, 's')], 'start')
-f.panel(620, 236, 320, 112, 'What this buys', '#fff')
-f.lines(636, 304, [('A new dimension is a new package.', 'n'), ('Nothing in the kernel, in traverse', 'n'), ('or in find changes to admit it.', 'n')], 'start')
+f.panel(620, 220, 320, 146, 'What this buys', '#fff')
+f.lines(636, 306, [('A new dimension is a new package.', 'n'), ('Nothing in the kernel, in traverse', 'n'), ('or in find changes to admit it.', 'n'),
+                   ('(proposed; depends on whether relationship', 's'), ('kinds stay a closed vocabulary)', 's')], 'start')
 key(f, 300, 392, ['kernel', 'sub', 'slice'])
 f.save()
 
@@ -173,7 +202,7 @@ f.box(212, 24, 176, 44, [('A member', 'b')])
 f.box(80, 124, 200, 56, [('Interface', 'b'), ('complete without AI', 's')], 'edge')
 f.box(320, 124, 200, 56, [('Assistant', 'b'), ('optional; a named non-member', 's')], 'slice')
 f.box(580, 124, 150, 56, [('A stranger', 'b'), ('through public read', 's')])
-f.box(770, 124, 150, 56, [('Scheduler', 'b'), ('the one alarm', 's')], 'kernel')
+f.box(770, 124, 150, 56, [('Scheduler', 'b'), ('periodic work', 's')], 'kernel')
 f.arrow([(270, 68), (200, 122)]); f.text(206, 96, 'uses', 12, 'end', 400, GREY)
 f.arrow([(330, 68), (400, 122)], dash=True); f.text(394, 96, 'asks, one click away', 12, 'start', 400, GREY)
 f.raw(f'<rect x="60" y="262" width="880" height="84" rx="12" fill="{TIER["kernel"][0]}" stroke="{TIER["kernel"][1]}" stroke-width="1.5"/>')
@@ -211,49 +240,65 @@ key(f, 700, 316, ['kernel', 'slice'])
 f.save()
 
 # ---------------------------------------------------------------- 7 build order
-f = Fig('fig-7-build-order', 960, 522, 'Build order: the first spine, the interface that grows beside it, and what follows')
+f = Fig('fig-7-build-order', 1120, 662, 'Build order: the first spine, the interface that grows beside it, and what follows')
 f.text(16, 34, 'The first spine', 15, 'start', 700); f.text(134, 34, 'built left to right; old source lines each wave draws on', 12, 'start', 400, GREY)
 spine = [('0', ['Foundations'], '9K', 'found'), ('1', ['Kernel'], '76K', 'kernel'), ('2', ['Capture and', 'file safety'], '25K', 'slice'),
-         ('3', ['Acquisition', 'and content'], '46K', 'slice'), ('4', ['Find, entities,', 'ties'], '19K', 'slice'), ('S1', ['Time, money,', 'traverse'], '10K', 'sub'),
+         ('3', ['Acquisition', 'and content'], '46K', 'slice'), ('4', ['Find, entities,', 'ties'], '19K', 'slice'),
+         ('S1', ['Time (with', 'local facts),', 'money, traverse'], '11K', 'sub'),
          ('5', ['Inquiry'], '24K', 'slice'), ('6', ['Publication,', 'bias, export'], '33K', 'slice')]
-w, g, x0 = 103, 15, 16
+w, g, x0, sh = 122, 16, 16, 106
 for i, (tag, nm, k, t) in enumerate(spine):
     x = x0 + i * (w + g)
-    f.box(x, 52, w, 96, [(tag, 'h')] + [(n, 'n') for n in nm] + [(k + ' lines', 's')], t)
-    if i: f.arrow([(x - g + 1, 100), (x - 1, 100)])
+    f.box(x, 52, w, sh, [(tag, 'h')] + [(n, 'n') for n in nm] + [(k + ' lines', 's')], t)
+    if i: f.arrow([(x - g + 1, 52 + sh / 2), (x - 1, 52 + sh / 2)])
 x1 = x0 + w + g
-f.box(x1, 164, 944 - x1 - (960 - (x0 + 8 * w + 7 * g)) + 16, 44, [('7  ·  Interface shell, feed and journeys', 'b'), ('grows with every wave  ·  20K lines', 's')], 'edge')
-f.raw(f'<path d="M16 240 L944 240" stroke="{RULE}" stroke-width="1.5"/>')
-f.text(16, 272, 'Before the beta', 15, 'start', 700); f.text(138, 272, 'everything a group needs to reach a sound conclusion and act on it', 12, 'start', 400, GREY)
-f.box(16, 290, 456, 84, [('S2', 'h'), ('Organisations, norms, law, standards, policies, judgments, analysis', 'n'), ('26K lines  ·  needs S1', 's')], 'sub')
-f.box(488, 290, 456, 84, [('U', 'h'), ('Understanding: hypotheses, contradictions, re-evaluation, intent', 'n'), ('11K lines  ·  needs S1 and 5', 's')], 'slice')
-for x, tag, d, k, t in [(16, 'Assistant', 'looks and proposes', '31K lines  ·  needs 6', 'slice'), (252, 'Action', 'plans, filings, escalation', '34K lines  ·  needs 6, S2', 'slice'),
-                        (488, 'Case import', 'confirm and accept a case', '3K lines  ·  needs 6', 'slice'), (724, 'Distribution', 'installer, releases, fleet', '10K lines  ·  needs 6', 'edge')]:
-    f.box(x, 390, 220, 76, [(tag, 'b'), (d, 'n'), (k, 's')], t)
-f.text(16, 496, 'S2 and U can be built side by side once S1 has fixed the dimension contract. About 377K old source lines are drawn on before the beta; about 43K wait until after.', 12, 'start', 400, GREY)
+f.box(x1, 174, x0 + 8 * w + 7 * g - x1, 44, [('7  ·  Interface shell, feed and journeys', 'b'), ('grows with every wave  ·  20K lines', 's')], 'edge')
+f.raw(f'<path d="M16 246 L1104 246" stroke="{RULE}" stroke-width="1.5"/>')
+f.text(16, 278, 'Before the beta', 15, 'start', 700); f.text(138, 278, 'everything a team needs to reach a sound conclusion and act on it', 12, 'start', 400, GREY)
+wide = [(16, 296, 'S2', ['Organisations and people, norms core, law, standards, policies,', 'judgments, obligations, contracts, analysis'], '26K lines  ·  needs S1', 'sub'),
+        (568, 296, 'U', ['Understanding and the investigation: hypotheses, contradictions,', 're-evaluation, intent; steps, working material, intake interview'], '18K lines  ·  needs S1 and 5', 'slice'),
+        (16, 394, 'M', ['Operations and standing intake: monitoring, following,', 'link sweep, task inbox, doorbell, calibration'], '12K lines  ·  needs 2 and 7', 'slice'),
+        (568, 394, 'C', ["The case's working parts: account and its check, docket", 'and withdrawal, held case check, source disclosure'], '4K lines  ·  needs 6', 'slice')]
+for x, y, tag, d, k, t in wide:
+    f.box(x, y, 536, 86, [(tag, 'h')] + [(l, 'n') for l in d] + [(k, 's')], t)
+for x, tag, d, k, t in [(16, 'Assistant', ['work that ends in a proposal'], '31K lines  ·  needs 6', 'slice'),
+                        (292, 'Action', ['plans, filings, escalation'], '34K lines  ·  needs 6, S2, C', 'slice'),
+                        (568, 'Case import', ['confirm and accept a case'], '3K lines  ·  needs 6, C', 'slice'),
+                        (844, 'Distribution', ['installer, releases, fleet,', 'required wizards'], '14K lines  ·  needs 6', 'edge')]:
+    f.box(x, 496, 260, 86, [(tag, 'b')] + [(l, 'n') for l in d] + [(k, 's')], t)
+for i, t in enumerate(['S2 and U can be built side by side once S1 has fixed the dimension contract.',
+                       'About 406K old source lines are drawn on before the beta; about 14K wait until after.',
+                       "The stewards' service (1K) joins distribution if the beta is a public release (Bob's question)."]):
+    f.text(16, 608 + i * 18, t, 12, 'start', 400, GREY)
 f.save()
 
 # ---------------------------------------------------------------- 9 work routing
-f = Fig('fig-9-work-routing', 960, 486, 'Looking may be done by a member or by the assistant; deciding is always a member\'s act')
-f.box(20, 150, 150, 84, [('Any package', 'b'), ('needs looking done:', 's'), ('find, pursue,', 's'), ('extract, check', 's')], 'slice')
+f = Fig('fig-9-work-routing', 1060, 500, "Work that produces a proposal may be done by a member or by the assistant; deciding is always a member's act")
+f.box(20, 92, 156, 200, [('Any package', 'b'), ('needs work done that', 's'), ('ends in a proposal:', 's'), ('looking (find, pursue,', 's'),
+                         ('extract, check);', 's'), ('in the beta also asking,', 's'), ('drafting, reading', 's'), ('unclear pages, checks', 's'),
+                         ('and plans, the intake', 's'), ("interview, the case's", 's'), ('account, explaining', 's'), ('a charge or rule', 's')], 'slice')
 f.box(200, 150, 150, 84, [('kernel/work', 'b'), ('the request', 's'), ('and its route', 's')], 'kernel')
-f.arrow([(170, 192), (198, 192)])
+for i, t in enumerate(['whether asking, drafting', 'and transcribing pass', 'through here is open']):
+    f.text(275, 256 + i * 15, t, 11.5, 'middle', 400, GREY, italic=True)
+f.arrow([(176, 192), (198, 192)])
 f.arrow([(350, 192), (376, 192)], head=False)
 f.arrow([(376, 192), (376, 92), (398, 92)]); f.arrow([(376, 192), (376, 292), (398, 292)])
-f.box(400, 60, 180, 64, [('A member looks', 'b'), ('through the interface', 's')], 'edge')
-f.box(400, 260, 180, 64, [('The assistant looks', 'b'), ('in a run a member started', 's')], 'slice')
-f.text(490, 344, 'only if enabled, an account can pay,', 11.5, 'middle', 400, GREY)
-f.text(490, 359, 'and the material is not kept from AI', 11.5, 'middle', 400, GREY)
-f.box(612, 260, 160, 64, [('A proposal', 'b'), ('labelled as the assistant\'s,', 's'), ('held apart from the record', 's')])
-f.arrow([(580, 292), (610, 292)])
-f.raw(f'<rect x="800" y="120" width="142" height="144" rx="8" fill="#fff" stroke="{INK}" stroke-width="2.5"/>')
-f.lines(871, 192, [("A member's act", 'b'), ('decides', 'b'), ('', 's'), ('takes it as proposed,', 's'), ('edits it, or writes', 's'), ('their own', 's')])
-f.arrow([(580, 92), (871, 92), (871, 118)])
-f.arrow([(772, 292), (871, 292), (871, 266)])
-f.panel(20, 384, 922, 86, None, '#fff')
-f.text(36, 412, "The record takes only the member's authored act, and keeps whether they took the proposal, edited it or wrote their own.", 13, 'start', 700)
-f.text(36, 434, 'Never routed to the assistant: a conclusion, a reason, a determination, an attestation, a signature, publication.', 12.5, 'start', 400, INK)
-f.text(36, 454, 'The asking package receives an authored act either way. It can always tell a proposal from an act; it need not know who did the looking.', 12.5, 'start', 400, GREY)
+f.box(400, 60, 200, 64, [('A member does it', 'b'), ('through the interface', 's')], 'edge')
+f.box(400, 260, 200, 64, [('The assistant does it', 'b'), ('in a run a member started', 's')], 'slice')
+for i, t in enumerate(['only if enabled, an account can pay (or the work moves along',
+                       "its owner's ordered list, the member asked when the payer",
+                       'changes), and the material is not kept from AI']):
+    f.text(500, 344 + i * 15, t, 11.5, 'middle', 400, GREY)
+f.box(650, 260, 194, 64, [('A proposal', 'b'), ('labelled as the assistant\'s,', 's'), ('held apart from the record', 's')])
+f.arrow([(600, 292), (648, 292)])
+f.raw(f'<rect x="874" y="120" width="160" height="144" rx="8" fill="#fff" stroke="{INK}" stroke-width="2.5"/>')
+f.lines(954, 192, [("A member's act", 'b'), ('decides', 'b'), ('', 's'), ('takes it as proposed,', 's'), ('edits it, or writes', 's'), ('their own', 's')])
+f.arrow([(600, 92), (954, 92), (954, 118)])
+f.arrow([(844, 292), (954, 292), (954, 266)])
+f.panel(20, 398, 1020, 86, None, '#fff')
+f.text(36, 426, "The record takes only the member's authored act, and keeps whether they took the proposal, edited it or wrote their own.", 13, 'start', 700)
+f.text(36, 448, 'Never routed to the assistant: a conclusion, a reason, a determination, an adoption, an attestation, a signature, publication, a capture.', 12.5, 'start', 400, INK)
+f.text(36, 468, 'The asking package receives an authored act either way. It can always tell a proposal from an act; it need not know who did the work.', 12.5, 'start', 400, GREY)
 key(f, 20, 30, ['kernel', 'slice', 'edge'])
 f.save()
 
@@ -277,12 +322,12 @@ f.raw(f'<path d="M16 182 L944 182" stroke="{RULE}" stroke-width="1.5"/>')
 f.save()
 
 # ---------------------------------------------------------------- 11 scopes
-f = Fig('fig-11-scopes', 960, 540, 'Five scopes of the record, and the path a call takes through them')
+f = Fig('fig-11-scopes', 960, 540, 'Five scopes of the record, and the path a call takes through them (proposed)')
 f.box(20, 196, 124, 64, [('The door', 'b'), ('the Worker', 's')], 'edge')
 f.box(206, 150, 230, 156, [('Head', 'h'), ('who is asking, what they', 's'), ('may see; ids; the list of', 's'), ('bundles and their projects;', 's'), ('feed; schedule', 's')], 'kernel')
 f.arrow([(144, 228), (204, 228)]); f.badge(174, 228, 1)
-sc = [(24, 'Corpus', ['captures, text, readings, content, the text index', 'group-wide; the bulk of the record'], 'slice'),
-      (118, 'Meaning', ['dimensions, norms, questions and findings', 'group-wide'], 'sub'),
+sc = [(24, 'Corpus', ['captures, text, readings, content, the text index', 'team-wide; the bulk of the record'], 'slice'),
+      (118, 'Meaning', ['dimensions, norms, questions and findings', 'team-wide'], 'sub'),
       (212, 'Project', ['one per project: stances, working material,', 'drafts, plans, determinations'], 'slice'),
       (306, 'Published', ['signed editions, pinned by hash, read-only;', 'the public door reads only this'], 'plain')]
 f.arrow([(436, 228), (500, 228)], head=False); f.badge(468, 228, 2)
@@ -290,7 +335,7 @@ for y, name, sub, t in sc:
     f.box(560, y, 380, 78, [(name, 'b')] + [(x, 's') for x in sub], t)
     f.arrow([(500, 228), (500, y + 39), (558, y + 39)])
 f.box(560, 400, 380, 46, [('R2: file bytes and bulk tables', 'n')], 'found')
-f.panel(20, 330, 500, 116, 'A call', '#fff')
+f.panel(20, 330, 456, 116, 'A call', '#fff')
 for i, (a, b) in enumerate([('starts at the head', 'which says who is asking and what they may see'), ('then goes to the scope that owns the data', 'carrying that answer with it')]):
     yy = 378 + i * 40; f.badge(44, yy, i + 1)
     f.lines(64, yy, [(a, 'b'), (b, 's')], 'start')
@@ -300,9 +345,9 @@ f.text(20, 516, 'Level 1: all five scopes in one object.   Level 2: an object ea
 f.save()
 
 # ---------------------------------------------------------------- 8 modes
-MODES = [('LIFT', 'move nearly as is', 60625, 32), ('RESHAPE', 'keep the code, redraw the boundary', 149777, 54),
+MODES = [('LIFT', 'move nearly as is', 60625, 32), ('RESHAPE', 'keep the code, redraw the boundary', 151293, 55),
          ('REDESIGN', 'new contract, old code as reference', 66367, 18), ('REBUILD', 're-specify and build fresh', 32608, 9),
-         ('DEFER', 'not yet examined, or after the beta', 110523, 59), ('DROP', 'do not carry', 15603, 6)]
+         ('DEFER', 'not yet examined, or after the beta', 109007, 58), ('DROP', 'do not carry', 15603, 6)]
 f = Fig('fig-8-modes', 960, 330, 'Old source lines by harvest mode')
 bx, bw = 348, 424
 for v in (0, 50000, 100000, 150000):

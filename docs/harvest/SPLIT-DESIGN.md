@@ -32,7 +32,7 @@ So a split by project would move the small data into many objects, leave the lar
 
 ## 2. Five scopes
 
-**Figure 11. Five scopes of the record, and the path a call takes through them.**
+**Figure 11. Five scopes of the record, and the path a call takes through them (proposed).**
 
 ![A call enters at the door, the Worker, and goes first to the head, which says who is asking and what they may see, and holds ids, the list of bundles and their projects, the feed and the schedule. The call then goes to the scope that owns the data, carrying that answer: the corpus, holding captures, text, readings, content and the text index, team-wide and the bulk of the record; meaning, holding dimensions, norms, questions and findings, team-wide; a project scope, one per project, holding stances, working material, drafts, plans and determinations; or published, holding signed editions pinned by hash and read-only, which is all the public door reads. File bytes and bulk tables are in R2. No transaction spans two scopes. At level 1 all five scopes are in one object; at level 2 each has its own object, with one per project; at level 3 corpus and meaning split further.](figures/fig-11-scopes.svg)
 

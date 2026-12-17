@@ -466,7 +466,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | State table, invariant 15, rule 37a, vocabulary, id grammar; reverses today's "Focus" row in part | The legacy type renamed "surfaced item" (identifier `focus` kept); "focus" now Bob's sense only. The new name is this spec's choice. Superseded the same day: see "readings checked against the canon" below | Legacy record type (State Rules, July) | HARVEST-MAP §6 item 29 (Bob, 17 December) |
 | How it works, id grammar; disagreement item closed | The grammar package's vocabulary governs | State Rules, four types (July) | `record-grammar` in force (session for Bob), later requirements on opaque ids |
 | Settled, not contradictions | Call sites and version stamps closed: both count the retired runtime; a clerical slip | — | — |
-| Settled, open: producing team | Stays open: both sentences in the same amendment, same date | State Rules team amendment | Same |
+| Settled, open: producing team | Stays open: both sentences in the same amendment, same date | State Rules amendment on the `group` field | Same |
 | Settled, open: constrained endpoints | Stays open: both sentences in Technical Architecture §10.4, same date | §10.4 | §10.4 |
 | Settled, open: closed vocabulary vs registration | Stays open: the later side is a harvest-map proposal | Canon closed list | HARVEST-MAP registration (proposal) |
 | Open, from the re-architecture | Added: the hold check and the purge, and expunging, need atomicity or a recorded sequence; stays open, the later side a proposal | `promotion` one transaction (26 September) | Bob 17 December, item 25 ("I tend to favor"); SPLIT-DESIGN (proposal) |
