@@ -265,14 +265,17 @@ What must exist first, across dimensions: time's L3 needs events and obligations
 - The record is as global as it can be, and a project is a focus on it, not a container for part of it (Bob's decisions). Events, dated facts and declared flows are therefore team-wide; the split design, a proposal, names only events among its team-wide tables. Confidential projects are supported until publication, and existing decisions on them stand, which keeps rule 7a.
 - Evidence and reasoning are parties to the relationship: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning" (Bob). A confidential source's grade in a published case cannot equal a named source's (Bob). Design Requirement 12's new wording: no tool and no person gates a member's work or who takes part; the one gate is the record's own evidence check.
 
+**Settled by Bob, 17 December 2026, on the map revision's questions:**
+
+- **Local facts are in S1, with time,** reshaped, the mode provisional (harvest map §6, item 81). They are calendar facts that time's L2 needs (rule 41), and the declared flows, already in S1, read the governing zone through them. Their one later read, of organisations' reporting lines for an office's governing path, is optional and falls back to the profile's entry until S2. The member-drafted jurisdiction rules the old module also holds may later sit better beside the norms core.
+
 **Not settled by the map:**
 
-- `local-facts`: the map's proposal marks it deferred, "comes with deadlines". Bob's later decisions govern: every dimension is in before the beta, and time comes before inquiry. So `local-facts` is in before the beta. That it comes with time, before inquiry, is this spec's reading, because rule 41 needs it at time's L2; its exact wave is design.
 - The canon holds time and events as two constructs with separate owners. The map puts `events` and `progressions` in the one time package. Whether rule 5's "one owner" is then one package or two parts inside it is a contract question with no entry on the map's side but a proposal; it stays open as design.
 
 ## In the new architecture
 
-- **Packages:** `found/civil-time` for the engine (foundations tier, wave 0); `found/jurisdictions` for the profiles (wave 0); `substrate/time` for events, dated facts and declared flows (substrate tier, wave S1). `local-facts` is assigned to `substrate/time`; the map gives it no wave before the beta, but Bob's decision puts every dimension in before the beta (see "Not settled by the map").
+- **Packages:** `found/civil-time` for the engine (foundations tier, wave 0); `found/jurisdictions` for the profiles (wave 0); `substrate/time` for events, dated facts and declared flows (substrate tier, wave S1). `local-facts` is in `substrate/time`, wave S1, reshaped, provisional (Bob, 17 December 2026 (harvest map §6, item 81)).
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` reads across it. Event relations and participants are among what it walks.
 - **Storage scope:** meaning. Team-wide; a project is only a focus. Rule 7a's fenced rows follow the rule for confidential projects.
@@ -292,6 +295,7 @@ No module's code was read for this spec.
 - `docs/architecture/BIO_Capability_Ladders_v0_1.md` §1, §2 (TIME, EVENTS, CONNECTIONS, cross-cutting rulings), §3, §4, §5B, §10, §11.
 - `build/requirements/civil-time.md`, `events.md`, `progressions.md`, `local-facts.md`, `jurisdictions.md`: "Purpose" and status line.
 - `build/modules.json`, for each module's layer.
+- For Bob's ruling on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` question 3; `docs/specs/verification/MAPQ-3-local-facts.md`.
 - `docs/harvest/HARVEST-MAP.md` §2, §4, §6, `docs/harvest/SPLIT-DESIGN.md` (the scope table only) and `docs/harvest/PRINCIPLES.md` in this repository.
 - In correction: `docs/architecture/BIO_Design_Requirements_v2.md`, Operational Principles, line 454; `build/requirements/events.md` R12, R17, R51 and the status lines of all five requirements files.
 
@@ -335,3 +339,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open, rule 8 | Stays open: a gap, not a contradiction. K1468 (Bob, 5 Oct) governs extraction of facts; derivation at admission is a different act, and K1505 (9) (5 Oct) already allows an after-read hook opted in by the administrator | — | — |
 | Settled and open, absence terms; re-import; date library | Stay open: gaps with no entry on either side | — | — |
 | Not settled by the map, "one owner" | Stays open: design question; the map's side is a proposal | Canon, two constructs (5 Oct) | HARVEST-MAP §4 (proposal) |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Settled and open | "Not settled by the map: `local-facts`" closed and moved to a new "Settled by Bob" list: local facts are in S1, with time, reshaped, provisional; the reading that they come with time is now Bob's ruling. Supersedes the by-recency row that left the wave to design | Bob, 17 December 2026 (harvest map §6, item 81) |
+| In the new architecture | `local-facts` in `substrate/time`, wave S1 (was "no wave before the beta") | Bob, 17 December 2026 (harvest map §6, item 81) |
+| Sources | `MAP-QUESTIONS.md` question 3 and `verification/MAPQ-3-local-facts.md` named | Bob, 17 December 2026 (harvest map §6, item 81) |

@@ -449,18 +449,18 @@ None of these is a contradiction. Each spec lists its own under "Settled and ope
   - Any bound on how long use waits.
   - Whether a restricted tier now exists.
 - **The assistant.**
-  - Whether asking, drafting and transcribing go through `kernel/work`.
+  - ~~Whether asking, drafting and transcribing go through `kernel/work`.~~ Closed by Bob, 17 December 2026 (harvest map §6, item 83): every AI call passes the assistant's one seam, every read the ops its caller class may reach; `kernel/work` routes only work a package asks for; the receiving op decides record entry, as a labelled proposal (spec 11).
   - Which draft kinds count as generated justification.
   - Whether a published case discloses AI use.
   - One catalogue contract for AI and file safety, or two.
-- **The beta.** None of the map's "later" placements is Bob's; all are proposals. Everything the beta's features need moves before it: monitoring, tasks, steps, investigation, docket, case check, calibration, local facts. The open point is whether the beta is a "public release", which would bring in the stewards' contact address.
+- **The beta.** None of the map's "later" placements is Bob's; all are proposals. Everything the beta's features need moves before it: monitoring, tasks, steps, investigation, docket, case check, calibration, local facts. ~~The open point is whether the beta is a "public release", which would bring in the stewards' contact address.~~ Closed by Bob, 17 December 2026 (harvest map §6, item 79): the address was named on 26 October 2026, and the stewards' service is in the beta, in the distribution wave (spec 15 rule 90a). Local facts are in S1 (item 81); the modules still after the beta are placed by item 82.
 - **Smaller gaps.**
   - Root of trust.
   - Who may purge.
   - Stage timelines beyond stage 3.
   - The five absence terms, which are named but never listed.
   - Who owns a person's ties.
-  - Where obligations live.
+  - ~~Where obligations live.~~ Closed by Bob, 17 December 2026 (harvest map §6, item 80): `substrate/obligations`, a package of its own, in S2 (spec 17d).
   - What kind of thing a regulator's decision is.
   - Members' exact labels for norms.
   - Level-2 region choice.

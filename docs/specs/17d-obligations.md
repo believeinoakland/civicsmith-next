@@ -88,7 +88,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 
 **Sources**
 
-23. An obligation's source is one of four:
+23. An obligation's source is one of the four below, or the fifth kind of rule 23a:
 
 | Source | What it is |
 |---|---|
@@ -97,6 +97,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 | Measured practice | Labelled as practice, not law |
 | A dependency | Labelled as a dependency |
 
+23a. A fifth source kind: a contract's clause. An obligation may arise under a contract, cited to the contract, the clause and its parties; the contract is held in the contracts dimension (rule 22a; `17g-contracts.md` rule 51). It binds the parties as a commitment under the contract: a failure is a breach of the contract, a member's determination, and is never presented as unlawful unless a law or order makes it so (Bob, 17 December 2026 (harvest map §6, items 77, 80, 84)). A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts (Bob, 17 December 2026 (harvest map §6, item 85)).
 24. An obligation from practice or a dependency is always labelled as such. "The City Clerk must post minutes within a stated period (labelled practice, not law)."
 25. A body's own commitments are among what is held. A commitment is a policy, one of the norms (`17e-norms.md`), and may be an obligation's source as a held norm. A commitment's stated date is a due date of the "commitment" kind, cited.
 25a. A policy's own review date, and its owner, are held as the body's own commitment, never as a rule. An overdue review is an occurrence shown "Noticed", never a violation.
@@ -213,6 +214,11 @@ What must exist first, across dimensions: entities and lines for the obligor; he
 
 ## Settled and open
 
+**Settled by Bob, 17 December 2026, on the map revision's questions:**
+
+- **Where obligations live.** Obligations are a dimension package of their own, `substrate/obligations`, in S2. Organisations read the obligations that bind a person through a registered read, so obligations depend on organisations and the two packages never import each other (harvest map §6, item 80).
+- **A contract's clause is a fifth source kind** (item 80; rule 23a). A standard a contract commits a body to binds the parties as a commitment under the contract (item 84), and a clause's identity is fixed before obligations are adopted from contracts (item 85).
+
 **Settled,** by the rulings the Ladders cite and the later entries that govern by recency: one obligation object; the three modalities; who may owe one; the union of sources; occurrences derived on read with their changes of state recorded; "overdue" as a question; powers as instruments and never verdicts; the four basis kinds of a due date on an obligation, the fifth kind being the action layer's; what a determination rests on, three kinds of findings (rule 50); the words members see, "obligation" and "power". Strength has three axes, capture, connection and testimony; rule 1's grade and rule 45's legs follow them.
 
 **Open, as the sources record it:**
@@ -229,15 +235,15 @@ What must exist first, across dimensions: entities and lines for the obligor; he
 
 **Still open after the recency pass:**
 
-- **Where obligations live.** The map places the old `duties` module in `substrate/law`. The canon holds the obligation as the thread joining every dimension, and its sources include a court's order, measured practice and a dependency as well as a law (rule 23). The map's own split of norms into law, standards, policies and judgments makes this sharper: an obligation may rest on any of the four, or on none. Whether obligations are a package of their own, sit with the shared norms package, or stay under law is a decision the map does not record. It stays open: the canon is the only entry, and the map's placement is a proposal, which cannot supersede it. This spec is written apart because construct 17 names obligations as one of its parts.
 - **Order of building** (settled, not open). Money is built first and obligations later. A pay obligation cites money facts, and money never depends on obligations (`17c-money.md`, rule 33), so the order is consistent with the canon.
 - **The recorded changes of state** are the one thing in this dimension that is not derived. Bob has said he tends to favour the write path committing in the owning scope (17 December, recorded in the map as his inclination, not firm); a plan step that names a project as its focus waits on a change recorded in the team-wide scope. Whether that crosses scopes is a contract question. It stays open: the only other side is `SPLIT-DESIGN.md`'s proposal, and no entry addresses the write's atomicity or sequence (a gap).
 
 ## In the new architecture
 
-- **Package:** `substrate/law`, as the map now stands (substrate tier, wave S2). See the open point above.
+- **Package:** `substrate/obligations`, a dimension package of its own (substrate tier, wave S2) (Bob, 17 December 2026 (harvest map §6, item 80)). It reads norms, organisations, events and money; none of them imports it. Organisations reach the obligations binding a person through a read registered with them, never by importing this package.
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` walks an office's powers and an obligation's obligor.
+- **Contracts:** a contract's clause is a source (rule 23a). The clause's identity is fixed with the contracts package's contract before obligations are adopted from contracts; the shape contracts and norms share lives below both packages (Bob, 17 December 2026 (harvest map §6, item 85)).
 - **Storage scope:** team-scoped records that may name a project as their focus (Bob, 17 December: the record global, a project a focus). `SPLIT-DESIGN.md` proposes the meaning scope; where they are stored is design. The confidentiality fence of rule 14a applies.
 - **`kernel/work`:** proposing obligations and powers is looking, returned as a proposal. Adopting one is a member's authored act and is never routed.
 - **`kernel/scheduler`:** raising "overdue" once needs a scheduled check. The map does not place it. In the old code the changes of state are recorded by a consumer the scheduler runs (`duties.md` R13).
@@ -258,6 +264,7 @@ No module's code was read for this spec.
 - `build/requirements/conformance.md`: "Purpose" (rule 50).
 - `build/modules.json`, for each module's layer.
 - `docs/harvest/HARVEST-MAP.md` §2, §4, §6, `docs/harvest/SPLIT-DESIGN.md` (the scope table only) and `docs/harvest/PRINCIPLES.md` in this repository.
+- For Bob's rulings on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` questions 2, 6, 7; `docs/specs/verification/MAPQ-2-6-7-obligations-contracts.md`.
 
 ## Corrections
 
@@ -310,3 +317,14 @@ Bob asked that the readings applied by recency be confirmed by consulting the ca
 | Where | Change | Why (source) |
 |---|---|---|
 | Rule 22a (by-recency row) | The reading "a non-government policy is a norm only where it acts as or for an administration" withdrawn. The canon's wording stands: an organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a policy of a non-government organisation becomes an obligation only where the organisation acts for a public body under a public law, contract, franchise or grant, and the obligation names its enforcing office. Rule 22a's last sentence now states that such a policy is held as a norm, measured on its own terms, in place of the pointer; `17e-norms.md` rule 117 matches. **Amends today's by-recency row** "Rule 22a" | CANON-READINGS §5(c): K1713 (3) (Bob, 6 Oct); Ladders §6B.1, §6B.4 L3; `duties` R22, R29 |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 23a (new); rule 23's lead | A contract's clause is a fifth source kind; it binds the parties as a commitment under the contract, never presented as unlawful unless a law or order makes it so. Rule 23 now points to it | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 84) (with item 77) |
+| Rule 23a | A clause's identity is fixed by the contracts dimension before obligations are adopted from contracts | Bob, 17 December 2026 (harvest map §6, item 85) |
+| Still open: where obligations live | Closed and removed: obligations are `substrate/obligations`, a dimension package of its own, in S2; organisations read them through a registered read, so the packages never import each other. Supersedes the by-recency row that kept it open | Bob, 17 December 2026 (harvest map §6, item 80) |
+| Settled and open | New "Settled by Bob, 17 December 2026, on the map revision's questions" | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 84); Bob, 17 December 2026 (harvest map §6, item 85) |
+| In the new architecture | Package `substrate/obligations` (was `substrate/law`, the map's proposal); the registered read for organisations; contracts as a source | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 85) |
+| Sources | `MAP-QUESTIONS.md` questions 2, 6, 7 and their evidence file named | Bob, 17 December 2026 (harvest map §6, item 80) |

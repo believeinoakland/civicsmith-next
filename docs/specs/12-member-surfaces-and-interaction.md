@@ -442,7 +442,7 @@ The first point below is Bob's decision of 16 December; the second rests on that
 
 - **`ui/feed`:** the queue. The old `queue` is reshaped in wave 7 as a feed core with a producer registry. The four old producer modules are dropped: each slice registers its own feed items. The old `tasks` is placed in `ui/feed` and deferred to after the beta.
 - **`kernel/ops`:** how a package declares an act, its caller classes, its grade, its answer shape and its refusal codes. The old act pre-flight (`affordances`) is redesigned here in wave 7, each slice declaring its own acts; each act's grade sits beside the act that declares it.
-- **`edge/words`:** the word list, redesigned in wave 1 so that packages return codes and words are bound at the edge. Team translations sit on it and are deferred to after the beta.
+- **`edge/words`:** the word list, redesigned in wave 1 so that packages return codes and words are bound at the edge. Team translations sit on it and stay after the beta (Bob, 17 December 2026 (harvest map §6, item 82)). That placement presumes the word list keeps stable keys (rule 142) and the fixed-term notes (rule 144) from wave 1, so translations can be added later without changing a package.
 - **`ui/shell`, `ui/screens`, `ui/assets`:** the page, frame, session and routing; the screens, each carried with its slice; the frozen design data. Wave 7, growing beside each slice.
 - **`ui/wizards`:** the wizard scripts and their screens, deferred to after the beta.
 - **`e2e/journeys`:** the end-to-end walk, one journey per slice.
@@ -534,3 +534,9 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 132; open list | Stays open, noted: a team adopting a shared script before use is read as the team's own act, not an approval of a member's work; no verdict covers it | DEC-121 (Bob, 3 October 2026) | Design Requirement 12 (Bob, 17 December 2026) |
 | Open list (snooze) | Stays open: no entry settles the design doubt | `queue` (DEC-10 (a), per case) | `queue` "Doubt for UX-DESIGN" (a doubt, not an entry) |
 | Open list, other items | Path to publication, public and verify surface, transport, status facts, flow model and status history, translations of a published case, the handle, the producers, marks and colours: stay open as gaps, not contradictions | — | — |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| In the new architecture, `edge/words` | Team translations stay after the beta, now by Bob's placement (was the map's deferral, a proposal); the word list keeps stable keys and the fixed-term notes from wave 1 | Bob, 17 December 2026 (harvest map §6, item 82) |

@@ -176,6 +176,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 64. An act may be called "nonconforming" or "violated" only against a norm that binds the body. Against a benchmark the words are a comparison: "below", "slower than", "above".
 65. A benchmark is held, shown and publishable. The comparison is a fact, not a position on policy.
 66. Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration.
+66a. The read also lists the commitments made under contracts: each contract whose clause commits a party to the norm, cited to the contract and the clause, shown apart from adoptions and impositions as a commitment under the contract, never as the norm binding the party (Bob, 17 December 2026 (harvest map §6, item 84)).
 
 **Relations between norms**
 
@@ -228,6 +229,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 97. Its issuer may be an organisation of any sector: a standards body, a profession, a regulator, an accreditor.
 98. An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode: by reference, voluntary, or by accreditation.
 98a. The adopting act is a held norm (an ordinance, resolution or policy) or a dated event the record holds. The adoption's start is a date or an event.
+98b. A contract's signing is not an adopting act. A contract that commits a body to a standard binds its parties as a commitment under the contract (`17g-contracts.md`; `17d-obligations.md` rule 23a); it does not put the standard in force for the body under rule 58, so rule 64's "nonconforming" is never said on that ground. A failure is a breach of the contract, a member's determination, and is never presented as unlawful unless a law adopted the standard (Bob, 17 December 2026 (harvest map §6, item 84)).
 99. An adoption cites the passage of the adopting act that states it. The adopting body is the issuer of that act.
 100. Local amendments are portions of the adopting act that amend the adopted edition.
 101. Incorporation is a referential relation from a law to a standard, carrying the edition incorporated. One with no edition is refused.
@@ -399,6 +401,12 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - Contracts are a dimension of their own ("also valuable"; Bob, 17 December 2026 (harvest map §6, item 59)). They leave the norms: a contract is neither a law, a standard, a policy nor a judgment here, and the canon's law that held "contracts and commitments ... as binding" no longer holds contracts. Commitments stay policies. No spec for the contracts dimension exists yet (rule 4a).
 - A body's own measurable target is a policy (a commitment), carrying its metric, threshold and period; "standard" is kept for codes set by others (Bob, 17 December 2026 (harvest map §6, item 76)). This moves self-set targets out of standards, where the Capability Ladders of 6 October placed them (Ladders §6C.1, §6C.4 L3). A policy may already carry a target (`standards` R42) (rule 109a).
 
+**Decided by Bob, 17 December 2026, on the map revision's questions:**
+
+- Obligations are a dimension package of their own, `substrate/obligations`, in S2, not under law (harvest map §6, item 80; `17d-obligations.md`).
+- A contract that commits a body to a standard binds the parties as a commitment under the contract; its signing is not an adopting act, and the standard's "whom it binds" read lists commitments under contracts (item 84; rules 66a, 98b).
+- The shape contracts and norms share (instrument, version, portion) lives below both packages, not in the norms' storage (item 85).
+
 **Settled by the most recent entry:**
 
 - Commitments and promises are policies, and the "public commitment" kind goes with `substrate/policies`. Bob's definition is recorded only in the harvest map's wording.
@@ -436,12 +444,11 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 **Open, from the re-architecture:**
 
 - **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. Only the harvest map, a proposal, has it issuing a judgment.
-- **Where obligations live.** The canon holds obligations under organisations and obligations. Only the harvest map, a proposal, lists `duties` under `substrate/law`.
 - **Members' exact labels.** The meaning is settled; the labels for a norm held and for binding are a gap no entry fills.
 
 ## In the new architecture
 
-- **Tier and packages:** substrate. `substrate/norms` owns the shared shape and its storage, and answers the questions that do not depend on kind: read, in force, binds. Four thin packages register their kinds with it: `substrate/law` (amendment and codification), `substrate/standards` (editions, adoption, access), `substrate/policies` (mandatory and discretionary force, sight and release), `substrate/judgments` (links, treatments, standing, and the new regulator and agency work). Contracts are not among them: they are a dimension of their own, with no spec yet (rule 4a).
+- **Tier and packages:** substrate. `substrate/norms` owns the norms' storage and answers the questions that do not depend on kind: read, in force, binds. The shape a norm shares with a contract (instrument, version, portion) lives below both packages, not in the norms' storage, so a contract's clause is shaped like a provision without being a norm and the binding answer never reaches it (Bob, 17 December 2026 (harvest map §6, item 85)). Four thin packages register their kinds with it: `substrate/law` (amendment and codification), `substrate/standards` (editions, adoption, access), `substrate/policies` (mandatory and discretionary force, sight and release), `substrate/judgments` (links, treatments, standing, and the new regulator and agency work). Contracts are not among them: they are a dimension of their own, with no spec yet (rule 4a).
 - **Why the core is shared:** the links that cross kinds (a law incorporates a standard, a court requires a policy, a policy implements a law) and the binding answer that walks all of them. By the map's estimate about four fifths of the old module is common to every kind.
 - **To a member and in a case** these are four dimensions. To the code that measures conduct they are one interface.
 - **Foundations:** jurisdiction profiles are `found/jurisdictions`, in wave 0 (map §4, line 512). The vendored reporter and court data (`found/court-citations`) and the civic document readers (`found/readers-civic`) are foundations that come with these packages, in S2.
@@ -563,3 +570,13 @@ Bob asked that the readings applied by recency be confirmed by consulting the ca
 |---|---|---|
 | Rule 133a (new) | A consent decree is a court's order, so a judgment (a norm); the agreement it approves may also be held as a contract in the contracts dimension | Bob, 17 December 2026 (harvest map §6, item 78) |
 | Standing | Item 78 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 78) |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 98b (new) | A contract's signing is not an adopting act; a contract committing a body to a standard binds the parties as a commitment under the contract and never puts the standard in force for the body under rule 58; a failure is a breach of the contract, never presented as unlawful unless a law adopted the standard | Bob, 17 December 2026 (harvest map §6, item 84) |
+| Rule 66a (new) | The "whom it binds" read also lists commitments made under contracts, apart from adoptions and impositions | Bob, 17 December 2026 (harvest map §6, item 84) |
+| Open, from the re-architecture: where obligations live | Closed and removed: `substrate/obligations`, a package of its own, in S2 | Bob, 17 December 2026 (harvest map §6, item 80) |
+| In the new architecture, tier and packages | The shared shape (instrument, version, portion) lives below the norms and contracts packages, not in the norms' storage (was "`substrate/norms` owns the shared shape and its storage") | Bob, 17 December 2026 (harvest map §6, item 85) |
+| Settled and open | New "Decided by Bob, 17 December 2026, on the map revision's questions" | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 84); Bob, 17 December 2026 (harvest map §6, item 85) |

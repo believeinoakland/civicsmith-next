@@ -244,7 +244,14 @@ By Bob's answers of 27 October 2026:
 - Whether a published case must say that AI was used. The record keeps that a text began as a machine draft and whether it was edited; no entry requires disclosure at publication.
 - Whether one provider catalogue fits both AI providers and file safety tools. Bob (17 December): "if appropriate". The lane's draft catalogue carries far more than file safety would need.
 - Which kinds of draft count as a justification, which is never generated (rule 13). The lane's drafts list the member's own words, a translation, an infraction draft, a bearing draft, a status report, a team description. No entry sorts them.
-- Whether asking, drafting and transcribing pass through `kernel/work` like looking. A design question; no entry on either side.
+
+**Closed: what passes through `kernel/work`.** Bob, 17 December 2026 (harvest map §6, item 83), three properties, each enforced once, for every AI call:
+
+- Every model turn, a conversation included, passes the assistant package's one seam: the payer and the ordered list of accounts, disclosure, the estimate, the test gate and metering (rules 40 to 48).
+- Every read the assistant makes goes through the ops its caller class may reach, so keep-away and the reading limits hold wherever it reads (rules 10, 20, 43, 12a).
+- `kernel/work` routes only work a package asks for, which a member or the assistant may do and which returns a proposal. A conversation, or a draft or answer a member asks for from the interface, calls the assistant directly.
+
+Whether anything enters the record is decided by the op that receives it, which holds what the assistant sends as a labelled proposal (rule 12a); the member's act decides. Edge cases, such as drafting inside a package's own flow, are settled when the `kernel/work` and assistant contracts are written.
 
 **Closed: reading guides and Design Requirement 12.** The canon had a member's guide become the team's only after another member reviewed it (Investigation, 9 October 2026), which met Design Requirement 12's clause that no person approves or rejects a member's work. Bob, 17 December 2026 (harvest map §6, item 73): "A reading guide is the team's when its author adopts it; another member's review is a recorded reading shown beside it, not an approval." Rule 17a states it.
 
@@ -252,7 +259,8 @@ By Bob's answers of 27 October 2026:
 
 - **Tier and package:** the assistant is a slice, `slice/assistant`, with a fleet worker beside it in `fleet/agent`. The map places the provider adapter in `fleet/agent`, behind the one seam every model turn passes through. It names the catalogue as one of the assistant package's four jobs but places no old module or table for it.
 - **`kernel/ops`:** the assistant is a caller class of its own. An op declares which classes may call it, and the assistant's class reaches only ops that look or propose.
-- **`kernel/work`:** how any package asks for work that produces proposals, looking above all, to be done, without importing the assistant; a member's authored act is never routed. Routes register; the assistant's route exists only where a team enables it.
+- **`kernel/work`:** how any package asks for work that produces proposals, looking above all, to be done, without importing the assistant; a member's authored act is never routed. Routes register; the assistant's route exists only where a team enables it. It routes only work a package asks for; a conversation, or a draft a member asks for from the interface, calls the assistant directly, and the payer, keep-away and gate rules are applied at the assistant's seam and its read ops, not here (Bob, 17 December 2026 (harvest map §6, item 83)).
+- **The one seam:** every AI call, a conversation included, passes the assistant package's one seam for payer, disclosure, estimate, gate and metering; the op that receives a result decides whether it enters the record, as a labelled proposal (Bob, 17 December 2026 (harvest map §6, item 83)).
 - **`kernel/credentials`:** the map places AI credentials here, later ("Sessions, passwords, signer keys now; AI credentials and security tally later"). This spec first named `kernel/authority`; the map does not place the credential class there. Where its task scope and the rule that it sees no more than the member it acts for are enforced is not placed.
 - **Wave:** before the beta, after the first spine.
 - **Storage scope:** only AI spend is placed: the split design's proposal puts `ai_usage` in the head. Runs, accounts and a project's account and limits are not placed.
@@ -275,6 +283,7 @@ By Bob's answers of 27 October 2026:
 - `build/rulings.md`, Bob's AI words of 14 October 2026 (line 3347), 17 October (3733), 18 October (3802), 21 October (4417, 4438, 4459) and 22 October (4618).
 - `build/plan/lane-ai-design/` on branch `lane/ai-design`: `DECISIONS.md`, `RULINGS-FOR-BOB.md`, `QUESTIONS-FOR-BOB.md`, `HANDOFF.md` §0, the drafts' status lines and named rules; the rest by report (`docs/specs/verification/BRANCH-lane-ai-design.md`).
 - `docs/harvest/PRINCIPLES.md` and `docs/harvest/HARVEST-MAP.md` in this repository, for the decisions of 17 December 2026.
+- For Bob's ruling on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` question 5; `docs/specs/verification/MAPQ-5-kernel-work.md`.
 
 ## Corrections
 
@@ -362,3 +371,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Where | Change | Why (source) |
 |---|---|---|
 | How it works, drafting a case's account | "Only framing that follows a documented bias statement may stay, marked in the text" replaced: framing following a declared bias statement only in drafts and working products, marked and tied to the statement; a published case carries none and prints the declared lens only as a disclosure; nothing rests on the bias, every finding stands without it, every hunch cleared; an unsupported claim cannot be relabelled as bias; lying is not bias | `docs/specs/verification/CANON-READINGS.md` §2. Earlier canon (Investigation §11 L165, L168; Case Making L345; 9 Oct) superseded by Bob, 17 December 2026: PRINCIPLES §5 item 4; harvest map §6 items 23, 33 |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Open: gaps | "Whether asking, drafting and transcribing pass through `kernel/work`" closed and removed; new "Closed: what passes through `kernel/work`": every model turn through the assistant's one seam, every read through the ops its caller class may reach, `kernel/work` routing only work a package asks for, and record entry decided by the receiving op as a labelled proposal | Bob, 17 December 2026 (harvest map §6, item 83) |
+| In the new architecture | `kernel/work` bullet narrowed to work a package asks for; new bullet for the one seam | Bob, 17 December 2026 (harvest map §6, item 83) |
+| Sources | `MAP-QUESTIONS.md` question 5 and `verification/MAPQ-5-kernel-work.md` named | Bob, 17 December 2026 (harvest map §6, item 83) |

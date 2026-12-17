@@ -79,6 +79,7 @@ The canon has no object for a contract's terms, its value, its period of perform
 15a. Franchises, grants, memoranda of understanding and settlement agreements are contracts, held in this dimension. A consent decree is a court's order, so a judgment, a norm (`17e-norms.md`, rule 133a); the agreement it approves may also be held here as a contract (Bob, 17 December 2026 (harvest map §6, item 78)).
 16. A contract is registered as an entity of kind "contract", with aliases and scheme identifiers, so that documents resolve to it with a grade and everything that concerns it can be found.
 17. A contract's text is captured content like any other. Its passages may be cited as legs.
+17a. A contract's clause is shaped like a norm's provision (instrument, version, portion) through a shape that lives below both the contracts and the norms packages, never in the norms' storage, so a clause is never a norm and no binding answer reaches it. A clause's identity is fixed before obligations are adopted from contracts (Bob, 17 December 2026 (harvest map §6, item 85)).
 18. Each fact about a contract lives in its owner's home:
 
 | The fact | Where it is held |
@@ -142,12 +143,14 @@ The canon has no object for a contract's terms, its value, its period of perform
 50. A contractor's breach is routed to the office that enforces the contract.
 51. A contract an obligation arises under is held in this dimension. The obligation cites it.
 52. The machine may propose obligations from contracts. A proposal is never an obligation until a member adopts it, naming the clause.
+52a. A contract's clause is a source kind of its own for an obligation, the fifth beside a held norm, a court source, measured practice and a dependency (`17d-obligations.md` rule 23a). Obligations are a dimension package of their own (Bob, 17 December 2026 (harvest map §6, item 80)).
 53. A deliverable overdue under a contract raises a question, shown as "Noticed". Whether anything was breached is a member's determination, in Action.
 
 **Contracts and the norms**
 
 54. Where a policy's force comes from a contract, the policy cites the contract. The contract is held here, never as a norm.
 55. A norm may cite a contract's passage where a rule asks for its source.
+55a. A contract that commits a body to a standard binds the parties as a commitment under the contract, as its deadline does (rule 56a). A failure is a breach of the contract, a member's determination, and is never presented as unlawful unless a law adopted the standard. The signing is not an adopting act, so the standard does not bind the body as a norm by it (`17e-norms.md` rule 98b); the standard's read lists the commitment (`17e-norms.md` rule 66a) (Bob, 17 December 2026 (harvest map §6, item 84)).
 
 **Time and wording of answers**
 
@@ -230,6 +233,9 @@ The canon gives contracts no ladder. They appear on the rungs of others:
 - A combined measure may order contracts, with its formula shown (17 December 2026, item 71).
 - A contract's deadline is a commitment, cited to the contract and its parties, binding on them, never presented as a legal deadline unless a law or order makes it one (17 December 2026, item 77; rule 56a).
 - Franchises, grants, memoranda of understanding and settlement agreements are contracts. A consent decree is a court's order, so a judgment (a norm, `17e-norms.md`); the agreement it approves may also be held as a contract (17 December 2026, item 78; rule 15a).
+- A contract that commits a body to a standard binds the parties as a commitment under the contract; its signing is not an adopting act; the standard's read lists the commitment (17 December 2026, item 84; rule 55a).
+- A contract's clause is a source kind for an obligation, and obligations are a package of their own (17 December 2026, item 80; rule 52a).
+- The contracts package's record is designed with its contract, after the norms core; the shape contracts and norms share lives below both packages; a clause's identity is fixed before obligations are adopted from contracts (17 December 2026, item 85; rule 17a).
 - A ranking by a stated, measured quantity is analysis: "the contractor who has gotten the most business from the department of public works" (Bob, 5 October 2026).
 - Procurement is one of the many shapes a happening takes, held as data (30 July 2026).
 - How answers set a contract's time beside the measured time (the Investigation document, approved 9 October 2026).
@@ -241,14 +247,14 @@ The canon gives contracts no ladder. They appear on the rungs of others:
 - **Contracts leave the law.** The Ladders' §6.1 (5 October 2026, amended 6 October) held law to include "contracts and commitments held as binding", with a need "contracts, budgets and commitments as standards" and law's first rung "capture a code page, ordinance or contract". On 7 October 2026 a session under Bob's delegation settled that the old `standards` module gains a kind "contract"; the in-force requirements, last changed later, never list it. Bob's ruling of 17 December 2026 that contracts are a dimension of their own is the later entry and governs: a contract is not a norm (rule 15). Commitments stay policies.
 - **"A member's Grade C hunch."** The Content Framework (30 July 2026) speaks of "a member's Grade C hunch that two documents concern the same contract", raised to B when the system finds the number in both. Later entries hold that a hunch is not treated as a fact (Bob, 5 October 2026) and is graded as true only on evidence (Bob, 17 December 2026). Read under them, what grade C records is the name appearing in both documents, which is evidence; the hunch itself carries no grade (rule 3).
 
-**Not an entry:** the harvest map's table of what makes each norm bind says a standard binds where "a contract or the administration itself commits to it". That table is the map author's reading, a proposal, and supersedes nothing. `17e-norms.md` rule 58 names no contract among the ways a norm binds a body. Whether a contract that commits a body to a standard makes it bind is a gap.
+**Not an entry:** the harvest map's table of what makes each norm bind says a standard binds where "a contract or the administration itself commits to it". That table is the map author's reading, a proposal, and supersedes nothing. The gap it pointed at is settled by Bob (17 December 2026, item 84): the standard binds the parties as a commitment under the contract, not as a norm; the signing is not an adopting act (rule 55a; `17e-norms.md` rules 66a, 98b).
 
 **Open: the canon is silent on contracts as a dimension.** Each of these is a gap no entry fills, for design and, where policy, for Bob:
 
-- **What the dimension owns.** The canon holds a contract only as an entity's identity, with every other fact owned elsewhere (rule 18). It holds no contract record of its own: no terms, value, period of performance, renewal or termination. Rule 51 says a contract an obligation arises under "is held in this dimension"; what is held is undesigned.
+- **What the dimension owns.** The canon holds a contract only as an entity's identity, with every other fact owned elsewhere (rule 18). It holds no contract record of its own: no terms, value, period of performance, renewal or termination. Rule 51 says a contract an obligation arises under "is held in this dimension"; what is held is undesigned. How and when it is designed is ruled (Bob, 17 December 2026, item 85): the record (terms, value, period, amendments, renewal, termination) is designed with the contracts package's contract, after the norms core; the shape it shares with the norms lives below both packages (rule 17a). The design itself stays open until then.
 - **Identity.** Beyond the entity's aliases and scheme identifiers, nothing says what identifies a contract. The old identifier spaces list twelve (enactment, project, fund, parcel, account, object, vendor, proceeding, person, body, office, institution); there is no contract or PO space.
 - **Parties.** Parties are "contracts with" lines and signatories are event participants. No rule says which parties a contract must have, or how subcontracts are held.
-- **Terms.** Now that a contract is not a norm, nothing says whether its clauses are held as portions with requirements, as a norm's are, or how its text is versioned.
+- **Terms.** A clause is shaped like a provision, through the shared shape (rule 17a), and its identity is fixed before obligations are adopted from contracts. Whether a clause carries requirements as a norm's portion does, and how a contract's text is versioned within that shape, are designed with the record.
 - **Amendments.** A change order is a money fact and an event that amends the award, and the procurement chain's last stage. No rule models an amendment to a contract's text or scope. The canon notes that one contract "amended into a different scope" is a progression that forks or merges, which it does not yet model.
 - **The term.** "Payments past the contract term" are judged by the placements' own dates in a progression. Where a contract's term is held is not stated.
 - **Debt schedules.** The canon names debt schedules among "commitments beyond contracts". Bob's ruling on scope (item 78) does not name them; where they are held is not stated.
@@ -273,11 +279,11 @@ The canon gives contracts no ladder. They appear on the rungs of others:
 | Award, signing and change-order events; the procurement progression and its amount-free junction checks | `substrate/time` | S1 |
 | Committed against paid, attribution, amount checks, detectors | `substrate/money` | S1 |
 | "Contracts with" lines; people's ties to parties | `substrate/organisations` | S2 |
-| Obligations under a contract | `substrate/law` (the map's placement, itself open; `17d-obligations.md`) | S2 |
+| Obligations under a contract | `substrate/obligations`, a package of its own (Bob, 17 December 2026 (harvest map §6, item 80)) | S2 |
 | Counts and rankings of contracts | `substrate/analysis` | S2 |
 | Shared identifiers | `found/id-spaces` | S2 |
 
-- **Contract:** `kernel/dimension`, once a package exists.
+- **Contract:** `kernel/dimension`, once a package exists. The package's own record is designed with that contract, after the norms core; the shape it shares with the norms (instrument, version, portion) lives below both packages, not in the norms' storage (Bob, 17 December 2026 (harvest map §6, item 85)).
 - **Timing:** by Bob's decisions, between inquiry and the beta. The map names no wave.
 - **Storage scope:** not placed. The record is global and a project a focus (Bob, 17 December).
 - **`kernel/work`:** proposing obligations or lines from a contract is looking, returned as a proposal. Adopting, attributing and determining are authored acts and are never routed.
@@ -303,6 +309,7 @@ No module's code was read for this spec.
 - `build/requirements/entities.md` Terms (kinds); `lines.md` Purpose, Terms (kinds, capacity, roles); `events.md` Purpose, Terms (kinds), R57; `progressions.md` R32, R38; `standards.md` R1 (kinds), R38 (`force_source`); `people.md` R22, R41; `calculations.md` R21, R32; `id-spaces.md` Purpose (the twelve spaces).
 - `build/rulings.md`: the obligor ruling and the rankings ruling of 5 October 2026; the money measurements of 5 October 2026; the investigation settlement of 7 October 2026.
 - `build/modules.json`, for each module's layer.
+- For Bob's rulings on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` questions 2, 6, 7; `docs/specs/verification/MAPQ-2-6-7-obligations-contracts.md`.
 - In this repository: `docs/harvest/HARVEST-MAP.md` §2, §4 (the rows for `entities`, `events`, `progressions`, `money-checks`, `lines`, `duties`, `people`, `calculations`, `id-spaces`) and §6; `docs/harvest/PRINCIPLES.md` §3.0, §3.7; `docs/specs/OPEN-QUESTIONS.md` part 2; specs `06-meaning.md`, `17a` to `17f`.
 
 ## Corrections
@@ -318,3 +325,16 @@ No module's code was read for this spec.
 | Open: scope | Closed and removed: settled by rule 15a. Debt schedules, which the ruling does not name, kept as a narrower open item | Bob, 17 December 2026 (harvest map §6, item 78) |
 | Settled by Bob | Both rulings added | Bob, 17 December 2026 (harvest map §6, item 77); Bob, 17 December 2026 (harvest map §6, item 78) |
 | Standing | Items 77 and 78 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 77); Bob, 17 December 2026 (harvest map §6, item 78) |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 55a (new) | A contract that commits a body to a standard binds the parties as a commitment under the contract; a failure is a breach of the contract, never presented as unlawful unless a law adopted the standard; the signing is not an adopting act; the standard's read lists the commitment | Bob, 17 December 2026 (harvest map §6, item 84) |
+| Not an entry | The gap it named is settled by rule 55a; the map's table remains a proposal | Bob, 17 December 2026 (harvest map §6, item 84) |
+| Rule 52a (new) | A contract's clause is a fifth source kind for an obligation; obligations are a package of their own | Bob, 17 December 2026 (harvest map §6, item 80) |
+| Rule 17a (new) | A clause is shaped like a provision through a shape below both packages, never in the norms' storage; a clause's identity is fixed before obligations are adopted from contracts | Bob, 17 December 2026 (harvest map §6, item 85) |
+| Open: what the dimension owns; terms | How and when the record is designed recorded as ruled: with the package's contract, after the norms core, the shared shape below both. The design itself stays open | Bob, 17 December 2026 (harvest map §6, item 85) |
+| In the new architecture | Obligations under a contract in `substrate/obligations` (was `substrate/law`, open); the record designed with the package's contract, the shared shape below both | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 85) |
+| Settled by Bob | Items 80, 84 and 85 added | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 84); Bob, 17 December 2026 (harvest map §6, item 85) |
+| Sources | `MAP-QUESTIONS.md` questions 2, 6, 7 and their evidence file named | Bob, 17 December 2026 (harvest map §6, item 80) |

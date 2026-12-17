@@ -435,6 +435,12 @@ The April 2026 platform document recommends, by function: for discussion between
 - **Non-members reach the record through an inbox** (item 69): a review-copy recipient's comment or acknowledgement, and a source's consent or withdrawal, wait until a member records them; a withdrawal waiting there holds any publication naming the source (rules 51, 75a, 100a).
 - **Listing and withdrawal** (item 72): the listing rule says who may be listed; the three grounds say when a listing may be withdrawn. Both stand (rule 161).
 
+**Settled by Bob, 17 December 2026, on the map revision's questions** (harvest map §6, item 82):
+
+- **Before the beta, with publication (wave 6):** the case's tensions and attribution facts (`case-tensions`; its tensions read waits for the contradiction work of wave U); the publishing part of `case-inputs`, which holds "what changed" (rules 5, 6) and acknowledgements of the statement, its open requests and carried outcomes waiting for action's contract; a project's stage (`project-stage`); cleaned member documents (`doc-clean`) and covered photos (`image-cover`, rule 67); what of a source may be published (`sources`).
+- **Before the beta, wave C:** review copies (`review`, rules 95 to 100a), and the weekly seal of the "working on" notices (rule 153), since a week left unsealed can never be sealed later.
+- **After the beta:** scheduled publishing (`publish-schedule`; rule 61 makes it optional) and the rest of the "working on" notices (rules 148 to 152, 154 to 156).
+
 **Settled in the canon:** one-way publication and editions; the bar on the project; the fence on the provenance chain; who publishes and what crosses; the three forms; presentability; off-the-record sources; the review copy; the docket, standing and withdrawal; import and recreation; notices; the listing rule; the team's public identity; export through the root of trust.
 
 **Settled by recency, 17 December 2026** (where entries contradicted, the later governs; dates in the Corrections table):
@@ -472,20 +478,19 @@ The April 2026 platform document recommends, by function: for discussion between
 
 **Open, from the re-architecture** (the harvest map's placements are proposals; Bob's decisions of 17 December put case import in the beta):
 
-- The map places the old modules for the case's account, review, the docket, scheduled publishing and notices after the first spine. The sentence-by-sentence check of the account (rule 29) and withdrawal, on which re-evaluation of an accepted edition depends, live in those modules, while import is in the beta. Where the map must place what the beta needs is design. (Later side a proposal.)
-- The map defers the old `sources` module, which answers what of a source may be published. Minimal disclosures are in the first spine. (Proposal.)
+- The map now places the case's account (with the sentence-by-sentence check, rule 29) and the docket and withdrawal, on which re-evaluation of an accepted edition depends, in wave C, before the beta. That placement is the map's; review, scheduled publishing and notices are placed by Bob (see "Settled by Bob, 17 December 2026, on the map revision's questions"). (Proposal, for the case's account and the docket.)
 - A project is a focus on the record, not a container. An imported case's documents and findings are team-scoped records naming the read-only project created on import as their focus; where they are stored is design, not a conflict. (Design.)
 - The map does not place the docket's public shelves, the notices or the team's public identity in a storage scope, though the public door reads only the published scope. (Design.)
 
 ## In the new architecture
 
-- **Packages and waves.** `slice/publication`, wave 6: preparing a case, the case document's grammar and checks, the two signings, what a case carries, minimal disclosures, and corpus export. `slice/public-read`, wave 6: the credential-free reads, kept a separate package with its own door. `tool/case-checker`, wave 6: a pure function a stranger can run, kept standalone. `slice/bias`, wave 6: the disclosure a case prints. `slice/import`, wave I, before the beta: import, recreation and acceptance. `slice/network`, later: notices.
+- **Packages and waves.** `slice/publication`, wave 6: preparing a case, the case document's grammar and checks, the two signings, what a case carries, minimal disclosures, and corpus export. `slice/public-read`, wave 6: the credential-free reads, kept a separate package with its own door. `tool/case-checker`, wave 6: a pure function a stranger can run, kept standalone. `slice/bias`, wave 6: the disclosure a case prints. `slice/import`, wave I, before the beta: import, recreation and acceptance. Wave 6 also brings the case's tensions, the publishing part of `case-inputs`, a project's stage, cleaned documents, covered photos and source disclosure (`sources`). Wave C, before the beta: the case's account, the docket, the held case check and review copies, with the weekly seal of the notices (rule 153). `slice/network`, after the beta: the rest of the notices. Scheduled publishing is after the beta. (Bob, 17 December 2026 (harvest map §6, item 82), for every placement here but the case's account, the docket and the held case check, which are the map's.)
 - **The first spine** ends with a member publishing a signed case with its declared bias that a stranger can check, and with corpus export. The map asks for a minimal two-signature ceremony and minimal preparation and disclosures first.
 - **Storage scope.** Published editions are their own scope: signed, pinned by hash, read-only. The public door reads only that scope, so a caller with no credential never touches the working record. A project's drafts and working material are in the project's scope. For corpus export, each scope exports its part and the verifier checks hashes across the whole.
 - **`kernel/record`.** The case-document checks register with the check gate; the kernel does not import them.
 - **`kernel/ops` and `kernel/work`.** Signing, publication, acceptance and attestation are authored acts. They are never routed, and no machine credential reaches them. Drafting the account or the statement of what changed is looking, and returns a proposal.
 - **Tables.** Corpus export reads many packages' tables in bulk. The map expects that to be a justified, declared exposure.
-- **Not placed by the map:** see the last four items under "Settled and open".
+- **Not placed by the map:** see the last two items under "Settled and open".
 
 ## In the old code
 
@@ -511,6 +516,7 @@ No module's code was read. The lists are from the Publication document, the modu
 - `docs/architecture/CORPUS-STANDARD.md` and `docs/development/VERIFICATION.md`, read whole and found not to bear on this construct.
 - `docs/harvest/HARVEST-MAP.md`, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/PRINCIPLES.md` in this repository, for the decisions of 16 and 17 December 2026.
 - In this repository, for the cross-spec matters under "Settled and open": `docs/specs/01`, `03`, `07`, `08`, `16` (rule 13), `17b` (rule 79) and `17f` (rule 110).
+- For Bob's rulings on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` question 4; `docs/specs/verification/MAPQ-4a-post-beta-modules.md`, `MAPQ-4b-post-beta-modules.md`.
 - For the recency pass of 17 December 2026: `docs/specs/verification/RECENCY-VERDICTS.md`; in the old repository, `build/requirements/case-check.md` (Purpose, R1 to R5), `strength.md` (R1, R10, R29, R30, R34, R40), `action-holds.md` (Purpose), `case-carriage.md` (Purpose), the status lines of `case-checker`, `case-import`, `docket`, `network-notices`, `accepted-work`; `docs/development/DECISIONS.md` DEC-180; `build/rulings.md` K2248, K2315; `BIO_Publication_v0_1.md` §7 point 3; `BIO_Design_Requirements_v2.md` requirement 6 and its amendment; and on branch `origin/design/actions`, `docs/development/actions-design/DECISIONS.md` D23, D24 and `HANDOFF.md` H6, H8.
 
 ## Corrections
@@ -596,3 +602,12 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 75a; How it works; Who does what | New: a source's consent or withdrawal waits in the inbox until a member records it; a withdrawal waiting there holds any publication naming the source, a scheduled one included | Bob, 17 December 2026 (harvest map §6, item 69) |
 | Rule 161 | Adds: the listing rule says who may be listed; the three grounds say when a listing may be withdrawn; both stand | Bob, 17 December 2026 (harvest map §6, item 72) |
 | Settled and open | New "Settled by Bob, 17 December 2026, on the questions the rulings raised"; closed: to whom rule 12a opens, the listing grounds, review-copy recipients under item 53 | Items 66, 67, 69, 72 |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Settled and open | New "Settled by Bob, 17 December 2026, on the map revision's questions": `case-tensions`, the publishing part of `case-inputs`, `project-stage`, `doc-clean`, `image-cover` and `sources` in wave 6; `review` and the weekly seal of the notices (rule 153) in wave C; `publish-schedule` and the rest of `network-notices` after the beta | Bob, 17 December 2026 (harvest map §6, item 82) |
+| Open, from the re-architecture | The item placing the case's account, review, the docket, scheduled publishing and notices after the first spine narrowed: review, scheduled publishing and notices placed by the ruling; the case's account and the docket now in wave C by the map's placement, a proposal. The item on the deferred `sources` module closed: `sources` is in wave 6 | Bob, 17 December 2026 (harvest map §6, item 82) |
+| In the new architecture | Packages and waves restated to the ruling; "Not placed by the map" points to the last two items, not four | Bob, 17 December 2026 (harvest map §6, item 82) |
+| Sources | `MAP-QUESTIONS.md` question 4 and its evidence files named | Bob, 17 December 2026 (harvest map §6, item 82) |

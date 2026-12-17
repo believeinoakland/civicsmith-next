@@ -302,18 +302,22 @@ The catalogue counts about thirty generators. Those that belong to this construc
 - The model of the institution's declared flow against its observed flow is designed and not built. The status history is absent: not designed and not built. Until they exist an item's "Open…" link goes to the thing it is about. A gap.
 - Following a standard's new editions is not in `following`. A gap.
 - What the internal classes are named, now that "finding" means a concluded inquiry. A gap.
-- What of this construct the beta needs. The harvest map places monitoring, following and the link sweep after the beta, but its placements are proposals. The Investigation rules in force rely on them (a quiet investigation may "choose to watch"; "change tracking" brings later-found data to a step and its questions: `08a-investigation.md`, rules 28 and 34), so what those rules need comes before the beta. Which parts that is, is not stated.
 - One alarm or one per object (see "In the new architecture"): the per-object alarm is a proposal, so the canon's one alarm stands until an entry decides otherwise.
+
+**Closed, 17 December 2026:**
+
+- **What of this construct the beta needs.** The Investigation rules in force rely on monitoring, following and the link sweep (a quiet investigation may "choose to watch"; "change tracking" brings later-found data to a step and its questions: `08a-investigation.md`, rules 28 and 34). The harvest map's revision now places all three, with the legislative-records reader, in wave M, before the beta; Bob kept the wave's name (harvest map §6, item 86). The placement is the map's, and it agrees with the rules, so nothing is left in conflict.
+- **Network notices.** They stay after the beta, by Bob's placement, except their weekly seal, which is carried into wave C, since a week left unsealed can never be sealed later (Bob, 17 December 2026 (harvest map §6, item 82); `13-publication-and-import.md` rule 153).
 
 **A citation error, not a contradiction:** Content Framework §6 cites "invariant 7" for the rule that finding nothing is a finding. In the same document that rule is invariant 9, and invariant 7 is the rule against goal-directed collection.
 
 ## In the new architecture
 
-- **Packages.** The map places the old `monitoring`, `following` and `link-sweep` modules in `slice/operations`, mode deferred, wave "later": after the beta. It names them, with network notices and the docket, as what is left for after the beta. The placement is the map's proposal; what the beta needs from this construct is an open point (see "Settled and open").
+- **Packages.** The map places the old `monitoring`, `following` and `link-sweep` modules in `slice/operations`, mode deferred, wave M, before the beta (its revision; the wave's name kept by Bob, harvest map §6, item 86). Network notices stay after the beta, but for their weekly seal, carried into wave C (Bob, 17 December 2026 (harvest map §6, item 82)).
 - **The feed.** The old `queue` becomes `ui/feed`, a feed core with a producer registry, in wave 7. The four old modules that derived items centrally are dropped: "each slice registers its own feed items". The map does not say where the catalogue of kinds or the three classes live; a registry of producers is all it states.
 - **The scheduler.** The map gives `kernel/scheduler`, wave 1: one alarm, consumers register. This construct's clocks are consumers. The split design, a proposal, instead gives each object its own alarm for its own consumers, with the head holding the list of what is due (`SPLIT-DESIGN.md` §4.5). See `14-scheduler-and-operations.md`.
 - **Pacing.** The host governor is in `intake/capture`, wave 2.
-- **Readers.** The reader of legislative records is a foundation package, `found/readers-civic`, and "comes with following and events", after the beta.
+- **Readers.** The reader of legislative records is a foundation package, `found/readers-civic`, and "comes with following and events", in wave M.
 - **Storage scope.** The split design puts the schedule and the members' feed in the head scope, the feed as a read model fed by the change feed. It also makes the observation log, which holds every look, a read model in the head fed by the change feed (§4.5). It does not place monitoring's own state, a sweep's runs or a follow. A sweep's finds are captures, and captures are in the corpus scope. Which scope owns the rest is not decided. A request, a sweep or a follow is a team-scoped record that may name a project as its focus; where it is stored is design.
 - **Re-evaluation.** `slice/understanding` holds re-evaluation, "fed by the change feed", wave U, before the beta. A detected change is one of its inputs.
 
@@ -420,3 +424,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 5 | Unattended captures only from named standing intent, a member's follow or watch, or the held-policy watch; "the two readings rule 4 adds" dropped | `verification/CANON-READINGS.md` §6 |
 | Settled | The government-site reading stated as narrowed | `verification/CANON-READINGS.md` §6 |
 | Open | "How the government's own sites are read automatically" closed: standing intent names what is read and when; no separate schedule exists. The "government-site scheduling" item in the recency table's "Stays open" row is superseded | `verification/CANON-READINGS.md` §6 (jurisdiction profiles name hosts but carry no schedule) |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Settled and open; In the new architecture | Network notices stay after the beta, except their weekly seal (spec 13 rule 153), carried into wave C | Bob, 17 December 2026 (harvest map §6, item 82) |
+| Open list: what of this construct the beta needs | Closed: the map's revision places monitoring, following, the link sweep and the legislative-records reader in wave M, before the beta, as the Investigation rules need. Supersedes the by-recency row that kept it open | HARVEST-MAP §4, tenth revision (the map's placement); the wave's name kept, Bob, 17 December 2026 (harvest map §6, item 86) |
+| In the new architecture (packages, readers) | Wave M, not "later"; the reader with following in M | HARVEST-MAP §4, tenth revision; Bob, 17 December 2026 (harvest map §6, item 86) |

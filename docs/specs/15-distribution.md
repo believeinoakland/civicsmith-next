@@ -231,6 +231,7 @@ Every text a member, administrator or visitor reads says "team"; identifiers, co
 89. The service also serves a plain guide to what a team holds and who could compel it.
 89a. While open, the service serves anyone, without sign-in, a public register of standing withdrawals: the service, the item, since when, the ground, and the reason for the withdrawal. It never shows the report itself, the reporter or the steward. A reinstated withdrawal leaves the register. (The published reason: Bob, 17 December 2026 (harvest map §6, item 51), over the requirements' "never shows … its reasons".)
 90. The service does not open to the public until Bob has named the stewards' contact address and both retention periods are set. No public release is cut without the address. The configuration the module commits sets them by Bob's decision: a reporter's contact is erased 90 days after a report's latest decision, and the report is deleted after 365 days, except a withdrawal that still stands.
+90a. Both conditions of rule 90 are met: Bob named the stewards' contact address, `stewards@civicsmith.org`, on 26 October 2026. The stewards' service is in the beta, in the distribution wave, because the "Teams at work" listing on civicsmith.org that it polices ships there; whether the beta is a public release does not decide it (Bob, 17 December 2026 (harvest map §6, item 79)).
 
 **Cost, limits and service levels**
 
@@ -329,9 +330,13 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 - The region shown on the install screen and the region picker were placed straight after the alpha and, at the sources' dates, not built. *(A status.)*
 - The region at level 2. A placement is per store and cannot move, and at level 2 there are several stores. Bob's rulings of 27 October 2026 settle the picker and the fixed placement at level 1 only. No entry says how each new store's region is chosen or kept the same. *(A gap.)*
 - How the record splits at level 2. The October study split it per project, about 10 GB per project. Bob's later decisions (17 December 2026) make the October design an input, keep the record in SQLite and scale it by splitting across stores, accept one extra hop per call at level 2 (to the head, then to the owning scope), and hold that a project is a focus on a global record, not a container for part of it. That last decision removes "per project" as the split's principle. The split now proposed is by kind of data, into five scopes (head, corpus, meaning, project, published), but that is a proposal. The level 2 figures were estimated for the October shape and have not been re-estimated; a study of how levels 2 and 3 are built was started on 27 October 2026. *(The later side is only a proposal.)*
-- The stewards' contact address is not set in the sources read; Bob said he will give it before a public release goes out. The retention periods are set (90 days and 365 days, by Bob's decision). *(A gap.)*
-- Whether the beta counts as a "public release". No public release is cut without the stewards' address, and distribution is in the beta; the harvest map's placement of the stewards' package after the beta is only a proposal. No entry says whether the beta is a public release, and so whether the stewards' service and its address are needed before it. *(A gap.)*
+- Who the beta goes to. No entry says. It no longer decides anything here: the stewards' address is named and the service is in the beta (rule 90a). *(A gap.)*
 - Not stated anywhere the study found: whether the provider's business uptime guarantee covers the products Civicsmith runs on, and enterprise prices. *(A gap.)*
+
+**Closed by Bob's rulings on the map revision's questions, 17 December 2026:**
+
+- **The stewards' contact address.** Named by Bob on 26 October 2026: `stewards@civicsmith.org`. The line that it was not set was stale. Rule 90a.
+- **Whether the beta is a "public release", and so needs the stewards' service.** It no longer decides the question: the address is named, and the service is in the beta, in the distribution wave, because the civicsmith.org listing it polices ships there (Bob, 17 December 2026 (harvest map §6, item 79); rule 90a).
 
 **Closed by Bob's rulings on the open questions, 17 December 2026:**
 
@@ -371,7 +376,7 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 | `dist/installer` | `installer`, `installer-steps` | Distribution, before the beta |
 | `dist/bundler` | `bundler`. Keep "verify what you ship"; lean on a standard bundler for the rest | Distribution |
 | `dist/site` | `site` | Distribution |
-| `dist/stewards` | `stewards` | The map places it "Later", after the beta, a proposal. No public release is cut without the stewards' address; whether the beta is a public release is open |
+| `dist/stewards` | `stewards` | Distribution, before the beta, with the site whose listing it polices (Bob, 17 December 2026 (harvest map §6, item 79)) |
 | `kernel/instance` | `instance-setup`: which team, which profiles. The first spine needs identity and profile choice only | 1 |
 | `fleet/file-scanner` | `file-scanner`; travels with file safety | 2 |
 | `fleet/pdf-worker`, `fleet/ocr-worker` | the same | 3 |
@@ -409,6 +414,7 @@ None of these modules' code was read. The list is from the sources' own statemen
 - `build/requirements/`: the "Purpose" of `installer`, `installer-steps`, `bundler`, `site`, `stewards`, `instance-setup`, `pdf-worker`, `ocr-worker`, `sheet-worker`, `file-scanner`, `agent-worker`; and `installer`'s requirements on an account that already holds a copy, in part.
 - `docs/harvest/HARVEST-MAP.md` §2, §4, §6, `docs/harvest/SPLIT-DESIGN.md` and `docs/harvest/STORAGE-ASSESSMENT.md` in this repository, for the decisions of 16 and 17 December 2026.
 - Read in correction, 17 December 2026: `installer` R9, R16, R17, R19, R21, R26, R32, R55, R62 to R64; `installer-steps` R42; `stewards` R15, R22; the status lines of `site`, `stewards`, `installer`, `file-scanner`, `sheet-worker`, `instance-setup`; Technical Architecture Decisions §10.10, §10.11.
+- Read for Bob's rulings on the map revision's questions, 17 December 2026: `docs/harvest/MAP-QUESTIONS.md` question 1; `docs/specs/verification/MAPQ-1-public-release.md`; `build/rulings.md` K5298 (Bob, 26 October 2026: the stewards' address), as that file reports it.
 - Read by recency, 17 December 2026: `docs/specs/verification/RECENCY-VERDICTS.md`; `build/rulings.md` K2277, K2922, K2930, K2938, K3471, K4173, K4635, K4746, K4747, K2799, K2819; the branch `origin/lane/ai-design`'s `build/rulings.md` K5438, K5440 to K5444 (recorded on that branch's log, not on main's); `installer` R32, R62, R64, R83; `installer-steps` R41; `site` status line, R4, R15; Distribution's status line, §4, §8.
 
 ## Corrections
@@ -496,3 +502,13 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Open list; Settled list | "Whether confining a minted credential to scratch is doctrine" closed and listed as settled. Supersedes the recency row that kept it open | Harvest map §6, item 64 |
 | Rule 86c | New: the listing rule of 15 October 2026 says who may be listed; the three grounds of rule 85 say when a listing may be withdrawn. Both stand | Harvest map §6, item 72 |
 | Settled list | The listing rule and the withdrawal grounds added as settled | Harvest map §6, item 72 |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 90a (new) | Both conditions of rule 90 are met: the stewards' address, `stewards@civicsmith.org`, named by Bob on 26 October 2026 (K5298); the service is in the beta, in the distribution wave, because the civicsmith.org listing it polices ships there | Bob, 17 December 2026 (harvest map §6, item 79) |
+| Open list | "The stewards' contact address is not set" removed as stale against K5298 (26 October 2026). "Whether the beta counts as a public release" closed: it no longer decides the stewards' placement. Who the beta goes to kept as a narrower gap. Supersedes today's verification and recency rows that kept both open | Bob, 17 December 2026 (harvest map §6, item 79) |
+| Closed list | Both items listed as closed by the ruling | Bob, 17 December 2026 (harvest map §6, item 79) |
+| Packages table, `dist/stewards` | Wave: distribution, before the beta (was the map's "Later", a proposal) | Bob, 17 December 2026 (harvest map §6, item 79) |
+| Sources | `MAP-QUESTIONS.md` question 1, `verification/MAPQ-1-public-release.md` and K5298 named | Bob, 17 December 2026 (harvest map §6, item 79) |

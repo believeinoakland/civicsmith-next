@@ -317,14 +317,15 @@ Two limits of the storage engine were found by measurement and are guarded in co
 - **Search starts with the narrowest option** (Bob's decision): read functions through each owner's contract, measured only if the first two dimensions show a problem. The old `retrieval` reads twenty-two tables owned by other modules; the map rebuilds it as an index fed by what packages publish.
 - **"Not all content is interpreted" is a stated choice.** The words are Bob's ruling of October 2026 as the map records it; placing them in the intake contract is the map's proposal. The tally in rule 91 is how that choice is kept honest: an uninterpreted document is counted and named in every answer whose scope includes it. Rule 16 stands beside it: a search that returns documents is still unfinished, and says so.
 - **Nothing captured is searched before a file safety verdict** (Bob's decisions). Capture is unconditional, nothing is used before a scan verdict, and only a clear verdict releases a document to acquisition, where it is read. Extraction, and so indexing, waits for the verdict (rule 83a); this replaces the canon's indexing at admission for a held document. Still open, as a gap: the tally has no bucket for "held", and whether a held document counts as "not yet extracted" or is named apart is not decided.
+- **"Find in this" and browse are before the beta** (Bob's decision): in wave 4 with find, each kind arriving with its dimension ("In the new architecture"). The canon still does not design them beyond the module's purpose.
 - **Measurement discipline** (Bob's decision). `RETRIEVAL-SUBSTRATE.md`'s figures were never taken on the shipped system, and the research's three "measure before building" items were never run. Under the new discipline each is taken only if it decides something: the relevance gate decides whether planning is built at all; the storage curve is superseded by the split design.
 - **"Nothing is evicted" and paring the record.** Bob's October ruling lists "its willingness to pare the record" among what sets a record's realistic size. Rule 2 says nothing is evicted, because eviction would break every leg resting on a capture. These are not two entries in conflict: Bob named paring as a factor in a record's size and ruled nothing about what may be pared. What may be pared without breaking rule 2 stays open, as a gap.
 
 ## In the new architecture
 
-- **Packages:** `slice/find`, drawn from the old `retrieval` (rebuilt), `query-language` (reshaped: "pure once it stops reading other tables"), `observation-log` (reshaped) and `retrieval-browse` (deferred). `substrate/traverse` is the one read across the dimensions. Each dimension publishes typed reads for find, under `kernel/dimension`.
+- **Packages:** `slice/find`, drawn from the old `retrieval` (rebuilt), `query-language` (reshaped: "pure once it stops reading other tables"), `observation-log` (reshaped) and `retrieval-browse` ("Find in this" and browse, wave 4). `substrate/traverse` is the one read across the dimensions. Each dimension publishes typed reads for find, under `kernel/dimension`.
 - **Tier:** slice, over the substrate.
-- **Wave:** 4 for find, the query language and the log. The map keeps recording a look that found nothing in the first spine, as "core doctrine". Browse is "later".
+- **Wave:** 4 for find, the query language and the log. The map keeps recording a look that found nothing in the first spine, as "core doctrine". "Find in this" and browse (`retrieval-browse`) come in wave 4 with find, before the beta (Bob, 17 December 2026 (harvest map §6, item 82)); each kind it finds lands with its dimension's reads, in S1 and S2.
 - **Storage scope:** the text index and extracted text are in the corpus. Meaning-grain rows are in meaning. A project's selection is in its project scope, by reference. The log is proposed as a read model in the head. Selections are not placed by the map.
 - **`kernel/ops`:** the gate becomes the caller's sight, computed by the head and applied in each scope. The assistant's class reaches the search ops; it looks and proposes.
 - **`kernel/work`:** finding is one of the four kinds of looking that may be routed to a member or the assistant.
@@ -398,3 +399,10 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 76 | Rows about things mentioned (people, offices, organisations) at the meaning-level frontier are fenced: shown only when the documents or project they came from are ones the viewer may see, otherwise answered as though no row existed (was "not fenced, deliberately; awaits a ruling") | Bob, 17 December 2026 (harvest map §6, item 62) |
 | Rule 77 | A withheld row about a thing mentioned is dropped from the meaning-level tally, so the tally does not disclose it (rule 74) | Follows from item 62's "as though no row existed" |
 | Settled and open | Open item "things mentioned are not fenced" removed; the fence listed as Bob's. The "by recency" table's row of open items, which still lists it, is superseded on this point | Bob, 17 December 2026 (harvest map §6, item 62) |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| In the new architecture (packages, wave) | `retrieval-browse` ("Find in this" and browse) in wave 4 with find, before the beta (was "deferred", browse "later", the map's proposal); each kind it finds lands with its dimension's reads | Bob, 17 December 2026 (harvest map §6, item 82) |
+| Settled and open, "Added by the decisions" | The placement listed as Bob's decision; the canon's silence on their design noted as unchanged | Bob, 17 December 2026 (harvest map §6, item 82) |

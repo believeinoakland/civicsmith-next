@@ -449,7 +449,7 @@ The built-in scanner is ClamAV, with signatures mirrored daily into the team's o
 - **Package:** `intake/capture`: transfer, file safety and provenance receipts. It is the "documents" step of the chain. `intake/acquisition` is the other half and belongs to construct 5.
 - **Kernel:** `kernel/provenance` owns the register and the receipts. The old `register` and the table of captured addresses are among the most widely read tables; whether each is reached by a function or declared exposed is decided when the work reaches it.
 - **Foundations:** the pure work on a fetched page's supporting files, and signatures and timestamp statements. The scanner is a fleet worker, `fleet/file-scanner`.
-- **Waves:** the register and receipts are wave 1. Capture, file safety, the scanner, pacing, attestation and the intake screens are wave 2, starting with direct fetch and upload; Drive export, the archive fallback and rendered pages follow. The map defers the doorbell, the source disclosure history and the route assessment to "later".
+- **Waves:** the register and receipts are wave 1. Capture, file safety, the scanner, pacing, attestation and the intake screens are wave 2, starting with direct fetch and upload; Drive export, the archive fallback and rendered pages follow. The source disclosure history (`sources`) is in wave 6, with publication, and the route assessment (`provenance-routes`) stays after the beta (Bob, 17 December 2026 (harvest map §6, item 82)): the chain rules the beta needs (rules 28 to 34) are met by the provenance register in wave 1, and the route marker is a field the later package publishes to find. The map's revision places the doorbell in wave M, before the beta.
 - **`kernel/ops` and `kernel/work`:** the assistant's caller class reaches no op that captures. Capture is never routed to the assistant; it requests one.
 - **The catalogue:** file safety registers its tools with a catalogue. Whether that is a shared kernel contract is open.
 - **Storage scope:** the map says captures are team-wide and the record is global by default. `SPLIT-DESIGN.md`, a proposal, puts receipts, held files and their history, and the register in the corpus scope. Neither places the doorbell's inbox, verdict notes or holds.
@@ -541,3 +541,9 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Open: staging or expunge | **Stays open** (gap) | Doctrine §10 | — |
 | Open: expunge not built; In the old code | Expunge's removal is specified in `record-core` R79; built status not confirmed | Doctrine status (Jul) | R79 (on or before 8 Oct) |
 | Earlier correction row "Settled and open" | Its new open lines on expunge grounds, the fallback trigger, the assistant's addresses, restricted handling, received captures' release, strength axes and a project's manager are now closed as above | — | — |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| In the new architecture, Waves | Source disclosure history (`sources`) in wave 6; route assessment (`provenance-routes`) after the beta, the chain rules 28 to 34 met in wave 1 and the route marker published to find later; the doorbell in wave M by the map's revision (was all three "later") | Bob, 17 December 2026 (harvest map §6, item 82); doorbell: HARVEST-MAP §4, tenth revision, the wave's name kept, Bob, 17 December 2026 (harvest map §6, item 86) |

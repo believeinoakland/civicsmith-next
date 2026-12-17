@@ -399,7 +399,7 @@ The forced choice at creation (rule 91) replaced a design session's earlier reco
 - **`kernel/ops`:** an op declares which classes of caller may reach it, with admission and dispatch. That the rules on who delivers an act, and on what a machine credential may reach, belong there as admission rules is this spec's reading of the map, not the map's statement.
 - **Tier and wave:** kernel, wave 1. The map's note on `project-roster` is "minimal first, votes and rescue later".
 - **Storage scope:** head, as proposed. `SPLIT-DESIGN.md`, a proposal on paper, places members, participation and sight there because "every call needs it first".
-- **Sources:** the map places the old `sources` module in `intake/capture`, deferred to "later". It does not say where the rule on what of a source may be published belongs.
+- **Sources:** the old `sources` module, which holds a source's disclosure history and answers what of a source may be published, with a source's consent and withdrawal (rules 134a, 134b), is in `intake/capture`, wave 6, with publication, before the beta (Bob, 17 December 2026 (harvest map §6, item 82)).
 - **Export:** the map places `corpus-export` in `slice/publication`, wave 6, in the first spine by Bob's decision of 17 December. It does not place the rule that a full export requires the root of trust.
 - **Authority of a captured document:** the map does not place it. Its subject matter belongs equally to intake and provenance, and the tasks it raises to the members' feed.
 - **Not placed by the map:** the root of trust; the website key and the join link; the request for a check by expertise.
@@ -499,3 +499,9 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open: Open, Closed by the later entry | Closed the open items on the publisher, the website key and join link, and a withdrawal awaiting a member | Items 66, 67, 69, 70 |
 | Settled and open: Bob's own decisions | The four rulings listed | Items 66, 67, 69, 70 |
 | Standing (naming paragraph) | "This spec writes group for the construct" replaced: "team" throughout, "group" only in identifiers and quotations | Item 60 |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| In the new architecture, Sources | `sources` in `intake/capture`, wave 6, before the beta, carrying what of a source may be published (was the map's "later", with that rule unplaced) | Bob, 17 December 2026 (harvest map §6, item 82) |

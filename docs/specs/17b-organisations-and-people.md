@@ -367,6 +367,7 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 - **Packages:** `substrate/entities` for the registry (wave 4); `substrate/organisations` for lines, people, identity claims, person facts, members' ties and interest checks (wave S2); `found/readers-civic` for the roster reader (wave S2). The check on who a case names is in `slice/publication`.
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` is the one exploration. Chains, overlaps and paths are its presets.
+- **Obligations:** what binds a person (a filer's or registrant's duty, held as an obligation with the person as obligor) is read from `substrate/obligations`, a package of its own in S2, through a read that package registers. Organisations never import obligations; obligations read organisations' lines. The two packages never import each other (Bob, 17 December 2026 (harvest map §6, item 80)).
 - **Storage scope:** meaning. Team-wide; no project. The fenced rows of a hidden project are team-scoped records that name the project as their focus; members' ties and the link from a source to a person take their own narrowest visibility. Where each is stored is design.
 - **`kernel/work`:** proposing people, lines and matches is looking, returned as a proposal. This is the writer's reading; the map does not say it.
 - **`kernel/authority`:** the writer's reading is that the narrowest-visibility rules (41, 77, 83) are for it to enforce. The map does not place them.
@@ -440,3 +441,9 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open, rule 110 | Stays open: a gap; neither the Ladders nor DR6's amendment says whose act | Ladders §10, C2 row 14 (5 Oct) | — |
 | Settled and open, document cap; export formats; the people question "on its own trigger" | Stay open: gaps (a reopening trigger not yet fired; formats left to design; the question not stated in the sections read) | Ladders (5 Oct) | — |
 | 17 December corrections from verification | Reviewed; none conflicts with a later entry. The row adding the open items (removal, unattended reading, link grading, axes, declared relations, hunch) is superseded by the closures above | — | — |
+
+### 17 December 2026, Bob's rulings on the map revision's questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| In the new architecture | New: what binds a person is read from `substrate/obligations` through a read that package registers; organisations never import obligations, so the two packages never import each other | Bob, 17 December 2026 (harvest map §6, item 80) |
