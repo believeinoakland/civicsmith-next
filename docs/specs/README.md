@@ -8,6 +8,8 @@ A spec says what one construct is and what must always be true of it, in plain s
 
 A spec is a distillation, not a new design. It restates what the canon and Bob's rulings hold, and adds only the decisions of 16 and 17 December 2026 that bear on the construct. Where a spec and its sources differ, the sources and Bob's rulings govern, and the spec is corrected.
 
+Where entries contradict one another (rulings, decisions under delegation, requirements, canon text and their amendments), **the one entered most recently governs**. Bob, 17 December 2026: "Many of those aspects of the design/requirements that you're either surprised by or find to be contradictions can be resolved by accepting the terms/decisions/requirements that were entered most recently as compared to others that contradict." A proposal or an unadopted draft is not an entry and supersedes nothing. A spec records both dated entries when it applies this rule. How the rule is applied is in `verification/RECENCY-BRIEF.md`.
+
 ## What is left out, on purpose
 
 - **Ruling ids and amendment history.** The canon cites every statement to the ruling that made it and records each amendment in place. A spec states the rule as it now stands. The "Sources" section at the end names the documents and sections, so a rule can be traced.
