@@ -833,6 +833,7 @@ Bob ruled on `../specs/OPEN-QUESTIONS.md` part 2 "as recommended", except item 2
 73. **A reading guide** is the team's when its author adopts it; another member's review is a recorded reading shown beside it, not an approval.
 74. **Contracts get their own spec,** `17g-contracts.md`, written from the canon's sources.
 75. **The readings applied under recency** (`../specs/OPEN-QUESTIONS.md` part 3) are to be confirmed against the canon.
+76. **A body's own measurable target is a policy** (a commitment), carrying its metric, threshold and period; "standard" is kept for codes set by others. This moves self-set targets out of standards, where the Capability Ladders of 6 October placed them (17 December, "as recommended").
 
 ### Leaning, not yet firm
 

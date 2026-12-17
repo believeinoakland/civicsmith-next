@@ -12,7 +12,7 @@ Distilled 17 December 2026.
 | `build/requirements/law-relations.md` | In force; split from `standards` for size, meaning unchanged | Whole |
 | `build/requirements/conformance.md` | In force; approved by Bob, 26 September 2026, with later additions | Whole |
 | `court-citations`, `court-doctypes`, `jurisdictions` requirements | In force | "Purpose" only |
-| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41, and the ruling of item 59). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
+| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41, and the rulings of items 59 and 76). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
 
 This spec sits under construct 17. It covers the four kinds of norm and the shape they share. Obligations (who owes what, to whom, by when) are joined to norms but are stated in the canon under organisations and obligations, and are not distilled here. The determination of whether an act complied belongs to Action; this spec states only what a determination asks of a norm. Numbers set against a norm are in `17f-analysis.md`.
 
@@ -43,8 +43,8 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 |---|---|
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
 | Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions and budgets as law. Commitments are policies, not law. Contracts are not law: they are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)) |
-| Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes are standards: the canon names "GASB, the Yellow Book ... CALEA" and requirements set by "an accreditor" (Ladders §6C.1). A body's own measurable target is a standard, as the canon holds (Ladders §6C.1, §6C.4 L3); whether Bob's 17 December definitions move it to policies is put to Bob (rule 109a) |
-| Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a non-government organisation's policy becomes an obligation only where it acts for a public body (rule 117) |
+| Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes are standards: the canon names "GASB, the Yellow Book ... CALEA" and requirements set by "an accreditor" (Ladders §6C.1). A body's own measurable target is not a standard: "standard" is kept for codes set by others (Bob, 17 December 2026 (harvest map §6, item 76); rule 109a) |
+| Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a non-government organisation's policy becomes an obligation only where it acts for a public body (rule 117). A body's own measurable target is a policy, a commitment, carrying its metric, threshold and period (Bob, 17 December 2026 (harvest map §6, item 76); rule 109a) |
 | Judgment | A court decision or order held as a norm. Whether a regulator's or agency's decision is one is new work; see "Settled and open". Spec 02 uses "judgment" in another sense, a classification of material (fact, analysis or judgment) |
 | Issuer | The body that made the norm. A registered organisation of any sector, or a name |
 | Citation | How the norm is cited, as written |
@@ -239,7 +239,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 107. A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
 108. A clause's force is requires, recommends or allows, read from the text and cited.
 109. A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
-109a. A body's own measurable target is a standard. The canon's standards include requirements set by "a body itself as a measurable target ... service targets" (Ladders §6C.1), and "a target is a standard with metric, threshold, period and the body's own definition" (Ladders §6C.4 L3). A commitment, a policy or a standard may carry a target (`standards` R42); rules 109 and 110 apply wherever it is held. Whether Bob's 17 December definitions move a body's own target to policies is put to Bob (see "Settled and open").
+109a. A body's own measurable target is a policy (a commitment), carrying its metric, threshold and period; "standard" is kept for codes set by others (Bob, 17 December 2026 (harvest map §6, item 76)). This moves self-set targets out of standards, where the Capability Ladders of 6 October placed them ("a body itself as a measurable target ... service targets", Ladders §6C.1; §6C.4 L3). A target set by another, such as an accreditor's or a code's, stays with that standard. A commitment, a policy or a standard may carry a target (`standards` R42); rules 109 and 110 apply wherever it is held.
 110. Whether a target was met is a calculation. The norm holds the target and never computes it.
 111. A standard that binds no body here is still held, as a benchmark.
 112. An accreditation assessment is an event, and the standards it found unmet are cited.
@@ -396,12 +396,13 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - Laws, standards, policies and judgments are four dimensions, in the substrate. They leave the Action layer.
 - The four kinds are thin layers over one shared `norms` package.
 - Contracts are a dimension of their own ("also valuable"; Bob, 17 December 2026 (harvest map §6, item 59)). They leave the norms: a contract is neither a law, a standard, a policy nor a judgment here, and the canon's law that held "contracts and commitments ... as binding" no longer holds contracts. Commitments stay policies. No spec for the contracts dimension exists yet (rule 4a).
+- A body's own measurable target is a policy (a commitment), carrying its metric, threshold and period; "standard" is kept for codes set by others (Bob, 17 December 2026 (harvest map §6, item 76)). This moves self-set targets out of standards, where the Capability Ladders of 6 October placed them (Ladders §6C.1, §6C.4 L3). A policy may already carry a target (`standards` R42) (rule 109a).
 
 **Settled by the most recent entry:**
 
 - Commitments and promises are policies, and the "public commitment" kind goes with `substrate/policies`. Bob's definition is recorded only in the harvest map's wording.
 - Budgets, charters and resolutions stay law, as the canon holds; no later entry moves them.
-- A standard is a code: building and fire codes and the like. Accounting, audit and accreditation codes are standards, as the canon names them (Ladders §6C.1). A body's own target is a standard, as the canon holds (Ladders §6C.1, §6C.4 L3; rule 109a); whether Bob's definitions move it is put to Bob, below.
+- A standard is a code: building and fire codes and the like. Accounting, audit and accreditation codes are standards, as the canon names them (Ladders §6C.1). A body's own target is not a standard; see "Decided by Bob" (rule 109a).
 - A policy is what an administration must follow. An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a non-government organisation's policy becomes an obligation only where it acts for a public body and the obligation names its enforcing office (rule 117; Bob, 6 October 2026; Ladders §6B.4 L3).
 - A policy that grants discretion does not conflict with "must follow": the administration must follow the provision, which names who decides and on what criteria (rule 115).
 - Members' words: no label calls a law or a policy a "standard".
@@ -436,7 +437,6 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 - **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. Only the harvest map, a proposal, has it issuing a judgment.
 - **Where obligations live.** The canon holds obligations under organisations and obligations. Only the harvest map, a proposal, lists `duties` under `substrate/law`.
 - **Members' exact labels.** The meaning is settled; the labels for a norm held and for binding are a gap no entry fills.
-- **Put to Bob: a body's own target.** The canon holds a body's own measurable target as a standard (Ladders §6C.1, §6C.4 L3; `standards` R42). Bob's 17 December definitions (a standard is "a code"; a policy is promises, understandings and covenants) make a self-set target plausibly a promise, so a policy, but that would reverse an explicit 6 October text. Until Bob rules, rule 109a carries the canon's text. The other readings once listed here were checked against the canon (`verification/CANON-READINGS.md` §5(a), §5(c), §5(d)) and are stated in rules 117 and 121a and the Standard term.
 
 ## In the new architecture
 
@@ -542,3 +542,16 @@ Bob asked that the readings applied by recency be confirmed by consulting the ca
 | Rule 121a; Settled | Narrowed: the case carries whole and unredacted every policy document a relied-on finding rests on, quoting only relied-on passages of a copyrighted one; source labelled "Withheld" with its reason; the rest keeps its sight until an owner releases it. **Amends today's by-recency row** "Rule 121a (new)" | CANON-READINGS §5(d): Publication §5C (L346-352); Requirement 6 as amended; K1739; K1740, `standards` R37 |
 | Open: "For Bob to confirm" | Replaced by one item put to Bob (a body's own target); the other readings are settled by the canon | CANON-READINGS §5(a)-(d), "Applying these" |
 | Rule 48 | "Group" changed to "team" | Bob, 17 December 2026: "team", not "group" |
+
+### 17 December 2026, Bob's ruling on a body's own target
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 109a | A body's own measurable target is a policy (a commitment) carrying its metric, threshold and period, no longer a standard; targets set by others stay with their standard; `standards` R42 kept. **Amends today's row** "Rule 109a; Terms: Standard; Settled; Open" | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Terms: Standard | "A body's own measurable target is a standard ... put to Bob" replaced: it is not a standard; "standard" is kept for codes set by others | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Terms: Policy | A body's own measurable target added as a policy, with metric, threshold and period | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Settled: decided by Bob | Ruling added: self-set targets move out of standards, where Ladders §6C.1 and §6C.4 L3 placed them | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Settled by the most recent entry | "A body's own target is a standard, as the canon holds ... put to Bob" replaced by a pointer to Bob's ruling | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Open, from the re-architecture | "Put to Bob: a body's own target" closed and removed | Bob, 17 December 2026 (harvest map §6, item 76) |
+| Standing | Item 76 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 76) |
+| What members read; Standards rules 111-113 | Checked; nothing changed. No label or rule there names a body's own target | Bob, 17 December 2026 (harvest map §6, item 76) |
