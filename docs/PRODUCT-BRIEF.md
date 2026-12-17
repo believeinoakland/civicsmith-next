@@ -56,7 +56,7 @@ It supports a member along one path: questioning, exploring, discovering, docume
 | 3 | Groups form and dissolve freely | No registration, no approval, private operation allowed. A dissolved group's published work survives it |
 | 4 | Quality by publishing standards and reproducibility, not gatekeepers | No review board. Any group publishes at any time. Compliance is checkable by anyone, by hand or by tool |
 | 5 | Each group keeps its own accepted body of work | No canonical source of truth. Acceptance is public and traceable. Two groups may reach different judgments on the same verified evidence; a fork at the fact layer is a reproducibility problem to investigate |
-| 6 | Every published work product carries standard metadata | Sources sufficient for independent retrieval; method sufficient to reproduce; relationships disclosed. People materially involved are named with their documented acts, each with a recorded basis checked before publication |
+| 6 | Every published work product carries standard metadata | Sources sufficient for independent retrieval; method sufficient to reproduce; relationships disclosed. People materially involved are named with their acts, positions, ties and financial interests, each with a recorded basis checked before publication; a person outside any role is named only where their documented act, tie or interest bears on a finding |
 | 7 | Escalation runs on defined stages with documented triggers | Seven stages: Discovery and Documentation, Notification, Clock Starts, Response Evaluation, Escalation to Legal Tools, Sustained Attention, Political Accountability. A met trigger proposes the next stage; a member advances it. The protocol never advances itself |
 | 8 | Evidence is separated from legal strategy; actions are classified by risk | Three tiers: file freely; file with caution; do not file without competent counsel. For the third, a counsel packet is prepared for counsel the group names, never published and never in a form that can be filed as it stands |
 | 9 | Multiple platforms; none essential | Groups communicate and host where they choose |
@@ -109,13 +109,13 @@ People tend to insert and over-weight their own bias and narrative. Civicsmith l
 1. **Undetermined is a first-class answer,** and is stated with its reason.
 2. **An outcome that costs nothing to produce is not evidence.**
 3. **Derived things inform; authored acts bind.**
-4. **Strength is derived, never stated.** No act of a member declares an objective met. Strength is a pair, never one number: how well the documents are established, and how well the connections are. (The specs do not agree on the axes: spec 08's requirements add testimony as a third; the dimension specs grade their facts on two axes of their own. Open.) The weakest leg governs where legs are joined by "and"; independent branches joined by "or" are read differently.
+4. **Strength is derived, never stated.** No act of a member declares an objective met. Strength is never one number. It has three axes, reported side by side: how well the documents are established (capture), how well the connections are (connection), and what rests on a person's account (testimony). The weakest leg governs where legs are joined by "and"; independent branches joined by "or" are read differently.
 5. **Absence is recorded.** A look that found nothing is a finding, and it is said at which level nothing was found. An absence is recorded only with the authority it was looked for under; "never looked" is not stored as an absence.
 6. **Every authored act is attributed** to the person who performed it.
 7. **Bias is declared.** No process consults an undeclared lens, and bias never shapes what is captured or monitored, only how conclusions are weighed. A hunch is held and labelled, and never counted as support. Every hunch is cleared before publication. Work made under a lens that has since changed carries bias debt: it is disclosed, travels with the work, and does not block publication. The declared bias is shown in a published case as a disclosure.
 8. **Publication is one-way.** A correction is a new edition. A withdrawal is not a correction, and is never lifted.
 9. **A case carries no narrative.** Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish. The story a case tells is the one its evidence and reasoning establish. (Bob, 17 December 2026, correcting the canon's earlier wording, "no stories".)
-10. **Every capture is kept as evidence** and never altered. Nothing is evicted. The one exception is expunging material that may not lawfully be held, by a named member, leaving a mark that it was done. (The built record allows four grounds: unlawful, confidential, court order, lawful demand. Which holds is open; specs 02, 03, 17b.) Nothing captured is used before it has a file safety verdict.
+10. **Every capture is kept as evidence** and never altered. Nothing is evicted. The one exception is expunging, on four grounds only: material that may not lawfully be held, confidential material, a recorded court order, or a lawful demand of a kind the group's profile lists. It leaves a mark that it was done. Nothing captured is used before it has a file safety verdict.
 11. **The product works fully without AI.** The assistant is optional and, where enabled, a click away on every surface. Where it is not available to a member it is absent, never greyed, and nothing invites them again.
 12. **A group can leave** with a verifiable copy of its record. A full copy, unpublished thinking included, depends on the group's root of trust, which the canon has not yet settled.
 13. **No investigation has a private person's private life as its subject.** Officials are investigated in their official acts.
@@ -171,10 +171,10 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 | Question | What a project poses in pursuit of its objective. Several projects may draw on one question |
 | Step | Work done in pursuit of an answer. Never evidence in itself |
 | Leg | A piece of support a member draws for a conclusion, with its grade |
-| Finding | A question concluded. Concluding is each project's own act: a conclusion is written on the project, never on the shared question. The canon's requirements also let a question carry a conclusion of its own where no project is involved, against their own invariant; open (spec 08, rule 60) |
-| Bar | What a project requires of a finding it relies on before it will publish. A pair, like strength. Findings below the bar may be published, but not as load-bearing |
-| Grade | How directly something is established. Earned, never asserted. Three graded facts are kept apart: a document's capture grade, a reading's cap from how it was derived, and a connection's grade. A leg may claim no more than the weakest of those it rests on. A person's word reaches the second grade at most; the top grade is the record's own proof of the bytes |
-| Hunch | In Bob's definition, "a suspicion AUTHORED with no captured basis": temporary declared bias that lets the graph be traversed before the evidence exists, and debt that must be cleared before anything is published (Content Framework §14.4). A machine proposal the record cannot ground is held at the hunch's grade and labelled. Kept apart, never counted. What grade a hunch carries is open (`specs/OPEN-QUESTIONS.md`) |
+| Finding | A question concluded. Concluding is each project's own act: a conclusion is written on the project, never on the shared question. A question taken up outside any project carries its own conclusion, as the relationship with no project |
+| Bar | What a project requires of a finding it relies on before it will publish: a letter per axis of strength, or none. It never gates strength, drawing a leg or concluding. Findings below the bar may be published, but not as load-bearing |
+| Grade | How directly something is established. Earned, never asserted. Three graded facts are kept apart: a document's capture grade, a reading's cap from how it was derived, and a connection's grade. A leg may claim no more than the weakest of those it rests on. D rests on a person's word alone, with no captured document to check it against. A person's attestation of a transcription, which can be checked against the captured page, reaches B at most; A is the record's own proof of the bytes |
+| Hunch | In Bob's definition, "a suspicion AUTHORED with no captured basis": temporary declared bias that lets the graph be traversed before the evidence exists, and debt that must be cleared before anything is published (Content Framework §14.4). A machine proposal the record cannot ground is held as a hunch, labelled. A hunch carries no grade, is never a leg's support, and is never counted |
 | Narrative | What someone recalls, believes or wishes to convey that the evidence does not itself establish. It says where to look. It is never evidence and never in a published case |
 | Case | What a project produces and the group publishes |
 | Edition | One published state of a case. Never changed; superseded by a new one |
@@ -192,3 +192,16 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 | Design rule 10 | Marked the expunge grounds as open | `record-core` R79 (built: four grounds) against this brief and spec 02 |
 | Not changed | "Analysis" listed as a dimension (Meaning row, glossary). Bob's 17 December wording (harvest map §6 item 40) names time, money, organisations, ties and the four norms "and the like"; it does not name analysis, nor rule it out. Left as written and raised in `specs/OPEN-QUESTIONS.md` | Spec 17f corrector |
 
+### 17 December 2026, by recency
+
+Bob's instruction of 17 December 2026: where entries contradict, the most recent governs. Verdicts in `specs/verification/RECENCY-VERDICTS.md`.
+
+| Where | Change | Earlier entry | Later entry |
+|---|---|---|---|
+| Requirement 6 row | Acts, positions, ties and financial interests; outside a role, documented act, tie or interest | Investigation §9 summary (9 Oct) | Bob's ruling of 5 October that §9 cites (`K1483`) |
+| Design rule 4 | Strength has three axes (was "a pair"; the open note withdrawn) | Case Making R2 (2 Aug) | `strength` R1, R10 (approved 26 Sep); Bob 29 Sep (DEC-82) |
+| Design rule 10 | Four grounds for expunging (the open note withdrawn) | Intake Doctrine (18 Jul) | Bob, 5 October (`K1493`), built as `record-core` R79 |
+| Glossary, Finding | A question outside any project keeps its own conclusion; not a contradiction | — | Investigative session §7.1 (18 Sep), approved 26 Sep |
+| Glossary, Bar | A letter per axis or none; never a gate on strength, legs or concluding | — | Bob 1 Oct; Investigation §2 (9 Oct) |
+| Glossary, Grade | What D means | Content Framework §14.2 | Bob, 29 September (DEC-82) |
+| Glossary, Hunch | A hunch carries no grade (the open note withdrawn) | Content Framework §13.1, §14.4 | Bob, 5 October (`K1467`, `K1487`) |

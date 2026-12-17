@@ -282,7 +282,7 @@ Bob's description (17 December) gives the assistant package four jobs:
 | Job | What it offers | In the old code (read 17 December) |
 |---|---|---|
 | A provider-neutral interface | The rest of the system asks for a model turn or a run and never names a provider | Partly built. Every model turn goes through one seam, `modelCall` and `converse` in `agent-model`, with three callers. The seam is Anthropic-shaped: the request is a Messages API body, and no provider field exists in any table |
-| A provider catalogue | Ops the interface uses to let administrators and members choose from known providers and add to the list | Designed, not built. `build/plan/lane-ai-design/` records Bob's ruling for several AIs chosen by team, project and member, and requirements for "one adapter and one catalogue entry". Marked provisionally agreed; boundary design not started |
+| A provider catalogue | Ops the interface uses to let a team choose from, and narrow, a catalogue Civicsmith keeps; Bob decides what is listed; members add their own accounts, not entries | Designed in drafts on the `lane/ai-design` branch, never adopted; not built. Bob's provisional answers of 20-27 October 2026 settle the catalogue's control (corrected 17 December 2026; was "add to the list ... boundary design not started") |
 | Account transition | The move from a member's own AI account to one a project or the group provides, and which account pays for an act | Built, for Anthropic. `ai-accounts` picks the first account that is held and on, in the order project, member's own, group. There is no migrate act: the order does the moving |
 | Routing | Functions other packages use so that an operation is presented to a member or handed to an AI, without the asking package knowing which | Absent. The old model is the reverse: lower modules know. 92 source files import the test for a machine identity, and machine work arrives through separate proposal ops |
 
@@ -300,7 +300,7 @@ Anthropic is one provider of the multi-AI design (Bob, 17 December). The AI desi
 
 - A package declares a kind of **looking**: what is asked and the shape of what comes back. Only looking is routable: finding, pursuing, extracting, checking.
 - Routes register. The interface registers the member route and is always present. The assistant package registers its route when a group enables it.
-- The assistant's route is open only when a member's act has started the run, an account can pay, and the material is not kept from AI. A limit reached refuses; it never passes the work on.
+- The assistant's route is open only when a member's act has started the run, an account can pay, and the material is not kept from AI. A limit reached refuses, unless the account's owner has declared an ordered list of accounts; then the work moves along it at a step boundary, and the member is asked when the payer changes (Bob, 21 and 27 October 2026; corrected 17 December from "it never passes the work on").
 - What the assistant returns is a **proposal**: labelled as the assistant's, graded only as the record can earn, held apart from the record.
 - **A member's act decides.** The member takes the proposal as proposed, edits it, or writes their own, and the record keeps which.
 - Never routed, on any route: a conclusion, an authored reason, a determination, an attestation, a signature, publication, and the capture itself.
@@ -567,7 +567,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `acquisition` | 4,485 | 10,031 | 13 | 17 | REBUILD | 2 | intake/capture | In the old code this is the fetch act (fetch, hash, store, receipt), not parsing. Rebuild with `capture` as the evidentiary-transfer half of the intake package. |
 | `capture` | 5,027 | 10,597 | 23 | 13 | REBUILD | 2 | intake/capture | See acquisition. 24 tables. |
 | `doorbell` | 1,206 | 2,509 | 7 | 6 | DEFER | later | intake/capture | Public intake without an account. |
-| `file-safety` | 3,411 | 4,925 | 3 | 14 | RESHAPE | 2 | intake/capture | Part of the capture boundary by Bob's decision (16 Dec): nothing enters the record unscanned, from the first beta member. 14 imports to narrow. |
+| `file-safety` | 3,411 | 4,925 | 3 | 14 | RESHAPE | 2 | intake/capture | Part of the capture boundary by Bob's decision (16-17 Dec): capture is unconditional, and nothing captured is used before a scan verdict, from the first beta member (corrected 17 December from "nothing enters the record unscanned"). 14 imports to narrow. |
 | `sources` | 1,095 | 1,847 | 8 | 6 | DEFER | later | intake/capture | Source disclosure history. |
 
 ### Old layer 4: Content
