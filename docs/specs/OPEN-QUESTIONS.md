@@ -283,6 +283,8 @@ Bob answered four on 17 December 2026 (harvest map §6, items 57-60):
 
 ### 2.1 Four rulings asked for and never given
 
+**Ruled by Bob, 17 December 2026: (a) to (d) as recommended** (harvest map §6, items 62-65). The text below is kept as the record.
+
 Bob asked for each to be explained clearly. Each recommendation is mine.
 
 **(a) Should a look at a person, office or organisation, made inside a hidden project, be hidden from uninvited members? (spec 09, rule 76)**
@@ -355,6 +357,8 @@ Making a team resume a paused escalation only to stop it would briefly make its 
 
 ### 2.2 Raised by applying the rulings
 
+**Ruled by Bob, 17 December 2026** (harvest map §6, items 66-74): all as recommended, except item 1, which Bob gave in his own words: "publisher options should include; keep closed, open to team, or open to public. Default is closed." The text below is kept as the record.
+
 These came up while the rulings were applied. Each needs Bob's word.
 
 1. **To whom does a hidden project's thinking open, when the publisher chooses to open it?** To the team, or to the public with the case? Opening it to the public would expose sources the case withholds (spec 13, rules 10, 11). *Recommendation:* to the team only. The case itself is what the public receives, and it already carries everything its findings rest on.
@@ -372,22 +376,25 @@ These came up while the rulings were applied. Each needs Bob's word.
 8. **A reading guide becomes the team's only after another member reviews it** (spec 11). Under item 48, no person approves or rejects a member's work. *Recommendation:* the review becomes a recorded reading, not an approval. The guide is the team's when its author adopts it, with any review shown beside it.
 9. **The contracts dimension needs a spec.** The canon treats contracts inside law, money and obligations; no one has gathered them. *Recommendation:* write `17g-contracts.md` from those sources next, in the same way as the other dimension specs.
 
-## 3. Readings to confirm
+## 3. Readings checked against the canon
 
-These were applied, but they rest on a reading of an entry rather than its words:
+Bob asked that the readings applied under recency be confirmed by consulting the canon (harvest map §6 item 75). Each was searched for; the full findings, with quotations, are in `verification/CANON-READINGS.md`, and the specs now carry the canon's wording.
 
-- **"Actions are based on cases"** (Bob, 16 December) is read as: an action rests on a case that is published, checked and held, or accepted from another team. Plans may still be acted on before publication. The consequence is that evidence-seeking acts made before any case exists (records requests, requests for comment) become investigation steps (16 r12a, 08a r13a).
-- **"Bias factored out of the published case"** is read as excluding marked framing from a case's text. 08a r53 is now confined to drafts and working products, and 13 r47 is withdrawn.
-- **The lowest grade is D**, for declared relations walked in exploration (06, 07, 17b).
-- **Requirement 6:** Bob's ruling of 5 October ("acts, positions, ties and financial interests"; "documented act, tie or interest" for people outside a role) was applied over the Investigation document of 9 October, which cites it. By strict date the later summary would win.
-- **Norms:**
-  - Accounting, audit and accreditation codes count as standards ("and the like").
-  - A body's own target is a commitment, so a policy.
-  - A non-government body's policy is a norm only where it acts as or for an administration.
-  - 17e r121a: a published case carries the confidential policy passages it rests on.
-- **Government sites read automatically** (Bob, 5 October) is applied as an exception to "unattended fetching only from a member's standing intent". How they are scheduled is not stated anywhere.
-- **"Surfaced item"** is the new name for the old `focus` record type, because "focus" now means Bob's sense. The name is the applier's choice.
-- **16 r97:** a jurisdiction rule applies with its cited primary source; others' confirmations are recorded as disclosure. The wording is inferred.
+| Reading | Result | What the canon says, and what the spec now carries |
+|---|---|---|
+| "Actions are based on cases" | **Narrowed**; the step consequence **refuted** | A breach action rests on a case (published, checked and held, or accepted). Evidence-seeking acts (records requests, requests for comment) are actions, "never held back", allowed before any case exists (Action v0.2 §2 and rule 2; Investigation §3: "A step is not an action ... A records request a step needs is started as an action"). Spec 16 rule 12a corrected; 08a rule 13a stands as the source states it |
+| Bias factored out of a published case | **Confirmed** by Bob's later words | Earlier canon allowed marked framing in a case (Investigation §11, 9 October); Bob, 17 December: "Bias is not an element of a published case". Spec 11 brought in line with 07 and 08a |
+| The lowest grade is D | **Confirmed**, narrowed | The scale is A-D, nothing below. A declared relation carries no grade of its own; only the hop walked in exploration is shown at D, "declared, not evidenced", never as testimony (Content Framework L1438-1446; built `LOWEST_GRADE` = D). Specs 06 and 07 now say so |
+| Requirement 6 | **Confirmed**; not a recency case | Investigation §9 cites Bob's ruling of 5 October and rules nothing new on naming people |
+| Accounting, audit, accreditation codes are standards | **Confirmed** | Capability Ladders §6C.1 names GASB, the Yellow Book and CALEA among standards |
+| A body's own target is a policy | **Refuted** by the canon's words | "A target is a standard" (Ladders §6C.4). Spec 17e carries the canon's text. **Question for Bob below** |
+| A non-government body's policy is a norm only where it acts for an administration | **Refuted** | Bob, 6 October: "stated policies and standards of companies and other organizations also need to be tracked". An organisation's own policy is held and measured on its own terms; the "acts for a public body" test decides only when it becomes an obligation. Specs 17e and 17d corrected |
+| A case carries the confidential policy passages it rests on | **Narrowed** | It carries the whole documents, unredacted, quoting only a copyrighted one's passages; the source is withheld, labelled "Withheld" with its reason. Spec 17e corrected |
+| Government sites read automatically | **Narrowed** | Bob's 5 October words say who may fetch (the instance, not only a member's browser), not who decides: what is read is still named by a member's follow or watch, or the team's standing watch of held policies. No unattended reading beyond that. Spec 10 corrected; the scheduling gap closes |
+| "Surfaced item" for the old `focus` type | **Refuted** | Bob, 1 August: "`inquiry` early (NOT `focus`)". `focus` is a legacy spelling of `inquiry`; members see a question. Spec 03 corrected |
+| Spec 16 rule 97, jurisdiction rules | **Narrowed** | A draft must cite a held extent of its primary source; nothing checks its content against the source. With second-member confirmation struck by Requirement 12, the canon's own pattern for local facts applies: one member's sourced act governs at once, confirmations shown beside it, never a condition. Spec 16 corrected |
+
+**One question for Bob from this check: a body's own measurable target.** The canon (Capability Ladders §6C.1 and §6C.4, 6 October) holds a target a body sets itself, such as a fire department's response time or a service target, as a **standard**: "a target is a standard with metric, threshold, period and the body's own definition". Bob's definitions of 17 December describe a standard as "a code ... building code, fire code and the like" and a policy as "promises, understandings ... covenants". A self-set target reads naturally as a promise, which would make it a policy. *Recommendation:* hold it as a policy (a commitment), carrying its metric, threshold and period, since the requirements already let a policy carry a target (`standards` R42). That keeps "standard" for codes set by others, which is how members will read the word. Until Bob rules, spec 17e carries the canon's text.
 
 ## 4. Later delegated entries over Bob's earlier rulings
 

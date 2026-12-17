@@ -47,7 +47,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 | Frozen set | The ids a saved query answered at one moment, kept with a fingerprint so a count over the record can be reproduced |
 | Draw | A recorded random selection from a frozen set, reproducible from its seed |
 | Visit | A member's firsthand check of one drawn item, recorded as testimony |
-| Ranking | An ordering by one stated, measured quantity |
+| Ranking | An ordering by one stated, measured quantity, or, for things other than people, by a combined measure with its formula shown beside it (rule 65) |
 | Pattern | A shipped, data-defined computation the machine runs on its own. Its results are signals, not facts |
 | Signal | A machine's judgement-like output. Labelled, kept apart, never cited |
 | Workbook | A calculation whose engine is a member's analysis spreadsheet: one `CALC-` object, held as a capture of the team's record and keyed by its captured file, naming as its focus the project it was made in, if any |
@@ -69,7 +69,7 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 **The recipe grammar**
 
 7. The grammar is closed. Its steps are: select, count, sum, difference, ratio, share, team, span, compare, round, join, sort. Anything else is refused, naming the step.
-7a. A sort orders rows by one numeric or date field the step names, ascending or descending, with ties kept in input order. A sort by a text field, or by a value composed in the recipe from more than one quantity, is refused.
+7a. A sort orders rows by one numeric or date field the step names, ascending or descending, with ties kept in input order. A sort by a text field is refused. A sort by a value composed in the recipe from more than one quantity is allowed only when that value is a combined measure under rule 65 and the rows are not people (contracts, agencies, budget lines, say); its formula is shown beside the ordering. Any other sort by a composed value, and any sort of people by one, is refused (Bob, 17 December 2026 (harvest map §6, item 71)).
 8. A recipe is data only. No code is evaluated and no user code is run. There is no general expression language.
 9. A new kind of step is a change of method version. A grammar change without a version is not allowed.
 10. A result is keyed by recipe, inputs and method version together, so an old result stays reproducible under its own version.
@@ -160,9 +160,9 @@ It is one record object, the calculation, with two ways of computing. A recipe i
 
 **Rankings**
 
-63. A ranking orders by one stated, measured quantity. It names its quantity, scope and period, cites its inputs, records its method, and states what it could not count.
+63. A ranking orders by one stated, measured quantity, or, when what it orders is not people (contracts, agencies, budget lines), by a combined measure under rule 65, with its formula shown beside the ranking. It names its quantity or formula, scope and period, cites its inputs, records its method, and states what it could not count. A ranking of people by a combined measure is refused (Bob, 17 December 2026 (harvest map §6, item 71)).
 64. A fact-based ranking is analysis.
-65. A measure composed from several measures is allowed when its formula is stated and each input is cited; it is a computed fact, shown with its formula. It is never a grade, never stands for a judgment (no "risk", "corruption" or "performance" score), and never orders people. A composite across different kinds of link (money and ties, say) is refused, because no stated formula can make those commensurable. A composite with no stated formula or an uncited input is refused (Bob, 17 December 2026 (harvest map §6, item 55)).
+65. A measure composed from several measures is allowed when its formula is stated and each input is cited; it is a computed fact, shown with its formula. It is never a grade, never stands for a judgment (no "risk", "corruption" or "performance" score), and never orders people. It may order things other than people (contracts, agencies, budget lines), with its formula shown beside the ranking (Bob, 17 December 2026 (harvest map §6, item 71)). A composite across different kinds of link (money and ties, say) is refused, because no stated formula can make those commensurable. A composite with no stated formula or an uncited input is refused (Bob, 17 December 2026 (harvest map §6, item 55)).
 
 **Counts over the record**
 
@@ -278,7 +278,7 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 | | Does |
 |---|---|
 | A member | Captures the source; declares a table and its column roles; writes or picks the recipe; accepts the calculation; freezes a set; draws; visits and testifies; uploads and binds a workbook; writes the method note; checks another member's workbook; requests money facts from a table; draws the reading of a pattern |
-| The system | Evaluates recipes; stores results by key; recomputes at acceptance, at publication and in the checker; marks a calculation stale; refuses a mixed total, a name-only join, a composite across kinds of link or without a stated formula, an estimate without a draw; recomputes and lints workbooks; runs shipped patterns within a budget and holds them behind their gate |
+| The system | Evaluates recipes; stores results by key; recomputes at acceptance, at publication and in the checker; marks a calculation stale; refuses a mixed total, a name-only join, a composite across kinds of link or without a stated formula, a composite ordering people, an estimate without a draw; recomputes and lints workbooks; runs shipped patterns within a budget and holds them behind their gate |
 | An administrator | Records a pattern's measured false-alarm rate |
 | The assistant, where enabled | Proposes a recipe, a table's types or structure; explains lint. Computes nothing that enters the record |
 
@@ -311,6 +311,7 @@ The Capability Ladders give analysis a ladder from L0 to L5. Each rung assumes t
 - The record is as global as it can be; a project is a focus on the record, not a container for part of it.
 - A workbook is a calculation: one `CALC-` object with two engines (recipe, workbook), keyed by its captured file, not its project (Bob, 17 December 2026 (harvest map §6, item 54)). Rules 1, 1a, 90.
 - A combined measure with a stated formula and cited inputs is a computed fact, shown with its formula; never a grade, never a judgment, never orders people; a composite across different kinds of link is refused (Bob, 17 December 2026 (harvest map §6, item 55)). Rule 65.
+- A combined measure may order things other than people (contracts, agencies, budget lines), with its formula shown beside the ranking (Bob, 17 December 2026 (harvest map §6, item 71)). Rules 7a, 63, 65.
 - Analysis is a dimension, "a valuable one" (Bob, 17 December 2026 (harvest map §6, item 58)). Under "every dimension before the beta", it comes before the beta.
 
 **Proposed in the harvest map, not decided:**
@@ -397,3 +398,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open; In the old code | Closed: "A workbook's identity key" and "Is a composite measure a score?". Both rulings added to Bob's decisions; the old code's differences noted | Bob, 17 December 2026 (harvest map §6, items 54, 55) |
 | Settled and open; In the new architecture (`kernel/dimension`) | Closed: whether analysis is a dimension; it is, and comes before the beta under "every dimension before the beta". The `kernel/dimension` placement no longer conditional on it | Bob, 17 December 2026 (harvest map §6, item 58) |
 | Corrections (17 December, by recency) | The rows keeping the workbook key, the composite and analysis-as-dimension open are superseded by the rows above | Bob, 17 December 2026 (harvest map §6, items 54, 55, 58) |
+
+### 17 December 2026, Bob's rulings on the open questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rules 7a, 63, 65; Terms (Ranking) | Amended: a sort or ranking may order things other than people (contracts, agencies, budget lines) by a combined measure under rule 65, with its formula shown beside the ranking; ordering people by one is refused (was: ordering by one quantity only) | Bob, 17 December 2026 (harvest map §6, item 71) |
+| Who does what (The system) | The system also refuses a composite ordering people | Bob, 17 December 2026 (harvest map §6, item 71) |
+| Settled and open | Closed: whether a combined measure may order things other than people; the ruling added to Bob's decisions | Bob, 17 December 2026 (harvest map §6, item 71) |

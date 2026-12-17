@@ -6,7 +6,7 @@ Distilled 17 December 2026.
 
 | Source | Status | How it was read |
 |---|---|---|
-| `BIO_Declared_Bias_v0_1.md` | The home document. Titled a draft of 27 July 2026 and never re-dated, but most of it is now ruled: it carries dated rulings by Bob layered in place (1, 2, 4 and 5 August; 1, 2 and 9 October 2026), rulings of 23 and 24 September 2026 that the source labels with Bob's question numbers but that sessions made (the verification counts them as delegated), one struck sentence, and its own list of stale sections. Its statement that "nothing here is ratified doctrine" is, by its own header, no longer true | Whole |
+| `BIO_Declared_Bias_v0_1.md` | The home document. Titled a draft of 27 July 2026 and never re-dated, but most of it is now ruled: it carries dated rulings by Bob layered in place (1, 2, 4 and 5 August; 1, 2 and 9 October 2026), rulings of 23 and 24 September 2026 that the source labels with Bob's question numbers but that sessions made (the verification counts them as delegated; the no-credence-score ruling of 23 September is now Bob's own, rule 66), one struck sentence, and its own list of stale sections. Its statement that "nothing here is ratified doctrine" is, by its own header, no longer true | Whole |
 | `BIO_Content_Framework_v0_10.md` §13, §13.1 | Part I of that document: architecture approved by Bob, 30 July 2026, with corrections of 5 August and 5 October 2026 made in place | Whole (those two sections) |
 | `BIO_Design_Requirements_v2.md`, revision note | The requirements are finalised and govern on conflict. The declared-bias addendum of 27 July 2026 is Bob's direction recorded as a requirement; its middle clause is superseded by the amendment of 2 August 2026 | Whole (the revision note, its addendum and amendment) |
 | `BIO_Investigation_v0_1.md` §8, §11 | In force; approved by Bob, 9 October 2026 | Whole (those two sections) |
@@ -118,7 +118,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 31. The subject registry and the entity registry are one construct. It is not built twice.
 32. Registry entries carry aliases and declared relations (proxy for, member of, overlaps). Each relation is authored, justified and citable, and editable by members.
 33. Mechanical equivalence between subjects extends exactly as far as the registry declares, and no further.
-34. A declared relation without a source is walked in exploration as a hop marked "declared, not evidenced", at grade D, the lowest, and is upgraded by attaching a source. It never resolves a reference.
+34. A declared relation without a source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; K1487; the built `LOWEST_GRADE` is D.)
 35. What constrains a statement is the same whatever its subject's kind: the verdict rule, the citation rule for patterns, strictest-wins, the loud disclosure of a new subject, and the reader as backstop.
 
 **Adoption**
@@ -168,7 +168,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 64. Bias never shapes what is captured or monitored, only how conclusions are weighed. A scrutiny statement must not cause the system to collect less from a source, or more.
 65. No process may consult an undeclared lens.
-66. There is no credence, reputation or trust score for a source or a piece of content: not computed, not authored, not shared, not a team's own. A score like that is a prior against a class of actor. What a member brings is declared as bias, and evidence accrues to it.
+66. There is no credence, reputation or trust score for a source or a piece of content: not computed, not authored, not shared, not a team's own. A score like that is a prior against a class of actor. What a member brings is declared as bias, and evidence accrues to it. This is Bob's own ruling (Bob, 17 December 2026 (harvest map §6, item 63)). A session first ruled it on 23 September 2026 and put it to him; he adopted it as his own.
 67. The system's own judgements about how a document was made (a page's platform, a mechanical difference, two references resolving to one entity) are not bias. They carry their own provenance and are revised by improving the recogniser, not by declaring a lens.
 68. Bias is disclosed and never blocks. Nothing refuses publication, ratification or a run because a lens exists or has changed. Only a bias set's own structure is refused.
 68a. Nothing in a published case rests on the declared bias. A licensed inference may be used while investigating; it cannot carry a published finding, nor a finding the published case relies on. A published finding must still meet the bar under the "bias removed" lens (rule 109). A scrutiny or blocking statement may make a finding harder to support; that is disclosed, as the lens is.
@@ -212,6 +212,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 **At publication: the acknowledgement**
 
 91. Bob, 4 August 2026: "Inclusion of a bias must be acknowledged and signed off on at the time of export by the publisher (not a pre-check checkbox)."
+91a. The publisher is the owner whose signature commits the case (Bob, 17 December 2026 (harvest map §6, item 67)).
 92. The acknowledgement is authored by the member, never prefilled. An absent one is refused by name. A machine credential is refused.
 93. It is fresh for each edition. Reprinting the previous edition's sentence is refused, "because it is evidence nobody looked".
 94. Nobody is asked to invent a change in their bias. "The lens is unchanged, and here is what it means for the findings added since edition 1" is a true sentence a publisher can write.
@@ -310,9 +311,9 @@ Rerun is human. Another team takes a work product with its enclosed manifest and
 
 | | Does |
 |---|---|
-| A member | Writes statements and justifications; holds a hunch and clears it; resolves a bias debt with a reason; writes the acknowledgement at publication |
+| A member | Writes statements and justifications; holds a hunch and clears it; resolves a bias debt with a reason |
 | An administrator | Adopts a bias set for the team, which puts its locked statements in force. (The home document says "Admins define instance bias" and that adopted team statements may carry a lock; who sets a lock is inferred from that, not stated) |
-| A project's owners | Adopt a bias set for the project; write overrides, naming what they override |
+| A project's owners | Adopt a bias set for the project; write overrides, naming what they override. The owner whose signature commits a case is its publisher and writes the acknowledgement (rule 91a) |
 | The team | Documents its own adoption process. Overrides and interactions are disclosed, not approved |
 | The system | Refuses malformed statements and illegal moves; computes the lens and its fingerprint; lists overrides, interactions, new subjects and lock violations in the manifest and the case; raises, restates and records settlement of bias debt; keeps every hunch visible and uncounted; refuses publication over an uncleared hunch; stamps the manifest and prints the lens; computes measures |
 | The assistant, where enabled | Works under the lens in force and records it with the run. It adopts nothing, resolves nothing and writes no statement. A policy it reads becomes a proposal only |
@@ -325,7 +326,6 @@ Rerun is human. Another team takes a work product with its enclosed manifest and
 - The three kinds, the verdict rule, statement anatomy and the registry as the one vocabulary of subjects.
 - Team and project levels, locks, the five safeguards, the effective lens and the manifest.
 - That an adoption of a proposed revision is a replacement and says so.
-- That there is no credence score.
 - Hunch debt disqualifies; bias debt is disclosed. The three settlements of bias debt.
 - The authored acknowledgement, the stamped manifest and the full lens printed in the signed case.
 - That regrade is to be built, after steps and the question explorer.
@@ -337,6 +337,8 @@ Rerun is human. Another team takes a work product with its enclosed manifest and
 3. On how the declared lens appears in a published case, where statement 1 and the canon differed, Bob settled it on 17 December: show it as a disclosure (the harvest map and `PRINCIPLES.md` record this decision unquoted). The canon's rule stands. A published case shows the declared bias as a disclosure; nothing in the case rests on it; every hunch is cleared before publication.
 4. Only conclusions and findings supported by evidence through sound reasoning go into a work product. Narrative enters only as declared bias, and bias is factored out of the published case and the action options. "That's a gate." (Recorded in `PRINCIPLES.md` and `HARVEST-MAP.md`; only the last three words are quoted there as Bob's.)
 5. Declared bias is in the first spine of the rebuild, in the publication wave. This is a decision of 16 December, not 17 (`HARVEST-MAP.md` §6, "Decided by Bob (16 December)", item 2).
+6. No credence, reputation or trust score is kept for a source or a piece of content, computed or authored, shared or a team's own. Bob's own ruling (Bob, 17 December 2026 (harvest map §6, item 63)). Rule 66.
+7. The publisher is the owner whose signature commits the case (Bob, 17 December 2026 (harvest map §6, item 67)). Rule 91a.
 
 **Settled by recency (Bob's instruction of 17 December 2026: where entries contradict, the most recent governs):**
 
@@ -347,7 +349,7 @@ Rerun is human. Another team takes a work product with its enclosed manifest and
 - **The administrator's powers.** Team adoption of a lens by administrators stands (rule 38): it assigns a team act to a role and approves no member's work. Spec 01's "and only those" gives way to a closed, named list of administrators' powers that includes it. That administrators set locks is still only inferred from adoption.
 - **"Manager" of a project** means its owner (Bob, 10 August 2026). Rule 49.
 - **The axes of strength** are three: capture, connection, testimony (Bob, 29 September 2026; the `strength` requirements).
-- **Relations in the registry.** A declared relation without a source is walked at grade D, the lowest, "declared, not evidenced" (Bob, 5 October 2026), over the Content Framework's "outside the grade scale". Rule 34.
+- **Relations in the registry.** A declared relation without a source carries no grade of its own and never resolves a reference; walked in exploration, its hop is marked "declared, not evidenced" and presented at grade D, the lowest on the A-D scale, not as testimony (Content Framework lines 1438-1446, Bob's note of 5 October 2026, which keeps the relation itself "outside the A-to-D scale"). Rule 34.
 - **The refusal to publish over an uncleared hunch, built or not.** The home document's list of stale sections (status as of 9 October 2026) says it is deferred, correcting the body's "exists". See "In the old code".
 
 **Still open:**
@@ -358,7 +360,6 @@ Rerun is human. Another team takes a work product with its enclosed manifest and
 
 - The mechanical binding of statements to evidence has no ruling. Override by effect and strictest-wins (rules 51, 52) are deferred until evaluation findings exist to apply a lens to.
 - Regrade is ruled to be built and is not built. Rerun is prose only.
-- The no-credence-score ruling, made by a session on 23 September 2026, was put to Bob with the note that he may overrule it. The source records no answer. It stands; no later entry contradicts it.
 - The natural-person scrutiny residue, with its trigger, above.
 - Whether bias debt and the dated expectations of progressions share one mechanism. The Content Framework says they should.
 - Hunch debt on plan premises is named as Case Making's. That document was not read.
@@ -442,3 +443,20 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | In the new architecture, storage scope | Bias sets and adoptions are team-scoped; a project's adoption names its project as focus; placement is design | SPLIT-DESIGN (a proposal) | HARVEST-MAP §6 item 29 (Bob, 17 Dec) |
 | In the old code, refusal over an uncleared hunch | Stated as deferred | Declared Bias body "exists" (1 Aug onward) | Its stale-sections list, status as of 9 Oct |
 | In the old code, interactions and unregistered subjects | **Stays open (same date):** `bias.md`'s status line and its "Not yet built" list are one document of one date | — | — |
+
+### 17 December 2026, Bob's rulings on the open questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 66 | Relabelled as Bob's own ruling, no longer a session's ruling of 23 September awaiting his answer; wording unchanged | Bob, 17 December 2026 (harvest map §6, item 63) |
+| Standing, home document | The 23 September no-credence-score ruling noted as now Bob's own | Item 63 |
+| Settled and open | "That there is no credence score" moved from "Settled, in the canon" to Bob's decisions (item 6); the open item "Bob may overrule it" closed and removed | Item 63 |
+| Rule 91a (new); Who does what | The publisher who signs off the acknowledgement is the owner whose signature commits the case; the acknowledgement moves from "a member" to that owner; Bob's decisions item 7 | Item 67 |
+
+### 17 December 2026, readings checked against the canon
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 34 | Restated: a declared relation carries no grade of its own and never resolves a reference; walked in exploration, its hop is marked "declared, not evidenced" and presented at grade D, not as testimony; a chain through it is a lead; attaching a source records an evidenced connection graded in its own right. "Lowest = D" now cited, no longer called inferred | `verification/CANON-READINGS.md` section 3: Content Framework §8.1 lines 695-700 and lines 1438-1446 (Bob's note, 5 October); K1487; built `LOWEST_GRADE` = D |
+| Settled and open, "Relations in the registry" | Same restatement; the relation stays outside the A-D scale, only the walked hop is presented at D | `CANON-READINGS.md` section 3 |
+| Corrections "by recency", rule 34 row | Its "lowest = D inferred" is superseded by this row: confirmed by the canon | `CANON-READINGS.md` section 3 |

@@ -81,6 +81,7 @@ The construct is, above all, a set of boundaries that hold whichever model, prom
 15. It never touches the provenance chain and never performs a capture.
 16. It never travels on a member's token.
 17. It never approves a reading guide, and no guide can loosen its rules. Code checks that none does.
+17a. A member's reading guide is usable by that member at once and becomes the team's when its author adopts it for the team. Another member's review of it is a recorded reading, attributed and shown beside the guide, not an approval: it is never a condition of adoption and never blocks it. A guide shared from another team becomes a team's own when a member of that team adopts the copy; a review of the copy is likewise a recorded reading shown beside it. Bob, 17 December 2026 (harvest map §6, item 73).
 18. It never infers a cause. Cause is stated by a source or established by a concluded finding.
 19. It never explores a person on its own.
 19a. It gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run.
@@ -184,11 +185,11 @@ In Civicsmith's own voice, an answer shows each baseline beside what it rests on
 
 ### Reading guides
 
-A guide says what to look for in one kind of document. Civicsmith ships a library, approved by Bob or someone he names, each guide included only after measured use shows it works. A team keeps its own: a member's guide is usable by that member at once and becomes the team's after another member reviews it. Guides can be shared between teams: a team that takes one up reviews its copy before it becomes its own, and a guide many teams use may be proposed for Civicsmith's library. The AI may draft a guide but never approves one. When the AI reads a kind of document it loads that kind's guide, so the AI's reading and the by-hand checklist are the same thing.
+A guide says what to look for in one kind of document. Civicsmith ships a library, approved by Bob or someone he names, each guide included only after measured use shows it works. A team keeps its own: a member's guide is usable by that member at once and becomes the team's when its author adopts it (rule 17a). Another member may review it; the review is recorded and shown beside the guide as that member's reading, and is not an approval. Guides can be shared between teams: a team's copy becomes its own when a member adopts it, any review of it shown beside it the same way, and a guide many teams use may be proposed for Civicsmith's library. The AI may draft a guide but never approves one. When the AI reads a kind of document it loads that kind's guide, so the AI's reading and the by-hand checklist are the same thing.
 
 ### Drafting a case's account
 
-The system may draft a case's written account from the evidence, in more than one framing, each labelled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. Before publication every sentence is checked against the evidence it cites. A sentence the evidence does not support is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. Only framing that follows a documented bias statement may stay, marked in the text; an unsupported claim cannot be relabelled as bias. The case's account and the drafts of the assistant's drafting part (rule 6a) are allowed, each as a labelled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated (rule 13).
+The system may draft a case's written account from the evidence, in more than one framing, each labelled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. Before publication every sentence is checked against the evidence it cites. A sentence the evidence does not support is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. Framing that follows a declared bias statement may appear only in drafts and working products, marked in the text and tied to the statement. A published case carries no such framing. It prints the declared lens only as a disclosure, nothing in it rests on the bias, every finding stands with the bias removed, and every hunch is cleared before publication. An unsupported claim cannot be relabelled as bias. Lying is not bias. The case's account and the drafts of the assistant's drafting part (rule 6a) are allowed, each as a labelled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated (rule 13).
 
 ### The provider catalogue
 
@@ -212,7 +213,7 @@ By Bob's answers of 27 October 2026:
 
 ## Settled and open
 
-**Settled:** the boundary; the four roles as the names of what the machine does when it looks, and the beta's parts beside them (rule 6a); that every machine write is a proposal; who may deliver an attested act; capture by the system only; runs start at a member's act; the order of accounts, with failover along an owner's list and the member asked only when the payer changes; keep-away; signals and hunches, a hunch held ungraded; the product without AI; API keys as a supported way to connect (rule 42d); who sees AI cost (rule 46a); the first test gate before a part reaches members (rule 48), its method published and only the current challenge items' answers private (rule 48b); a list of AIs kept by Civicsmith, listing decided by Bob, chosen and narrowed by the team; several providers with Anthropic as one ("Anthropic support will be included just like all other providers", Bob, 21 October 2026).
+**Settled:** the boundary; the four roles as the names of what the machine does when it looks, and the beta's parts beside them (rule 6a); that every machine write is a proposal; who may deliver an attested act; capture by the system only; runs start at a member's act; the order of accounts, with failover along an owner's list and the member asked only when the payer changes; keep-away; signals and hunches, a hunch held ungraded; the product without AI; API keys as a supported way to connect (rule 42d); who sees AI cost (rule 46a); the first test gate before a part reaches members (rule 48), its method published and only the current challenge items' answers private (rule 48b); a reading guide the team's when its author adopts it, another member's review shown beside it and not an approval (rule 17a); a list of AIs kept by Civicsmith, listing decided by Bob, chosen and narrowed by the team; several providers with Anthropic as one ("Anthropic support will be included just like all other providers", Bob, 21 October 2026).
 
 **Decided by Bob, 17 December 2026:** work routing lives in the kernel, and the assistant package has four jobs: a provider-neutral interface, a provider catalogue, account transition, and routing of work between a member and an AI. That only looking (finding, pursuing, extracting, checking) is routed was the harvest map author's derivation (map §2), not Bob's ruling; Bob's words route "work between a member and an AI", and the beta's assistant includes parts that are not looking (rule 6a). Routed work is work that produces proposals; a member's authored act is never routed.
 
@@ -245,9 +246,7 @@ By Bob's answers of 27 October 2026:
 - Which kinds of draft count as a justification, which is never generated (rule 13). The lane's drafts list the member's own words, a translation, an infraction draft, a bearing draft, a status report, a team description. No entry sorts them.
 - Whether asking, drafting and transcribing pass through `kernel/work` like looking. A design question; no entry on either side.
 
-**Open: no entry settles it:**
-
-- A member's reading guide becomes the team's only after another member reviews it, and a team reviews a shared guide's copy before it becomes its own (Investigation, 9 October 2026). Whether that is a person approving a member's work under Design Requirement 12 (17 December 2026) is a reading the verdicts do not make. If it is, the later entry governs, and by the verdict on templates the review would stay, recorded and shown, while ceasing to be a condition. Bob's narrowing of the requirement the same day (harvest map §6, item 48) settles who takes part, not this: its clause that no person approves or rejects a member's work stands.
+**Closed: reading guides and Design Requirement 12.** The canon had a member's guide become the team's only after another member reviewed it (Investigation, 9 October 2026), which met Design Requirement 12's clause that no person approves or rejects a member's work. Bob, 17 December 2026 (harvest map §6, item 73): "A reading guide is the team's when its author adopts it; another member's review is a recorded reading shown beside it, not an approval." Rule 17a states it.
 
 ## In the new architecture
 
@@ -348,3 +347,18 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled list; lane drafts, first test gate | Gate 1's transparency added; the drafts' "answers held privately" narrowed to current challenge items | Bob, 17 December 2026 (harvest map §6, item 50) |
 | Rule 12a (new) | The assistant, a caller who is not an authenticated member, writes no record state; its proposals are held until a member acts | Bob, 17 December 2026 (harvest map §6, item 53) |
 | Open list: reading guides | Stays open; noted that the narrowed requirement settles who takes part, and keeps "no person approves or rejects a member's work" | Bob, 17 December 2026 (harvest map §6, item 48) |
+
+### 17 December 2026, Bob's rulings on the open questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 17a (new) | A member's reading guide becomes the team's when its author adopts it; another member's review is a recorded reading shown beside it, not an approval or a condition; a shared guide's copy likewise becomes a team's own on a member's adoption | Bob, 17 December 2026 (harvest map §6, item 73) |
+| How it works, reading guides | "Becomes the team's after another member reviews it" and "reviews its copy before it becomes its own" replaced by adoption, with the review shown beside the guide | Bob, 17 December 2026 (harvest map §6, item 73) |
+| Settled list | Reading guides' adoption added (rule 17a) | Bob, 17 December 2026 (harvest map §6, item 73) |
+| Open list: reading guides and Design Requirement 12 | Closed by rule 17a; the "no entry settles it" heading, now empty, replaced by the closing note | Bob, 17 December 2026 (harvest map §6, item 73) |
+
+### 17 December 2026, readings checked against the canon
+
+| Where | Change | Why (source) |
+|---|---|---|
+| How it works, drafting a case's account | "Only framing that follows a documented bias statement may stay, marked in the text" replaced: framing following a declared bias statement only in drafts and working products, marked and tied to the statement; a published case carries none and prints the declared lens only as a disclosure; nothing rests on the bias, every finding stands without it, every hunch cleared; an unsupported claim cannot be relabelled as bias; lying is not bias | `docs/specs/verification/CANON-READINGS.md` §2. Earlier canon (Investigation §11 L165, L168; Case Making L345; 9 Oct) superseded by Bob, 17 December 2026: PRINCIPLES §5 item 4; harvest map §6 items 23, 33 |

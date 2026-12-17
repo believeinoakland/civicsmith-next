@@ -57,7 +57,7 @@ The construct covers the release (what a version is and how a team can know it i
 | Service level | What a copy can do (record size, members working at once, upload size), with the design stage and the hosting plan that needs. The three are named Team (level 1), Institution (level 2) and Enterprise (level 3). Spec 09 uses "level" in another sense, for how far a search reached |
 | Stewards | "Civicsmith's stewards": the people who receive reports of abuse of Civicsmith itself. Believe in Oakland is responsible |
 
-Every text a member, administrator or visitor reads says "team"; identifiers, codes, operations and tables keep "group". This spec's own prose says "group"; which word these design documents use is not yet chosen.
+Every text a member, administrator or visitor reads says "team"; identifiers, codes, operations and tables keep "group". These design documents also say "team" (Bob, 17 December 2026, harvest map §6 item 60).
 
 ## Rules
 
@@ -82,7 +82,7 @@ Every text a member, administrator or visitor reads says "team"; identifiers, co
 12. Namespaces keep the meanings of signatures apart. A signature a member made to ratify a case can never install software.
 13. Every part installed comes from one release's own signed fleet statement, never the main program of one release paired with the statement of another. *(From the installer's requirements, read in part.)*
 14. A committed built artifact must be exactly what its source builds. A stale artifact fails; it does not ship.
-15. A release is cut only from a fully passing main line: the whole test battery, the installer's own tests, the version check, signing with its negative controls, a deploy with the rollout waited for, live verification in scratch, and the installer rebuilt and confirmed to hold nothing of any team's.
+15. A release is cut only from a fully passing main line: the whole test battery, the installer's own tests, the version check, signing with its negative controls, a deploy with the rollout waited for, live verification in scratch with every minted verification credential locked to scratch (rule 65), and the installer rebuilt and confirmed to hold nothing of any team's.
 16. A manifest names the version of the component that produced the write, so a consumer knows under which writer's contract to read it.
 
 **The signing keys**
@@ -188,7 +188,7 @@ Every text a member, administrator or visitor reads says "team"; identifiers, co
 62. Where a read-back cannot tell, the answer is "undetermined", never a match.
 63. The canary answers with a verdict of pass or fail and names every failed assertion. "The op answered" is a separate fact and is never read as the verdict.
 64. A purge of scratch also takes scratch's own members and votes, so one live run cannot change the next run's membership arithmetic. A purge of the real record never touches identity.
-65. A credential minted for verification can be confined to scratch for its whole life. The credentials an operator sets in the hosting dashboard cannot be confined, so every caller holding one names scratch on every call, and the real record's counters are read before and after.
+65. Every credential minted for live verification is minted locked to scratch, and is confined to scratch for its whole life. The credentials an operator sets in the hosting dashboard cannot be locked, so for those alone every caller holding one names scratch on every call, and the real record's counters are read before and after. (Bob, 17 December 2026 (harvest map §6, item 64).)
 66. If a live probe contradicts the test suite, establish which build answered before believing either.
 
 **What "verified" means**
@@ -223,6 +223,7 @@ Every text a member, administrator or visitor reads says "team"; identifiers, co
 84. It is shown publicly only as "Civicsmith's stewards", with Believe in Oakland responsible.
 85. Anyone, without an account, may report fabricated evidence, harassment or impersonation, about a team's public identity or a published case. Anonymous reports are accepted. The grounds are closed: these three, and no "other". (Bob, 17 December 2026 (harvest map §6, item 51).)
 86. Only the stewards read reports. They decide each one with a reason: dismiss it, or withdraw a shared service (a shared profile contribution, an item of the template library, a listing in "Teams at work" on civicsmith.org). Their reach is Civicsmith's own shared services only (Bob, 17 December 2026 (harvest map §6, item 51)). Nothing a team holds in its own copy is touched: a withdrawn template stays in its author's copy.
+86c. Who may be listed in "Teams at work" is set by the listing rule Bob approved on 15 October 2026 (spec 13, rule 161); when a listing may be withdrawn is set by the three grounds of rule 85. Both stand. (Bob, 17 December 2026 (harvest map §6, item 72).)
 86a. Work products in the public directory at believeincities.org are never withdrawn. A report upheld against one marks it flagged, and it stays visible. (Bob, 17 December 2026 (harvest map §6, item 51).)
 86b. A request for reconsideration of a withdrawal is decided, with a reason, by a steward who did not make the withdrawal. (Bob, 17 December 2026 (harvest map §6, item 51).)
 87. No operation of the service can reach or change a team's record.
@@ -315,13 +316,12 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 
 ## Settled and open
 
-**Settled:** the sovereign model; the paid plan required and no domain required; installing into a Cloudflare account, with the requirements on platforms binding work products and communications (rule 4a); one version authority; signing, namespaces and byte verification; the rollout wait; the installer installing the fleet and holding nothing; the fleet's five members; get ready, check, gate; the three-act binding order; per-member degradation stated; a shared worker allowed only with structural partition; an account that already holds a copy offered update, install alongside or remove; the custody of the keys, Bob alone for now, the release key behind his approval and a separate test key for development releases; the stewards' service and its limits: reach limited to Civicsmith's own shared services, directory work products flagged and left visible, closed grounds, each withdrawal's reason published, reconsideration by a different steward (Bob, 17 December 2026 (harvest map §6, item 51)); service levels defined by what a copy can do, named Team, Institution and Enterprise, chosen at install; a record placed near the team, with the two-choice region picker at level 1 and the placement fixed once made; the level 1 to level 2 move as a step a copy runs on its own data.
+**Settled:** the sovereign model; the paid plan required and no domain required; installing into a Cloudflare account, with the requirements on platforms binding work products and communications (rule 4a); one version authority; signing, namespaces and byte verification; the rollout wait; the installer installing the fleet and holding nothing; the fleet's five members; get ready, check, gate; the three-act binding order; per-member degradation stated; a shared worker allowed only with structural partition; an account that already holds a copy offered update, install alongside or remove; the custody of the keys, Bob alone for now, the release key behind his approval and a separate test key for development releases; the stewards' service and its limits: reach limited to Civicsmith's own shared services, directory work products flagged and left visible, closed grounds, each withdrawal's reason published, reconsideration by a different steward (Bob, 17 December 2026 (harvest map §6, item 51)); the listing rule deciding who may be listed and the three grounds deciding when a listing may be withdrawn (Bob, 17 December 2026 (harvest map §6, item 72)); every credential minted for live verification locked to scratch, with naming scratch and the counter check kept only for the dashboard credentials (Bob, 17 December 2026 (harvest map §6, item 64)); service levels defined by what a copy can do, named Team, Institution and Enterprise, chosen at install; a record placed near the team, with the two-choice region picker at level 1 and the placement fixed once made; the level 1 to level 2 move as a step a copy runs on its own data.
 
 **Open:**
 
 - The home document is a draft awaiting Bob's review. *(A status, not a contradiction.)*
 - The sweep of scratch's own identity is decided and, at the document's date, not built. *(A status.)*
-- Whether confining a minted credential to scratch is doctrine: "Bob's ruling … is owed". No later entry gives it. *(A gap.)*
 - The three-act binding order and the closing re-upload were, at the document's date, not verified on a real account. *(A status.)*
 - Carrying the main program's limits at run time from the signed release is not built: the release has no field for them. *(A status.)*
 - A shared assistant's worker serving several instances is "named as the hard case and not designed". The installer's later requirements install a separate set of fleet members per instance; Bob's earlier permission for a shared worker allows the shared form without requiring it, so this is not a contradiction. Whether the shared form is still wanted is a design question no entry addresses. *(A gap.)*
@@ -332,6 +332,10 @@ The first charge past the plan's allowance is rows written, heaviest when large 
 - The stewards' contact address is not set in the sources read; Bob said he will give it before a public release goes out. The retention periods are set (90 days and 365 days, by Bob's decision). *(A gap.)*
 - Whether the beta counts as a "public release". No public release is cut without the stewards' address, and distribution is in the beta; the harvest map's placement of the stewards' package after the beta is only a proposal. No entry says whether the beta is a public release, and so whether the stewards' service and its address are needed before it. *(A gap.)*
 - Not stated anywhere the study found: whether the provider's business uptime guarantee covers the products Civicsmith runs on, and enterprise prices. *(A gap.)*
+
+**Closed by Bob's rulings on the open questions, 17 December 2026:**
+
+- **Whether confining a minted credential to scratch is doctrine.** It is: Bob, 17 December 2026 (harvest map §6, item 64). Rules 15 and 65.
 
 **Closed by recency, 17 December 2026** (details in Corrections):
 
@@ -482,3 +486,13 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Who does what | Stewards' row: own shared services, flagging, published reasons, reconsideration | Harvest map §6, item 51 |
 | Settled list | The stewards' limits restated as ruled | Harvest map §6, item 51 |
 | Open list; Closed by recency | "The stewards and Design Requirement 12" closed; "Stewards and a network with no central authority" restated as narrowed. Supersedes the recency row that kept it open | Harvest map §6, item 51 |
+
+### 17 December 2026, Bob's rulings on the open questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 65 | "Can be confined" becomes "is confined": every credential minted for live verification is minted locked to scratch; naming scratch on each call with the counter check kept only for the dashboard credentials, which cannot be locked | Harvest map §6, item 64 |
+| Rule 15 | The release checklist requires every minted verification credential to be locked to scratch | Harvest map §6, item 64 |
+| Open list; Settled list | "Whether confining a minted credential to scratch is doctrine" closed and listed as settled. Supersedes the recency row that kept it open | Harvest map §6, item 64 |
+| Rule 86c | New: the listing rule of 15 October 2026 says who may be listed; the three grounds of rule 85 say when a listing may be withdrawn. Both stand | Harvest map §6, item 72 |
+| Settled list | The listing rule and the withdrawal grounds added as settled | Harvest map §6, item 72 |

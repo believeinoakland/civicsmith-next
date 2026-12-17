@@ -38,3 +38,33 @@
 
 ## Explanations of the four rulings never given (item 61)
 Written into `OPEN-QUESTIONS.md` part 2 from a read-only worker's report: (a) fence rows about things mentioned; (b) confirm no credence score as Bob's own; (c) lock every minted verification credential to scratch; (d) separate refusal sentences for advancing and stopping an escalation.
+
+# Second round (items 62-74)
+
+## 09
+- 3 rows; r76 rows about things mentioned fenced (item 62); r77 a withheld row also dropped from the meaning-level tally (applier's reading of "as though no row existed", since a tally would give it away); open item closed.
+
+## 11
+- 4 rows; new r17a a guide is the team's when its author adopts it; another member's review recorded, attributed, shown beside it, not an approval; a shared guide becomes a team's own when one of its members adopts the copy (item 73); Reading guides passage rewritten; open item closed.
+
+## 15
+- 5 rows; r65 every minted verification credential locked to scratch for life; naming discipline and counter check only for dashboard credentials (item 64); r15 release checklist requires it; new r86c listing rule and withdrawal grounds both stand (item 72); open item closed.
+- Noticed: Terms (line 60) still says the documents' word is "not yet chosen" (session to fix across specs).
+
+## 17f
+- 3 rows; r7a a sort by a built value allowed only as a rule-65 combined measure over things that are not people, formula shown beside; r63 ranking by one quantity or, for non-people, by a combined measure with its formula shown; r65 adds ordering non-people (item 71); Terms Ranking, Who does what.
+
+## 16
+- 7 rows; new r151b advance/decline refusal sentence, r157c a suspended escalation is stopped directly, with its own refusal sentence (item 65); r153 stands for now, revisited with the storage design (item 68); still-open 5 closed; 6 notes the revisit.
+
+## 12, 15 (session)
+- Stale "which word these documents use" lines replaced with item 60.
+
+## 01
+- 7 rows; r111a publisher is the signing owner; options keep closed / open to the team / open to the public, default closed; a source stays withheld (items 57, 66, 67); new r54a website key and join link are administrator-issued credentials, using one is a member-side act (item 70); new r134b a withdrawal waiting in the inbox holds any publication naming the source (item 69); naming paragraph says "team" (item 60). Three open items closed. One-time invitation signup (r49-51) closed under item 70 as the spec's reading, not Bob's words.
+
+## 13
+- 7 rows; r9 publisher is the signing owner (item 67); r12a three options, default closed (item 66); new r12b (applier's reading of how "open to the public" sits with r10, r11: thinking crosses with the case under the publisher's signature, labelled as thinking, nothing relies on it; sources the case withholds stay withheld); r51 a recipient's acknowledgement counts once a member records it; new r75a consent or withdrawal waits in the inbox; a waiting withdrawal holds any publication naming the source, scheduled included; new r100a review-copy comments wait in the inbox until recorded (item 69); r161 listing rule and withdrawal grounds both stand (item 72). Three open items closed.
+
+## 07
+- 4 rows; r66 relabelled Bob's own ruling (item 63); Standing; Settled: no credence score among Bob's decisions, "Bob may overrule" closed; new r91a the publisher (signing owner) writes the acknowledgement (item 67, the applier's extension to the acknowledgement's sign-off; consistent with 13 r9).

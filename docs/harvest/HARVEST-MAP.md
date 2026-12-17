@@ -815,6 +815,25 @@ Bob ruled on the nine canon contradictions in `../specs/OPEN-QUESTIONS.md` part 
 60. **"Team", not "group"**, in these documents as in what members read. Code identifiers keep `group` (Bob, 15 October 2026).
 61. **Rulings asked for and never given** are to be explained clearly, each, for Bob to rule on (`../specs/OPEN-QUESTIONS.md` part 2).
 
+### Decided by Bob on the questions the rulings raised (17 December)
+
+Bob ruled on `../specs/OPEN-QUESTIONS.md` part 2 "as recommended", except item 2.2.1, which he gave in his own words.
+
+62. **Looks inside a hidden project are fenced.** A row about a person, office or organisation is shown only when the documents or project it came from are ones the viewer may see; otherwise the answer is as though no row existed.
+63. **No credence, reputation or trust score** is kept for a source or a piece of content, computed or authored, shared or a team's own. Bob's own ruling.
+64. **Every credential minted for live verification is minted locked to scratch.** Naming scratch on each call, with the counter check, stays only for the dashboard credentials, which cannot be locked.
+65. **Advancing and stopping an escalation have their own refusal sentences.** A suspended escalation can be stopped directly.
+66. **What a hidden project's publisher may open** (Bob's words): the options are keep closed, open to the team, or open to the public. The default is closed.
+67. **The publisher** is the owner whose signature commits the case.
+68. **An escalation's opener must have joined the determination's project,** for now; revisited with the storage design for project-focused records.
+69. **People who are not members reach the record through an inbox.** A source's consent or withdrawal, and a review-copy recipient's comment, wait there until a member records it. A withdrawal waiting there holds any publication that names the source.
+70. **Website keys and join links** are credentials an administrator issued; using one is a member-side act.
+71. **A combined measure may order things other than people** (contracts, agencies, budget lines), with its formula shown beside the ranking.
+72. **Listing and withdrawal:** the listing rule says who may be listed; the three grounds say when a listing may be withdrawn. Both stand.
+73. **A reading guide** is the team's when its author adopts it; another member's review is a recorded reading shown beside it, not an approval.
+74. **Contracts get their own spec,** `17g-contracts.md`, written from the canon's sources.
+75. **The readings applied under recency** (`../specs/OPEN-QUESTIONS.md` part 3) are to be confirmed against the canon.
+
 ### Leaning, not yet firm
 
 42. **Capture and acquisition.** Bob can see them packaged together. This map now shows one intake package with two halves named in his sense. I read "together" as one package family with one published contract and two parts inside, because the two halves together draw on about 26K old source lines before the readers and screens, which is past any sensible size budget for a single package.

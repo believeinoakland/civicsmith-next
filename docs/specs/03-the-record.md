@@ -114,7 +114,7 @@ The record is the shape everything a team holds is stored in and checked against
 35. The vocabulary of kinds is closed. A new kind needs a revision of the specification, "not an inline invention", and the gate rejects an unknown kind.
 36. An edge is written on the object that depends on or points to the target. The reverse direction is derived, never hand-maintained.
 37. Every edge's target resolves to an existing object or a preserved retired one.
-37a. Required edges exist: an elevated surfaced item has its edge to the project it was elevated into; a distributed work product has a distribution record.
+37a. Required edges exist: an elevated legacy `focus` document (read as an inquiry) has its edge to the project it was elevated into; a distributed work product has a distribution record.
 38. Severing an edge discharges support, never connection. A severed leg adds nothing to strength, gates nothing and counts toward no bar; it still receives the re-evaluation obligation when what it named changes. A read never describes a severed leg as resting on its target.
 
 **Cascade**
@@ -192,7 +192,7 @@ The record is the shape everything a team holds is stored in and checked against
 
 ### The id grammar
 
-The home document's grammar is a type prefix, the creation year, a zero-padded sequence and a frozen slug of two to six lower-case words, for four types: information, surfaced item (`focus`), project and action. The same document later adds record types with prefixes of their own (action plans, standards, conformance findings, consequences, escalations), and the requirements say, by search, that the ids of projects, cases, drafts and some others are opaque and "minted only by the act that creates them". So the grammar in force is wider than the one the home document writes out, and, the requirements being the later entry, its authority is the grammar package's own vocabulary. This spec does not restate it.
+The home document's grammar is a type prefix, the creation year, a zero-padded sequence and a frozen slug of two to six lower-case words, for four types: information, `focus`, project and action. `focus` (and `problem`) are legacy spellings of `inquiry` (Bob, 1 August 2026; `record-grammar` R4, `LEGACY_TYPE_ALIASES`); a legacy `focus` document is read as an inquiry and validated against the grammar it was written under, and no new document is written as `focus`. The same document later adds record types with prefixes of their own (action plans, standards, conformance findings, consequences, escalations), and the requirements say, by search, that the ids of projects, cases, drafts and some others are opaque and "minted only by the act that creates them". So the grammar in force is wider than the one the home document writes out, and, the requirements being the later entry, its authority is the grammar package's own vocabulary. This spec does not restate it.
 
 ### Types and their state machines
 
@@ -200,8 +200,8 @@ The home document's grammar is a type prefix, the creation year, a zero-padded s
 |---|---|---|
 | Information | collected → verified → retired | One-way. Verified is a member's act. Retired means preserved, never deleted. Spec 02 calls the same states held and released |
 | Information, source status | unchanged, modified, removed | A second axis kept by change detection. Removed is set after a confirmation window and flagged as possible concealment |
-| Surfaced item (the legacy type, identifier `focus`) | surfaced → elevated, deferred or dismissed | Legacy: nothing produces these states now. Renamed here because "focus" now means what a project is: a focus on the record. Deferral and dismissal are reversible; an elevated one must carry its edge to a project; every one, in any disposition, carries a recheck trigger |
-| Inquiry | Not written out in the sources read | The live machine. "Concluded" is read for a project's relationship with an inquiry, not for the inquiry. "Published" can no longer be entered; publication is the case relation |
+| Legacy `focus` (and `problem`) documents | surfaced → elevated, deferred or dismissed | `focus` and `problem` are legacy spellings of `inquiry` (Bob, 1 August 2026): such a document is read as an inquiry and validated against the grammar it was written under; no new document is written as `focus`. Nothing produces these states now (State Rules). In the legacy states, deferral and dismissal are reversible; an elevated one must carry its edge to a project; every one, in any disposition, carries a recheck trigger. "Focus" in Bob's sense is what a project is: a focus on the record |
+| Inquiry | Not written out in the sources read, beyond `surfaced`, an alias of `open` (`record-grammar` R35) | The live machine. Members see an inquiry as a question; a machine-raised question opens at `surfaced`. "Concluded" is read for a project's relationship with an inquiry, not for the inquiry. "Published" can no longer be entered; publication is the case relation |
 | Project | forming → investigating → matured → closed | The first three are "always computed from the questions the project holds and what it has published, never set by hand". Closed is the owner's recorded act with a reason (resolved, superseded, abandoned), preserved and reversible. A project's title is unique across the instance |
 | Work product readiness | absent, draft, internally checked, externally compliant, distributed | Advances only on recorded passing evaluations: internally checked needs passing internal-strictness runs of both evaluations; externally compliant, passing external-strictness runs; distributed, at least one distribution record. A rung shows "not yet evaluated" until the evaluation exists, never inferred |
 | Action | planned → active → awaiting response → resolved, or abandoned | Resolved carries one of: complied, denied, escalated, withdrawn, completed. Abandoning needs a reason. Every dated clock entry names the statute, order or commitment the date comes from, and an overdue entry is marked overdue |
@@ -220,8 +220,8 @@ Only a concluded finding may be a member of a case. That rule used to ride on a 
 |---|---|
 | cites | The citing object depends on the target as evidence |
 | corroborates | The target independently supports the citing object; neither derives from the other |
-| relates to | An edge in the graph of surfaced items |
-| elevated into | A surfaced item to the project it was elevated into |
+| relates to | An edge in the graph of inquiries (legacy `focus` documents included) |
+| elevated into | A legacy `focus` document, read as an inquiry, to the project it was elevated into |
 | initiates | A project to an action |
 | derived from | A successor, or a reopened lineage |
 | supersedes | The source replaces the target |
@@ -249,7 +249,7 @@ Only a concluded finding may be a member of a case. That rule used to ride on a 
 | 12 | History coherence | The manifest is sequenced and complete, every snapshot it names exists, and no half-finished write is left | In force |
 | 13 | Write completeness | Rule 48 | In force |
 | 14 | Format hygiene | Clean markdown, legal file names, parsing JSON, visuals matching their descriptions | In force |
-| 15 | Recheck coverage | Every surfaced item carries a recheck trigger; time-bound ones are dated | Stated over the legacy surfaced-item type |
+| 15 | Recheck coverage | Every legacy `focus` document carries a recheck trigger; time-bound ones are dated | Stated over the legacy `focus` type, now read as inquiries |
 | 16 | Queue integrity | Every queued package well-formed, hashed, gated and consumed | History: stated over the retired queue |
 | 17 | Base coherence | Every substantive write records its base; no promotion over a mismatched base without a recorded resolution; diverged branches kept | The rule is in force; it is stated over the retired manifests |
 | 18 | Release authority | Rule 30, and a well-formed provenance register | In force, staged: the source still words "member" as "any named identity outside the closed system-and-AI set" |
@@ -463,7 +463,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | New rule 33d; invariant 9; repair row; removes "Trust in incoming work" and "Incoming cases" items | Imported read-only, findings confirmed on import; publication inherited with disclosure and adjusted grade, credibility never | Technical Architecture §5, no transitive trust; State Rules I-9, stored as an information object and evaluated locally (undated, on or before 20 July) | A&T ruling (Bob, 30 July); `case-import` (in force, K1256); HARVEST-MAP §6 item 31 (Bob, 17 December) |
 | New rule 59a; Settled; removes "Advisory claims" item | Self-expiring claims survive as leases | Technical Architecture §10.7-§10.8, mechanism archived (undated working document) | `record-core` R10-R12, R61 (approved 26 September; R61 later) |
 | Rule 67; reverses today's rule 67 open item | Added to; changed only by a recorded, approved version | Bundle Skill design / State Rules, "never rewritten" (on or before 20 July) | `promotion` status, approved folds (Bob 26 September and later; inferred) |
-| State table, invariant 15, rule 37a, vocabulary, id grammar; reverses today's "Focus" row in part | The legacy type renamed "surfaced item" (identifier `focus` kept); "focus" now Bob's sense only. The new name is this spec's choice | Legacy record type (State Rules, July) | HARVEST-MAP §6 item 29 (Bob, 17 December) |
+| State table, invariant 15, rule 37a, vocabulary, id grammar; reverses today's "Focus" row in part | The legacy type renamed "surfaced item" (identifier `focus` kept); "focus" now Bob's sense only. The new name is this spec's choice. Superseded the same day: see "readings checked against the canon" below | Legacy record type (State Rules, July) | HARVEST-MAP §6 item 29 (Bob, 17 December) |
 | How it works, id grammar; disagreement item closed | The grammar package's vocabulary governs | State Rules, four types (July) | `record-grammar` in force (session for Bob), later requirements on opaque ids |
 | Settled, not contradictions | Call sites and version stamps closed: both count the retired runtime; a clerical slip | — | — |
 | Settled, open: producing team | Stays open: both sentences in the same amendment, same date | State Rules team amendment | Same |
@@ -483,3 +483,9 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 57, new 57a | Rule 57 restated as the ruled caller rule: an operation reachable by a caller who is not an authenticated member writes no caller-supplied value into record state; such material is held in an inbox until a member acts; a member's act may carry content and meets the record's checks. The old rule 57's constrained-endpoint terms (selector, standing intent, idempotence) kept as 57a. The canon's wide sentence ("whatever runs it") is not adopted | Bob, 17 December 2026 (harvest map §6, item 53) |
 | Settled and open: Settled; "Constrained endpoints and every operation" | The caller rule added to Settled; the open item closed | Item 53 |
 | In the new architecture | Added: the caller rule belongs in `kernel/ops`, as a property of the caller class | Item 53 (recommendation adopted) |
+
+### 17 December 2026, readings checked against the canon
+
+| Where | Change | Why (source) |
+|---|---|---|
+| State table (legacy row and Inquiry row), id grammar, invariant 15, rule 37a, vocabulary (relates to, elevated into); supersedes the "surfaced item" row above | The name "surfaced item" removed. `focus` and `problem` are legacy spellings of `inquiry` (Bob, 1 August 2026); members see a question; a machine-raised question opens at `surfaced`, an alias of `open`; a legacy `focus` document is read as an inquiry and validated against the grammar it was written under; no new document is written as `focus` | `verification/CANON-READINGS.md` §7: Case Making L598 (Bob, 1 August 2026); `record-grammar` R4, R35; Content Framework L22; State Rules L14 |

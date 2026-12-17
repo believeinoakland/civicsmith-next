@@ -43,8 +43,8 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 |---|---|
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
 | Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions and budgets as law. Commitments are policies, not law. Contracts are not law: they are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)) |
-| Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes count as "the like". A body's own measurable target is a commitment, so a policy, not a standard |
-| Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation that is not a government holds a policy that is a norm only where it acts as or for an administration |
+| Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes are standards: the canon names "GASB, the Yellow Book ... CALEA" and requirements set by "an accreditor" (Ladders §6C.1). A body's own measurable target is a standard, as the canon holds (Ladders §6C.1, §6C.4 L3); whether Bob's 17 December definitions move it to policies is put to Bob (rule 109a) |
+| Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a non-government organisation's policy becomes an obligation only where it acts for a public body (rule 117) |
 | Judgment | A court decision or order held as a norm. Whether a regulator's or agency's decision is one is new work; see "Settled and open". Spec 02 uses "judgment" in another sense, a classification of material (fact, analysis or judgment) |
 | Issuer | The body that made the norm. A registered organisation of any sector, or a name |
 | Citation | How the norm is cited, as written |
@@ -146,7 +146,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 45. A portion that another norm overrides on the date is answered overridden, naming the overriding norm and portion.
 46. A member may record that a version whose text is held is known to be in force through a date, from a held source checked that day. It is read only where the version's end is not stated. Up to that date the answer is then in force, naming the record. After it, the answer is undetermined, never "not in force". An override in force, two versions covering the date, codifier lag and a stated end each decide first.
 47. The date known through may not be later than the local day of the source capture's latest retrieval. One exception: a source with no receipt (a member's upload) keeps the date as the member states it, and is answered as "stated"; any other is answered as "retrieved", with that day.
-48. Valid time and record time are kept apart. "What was in force on a date" and "what did the group know on a date" are different reads.
+48. Valid time and record time are kept apart. "What was in force on a date" and "what did the team know on a date" are different reads.
 49. The read writes nothing.
 
 **Force, per provision**
@@ -239,7 +239,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 107. A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
 108. A clause's force is requires, recommends or allows, read from the text and cited.
 109. A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
-109a. A body's own measurable target is a commitment, held as a policy; rules 109 and 110 apply to it there. A target set within a code stays with the standard.
+109a. A body's own measurable target is a standard. The canon's standards include requirements set by "a body itself as a measurable target ... service targets" (Ladders §6C.1), and "a target is a standard with metric, threshold, period and the body's own definition" (Ladders §6C.4 L3). A commitment, a policy or a standard may carry a target (`standards` R42); rules 109 and 110 apply wherever it is held. Whether Bob's 17 December definitions move a body's own target to policies is put to Bob (see "Settled and open").
 110. Whether a target was met is a calculation. The norm holds the target and never computes it.
 111. A standard that binds no body here is still held, as a benchmark.
 112. An accreditation assessment is an event, and the standards it found unmet are cited.
@@ -250,12 +250,12 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 114. A policy is held in its family (its series, with issuer and number), provision by provision.
 115. A policy provision's force is mandatory or discretionary. For a discretionary one, the office or body that holds the discretion is named, and the stated criteria are cited or recorded as "no criteria stated".
 116. A policy binds the body that issued it.
-117. An organisation's own policy is held with that organisation as issuer, and is measured on its own terms. A policy of an organisation that is not a government is a norm only where the organisation acts as or for an administration; otherwise it is held as evidence. Policies cover the treatment by, toward and between administrations and others, their employees, partners and former employees.
+117. An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms. A policy of an organisation that is not a government becomes an obligation only where the organisation acts for a public body under a public law, contract, franchise or grant, and the obligation names its enforcing office (Ladders §6B.1, §6B.4 L3; K1713 (3); `duties` R29). Policies cover the treatment by, toward and between administrations and others, their employees, partners and former employees.
 118. The team holds a body to its stated policies and takes no position on what they should be.
 119. A policy's history is rebuilt from captures and productions. Every copy seen is kept, and a changed text between two captures of one address is a version.
 120. A portion may override a portion of another policy until an event or a later revision. Where that event has no date, the answer is undetermined, never in force.
 121. A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
-121a. A case published from that project carries the policy passages it rests on; the source's identity stays withheld. What the case does not carry keeps the source's sight until released.
+121a. A case published from that project carries whole and unredacted every policy document a relied-on finding rests on, quoting only the relied-on passages of a copyrighted one. The source's identity stays withheld, labelled "Withheld" with its reason. What the case does not carry keeps the source's sight until an owner releases it.
 122. Members' words for such a policy are "Not public", with whose it is to release. Never "confidential".
 123. Where a policy's force comes from is recorded and cited: delegation, resolution, oversight approval, court order, or contract. A contract so cited is held in the contracts dimension, not as a norm (rule 4a).
 124. A policy's review date and owner are the body's own commitment. An overdue review is shown as "Noticed" and is never a violation.
@@ -385,7 +385,7 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - Benchmarks: a norm not binding on a body is held, shown and publishable, labelled; nonconformity only against a binding norm.
 - Cited, not seen; not found: two kinds of entry, each a fact a finding may state, neither a measure.
 - Copyrighted and paywalled standards: text only by a member's own act, kept inside the team.
-- Confidential policies keep their source's sight until released, or until a published case carries the passages it rests on; standards keep team-wide sight.
+- Confidential policies keep their source's sight until an owner releases them, or until a published case carries the documents its relied-on findings rest on (rule 121a); standards keep team-wide sight.
 - Discretion and patterns: every exercise of discretion a team can see is a record.
 - Rulings stay quote-only until accuracy is measured. A condition-by-condition layout of a procedural question may be offered; an attorney-supervised mode waits until a team with a lawyer member asks.
 - Court-ordered removal: Bob ruled that the path is to be "designed and built now" (Ladders §7.5). The old `docket` and `publication` requirements hold it.
@@ -401,11 +401,11 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 
 - Commitments and promises are policies, and the "public commitment" kind goes with `substrate/policies`. Bob's definition is recorded only in the harvest map's wording.
 - Budgets, charters and resolutions stay law, as the canon holds; no later entry moves them.
-- A standard is a code: building and fire codes and the like. Accounting, audit and accreditation codes are "the like". A body's own target is a commitment, so a policy (rule 109a).
-- A policy is what an administration must follow. A policy of an organisation that is not a government is a norm only where it acts as or for an administration (rule 117).
+- A standard is a code: building and fire codes and the like. Accounting, audit and accreditation codes are standards, as the canon names them (Ladders §6C.1). A body's own target is a standard, as the canon holds (Ladders §6C.1, §6C.4 L3; rule 109a); whether Bob's definitions move it is put to Bob, below.
+- A policy is what an administration must follow. An organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a non-government organisation's policy becomes an obligation only where it acts for a public body and the obligation names its enforcing office (rule 117; K1713 (3); Ladders §6B.4 L3).
 - A policy that grants discretion does not conflict with "must follow": the administration must follow the provision, which names who decides and on what criteria (rule 115).
 - Members' words: no label calls a law or a policy a "standard".
-- A policy captured from confidential material stays answered as absent to others (rule 121). This is a specific exception to evidence staying shared, kept by Bob's decision that existing decisions on confidential projects stand. A published case carries the passages it rests on (rule 121a).
+- A policy captured from confidential material stays answered as absent to others (rule 121). This is a specific exception to evidence staying shared, kept by Bob's decision that existing decisions on confidential projects stand. A published case carries whole every policy document a relied-on finding rests on, the source withheld (rule 121a).
 - A policy departed from: a body can be found noncompliant with its own policy, which is not the same as acting unlawfully. The harvest map's table ("a broken promise, not an unlawful act") is the map author's reading, and the map itself says the same.
 - Strength has three axes: capture, connection and testimony. Rule 72's grades use them.
 
@@ -436,7 +436,7 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 - **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. Only the harvest map, a proposal, has it issuing a judgment.
 - **Where obligations live.** The canon holds obligations under organisations and obligations. Only the harvest map, a proposal, lists `duties` under `substrate/law`.
 - **Members' exact labels.** The meaning is settled; the labels for a norm held and for binding are a gap no entry fills.
-- **For Bob to confirm.** Three readings above are inferred from his definitions, not stated by him: accounting, audit and accreditation codes as "the like"; a body's own target as a policy; and a non-government organisation's policy as a norm only where it acts as or for an administration. Rule 121a follows the reading that publication opens what a case carries.
+- **Put to Bob: a body's own target.** The canon holds a body's own measurable target as a standard (Ladders §6C.1, §6C.4 L3; `standards` R42). Bob's 17 December definitions (a standard is "a code"; a policy is promises, understandings and covenants) make a self-set target plausibly a promise, so a policy, but that would reverse an explicit 6 October text. Until Bob rules, rule 109a carries the canon's text. The other readings once listed here were checked against the canon (`verification/CANON-READINGS.md` §5(a), §5(c), §5(d)) and are stated in rules 117 and 121a and the Standard term.
 
 ## In the new architecture
 
@@ -529,3 +529,16 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | In the new architecture | Contracts are not among the four norm packages | Bob, 17 December 2026 (harvest map §6, item 59) |
 | Standing | Item 59 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 59) |
 | Items 55 and 58 | Checked; nothing changed. Norms compute no combined measure (rule 110 already sends whether a target was met to a calculation), and numbers set against a norm are already in `17f-analysis.md`, the analysis dimension | Bob, 17 December 2026 (harvest map §6, items 55, 58) |
+
+### 17 December 2026, readings checked against the canon
+
+Bob asked that the readings applied by recency be confirmed by consulting the canon (`verification/CANON-READINGS.md`).
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Terms: Standard; Settled by the most recent entry | Accounting, audit and accreditation codes are standards, cited, no longer "inferred as the like". **Amends today's by-recency row** "Terms: Standard; rule 109a; Settled" | CANON-READINGS §5(a): Ladders §6C.1 (L936, 6 Oct) |
+| Rule 109a; Terms: Standard; Settled; Open | Restored to the canon's text: a body's own target is a standard; a commitment, policy or standard may carry a target. Whether Bob's 17 December definitions move it to policies is put to Bob. **Amends today's by-recency row** "Terms: Standard; rule 109a; Settled" | CANON-READINGS §5(b): Ladders §6C.1, §6C.4 L3 (L980); `standards` R42 |
+| Rule 117; Terms: Policy; Settled | "A norm only where it acts as or for an administration; otherwise evidence" replaced: an organisation's own policy, of any sector, is held with it as issuer and measured on its own terms; a non-government policy becomes an obligation only where the organisation acts for a public body and names its enforcing office. **Amends today's by-recency row** "Terms: Policy; rule 117; Settled" | CANON-READINGS §5(c): K1713 (3) (Bob, 6 Oct); Ladders §6B.1, §6B.4 L3; `duties` R29 |
+| Rule 121a; Settled | Narrowed: the case carries whole and unredacted every policy document a relied-on finding rests on, quoting only relied-on passages of a copyrighted one; source labelled "Withheld" with its reason; the rest keeps its sight until an owner releases it. **Amends today's by-recency row** "Rule 121a (new)" | CANON-READINGS §5(d): Publication §5C (L346-352); Requirement 6 as amended; K1739; K1740, `standards` R37 |
+| Open: "For Bob to confirm" | Replaced by one item put to Bob (a body's own target); the other readings are settled by the canon | CANON-READINGS §5(a)-(d), "Applying these" |
+| Rule 48 | "Group" changed to "team" | Bob, 17 December 2026: "team", not "group" |

@@ -84,7 +84,7 @@ It is held once. Every other dimension attaches to that one object and none keep
 20. A person may be the obligor only where a law binds them by name or role, as a filer, a registrant or a licensee is bound.
 21. A contractor's breach is routed to the office that enforces the contract.
 22. A private body acting for government may owe a duty: a hauler's duty under its franchise.
-22a. An obligor that is not a government body must name the public body it acts for (under a public law, contract, franchise or grant) and the office that enforces the duty. A contract an obligation arises under is held in the contracts dimension, which is a dimension of its own (Bob, 17 December 2026, harvest map §6 item 59); the obligation cites it. An organisation's own policy otherwise is never tracked as an obligation. Whether it is held as a norm at all is stated in `17e-norms.md` (what a policy is).
+22a. An obligor that is not a government body must name the public body it acts for (under a public law, contract, franchise or grant) and the office that enforces the duty. A contract an obligation arises under is held in the contracts dimension, which is a dimension of its own (Bob, 17 December 2026, harvest map §6 item 59); the obligation cites it. An organisation's own policy, of any sector, is otherwise never tracked as an obligation: it is held as a norm with that organisation as issuer and measured on its own terms (`17e-norms.md` rule 117; Ladders §6B.4 L3).
 
 **Sources**
 
@@ -290,7 +290,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled; "differ" | Axes-of-strength item removed: strength has three axes, capture, connection, testimony. Today's earlier "Settled and open" row adding the item reversed | Case Making R2, two axes (Bob DEC-21, 2 Aug) | `strength` R1, R10 (Bob-approved 26 Sep, amended to about 20 Oct); DEC-82 (Bob, 29 Sep) |
 | Rule 2; "Added by the re-architecture" | "Nobody sets a grade" and "Nobody, member or machine, sets a grade" removed: not Bob's words but the harvest map's proposal (§2 L419) and `PRINCIPLES.md` writer's text. Replaced by Bob's items 20 and 32 and DR12's new wording (item 36); "derivation weakens, no composed or new scale" kept from the Ladders | Ladders §10 L1412 basis-and-grade rule (5 Oct, amended to 21 Oct) | HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec) |
 | "Added by the re-architecture"; In the new architecture | "Obligations carry no project" restated: team-scoped records that may name a project as focus; storage is design. Today's earlier row labelling it only a proposal amended | `duties` keyed to projects in the old code (5 Oct on); `SPLIT-DESIGN.md` (proposal) | HARVEST-MAP §6 items 22, 29 (Bob, 17 Dec) |
-| Rule 22a | "stays held as a norm, measured on its own terms" replaced by a pointer to `17e-norms.md`; never tracked as an obligation kept. The verdict's reading that a non-government policy is a norm only where it acts as or for an administration is inferred, for Bob to confirm | `duties` R22 (T33-35, 5-8 Oct); Ladders §6B (6 Oct): company, utility, nonprofit policies | Bob's definition of a policy, 17 Dec (HARVEST-MAP §2, as the map paraphrases it) |
+| Rule 22a | "stays held as a norm, measured on its own terms" replaced by a pointer to `17e-norms.md`; never tracked as an obligation kept. The reading that a non-government policy is a norm only where it acts as or for an administration was refuted by the canon; see the row under "readings checked against the canon" | `duties` R22 (T33-35, 5-8 Oct); Ladders §6B (6 Oct): company, utility, nonprofit policies | Bob's definition of a policy, 17 Dec (HARVEST-MAP §2, as the map paraphrases it) |
 | Rule 25 | A commitment is a policy, one of the norms, and may be an obligation's source as a held norm | Ladders §6 L731 (5-6 Oct): law includes commitments held as binding | Bob's definition of a policy, 17 Dec (map §2 paraphrase: promises, understandings and other covenants) |
 | Still open: where obligations live | Stays open: the later side, the map's `substrate/law`, is a proposal | Canon: the obligation as the joining thread (Ladders §3, 5 Oct) | HARVEST-MAP §4 (proposal) |
 | Still open: recorded changes across scopes | Stays open: item 25 is Bob's inclination; the cross-scope sequence exists only in `SPLIT-DESIGN.md`, a proposal; the atomicity question is a gap | `duties` R13 (T33-35) | HARVEST-MAP §6 item 25 (Bob, 17 Dec, "I tend to favor") |
@@ -302,3 +302,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Where | Change | Ruling |
 |---|---|---|
 | Rule 22a | A contract an obligation arises under is held in the contracts dimension; the obligation cites it. Rules 21 and 29 stand (a duty may arise under a contract) | Harvest map §6 item 59 |
+
+### 17 December 2026, readings checked against the canon
+
+Bob asked that the readings applied by recency be confirmed by consulting the canon (`verification/CANON-READINGS.md`).
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 22a (by-recency row) | The reading "a non-government policy is a norm only where it acts as or for an administration" withdrawn. The canon's wording stands: an organisation's own policy, of any sector, is held with that organisation as issuer and measured on its own terms; a policy of a non-government organisation becomes an obligation only where the organisation acts for a public body under a public law, contract, franchise or grant, and the obligation names its enforcing office. Rule 22a's last sentence now states that such a policy is held as a norm, measured on its own terms, in place of the pointer; `17e-norms.md` rule 117 matches. **Amends today's by-recency row** "Rule 22a" | CANON-READINGS §5(c): K1713 (3) (Bob, 6 Oct); Ladders §6B.1, §6B.4 L3; `duties` R22, R29 |

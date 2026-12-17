@@ -71,7 +71,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 6. The entity registry and the declared-bias subject registry are one construct. It is built once.
 7. Aliases and declared relations are first-class: editable by members, each justified and citable.
 8. A relation the team declares between two entities is constitutive, not evidentiary. It carries an author and a justification. It is not graded as testimony.
-9. In exploration, a declared relation with no source is walked as a hop marked "declared, not evidenced", at grade D, the lowest. Attaching a source raises it. (Bob, 5 October 2026.)
+9. A declared relation with no source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; K1487; the built `LOWEST_GRADE` is D.)
 10. A declared relation never resolves a reference.
 11. A theme is not an entity. The entity kinds stay named things.
 
@@ -177,7 +177,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 75. Every relationship the record holds is presented in one shape. Each owner of a kind of relationship registers its kinds and how to read its neighbours.
 76. There is one read across every registered owner. It is bounded, and it answers as of a date.
 77. Every hop is cited and graded, and the weakest hop governs the path.
-77a. A declared hop is walked at the lowest grade, D. A hunch hop is walked only within the inquiry that holds it, by a viewer who may see that inquiry, and is marked a hunch with no grade. A path through either is labelled a lead: no finding rests on it until each such hop is replaced by evidence.
+77a. A declared hop is presented at grade D, the lowest grade on the A-D scale; the relation itself carries no grade (rule 9). A hunch hop is walked only within the inquiry that holds it, by a viewer who may see that inquiry, and is marked a hunch with no grade. A path through either is labelled a lead: no finding rests on it until each such hop is replaced by evidence.
 78. The read writes nothing, asserts no connection, ranks nothing, and keeps no log of who explored what.
 
 ## How it works
@@ -263,7 +263,7 @@ The judgments made here (that two references resolve to one entity, that a page 
 
 ## Settled and open
 
-**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (decided 23 to 25 September 2026 by design sessions under Bob's delegation, not by Bob himself); themes and their four fences (Bob, 21 September 2026, accepting guardrails a design session proposed; the first fence was corrected on 24 September 2026 by a design session under his delegation); the pairwise bound of 500 pairs by default and 5,000 at most (decided 23 September 2026 by a design session under Bob's delegation; see below for what stays open); a hunch has no grade, is never a leg and never moves a grade (Bob, 5 October 2026, superseding the earlier readings of a hunch as graded); a declared relation is walked at grade D, the lowest (Bob, 5 October 2026); D rests on a person's word alone, with no captured document to check it against (Bob, 29 September 2026); strength has three axes, capture, connection and testimony, and this spec's grade is the connection axis (Bob, 29 September 2026); a connection is presented with the weaker end's letter as its grade and each end's grade beside it (5 October 2026).
+**Settled:** case development as the purpose and the two measures (Bob, 30 July 2026); entities resolved across documents; one registry for entities and bias subjects; referential and temporal connections kept apart; the four grades and what they are not; the connection table as data; progressions and the missing predecessor (Bob, 30 July 2026); the declared flow as append-only versions; what makes a shared identifier count, what a system is, and forms and crosswalks (decided 23 to 25 September 2026 by design sessions under Bob's delegation, not by Bob himself); themes and their four fences (Bob, 21 September 2026, accepting guardrails a design session proposed; the first fence was corrected on 24 September 2026 by a design session under his delegation); the pairwise bound of 500 pairs by default and 5,000 at most (decided 23 September 2026 by a design session under Bob's delegation; see below for what stays open); a hunch has no grade, is never a leg and never moves a grade (Bob, 5 October 2026, superseding the earlier readings of a hunch as graded); a declared relation carries no grade of its own and never resolves a reference; walked in exploration, its hop is presented at grade D, the lowest on the A-D scale, not as testimony (Bob, 5 October 2026); D rests on a person's word alone, with no captured document to check it against (Bob, 29 September 2026); strength has three axes, capture, connection and testimony, and this spec's grade is the connection axis (Bob, 29 September 2026); a connection is presented with the weaker end's letter as its grade and each end's grade beside it (5 October 2026).
 
 **Open, as the sources record it** (none of these is a contradiction recency settles; each says why it stays):
 
@@ -370,3 +370,11 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 65 | Not changed. The cover verdict (one label, published at the member's choice) concerns publication's attribution; a theme's reading shows the handle, so no contradiction | §8.4 fence 1, corrected 24 September (a session under delegation) | Publication §3 r7 (Bob, amended 1 October) |
 | Rules 4, 42, 46, 66, 69 | Not changed. Their refusals are mechanical preconditions, which Design Requirement 12 keeps; no rule here lets a named person approve a member's work or gates who takes part | — | Design Requirement 12's new wording (Bob, 17 December) |
 | Settled (identifier spaces, decision binding, themes' fence 1, pairwise bound) | Not changed: these are delegated sessions' entries; where fence 1's correction (24 September) overrides Bob's acceptance of 21 September, it is applied, as before | Bob, 21 September | Design session under delegation, 24 September |
+
+### 17 December 2026, readings checked against the canon
+
+| Where | Change | Why (source) |
+|---|---|---|
+| Rule 9 | Restated: a declared relation carries no grade of its own and never resolves a reference; walked in exploration, its hop is marked "declared, not evidenced" and presented at grade D, not as testimony; a chain through it is a lead; attaching a source records an evidenced connection graded in its own right. "Lowest = D" now cited, no longer called inferred | `verification/CANON-READINGS.md` section 3: Content Framework §8.1 lines 695-700 and lines 1438-1446 (Bob's note, 5 October); K1487; built `LOWEST_GRADE` = D |
+| Rule 77a; Settled | The hop, not the relation, is presented at D; the relation carries no grade | `CANON-READINGS.md` section 3 |
+| Corrections "by recency", rule 9 row | Its "lowest read as D (inferred ...)" is superseded by this row: confirmed by the canon | `CANON-READINGS.md` section 3 |

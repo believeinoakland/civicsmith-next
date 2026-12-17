@@ -89,12 +89,13 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 **Who publishes, and what crosses**
 
 8. Only findings that are part of a project can be published. A project publishes through its cases, and its own document is never published as a finding.
-9. The publisher is an owner of the project.
+9. The publisher is an owner of the project: the owner whose signature commits the case (rule 56) (Bob, 17 December 2026 (harvest map §6, item 67)).
 9a. There is no review board and no approval process. Any team publishes at any time. Quality is enforced by the publishing standard, not by gatekeepers (design requirement 4), and no tool and no person approves or rejects a member's work (design requirement 12).
 10. Nothing crosses to the public outside a signed case. A finding crosses only at the exact version a signed case names.
 11. Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
 12. What has already crossed stays crossed.
-12a. Publishing a case opens what the case carries. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses at publishing, and the default is no (Bob, 17 December 2026 (harvest map §6, item 57)). To whom the option opens that thinking is not stated (see "Settled and open").
+12a. Publishing a case opens what the case carries. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses at publishing (Bob, 17 December 2026 (harvest map §6, item 57)). The options are to keep it closed, to open it to the team, or to open it to the public. The default is closed (Bob, 17 December 2026 (harvest map §6, item 66)).
+12b. Opened to the team, that thinking becomes readable by the team's members as the project's own working material; nothing of it is public. Opened to the public, it crosses with the case and under the publisher's signature, as part of the signed act of publishing, so rule 10 holds: nothing crosses outside a signed case. It crosses labelled as the project's thinking and not as evidence. No finding of the case rests on it and nothing of it is relied on (rule 46), so it never becomes the basis that rule 11 governs, and rule 11 is read with this one exception. Whichever option is chosen, a source the case withholds stays withheld: a withheld identity (rule 71) and anything of a source the team may not publish are left out of what opens, and any opened passage that would reveal them is withheld in the same way, labelled "Withheld", with the reason. (How opening to the public coexists with rules 10 and 11 is this spec's reading of item 66.)
 13. A caller who cannot see a project is answered exactly as if it did not exist.
 14. Publishing writes nothing on a finding. A finding is shared: several projects may cite it and several cases may name it. Everything a case says about a finding (its role, the version named, the strengths as read for this case, and the grounds) is stated once, in the case document.
 15. A case has no strength of its own. Where two cases read different strengths for the same finding, each is shown under its own case, and no single value is shown for the finding.
@@ -163,7 +164,7 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 
 49. The publisher decides which evidence to cite and which to leave out, and states what was left out.
 50. The statement is checked by a second person, and the check is disclosed, never enforced. Publication is never refused for want of an acknowledgement, because a team may be one person.
-51. An acknowledgement may be made by a joined participant of the publishing project other than the statement's writer, or by a review-copy recipient through their grant.
+51. An acknowledgement may be made by a joined participant of the publishing project other than the statement's writer, or by a review-copy recipient through their grant. A recipient's acknowledgement counts only once a member has recorded it (rule 100a).
 52. The writer of the statement is whoever wrote its current words. The writer's own reading is not a second reading: it is left out of the list, counted, and the count and its reason are stated beside the list. The publisher's own is treated the same way.
 52a. Where no draft holds the published sentence, the publisher is named as the statement's writer, because the sentence arrived in their act of publishing. The document states where the name came from, beside the name. A publisher who retypes a sentence an editor wrote is credited with it, because no record keeps a draft's statement history; this residue is stated.
 52b. A review-copy recipient's reading is never withheld as the writer's, because a recipient can never be the writer. Where the writer is undetermined, every participant's reading is withheld from the signed list and counted, because any of them may be the writer's own; publication proceeds.
@@ -200,6 +201,7 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 73. A relied-on finding that rests on anonymous testimony or evidence cannot be signed without an independent corroborating leg. This holds equally when an anonymous member is the one attesting an off-the-record source.
 74. A named member's own capture may still carry a case, with a stated reason.
 75. Consent is obtained for any source identity a case would reveal.
+75a. A source who is not a member gives or withdraws consent through the team's inbox, and it waits there until a member records it (spec 01 rule 134a). A withdrawal waiting in the inbox holds any publication that names the source, a scheduled one included (rule 61), until a member records it: withdrawal is never lost to a queue (Bob, 17 December 2026 (harvest map §6, item 69)).
 76. The team need not disclose its off-the-record contacts with a case's subject.
 
 **The three forms of a published case**
@@ -234,6 +236,7 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 98. The statement of what was left out leads the review copy. The reviewer is shown first what the case leaves out, and may acknowledge it or comment on it.
 99. Anyone with the project's edit permission may write or edit a draft. Only the project's owner issues or revokes a grant. No administrator may do either in the owner's place.
 100. A grant is scoped to one case and one edition, revocable, read-and-comment only, and attributed: it names who issued it, to whom and when. Comments carry their author.
+100a. A recipient's comment or acknowledgement is material held in the team's inbox, never record state, until a member records it, as the recipient's, naming the grant it came through (Bob, 17 December 2026 (harvest map §6, item 69)). Only then does it join the copy, count in the acknowledgement list (rule 51) or change the copy's date (rule 107).
 101. A grant is not an account, not membership, and not a weaker class of member.
 102. A recipient gets in by a secret that belongs to the grant. It reads only, is stored only as a hash, dies on revocation or when the draft moves to another edition, and a dead secret is indistinguishable from one that never existed.
 103. Joined participants can list a project's drafts, under the same fence as reading one.
@@ -317,7 +320,7 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 158. Directory entries appear without pre-approval. Flagged entries stay visible and are marked as flagged. A work product in the directory is never withdrawn, by a steward or anyone else: a report upheld against it marks it flagged, and it stays visible (Bob, 17 December 2026 (harvest map §6, item 51); spec 15 rule 86a).
 159. Directory data is kept in a downloadable structured format, so any team can keep a mirror and republish it.
 160. A team appears in civicsmith.org's list of teams only by its own administrators' outward act.
-161. The site's stewards may decline or remove a listing only under the short published listing rule, never for a team's views, its conclusions, or whom it holds to account. The team is told the reason and the part of the rule it rests on. A decline touches only the listing.
+161. The site's stewards may decline or remove a listing only under the short published listing rule, never for a team's views, its conclusions, or whom it holds to account. The team is told the reason and the part of the rule it rests on. A decline touches only the listing. The listing rule says who may be listed; the three grounds of rule 161a say when a listing may be withdrawn. Both stand (Bob, 17 December 2026 (harvest map §6, item 72)).
 161a. The civicsmith.org list and the network directory at believeincities.org are kept apart. The stewards' reach is Civicsmith's own shared services, which include the civicsmith.org list and not the directory. Removing a listing is a withdrawal of a shared service: its reason is published in the stewards' register, and a request for reconsideration is decided by a steward who did not make the withdrawal (Bob, 17 December 2026 (harvest map §6, item 51); spec 15 rules 86, 86b, 89a).
 
 **Audiences and output acts**
@@ -351,7 +354,7 @@ In any words a member reads, the team is called a "team". "Group" stays in ident
 
 ### From a concluded finding to a published edition
 
-A project's owner prepares a case: which concluded findings it rests on and in what role, what it covers and excludes, what was searched, and what bias it discloses. The system writes the case document from the record and the owner's words and holds it unsigned. The checks run before the first screen. The owner may stop there and hold the case, checked for publication and unsigned, for as long as the project chooses, for instance to act on it first; any change to what the check covered voids it until it is run again (rules 26a to 26d). Otherwise the ceremony has five steps. Where the project is hidden, the owner also chooses whether publishing opens the rest of the project's thinking; the default is no (rule 12a).
+A project's owner prepares a case: which concluded findings it rests on and in what role, what it covers and excludes, what was searched, and what bias it discloses. The system writes the case document from the record and the owner's words and holds it unsigned. The checks run before the first screen. The owner may stop there and hold the case, checked for publication and unsigned, for as long as the project chooses, for instance to act on it first; any change to what the check covered voids it until it is run again (rules 26a to 26d). Otherwise the ceremony has five steps. Where the project is hidden, the owner also chooses whether publishing keeps the rest of the project's thinking closed, opens it to the team, or opens it to the public; the default is closed, and a source the case withholds stays withheld whichever is chosen (rules 12a, 12b). A source's withdrawal of consent waiting in the inbox holds the publication (rule 75a).
 
 | Step | What the owner is shown |
 |---|---|
@@ -391,12 +394,12 @@ The April 2026 platform document recommends, by function: for discussion between
 
 | | Does |
 |---|---|
-| A project's owner | Prepares the case; checks and holds it, or publishes it; for a hidden project, chooses whether publishing opens the rest of its thinking (default no); signs the case document; issues and revokes review grants; places docket entries in public; withdraws an edition; posts a "working on" notice |
+| A project's owner | Prepares the case; checks and holds it, or publishes it; for a hidden project, chooses whether publishing keeps the rest of its thinking closed, opens it to the team or opens it to the public (default closed); signs the case document; issues and revokes review grants; places docket entries in public; withdraws an edition; posts a "working on" notice |
 | A member joined to the project | Sets the project's bar, with a reason |
 | The member who writes the case | Writes the case's account, from a draft or from nothing; it is published as theirs, and they tie each flagged sentence to evidence or remove it |
 | A member with edit permission | Writes and edits a draft; writes the statement of what was left out |
-| A second participant or review recipient | Reads and acknowledges the statement; comments |
-| Any member | Chooses their own attribution level; files to the docket in the team's record |
+| A second participant or review recipient | Reads and acknowledges the statement; comments. A recipient's comment or acknowledgement waits in the inbox until a member records it |
+| Any member | Chooses their own attribution level; files to the docket in the team's record; records what waits in the inbox (a recipient's comment or acknowledgement, a source's consent or withdrawal) |
 | A team, by a reasoned act | Accepts another team's findings, finding by finding or the whole case |
 | An administrator | Sets the display name, domain and logo; lists the team; reads the export log. Directs nothing on a project |
 | The holder of the root of trust | Takes a full export |
@@ -424,6 +427,13 @@ The April 2026 platform document recommends, by function: for discussion between
 - **The producing team** (item 52): stamped from the store, whatever a caller wrote (rule 89).
 - **Outside callers** (item 53): what a non-member sends to the docket is held in the inbox until a member acts (rule 114a).
 - **The domain's fourth verdict** (item 56): `undetermined` is settled, not provisional; rule 91 cites `instance-setup` R8, whose later approval (26 September) and amendment (3 October) carry it, with the file's path as changed later.
+
+**Settled by Bob, 17 December 2026, on the questions the rulings raised** (harvest map §6, items 66, 67, 69, 72):
+
+- **What a hidden project's publisher may open** (item 66): keep closed, open to the team, or open to the public; the default is closed. A source the case withholds stays withheld whichever is chosen (rules 12a, 12b).
+- **The publisher** (item 67): the owner whose signature commits the case (rule 9).
+- **Non-members reach the record through an inbox** (item 69): a review-copy recipient's comment or acknowledgement, and a source's consent or withdrawal, wait until a member records them; a withdrawal waiting there holds any publication naming the source (rules 51, 75a, 100a).
+- **Listing and withdrawal** (item 72): the listing rule says who may be listed; the three grounds say when a listing may be withdrawn. Both stand (rule 161).
 
 **Settled in the canon:** one-way publication and editions; the bar on the project; the fence on the provenance chain; who publishes and what crosses; the three forms; presentability; off-the-record sources; the review copy; the docket, standing and withdrawal; import and recreation; notices; the listing rule; the team's public identity; export through the root of trust.
 
@@ -459,9 +469,6 @@ The April 2026 platform document recommends, by function: for discussion between
 - Design requirement 4 defines compliance by a published skill file, which remains unbuilt. The open checker and the published check versions are the mechanical means the Publication document describes; no entry says whether the one replaces the other. (Gap.)
 - The activity level's cut-offs (10 to 13, 7 to 9, 4 to 6, 1 to 3, none) are proposed and tunable. (Proposal.)
 - The daily re-check of a domain is the build's schedule, not a ruling.
-- To whom the publisher's option of rule 12a opens a hidden project's thinking: the team's members, or the public. Opening it to the public would carry material outside a signed case, which rules 10 and 11 forbid; the ruling does not say. (Gap.)
-- The grounds for removing a civicsmith.org listing. The listing rule Bob approved on 15 October 2026 has four parts (not a team or spam; impersonation; court-ordered or unlawful; aimed at a private person). His ruling of 17 December 2026 (harvest map §6, item 51) closes the stewards' grounds for a withdrawal at three (fabricated evidence, harassment, impersonation), and a listing's removal is a withdrawal (rule 161a). By date the later governs removal; whether declining a listing at entry still rests on the listing rule's four parts, and whether the listing rule is to be reworded, is not stated. Rule 161 keeps the listing rule until Bob says. (Later ruling, scope unclear.)
-- A review-copy recipient is not a member (rule 101), yet their comments and acknowledgements become record state through the grant (rules 51, 100, 107). Bob's ruling of 17 December 2026 (harvest map §6, item 53) holds what a non-member sends in an inbox until a member acts. Whether a grant holder's comment and acknowledgement must then wait for a member's act, and how that bears on the acknowledgement list, is design. (Later ruling meets built rules.)
 
 **Open, from the re-architecture** (the harvest map's placements are proposals; Bob's decisions of 17 December put case import in the beta):
 
@@ -577,3 +584,15 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open | New "Settled by Bob, 17 December 2026, on the open questions"; closed: the domain's fourth verdict, the two lists; new open: to whom rule 12a opens, the listing grounds, review-copy recipients under item 53 | Items 49, 51, 52, 53, 56, 57 |
 | Corrections, by recency, "Stays open: domain verdict" | Superseded: the verdict is settled | Bob, 17 December 2026 (harvest map §6, item 56) |
 | Not changed | Rules 9a, 55 and 99 stand under the narrowed design requirement 12: no person approves or rejects a member's work, and a project's owners deciding who reads a review copy is the team's own act | Bob, 17 December 2026 (harvest map §6, item 48) |
+
+### 17 December 2026, Bob's rulings on the open questions
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 12a; How it works; Who does what | The publisher's options for a hidden project's thinking are keep closed, open to the team, or open to the public; default closed (was "default no", audience unstated) | Bob, 17 December 2026 (harvest map §6, item 66) |
+| Rule 12b | New: opened to the team, nothing is public; opened to the public, it crosses with the signed case under the publisher's signature (rule 10 holds), labelled as thinking and never relied on (rule 11 read with this one exception); a source the case withholds stays withheld whichever is chosen | Bob, 17 December 2026 (harvest map §6, item 66); the coexistence with rules 10 and 11 is this spec's reading |
+| Rule 9 | The publisher is the owner whose signature commits the case | Bob, 17 December 2026 (harvest map §6, item 67) |
+| Rules 51, 100a; Who does what | 100a new: a review-copy recipient's comment or acknowledgement waits in the inbox until a member records it; only then does it join the copy, count, or change the date. Rule 51 points to it | Bob, 17 December 2026 (harvest map §6, item 69) |
+| Rule 75a; How it works; Who does what | New: a source's consent or withdrawal waits in the inbox until a member records it; a withdrawal waiting there holds any publication naming the source, a scheduled one included | Bob, 17 December 2026 (harvest map §6, item 69) |
+| Rule 161 | Adds: the listing rule says who may be listed; the three grounds say when a listing may be withdrawn; both stand | Bob, 17 December 2026 (harvest map §6, item 72) |
+| Settled and open | New "Settled by Bob, 17 December 2026, on the questions the rulings raised"; closed: to whom rule 12a opens, the listing grounds, review-copy recipients under item 53 | Items 66, 67, 69, 72 |
