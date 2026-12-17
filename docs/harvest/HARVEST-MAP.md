@@ -2,7 +2,7 @@
 
 Written 16 December 2026 from `neobobkrause/civicsmith-copy` at commit `b356b42` (main, 4 December 2026). Revised the same day after Bob's review of the open calls, and again after Bob's first architecture notes. This is an analysis, not a decision: every mode, wave and target below is a proposal for Bob to accept, change or strike.
 
-**Status, 17 December 2026:** revised on 17 December 2026 after Bob's rulings of that day (§6 items 48-78) and the corrected specs in `../specs/`. Every change, with where it is, what it said before, what it says now and the ruling or spec behind it, is listed in `MAP-CHANGES.md` beside this file, with the questions the rulings leave for Bob. These changes are proposals for Bob's review like the rest of the map. Figures 1, 2, 3, 4, 5, 7, 8, 9 and 11 were redrawn from that list the same day.
+**Status, 17 December 2026:** revised on 17 December 2026 after Bob's rulings of that day (§6 items 48-78) and the corrected specs in `../specs/`. Every change, with where it is, what it said before, what it says now and the ruling or spec behind it, is listed in `MAP-CHANGES.md` beside this file, with the questions the rulings leave for Bob. These changes are proposals for Bob's review like the rest of the map. Figures 1, 2, 3, 4, 5, 7, 8, 9 and 11 were redrawn from that list the same day. The eleventh revision, the same day, applies Bob's rulings on the eight questions that revision raised (§6 items 79-86, "as recommended", checked in `MAP-QUESTIONS.md`); its changes are logged in the same file, and figures 7, 8 and 9 were redrawn for it.
 
 **What changed in this revision**
 
@@ -69,11 +69,19 @@ Written 16 December 2026 from `neobobkrause/civicsmith-copy` at commit `b356b42`
 
 **Tenth revision, 17 December: brought to Bob's rulings and the corrected specs** (details in `MAP-CHANGES.md`)
 
-- **The beta holds what its features need.** None of the map's "later" placements was Bob's. Seventeen modules the specs show the beta depends on move out of "later": monitoring, following, the link sweep, the legislative-records reader and the task inbox, with the doorbell and calibration, into a new wave M; the case's account, the docket, the held case check and source disclosure into a new wave C; steps, the investigation module (with the intake interview) and the investigation screens into U; local facts into S1, with time; the wizards into distribution. The stewards' service stays after the beta unless the beta is a public release, which is Bob's question. About 406K old source lines are now drawn on before the beta, and about 14K after.
+- **The beta holds what its features need.** None of the map's "later" placements was Bob's. Seventeen modules the specs show the beta depends on move out of "later": monitoring, following, the link sweep, the legislative-records reader and the task inbox, with the doorbell and calibration, into a new wave M; the case's account, the docket, the held case check and source disclosure into a new wave C; steps, the investigation module (with the intake interview) and the investigation screens into U; local facts into S1, with time; the wizards into distribution. The stewards' service stayed after the beta pending Bob's ruling on it. About 406K old source lines were then drawn on before the beta, and about 14K after. (Both superseded by the eleventh revision.)
 - **The dimensions match Bob's list:** time and events, organisations and people, ties, money, obligations, contracts, analysis, and the four norms. A contracts package is added (item 59) and analysis confirmed (item 58). Obligations are proposed as a package of their own, out of `substrate/law`.
-- **The assistant's routing** now routes any work that produces a proposal, including the beta's parts that are not looking (spec 11 rules 6, 6a); authored acts are never routed. Whether asking, drafting and transcribing pass through `kernel/work` is open design.
+- **The assistant's routing** now routes any work that produces a proposal, including the beta's parts that are not looking (spec 11 rules 6, 6a); authored acts are never routed. Whether asking, drafting and transcribing passed through `kernel/work` was left open (settled by the eleventh revision).
 - **Words:** "team" throughout (item 60); the last uses of "construct" in the dimension sense are replaced (item 40).
 - **Proposals labelled:** where sections 2 to 4 stated as decided what is the map's or `SPLIT-DESIGN.md`'s proposal, it now says so.
+
+**Eleventh revision, 17 December: Bob's rulings on the map revision's questions** (§6 items 79-86; details in `MAP-CHANGES.md`)
+
+- **Every module but four is in before the beta.** The stewards' service joins distribution (item 79). Case tensions, the publishing part of case inputs, project stage, document cleaning, image covering and source disclosure join wave 6, browsing joins wave 4, and review copies join C (item 82). Those moved into the first spine change from DEFER to RESHAPE, provisional, or stay LIFT. Provenance routes, the publish schedule, network notices and translations stay after the beta, but network notices' weekly seal is carried into C. About 416K old source lines are now drawn on before the beta, and about 4K after.
+- **Obligations are a package of their own** in S2; organisations reach them through a registered read, and a contract's clause is a fifth source kind (item 80).
+- **Contracts and norms:** a contract's commitment to a standard binds its parties under the contract, not as a norm (item 84); the contracts record is designed with its contract, on a shape shared with the norms that lives below both (item 85).
+- **AI calls:** every AI call passes the assistant's one seam; its reads go through its caller class's ops; `kernel/work` routes only work a package asks for; the receiving op decides what enters the record (item 83).
+- **The wave names M and C are kept** (item 86).
 
 ## 1. What the measurements say
 
@@ -149,7 +157,7 @@ The dimensions are the primary source substrate of meaning, and understanding co
 | Meaning | the dimensions | 4, S1, S2 |
 | Understanding | the dimensions, `substrate/traverse`, `slice/find`, `slice/understanding` | 4, S1, S2, U |
 | Investigations | `slice/inquiry`; steps, and the investigation's working material with the intake interview, in `slice/inquiry` and `slice/understanding` | 5, U |
-| Cases | `slice/publication`, `slice/bias`, `slice/public-read`, `tool/case-checker`; the case's account, the docket and the held case check; `slice/import` | 6, C, I |
+| Cases | `slice/publication`, `slice/bias`, `slice/public-read`, `tool/case-checker`; the case's account, the docket, the held case check and review copies; `slice/import` | 6, C, I |
 | Actions | `slice/action` | action |
 
 **What "understanding" means** (Bob, 17 December). Judgment is what comes of bringing perspective, evidence, reasoning, prior knowledge and experience together to reach a sound decision. Experienced people such as journalists, activists and lawyers provide it. Civicsmith does not make the judgment, and neither does an AI: by Bob's ruling the machine may do the looking and the member does the concluding (`PRINCIPLES.md` section 3). Civicsmith, with an optional AI in a supporting role, assembles what a judgment is made from and creates the occasion for a member to make it. "Understanding" is Bob's word for that assembled substrate: data, reasoning, and experience in the form of hunches, leads, contradictions and the like.
@@ -168,7 +176,7 @@ The earlier map mapped understanding to traversal and find and left the old tree
 
 Two consequences for the architecture:
 
-- **A judgment is never routed.** Work that produces a proposal can be done by a member or by the assistant, through `kernel/work` (figure 9): the looking that prepares a judgment (finding, pursuing, extracting, checking) and, in the beta, the assistant's other parts (asking, drafting, reading unclear pages, checks and plans, the intake interview, the case's account and the answer to "what does this charge or rule mean"; spec 11 rules 6, 6a). The judgment itself is a member's authored act, always.
+- **A judgment is never routed.** Work that produces a proposal can be done by a member or by the assistant: the looking that prepares a judgment (finding, pursuing, extracting, checking), which a package asks for through `kernel/work` (figure 9), and, in the beta, the assistant's other parts (asking, drafting, reading unclear pages, checks and plans, the intake interview, the case's account and the answer to "what does this charge or rule mean"; spec 11 rules 6, 6a). Every AI call passes the assistant's one seam, and the op that receives a result decides whether it enters the record (§6 item 83). The judgment itself is a member's authored act, always.
 - **The system proposes and never concludes.** Everything in the reasoning row is derived and labelled as derived; nothing in it is a finding until someone judges it. This is the canon's rule that the machine may find, pursue, extract and check, and never concludes.
 
 One point to confirm: the old `inquiry` module, with `steps` and `investigation` beside it, stands for Bob's "investigations".
@@ -193,7 +201,7 @@ One point to confirm: the old `inquiry` module, with `steps` and `investigation`
 | `kernel/provenance` | the register and receipts | `provenance` |
 | `kernel/ops` | how a package declares an act: which classes of caller may call it, its grade, its answer shape, its refusal codes; admission and dispatch | `op-declarations`, `op-capabilities`, `op-grades`, `admission`, `answer-envelope`, `store-door`, `store-request`, `control-plane` |
 | `kernel/dimension` | what a dimension declares: its record and relationship kinds, how its records cite and grade, what it publishes for traversal and for find | `connection-grammar` |
-| `kernel/work` | how a package asks for work that produces a proposal to be done by a member or by the assistant, without importing the assistant: looking (find, pursue, extract, check) above all, and the beta's other assistant parts; an assistant's result is a proposal a member's act decides; authored acts are never routed. Routing in the kernel is Bob's (§6 item 9); the package and its shape are the map's proposal, and whether asking, drafting and transcribing pass through it is open design | new; the old tree has no router (`steps` records who did a step but does not choose) |
+| `kernel/work` | how a package asks for work it needs done, which a member or the assistant may do and which returns a proposal, without importing the assistant: looking (find, pursue, extract, check) above all. It routes only work a package asks for (§6 item 83); a member asking the assistant, or having it draft or transcribe, from the interface does not pass through it. An assistant's result is a proposal, and the op that receives it decides whether it enters the record; authored acts are never routed. Routing in the kernel is Bob's (§6 item 9); the package's name and shape are the map's proposal | new; the old tree has no router (`steps` records who did a step but does not choose) |
 | `kernel/scheduler` | the clock for periodic work. The map proposes one alarm with consumers registering; `SPLIT-DESIGN.md` proposes one alarm per object with the head holding what is due; and how registration meets the old fixed, weighted order is open (spec 14; `../specs/OPEN-QUESTIONS.md` part 5) | `scheduler` |
 | `kernel/instance` | which team, which profiles | `instance-setup` |
 
@@ -206,7 +214,7 @@ One point to confirm: the old `inquiry` module, with `steps` and `investigation`
 | Time and events | `substrate/time` | `events`, `progressions`, `local-facts`; engine in `civil-time` | S1 |
 | Money | `substrate/money` | `money`, `money-checks`, `budget-doctypes` | S1 |
 | Organisations and people: structures, roles, responsibilities, participants | `substrate/organisations` | `lines`, `people`, `roster-reader` | S2 |
-| Obligations (proposed placement, see below) | `substrate/obligations` | `duties` | S2 |
+| Obligations (Bob, §6 item 80) | `substrate/obligations` | `duties` | S2 |
 | Contracts (Bob, §6 item 59) | `substrate/contracts` | none: new work (spec 17g); the contract entity kind is in `entities` today | S2 |
 | (the shape all four norms share) | `substrate/norms` | about four fifths of `standards` | S2 |
 | Laws and regulations | `substrate/law` | `standards` (its statute, regulation and ordinance kinds), `law-relations`; profiles in `jurisdictions` | S2 |
@@ -215,25 +223,25 @@ One point to confirm: the old `inquiry` module, with `steps` and `investigation`
 | Court, regulator and agency judgments | `substrate/judgments` | `standards` (its "court decision or order" kind), `court-citations`, `court-doctypes`, and the treatment links in `law-relations` | S2 |
 | Analysis (Bob, §6 item 58) | `substrate/analysis` | `calculations`, `workbooks`, `calc-grammar`, `sheet-worker` | S2 |
 
-**Obligations: where they live (a proposal).** The earlier map put `duties` under `substrate/law`. That was the map's placement, never a ruling, and spec 17d leaves it open. The canon holds the obligation as the thread that joins every dimension: "What joins the constructs is the obligation: who owes what, to whom, by when, under which authority" (Capability Ladders §3). It is held once, and every other dimension attaches to it: organisations supply who owes, people who held the office and acted, events what happened, money what was committed and paid, norms the authority, time the due date, and now contracts what a contractor agreed (spec 17g rules 49 to 53). Its sources include a court's order, measured practice and a dependency as well as a law (17d rule 23), so it may rest on any of the four norms or on none. Under law it would make a duty under a contract, a policy or a court order read as a legal duty, which is the confusion Bob's split of the norms, and his ruling that a contract is not a norm, exist to prevent.
+**Obligations: where they live** (Bob, §6 item 80). The earlier map put `duties` under `substrate/law`. That was the map's placement, never a ruling. The canon holds the obligation as the thread that joins every dimension: "What joins the constructs is the obligation: who owes what, to whom, by when, under which authority" (Capability Ladders §3). It is held once, and every other dimension attaches to it: organisations supply who owes, people who held the office and acted, events what happened, money what was committed and paid, norms the authority, time the due date, and now contracts what a contractor agreed (spec 17g rules 49 to 53). Its sources include a court's order, measured practice and a dependency as well as a law (17d rule 23), so it may rest on any of the four norms or on none. Under law it would make a duty under a contract, a policy or a court order read as a legal duty, which is the confusion Bob's split of the norms, and his ruling that a contract is not a norm, exist to prevent.
 
-I propose `substrate/obligations`, a dimension package of its own in S2, drawn from `duties`. It reads the norms core for an obligation's authority, organisations for its obligor and obligee, time for its due date and money for what is owed, each through what those packages publish, and none of them reads its tables. It is built after the norms core. An obligation under a contract cites the contract (17g rule 51) through the contract's entity, which exists from wave 4, so obligations and contracts can be built side by side. Two alternatives remain for Bob: keep it under law (the earlier proposal), or put it with the norms core. I recommend neither, for the reason above. In the old code `duties` reads no foreign table (section 1), so it is the easiest of the substrate modules to stand alone.
+So obligations are a dimension package of their own, `substrate/obligations`, in S2, drawn from `duties` (item 80). It reads the norms core for an obligation's authority, organisations for its obligor and obligee, time for its due date and money for what is owed, each through what those packages publish, and none of them reads its tables. It is built after the norms core. In the old code `people` imports `duties` while `duties` reads `lines`, so carried over as they are, organisations and obligations would import each other. The ruling breaks the cycle: obligations depends on organisations, and organisations ask obligations through a registered read, never an import. A contract's clause is a fifth source kind for an obligation, beside the four of spec 17d rule 23 (item 80). An obligation under a contract cites the contract (17g rule 51) through the contract's entity, which exists from wave 4, so obligations and contracts can be built side by side, once a clause's identity is fixed (item 85). In the old code `duties` reads no foreign table (section 1), so it is the easiest of the substrate modules to stand alone.
 
 **Contracts.** Bob ruled contracts a dimension of their own (§6 item 59), and spec 17g gathers what the canon says of them. The canon has no contracts module: a contract is held today as an entity of kind "contract", and every fact about it lives with another owner (17g rule 18). So `substrate/contracts` is new work, in S2, and the spec draws the line between what it holds and what stays where it is:
 
 | What | Where it stays or goes |
 |---|---|
-| The contract itself: its identity, kind (franchise, grant, memorandum of understanding, settlement agreement, item 78), and what the canon has never designed (terms, value, period, amendments, renewal, termination) | `substrate/contracts`, new; its record is to be designed (17g "Open") |
+| The contract itself: its identity, kind (franchise, grant, memorandum of understanding, settlement agreement, item 78), and what the canon has never designed (terms, value, period, amendments, renewal, termination) | `substrate/contracts`, new; its record is designed with the package's contract, after the norms core (§6 item 85) |
 | The registered entity and its aliases | `substrate/entities`, as now |
 | Whom it joins, and in what role ("contracts with" lines) | `substrate/organisations` |
 | Award, signing and change-order events; the procurement progression and its amount-free junction checks | `substrate/time` |
 | Committed against paid, attribution, amount checks, detectors | `substrate/money` |
-| What a contractor owes, to whom, by when; a contract's deadline, held as a commitment (item 77) | `substrate/obligations`, citing the contract |
+| What a contractor owes, to whom, by when; a contract's deadline, and a standard a contract commits its parties to, each held as a commitment (items 77, 84) | `substrate/obligations`, citing the contract |
 | A policy whose force comes from a contract | `substrate/policies`, citing it |
 | Counts, totals and rankings of contracts, a combined measure with its formula (item 71) | `substrate/analysis` |
 | Contract and PO numbers as shared identifiers | `found/id-spaces` |
 
-A contract is not a norm (17g rule 15), so nothing in the norms core's `bindsAt` treats a breach of contract as unlawful. A consent decree is a judgment; the agreement it approves may also be held as a contract (item 78).
+A contract is not a norm (17g rule 15), so nothing in the norms core's `bindsAt` treats a breach of contract as unlawful. The shape contracts and norms share (instrument, version, portion) lives below both packages, not in the norms' storage, so a clause is shaped like a provision without being a norm (item 85). A consent decree is a judgment; the agreement it approves may also be held as a contract (item 78).
 
 **Laws, standards, policies and judgments.** Bob's definitions (17 December):
 
@@ -246,10 +254,10 @@ The old tree has one module for all of this, `standards`, and uses "standard" fo
 |---|---|---|
 | Laws and regulations | a legislature or rule-making body enacted it | unlawful |
 | Judgments | a court, regulator or agency ordered or decided it | a breach of an order, or contrary to precedent |
-| Standards | a law adopts or incorporates the code, or a contract or the administration itself commits to it | a failure to meet the code, unlawful only where a law adopted it |
+| Standards | a law adopts or incorporates the code, or the administration itself adopts it (a contract's commitment to a code binds its parties under the contract, not as a norm: §6 item 84) | a failure to meet the code, unlawful only where a law adopted it |
 | Policies | the administration gave its word | a broken promise, not an unlawful act |
 
-This table is my reading, a proposal, and supersedes nothing. Two points in it have moved since. Whether a contract that commits a body to a standard makes the standard bind is a gap the canon does not fill (spec 17g; spec 17e rule 58 names no contract among the ways a norm binds), so "or a contract" in the standards row is unsettled. And a body's own measurable target, which the canon held as a standard, is a policy by Bob's ruling (§6 item 76): "standard" is kept for codes set by others.
+This table is my reading, a proposal, and supersedes nothing, except where Bob has since ruled. Two points in it have moved since. A contract that commits a body to a standard binds the parties as a commitment under the contract, like a contract's deadline (item 77): a failure is a breach of the contract, never presented as unlawful unless a law adopted the standard. A contract's signing is not an adopting act for a norm (spec 17e rule 98a), and the standard's "whom it binds" read (17e rule 66) lists commitments made under contracts (§6 item 84). And a body's own measurable target, which the canon held as a standard, is a policy by Bob's ruling (§6 item 76): "standard" is kept for codes set by others.
 
 **What the old code and canon hold** (read 17 December; evidence in section 7's sources):
 
@@ -315,10 +323,10 @@ Bob's description (17 December) gives the assistant package four jobs:
 
 | Job | What it offers | In the old code (read 17 December) |
 |---|---|---|
-| A provider-neutral interface | The rest of the system asks for a model turn or a run and never names a provider | Partly built. Every model turn goes through one seam, `modelCall` and `converse` in `agent-model`, with three callers. The seam is Anthropic-shaped: the request is a Messages API body, and no provider field exists in any table |
+| A provider-neutral interface | The rest of the system asks for a model turn or a run and never names a provider. Every AI call, conversation included, passes the package's one seam, which applies the payer, the ordered list, disclosure, the estimate, the gate and metering (§6 item 83) | Partly built. Every model turn goes through one seam, `modelCall` and `converse` in `agent-model`, with three callers. The seam is Anthropic-shaped: the request is a Messages API body, and no provider field exists in any table |
 | A provider catalogue | As spec 11 states it (Bob's words of 20, 21 and 27 October 2026, provisional): Civicsmith keeps the list, "standardized and controlled by CS", and adding an AI to it or bringing one back is Bob's decision; the first test gate decides which AIs are offered for each part of the assistant, not a member's work (item 50; spec 11 rule 48c); the team's administrator sets which listed AIs its members may use, a project may only narrow that, and a member chooses among those allowed and adds their own accounts, not entries; one adapter per provider, with plans, prices and models as data; a team's own unlisted endpoint reaches the assistant only through the test flow; the latest list is reachable whatever the release schedule. Ops in this package let the interface show and narrow it | Designed in drafts on the `lane/ai-design` branch, never adopted; not built. Bob's provisional answers of 20-27 October 2026 settle the catalogue's control (corrected 17 December 2026; was "add to the list ... boundary design not started") |
 | Account transition | The move from a member's own AI account to one a project or the team provides, and which account pays for an act | Built, for Anthropic. `ai-accounts` picks the first account that is held and on, in the order project, member's own, team. There is no migrate act: the order does the moving |
-| Routing | Functions other packages use so that work that produces a proposal is presented to a member or handed to an AI, without the asking package knowing which; a member's authored act is never routed | Absent. The old model is the reverse: lower modules know. 92 source files import the test for a machine identity, and machine work arrives through separate proposal ops |
+| Routing | Through `kernel/work`: functions other packages use so that work they ask for, which returns a proposal, is presented to a member or handed to an AI, without the asking package knowing which; a member's authored act is never routed (§6 item 83) | Absent. The old model is the reverse: lower modules know. 92 source files import the test for a machine identity, and machine work arrives through separate proposal ops |
 
 Three things from the reading that shape the new package:
 
@@ -332,19 +340,19 @@ Anthropic is one provider of the multi-AI design (Bob, 17 December). The AI desi
 
 **What may be routed, corrected against the canon and Bob's rulings.** An earlier draft had a member's answer and an AI's answer return "the same way either time". That contradicted the ruled boundary: a machine's output is a proposal and a member's is an authored act, and they are different kinds of thing (`PRINCIPLES.md` sections 3 and 4). A later draft then said that only looking is routed. That was my derivation, not Bob's ruling: Bob's words route "work between a member and an AI" (§6 items 6, 9), and the beta's assistant includes parts that are not looking (spec 11 rule 6a, Bob, 27 October 2026). The contract is therefore:
 
-- A package declares a kind of **work that produces a proposal**: what is asked and the shape of what comes back. Looking is the main kind: finding, pursuing, extracting, checking. The beta also offers, as proposal-producing work: answering a member's question, drafting, reading an unclear page, working through checks and plans, conducting the intake interview, drafting a case's account, and answering "what does this charge or rule mean" (spec 11 rule 6a). Investigating, extracting and exploring by the assistant stay behind their test bars until an AI clears them (rules 6a, 48).
-- Whether every one of these passes through `kernel/work` is open design. Looking that a package asks for clearly does. Asking, drafting and transcribing may instead be a member using the assistant directly from the interface, with the result entering only as a labelled proposal through the owning package's ops; that is to be settled when the `kernel/work` and assistant contracts are written (`../specs/OPEN-QUESTIONS.md` part 5).
+- A package declares a kind of **work that produces a proposal** that it asks for: what is asked and the shape of what comes back. Looking is the main kind: finding, pursuing, extracting, checking. The beta's assistant also offers, as proposal-producing work: answering a member's question, drafting, reading an unclear page, working through checks and plans, conducting the intake interview, drafting a case's account, and answering "what does this charge or rule mean" (spec 11 rule 6a). Investigating, extracting and exploring by the assistant stay behind their test bars until an AI clears them (rules 6a, 48).
+- **Three properties, each enforced once** (Bob, §6 item 83). Every AI call, conversation included, passes the assistant package's one seam, which applies the payer, the ordered list, disclosure, the estimate, the gate and metering. Every read the assistant makes goes through the ops its caller class may reach, which apply keep-away and the reading limits (spec 11 rules 20, 43). `kernel/work` routes only work a package asks for, which a member or the assistant may do and which returns a proposal; a member asking the assistant, or having it draft or transcribe, from the interface uses the assistant directly, through the same seam and the same ops. Whether anything enters the record is decided by the op that receives it, which holds what the assistant sends as a labelled proposal (spec 11 rule 12a; §6 item 53). Edge cases are settled when the `kernel/work` and assistant contracts are written.
 - Routes register. The interface registers the member route and is always present. The assistant package registers its route when a team enables it.
-- The assistant's route is open only when a member's act has started the run, an account can pay, and the material is not kept from AI. The paying account is the project's, else the member's own, else the team's. A limit reached refuses, unless the account's owner has declared an ordered list of accounts; then the work moves along that list at a step boundary, item by item, and the member is asked only when the payer changes; a move to another account of the same owner goes ahead, is shown, and can be stopped. A use its owner switched off always refuses, and a member's own subscription never serves anyone else (spec 11 rules 40 to 42; Bob, 21 and 27 October 2026, provisional; corrected 17 December from "it never passes the work on").
+- The assistant's route is open only when a member's act has started the run (these conditions are applied at the assistant's one seam, item 83), an account can pay, and the material is not kept from AI. The paying account is the project's, else the member's own, else the team's. A limit reached refuses, unless the account's owner has declared an ordered list of accounts; then the work moves along that list at a step boundary, item by item, and the member is asked only when the payer changes; a move to another account of the same owner goes ahead, is shown, and can be stopped. A use its owner switched off always refuses, and a member's own subscription never serves anyone else (spec 11 rules 40 to 42; Bob, 21 and 27 October 2026, provisional; corrected 17 December from "it never passes the work on").
 - What the assistant returns is a **proposal**: labelled as the assistant's, graded only as the record can earn, held apart from the record. A draft is never a reason: no generated text stands as a member's justification (spec 11 rule 13), and which draft kinds count as justification is open.
 - **A member's act decides.** The member takes the proposal as proposed, edits it, or writes their own, and the record keeps which.
 - Never routed, on any route, because each is a member's authored act: a conclusion, an authored reason, a determination, adopting or accepting, an attestation, a signature, publication, and the capture itself.
 
 So the asking package receives a member's authored act either way, which is what Bob asked for: it need not know who did the work. It can always tell a proposal from an act, which is what the canon requires.
 
-**Figure 9. Work that produces a proposal may be done by a member or by the assistant; deciding is always a member's act.**
+**Figure 9. Work a package asks for, which ends in a proposal, may be done by a member or by the assistant; deciding is always a member's act.** Every AI call passes the assistant's one seam (§6 item 83).
 
-![A package asks kernel/work for work that produces a proposal: looking (find, pursue, extract, check) and, in the beta, the assistant's other parts. One route is a member doing it through the interface. The other is the assistant doing it, in a run a member started, only if AI is enabled, an account can pay (or the work moves along its owner's ordered list, the member asked when the payer changes) and the material is not kept from AI; its result is a proposal, labelled as the assistant's and held apart from the record. Both routes lead to a member's act, which decides: the member takes the proposal as proposed, edits it, or writes their own. The record takes only the member's authored act. A conclusion, a reason, a determination, an adoption, an attestation, a signature, publication and a capture are never routed to the assistant.](figures/fig-9-work-routing.svg)
+![A package asks kernel/work for work that produces a proposal, looking above all (find, pursue, extract, check); kernel/work routes only work a package asks for, and a member asking the assistant, or having it draft or transcribe, uses it directly. One route is a member doing it through the interface. The other is the assistant doing it, in a run a member started, only if AI is enabled, an account can pay (or the work moves along its owner's ordered list, the member asked when the payer changes) and the material is not kept from AI; every AI call, conversation included, passes the assistant's one seam (payer, ordered list, disclosure, estimate, gate, metering), and its reads go through the ops its caller class may reach. Its result is a proposal, labelled as the assistant's and held apart from the record; the op that receives it decides whether it enters. Both routes lead to a member's act, which decides: the member takes the proposal as proposed, edits it, or writes their own. The record takes only the member's authored act. A conclusion, a reason, a determination, an adoption, an attestation, a signature, publication and a capture are never routed to the assistant.](figures/fig-9-work-routing.svg)
 
 Figures 5 and 9 are the two halves of Bob's duality. Figure 5 is inbound: who may call which ops. Figure 9 is outbound: the system needing work done that ends in a proposal.
 
@@ -450,7 +458,7 @@ These are my proposals. Where a rule rests on a decision of Bob's, the §6 item 
 - Every package is fully tested by its own tests, which run alone without booting the plane. Whole-product walks live in one end-to-end package at the top, and prove only that the parts are wired. (Proposal.)
 - Storage is reached through the store package's contract, never by a raw engine call. No package may assume the whole record is in one database. (§6 items 12, 13, 22; the shape of the scopes is `SPLIT-DESIGN.md`'s proposal.)
 - Every capability is an op. The interface and the assistant are two clients of the same ops. (§6 item 1.)
-- A package that needs work done that ends in a proposal asks `kernel/work`. It never imports the assistant. Any work that produces a proposal may be routed; a member's authored act never is; the assistant's result is a proposal, and a member's act decides. (§6 items 6, 9, 19; spec 11 rules 6, 6a. Whether asking, drafting and transcribing pass through `kernel/work` is open design.)
+- A package that needs work done that ends in a proposal asks `kernel/work`. It never imports the assistant. Any work that produces a proposal may be routed; a member's authored act never is; the assistant's result is a proposal, and a member's act decides. Every AI call, conversation included, passes the assistant's one seam; every read the assistant makes goes through the ops its caller class may reach; the op that receives a result decides whether it enters the record, as a labelled proposal. (§6 items 6, 9, 19, 83; spec 11 rules 6, 6a.)
 - The machine may do the looking; the member does the concluding. No machine credential reaches an op that accepts, attests, ratifies or captures. (§6 item 19; `PRINCIPLES.md` section 3.)
 - Only conclusions and findings supported by evidence through sound reasoning go into a work product. Narrative enters only as declared bias, and bias is kept out of what a published case and its action options rest on. This is a gate, and it is meant to be one. (§6 items 23, 36.)
 - A hunch or a bias may be part of an investigation, and is graded as true only when the evidence supports it through solid reasoning; it is held, labelled, and never counted as support. A confidential source's grade in a published case cannot equal a named source's. (§6 items 20, 32, 36.) That grades and strength are computed by the record, and that no caller of any class, member or machine, has an op that sets one, is my proposal from those items, which the writers' brief once passed on as Bob's wording (`../specs/OPEN-QUESTIONS.md` part 4).
@@ -478,7 +486,7 @@ Waves 0 to 7 with S1 are a proposed first spine. A team can install nothing yet,
 
 **What the beta holds** (Bob, 17 December): every dimension, because the full set is central to reaching viable conclusions in an inquiry; understanding; the assistant; action; case import, so that another team's published case can be an evidentiary basis for further work; and distribution. So S2, U, I, the assistant, action and distribution are not later work; they are the second half of the road to the beta.
 
-**What the beta's features need** (tenth revision). The earlier map left monitoring, following, the docket and similar work for after the beta. None of those placements was Bob's (`../specs/verification/RECENCY-VERDICTS.md`, "Modules placed after the beta"), and the corrected specs show the beta's own features resting on them. So they move before the beta, each keeping its mode except `local-facts`:
+**What the beta's features need** (tenth and eleventh revisions). The earlier map left monitoring, following, the docket and similar work for after the beta. None of those placements was Bob's (`../specs/verification/RECENCY-VERDICTS.md`, "Modules placed after the beta"), and the corrected specs show the beta's own features resting on them. So they move before the beta. The tenth revision moved seventeen; Bob's rulings on the map revision's questions (§6 items 79 and 82) placed eight more and corrected one. A module that moves after the first spine keeps its mode. A module that moves into the first spine (waves 0 to 7 with S1) changes from DEFER, which means "not in the first spine", to RESHAPE, provisional; one already LIFT stays LIFT:
 
 | Moved | To wave | Why the beta needs it |
 |---|---|---|
@@ -488,14 +496,24 @@ Waves 0 to 7 with S1 are a proposed first spine. A team can install nothing yet,
 | `calibration` | M | An OCR, conversion or AI transcription step carries a letter only with a calibration behind it (spec 05 rule 94); without it every such step's cap stays undetermined, and reading unclear pages is a beta part of the assistant |
 | `case-account` | C | The case's account is a beta part of the assistant (spec 11 rule 6a), and the sentence-by-sentence check against the evidence, final for statements of fact (§6 item 49; spec 13 rule 29), lives here |
 | `docket`, `case-check` | C | Withdrawal and the docket are what an importing team's re-evaluation rests on (spec 13 rules 125 to 129, 146), and case import is in the beta; a determination in Action may rest on a case checked for publication and held unsigned (`case-check`) |
-| `sources` | C | What of a source may be published, and a source's consent and withdrawal (§6 items 32, 69; spec 01 rule 134a), with publication in the spine |
+| `review` | C | Review copies: §6 item 69 rules how a review-copy recipient's comment enters, which presumes them (item 82) |
+| `network-notices`' weekly seal (R14) | C | Each week's acts for every open project are sealed with independent timestamps; a week left unsealed can never be sealed later (item 82). The rest of the module, and its lines, stay after the beta |
+| `sources` | 6 | What of a source may be published, and a source's consent and withdrawal (§6 items 32, 69; spec 01 rule 134a). The tenth revision put it in C, but `case-carriage` (wave 6) imports it (item 82). RESHAPE, provisional |
+| `case-tensions` | 6 | `publication` creates it and calls it inside its own acts; its tensions read waits for `contradiction`, in U (item 82). RESHAPE, provisional |
+| `case-inputs` | 6 | Its publishing part (what changed in a new edition, acknowledgements), which `case-authoring` imports; open requests and carried outcomes wait for action's contract, and its import of `publish-schedule` is cut (item 82). RESHAPE, provisional |
+| `project-stage` | 6 | `link-sweep`, in M, reads it, and M comes before C (item 82). RESHAPE, provisional |
+| `doc-clean`, `image-cover` | 6 | `case-carriage` imports both; published photos are covered copies without camera details (spec 13 rule 67; DEC-180) (item 82). Both stay LIFT |
+| `retrieval-browse` | 4 | The old `retrieval` imports it; each kind of browsing lands with its dimension (item 82). RESHAPE, provisional |
 | `steps`, `investigation`, `screens-investigate` | U | Steps, milestones, status reports and the intake interview (Bob, 27 October 2026; spec 08a, spec 11 rule 6a); the investigation screens are each dimension's tools beside a question, and every capability must be reachable through the interface (§6 item 1) |
 | `local-facts` | S1 | Time's member-confirmed local calendar and offices, which deadlines need; every dimension is in before the beta (§6 item 15) and time comes before inquiry (item 27; spec 17a). It is the one move into the first spine, so its mode changes from DEFER, which means "not in the first spine", to RESHAPE, the map's default for substrate modules, provisional |
 | `wizard-scripts`, `screens-wizards` | dist | The three required wizards (setup and claim, welcoming a new member, the publication ceremony) are ruled, and distribution and publication are in the beta (spec 12) |
+| `stewards` | dist | The civicsmith.org listing the stewards police ships with the site, in distribution; the stewards' address is named (K5298, 26 October 2026), so whether the beta is a public release no longer decides it (item 79) |
 
-The stewards' service stays after the beta, marked as Bob's question: no public release is cut without the stewards' address (Bob, 11 October 2026), so if the beta is a public release, `stewards` moves into the distribution wave. Twelve modules remain after the beta; `MAP-CHANGES.md` lists them with a recommendation for each.
+**The stewards' service** is in the beta, in the distribution wave (§6 item 79). It runs apart from every team's copy, with its own database, and needs only wave 1 modules.
 
-That puts about 406K of the old tree's 435K source lines in play before the beta, and leaves about 14K for after it. The assistant, action and distribution modules, and the modules moved above (all but the legislative-records reader, which is LIFT, and local facts, now RESHAPE), keep the mode DEFER in section 4 only because none has been examined yet; each gets a real mode when its turn comes.
+Four modules remain after the beta (§6 item 82): `provenance-routes`, whose one use by `retrieval` is a route marker; `publish-schedule`, since publishing at a set time is optional (spec 13 rule 61); `network-notices`, all but its weekly seal; and `translations`, provided the word list keeps stable keys from wave 1.
+
+That puts about 416K of the old tree's 435K source lines in play before the beta, and leaves about 4K for after it. The assistant, action and distribution modules, and the modules moved above after the first spine (all but the legislative-records reader, which is LIFT), keep the mode DEFER in section 4 only because none has been examined yet; each gets a real mode when its turn comes. Those moved into the spine are RESHAPE, provisional, or LIFT where they were already.
 
 The sequencing choice among the dimensions, agreed by Bob on 17 December as the left column below: time and money before inquiry, the rest between inquiry and the beta. The tradeoffs were:
 
@@ -511,21 +529,21 @@ I recommend the left column, with one safeguard against its risk: before S1 is d
 
 **Figure 7. Build order to the beta.** Line counts are the old source each wave draws on.
 
-![The first spine runs through waves 0, 1, 2, 3, 4, S1, 5 and 6, with wave 7, the interface, growing beside waves 1 to 6. Before the beta come S2, the remaining dimensions, obligations and contracts among them; U, understanding with the investigation's steps, working material and intake interview; M, monitoring, following, the task inbox, the doorbell and calibration; C, the case's account, the docket, the held case check and source disclosure; the assistant; action; case import; and distribution with the required wizards. S2 and U can be built in parallel once S1 has fixed the dimension contract; M can start once capture and the feed exist; C follows publication. The stewards' service is outside the beta unless the beta is a public release.](figures/fig-7-build-order.svg)
+![The first spine runs through waves 0, 1, 2, 3, 4, S1, 5 and 6, with wave 7, the interface, growing beside waves 1 to 6. Before the beta come S2, the remaining dimensions, obligations and contracts among them; U, understanding with the investigation's steps, working material and intake interview; M, monitoring, following, the task inbox, the doorbell and calibration; C, the case's account, the docket, the held case check, review copies and the weekly seal of network notices; the assistant; action; case import; and distribution with the required wizards and the stewards' service. Wave 4 now includes browsing, and wave 6 case tensions, case inputs' publishing part, project stage, source disclosure, and the cleaning and covering of copies. S2 and U can be built in parallel once S1 has fixed the dimension contract; M can start once capture and the feed exist; C follows publication. About 416K old source lines are drawn on before the beta, and about 4K wait until after.](figures/fig-7-build-order.svg)
 
 **Figure 8. Old source lines by mode.** The exact figures are in the table below.
 
-![Bar chart of old source lines by mode: LIFT 60,625 in 32 modules; RESHAPE 151,293 in 55; REDESIGN 66,367 in 18; REBUILD 32,608 in 9; DEFER 109,007 in 58; DROP 15,603 in 6.](figures/fig-8-modes.svg)
+![Bar chart of old source lines by mode: LIFT 60,625 in 32 modules; RESHAPE 156,800 in 60; REDESIGN 66,367 in 18; REBUILD 32,608 in 9; DEFER 103,500 in 53; DROP 15,603 in 6.](figures/fig-8-modes.svg)
 
 ### Totals by mode
 
 | Mode | Modules | Source lines | Test lines |
 |---|---:|---:|---:|
 | LIFT | 32 | 60,625 | 63,349 |
-| RESHAPE | 55 | 151,293 | 234,101 |
+| RESHAPE | 60 | 156,800 | 242,548 |
 | REDESIGN | 18 | 66,367 | 90,529 |
 | REBUILD | 9 | 32,608 | 64,133 |
-| DEFER | 58 | 109,007 | 161,948 |
+| DEFER | 53 | 103,500 | 153,501 |
 | DROP | 6 | 15,603 | 25,603 |
 | **All** | 178 | 435,503 | 639,663 |
 
@@ -537,23 +555,23 @@ I recommend the left column, with one safeguard against its risk: before S1 is d
 | 1 | Kernel, with the dimension contract | 21 | 76,292 | 101,880 |
 | 2 | Capture: evidentiary transfer, with file safety | 9 | 24,728 | 44,436 |
 | 3 | Acquisition (parsing) and content | 16 | 45,615 | 62,980 |
-| 4 | Find, entities and ties | 6 | 19,431 | 26,794 |
+| 4 | Find (with browsing), entities and ties | 7 | 20,880 | 29,113 |
 | S1 | Substrate, first two dimensions: time (with its local facts) and money, plus traversal | 7 | 11,484 | 13,769 |
 | 5 | Inquiry slice | 8 | 23,762 | 38,856 |
-| 6 | Publication slice, with declared bias | 12 | 32,775 | 59,445 |
+| 6 | Publication slice, with declared bias and export; case tensions, the publishing part of case inputs, project stage, source disclosure, and the cleaning and covering of copies that travel out | 18 | 39,338 | 68,869 |
 | 7 | Interface shell, feed, journeys (grows with each slice) | 7 | 20,334 | 36,507 |
 | S2 | Substrate, remaining dimensions: organisations and people, the norms core, law, standards, policies, judgments, obligations, contracts (new, no old module), analysis | 13 | 25,788 | 23,515 |
 | U | Understanding: hypotheses, contradictions, re-evaluation, intent; and the investigation's steps, working material, intake interview and screens | 7 | 17,627 | 25,652 |
 | M | Operations and standing intake: monitoring, following, the link sweep, the legislative-records reader, the task inbox, the doorbell, calibration | 7 | 12,342 | 17,453 |
-| C | The case's working parts: the account and its check, the docket and withdrawal, the held case check, source disclosure | 4 | 4,104 | 7,202 |
+| C | The case's working parts: the account and its check, the docket and withdrawal, the held case check, review copies; and the weekly seal of network notices (its lines counted under "later") | 4 | 4,736 | 8,636 |
 | I | Case import: confirm and accept another team's published case | 2 | 2,964 | 5,213 |
-| dist | Distribution, with the required wizards | 6 | 14,296 | 23,835 |
+| dist | Distribution, with the required wizards and the stewards' service | 7 | 15,175 | 24,688 |
 | assistant | Assistant and AI runs | 16 | 30,562 | 49,001 |
 | action | Action layer | 14 | 34,470 | 44,164 |
-| later | After the beta (each listed in `MAP-CHANGES.md` with a recommendation) | 12 | 13,873 | 20,342 |
+| later | After the beta: provenance routes, the publish schedule, network notices (all but its weekly seal), translations (§6 item 82) | 4 | 4,350 | 6,312 |
 | - | Dropped | 6 | 15,603 | 25,603 |
 
-Waves 0 to 7 with S1, the first spine, together draw on 263,874 old source lines and 397,683 old test lines. Everything due before the beta (the spine, S2, U, M, C, case import, the assistant, action and distribution) draws on 406,027 and 593,718. The twelve modules left for after the beta draw on 13,873 and 20,342.
+Waves 0 to 7 with S1, the first spine, together draw on 271,886 old source lines and 409,426 old test lines. Everything due before the beta (the spine, S2, U, M, C, case import, the assistant, action and distribution) draws on 415,550 and 607,748. The four modules left for after the beta draw on 4,350 and 6,312.
 
 ## 4. Every module
 
@@ -592,8 +610,8 @@ Importers and imports count other modules, from the actual import statements. Si
 | `budget-doctypes` | 1,067 | 683 | 1 | 2 | LIFT | S1 | found/readers-civic | Comes with money. |
 | `image-codecs` | 3,584 | 3,953 | 2 | 2 | LIFT | 3 | found/images | Pure decoders; needed by the OCR tier. |
 | `pdf-pixels` | 1,757 | 3,042 | 3 | 4 | LIFT | 3 | found/images | Page to pixels; shares a package folder with pdf-worker today, separate them. |
-| `image-cover` | 1,348 | 1,766 | 2 | 3 | LIFT | later | found/images | Redaction for published copies. |
-| `doc-clean` | 1,157 | 1,530 | 1 | 5 | LIFT | later | found/images | Metadata stripping for member documents. |
+| `image-cover` | 1,348 | 1,766 | 2 | 3 | LIFT | 6 | found/images | Redaction for published copies. Moved into wave 6 (§6 item 82): published photos are covered copies without camera details (spec 13 rule 67; Bob, 8 October 2026, DEC-180), and `case-carriage` and `doc-clean` import it. |
+| `doc-clean` | 1,157 | 1,530 | 1 | 5 | LIFT | 6 | found/images | Metadata stripping for member documents. Moved into wave 6 (§6 item 82): `case-carriage` imports it to make the cleaned copy when a member's own file travels out in a case. |
 | `pdf-worker` | 404 | 1,121 | 0 | 4 | LIFT | 3 | fleet/pdf-worker | Already its own package. |
 | `ocr-worker` | 2,183 | 2,394 | 0 | 4 | LIFT | 3 | fleet/ocr-worker | Already its own package. |
 | `sheet-worker` | 968 | 1,000 | 1 | 3 | LIFT | S2 | fleet/sheet-worker | Already its own package; comes with workbooks. |
@@ -618,13 +636,13 @@ Importers and imports count other modules, from the actual import statements. Si
 | `host-governor` | 464 | 1,351 | 9 | 1 | LIFT | 2 | intake/capture | Small, self-contained pacing. |
 | `provenance` | 3,385 | 5,835 | 43 | 7 | RESHAPE | 1 | kernel/provenance | Trust root: register and receipts. `register` is read directly by 35 other modules and `captured_locators` by 19; decide function or declared exposure. |
 | `attestation` | 603 | 1,122 | 9 | 6 | RESHAPE | 2 | intake/capture | Timestamps and co-archive. |
-| `provenance-routes` | 1,233 | 1,510 | 3 | 6 | DEFER | later | intake/capture | Route reconstruction and assessment. |
+| `provenance-routes` | 1,233 | 1,510 | 3 | 6 | DEFER | later | intake/capture | Route reconstruction and assessment. Stays after the beta (§6 item 82): `retrieval` uses it only for a route marker, and the chain rules the beta needs are `provenance`'s, wave 1. |
 | `capture-sources` | 2,909 | 3,445 | 7 | 5 | RESHAPE | 2 | intake/capture | Start with direct fetch and upload; Drive, archive and rendered pages follow. |
 | `acquisition` | 4,485 | 10,031 | 13 | 17 | REBUILD | 2 | intake/capture | In the old code this is the fetch act (fetch, hash, store, receipt), not parsing. Rebuild with `capture` as the evidentiary-transfer half of the intake package. |
 | `capture` | 5,027 | 10,597 | 23 | 13 | REBUILD | 2 | intake/capture | See acquisition. 24 tables. |
 | `doorbell` | 1,206 | 2,509 | 7 | 6 | DEFER | M | intake/capture | Public intake without an account. Moved before the beta: it is the inbox where what a non-member sends waits until a member records it (§6 items 53, 69). |
 | `file-safety` | 3,411 | 4,925 | 3 | 14 | RESHAPE | 2 | intake/capture | Part of the capture boundary by Bob's decision (16-17 Dec): capture is unconditional, and nothing captured is used before a scan verdict, from the first beta member (corrected 17 December from "nothing enters the record unscanned"). 14 imports to narrow. |
-| `sources` | 1,095 | 1,847 | 8 | 6 | DEFER | C | intake/capture | Source disclosure history, and what of a source may be published. Moved before the beta: a source's consent and withdrawal, and a withdrawal holding publication (§6 items 32, 69; spec 01 rule 134a). |
+| `sources` | 1,095 | 1,847 | 8 | 6 | RESHAPE | 6 | intake/capture | Source disclosure history, and what of a source may be published: a source's consent and withdrawal, and a withdrawal holding publication (§6 items 32, 69; spec 01 rule 134a). In wave 6 (§6 item 82), correcting the tenth revision's wave C: `case-carriage` (wave 6) imports it. Mode RESHAPE, provisional; was DEFER. |
 
 ### Old layer 4: Content
 
@@ -655,7 +673,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `explore` | 1,156 | 1,731 | 2 | 7 | RESHAPE | S1 | substrate/traverse | The one read across every registered owner, each hop cited and graded, the weakest governing. This is the traversal Bob describes; it proves the dimension contract. |
 | `bias` | 1,922 | 2,044 | 11 | 6 | RESHAPE | 6 | slice/bias | In the first spine by Bob's decision (16 Dec): undeclared bias is the danger, and a case should not publish without its declared lens. |
 | `query-language` | 3,028 | 2,124 | 3 | 7 | RESHAPE | 4 | slice/find | Grammar and compiler; pure once it stops reading other tables. |
-| `retrieval-browse` | 1,449 | 2,319 | 1 | 13 | DEFER | later | slice/find |  |
+| `retrieval-browse` | 1,449 | 2,319 | 1 | 13 | RESHAPE | 4 | slice/find | "Find in this" and browsing. Moved into wave 4 (§6 item 82): the old `retrieval` imports it; each kind of browsing lands with its dimension. Mode RESHAPE, provisional; was DEFER. |
 | `retrieval` | 3,177 | 5,763 | 16 | 12 | REBUILD | 4 | slice/find | Reads 22 tables owned by other modules. Rebuild as an index fed by what packages publish. |
 | `calculations` | 4,281 | 5,066 | 10 | 14 | RESHAPE | S2 | substrate/analysis | Numbers a finding can rest on. Analysis is a dimension (Bob, §6 item 58); a workbook is a calculation with two engines (item 54). |
 | `workbooks` | 1,732 | 1,907 | 2 | 8 | RESHAPE | S2 | substrate/analysis | A member's spreadsheet analysis, recomputed by a second engine. |
@@ -705,22 +723,22 @@ Importers and imports count other modules, from the actual import statements. Si
 | `case-grammar` | 3,185 | 4,907 | 14 | 4 | RESHAPE | 6 | slice/publication | 210 exports, the widest surface in the tree. Decide the contract first. |
 | `corpus-export` | 1,126 | 1,146 | 3 | 9 | RESHAPE | 6 | slice/publication | In the first spine by Bob's decision (17 Dec): a team that cannot leave can be held. Reads 11 foreign tables through a generic pager, a likely justified exposure. |
 | `case-carriage` | 1,756 | 3,715 | 7 | 13 | RESHAPE | 6 | slice/publication | Fold into publication. |
-| `case-tensions` | 980 | 1,090 | 9 | 10 | DEFER | later | slice/publication |  |
+| `case-tensions` | 980 | 1,090 | 9 | 10 | RESHAPE | 6 | slice/publication | Which editions a finding serves, flags when a pinned finding is revised, the attribution level a member chooses. Moved into the first spine (§6 item 82): `publication` creates it and calls it inside its own acts. Its R4 tensions read imports `contradiction` (wave U), so R4 waits for U. Mode RESHAPE, provisional; was DEFER, which means "not in the first spine". |
 | `publication` | 3,842 | 6,317 | 17 | 16 | REBUILD | 6 | slice/publication | The one irreversible act. Not in an import cycle: `publication/worker.mjs` sits in this folder but belongs to `public-read`, which is what made it look like one. Separate the folders. |
-| `publish-schedule` | 682 | 1,171 | 7 | 7 | DEFER | later | slice/publication |  |
+| `publish-schedule` | 682 | 1,171 | 7 | 7 | DEFER | later | slice/publication | Publishing at a set time. Stays after the beta (§6 item 82): it is optional (spec 13 rule 61); `case-inputs`' import of it is cut. |
 | `docket` | 1,661 | 2,698 | 9 | 17 | DEFER | C | slice/publication | The docket and withdrawal (spec 13 rules 109 to 130). Moved before the beta: re-evaluation of an imported case rests on withdrawal, and case import is in the beta. |
 | `public-read` | 4,220 | 11,094 | 10 | 10 | RESHAPE | 6 | slice/public-read | Unauthenticated reads; keep it a separate package with its own door. |
-| `project-stage` | 381 | 605 | 3 | 6 | DEFER | later | slice/publication |  |
-| `network-notices` | 1,408 | 2,056 | 6 | 13 | DEFER | later | slice/network |  |
+| `project-stage` | 381 | 605 | 3 | 6 | RESHAPE | 6 | slice/publication | A project's stage; owns no table. Moved into the first spine (§6 item 82): `link-sweep` (wave M) reads it, and M comes before C. Mode RESHAPE, provisional; was DEFER. |
+| `network-notices` | 1,408 | 2,056 | 6 | 13 | DEFER | later | slice/network | Signed "working on" notices, an activity level, weekly seals. Stays after the beta (§6 item 82), except its weekly seal (R14), which is carried into wave C: the seals carry independent timestamps, so a week left unsealed can never be sealed later, and the proof of activity (spec 13 rule 153) is worth more the earlier it starts. Its lines are counted here, after the beta. |
 | `case-catalogue` | 1,015 | 377 | 2 | 4 | RESHAPE | 6 | slice/publication | Well-formedness checks; registers with the gate. |
 | `ratification` | 4,102 | 8,886 | 7 | 27 | REBUILD | 6 | slice/publication | Imports 27 modules. Minimal two-signature ceremony first. |
 | `case-checker` | 2,243 | 3,207 | 6 | 12 | RESHAPE | 6 | tool/case-checker | A pure function a stranger can run. Keep it standalone. Its table access is unmeasured: the checker is a 6 MB embedded program string. |
 | `case-import` | 2,701 | 4,350 | 6 | 16 | RESHAPE | I | slice/import | In the beta by Bob's decision (17 Dec). Imports another team's case into a read-only project and confirms each finding by recreating it. 21 tables; mode provisional. |
 | `case-disclosures` | 2,447 | 4,225 | 4 | 28 | RESHAPE | 6 | slice/publication | Minimal disclosures in the first spine; imports 28 modules today. |
 | `case-account` | 925 | 1,800 | 5 | 11 | DEFER | C | slice/publication | The case's account, the system's labelled drafts, and the sentence-by-sentence check (spec 13 rule 29; §6 item 49). Moved before the beta: the case's account is a beta part (spec 11 rule 6a). |
-| `case-inputs` | 1,602 | 2,586 | 7 | 11 | DEFER | later | slice/publication |  |
+| `case-inputs` | 1,602 | 2,586 | 7 | 11 | RESHAPE | 6 | slice/publication | Split (§6 item 82). Its publishing part, spec 13's "what changed" in a new edition and the statement's acknowledgements, is in wave 6, because `case-authoring` imports it to publish; its open requests for comment and carried outcomes wait for action's contract. Its import of `publish-schedule` is cut. Mode RESHAPE, provisional; was DEFER. |
 | `case-authoring` | 3,121 | 7,986 | 5 | 28 | REBUILD | 6 | slice/publication | Minimal preparation of a case. |
-| `review` | 1,727 | 3,281 | 3 | 15 | DEFER | later | slice/publication |  |
+| `review` | 1,727 | 3,281 | 3 | 15 | DEFER | C | slice/publication | Review copies and a recipient's comments. Moved before the beta, into wave C (§6 item 82): item 69 rules how a review-copy recipient's comment enters, which presumes review copies exist. |
 | `case-check` | 423 | 857 | 4 | 7 | DEFER | C | slice/publication | A case checked for publication and held unsigned. Moved before the beta: a determination in Action may rest on it. |
 
 ### Old layer 9: Action
@@ -763,7 +781,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `queue-producers` | 3,707 | 4,616 | 2 | 28 | DROP | - | - | Same; reads 11 foreign tables. Its requirements are unread; read them before the feed's contract. |
 | `notice-producers` | 1,702 | 3,464 | 2 | 25 | DROP | - | - | Same. |
 | `queue` | 3,550 | 6,345 | 4 | 16 | RESHAPE | 7 | ui/feed | Feed core with a producer registry. |
-| `translations` | 1,027 | 1,575 | 4 | 8 | DEFER | later | edge/words | Team translations sit on the new words package. |
+| `translations` | 1,027 | 1,575 | 4 | 8 | DEFER | later | edge/words | Team translations sit on the new words package. Stays after the beta (§6 item 82), provided the word list keeps stable keys from wave 1. |
 | `instance-setup` | 3,884 | 6,102 | 8 | 25 | RESHAPE | 1 | kernel/instance | 24 tables; first spine needs identity and profile choice only. |
 | `op-capabilities` | 927 | 128 | 1 | 0 | REDESIGN | 1 | kernel/ops | Central table of every op. Replace with per-package declaration. |
 | `op-declarations` | 3,469 | 6,939 | 8 | 3 | REDESIGN | 1 | kernel/ops | 111 exports. Same. |
@@ -789,7 +807,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `installer-steps` | 2,182 | 2,697 | 1 | 3 | DEFER | dist | dist/installer | Lifts when distribution comes. |
 | `installer` | 3,277 | 7,174 | 0 | 7 | DEFER | dist | dist/installer | Already its own package. |
 | `site` | 468 | 618 | 0 | 2 | DEFER | dist | dist/site | Trivial lift. |
-| `stewards` | 879 | 853 | 0 | 2 | DEFER | later | dist/stewards | After the beta unless the beta is a public release, which is Bob's question: no public release is cut without the stewards' address (Bob, 11 October 2026). If it is, this moves to dist. |
+| `stewards` | 879 | 853 | 0 | 2 | DEFER | dist | dist/stewards | Moved before the beta, into the distribution wave (§6 item 79): the civicsmith.org listing it polices ships with the site in distribution (spec 15 rule 86), and the stewards' address is named (K5298, 26 October 2026), so whether the beta is a public release no longer decides it. It runs apart from every team's copy, with its own database, and needs only wave 1 modules. |
 | `journey-check` | 3,613 | 2,841 | 0 | 1 | RESHAPE | 7 | e2e/journeys | End-to-end walk; grows one journey per slice. |
 
 ## 5. Assets that are not code

@@ -195,3 +195,80 @@ Each recommendation is mine. Checked against the canon on 17 December 2026: the 
 7. **The contracts package's own record.** Spec 17g leaves terms, value, period, amendments, renewal and termination undesigned. *Recommendation:* design them with the contracts package's contract, after the norms core, since a contract's clauses may want the same portion-and-force shape as a norm's provisions without being norms.
 8. **New wave names.** M and C are my labels. *Recommendation:* keep them; rename freely.
 9. **"Item teams" in the specs.** The same mis-replacement fixed in §6 item 50 is in spec 11 rule 48b and its Corrections row, and in `OPEN-QUESTIONS.md` L115. *Recommendation:* correct them to "the sets of test items" in the next spec pass (not done here: outside this change's files).
+
+## Eleventh revision: Bob's rulings of 17 December (items 79-86)
+
+Bob ruled on the eight questions of `MAP-QUESTIONS.md` "as recommended"; the rulings are recorded as map §6 items 79-86. This revision applies them to sections 2 to 4 and the figures. §6 is unchanged. Places are named by section and by row or paragraph, since line numbers moved. All totals were recomputed by script from the §4 rows: 178 modules, 435,503 source and 639,663 test lines, all still accounted for.
+
+### §4 rows
+
+A module moved into the first spine (waves 0 to 7 with S1) changes from DEFER, defined as "not in the first spine", to RESHAPE, provisional, as `local-facts` did; one already LIFT stays LIFT. A module moved after the spine keeps DEFER.
+
+| Module | Before (mode, wave) | After (mode, wave) | Why |
+|---|---|---|---|
+| `stewards` | DEFER, later; note: dist only if the beta is a public release | DEFER, dist; note gives the listing it polices and the named address (K5298) | Item 79 |
+| `case-tensions` | DEFER, later, no note | **RESHAPE**, 6; note: `publication` creates and calls it; its R4 tensions read imports `contradiction` and waits for U | Item 82 |
+| `case-inputs` | DEFER, later, no note | **RESHAPE**, 6; note: publishing part (what changed, acknowledgements) in 6, `case-authoring` imports it; open requests and carried outcomes wait for action's contract; its import of `publish-schedule` is cut | Item 82 |
+| `project-stage` | DEFER, later, no note | **RESHAPE**, 6; note: `link-sweep` (M) reads it and M comes before C | Item 82 |
+| `doc-clean` | LIFT, later | LIFT, 6; note: `case-carriage` imports it | Item 82 |
+| `image-cover` | LIFT, later | LIFT, 6; note: published photos are covered copies (spec 13 rule 67; DEC-180); `case-carriage` and `doc-clean` import it | Item 82 |
+| `sources` | DEFER, C | **RESHAPE**, 6; note: corrects the tenth revision, `case-carriage` (wave 6) imports it | Item 82; `MAP-QUESTIONS.md` question 4 (an error in the tenth revision) |
+| `retrieval-browse` | DEFER, later, no note | **RESHAPE**, 4; note: the old `retrieval` imports it; each kind of browsing lands with its dimension | Item 82 |
+| `review` | DEFER, later, no note | DEFER, C; note: item 69 presumes review copies | Item 82 |
+| `provenance-routes` | DEFER, later | DEFER, later; note says why it stays (a route marker only; the chain rules are `provenance`'s, wave 1) | Item 82 |
+| `publish-schedule` | DEFER, later, no note | DEFER, later; note: optional (spec 13 rule 61); `case-inputs`' import of it is cut | Item 82 |
+| `network-notices` | DEFER, later, no note | DEFER, later; note: its weekly seal (R14) is carried into wave C; its lines stay counted under "later" | Item 82 |
+| `translations` | DEFER, later | DEFER, later; note adds: provided the word list keeps stable keys from wave 1 | Item 82 |
+
+### §3
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| "What the beta's features need", lead | "(tenth revision) ... each keeping its mode except `local-facts`" | "(tenth and eleventh revisions)"; eight more placed and one corrected; the mode rule for moves into and after the spine | Items 79, 82 |
+| Same, table | `sources` row in C | Rows added: `review` (C); `network-notices`' weekly seal (C); `sources` (6, correcting C); `case-tensions`, `case-inputs`, `project-stage`, `doc-clean` with `image-cover` (6); `retrieval-browse` (4); `stewards` (dist) | Items 79, 82 |
+| Stewards paragraph | Stays after the beta, Bob's question on a public release | In the beta, in distribution; runs apart, own database, needs only wave 1 | Item 79 |
+| "Twelve modules remain after the beta; `MAP-CHANGES.md` lists them ..." | as quoted | "Four modules remain after the beta", named, each with its reason | Item 82 |
+| Before/after-beta sentence | about 406K before, about 14K after; DEFER note on modules moved | about 416K before, about 4K after; DEFER note limited to modules moved after the spine, those moved into it RESHAPE or LIFT | Recomputed |
+| Figure 7 alt text | C with source disclosure; stewards outside unless public release | C adds review copies and network notices' weekly seal, drops source disclosure; dist adds the stewards; wave 4 browsing and wave 6 additions named; 416K / 4K | As above |
+| Figure 8 alt text, totals by mode | RESHAPE 55 / 151,293 / 234,101; DEFER 58 / 109,007 / 161,948 | RESHAPE 60 / 156,800 / 242,548; DEFER 53 / 103,500 / 153,501 | Five modules DEFER to RESHAPE |
+| Totals by wave | 4: 6 / 19,431 / 26,794; 6: 12 / 32,775 / 59,445; C: 4 / 4,104 / 7,202; dist: 6 / 14,296 / 23,835; later: 12 / 13,873 / 20,342 | 4: 7 / 20,880 / 29,113; 6: 18 / 39,338 / 68,869; C: 4 / 4,736 / 8,636; dist: 7 / 15,175 / 24,688; later: 4 / 4,350 / 6,312. Row texts name the new contents; C notes the seal's lines are counted under "later" | Recomputed from §4 |
+| Spine and before-beta sentence | spine 263,874 / 397,683; before the beta 406,027 / 593,718; twelve after, 13,873 / 20,342 | spine 271,886 / 409,426; before the beta 415,550 / 607,748; four after, 4,350 / 6,312 | Recomputed from §4 |
+
+### §2
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| Chain table, Cases row | "the case's account, the docket and the held case check" | adds "and review copies" | Item 82 |
+| Substrate table, obligations row | "Obligations (proposed placement, see below)" | "Obligations (Bob, §6 item 80)" | Item 80 |
+| Obligations paragraphs | "where they live (a proposal)"; "spec 17d leaves it open"; "I propose ..."; two alternatives left for Bob | Ruled: a package of its own in S2; the `people`-`duties`/`lines` cycle broken by a registered read (obligations depends on organisations); a contract's clause a fifth source kind; side-by-side build once a clause's identity is fixed | Items 80, 85 |
+| Contracts table, first row | "its record is to be designed (17g "Open")" | designed with the package's contract, after the norms core | Item 85 |
+| Contracts table, obligations row | a contract's deadline as a commitment (item 77) | adds a standard a contract commits its parties to (items 77, 84) | Item 84 |
+| After the contracts table | — | The shared shape (instrument, version, portion) lives below both packages, not in the norms' storage | Item 85 |
+| Norms binding table, standards row | "... or a contract or the administration itself commits to it" | "... or the administration itself adopts it (a contract's commitment to a code binds its parties under the contract, not as a norm: §6 item 84)" | Item 84 |
+| Note under that table | "or a contract" in the standards row is unsettled (a gap) | Settled: binds as a commitment under the contract; a signing is not an adopting act (17e rule 98a); the "whom it binds" read lists contract commitments (17e rule 66) | Item 84 |
+| Understanding, "A judgment is never routed" | all proposal work "through `kernel/work`" | looking a package asks for goes through `kernel/work`; every AI call passes the assistant's one seam; the receiving op decides entry | Item 83 |
+| Kernel table, `kernel/work` | "... whether asking, drafting and transcribing pass through it is open design" | routes only work a package asks for; a member asking, drafting or transcribing with the assistant from the interface does not pass through it; the receiving op decides entry | Item 83 |
+| Assistant table, provider-neutral row | — | adds: every AI call, conversation included, passes the one seam (payer, ordered list, disclosure, estimate, gate, metering) | Item 83 |
+| Assistant table, routing row | functions so that proposal work is presented to a member or an AI | "Through `kernel/work`", for work a package asks for | Item 83 |
+| "What may be routed", first and second bullets | the beta's parts as package-declared work; "Whether every one of these passes through `kernel/work` is open design ..." | first bullet: work a package asks for, the beta's assistant parts listed; second bullet replaced by "Three properties, each enforced once" (seam; reads through caller-class ops, rules 20, 43; `kernel/work` routes only asked-for work; the receiving op decides, rule 12a, item 53) | Item 83 |
+| Same, payer bullet | — | notes the conditions are applied at the one seam | Item 83 |
+| Figure 9 caption and alt text | "Work that produces a proposal may be done ..." | "Work a package asks for, which ends in a proposal, ..."; alt text adds the seam, caller-class reads, direct use from the interface and the receiving op | Item 83 |
+| Rules list, `kernel/work` rule | "Whether asking, drafting and transcribing pass through `kernel/work` is open design" | the three properties stated; sources add item 83 | Item 83 |
+
+### Status and revision notes
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| Status paragraph | tenth revision only | adds the eleventh revision, items 79-86, and figures 7, 8, 9 redrawn | Caller's instruction |
+| Tenth revision bullets | stewards "Bob's question"; 406K / 14K; `kernel/work` "open design" | marked as the state at that revision, superseded or settled by the eleventh | Items 79, 82, 83 |
+| After the tenth revision block | — | New "Eleventh revision" block, five bullets | Caller's instruction |
+
+Not changed: the wave names M and C (item 86); `provenance-routes`, `publish-schedule` and `translations` stay after the beta; figures 2 and 3 (obligations were already drawn as their own dimension and package).
+
+### Figures (`figures/build_figures.py`, SVGs regenerated)
+
+| Figure | Before | After |
+|---|---|---|
+| 7 | 4: "Find, entities, ties", 19K; 6: "Publication, bias, export", 33K; C: "... source disclosure", 4K; Distribution "required wizards", 14K; footer 406K / 14K and the stewards' condition | 4: "Find, browsing, entities, ties", 21K; 6: "Publication, bias, export, sources", 39K; C: "... review copies, network notices' weekly seal", 5K; Distribution "required wizards, stewards", 15K; footer 416K / 4K, naming the four after the beta |
+| 8 | RESHAPE 151,293 in 55; DEFER 109,007 in 58; axis to 150K | RESHAPE 156,800 in 60; DEFER 103,500 in 53; axis scaled to 175K so the longest bar fits |
+| 9 | Title "Work that produces a proposal ..."; package box lists the beta's assistant parts; note "whether asking, drafting and transcribing pass through here is open" | Title "Work a package asks for, ending in a proposal, ..."; package box "asks for work that ends in a proposal: looking above all"; note: `kernel/work` routes only asked-for work, a member uses the assistant directly; assistant route adds the one seam and caller-class reads; proposal box "the receiving op decides"; figure 30px taller |

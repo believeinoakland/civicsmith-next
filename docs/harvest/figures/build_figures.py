@@ -243,9 +243,9 @@ f.save()
 f = Fig('fig-7-build-order', 1120, 662, 'Build order: the first spine, the interface that grows beside it, and what follows')
 f.text(16, 34, 'The first spine', 15, 'start', 700); f.text(134, 34, 'built left to right; old source lines each wave draws on', 12, 'start', 400, GREY)
 spine = [('0', ['Foundations'], '9K', 'found'), ('1', ['Kernel'], '76K', 'kernel'), ('2', ['Capture and', 'file safety'], '25K', 'slice'),
-         ('3', ['Acquisition', 'and content'], '46K', 'slice'), ('4', ['Find, entities,', 'ties'], '19K', 'slice'),
+         ('3', ['Acquisition', 'and content'], '46K', 'slice'), ('4', ['Find, browsing,', 'entities, ties'], '21K', 'slice'),
          ('S1', ['Time (with', 'local facts),', 'money, traverse'], '11K', 'sub'),
-         ('5', ['Inquiry'], '24K', 'slice'), ('6', ['Publication,', 'bias, export'], '33K', 'slice')]
+         ('5', ['Inquiry'], '24K', 'slice'), ('6', ['Publication,', 'bias, export,', 'sources'], '39K', 'slice')]
 w, g, x0, sh = 122, 16, 16, 106
 for i, (tag, nm, k, t) in enumerate(spine):
     x = x0 + i * (w + g)
@@ -258,27 +258,26 @@ f.text(16, 278, 'Before the beta', 15, 'start', 700); f.text(138, 278, 'everythi
 wide = [(16, 296, 'S2', ['Organisations and people, norms core, law, standards, policies,', 'judgments, obligations, contracts, analysis'], '26K lines  ·  needs S1', 'sub'),
         (568, 296, 'U', ['Understanding and the investigation: hypotheses, contradictions,', 're-evaluation, intent; steps, working material, intake interview'], '18K lines  ·  needs S1 and 5', 'slice'),
         (16, 394, 'M', ['Operations and standing intake: monitoring, following,', 'link sweep, task inbox, doorbell, calibration'], '12K lines  ·  needs 2 and 7', 'slice'),
-        (568, 394, 'C', ["The case's working parts: account and its check, docket", 'and withdrawal, held case check, source disclosure'], '4K lines  ·  needs 6', 'slice')]
+        (568, 394, 'C', ["The case's working parts: account and its check, docket and", "withdrawal, held case check, review copies, network notices' weekly seal"], '5K lines  ·  needs 6', 'slice')]
 for x, y, tag, d, k, t in wide:
     f.box(x, y, 536, 86, [(tag, 'h')] + [(l, 'n') for l in d] + [(k, 's')], t)
 for x, tag, d, k, t in [(16, 'Assistant', ['work that ends in a proposal'], '31K lines  ·  needs 6', 'slice'),
                         (292, 'Action', ['plans, filings, escalation'], '34K lines  ·  needs 6, S2, C', 'slice'),
                         (568, 'Case import', ['confirm and accept a case'], '3K lines  ·  needs 6, C', 'slice'),
-                        (844, 'Distribution', ['installer, releases, fleet,', 'required wizards'], '14K lines  ·  needs 6', 'edge')]:
+                        (844, 'Distribution', ['installer, releases, fleet,', "required wizards, stewards"], '15K lines  ·  needs 6', 'edge')]:
     f.box(x, 496, 260, 86, [(tag, 'b')] + [(l, 'n') for l in d] + [(k, 's')], t)
 for i, t in enumerate(['S2 and U can be built side by side once S1 has fixed the dimension contract.',
-                       'About 406K old source lines are drawn on before the beta; about 14K wait until after.',
-                       "The stewards' service (1K) joins distribution if the beta is a public release (Bob's question)."]):
+                       'About 416K old source lines are drawn on before the beta; about 4K wait until after',
+                       "(provenance routes, the publish schedule, network notices but for its weekly seal, translations)."]):
     f.text(16, 608 + i * 18, t, 12, 'start', 400, GREY)
 f.save()
 
 # ---------------------------------------------------------------- 9 work routing
-f = Fig('fig-9-work-routing', 1060, 500, "Work that produces a proposal may be done by a member or by the assistant; deciding is always a member's act")
-f.box(20, 92, 156, 200, [('Any package', 'b'), ('needs work done that', 's'), ('ends in a proposal:', 's'), ('looking (find, pursue,', 's'),
-                         ('extract, check);', 's'), ('in the beta also asking,', 's'), ('drafting, reading', 's'), ('unclear pages, checks', 's'),
-                         ('and plans, the intake', 's'), ("interview, the case's", 's'), ('account, explaining', 's'), ('a charge or rule', 's')], 'slice')
+f = Fig('fig-9-work-routing', 1060, 530, "Work a package asks for, ending in a proposal, may be done by a member or by the assistant; deciding is always a member's act")
+f.box(20, 92, 156, 200, [('Any package', 'b'), ('asks for work that', 's'), ('ends in a proposal:', 's'), ('looking above all', 's'),
+                         ('(find, pursue,', 's'), ('extract, check)', 's')], 'slice')
 f.box(200, 150, 150, 84, [('kernel/work', 'b'), ('the request', 's'), ('and its route', 's')], 'kernel')
-for i, t in enumerate(['whether asking, drafting', 'and transcribing pass', 'through here is open']):
+for i, t in enumerate(['routes only work a', 'package asks for; a', 'member asking, or having', 'the assistant draft or', 'transcribe, uses the', 'assistant directly']):
     f.text(275, 256 + i * 15, t, 11.5, 'middle', 400, GREY, italic=True)
 f.arrow([(176, 192), (198, 192)])
 f.arrow([(350, 192), (376, 192)], head=False)
@@ -287,18 +286,20 @@ f.box(400, 60, 200, 64, [('A member does it', 'b'), ('through the interface', 's
 f.box(400, 260, 200, 64, [('The assistant does it', 'b'), ('in a run a member started', 's')], 'slice')
 for i, t in enumerate(['only if enabled, an account can pay (or the work moves along',
                        "its owner's ordered list, the member asked when the payer",
-                       'changes), and the material is not kept from AI']):
+                       'changes), and the material is not kept from AI; every AI call',
+                       "passes the assistant's one seam, and its reads go through",
+                       "the ops its caller class may reach"]):
     f.text(500, 344 + i * 15, t, 11.5, 'middle', 400, GREY)
-f.box(650, 260, 194, 64, [('A proposal', 'b'), ('labelled as the assistant\'s,', 's'), ('held apart from the record', 's')])
+f.box(650, 260, 194, 64, [('A proposal', 'b'), ('labelled as the assistant\'s;', 's'), ('the receiving op decides', 's')])
 f.arrow([(600, 292), (648, 292)])
 f.raw(f'<rect x="874" y="120" width="160" height="144" rx="8" fill="#fff" stroke="{INK}" stroke-width="2.5"/>')
 f.lines(954, 192, [("A member's act", 'b'), ('decides', 'b'), ('', 's'), ('takes it as proposed,', 's'), ('edits it, or writes', 's'), ('their own', 's')])
 f.arrow([(600, 92), (954, 92), (954, 118)])
 f.arrow([(844, 292), (954, 292), (954, 266)])
-f.panel(20, 398, 1020, 86, None, '#fff')
-f.text(36, 426, "The record takes only the member's authored act, and keeps whether they took the proposal, edited it or wrote their own.", 13, 'start', 700)
-f.text(36, 448, 'Never routed to the assistant: a conclusion, a reason, a determination, an adoption, an attestation, a signature, publication, a capture.', 12.5, 'start', 400, INK)
-f.text(36, 468, 'The asking package receives an authored act either way. It can always tell a proposal from an act; it need not know who did the work.', 12.5, 'start', 400, GREY)
+f.panel(20, 428, 1020, 86, None, '#fff')
+f.text(36, 456, "The record takes only the member's authored act, and keeps whether they took the proposal, edited it or wrote their own.", 13, 'start', 700)
+f.text(36, 478, 'Never routed to the assistant: a conclusion, a reason, a determination, an adoption, an attestation, a signature, publication, a capture.', 12.5, 'start', 400, INK)
+f.text(36, 498, 'The asking package receives an authored act either way. It can always tell a proposal from an act; it need not know who did the work.', 12.5, 'start', 400, GREY)
 key(f, 20, 30, ['kernel', 'slice', 'edge'])
 f.save()
 
@@ -345,18 +346,18 @@ f.text(20, 516, 'Level 1: all five scopes in one object.   Level 2: an object ea
 f.save()
 
 # ---------------------------------------------------------------- 8 modes
-MODES = [('LIFT', 'move nearly as is', 60625, 32), ('RESHAPE', 'keep the code, redraw the boundary', 151293, 55),
+MODES = [('LIFT', 'move nearly as is', 60625, 32), ('RESHAPE', 'keep the code, redraw the boundary', 156800, 60),
          ('REDESIGN', 'new contract, old code as reference', 66367, 18), ('REBUILD', 're-specify and build fresh', 32608, 9),
-         ('DEFER', 'not yet examined, or after the beta', 109007, 58), ('DROP', 'do not carry', 15603, 6)]
+         ('DEFER', 'not yet examined, or after the beta', 103500, 53), ('DROP', 'do not carry', 15603, 6)]
 f = Fig('fig-8-modes', 960, 330, 'Old source lines by harvest mode')
-bx, bw = 348, 424
+bx, bw, top = 348, 424, 175000
 for v in (0, 50000, 100000, 150000):
-    x = bx + v / 150000 * bw
+    x = bx + v / top * bw
     f.raw(f'<path d="M{x} 40 L{x} 286" stroke="{RULE if v else "#a9a9a5"}" stroke-width="1"/>')
     f.text(x, 306, f'{v // 1000}K' if v else '0', 11.5, 'middle', 400, GREY)
 f.text(bx + bw / 2, 322, 'old source lines', 11.5, 'middle', 400, GREY)
 for i, (m, gl, v, n) in enumerate(MODES):
-    y = 48 + i * 40; L = v / 150000 * bw
+    y = 48 + i * 40; L = v / top * bw
     f.text(24, y + 16, m, 13.5, 'start', 700); f.text(122, y + 16, gl, 12, 'start', 400, GREY)
     f.raw(f'<path d="M{bx} {y} h{L - 4} a4 4 0 0 1 4 4 v14 a4 4 0 0 1 -4 4 h-{L - 4} z" fill="#257de0"/>')
     f.text(bx + L + 8, y + 15, f'{v:,}', 12.5, 'start', 700); f.text(bx + L + 8 + len(f'{v:,}') * 7.6 + 4, y + 15, f'in {n} modules', 12, 'start', 400, GREY)
