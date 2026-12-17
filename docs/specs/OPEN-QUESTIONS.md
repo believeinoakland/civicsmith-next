@@ -376,6 +376,13 @@ These came up while the rulings were applied. Each needs Bob's word.
 8. **A reading guide becomes the team's only after another member reviews it** (spec 11). Under item 48, no person approves or rejects a member's work. *Recommendation:* the review becomes a recorded reading, not an approval. The guide is the team's when its author adopts it, with any review shown beside it.
 9. **The contracts dimension needs a spec.** The canon treats contracts inside law, money and obligations; no one has gathered them. *Recommendation:* write `17g-contracts.md` from those sources next, in the same way as the other dimension specs.
 
+### 2.3 Raised by the contracts spec
+
+`17g-contracts.md` was written on 17 December from what the canon says about contracts in its other dimensions; the canon has no contracts document. Most of what it leaves open is design (what identifies a contract, its terms, amendments, renewal and termination). Two questions need Bob:
+
+1. **What kind of deadline does a contract set?** A due date's basis is one of four kinds: a rule (a law or order), a commitment, a dependency, or a window. Only a rule is presented as a legal deadline. With contracts no longer under law, a contract's deadline needs a kind. *Recommendation:* a commitment, cited to the contract and its parties, binding on them, but never presented as a legal deadline unless a law or order makes it one. That keeps "legal deadline" for what the law itself imposes.
+2. **Which agreements belong to the contracts dimension?** Franchises, grants, memoranda of understanding, settlement agreements and consent decrees all sit near contracts. *Recommendation:* franchises, grants, memoranda of understanding and settlement agreements are agreements between parties, so they are contracts. A consent decree is a court's order, so it is a judgment (a norm), even though it records an agreement; the agreement it approves may be held here as well.
+
 ## 3. Readings checked against the canon
 
 Bob asked that the readings applied under recency be confirmed by consulting the canon (harvest map §6 item 75). Each was searched for; the full findings, with quotations, are in `verification/CANON-READINGS.md`, and the specs now carry the canon's wording.

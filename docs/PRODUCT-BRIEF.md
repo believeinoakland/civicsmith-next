@@ -145,7 +145,7 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 | 14 | Scheduler and operations | The instance keeps itself current and recovers by state | `14-scheduler-and-operations.md` |
 | 15 | Distribution | The installer, releases and the fleet: sovereign instances | `15-distribution.md` |
 | 16 | Action | Where the record becomes civic effect | `16-action.md` |
-| 17 | People, events, money and obligations | The dimensions, each with its one owner and one shared shape | `17a-time-and-events.md`, `17b-organisations-and-people.md`, `17c-money.md`, `17d-obligations.md`, `17e-norms.md`, `17f-analysis.md` |
+| 17 | People, events, money, obligations, norms, analysis and contracts | The dimensions, each with its one owner and one shared shape | `17a-time-and-events.md`, `17b-organisations-and-people.md`, `17c-money.md`, `17d-obligations.md`, `17e-norms.md`, `17f-analysis.md`, `17g-contracts.md` |
 
 ## 9. What Civicsmith is not
 
