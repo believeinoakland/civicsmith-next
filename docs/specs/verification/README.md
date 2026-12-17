@@ -12,6 +12,7 @@ Written 17 December 2026 during the session that carried out `docs/harvest/HANDO
 | 4. Correct the specs | Done. One corrector per spec, each given `CORRECTOR-BRIEF.md`. Every spec ends with a dated "Corrections" table; rules keep their numbers, additions are lettered; cross-spec conflicts are stated, not resolved. Condensed reports in `CORRECTOR-REPORTS.md`. `PRINCIPLES.md` §3.4 and §5.1 and `PRODUCT-BRIEF.md` corrected by the session, each with its note |
 | 5. Rewrite `OPEN-QUESTIONS.md` | Done |
 | 6. Present findings to Bob | Done in the session's closing message, 17 December |
+| 7. Resolve by recency (Bob's instruction, 17 December) | Done. `RECENCY-BRIEF.md`, `RECENCY-VERDICTS.md` (six dating workers), `APPLY-BRIEF.md`, `APPLY-REPORTS.md` (one applier per spec). Every spec has a "by recency" Corrections table; the brief, PRINCIPLES, the harvest map and SPLIT-DESIGN corrected; `OPEN-QUESTIONS.md` rewritten to what dating cannot settle |
 
 ## How to read the two files
 
@@ -54,7 +55,7 @@ Treat each spec's "not read" list as work to do or a limit to state.
 
 **Not checked so far:** the three branches; any module code; most requirement bodies beyond what the verifiers read (each digest's verifier listed its unread parts in its full report, which was not kept); whether the specs' "built" claims hold in the code.
 
-## Found wrong in the harvest documents, not corrected
+## Found wrong in the harvest documents (corrected by recency where marked)
 
 Step 4 named only `PRINCIPLES.md` and `PRODUCT-BRIEF.md`. These were found in `HARVEST-MAP.md` and `SPLIT-DESIGN.md` and left for Bob's word:
 
