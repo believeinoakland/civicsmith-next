@@ -10,7 +10,7 @@ This repository, `believeinoakland/civicsmith-next`, is the fresh start: Civicsm
 
 The objective, in Bob's words: a cleaner, pared-down, more modular architecture, built around tiers with narrow interfaces and with proper isolation of, and shared access to, tables.
 
-**Where it stands now.** The specs are distilled, read whole, verified rule by rule against their sources, corrected, brought to the most recent entries, and checked again against the canon where they rested on interpretation. Bob has ruled on every open question that needed him (harvest map §6, items 48-78). The harvest map has been revised to match; its open questions are the next thing to put to Bob (below). After that, contracts can be written against the specs.
+**Where it stands now.** The specs are distilled, read whole, verified rule by rule against their sources, corrected, brought to the most recent entries, and checked again against the canon where they rested on interpretation. Bob has ruled on every open question that needed him (harvest map §6, items 48-86), the map revision's eight questions included, and the map and specs were brought to those rulings. Now, contracts can be written against the specs.
 
 ## Working with Bob
 
@@ -69,12 +69,12 @@ Paths beginning `build/`, `docs/architecture/`, `docs/development/`, `bio-plane/
 - **Part 5 of `OPEN-QUESTIONS.md` is design work,** not questions: where team-scoped records that name a project as their focus are stored and who sees them; atomicity across storage scopes; how a dimension fact's two-part grade feeds a leg; the capture gate's open cases (releasing verdict, a team of one, a safe view); whether asking, drafting and transcribing go through `kernel/work`; one catalogue contract or two; smaller gaps. Each spec lists its own under "Settled and open".
 - **The contracts dimension is thin.** The canon never designed contracts as such: what identifies a contract, its terms, amendments, renewal and termination are gaps in `17g-contracts.md`. They are design work for the dimension's package.
 
-## The harvest map revision (done) and its questions for Bob (next)
+## The harvest map revisions (done)
 
 The map was brought up to Bob's rulings on 17 December 2026: the five changes the earlier handoff listed are made, the figures redrawn, and every change logged with its reason in `docs/harvest/MAP-CHANGES.md`. In short:
 
-- **The beta now holds what its features need.** Seventeen modules move before it: new wave M (monitoring, following, link sweep, the legislative-records reader, tasks, the doorbell, calibration), new wave C (the case's account, the docket, the held case check, `sources`), wave U (steps, the investigation module with the intake interview, the investigation screens), local facts into S1 with time, and the wizards with distribution. About 406K old source lines are drawn on before the beta, 14K after. The stewards' service waits on Bob's question 1.
-- **Eleven dimensions:** time and events, organisations and people, ties, money, obligations, contracts, analysis, and the four norms; `substrate/contracts` added, `substrate/obligations` proposed as its own package.
+- **The beta now holds what its features need.** Seventeen modules move before it: new wave M (monitoring, following, link sweep, the legislative-records reader, tasks, the doorbell, calibration), new wave C (the case's account, the docket, the held case check, `sources`), wave U (steps, the investigation module with the intake interview, the investigation screens), local facts into S1 with time, and the wizards with distribution. About 406K old source lines are drawn on before the beta, 14K after. The stewards' service joined the distribution wave by item 79, and the eleventh revision placed eight of the twelve remaining modules before the beta (item 82).
+- **Eleven dimensions:** time and events, organisations and people, ties, money, obligations, contracts, analysis, and the four norms; `substrate/contracts` added, `substrate/obligations` its own package (item 80).
 - **Routing:** any work that ends in a proposal may be routed to the assistant; authored acts never are.
 - **"Team"** throughout; proposals labelled as proposals.
 
