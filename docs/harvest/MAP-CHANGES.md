@@ -172,7 +172,7 @@ Under "Investigations" the small print becomes "inquiry, steps, investigation"; 
 
 ## Questions for Bob
 
-Each recommendation is mine.
+Each recommendation is mine. Checked against the canon on 17 December 2026: the checked questions, with recommendations changed where the checks required, are in `MAP-QUESTIONS.md`, which supersedes this list.
 
 1. **Is the beta a public release?** Bob ruled on 11 October 2026 that no public release is cut without the stewards' address. If the beta goes to teams outside Civicsmith's own, it is one. *Recommendation:* treat it as a public release and move `stewards` (879 source lines) into the distribution wave. Its grounds and procedure are already settled (§6 items 51, 72), it runs apart from every team's copy, and the cost is small.
 2. **Where obligations live.** *Recommendation:* a dimension package of its own, `substrate/obligations`, in S2 (map §2). Keeping it under law would make a duty under a contract, a policy or an order read as a legal duty; putting it in the norms core would tie the one object every dimension attaches to into the norms' storage.
