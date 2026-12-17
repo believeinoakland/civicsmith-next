@@ -8,6 +8,7 @@ This repository will hold Civicsmith rebuilt as separately testable packages wit
 
 Read these in order:
 
+0. [`docs/PRODUCT-BRIEF.md`](docs/PRODUCT-BRIEF.md): what Civicsmith is and what it must always be. Specs for each construct are in [`docs/specs/`](docs/specs/README.md).
 1. [`docs/harvest/HANDOFF.md`](docs/harvest/HANDOFF.md): where the work stands and what comes next.
 2. [`docs/harvest/PRINCIPLES.md`](docs/harvest/PRINCIPLES.md): the founding principles the architecture must keep.
 3. [`docs/harvest/HARVEST-MAP.md`](docs/harvest/HARVEST-MAP.md): the architecture agreed so far, and what happens to each of the old tree's 178 modules.

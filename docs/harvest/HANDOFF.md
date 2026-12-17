@@ -68,7 +68,7 @@ What remains is design work that arises as contracts are written:
 ## Suggested next steps
 
 1. Done 17 December: the new repository exists and these documents are in it.
-2. Distil the canon (`docs/architecture/`, 25 files) into a product brief and one spec per construct, carrying Design Requirement 12 in its approved new wording.
+2. Distil the canon (`docs/architecture/`, 25 files) into a product brief and one spec per construct. Started 17 December: `docs/PRODUCT-BRIEF.md`, the spec template in `docs/specs/README.md`, and two pilot specs (`11-assistant-and-ai-roles.md`, `08a-investigation.md`) are written and await Bob's view of the format. Fifteen specs remain. Each is written only from sources read whole.
 3. Add Superpowers. Write the porting skill: bring the old tests first, watch them fail, then bring the code. Confirm the plugin loads in a cloud session.
 4. Write the kernel contracts, reading the canon that bears on each first.
 5. Build a walking skeleton: the kernel contracts and one thin slice through them.
