@@ -118,7 +118,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 31. The subject registry and the entity registry are one construct. It is not built twice.
 32. Registry entries carry aliases and declared relations (proxy for, member of, overlaps). Each relation is authored, justified and citable, and editable by members.
 33. Mechanical equivalence between subjects extends exactly as far as the registry declares, and no further.
-34. A declared relation without a source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; K1487; the built `LOWEST_GRADE` is D.)
+34. A declared relation without a source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; the built `LOWEST_GRADE` is D.)
 35. What constrains a statement is the same whatever its subject's kind: the verdict rule, the citation rule for patterns, strictest-wins, the loud disclosure of a new subject, and the reader as backstop.
 
 **Adoption**

@@ -71,7 +71,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 6. The entity registry and the declared-bias subject registry are one construct. It is built once.
 7. Aliases and declared relations are first-class: editable by members, each justified and citable.
 8. A relation the team declares between two entities is constitutive, not evidentiary. It carries an author and a justification. It is not graded as testimony.
-9. A declared relation with no source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; K1487; the built `LOWEST_GRADE` is D.)
+9. A declared relation with no source carries no grade of its own and never resolves a reference. Walked in exploration, it is a hop marked "declared, not evidenced" and presented at grade D, the lowest grade on the A-D scale. It is not testimony. A chain through it is a lead that no finding rests on, and attaching a source records an evidenced connection that is graded in its own right. (Content Framework lines 1438-1446, Bob's note of 5 October 2026; the built `LOWEST_GRADE` is D.)
 10. A declared relation never resolves a reference.
 11. A theme is not an entity. The entity kinds stay named things.
 
