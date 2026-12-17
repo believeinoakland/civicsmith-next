@@ -77,7 +77,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 2. Nothing here judges a government act. Nothing here accepts or answers a judgment of a norm's merit or desirability.
 3. A force, a binding answer and a benchmark are readings of the text and the record, never positions on what the norm should be.
 4. A norm is a record object of its own type, with history, audit and export.
-4a. A contract is not a norm here: it is neither a law, a standard, a policy nor a judgment. Contracts are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)); no spec for that dimension exists yet. A commitment or promise stays a policy. A norm may cite a contract's passage where a rule here asks for its source (rule 123), and the contract itself is held in its own dimension.
+4a. A contract is not a norm here: it is neither a law, a standard, a policy nor a judgment. Contracts are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)), specified in `17g-contracts.md` (Bob, 17 December 2026 (harvest map §6, item 74)). A commitment or promise stays a policy. A norm may cite a contract's passage where a rule here asks for its source (rule 123), and the contract itself is held in its own dimension.
 
 **Who may write**
 
@@ -580,3 +580,4 @@ Bob asked that the readings applied by recency be confirmed by consulting the ca
 | Open, from the re-architecture: where obligations live | Closed and removed: `substrate/obligations`, a package of its own, in S2 | Bob, 17 December 2026 (harvest map §6, item 80) |
 | In the new architecture, tier and packages | The shared shape (instrument, version, portion) lives below the norms and contracts packages, not in the norms' storage (was "`substrate/norms` owns the shared shape and its storage") | Bob, 17 December 2026 (harvest map §6, item 85) |
 | Settled and open | New "Decided by Bob, 17 December 2026, on the map revision's questions" | Bob, 17 December 2026 (harvest map §6, item 80); Bob, 17 December 2026 (harvest map §6, item 84); Bob, 17 December 2026 (harvest map §6, item 85) |
+| Rule 4a | "no spec for that dimension exists yet" replaced by a pointer to `17g-contracts.md`, stale since that spec was written | Bob, 17 December 2026 (harvest map §6, item 74) |
