@@ -12,7 +12,7 @@ Distilled 17 December 2026.
 | `build/requirements/law-relations.md` | In force; split from `standards` for size, meaning unchanged | Whole |
 | `build/requirements/conformance.md` | In force; approved by Bob, 26 September 2026, with later additions | Whole |
 | `court-citations`, `court-doctypes`, `jurisdictions` requirements | In force | "Purpose" only |
-| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
+| Bob's decisions of 17 December 2026 | Decided | From the harvest map: §2 (lines 206-209, Bob's definitions as the map's author words them) and §6 (items 11, 15, 16, 27, 40, 41, and the ruling of item 59). The task given to the writer is not a source. `PRINCIPLES.md` and `PRODUCT-BRIEF.md` are not recorded as read |
 
 This spec sits under construct 17. It covers the four kinds of norm and the shape they share. Obligations (who owes what, to whom, by when) are joined to norms but are stated in the canon under organisations and obligations, and are not distilled here. The determination of whether an act complied belongs to Action; this spec states only what a determination asks of a norm. Numbers set against a norm are in `17f-analysis.md`.
 
@@ -42,7 +42,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 | Term | Meaning |
 |---|---|
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
-| Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions and budgets as law. Commitments are policies, not law. Where contracts belong is open |
+| Law | A statute, regulation or ordinance. The canon's law also names charters, codes, resolutions and budgets as law. Commitments are policies, not law. Contracts are not law: they are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)) |
 | Standard | A code conduct is measured against: a building code, a fire code and the like. Accounting, audit and accreditation codes count as "the like". A body's own measurable target is a commitment, so a policy, not a standard |
 | Policy | A stated principle an administration must follow: its promises, understandings, messages and other covenants, beyond the regulations and judgments it is legally bound to. Commitments and promises are policies. The canon's kinds are "adopted policy" and "public commitment". An organisation that is not a government holds a policy that is a norm only where it acts as or for an administration |
 | Judgment | A court decision or order held as a norm. Whether a regulator's or agency's decision is one is new work; see "Settled and open". Spec 02 uses "judgment" in another sense, a classification of material (fact, analysis or judgment) |
@@ -77,6 +77,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 2. Nothing here judges a government act. Nothing here accepts or answers a judgment of a norm's merit or desirability.
 3. A force, a binding answer and a benchmark are readings of the text and the record, never positions on what the norm should be.
 4. A norm is a record object of its own type, with history, audit and export.
+4a. A contract is not a norm here: it is neither a law, a standard, a policy nor a judgment. Contracts are a dimension of their own (Bob, 17 December 2026 (harvest map §6, item 59)); no spec for that dimension exists yet. A commitment or promise stays a policy. A norm may cite a contract's passage where a rule here asks for its source (rule 123), and the contract itself is held in its own dimension.
 
 **Who may write**
 
@@ -84,7 +85,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 6. A machine, or a member, may propose a norm. A proposal is stored apart, labelled with who proposed it and whether it is machine work, and is never read as a norm.
 7. A proposal becomes a norm only by a member's adopting act. A proposal is adopted at most once.
 7a. A proposal may name the project it is made for, one the proposer may fully see; it is kept unchanged with the proposal, an adoption included. A project's proposals are listed, open or adopted, only to a viewer who may fully see that project, and each is answered as a proposal, never as a norm. (Marked not yet met in the old requirements.)
-8. The declaring or adopting member states, in their own words, why the group holds its government to this norm. A proposer's stated reason never serves as the member's.
+8. The declaring or adopting member states, in their own words, why the team holds its government to this norm. A proposer's stated reason never serves as the member's.
 9. Relations between norms, forces, adoptions, impositions and treatments are each recorded by a member's act. A machine's reading of one is a proposal and never moves an answer.
 
 **The text**
@@ -103,8 +104,8 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 **Identity: issuer, citation, kind**
 
 18. A declaration names a citation, a kind and an issuer. Each is required.
-19. The citation is matched against the sources of norms in the group's active profiles. A match gives the source, its issuer and its level.
-20. No match leaves the source undetermined, with the reason. The norm is still held: the profile describes local sources and does not decide what a group may hold its government to.
+19. The citation is matched against the sources of norms in the team's active profiles. A match gives the source, its issuer and its level.
+20. No match leaves the source undetermined, with the reason. The norm is still held: the profile describes local sources and does not decide what a team may hold its government to.
 21. Where a member's declared kind or issuer differs from the matched source's, the declaration is kept as declared and the difference is stated beside it. It is never corrected.
 22. A fact the profile does not supply is answered undetermined, never by a default.
 23. No place is named in the product's behaviour or wording. Rules, ranks, series, issuers and citation forms are profile data with their sources.
@@ -188,7 +189,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 
 **Who sees a norm**
 
-73. A norm is group-wide: every member sees it. Public law is shared by every project.
+73. A norm is team-wide: every member sees it. Public law is shared by every project.
 74. The one exception is a policy captured from confidential material. See rule 121.
 
 **Finding what cites a norm**
@@ -218,7 +219,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 91. A machine's explanation of a rule quotes the provision at its version and states its limits: an undefined term, an exception elsewhere, versions not held. It says "legal information, not legal advice". It never says "the law is", a member's rights, a likely outcome, or what to file. (Ruled by Bob; a Ladders L4 rung, planned, not held.)
 92. Watching for a change in law rests on enactment records, not on rendered codifier pages.
 93. Imported law arrives as captured documents with provenance, on the same instrument keys and portions, stating its copy and what its period rests on. (A Ladders L5 rung, planned, not held.)
-94. A group shares held norms only by an explicit act. A receiving group accepts them by a reasoned act, and they are recreated, never installed. (Ruled; a Ladders L5 rung, not built: the sharing path does not exist.)
+94. A team shares held norms only by an explicit act. A receiving team accepts them by a reasoned act, and they are recreated, never installed. (Ruled; a Ladders L5 rung, not built: the sharing path does not exist.)
 95. A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first, and never unattended. No vendor key is ever required. (Ruled.)
 
 ### Standards
@@ -234,7 +235,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 103. Access is held with every standard: free, reading room, or paywalled. Not recorded reads undetermined.
 104. Edition, citation, adoption and access are held whatever is held of the text.
 105. The text of a reading-room or paywalled standard is taken only from a capture a member made by their own act, never by a machine credential.
-106. That text is kept inside the group. It is answered to no caller that is not a member.
+106. That text is kept inside the team. It is answered to no caller that is not a member.
 107. A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
 108. A clause's force is requires, recommends or allows, read from the text and cited.
 109. A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
@@ -242,7 +243,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 110. Whether a target was met is a calculation. The norm holds the target and never computes it.
 111. A standard that binds no body here is still held, as a benchmark.
 112. An accreditation assessment is an event, and the standards it found unmet are cited.
-113. Standards keep group-wide sight.
+113. Standards keep team-wide sight.
 
 ### Policies
 
@@ -250,22 +251,22 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 115. A policy provision's force is mandatory or discretionary. For a discretionary one, the office or body that holds the discretion is named, and the stated criteria are cited or recorded as "no criteria stated".
 116. A policy binds the body that issued it.
 117. An organisation's own policy is held with that organisation as issuer, and is measured on its own terms. A policy of an organisation that is not a government is a norm only where the organisation acts as or for an administration; otherwise it is held as evidence. Policies cover the treatment by, toward and between administrations and others, their employees, partners and former employees.
-118. The group holds a body to its stated policies and takes no position on what they should be.
+118. The team holds a body to its stated policies and takes no position on what they should be.
 119. A policy's history is rebuilt from captures and productions. Every copy seen is kept, and a changed text between two captures of one address is a version.
 120. A portion may override a portion of another policy until an event or a later revision. Where that event has no date, the answer is undetermined, never in force.
-121. A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the group, with a reason; a release is never undone.
+121. A policy whose text was captured from confidential material (a hidden project, a source's material) keeps that material's sight. To any other viewer it is answered exactly as an absent norm, and is counted nowhere. An owner of that project may release it to the team, with a reason; a release is never undone.
 121a. A case published from that project carries the policy passages it rests on; the source's identity stays withheld. What the case does not carry keeps the source's sight until released.
 122. Members' words for such a policy are "Not public", with whose it is to release. Never "confidential".
-123. Where a policy's force comes from is recorded and cited: delegation, resolution, oversight approval, court order, or contract.
+123. Where a policy's force comes from is recorded and cited: delegation, resolution, oversight approval, court order, or contract. A contract so cited is held in the contracts dimension, not as a norm (rule 4a).
 124. A policy's review date and owner are the body's own commitment. An overdue review is shown as "Noticed" and is never a violation.
-125. Each exercise of discretion and each waiver a group can see is an event of the power used: decider, subject, date, provision, stated reason, outcome; for a waiver, its scope, conditions and expiry. There is no separate store of discretion.
+125. Each exercise of discretion and each waiver a team can see is an event of the power used: decider, subject, date, provision, stated reason, outcome; for a waiver, its scope, conditions and expiry. There is no separate store of discretion.
 126. The machine never names an unstated reason.
 127. What an office does is held beside the rule, never as the rule. No wording calls a held policy's text a "practice".
 128. A policy is always shown with its owner.
 129. A spoken commitment is a norm only once it is confirmed in writing or stated publicly. A commitment whose only text is a member's own account of what they heard is refused.
-130. The group's own confirming letter is not the body's confirmation. A commitment whose only text is the group's own sending is refused.
+130. The team's own confirming letter is not the body's confirmation. A commitment whose only text is the team's own sending is refused.
 131. A member's "as heard" account stays their own observation.
-132. The published copy of each policy a group holds is watched on a schedule. Every version seen is kept, and a change is shown as "Noticed" for a member to review. A member may follow a whole policy portal, within each site's terms. (Ruled. Watching held copies is held in the old code; following whole portals is a Ladders L5 rung, planned, not held.)
+132. The published copy of each policy a team holds is watched on a schedule. Every version seen is kept, and a change is shown as "Noticed" for a member to review. A member may follow a whole policy portal, within each site's terms. (Ruled. Watching held copies is held in the old code; following whole portals is a Ladders L5 rung, planned, not held.)
 
 ### Judgments
 
@@ -277,7 +278,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 138. "Does this decision still stand on this date?" is answered standing, not standing, or undetermined. Not standing needs a held reversal, vacating, depublication or overruling effective on or before the date. Where the later history has not been read the answer is undetermined, saying so. Standing is never a default.
 138a. Whether a decision still stands depends on the viewer: a withdrawn treatment, or one whose passage the viewer may not read, is not read.
 139. A court citation is "verified" only when a held capture the viewer may see states that citation. Otherwise it is "not verified". Nothing is refused for being unverified.
-140. An outside citation lookup is optional, switched on by the group with its own key, and its matches are labelled as the service's, never as verified. (Ruled; a Ladders L4 rung, planned, not held.)
+140. An outside citation lookup is optional, switched on by the team with its own key, and its matches are labelled as the service's, never as verified. (Ruled; a Ladders L4 rung, planned, not held.)
 141. Rulings stay quote-only until the machine's accuracy on them is measured. The machine never states what a ruling holds as its own sentence. (Ruled doctrine.)
 141a. When the machine proposes from court material, it never enters a deadline a member has not adopted, never spends a fee unattended, and never registers a party who is a person without a member's adoption. (Part of a Ladders L4 rung, planned, not held.)
 142. Any citation in machine output that does not resolve to a held opinion is labelled "not verified".
@@ -287,7 +288,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 146. A register is a reading, not a store. Its rows are never findings.
 147. Duties that arise from orders, decree paragraphs, grand jury reports and audits are held as obligations, with the proceeding they arise in. A body's reported status is quoted as written and never graded.
 148. A register behind a member's account is refreshed only by that member's act. No unattended path uses a member's credential.
-149. A court order addressed to the group is complied with openly: the order is captured, a signed entry names it, and the edition is stamped. A sealing order is complied with the same way; an unsealing order is captured and named before the material is used. (Ruled by Bob, to be designed and built at once; the old requirements hold it.)
+149. A court order addressed to the team is complied with openly: the order is captured, a signed entry names it, and the edition is stamped. A sealing order is complied with the same way; an unsealing order is captured and named before the material is used. (Ruled by Bob, to be designed and built at once; the old requirements hold it.)
 150. For a procedural question, the machine may lay out each condition with its source and the facts that bear on it, each marked met, unmet or undetermined as a computed fact. It never says "you have standing", "you should file", what to file, or a likely outcome. The result is a work list, never a determination. (Ruled by Bob that it may be offered; a Ladders L5 rung, planned, not held.)
 
 ## How it works
@@ -296,7 +297,7 @@ Bob's definitions of 17 December 2026, as the harvest map records them (§2, lin
 
 A member captures the text, then declares the norm from it: citation, kind, issuer, period, and their reason for holding the government to it. A one-step action on a found passage (its label is open, and never calls a law or a policy a "standard") does the same from a search result. The assistant, where enabled, may look for the governing norm and propose it with its passage; the member adopts or does not.
 
-A norm the group knows of but has not seen is entered as cited, naming the passage that cites it, and can prompt a records request. A norm the group looked for and could not find is entered as not found, with the search.
+A norm the team knows of but has not seen is entered as cited, naming the passage that cites it, and can prompt a records request. A norm the team looked for and could not find is entered as not found, with the search.
 
 ### What members read
 
@@ -326,12 +327,12 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 
 | Rung | What it adds |
 |---|---|
-| L0 | Law as plain evidence: capture a code page, ordinance or contract and cite its passages |
+| L0 | Law as plain evidence: capture a code page or ordinance and cite its passages. (The canon's rung also names a contract; contracts are now a dimension of their own, rule 4a) |
 | L1 | Law named: citations typed and recognised; every document citing one found |
 | L2 | Law held during investigation: declared from captured text; "in force on this date?"; cited from a question, a flow or a deadline; the assistant proposes candidates with captured text |
 | L3 | Law structured and versioned: instrument, versions, portions; amendment, repeal and recodification citing the amending instrument; cross-references and definitions; rank from the profile; codifier lag stated |
 | L4 | Law applied and explained: comparison rows prepared for a member; labelled proposals where norms conflict; a labelled reading of a rule; determinations |
-| L5 | Law shared and watched: imports from structured public sources or another group's case; legislative systems watched; court interpretations linked to portions |
+| L5 | Law shared and watched: imports from structured public sources or another team's case; legislative systems watched; court interpretations linked to portions |
 
 **Standards**
 
@@ -359,7 +360,7 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 
 | Rung | What it adds |
 |---|---|
-| L0 | Court documents captured and cited; the group's own filing or a decision recorded as correspondence |
+| L0 | Court documents captured and cited; the team's own filing or a decision recorded as correspondence |
 | L1 | Court-aware reading and citation: documents read by type (register, order, oversight report); numbers and reporter citations recognised; citations verified or "not verified"; a decision held as a norm |
 | L2 | A proceeding followed: forum, number, kind, parties by role, related proceedings; new register rows flagged; dates with their basis |
 | L3 | Duties from proceedings tracked: order and decree paragraphs, grand jury and audit recommendations held as obligations; mandated replies on a clock; reported status quoted |
@@ -383,10 +384,10 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - Force per provision, read from its own words and cited; the assistant proposes, a member confirms.
 - Benchmarks: a norm not binding on a body is held, shown and publishable, labelled; nonconformity only against a binding norm.
 - Cited, not seen; not found: two kinds of entry, each a fact a finding may state, neither a measure.
-- Copyrighted and paywalled standards: text only by a member's own act, kept inside the group.
-- Confidential policies keep their source's sight until released, or until a published case carries the passages it rests on; standards keep group-wide sight.
-- Discretion and patterns: every exercise of discretion a group can see is a record.
-- Rulings stay quote-only until accuracy is measured. A condition-by-condition layout of a procedural question may be offered; an attorney-supervised mode waits until a group with a lawyer member asks.
+- Copyrighted and paywalled standards: text only by a member's own act, kept inside the team.
+- Confidential policies keep their source's sight until released, or until a published case carries the passages it rests on; standards keep team-wide sight.
+- Discretion and patterns: every exercise of discretion a team can see is a record.
+- Rulings stay quote-only until accuracy is measured. A condition-by-condition layout of a procedural question may be offered; an attorney-supervised mode waits until a team with a lawyer member asks.
 - Court-ordered removal: Bob ruled that the path is to be "designed and built now" (Ladders §7.5). The old `docket` and `publication` requirements hold it.
 
 **Decided by Bob, 17 December 2026:**
@@ -394,6 +395,7 @@ The Capability Ladders give each kind a ladder from L0 to L5. Each rung assumes 
 - "Norm" is the word for the wide sense. "Standard" is the narrow sense.
 - Laws, standards, policies and judgments are four dimensions, in the substrate. They leave the Action layer.
 - The four kinds are thin layers over one shared `norms` package.
+- Contracts are a dimension of their own ("also valuable"; Bob, 17 December 2026 (harvest map §6, item 59)). They leave the norms: a contract is neither a law, a standard, a policy nor a judgment here, and the canon's law that held "contracts and commitments ... as binding" no longer holds contracts. Commitments stay policies. No spec for the contracts dimension exists yet (rule 4a).
 
 **Settled by the most recent entry:**
 
@@ -431,7 +433,6 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 
 **Open, from the re-architecture:**
 
-- **Where contracts belong.** Bob's definition sets policies "beyond the regulations and judgments it is legally bound to" and does not place contracts; the canon's law claims "contracts ... held as binding". A gap no entry settles.
 - **What kind a regulator's decision is.** The canon has a regulator setting a standard and sitting as a forum. Only the harvest map, a proposal, has it issuing a judgment.
 - **Where obligations live.** The canon holds obligations under organisations and obligations. Only the harvest map, a proposal, lists `duties` under `substrate/law`.
 - **Members' exact labels.** The meaning is settled; the labels for a norm held and for binding are a gap no entry fills.
@@ -439,14 +440,14 @@ So holding a regulator's or agency's judgment as a norm is new work, with no can
 
 ## In the new architecture
 
-- **Tier and packages:** substrate. `substrate/norms` owns the shared shape and its storage, and answers the questions that do not depend on kind: read, in force, binds. Four thin packages register their kinds with it: `substrate/law` (amendment and codification), `substrate/standards` (editions, adoption, access), `substrate/policies` (mandatory and discretionary force, sight and release), `substrate/judgments` (links, treatments, standing, and the new regulator and agency work).
+- **Tier and packages:** substrate. `substrate/norms` owns the shared shape and its storage, and answers the questions that do not depend on kind: read, in force, binds. Four thin packages register their kinds with it: `substrate/law` (amendment and codification), `substrate/standards` (editions, adoption, access), `substrate/policies` (mandatory and discretionary force, sight and release), `substrate/judgments` (links, treatments, standing, and the new regulator and agency work). Contracts are not among them: they are a dimension of their own, with no spec yet (rule 4a).
 - **Why the core is shared:** the links that cross kinds (a law incorporates a standard, a court requires a policy, a policy implements a law) and the binding answer that walks all of them. By the map's estimate about four fifths of the old module is common to every kind.
 - **To a member and in a case** these are four dimensions. To the code that measures conduct they are one interface.
 - **Foundations:** jurisdiction profiles are `found/jurisdictions`, in wave 0 (map §4, line 512). The vendored reporter and court data (`found/court-citations`) and the civic document readers (`found/readers-civic`) are foundations that come with these packages, in S2.
 - **`kernel/dimension`:** each package declares its record and relationship kinds, how its records cite and grade, and what it publishes for traversal and find.
 - **`kernel/work` and `kernel/ops`:** work routed between a member and an AI is proposal-producing work: proposing a norm, a force or a relation. Declaring, adopting, confirming and recording are authored acts and are never routed.
 - **Wave:** S2, between inquiry and the beta. Every dimension is in before the beta.
-- **Storage scope:** meaning, group-wide. A confidential policy's sight follows its source project; the map does not say how that is carried in the meaning scope.
+- **Storage scope:** meaning, team-wide. A confidential policy's sight follows its source project; the map does not say how that is carried in the meaning scope.
 - **Action:** determination, its comparison proposals and the cure stay in `slice/action`, deferred to the action wave, and read norms through the one interface.
 
 ## In the old code
@@ -514,3 +515,17 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Open: axes of strength | Closed: strength has three axes, capture, connection, testimony. **Amends today's earlier row** that added the item | Corrector brief, cross-cutting 3 (17 Dec, a corrector's reading, not an entry) | `strength` R1, R10; DEC-82 (Bob, 29 Sep) |
 | In the new architecture: `kernel/work` | Routed work stated as proposal-producing work; authored acts never routed. "Only looking" was the map's proposal | HARVEST-MAP §2 L301 (proposal) | Map §6 items 6, 9 (Bob, 17 Dec) |
 | Open, as the canon records it | Not changed: each is a gap or a deferral, not a contradiction between entries | — | — |
+
+### 17 December 2026, Bob's rulings
+
+| Where | Change | Ruling |
+|---|---|---|
+| Open, from the re-architecture: where contracts belong | Closed and removed: contracts are a dimension of their own. **Amends today's earlier row** "Open: contracts, stays open" | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Terms: Law | "Where contracts belong is open" replaced: contracts are not law, they are their own dimension | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Rule 4a (new) | A contract is not a norm (neither law, standard, policy nor judgment); its own dimension, no spec yet; commitments stay policies; a norm may cite a contract's passage | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Rule 123 | A contract cited as a policy's source of force is held in the contracts dimension, not as a norm | Bob, 17 December 2026 (harvest map §6, item 59) |
+| The four ladders: law L0 | Contract dropped from law's rung, noted as the canon's wording | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Settled: decided by Bob | Contracts leave the norms; the canon's "contracts and commitments held as binding" no longer places contracts under law | Bob, 17 December 2026 (harvest map §6, item 59) |
+| In the new architecture | Contracts are not among the four norm packages | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Standing | Item 59 named among Bob's decisions read | Bob, 17 December 2026 (harvest map §6, item 59) |
+| Items 55 and 58 | Checked; nothing changed. Norms compute no combined measure (rule 110 already sends whether a target was met to a calculation), and numbers set against a norm are already in `17f-analysis.md`, the analysis dimension | Bob, 17 December 2026 (harvest map §6, items 55, 58) |

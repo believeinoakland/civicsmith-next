@@ -6,7 +6,7 @@ I read the Design Requirements, the Investigation document and the Assistant and
 
 ## 1. What Civicsmith is
 
-Civicsmith is software a community group runs to hold local government, and those who work with it, to the law and to its own stated policies.
+Civicsmith is software a community team runs to hold local government, and those who work with it, to the law and to its own stated policies.
 
 > Civicsmith exists to answer questions, make a case, tell a story, and take action to affect a living civic system. (Bob, 1 August 2026)
 
@@ -14,14 +14,14 @@ It supports a member along one path: questioning, exploring, discovering, docume
 
 **The stance.** The objective is better government, through greater understanding, increased accountability, and the separation of narrative from evidence. All stakeholders are presumed to want better outcomes. Bad actors are identified by evidence, never assumed by role. Less narrative lets the full range of possibilities be seen and considered.
 
-**The product is the trustworthiness of the record.** A group captures what a public body published and can prove later that it said what the group claims. The record may hold any information that carries honest provenance, including what members bring and what arrives unasked. What a capture proves is that the bytes are unchanged since the group took them; it is the group's attestation of what the source served. A defect that lets the record claim more than it can support is worse than a missing feature.
+**The product is the trustworthiness of the record.** A team captures what a public body published and can prove later that it said what the team claims. The record may hold any information that carries honest provenance, including what members bring and what arrives unasked. What a capture proves is that the bytes are unchanged since the team took them; it is the team's attestation of what the source served. A defect that lets the record claim more than it can support is worse than a missing feature.
 
 **Names.** "Believe in Oakland" is the framework and the first community to adopt it; the canon abbreviates it BIO. Civicsmith is the software. The framework is location-neutral, and other communities adopt it under their own names.
 
 ## 2. Who it is for
 
 - **One person with a few hours a week.** The system must be genuinely useful to a single individual, who can learn the principles, reach public data, produce a compliant work product, start the escalation protocol and publish, without help or approval from anyone.
-- **A small group,** working together on shared questions.
+- **A small team,** working together on shared questions.
 - **A larger organisation or a coalition,** on the same framework. Nothing is added or changed in the framework as the network grows. The software's storage grows through service levels; the principles and standards do not change.
 - **A stranger,** who holds no account and can still read a published case and check it.
 
@@ -42,7 +42,7 @@ It supports a member along one path: questioning, exploring, discovering, docume
 4. Follow the evidence wherever it goes. When the evidence changes, the findings change.
 5. Credibility is demonstrated by the work. Not by credentials, title, or assertion.
 6. We pursue accountability to completion. Compliance restored. Consequences addressed.
-7. Every group commits to the principles. No group speaks for Believe in Oakland.
+7. Every team commits to the principles. No team speaks for Believe in Oakland.
 8. Pressure against supporters is evidence, not a distraction. Document everything.
 
 ## 4. The fifteen design requirements
@@ -51,39 +51,39 @@ It supports a member along one path: questioning, exploring, discovering, docume
 
 | # | Requirement | What it means for the software |
 |---|---|---|
-| 1 | Fully distributed. No hierarchy, no headquarters, no central authority | "The protocol is the authority." Each group runs its own copy. On a group's own copy, a second administrator is recommended, not required |
-| 2 | Works at every scale without modification | The same framework for one person, a group and a federation |
-| 3 | Groups form and dissolve freely | No registration, no approval, private operation allowed. A dissolved group's published work survives it |
-| 4 | Quality by publishing standards and reproducibility, not gatekeepers | No review board. Any group publishes at any time. Compliance is checkable by anyone, by hand or by tool |
-| 5 | Each group keeps its own accepted body of work | No canonical source of truth. Acceptance is public and traceable. Two groups may reach different judgments on the same verified evidence; a fork at the fact layer is a reproducibility problem to investigate |
+| 1 | Fully distributed. No hierarchy, no headquarters, no central authority | "The protocol is the authority." Each team runs its own copy. On a team's own copy, a second administrator is recommended, not required |
+| 2 | Works at every scale without modification | The same framework for one person, a team and a federation |
+| 3 | Teams form and dissolve freely | No registration, no approval, private operation allowed. A dissolved team's published work survives it |
+| 4 | Quality by publishing standards and reproducibility, not gatekeepers | No review board. Any team publishes at any time. Compliance is checkable by anyone, by hand or by tool |
+| 5 | Each team keeps its own accepted body of work | No canonical source of truth. Acceptance is public and traceable. Two teams may reach different judgments on the same verified evidence; a fork at the fact layer is a reproducibility problem to investigate |
 | 6 | Every published work product carries standard metadata | Sources sufficient for independent retrieval; method sufficient to reproduce; relationships disclosed. People materially involved are named with their acts, positions, ties and financial interests, each with a recorded basis checked before publication; a person outside any role is named only where their documented act, tie or interest bears on a finding |
 | 7 | Escalation runs on defined stages with documented triggers | Seven stages: Discovery and Documentation, Notification, Clock Starts, Response Evaluation, Escalation to Legal Tools, Sustained Attention, Political Accountability. A met trigger proposes the next stage; a member advances it. The protocol never advances itself |
-| 8 | Evidence is separated from legal strategy; actions are classified by risk | Three tiers: file freely; file with caution; do not file without competent counsel. For the third, a counsel packet is prepared for counsel the group names, never published and never in a form that can be filed as it stands |
-| 9 | Multiple platforms; none essential | Groups communicate and host where they choose |
-| 10 | A public directory and gateway | Now at believeincities.org by place. Entries appear without pre-approval. A group's record is shown as facts, never a score |
+| 8 | Evidence is separated from legal strategy; actions are classified by risk | Three tiers: file freely; file with caution; do not file without competent counsel. For the third, a counsel packet is prepared for counsel the team names, never published and never in a form that can be filed as it stands |
+| 9 | Multiple platforms; none essential | Teams communicate and host where they choose |
+| 10 | A public directory and gateway | Now at believeincities.org by place. Entries appear without pre-approval. A team's record is shown as facts, never a score |
 | 11 | Starter materials sufficient for immediate participation | Understandable with no prior civic experience, usable within one session |
 | 12 | Tools are advisory, transparent and optional | See below |
 | 13 | Designed to function under active opposition | Every design choice assumes attempts to disrupt, co-opt, discredit, infiltrate and legally harass the network and its supporters |
-| 14 | No single point of failure | No person, group, platform, funder, attorney or relationship is essential |
+| 14 | No single point of failure | No person, team, platform, funder, attorney or relationship is essential |
 | 15 | Evolves through documented practice and broad consensus | The system is subject to the same evidence-based evolution it demands of its work products |
 
 **Requirement 12 in its current form.** Bob approved this wording on 17 December 2026, to recognise that evidence and reasoning are a gate on what enters a work product:
 
-> All tools are advisory, transparent, and optional. No tool, and no person, has authority to approve or reject a member's work or to gate who takes part. The one gate is the record's own: a work product carries only what its evidence supports through reasoning the record can show, and that check is mechanical, the same for everyone, and open to inspection.
+> All tools are advisory, transparent, and optional. No tool, and no person, has authority to approve or reject a member's work. No one outside a team decides who may form a team or who belongs to one; within a team, membership and project membership are the team's own acts, recorded and attributed. The one gate is the record's own: a work product carries only what its evidence supports through reasoning the record can show, and that check is mechanical, the same for everyone, and open to inspection.
 
-## 5. What a group does with it
+## 5. What a team does with it
 
 The product's work forms a chain. Each step rests on the one before it.
 
 | Step | What happens |
 |---|---|
-| Documents | The group captures what a public body published, with proof of what the bytes are, where they came from and when. Admission requires provenance, never relevance |
+| Documents | The team captures what a public body published, with proof of what the bytes are, where they came from and when. Admission requires provenance, never relevance |
 | Content | The documents are read. Content is a reference to a part of a document, up to the whole, and is the unit everything else cites |
-| Meaning | What the content says about the world is held in dimensions: time and events, money, organisations and people, ties, obligations, analysis, and the norms conduct is measured against (laws, standards, policies, judgments). The Investigation document calls these "the maps". "What joins the constructs is the obligation: who owes what, to whom, by when, under which authority" |
+| Meaning | What the content says about the world is held in dimensions: time and events, money, organisations and people, ties, obligations, contracts, analysis, and the norms conduct is measured against (laws, standards, policies, judgments). The Investigation document calls these "the maps". "What joins the constructs is the obligation: who owes what, to whom, by when, under which authority" |
 | Understanding | Data, reasoning and experience brought together for a member who is about to judge: what the record holds, what follows from it, and the hunches, leads and contradictions people bring |
 | Investigations | A project has an objective and a stated condition for meeting it. Members pose questions, take steps, draw on evidence and conclude. Progress is computed from the record, never reported |
-| Cases | A group stands behind its findings and publishes. A published case stands by itself: a stranger can check it, and another group can import it and recreate each finding |
-| Actions | The group turns what it has learned into what it does: a determination against the norm that binds, a plan, filings and communications, and escalation by stages. A group may act on compliance and success as well as on a breach: "Recognition is an action" |
+| Cases | A team stands behind its findings and publishes. A published case stands by itself: a stranger can check it, and another team can import it and recreate each finding |
+| Actions | The team turns what it has learned into what it does: a determination against the norm that binds, a plan, filings and communications, and escalation by stages. A team may act on compliance and success as well as on a breach: "Recognition is an action" |
 
 "Investigations and actions are processes on that data. Steps are smaller operations within them." (Investigation §4)
 
@@ -115,9 +115,9 @@ People tend to insert and over-weight their own bias and narrative. Civicsmith l
 7. **Bias is declared.** No process consults an undeclared lens, and bias never shapes what is captured or monitored, only how conclusions are weighed. A hunch is held and labelled, and never counted as support. Every hunch is cleared before publication. Work made under a lens that has since changed carries bias debt: it is disclosed, travels with the work, and does not block publication. The declared bias is shown in a published case as a disclosure.
 8. **Publication is one-way.** A correction is a new edition. A withdrawal is not a correction, and is never lifted.
 9. **A case carries no narrative.** Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish. The story a case tells is the one its evidence and reasoning establish. (Bob, 17 December 2026, correcting the canon's earlier wording, "no stories".)
-10. **Every capture is kept as evidence** and never altered. Nothing is evicted. The one exception is expunging, on four grounds only: material that may not lawfully be held, confidential material, a recorded court order, or a lawful demand of a kind the group's profile lists. It leaves a mark that it was done. Nothing captured is used before it has a file safety verdict.
+10. **Every capture is kept as evidence** and never altered. Nothing is evicted. The one exception is expunging, on four grounds only: material that may not lawfully be held, confidential material, a recorded court order, or a lawful demand of a kind the team's profile lists. It leaves a mark that it was done. Nothing captured is used before it has a file safety verdict.
 11. **The product works fully without AI.** The assistant is optional and, where enabled, a click away on every surface. Where it is not available to a member it is absent, never greyed, and nothing invites them again.
-12. **A group can leave** with a verifiable copy of its record. A full copy, unpublished thinking included, depends on the group's root of trust, which the canon has not yet settled.
+12. **A team can leave** with a verifiable copy of its record. A full copy, unpublished thinking included, depends on the team's root of trust, which the canon has not yet settled.
 13. **No investigation has a private person's private life as its subject.** Officials are investigated in their official acts.
 14. **The member is respected.** Inform once at the act; never nag. Nothing is preselected. An act a member cannot perform is absent, never greyed. Nothing measures a member.
 15. **Every number a case relies on recomputes without Civicsmith.**
@@ -149,22 +149,22 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 
 ## 9. What Civicsmith is not
 
-- **Not a hosted service.** Each group installs its own copy in its own account. The distribution model is the product.
+- **Not a hosted service.** Each team installs its own copy in its own account. The distribution model is the product.
 - **Not an advocate for policy.** It holds government to existing law and stated policy and takes no position on what policy should be. Candidate support and policy advocacy are outside it.
 - **Not a carrier of narrative.** Civicsmith exists, among other things, to tell a story, and a case tells one. It is the story the evidence and reasoning establish, with no narrative added.
 - **Not a judge.** It assembles what a judgment is made from. Members judge what a finding signifies and whether to act.
-- **Not a gatekeeper.** No board, no approver, no ranking of groups or members.
+- **Not a gatekeeper.** No board, no approver, no ranking of teams or members.
 - **Not a tool for investigating private lives.**
 
 ## 10. Words used throughout
 
 | Word | Meaning |
 |---|---|
-| Record | Everything a group's copy holds, from captured documents through to understanding. Global to the group by default |
+| Record | Everything a team's copy holds, from captured documents through to understanding. Global to the team by default |
 | Capture | A document taken into the record with proof of what it is and where it came from |
 | Content | A reference to part of a document, up to the whole |
 | Bundle | The record's unit: one object with its front matter, state and history |
-| Dimension | A body of knowledge an investigation traverses: time and events, money, organisations and people, ties, obligations, analysis, and the norms |
+| Dimension | A body of knowledge an investigation traverses: time and events, money, organisations and people, ties, obligations, contracts, analysis, and the norms |
 | Norm | Anything conduct is measured against: a law, a standard, a policy or a judgment |
 | Understanding | Data, reasoning and experience brought together for a member about to judge |
 | Project | A focus on the record with an objective. It owns its own thinking and little else |
@@ -176,7 +176,7 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 | Grade | How directly something is established. Earned, never asserted. Three graded facts are kept apart: a document's capture grade, a reading's cap from how it was derived, and a connection's grade. A leg may claim no more than the weakest of those it rests on. D rests on a person's word alone, with no captured document to check it against. A person's attestation of a transcription, which can be checked against the captured page, reaches B at most; A is the record's own proof of the bytes |
 | Hunch | In Bob's definition, "a suspicion AUTHORED with no captured basis": temporary declared bias that lets the graph be traversed before the evidence exists, and debt that must be cleared before anything is published (Content Framework §14.4). A machine proposal the record cannot ground is held as a hunch, labelled. A hunch carries no grade, is never a leg's support, and is never counted |
 | Narrative | What someone recalls, believes or wishes to convey that the evidence does not itself establish. It says where to look. It is never evidence and never in a published case |
-| Case | What a project produces and the group publishes |
+| Case | What a project produces and the team publishes |
 | Edition | One published state of a case. Never changed; superseded by a new one |
 | Construct | One of the canon's seventeen major parts of the system |
 
@@ -190,7 +190,6 @@ The canon divides the system into seventeen major constructs. Each has a spec in
 | Glossary, Finding | Added that the requirements also allow a question's own conclusion with no project; open | `build/requirements/basis-versions.md` R11, R19, R23 against R31 (spec 08 corrector) |
 | Design rule 4 | Marked the axes of strength as open | Specs 08, 17a-17c disagree; Case Making R2 speaks of two axes |
 | Design rule 10 | Marked the expunge grounds as open | `record-core` R79 (built: four grounds) against this brief and spec 02 |
-| Not changed | "Analysis" listed as a dimension (Meaning row, glossary). Bob's 17 December wording (harvest map §6 item 40) names time, money, organisations, ties and the four norms "and the like"; it does not name analysis, nor rule it out. Left as written and raised in `specs/OPEN-QUESTIONS.md` | Spec 17f corrector |
 
 ### 17 December 2026, by recency
 
@@ -205,3 +204,10 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Glossary, Bar | A letter per axis or none; never a gate on strength, legs or concluding | — | Bob 1 Oct; Investigation §2 (9 Oct) |
 | Glossary, Grade | What D means | Content Framework §14.2 | Bob, 29 September (DEC-82) |
 | Glossary, Hunch | A hunch carries no grade (the open note withdrawn) | Content Framework §13.1, §14.4 | Bob, 5 October (`K1467`, `K1487`) |
+
+### 17 December 2026, Bob's rulings
+
+| Where | Change | Ruling |
+|---|---|---|
+| Requirement 12 | Narrowed: membership and project membership are the team's own acts; no one outside a team decides who forms or belongs to one | Harvest map §6 item 48 |
+| Meaning row, glossary Dimension | Contracts added as a dimension; analysis confirmed as one | Items 58, 59 |

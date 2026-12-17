@@ -21,15 +21,15 @@ The queue as a surface belongs to construct 12. The alarm that drives everything
 
 ## What it is
 
-Standing intent is the group's recorded decision about what its copy of Civicsmith fetches under the group's name when nobody is asking. Monitoring is the unattended work that follows from it: looking again at what the record holds, detecting change, and recording every look.
+Standing intent is the team's recorded decision about what its copy of Civicsmith fetches under the team's name when nobody is asking. Monitoring is the unattended work that follows from it: looking again at what the record holds, detecting change, and recording every look.
 
 It is how the record stays current. It is not how the record decides anything: the instance watches and captures, and what a change means is never its to say.
 
 ## Why it matters
 
-- A captured document is only evidence of what a source said on one day. Monitoring is what lets a group say what it said on other days, including that it said the same.
+- A captured document is only evidence of what a source said on one day. Monitoring is what lets a team say what it said on other days, including that it said the same.
 - Most looks find nothing, and that is where most of the system's evidence comes from. "Nothing changed" is "dated first-party evidence, not the absence of news".
-- Fetches run as the group's infrastructure. "Why does the group have this?" must always be answerable from the record.
+- Fetches run as the team's infrastructure. "Why does the group have this?" must always be answerable from the record.
 - An investigation that has gone quiet can choose to watch; later-found data is brought to the questions it bears on. Both depend on this construct.
 
 ## Terms
@@ -57,9 +57,9 @@ It is how the record stays current. It is not how the record decides anything: t
 **What may be fetched unattended**
 
 1. The instance fetches only what the record's own state authorises. No caller ever directs a fetch by a parameter.
-2. Fetching is governed by policy, never by the caller. Breadth is acceptable exactly when the breadth is the group's ratified policy.
-3. The reasons are identity (the group chooses what it retrieves under its own name), auditability, and editorial choice (what the group declines to hold is the group's decision). The reason is not store integrity, which is protected regardless.
-4. Standing intent takes two forms, the named request and the ratified sweep. Both are recorded state, and both are written by a member through the record's one write path. Two later rulings add unattended reading that no member writes: every policy the group holds whose text came from a public address is watched (rule 59), and the government's own sites may also be read automatically. How the second is scheduled, and what recorded state names the sites, is not stated.
+2. Fetching is governed by policy, never by the caller. Breadth is acceptable exactly when the breadth is the team's ratified policy.
+3. The reasons are identity (the team chooses what it retrieves under its own name), auditability, and editorial choice (what the team declines to hold is the team's decision). The reason is not store integrity, which is protected regardless.
+4. Standing intent takes two forms, the named request and the ratified sweep. Both are recorded state, and both are written by a member through the record's one write path. Two later rulings add unattended reading that no member writes: every policy the team holds whose text came from a public address is watched (rule 59), and the government's own sites may also be read automatically. How the second is scheduled, and what recorded state names the sites, is not stated.
 5. Unattended, the instance creates only captured documents, only from named standing intent or the two readings rule 4 adds, and always at collected: "never anything else and never higher."
 5a. What unattended work captures passes the capture gate like any capture: it is kept, and nothing is used before a scan verdict. A clear verdict releases it to acquisition, where it is read.
 6. Bias never shapes what is captured or monitored, only how conclusions are weighed. A statement of scrutiny must not cause the system to collect less from a source, or more.
@@ -82,9 +82,9 @@ It is how the record stays current. It is not how the record decides anything: t
 16. What a sweep brings in always lands at collected, never higher.
 17. What is ratified up front is the sweep's scope. What is decided afterwards is each document's standing, by a member, document by document. "AI and broad discovery range wide; verified stays earned by human decision."
 18. Each document a sweep brings in records, in its provenance, the sweep that matched it and the actor that fetched it.
-19. Any member who may write the record a sweep sits in may add or change an unratified sweep. Only an owner of its project may ratify one, and an owner's change to a ratified sweep ratifies it again. A machine never adds, changes or ratifies a sweep.
+19. Any member who may write the record a sweep sits in may add or change an unratified sweep. Only an owner of its project may ratify one, and an owner's change to a ratified sweep ratifies it again. A machine never adds, changes or ratifies a sweep. This stands under Requirement 12: within a team, membership and project membership are the team's own acts, and "a project owner ratifies a sweep": Bob, 17 December 2026 (harvest map §6, item 48).
 20. Anyone, the instance included, may take a sweep out of force. Stopping breadth is never refused. There are two doors: a member who may write the record does it by their own act, and the instance by the record's write rule.
-20a. A sweep is a group-scoped record that names a project as its focus. Rules 19, 22 and 32 read "its project" in that sense.
+20a. A sweep is a team-scoped record that names a project as its focus. Rules 19, 22 and 32 read "its project" in that sense.
 21. A sweep follows one hop from its listing pages and no further. No sweep fetch reaches an address outside its scope; a redirect out of scope is recorded with its target and not followed. Only the instance fetches for a sweep, and only what matches.
 22. A sweep does not run while it is unratified, while unattended fetching is paused, while its project is closed, or while it is held.
 
@@ -118,7 +118,7 @@ It is how the record stays current. It is not how the record decides anything: t
 40. On every change both versions are kept as evidence. A newer copy is filed beside every earlier one and never replaces it. Raw bytes are never rewritten.
 41. A detected change or removal sets the source's status and raises a re-evaluation flag on everything that cites the document.
 41a. A first "not found" or "gone" answer is an unconfirmed removal, stated and not flagged. The source is removed only when a look at least 24 hours after the first still answers so; a confirmed removal is flagged, stated as possible concealment. A look that a redirect ends at another address is "moved", naming that address, and is compared there. An unconfirmed removal, a move and any other refusal are stated and never flagged.
-41b. A source that a live objective or a published finding rests on, and that is not monitored, is proposed for monitoring to the members who own the objective or finding. The instance never turns it on; a member's adoption of the proposal is the ratification.
+41b. A source that a live objective or a published finding rests on, and that is not monitored, is proposed for monitoring to the members who own the objective or finding. The instance never turns it on; a project owner's adoption of the proposal is the ratification, as for a sweep (rule 19). Bob, 17 December 2026 (harvest map §6, item 48).
 41c. For a project whose investigation is watched, monitoring watches the sources its intent names, at their own cadence. When a look records something new on one, the investigation is told once for that look, and nothing is decided about what the change means.
 42. A refusal by the instance's own pacing is marked as such. It is never counted as the source failing.
 43. When uncertain, be noisy. Reporting a change that did not happen costs a member attention; failing to report one that did puts a false claim in the record.
@@ -136,7 +136,7 @@ It is how the record stays current. It is not how the record decides anything: t
 
 50. The monitoring contract is declared by a content type. It is not a property of the kind of page.
 51. An address's own authored frequency governs when it has one. Otherwise the frequency is the one set by the contract of the address's current version.
-51a. An address's own frequency is set only by a member who owns a project holding a monitored document at that address, with a reason: one of four set reasons or the member's own words. A machine cannot set it. A setting is never edited; a later one replaces it, clearing it returns the address to rule 51's second clause, and every setting stays readable on the address's history.
+51a. An address's own frequency is set only by a member who owns a project holding a monitored document at that address, with a reason: one of four set reasons or the member's own words. A machine cannot set it. A setting is never edited; a later one replaces it, clearing it returns the address to rule 51's second clause, and every setting stays readable on the address's history. This stands under Requirement 12: Bob, 17 December 2026 (harvest map §6, item 48).
 51b. A watched address may be given an end date by a member, with who and when, append-only like rule 51a. After that day the address is never due, no look is written for it and no recheck item is drawn for it. Every watched address shows its end date, or that none is set.
 52. The default intervals are daily for `membership` and weekly for `substance`.
 52a. A source whose substance has not moved earns a longer interval: after 10 unchanged checks in a row it moves one step from daily to weekly to monthly, and after 10 more one step again, never past monthly. Only a contract default lengthens, never an authored or address frequency. Any change, or a check that is unreachable or undetermined, returns it to the default. The plan states the count and the step.
@@ -150,8 +150,8 @@ It is how the record stays current. It is not how the record decides anything: t
 56a. A member may follow a register's own query for one identifier they name, such as a filer id or a licence number. A query by name alone, or across registers, is refused. Each read takes only that query's answer, follows no link out of it and never searches for the person elsewhere.
 57. A follow that is not being read says so, with the reason, wherever follows are listed, without waiting for the next run.
 58. A follow may carry an end date, after which it ends by itself and is recorded as ended once.
-59. Every policy the group holds, whose text came from a capture of a public address, is watched with no member's act. The watch ends only when the policy is superseded or withdrawn, and takes no end date. Each capture takes the sight of the policy it watches.
-59a. A member may also choose to follow a whole policy portal, catching policies the group does not yet hold, within each site's terms.
+59. Every policy the team holds, whose text came from a capture of a public address, is watched with no member's act. The watch ends only when the policy is superseded or withdrawn, and takes no end date. Each capture takes the sight of the policy it watches.
+59a. A member may also choose to follow a whole policy portal, catching policies the team does not yet hold, within each site's terms.
 
 **Watches**
 
@@ -234,7 +234,7 @@ A document captured from a link that returned an application's shell instead of 
 | A register behind an account or a fee | Only at that member's act |
 | A register query naming a person | A member may follow one |
 | A data portal's dataset | Snapshotted, with its changes keyed field by field |
-| Each policy the group holds | Weekly, with no member's act; every version seen is kept |
+| Each policy the team holds | Weekly, with no member's act; every version seen is kept |
 
 A follow is due daily from its last read unless it names a longer cadence. A read whose bytes equal the last capture lands nothing new. One whose bytes differ is kept as a new capture. A followed body's reads go to the reader of legislative records and to events, which write machine-attributed events, participants and votes. A matter's changed enactment record is captured as a new version of its address, so that a version notice follows through re-evaluation; following raises no notice itself. A changed policy is handed to the norms that hold it as a new version, whose text is never edited, and reaches members as a "Noticed" item to review.
 
@@ -260,7 +260,7 @@ On conditions: "Conditions are the signals and side-effects of a working civic s
 
 On applying one act to several items: "select some (or all) to apply the action to. When the handler is applied to a notice, it would then indicate whether that notice can be deleted from the list. If that action didn't work for one or more, they'd stay in the list so that the user can take a different action."
 
-The queue's default order is by case, with to-dos first, then noticed items, then status. A member may re-sort it by time added, time due, case or kind, and fold the groups.
+The queue's default order is by case, with to-dos first, then noticed items, then status. A member may re-sort it by time added, time due, case or kind, and fold the teams.
 
 ### What generates items
 
@@ -290,14 +290,13 @@ The catalogue counts about thirty generators. Those that belong to this construc
 
 ## Settled and open
 
-**Settled:** the two forms of standing intent and that only recorded state authorises a fetch, with the two unattended readings of rule 4; that what the instance captures unattended, a named request's capture included, lands at collected and passes the capture gate; that a sweep fetches only what matches, one hop from its listing pages, by the instance alone; that a session never plants a request: the assistant proposes one and a member writes it; who ratifies (subject to the open point on Requirement 12), and the two doors for taking a sweep out of force; the security constraints; batch release and its limits; the held-captures list and the set-aside rule; one request per document; that detection is mechanical; the layers and the single entry point; the three contracts and the frequency rule, with an address's own frequency set by a reasoned member's act (rule 51a); the three classes, their member names ("Status" for the third) and the scope of handling; that an item's kind is its name, with the catalogue id beside it; that a mute is per item or per kind within a case; that bias never shapes collection; that no AI runs unattended except a member-authored standing question (and the second exception in `11-assistant-and-ai-roles.md`, rule 33).
+**Settled:** the two forms of standing intent and that only recorded state authorises a fetch, with the two unattended readings of rule 4; that what the instance captures unattended, a named request's capture included, lands at collected and passes the capture gate; that a sweep fetches only what matches, one hop from its listing pages, by the instance alone; that a session never plants a request: the assistant proposes one and a member writes it; who ratifies (a project owner, rules 19 and 51a, which stand under Requirement 12 as narrowed: Bob, 17 December 2026, harvest map §6, item 48), and the two doors for taking a sweep out of force; the security constraints; batch release and its limits; the held-captures list and the set-aside rule; one request per document; that detection is mechanical; the layers and the single entry point; the three contracts and the frequency rule, with an address's own frequency set by a reasoned member's act (rule 51a); the three classes, their member names ("Status" for the third) and the scope of handling; that an item's kind is its name, with the catalogue id beside it; that a mute is per item or per kind within a case; that bias never shapes collection; that no AI runs unattended except a member-authored standing question (and the second exception in `11-assistant-and-ai-roles.md`, rule 33).
 
 **Open:**
 
 - The retention of collected material never released. A gap: the doctrine defers it "until forced".
 - Staging against expunge (Intake Doctrine §10, open with decision criteria): whether what a sweep brings in is staged before its first promotion, or lands visible and durable at collected with expunge for late discoveries. A gap no later entry addresses; the doctrine has it decided at the first sweep ratification, and both together remain admissible.
 - How the government's own sites are read automatically (rule 4): which sites, on what schedule, under what recorded state. A gap: the ruling permits it and nothing designs it.
-- Whether Design Requirement 12 reaches rule 19 (only a project owner ratifies a sweep) and rule 51a (only an owner sets an address's frequency). The later requirement bars any person approving or rejecting a member's work; whether a member's sweep or setting is "a member's work" is a reading no entry settles, and ratification is also the security control of rules 2 and 24-25. For Bob.
 - A fresh capture that the instance performs by itself for a shell baseline is not built. A gap.
 - Which Status items earn a place in the queue is decided per generator, and is answered for few of them. A gap.
 - Transport: Bob flagged that the inbox's transport "might one day BE email". An email rendering re-raises the threat the field grammar was bounded for, and "is a separate decision when somebody wants it." A gap.
@@ -316,7 +315,7 @@ The catalogue counts about thirty generators. Those that belong to this construc
 - **The scheduler.** The map gives `kernel/scheduler`, wave 1: one alarm, consumers register. This construct's clocks are consumers. The split design, a proposal, instead gives each object its own alarm for its own consumers, with the head holding the list of what is due (`SPLIT-DESIGN.md` §4.5). See `14-scheduler-and-operations.md`.
 - **Pacing.** The host governor is in `intake/capture`, wave 2.
 - **Readers.** The reader of legislative records is a foundation package, `found/readers-civic`, and "comes with following and events", after the beta.
-- **Storage scope.** The split design puts the schedule and the members' feed in the head scope, the feed as a read model fed by the change feed. It also makes the observation log, which holds every look, a read model in the head fed by the change feed (§4.5). It does not place monitoring's own state, a sweep's runs or a follow. A sweep's finds are captures, and captures are in the corpus scope. Which scope owns the rest is not decided. A request, a sweep or a follow is a group-scoped record that may name a project as its focus; where it is stored is design.
+- **Storage scope.** The split design puts the schedule and the members' feed in the head scope, the feed as a read model fed by the change feed. It also makes the observation log, which holds every look, a read model in the head fed by the change feed (§4.5). It does not place monitoring's own state, a sweep's runs or a follow. A sweep's finds are captures, and captures are in the corpus scope. Which scope owns the rest is not decided. A request, a sweep or a follow is a team-scoped record that may name a project as its focus; where it is stored is design.
 - **Re-evaluation.** `slice/understanding` holds re-evaluation, "fed by the change feed", wave U, before the beta. A detected change is one of its inputs.
 
 ## In the old code
@@ -383,7 +382,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 13 | Was "may enter at the state its verification earns"; now enters at collected, verification a member's act after. Difference dropped | Intake Doctrine §4 (18 Jul) | §9 (20 Jul); K1096, `monitoring` R28 "never verified" (session under delegation, 2 Oct) |
 | Rule 5a (new) | Unattended captures pass the capture gate; the open line on the gate dropped | Sources silent | Bob, 17 Dec (HARVEST-MAP §6 item 7; §2 "only a clear verdict releases the document ... to acquisition") |
 | Rule 20; open list | Who may unratify closed: not a contradiction, two doors (the write rule; R14's member act) | `link-sweep` R3 (Bob, about 1-2 Oct) | R14 (K4189, session under delegation, 20 Oct) |
-| Rule 20a (new); In the new architecture, storage | A sweep, request or follow is a group-scoped record naming a project as its focus; storage is design | Requirements keyed to a project's bundle (Sep-Oct) | Bob, 17 Dec, items 22, 29 |
+| Rule 20a (new); In the new architecture, storage | A sweep, request or follow is a team-scoped record naming a project as its focus; storage is design | Requirements keyed to a project's bundle (Sep-Oct) | Bob, 17 Dec, items 22, 29 |
 | Rule 21; Differences | "What it deems relevant nearby", fetched by "the daemon or an AI session", superseded: only the instance fetches, only what matches. Difference dropped | Intake Doctrine §4 (18 Jul, dated by its ratification; the passage is unamended) | `link-sweep` (Bob-approved, about 1-2 Oct); `capture-requests` R49 (session under delegation, 7 Oct); spec 11 rules 7, 15 |
 | Differences: blanket direction | Superseded: a session never plants a request; the assistant proposes, a member writes each request. A delegated entry over doctrine ratified on Bob's word | Intake Doctrine §6 (v1.1, 20 Jul) | `capture-requests` R49 (7 Oct, delegated); `monitoring` R75 `MACHINE_CANNOT_SET_REQUEST` (T51, K4189, delegated, 26 Oct); spec 11 rule 12 |
 | Terms; rules 55, 64-73; generators; Who does what | The classes named by members' words (Noticed item, To-do, Status item); "finding" kept for a concluded inquiry; internal class names an open gap. Amends today's rule 55 correction, which called monitoring's items "findings" | NOTIFICATIONS class FINDING (Bob, 1 Aug) | "Noticed" (Bob, DEC-110, 1 Oct); finding as a concluded inquiry (Bob, DEC-72, 10 Aug) |
@@ -402,3 +401,14 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Stays open | Shell baseline capture; which Status items reach the queue; transport; flow model and status history; a standard's editions; internal class names; government-site scheduling | Gaps no entry addresses | — |
 | Stays open | One alarm or one per object | The later side is a proposal (`SPLIT-DESIGN.md` §4.5) | — |
 | Differences: stale cross-reference | Kept as a citation error, not a contradiction | — | — |
+
+### 17 December 2026, Bob's rulings
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 19 | Stands: only a project owner ratifies a sweep; noted that it stands under Requirement 12 as narrowed | Bob, 17 December 2026 (harvest map §6, item 48) |
+| Rule 51a | Stands: only a project owner sets an address's frequency; noted likewise | Bob, 17 December 2026 (harvest map §6, item 48) |
+| Rule 41b | "A member's adoption of the proposal is the ratification" became a project owner's adoption, to agree with rule 19 | Bob, 17 December 2026 (harvest map §6, item 48) |
+| Settled | "Who ratifies" no longer subject to an open point | Bob, 17 December 2026 (harvest map §6, item 48) |
+| Open | Removed the item on whether Requirement 12 reaches rules 19 and 51a; the "Stays open" row for rules 19, 51a in the recency table is superseded | Bob, 17 December 2026 (harvest map §6, item 48) |
+| Rules 1, 28, 36a, 51a, 60 | Checked against the constrained-endpoint rule; no change. Every write here is a member's act or the instance's own from recorded state, and no caller-supplied value directs a fetch (rule 1). The doorbell's inbox is not specified here | Bob, 17 December 2026 (harvest map §6, item 53) |

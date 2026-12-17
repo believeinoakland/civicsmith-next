@@ -47,13 +47,13 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 | Two-part grade | A line's grade in two parts, kept apart: who asserts the line, and how each end was resolved to an entity. The Ladders call the parts "axes"; they are parts of one grade, not axes of strength |
 | Scheme identifier | An identifier with the scheme that issued it and its basis: a source system's own id, a licence number, a filer number |
 | Person | Someone the record is about |
-| Member | One of the group's own people. Pseudonymous by design |
-| Source | Someone who gave the group material. Protected by a consent regime |
+| Member | One of the team's own people. Pseudonymous by design |
+| Source | Someone who gave the team material. Protected by a consent regime |
 | Identity claim | A graded claim that two person records are the same person, are not, or that it is unsure |
 | Identity cluster | The set of records the claims link. Derived, never stored as a merge |
 | Person fact | A dated, cited fact about a person: a name, a birth, a death, a locality |
 | Overlap | An evidenced shared post, board, school, employer, event or stated tie between two people, with the size of the shared set |
-| Member tie | A member's own declared tie to someone or something the group examines |
+| Member tie | A member's own declared tie to someone or something the team examines |
 | Interest check | A data-defined computation over held facts that may raise a question about an interest |
 | Roster | A payroll, staff list or directory, held as a captured table |
 | Recorded basis | Why a published case may name a person. Checked before publication |
@@ -79,8 +79,8 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 
 12. Organisations of every kind are held: governments, departments, boards, courts as bodies, special districts, joint powers authorities, companies, contractors acting for government, nonprofits, associations, social clubs and political organisations.
 13. Every organisation carries a sector from a closed list: government, company, nonprofit, association, political, religious, education, other.
-14. The group's own internal organisation is not part of this dimension.
-15. An identifier carries its scheme and its basis. Anything shared or exported between groups is keyed on scheme identifiers, never on a copy's own ids.
+14. The team's own internal organisation is not part of this dimension.
+15. An identifier carries its scheme and its basis. Anything shared or exported between teams is keyed on scheme identifiers, never on a copy's own ids.
 15a. Identifier schemes are profile data. A person's scheme identifier may carry a validity. An identifier resolves a reference at grade A, so a later import matches at grade A.
 16. A resolution of a document's reference to an entity is graded A, B or C by the recogniser. Grade D comes only from a member's testimony.
 17. An entity's declared relations carry no evidence and no grade of their own, and never resolve a reference. Structure is never held in them. When walked, a declared relation is a hop marked "declared, not evidenced" at grade D, the lowest (rule 66).
@@ -127,7 +127,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 39. Members are pseudonymous. A member carries no legal name. A member's ties are recorded only by their own act.
 40. Being a source stays protected. A source's public facts as a person are ordinary.
 41. The link from a source to a person the record examines is protected. It takes its own narrowest visibility.
-42. No attribute of a member or user gates, filters or orders what the group sees or does.
+42. No attribute of a member or user gates, filters or orders what the team sees or does.
 
 **One person, one record, never merged**
 
@@ -210,11 +210,11 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 
 **Sight**
 
-80. The registry of people is group-wide.
+80. The registry of people is team-wide.
 81. A fact from a public document follows that document's visibility.
 82. Testimony, identity claims, interest checks and hypotheses inside a hidden project stay fenced and uncounted.
 83. Members' ties and the link from a source to a person each take their own narrowest visibility.
-84. The exposure this creates is explained to the group at setup.
+84. The exposure this creates is explained to the team at setup.
 84a. This dimension's sensitive tables carry export classes. With sight and removal, they are how the warning that the record could become a dossier under legal process or seizure is kept: as a design constraint, not a limit on what is held.
 85. Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read when it answers a question.
 
@@ -227,7 +227,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 90. Members' searches are never logged. What they rely on is captured.
 91. A watch may follow a register query a member names for a person: a filer id, a licence number. There is never an unattended crawl of, or search for, a person.
 92. A register behind a fee or an account is never read unattended.
-92a. A background process using a paid account of the group's is rejected. Keyed services are off by default. A paid officeholder feed is never a dependency; a member may consult one by their own act, on their own account, its results entering as cited sources.
+92a. A background process using a paid account of the team's is rejected. Keyed services are off by default. A paid officeholder feed is never a dependency; a member may consult one by their own act, on their own account, its results entering as cited sources.
 93. No import bulk-copies home addresses or phone numbers. Addresses and phone numbers are never published.
 
 **Removal**
@@ -235,7 +235,7 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 94. A personal fact is removed, with a marker left, only where the material is unlawful to hold, is confidential, is under a recorded court order, or is under a lawful demand of a kind the profile lists.
 95. Any other error is corrected forward, with notice. History is never rewritten silently.
 96. Removal reaches this copy, future exports and future editions. Past published editions stand, and a later edition states the correction.
-97. A court order addressed to the group is complied with openly: captured, named in a signed docket entry, and the edition stamped.
+97. A court order addressed to the team is complied with openly: captured, named in a signed docket entry, and the edition stamped.
 
 **Naming people in a published case**
 
@@ -258,12 +258,12 @@ Every fact is cited, dated and graded. Records of one person are linked, never m
 111. An investigation may concern anyone whose acts bear on a public body's act. Officials are investigated in their official acts.
 112. No investigation has as its subject a private person's private life. When an objective or a question names a person in no public role, the member is warned at the act, and decides.
 113. The system never explores a person on its own. It gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run.
-114. The group's own action is addressed to an office by role and body. It may show who holds the office on the date. It is never addressed to a person.
+114. The team's own action is addressed to an office by role and body. It may show who holds the office on the date. It is never addressed to a person.
 
-**Sharing between groups**
+**Sharing between teams**
 
 115. Structure, and what a pack holds about people, is shared only by an explicit act, like publishing.
-116. The receiving group accepts it by a reasoned act and recreates it. Nothing is installed, and no grade is inherited.
+116. The receiving team accepts it by a reasoned act and recreates it. Nothing is installed, and no grade is inherited.
 117. Each fact about a person travels with its citation.
 
 ## How it works
@@ -299,7 +299,7 @@ Each rung assumes every rung below it. Every rung keeps every rule above.
 | L2 Structure as of a date | Evidenced, dated, graded lines and holders; renames; scheme identifiers; actors and addressees linked to the registry |
 | L3 Obligations held | See `17d-obligations.md` |
 | L4 Declared against observed | Chains walked as of a date; patterns about an office with a registry-defined denominator. For the rest see `17d-obligations.md` |
-| L5 Network-scale civic model | Structure shared between groups as material the receiver recreates; standard identifiers and exports |
+| L5 Network-scale civic model | Structure shared between teams as material the receiver recreates; standard identifiers and exports |
 
 **People**
 
@@ -345,7 +345,7 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 - The Ladders record an earlier open question about people that "stays on its own trigger", without stating it in the sections read. Nothing to date: the question is not stated.
 - Export formats for structure and people, and their timing, are left to a design session under Bob's delegation (§5.5, line 379). A gap: no entry decides them.
 - Whether reading a roster for staffing as of a date falls under rule 8 (targeted extraction). The Ladders say rosters "are not connections until a member's request reads rows into facts" and have staffing read from roster tables; no source says whether that read is extraction. A gap, both sides of one date.
-- Rule 110 quotes the Ladders' own terse wording. Whose act "their own act" is, the third party's or the group's, is not stated. A gap.
+- Rule 110 quotes the Ladders' own terse wording. Whose act "their own act" is, the third party's or the team's, is not stated. A gap.
 - How many documents an office's connections may reach is capped at 32 to 100, while a city body is concerned by thousands. The Ladders record a fuller mechanism to be reopened when a stated trigger fires. A gap until then.
 - How a line's two grade parts feed a strength leg. No leg kind for a line, an event relation or a money fact is listed. A gap.
 - How government sites are scheduled for automatic reading (rule 86). A gap.
@@ -354,7 +354,7 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 **Added by the re-architecture, 16 and 17 December 2026:**
 
 - Each dimension is one package that meets one contract and is read across by one traversal. This one is built after inquiry and before the beta.
-- The record is global to the group, and a project is a focus on it. Rules 80 to 84 already hold the registry of people group-wide, with hidden-project material fenced; Bob's decisions of 17 December 2026 keep existing decisions on confidential projects, and so this fencing.
+- The record is global to the team, and a project is a focus on it. Rules 80 to 84 already hold the registry of people team-wide, with hidden-project material fenced; Bob's decisions of 17 December 2026 keep existing decisions on confidential projects, and so this fencing.
 - A machine score is a signal, shown only after a false-alarm test and never stored as a label on a person. The canon already holds this (rules 10, 60, 72).
 
 **Not settled by the map:**
@@ -367,7 +367,7 @@ The check on every person a case names (rules 102 to 104) is placed earlier than
 - **Packages:** `substrate/entities` for the registry (wave 4); `substrate/organisations` for lines, people, identity claims, person facts, members' ties and interest checks (wave S2); `found/readers-civic` for the roster reader (wave S2). The check on who a case names is in `slice/publication`.
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` is the one exploration. Chains, overlaps and paths are its presets.
-- **Storage scope:** meaning. Group-wide; no project. The fenced rows of a hidden project are group-scoped records that name the project as their focus; members' ties and the link from a source to a person take their own narrowest visibility. Where each is stored is design.
+- **Storage scope:** meaning. Team-wide; no project. The fenced rows of a hidden project are team-scoped records that name the project as their focus; members' ties and the link from a source to a person take their own narrowest visibility. Where each is stored is design.
 - **`kernel/work`:** proposing people, lines and matches is looking, returned as a proposal. This is the writer's reading; the map does not say it.
 - **`kernel/authority`:** the writer's reading is that the narrowest-visibility rules (41, 77, 83) are for it to enforce. The map does not place them.
 
@@ -408,7 +408,7 @@ No module's code was read for this spec.
 | Rule 57a | Added: a planning run reads people by held facts, never a judgment score | Ladders §10, "People are tracked" row (C2 rows 3, 4) |
 | Rule 69 | "Is reading, not extraction" dropped; restated from the roster reader's purpose; the question moved to "Settled and open" | No source found for the phrase; Ladders §2, line 146; `build/requirements/roster-reader.md` Purpose |
 | Rule 84a | Added: export classes for the sensitive tables | Ladders §10, "People are tracked" row (C2 row 16); §5A.5, line 491 |
-| Rule 92a | Added: no background use of a group paid account; keyed services off; paid feeds never a dependency | Ladders §2, line 158; §5.5, line 378 |
+| Rule 92a | Added: no background use of a team paid account; keyed services off; paid feeds never a dependency | Ladders §2, line 158; §5.5, line 378 |
 | Standing, Sources | Status header (line 7), not §5A, makes §5A to §5C non-provisional; §5A is a delegated design session's text; §2 TIME and §5B.4 added to what was read; §4, §5B, §5C added to what was not | Ladders lines 7, 399, 463 |
 | Settled and open | Two-axis grade and closed line kinds moved from Bob's rulings to decisions under his delegation; export formats likewise | Ladders §11, line 1449; §5.4, line 356; §5.5, line 379 |
 | Settled and open | Design Requirement 6 against Investigation §9 removed from the differences: §9 cites the requirement and summarises it | Investigation §9, line 150 |
@@ -433,7 +433,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Settled and open | "Axes of strength" item removed: strength has three axes, capture, connection, testimony | Case Making R2 two axes (DEC-21, 2 Aug) | `strength` R1, R10 (Bob-approved 26 Sep, amended to ~20 Oct); DEC-82 (Bob, 29 Sep). Later governs |
 | Rules 99 to 101; Settled and open | Stand, following K1483; noted under "Settled by the most recent entry" | Investigation §9 (Bob-approved 9 Oct), a summary citing DR6 | K1483 (Bob, 5 Oct). The verdict lets K1483 govern because §9 cites it; strict date order would favour §9. Bob may confirm |
 | Settled and open, "Investigation never explores a person" | Closed by rule 70's new wording | As rule 70 | As rule 70 |
-| Added by the re-architecture; In the new architecture | Fencing no longer "the writer's reading": Bob's item 32 keeps existing decisions on confidential projects; hidden-project rows are group-scoped records naming the project as focus, storage is design | K1489 (Bob, 5 Oct; Ladders §2, line 156) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec). Later keeps the earlier as a specific exception |
+| Added by the re-architecture; In the new architecture | Fencing no longer "the writer's reading": Bob's item 32 keeps existing decisions on confidential projects; hidden-project rows are team-scoped records naming the project as focus, storage is design | K1489 (Bob, 5 Oct; Ladders §2, line 156) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec). Later keeps the earlier as a specific exception |
 | Settled and open, ties' owner | Stays open: the later side is only the map's proposal (`substrate/ties`); Bob's item 40 names "ties" as a dimension without placing them | Ladders (5 Oct): lines beside posts | HARVEST-MAP `substrate/ties` (proposal); item 40 (Bob, 17 Dec) |
 | Settled and open, tie attestation | Stays open as a gap between specs (spec 13's list omits rule 79); not withdrawn by Design Requirement 12, since it is the member's own act | Ladders §5A (5 Oct) | DR12 new wording (Bob, 17 Dec): no person approves a member's work; a mechanical precondition stands |
 | Settled and open, roster reading | Stays open: a gap, both sides the Ladders' (5 Oct, same date) | Ladders §2, line 146 | Ladders §2, line 72 |

@@ -18,7 +18,7 @@ Only the rules that survived the change of substrate are distilled here. Mechani
 
 ## What it is
 
-The record is the shape everything a group holds is stored in and checked against. Its unit is the bundle: one object with an identity that never changes, a state, typed links to other objects, and a history that is only ever added to. Every change to a bundle goes through one write path, and that path runs a catalogue of mechanical checks and writes nothing if any check fails.
+The record is the shape everything a team holds is stored in and checked against. Its unit is the bundle: one object with an identity that never changes, a state, typed links to other objects, and a history that is only ever added to. Every change to a bundle goes through one write path, and that path runs a catalogue of mechanical checks and writes nothing if any check fails.
 
 ## Why it matters
 
@@ -82,14 +82,14 @@ The record is the shape everything a group holds is stored in and checked agains
 
 **Universal front matter**
 
-18. Every bundle carries exactly the core fields, under their canonical names: id; object type; schema stamp; title; current state; prior state; created; last updated; what produced it (mode and capability tier); producing group; edges; state history; count of open annotations; the re-evaluation record; visual descriptions.
+18. Every bundle carries exactly the core fields, under their canonical names: id; object type; schema stamp; title; current state; prior state; created; last updated; what produced it (mode and capability tier); producing team; edges; state history; count of open annotations; the re-evaluation record; visual descriptions.
 19. Field names are canonical and exclusive. A known alias is repaired by the gate and each repair is reported. New writes use canonical names.
 20. Every top-level key starts at the first column. A key absorbed into a preceding list is a violation.
 21. Prose section headings are literal, case-sensitive constants per type. A paraphrased or invented heading is a violation, not a variant.
-22. The producing group is one recorded value per instance, written once, and never a literal in code or a deploy-time value, "because it is in signed bytes". The home document says every document the system creates carries it "whatever a caller wrote", and also that "a caller's own statement of its group is kept as the caller's"; see "Settled and open". A revision keeps the group its creation wrote.
+22. The producing team is one recorded value per instance, written once, and never a literal in code or a deploy-time value, "because it is in signed bytes". A document the system creates carries the store's recorded producing team, whatever a caller wrote. Only where the store records none is a caller's own statement of its team kept; a creation stating none is then refused (rule 23). A revision keeps the team its creation wrote. Bob, 17 December 2026 (harvest map §6, item 52), ruled this as one rule: the store's value governs whenever there is one.
 22a. A replayed creation carries the past's bytes verbatim: "historical replay is not authorship".
-23. A write that must name its producing group is never given a default. When none is recorded, it is refused by name.
-24. Documents already written under a wrong group are not rewritten. Their bytes are signed.
+23. A write that must name its producing team is never given a default. Where the store records no team and the caller states none, it is refused by name.
+24. Documents already written under a wrong team are not rewritten. Their bytes are signed.
 
 **State**
 
@@ -102,11 +102,11 @@ The record is the shape everything a group holds is stored in and checked agains
 30. Moving a captured item to verified is a named member's authored act, never a system or AI identity. Material taken in by a sweep lands at the lowest state and no higher; a member ratifies it document by document.
 31. An object in a retired state is not citable, by any path and for every caller. Only the wording of the refusal may depend on who is asking. A state machine that means something else must name its state differently.
 32. Retirement is refused while a live edge cites the item. The citation is withdrawn first, by the path its kind has: a project's edge is severed; a question's leg is withdrawn by an authored new version of its basis.
-33. A publisher's withdrawal or change of a document is a separate axis from the group's lifecycle state. It is recorded beside the state, both versions are kept, and the item stays citable.
+33. A publisher's withdrawal or change of a document is a separate axis from the team's lifecycle state. It is recorded beside the state, both versions are kept, and the item stays citable.
 33a. A published finding cannot be set down. "Ageing is what happens to a finding nobody published"; the publishing relation refuses it by name.
 33b. A work product carrying unsettled hunch debt (a connection resting on a hunch, which is held as a hunch, ungraded and labelled, until evidence supports it through solid reasoning) cannot be ratified for publication until it is cleared by re-running its evaluations under the current set. Ordinary bias debt (the cited bias manifest differs from the current set) is disclosed and travels with the work; it blocks no state transition and no ratification.
 33c. A draft or working product may carry a non-factual passage only if it is labelled commentary or narrative. A published case carries none: narrative enters only as bias, the declared bias appears in the case only as a disclosure, nothing in the case rests on it, and every hunch is cleared before publication.
-33d. A case from another group is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content.
+33d. A case from another team is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content.
 
 **Edges**
 
@@ -140,7 +140,8 @@ The record is the shape everything a group holds is stored in and checked agains
 54. A write names the version of the component that produced it.
 55. A mechanical write names a registered operation and changes only that operation's declared fields. A mechanical creation lands at the lowest state. The declared field sets are amended only by revising the specification.
 56. "A guarantee the store states must be enforced by something the store controls." The producing surface's gate is the first line and never the only one.
-57. A constrained endpoint (an operation invoked from outside, such as a scheduled trigger or a call by URL) takes no authoritative input from its caller beyond a selector checked against the record. It executes standing intent the record already holds, and it is idempotent: a replay or a race converges to the same state.
+57. An operation reachable by a caller who is not an authenticated member takes no caller-supplied value that becomes record state. What such a caller sends is material held in an inbox, never an act, until a member acts on it. An authenticated member's act may carry content, and is held to the record's own checks (content addressing, compare-and-swap on its base, append-only history, the gate). Bob, 17 December 2026 (harvest map §6, item 53).
+57a. A constrained endpoint (an operation invoked from outside, such as a scheduled trigger or a call by URL) takes no authoritative input from its caller beyond a selector checked against the record. It executes standing intent the record already holds, and it is idempotent: a replay or a race converges to the same state.
 58. Every off-kernel component assumes it may be stopped at any instant, and relies on the order of its writes, never on cleanup at the end. Recovery is the ordinary path run again; nothing needs a repair mode.
 59. Absence is information; failure is not permission. A derived index that could not be built fully halts work that creates, and records why.
 59a. A bundle may be leased by one named actor for a stated time. A lease is never held under no actor, expires by itself when its time runs out, and while it is live another actor is refused and told who holds it. No lease depends on its holder surviving to release it.
@@ -307,7 +308,7 @@ The catalogue is declarative: each check names its identity, its invariant, the 
 | Release authority and register integrity | Who made a release; the provenance register's shape; one capture hash appearing in two entries (a missed corroboration, folded into the earliest); crucial material with no co-attestation (a warning); the grammar of gathering requests |
 | Mechanical writers | Field-set, body and envelope confinement, read from history after the fact |
 
-The sources mention later families only in passing: digests and sizes at the write, the producing group, history keys, opaque ids, table declarations. The current catalogue is in code and was not read.
+The sources mention later families only in passing: digests and sizes at the write, the producing team, history keys, opaque ids, table declarations. The current catalogue is in code and was not read.
 
 The gate runs the catalogue over a bundle at promotion and over a case document at ratification. The Technical Architecture runs it store-side for writes that are not mechanical, while mechanically authored writes are gated by their writer, which runs the same check set; the producing surface's own gate remains the first line.
 
@@ -324,30 +325,28 @@ The gate runs the catalogue over a bundle at promotion and over a case document 
 |---|---|
 | A member | Authors every transition that binds: verifying, retiring, closing, severing, expunging. Picks a repair from the sanctioned set. Adjudicates overlapping divergence. Who may make a gated deletion, and who may purge, are not stated in what was read |
 | A mechanical writer | Changes only its operation's declared fields; creates only at the lowest state |
-| The system | Runs the gate at promotion and ratification and refuses whole; computes digests and sizes; stamps the group; keeps history; sets cascade flags; derives reverse edges and indexes; applies only deterministic repairs and reports each; refuses a purge that does not name its store or that would reach held material |
+| The system | Runs the gate at promotion and ratification and refuses whole; computes digests and sizes; stamps the team; keeps history; sets cascade flags; derives reverse edges and indexes; applies only deterministic repairs and reports each; refuses a purge that does not name its store or that would reach held material |
 
 ## Settled and open
 
-**Settled:** identity and substrate independence; the accretive store; the front matter contract; the closed vocabulary; the cascade; the one write path and whole-or-nothing promotion; append-only history enforced at the write; the Mechanical Verification Law; constrained repair; the one-way information ladder; that a retired object is not citable; that severance discharges support and not connection; the producing group as one value per instance; purge and its refusal under a litigation hold (rule 85); expunging on four grounds, never reaching history (rules 82 to 84); that a hunch carries no grade (rule 33b); that a published case carries no narrative (rule 33c); that an imported case is read-only and its findings confirmed on import (rule 33d); leases (rule 59a). Strength has three axes, capture, connection and testimony; this spec touches strength only in rules 33b and 38.
+**Settled:** identity and substrate independence; the accretive store; the front matter contract; the closed vocabulary; the cascade; the one write path and whole-or-nothing promotion; append-only history enforced at the write; the Mechanical Verification Law; constrained repair; the one-way information ladder; that a retired object is not citable; that severance discharges support and not connection; the producing team as one value per instance, the store's value stamped whatever a caller wrote, a caller's statement kept only where the store records none (rule 22); that no caller other than an authenticated member writes record state (rule 57); purge and its refusal under a litigation hold (rule 85); expunging on four grounds, never reaching history (rules 82 to 84); that a hunch carries no grade (rule 33b); that a published case carries no narrative (rule 33c); that an imported case is read-only and its findings confirmed on import (rule 33d); leases (rule 59a). Strength has three axes, capture, connection and testimony; this spec touches strength only in rules 33b and 38.
 
-The producing group's mechanism (where the value comes from at first boot, and refusing a write when none is recorded) was decided by a design session at integration on 21 September 2026, not ruled by Bob. Bob's own ruling of that day covers only stores that predate the group value: no migration is owed: "everything captured so far is for testing purposes only", and at the first real release the record "will be thrown out (or at least not copied over to the instance running a real release)".
+The producing team's mechanism (where the value comes from at first boot, and refusing a write when none is recorded) was decided by a design session at integration on 21 September 2026. Bob ruled the order of its two branches on 17 December 2026 (rule 22). His ruling of 21 September covers only stores that predate the team value: no migration is owed: "everything captured so far is for testing purposes only", and at the first real release the record "will be thrown out (or at least not copied over to the instance running a real release)".
 
 For Bob to see: that expunging never reaches history was settled by the later entry, a build requirement, over the home document's ratified draft, which removed expunged content from history too. The effect is that bytes unlawful to hold may remain in history and its manifest.
 
 **Open, as the canon records it** (each a gap no entry addresses, unless said otherwise):
 
 - Cross-instance addressing. An id is unique within one instance, so two instances' ids collide and nothing addressed by id survives leaving. No shape is chosen. The canon notes that citation by content hash is the candidate its doctrine leans to.
-- What a document signed under a wrong producing group can become; and what "group" means for a document that came from another group.
+- What a document signed under a wrong producing team can become; and what "group" means for a document that came from another team.
 - Whether a work product is re-evaluated automatically or only flagged when what it cites changes, and how deep re-evaluation runs through chains of work products.
 - The release-authority rule is to tighten from "any named identity outside the system-and-AI set" to an authenticated member. The source says this changes "the invariant's evidence, never its meaning". No later entry carrying it out was found.
 - The inquiry and bias state machines are not written out in the home document; the body text of its state-machine section is unrevised after the amendments.
 - Who may purge, and who may make a gated deletion. The built purge is described in rule 85; who may call it is not stated in what was read.
-- *Constrained endpoints and every operation.* Rule 57 is stated for constrained endpoints. The Technical Architecture also says the endpoint criteria are "the plane's own boundary today — the criteria below are what an operation must satisfy to exist at all, whatever runs it". Read literally, that would bind a member's own authored writes, which do carry content. Both sentences are in the same section of the same document, so recency cannot settle how wide the rule runs.
 - *"Hunch" in two senses.* A member's declared suspicion (spec 07) and a machine proposal the record cannot ground (specs 04 and 06) are both held as hunches, ungraded and labelled, so rule 33b applies to either. Whether one word should name both is a word used in two senses, neither superseding the other.
 
 **Where the sources disagree, still open:**
 
-- *The producing group and a caller's statement.* The home document's amendment says every document the system creates carries the instance's group "whatever a caller wrote", and two paragraphs later that "a caller's own statement of its group is kept as the caller's, exactly as before". Both are in the same amendment, with the same date, so recency cannot settle which governs a caller who names a different group.
 - *The closed vocabulary and registration.* The canon closes the vocabulary of edge kinds and requires a revision of the specification for a new one. The harvest map has each owner of a relationship kind register it with `kernel/dimension`, so that "a dimension is added by writing a package", with "no kernel or traversal change". The later side is a proposal, so the closed list stands as the rule; whether registration replaces it is not decided.
 
 **Not contradictions:**
@@ -369,14 +368,14 @@ For Bob to see: that expunging never reaches history was settled by the later en
 
 At service level 1 all five scopes share one object and a commit and its projections may still run in one transaction; "the contract simply does not promise it".
 
-Left untouched, in this spec's writer's reading: the id rules (ids "are unique across the record, encode no project, and are never reissued", which the split design says "is already right"); substrate independence, which the split design adopts as its own rule for references across scopes; append-only history; the front matter contract; the state machines; the closed vocabulary's content; the Mechanical Verification Law; constrained repair; the digest rule; the group value.
+Left untouched, in this spec's writer's reading: the id rules (ids "are unique across the record, encode no project, and are never reissued", which the split design says "is already right"); substrate independence, which the split design adopts as its own rule for references across scopes; append-only history; the front matter contract; the state machines; the closed vocabulary's content; the Mechanical Verification Law; constrained repair; the digest rule; the team value.
 
 **Open, from the re-architecture:**
 
 - Whether any write must stay atomic across scopes. The split design believes publication does not need it, "because an edition pins what it rests on by hash". Not settled: Bob favours the commit-and-outbox shape, and the cross-scope sequence is only the split design's proposal.
 - The hold check and the purge it guards (rule 85), and expunging across scopes, need either one transaction or a recorded sequence each scope acknowledges. The later side is only a proposal in the split design, so which holds is not settled.
 - Which of the most-read record tables (the list of bundles, files) are exposed to other packages and which are reached through read functions. Decided as the work reaches each (design).
-- The canon's uniqueness of a project's title across the instance, and the one-value group record, need a home that every scope can rely on. The split design's head is the natural reading; the map does not say so (the only side is a proposal).
+- The canon's uniqueness of a project's title across the instance, and the one-value team record, need a home that every scope can rely on. The split design's head is the natural reading; the map does not say so (the only side is a proposal).
 - The citation limit on a project's state surface (above) comes from a project bundle holding its citations. Whether it survives "a project is a focus on the record, not a container for part of it" is not addressed (a gap).
 
 ## In the new architecture
@@ -386,6 +385,8 @@ Left untouched, in this spec's writer's reading: the id rules (ids "are unique a
   - `kernel/store`: the database handle, migrations, transactions, id allocation, leases, history and purge. From `record-core`. It gives each package a handle that sees only its own tables, by scope; a package "cannot tell whether two scopes share an object".
   - `kernel/record`: the bundle, the one write path, the check gate with a registration seam so that slices contribute checks without the kernel importing them, and a change feed. From `promotion`. It "promises a commit and an outbox, not a product-wide transaction".
   - `kernel/dimension`: where relationship kinds are registered. From `connection-grammar`.
+- **The caller rule (rule 57)** belongs in `kernel/ops` as a property of the caller class, not of each endpoint (the recommendation Bob adopted, 17 December 2026, harvest map §6, item 53).
+- **The producing team's second branch** (no team recorded) should be possible only before the founder claims the copy: an install-time state, not a running one (the recommendation Bob adopted, 17 December 2026, harvest map §6, item 52).
 - **Tables are private to a package by default** (Bob, 17 December). An exposure is declared in the owner's contract. That an exposed table is read-only to others is a proposal in the harvest map ("I would let"); that a table is exposed only within its scope is a proposal in the split design.
 - **Storage scopes.** The id ledger and the list of bundles with their type, project and state are in the head, which also says which scope an id lives in. Held files and history are in the corpus. Signed editions are in published. Where each record type's bundles live follows the type: captures in the corpus, dimensions, questions and findings in meaning, a project's own thinking in its project scope.
 - **Not placed by the map:** the violation-to-repair map and the checker's scan across a whole store; the cascade as a named mechanism (the split design speaks only of re-evaluation); expunging's tombstones.
@@ -393,7 +394,7 @@ Left untouched, in this spec's writer's reading: the id rules (ids "are unique a
 ## In the old code
 
 - **Modules:** `record-grammar` (the shared grammar: ids and types, the restricted front-matter parser, canonical JSON, actor identity, the grade vocabulary, the one hash), `record-core` (storage: id allocation, leases, append-only history and manifest, purge) and `promotion` (the one write path, and the gate over a bundle or a case document). The check catalogue is a separate file the gate runs and holds no second copy of. `connection-grammar` registers relationship kinds.
-- **Built, by the canon's own account:** the gate at promotion, over a bundle, and at ratification, over a case document; append-only history enforced at the write; digest, and an inline file's size, computed at the write; whole rollback on refusal; the retired-not-citable rule at every path; the group value; the severed-leg read; purge through per-module table declarations, refused under a litigation hold; and expunging with tombstones on four grounds.
+- **Built, by the canon's own account:** the gate at promotion, over a bundle, and at ratification, over a case document; append-only history enforced at the write; digest, and an inline file's size, computed at the write; whole rollback on refusal; the retired-not-citable rule at every path; the team value; the severed-leg read; purge through per-module table declarations, refused under a litigation hold; and expunging with tombstones on four grounds.
 - **Stated as not built or not closed:** the reachability check's limit on repairs; the mechanical-writer audit's ordering on a tie; a guard at the write on whether a large file's bytes exist.
 - **Gone:** the folder layout, the pending-package queue, advisory claims and presence markers, promotion by racing actors, and the three delivery surfaces.
 - The harvest map measures the coupling: the list of bundles is read directly by 66 other modules and the files table by 18. The split design adds that today's promotion is one transaction in which 28 modules run checks and projections.
@@ -402,7 +403,7 @@ No module source was read for this spec.
 
 ## Sources
 
-- `docs/architecture/BIO_State_Rules_Consistency_v1_5.md`, whole: §0–§10, the cross-reference on declared bias, and the amendments on `concluded`, `published`, the producing group and the Action layer.
+- `docs/architecture/BIO_State_Rules_Consistency_v1_5.md`, whole: §0–§10, the cross-reference on declared bias, and the amendments on `concluded`, `published`, the producing team and the Action layer.
 - `docs/architecture/BIO_Technical_Architecture_Decisions_v10.md`, whole; chiefly §2, §3, §4, §5, §6 (annotations), §7.2, §7.4, §8.4, §10.2, §10.4, §10.5, §10.7–§10.11, §12.
 - `docs/architecture/BIO_Bundle_Skill_Composite_Design_v1_7.md`, whole; chiefly §1, §5, §8, §9, §10.
 - `build/requirements/record-grammar.md`, `record-core.md`, `promotion.md`: "Purpose" and status lines; and in `record-core.md` R10–R12, R21–R24, R29, R61, R79.
@@ -422,7 +423,7 @@ No module source was read for this spec.
 | Terms, Gate; state table, Information; Settled and open, "Focus" | Noted other senses of "gate", spec 02's held/released for the same states, and the two senses of "focus" | Reading notes; cross-cutting matter 11 |
 | Rule 5 | Timestamp-and-author identity is for annotations only; distributions keep an allocated number (was "an accretive record") | State Rules §1.2, lines 304-316 |
 | Rule 8 | Outside-world locators appear only inside an information item's source block | State Rules §5.3, lines 1080-1083 |
-| Rule 22, new 22a; Settled and open | Stated the canon's own contradiction (stamped "whatever a caller wrote" vs "a caller's own statement ... is kept"); added replay verbatim; attributed the mechanism to a design session, Bob's ruling to no-migration only | State Rules, group amendment, lines 1785-1817 |
+| Rule 22, new 22a; Settled and open | Stated the canon's own contradiction (stamped "whatever a caller wrote" vs "a caller's own statement ... is kept"); added replay verbatim; attributed the mechanism to a design session, Bob's ruling to no-migration only | State Rules, team amendment, lines 1785-1817 |
 | New 28a | Conclusions in an inquiry's bytes are read as the project relationship's | State Rules, `concluded` amendment, lines 1716-1722 |
 | New 33a | A published finding cannot be set down | State Rules, `published` amendment, lines 1766-1771 |
 | New 33b; Settled and open | Hunch debt blocks ratification; ordinary bias debt is disclosed and blocks nothing; hunch senses and grade stated as open | State Rules, declared-bias cross-reference and correction, lines 1693-1713; cross-cutting matter 2 |
@@ -465,8 +466,20 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | State table, invariant 15, rule 37a, vocabulary, id grammar; reverses today's "Focus" row in part | The legacy type renamed "surfaced item" (identifier `focus` kept); "focus" now Bob's sense only. The new name is this spec's choice | Legacy record type (State Rules, July) | HARVEST-MAP §6 item 29 (Bob, 17 December) |
 | How it works, id grammar; disagreement item closed | The grammar package's vocabulary governs | State Rules, four types (July) | `record-grammar` in force (session for Bob), later requirements on opaque ids |
 | Settled, not contradictions | Call sites and version stamps closed: both count the retired runtime; a clerical slip | — | — |
-| Settled, open: producing group | Stays open: both sentences in the same amendment, same date | State Rules group amendment | Same |
+| Settled, open: producing team | Stays open: both sentences in the same amendment, same date | State Rules team amendment | Same |
 | Settled, open: constrained endpoints | Stays open: both sentences in Technical Architecture §10.4, same date | §10.4 | §10.4 |
 | Settled, open: closed vocabulary vs registration | Stays open: the later side is a harvest-map proposal | Canon closed list | HARVEST-MAP registration (proposal) |
 | Open, from the re-architecture | Added: the hold check and the purge, and expunging, need atomicity or a recorded sequence; stays open, the later side a proposal | `promotion` one transaction (26 September) | Bob 17 December, item 25 ("I tend to favor"); SPLIT-DESIGN (proposal) |
-| Settled, open: cross-instance addressing, wrong-group documents, re-evaluation depth, release-authority tightening, inquiry and bias machines, gated deletion | Stay open: gaps no entry addresses. "Re-focused" reworded "re-evaluated" | — | — |
+| Settled, open: cross-instance addressing, wrong-team documents, re-evaluation depth, release-authority tightening, inquiry and bias machines, gated deletion | Stay open: gaps no entry addresses. "Re-focused" reworded "re-evaluated" | — | — |
+
+### 17 December 2026, Bob's rulings
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 22 | Stated as one rule: the store's recorded producing team is stamped whatever a caller wrote; only where the store records none is a caller's statement kept; a creation stating none is refused. The canon's two sentences no longer shown as in conflict | Bob, 17 December 2026 (harvest map §6, item 52) |
+| Rule 23 | The refusal applies where the store records no team and the caller states none (was "when none is recorded") | Item 52 |
+| Settled and open: Settled; mechanism paragraph; "Where the sources disagree" | Producing team's order added to Settled; the open "producing group and a caller's statement" item closed; the mechanism paragraph notes Bob's ruling | Item 52 |
+| In the new architecture | Added: the no-team branch an install-time state, before the founder claims the copy | Item 52 (recommendation adopted) |
+| Rule 57, new 57a | Rule 57 restated as the ruled caller rule: an operation reachable by a caller who is not an authenticated member writes no caller-supplied value into record state; such material is held in an inbox until a member acts; a member's act may carry content and meets the record's checks. The old rule 57's constrained-endpoint terms (selector, standing intent, idempotence) kept as 57a. The canon's wide sentence ("whatever runs it") is not adopted | Bob, 17 December 2026 (harvest map §6, item 53) |
+| Settled and open: Settled; "Constrained endpoints and every operation" | The caller rule added to Settled; the open item closed | Item 53 |
+| In the new architecture | Added: the caller rule belongs in `kernel/ops`, as a property of the caller class | Item 53 (recommendation adopted) |

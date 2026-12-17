@@ -161,12 +161,12 @@ It is never a single bare "amount", never a total, and never a truth about the w
 60. Nothing a check produces is a fact, a finding about a person, or a score standing for a judgment. It is never called a "conflict".
 61. A ranking by a stated, measured quantity names its quantity, scope and period, and is a calculation. "The contractor with the most Public Works business, FY2024, with its share" is allowed.
 
-**The group's own money**
+**The team's own money**
 
-62. The group's own money is followed like anyone else's.
-63. It is never marked as the group's. No "ours" mark is stored or derived, and there is no separate ledger of the group's money.
-64. A fee quote stays the group's correspondence. The fact of what was paid cites it.
-65. The standing ban on budget and cost entries in a group's action plan is unchanged.
+62. The team's own money is followed like anyone else's.
+63. It is never marked as the team's. No "ours" mark is stored or derived, and there is no separate ledger of the team's money.
+64. A fee quote stays the team's correspondence. The fact of what was paid cites it.
+65. The standing ban on budget and cost entries in a team's action plan is unchanged.
 
 **Words and naming**
 
@@ -228,7 +228,7 @@ What must exist first, across dimensions: L1 needs entities, events, lines, norm
 
 ## Settled and open
 
-**Settled,** by Bob's own rulings of 5 October 2026 as the Ladders and requirements record them: money as a construct and held as stated amounts; the group's own money followed and unmarked; extraction targeted, ledgers as tables until asked, and a fact's source never a calculation; commitments as amounts an obligation cites, with flows against commitments raising questions; machine signals in the hypothesis layer and rankings by a stated quantity allowed; detectors run by the machine and shown as labelled hypotheses; the words members see; when a private payee is named.
+**Settled,** by Bob's own rulings of 5 October 2026 as the Ladders and requirements record them: money as a construct and held as stated amounts; the team's own money followed and unmarked; extraction targeted, ledgers as tables until asked, and a fact's source never a calculation; commitments as amounts an obligation cites, with flows against commitments raising questions; machine signals in the hypothesis layer and rankings by a stated quantity allowed; detectors run by the machine and shown as labelled hypotheses; the words members see; when a private payee is named.
 
 **Settled by others, not by Bob's own ruling:** the detailed money model (the closed lists of the axes, exact decimals, the two-part grade, the summation refusals by axis) was written into §5C by a design session under Bob's delegation from a study and two reviews, with Bob's rulings as premises; the machine writing facts from a table a member bound, with identifiers at both ends, is that session's extension of a ruling of Bob's; the 20% false-alarm gate (rule 59a) and the split of checks and detectors into their own module were decided by a design session under Bob's delegation; the mark "Hint · machine work" (rule 58a) is a design session's wording under Bob's delegation.
 
@@ -240,7 +240,7 @@ What must exist first, across dimensions: L1 needs entities, events, lines, norm
 - The word "obligation". Rule 67 bans it only in Civicsmith's own words about money; members see "obligation" for a duty elsewhere. Not a contradiction: the two entries are of the same date and have different scopes.
 - The fact's grade in two parts (reading, parties) is the form of a dimension fact's grade; it does not compete with strength's three axes (capture, connection, testimony). Not a contradiction: "axis" is used in a second sense (rule 25).
 - Money is built before obligations, norms and the organisations package, though the canon's order put it after events, lines, norms and declared flows. Bob's later decision that time and money come before inquiry, and the other dimensions between inquiry and the beta, governs. Rule 33 keeps money free of people and obligations.
-- The record is global to the group, and a project is a focus on it. Money facts carry no project. A detector's switch is a project's own setting (rule 57). A trail is a record of the group that may name a project as its focus, so a project's trails can be listed; a fact recorded while asking an inquiry keeps that inquiry beside it, shown only to a viewer who may see the inquiry, by the rule that a project's thinking is hidden.
+- The record is global to the team, and a project is a focus on it. Money facts carry no project. A detector's switch is a project's own setting (rule 57). A trail is a record of the team that may name a project as its focus, so a project's trails can be listed; a fact recorded while asking an inquiry keeps that inquiry beside it, shown only to a viewer who may see the inquiry, by the rule that a project's thinking is hidden.
 
 **Open:**
 
@@ -268,7 +268,7 @@ What must exist first, across dimensions: L1 needs entities, events, lines, norm
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse`. Flow walks are its presets.
 - **Totals:** `substrate/analysis`, wave S2. Until it exists the dimension can refuse a sum but the map names no home for an allowed one.
-- **Storage scope:** meaning. Group-wide; no project.
+- **Storage scope:** meaning. Team-wide; no project.
 - **`kernel/work`:** proposing money facts and trail inclusions is looking, returned as a proposal.
 - **`kernel/scheduler`:** detectors run in the background. The map does not place them.
 
@@ -323,7 +323,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 57; "Settled by the later entry" | Rule stands; moved from "stated two ways" to settled. A later delegated entry overrides Bob's earlier ruling | K1491 C8 (Bob, 5 Oct; rulings log): a member may switch a detector off | `money-checks` R5, K1787 (a session under delegation, 6 Oct; rulings log): off until switched on |
 | Rule 55; "Settled by the later entry" | Rule stands; "stated two ways in one source" closed | `money-checks` open question 1, written at drafting, K1505 (5 Oct; rulings log) | `money-checks` R1 as amended citing K1521 (5 Oct) and K1563 (a session under delegation, 6 Oct; rulings log). K-number order within 5 Oct |
 | Split of checks and detectors | Closed: not a contradiction; the Ladders' split was conditional and the requirements record it was made | Ladders §5C (5 Oct) | K1504 (5 Oct; rulings log) |
-| Trails and the asking inquiry; "Settled by the later entry" | A trail is a group-scoped record that may name a project as its focus; the asking inquiry is shown through the hidden-thinking rule. Placement and what replaces membership stay open as design (the only entry is a proposal) | `money` requirements (Sep-Oct) | HARVEST-MAP §6 items 22, 25, 29 (Bob, 17 Dec) |
+| Trails and the asking inquiry; "Settled by the later entry" | A trail is a team-scoped record that may name a project as its focus; the asking inquiry is shown through the hidden-thinking rule. Placement and what replaces membership stay open as design (the only entry is a proposal) | `money` requirements (Sep-Oct) | HARVEST-MAP §6 items 22, 25, 29 (Bob, 17 Dec) |
 | Build order (was "Not settled by the map") | Money before lines, norms, obligations and organisations is settled; how the first build refers to them stays open as design | Ladders §5C, L1's needs (5 Oct) | HARVEST-MAP §6 items 15, 27 (Bob, 17 Dec) |
 | Exact decimals in S2 | Stays open: Bob's item 27 puts money first, so decimals must come before it; the waves are the map's proposal, so how is design | HARVEST-MAP waves (proposal) | item 27 (Bob, 17 Dec) |
 | Checks one package or a part | Stays open: design, no entry on either side | — | — |

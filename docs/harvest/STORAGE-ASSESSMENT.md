@@ -36,9 +36,9 @@ They are not three alternatives of one kind. SQLite is a database engine. Parque
 | Limit | 10 GB and one query at a time per object; objects per account unlimited on the paid plan | None of its own | None of its own |
 | Needs | Nothing beyond the platform | A reader library, and memory to hold what it reads | A catalog service and a query engine |
 
-**On Cloudflare today.** Cloudflare's Iceberg products became generally available on 1 October 2026 under the name Basin: a managed Iceberg catalog built into an R2 bucket (Basin Catalog, formerly R2 Data Catalog), a read-only SQL query engine over it (Basin SQL, formerly R2 SQL), and an ingest service with exactly-once delivery that a Worker can send to (Basin Pipelines). Basin SQL gained aggregations in December 2025 and joins and subqueries in May 2026; it has no data-changing statements. Storage is ordinary R2 storage in the group's own account, with no egress charge. Catalog operations and compaction are priced by use, with a monthly free allowance.
+**On Cloudflare today.** Cloudflare's Iceberg products became generally available on 1 October 2026 under the name Basin: a managed Iceberg catalog built into an R2 bucket (Basin Catalog, formerly R2 Data Catalog), a read-only SQL query engine over it (Basin SQL, formerly R2 SQL), and an ingest service with exactly-once delivery that a Worker can send to (Basin Pipelines). Basin SQL gained aggregations in December 2025 and joins and subqueries in May 2026; it has no data-changing statements. Storage is ordinary R2 storage in the team's own account, with no egress charge. Catalog operations and compaction are priced by use, with a monthly free allowance.
 
-So a group's Iceberg tables would sit in the group's own R2 bucket. That satisfies the sovereignty rule in a way a third-party warehouse would not.
+So a team's Iceberg tables would sit in the team's own R2 bucket. That satisfies the sovereignty rule in a way a third-party warehouse would not.
 
 ## 3. What the product asks of storage
 
@@ -96,7 +96,7 @@ These three are where a columnar store earns its place.
 | Candidate | Fit | Why | What stands in the way |
 |---|---|---|---|
 | **Large tabular sources**: big spreadsheets, budget ledgers, payment registers | Good | Sums and groupings over a few columns of many rows are exactly what a columnar file is for. The Parquet copy is a reading derived from a held file, so it can always be rebuilt | Needs a Parquet reader. In a Worker that means a library and a 128 MB memory ceiling; the fleet's container workers are the likelier home |
-| **Read models that span projects** at level 3: whole-record counts, cross-project analysis, background searches | Good | Read-only, fed from the change feed, tolerant of seconds. Matches Bob's "in the background" factor | The visibility check must be applied by the code that builds the query, since the engine knows nothing of members. The data is outside the Durable Object's fence, though still in the group's account |
+| **Read models that span projects** at level 3: whole-record counts, cross-project analysis, background searches | Good | Read-only, fed from the change feed, tolerant of seconds. Matches Bob's "in the background" factor | The visibility check must be applied by the code that builds the query, since the engine knows nothing of members. The data is outside the Durable Object's fence, though still in the team's account |
 | **Cold history and the observation log** | Possible | Append-only and rarely read; Iceberg keeps history natively | The verification gate compares stored and historical bytes in one pass, which is why they are inline today. And see expunging, below |
 | **Corpus export** | Possible | Parquet is an open format a stranger's tools can read | The export standard was not read for this assessment |
 | The structured record | None | Needs row-level transactions and millisecond reads | |
@@ -123,7 +123,7 @@ These three are where a columnar store earns its place.
 
 **The cost of not anticipating at all:** each table exposed to another package becomes a table that must be split, or moved, in step with its readers. And a contract that assumes one database turns level 2 into a rewrite of every package.
 
-**What small groups pay:** nothing. A level 1 team never creates a bulk table, never enables the catalog and never sees a charge for it. That has to stay true; the product's sovereignty depends on a small group being able to afford its own copy.
+**What small teams pay:** nothing. A level 1 team never creates a bulk table, never enables the catalog and never sees a charge for it. That has to stay true; the product's sovereignty depends on a small team being able to afford its own copy.
 
 ## 7. Recommendation, and what must be measured first
 
@@ -131,15 +131,15 @@ These three are where a columnar store earns its place.
 2. **Move bulk out of the record before adding an engine.** Store extracted text once; hold text bodies in R2 by digest; fix the quadratic growth of `connections` in its design. These are likely the largest capacity gains available and need no new technology.
 3. **Design `kernel/store` for level 2 from the first contract**, with the three roles and the five decisions in section 6.
 4. **Treat Parquet for large tabular sources as the first real candidate** for the bulk role, to be decided on measurement.
-5. **Treat Iceberg as a level 3 option** for cross-project read models and background queries, to be revisited when a level 3 group is real and Basin has more history.
+5. **Treat Iceberg as a level 3 option** for cross-project read models and background queries, to be revisited when a level 3 team is real and Basin has more history.
 
 **Measurements, under Bob's discipline of 17 December.** A measurement is made only when its result is a unique and valued input to a material decision, its time and cost are justified, and it is scaled to that question and no more. Against that test, none of the measurements first listed here is due now:
 
 | Measurement | The decision it would inform | When that decision arises | Now? |
 |---|---|---|---|
 | Per-table sizes of a loaded record | How much moving text out of the record buys | When the blob role of `kernel/store` is designed. One query on an existing copy | No; cheap when wanted |
-| A large ledger queried as rows, as a held file, as Parquet | Whether Parquet earns its dependency | When a group brings a ledger too large for the current design | No |
-| Basin SQL latency, cost and how a Worker calls it | Whether Iceberg serves level 3's background queries | When a level 3 group is real | No |
+| A large ledger queried as rows, as a held file, as Parquet | Whether Parquet earns its dependency | When a team brings a ledger too large for the current design | No |
+| Basin SQL latency, cost and how a Worker calls it | Whether Iceberg serves level 3's background queries | When a level 3 team is real | No |
 | Expunging a row from an Iceberg table | Whether captured content may ever go there | Only if Iceberg is adopted for content that can be expunged | No |
 | Fan-out search across many objects | Fan-out or a shared index at level 2 | When level 2 is built | No |
 
@@ -157,7 +157,7 @@ What is decided without measuring: the record stays in SQLite, the contract name
 1. Is "the record stays in SQLite; scale by splitting" acceptable as the starting position, with Iceberg and Parquet as additions for bulk data only? **Accepted, 17 December.**
 2. Should level 2's cross-project questions (section 4's table) be settled before the kernel contracts, as recommended, or deferred until level 1 is built?
 3. Is a background search that answers in seconds to a minute acceptable for questions that span a whole large record? **Yes, 17 December.**
-4. May a level 2 or 3 group's deployment depend on a Cloudflare product that a level 1 group does not use? **Yes, 17 December.**
+4. May a level 2 or 3 team's deployment depend on a Cloudflare product that a level 1 team does not use? **Yes, 17 December.**
 
 ## 9. Recommendation on question 2: when to design the split
 
@@ -167,8 +167,8 @@ Design the split now, on paper, before the kernel contracts are written. Do not 
 
 **What the pass must decide:**
 
-1. **The unit of splitting.** The October design says "per project". That needs testing against where the bulk is. If captured documents, their text and the dimensions are shared by the whole group, as entities and laws naturally are, then splitting by project moves the inquiries and cases but leaves the largest data in one object. The cut may need to be by kind of data (a corpus object, a substrate object, an object per project for working material) and not only by project. I have not checked how the old code scopes captures to projects; that is the first thing to read.
-2. **A scope for every package:** group-wide, per project, or both. One table, one line per package.
+1. **The unit of splitting.** The October design says "per project". That needs testing against where the bulk is. If captured documents, their text and the dimensions are shared by the whole team, as entities and laws naturally are, then splitting by project moves the inquiries and cases but leaves the largest data in one object. The cut may need to be by kind of data (a corpus object, a substrate object, an object per project for working material) and not only by project. I have not checked how the old code scopes captures to projects; that is the first thing to read.
+2. **A scope for every package:** team-wide, per project, or both. One table, one line per package.
 3. **The rules across scopes:** no transaction spans two scopes; a reference across scopes is by id through the owner's contract; anything that gathers across scopes is a read model fed by the change feed.
 4. **A home for what every call needs:** who is asking, what they may see, the member's feed.
 5. **The upgrade path:** how a level 1 record becomes a level 2 record by a step the copy runs on its own data, as Bob ruled in October.

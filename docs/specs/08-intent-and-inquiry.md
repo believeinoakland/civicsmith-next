@@ -22,7 +22,7 @@ This spec is the parent of `08a-investigation.md`, which covers the project as a
 
 ## What it is
 
-Intent is what a group is trying to achieve: aspirations, goals and objectives. Inquiry is how it gets there: a question that gathers support, may rest on other questions, and may be concluded as a finding. A case is what a project produces from its findings and publishes.
+Intent is what a team is trying to achieve: aspirations, goals and objectives. Inquiry is how it gets there: a question that gathers support, may rest on other questions, and may be concluded as a finding. A case is what a project produces from its findings and publishes.
 
 One object carries the middle of this. Bob, 1 August 2026: "I'm wondering if focus, finding, and case are all the same thing… I need to see a reason why they're each different and must remain different. If we can't then they should collapse." Question and finding collapsed into one recursive object, the inquiry. The case did not stay collapsed: by Bob's ruling of 10 August 2026, "a case is a different object, not just a different phase of a finding."
 
@@ -73,8 +73,8 @@ Its rules defend against the product's own characteristic failure. The threat mo
 **Intent**
 
 1. Aspirations, goals and objectives are three different things and are never conflated. An aspiration written as an objective is never finished; an objective written as an aspiration is never checked.
-2. An aspiration is scoped to the group, a project or a member. A project inherits the group's aspirations unless it declares otherwise, and the departure is shown as a statement about the work.
-2a. A machine declares no aspiration. A member's aspiration is declared, revised or retired only by that member; a project's by a member joined in the project; the group's only by an active administrator, dated and attributed. A project's departure from a group aspiration needs a reason. An aspiration moves only from held to retired, a goal only from open to closed. (requirements, read in part)
+2. An aspiration is scoped to the team, a project or a member. A project inherits the team's aspirations unless it declares otherwise, and the departure is shown as a statement about the work.
+2a. A machine declares no aspiration. A member's aspiration is declared, revised or retired only by that member; a project's by a member joined in the project; the team's only by an active administrator, dated and attributed. A project's departure from a team aspiration needs a reason. An aspiration moves only from held to retired, a goal only from open to closed. (requirements, read in part)
 3. There is no arbiter and no precedence among aspirations. A narrower scope never overrides a wider one. Contradicting aspirations are welcomed: "what the system looks for is CONTACT, not contradiction."
 4. Contact between aspirations is detected and shown: they direct work at the same entities, touch the same progressions, or order the same queue differently. Whether the contact is a contradiction is a member's judgement.
 5. Aspirations set priority and never filter evidence. An aspiration may shape which questions are asked first. It may never shape which answers are recorded or shown.
@@ -103,9 +103,9 @@ Its rules defend against the product's own characteristic failure. The threat mo
 21. A conclusion requires a claim and at least one leg.
 22. A leg attaches to the claim.
 23. A leg rests on one of: content, another inquiry, a published case at a named edition, an accepted imported finding, a held standard, a calculation, a duty occurrence, or a derived connection. Nothing else. A leg that points at a concluded inquiry points at that inquiry's claim. (requirements, read in part)
-24. An action is never a leg. A claim graded by the group's own act would rest on something the group produced.
+24. An action is never a leg. A claim graded by the team's own act would rest on something the team produced.
 25. A hypothesis, a lead, a theme and an opinion are never legs. Each is refused by name. (requirements, read in part)
-26. Nothing the group has retired may be cited.
+26. Nothing the team has retired may be cited.
 27. A leg that cuts against travels every path a supporting leg does. A cutting leg is never part of a ground. (requirements, read in part)
 28. The basis is a directed acyclic graph, enforced at every write. An inquiry may not rest on itself through any chain, and the refusal names the cycle found.
 29. Derivation through nested inquiries has a depth bound. Reaching it is reported as undetermined, never as a failure.
@@ -121,7 +121,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 36. No leg counts above what the record earns for it. A grade stated on a leg is bounded by what its target earns. (requirements, read in part)
 37. A capture or testimony grade on a leg that points at an inquiry has nothing to refer to. It is refused when written; where one is held, it is named and not counted. (requirements, read in part)
 38. Testimony is the lowest grade and no other. (requirements, read in part)
-38a. A testimony leg on an observation credited only to the group or the project counts as an anonymous tip: it counts only when an independent corroborating leg, sharing no origin with it, stands beside it in the same basis. Otherwise it is inert and named as uncorroborated anonymous testimony. The same holds for a document leg on a capture attested at those levels. No answer names the observation's author. (requirements, read in part)
+38a. A testimony leg on an observation credited only to the team or the project counts as an anonymous tip: it counts only when an independent corroborating leg, sharing no origin with it, stands beside it in the same basis. Otherwise it is inert and named as uncorroborated anonymous testimony. The same holds for a document leg on a capture attested at those levels. No answer names the observation's author. (requirements, read in part)
 38b. In a published case, a confidential source's grade cannot equal a named source's (Bob, 17 December 2026). How that grade is computed is open (see "Settled and open").
 39. No surface may display the top capture grade for a direct capture. The top grade means a held chain of custody, which a direct fetch does not reach.
 40. A leg with no earned grade is inert. Bob, 2 August 2026: "An ungraded leg doesn't contribute to a conclusion, but if there are other graded legs, then it doesn't suspend the conclusion either."
@@ -200,7 +200,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 89. A hypothesis is never a leg. A chain of connections that passes through one is a lead, and a lead is never a leg.
 90. A hunch carries no grade. A leg whose source is a hunch is inert on every axis and is always named as a hunch.
 91. Nothing that rests on a hunch is published while the hunch stands.
-92. Reasoning is free and the gate is at the act. Bob, 3 August 2026: "the process of building up an understanding of what's needed to justify an action isn't the same as claiming that the action is justified." A premise not yet established may be held and reasoned from, labelled; an act that reaches outside the group may not be taken on it.
+92. Reasoning is free and the gate is at the act. Bob, 3 August 2026: "the process of building up an understanding of what's needed to justify an action isn't the same as claiming that the action is justified." A premise not yet established may be held and reasoned from, labelled; an act that reaches outside the team may not be taken on it.
 
 **Contradiction: the three cases**
 
@@ -209,7 +209,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 | Case | What it is | What it obliges |
 |---|---|---|
 | In the world | The rule requires X and the department did not-X; the department said X in March and Y in October | A finding. Kept, published, drawn attention to, never "fixed" |
-| In the record | One part of the group's own holding asserts a fact and another asserts its opposite | A defect in the holding, with a duty to identify, present and resolve |
+| In the record | One part of the team's own holding asserts a fact and another asserts its opposite | A defect in the holding, with a duty to identify, present and resolve |
 | Neither | "Spending was reduced a little" against "spending dropped a lot" | Nothing. Two descriptions of one fact at different precision |
 
 94. The two real cases share a detector. They never share an obligation.
@@ -221,7 +221,7 @@ Its rules defend against the product's own characteristic failure. The threat mo
 **Contradiction: identify**
 
 99. Pairing and judging are separate. Which two assertions are compared is decided by the system, deterministically; each pair carries the key that brought it together. Whether a pair conflicts is the machine's judgement inside a run, labelled as machine work, and always a proposal.
-100. Two kinds of assertion are compared: what the group holds (the claim of an accepted version, a project's adopted conclusion) and what a source says (the content a leg rests on).
+100. Two kinds of assertion are compared: what the team holds (the claim of an accepted version, a project's adopted conclusion) and what a source says (the content a leg rests on).
 101. Never compared: a version that is not held, a conclusion's free text, commentary, a lead, a machine's reading of a document.
 102. A date or document kind that the document's reader does not state is undetermined. A pair that needs one is not formed on a guess, and the number not formed is reported.
 103. Pairing keys are added, never tuned. A widened key is a design change.
@@ -328,7 +328,7 @@ The construct's summary in the System Design names "check" as one of its parts. 
 
 | | Does |
 |---|---|
-| A member | Declares aspirations and goals; opens questions; cites and withdraws legs; groups legs into sets of reasons; writes and moves versions; concludes and states the falsifier; divides; holds hypotheses; dismisses a lead; resolves a contradiction; records a re-evaluation; declares the bar of a project they have joined; publishes a case as an owner of its project, and states what it leaves out |
+| A member | Declares aspirations and goals; opens questions; cites and withdraws legs; teams legs into sets of reasons; writes and moves versions; concludes and states the falsifier; divides; holds hypotheses; dismisses a lead; resolves a contradiction; records a re-evaluation; declares the bar of a project they have joined; publishes a case as an owner of its project, and states what it leaves out |
 | The system | Computes progress, gaps and strength; bounds a leg's grade by what the record earns; refuses cycles; pairs assertions; fills in facts with their sources; derives re-evaluation obligations and notifies; measures false conflicts and acceptance rates |
 | The assistant, where enabled | Surfaces questions, opening them at the surfaced state; proposes a version; judges a pair, as a labelled proposal; recommends which coordinates may differ |
 
@@ -353,7 +353,7 @@ The construct's summary in the System Design names "check" as one of its parts. 
 
 - **Who sets a grade.** "No caller, member or machine, sets a grade" is not Bob's wording: it is a proposal in the harvest map and text in `PRINCIPLES.md`. Bob decided on 17 December: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning"; "A confidential source's grade in a published case cannot equal a named source's" (rule 38b); and Design Requirement 12's new wording, that no tool and no person gates a member's work or who takes part, the one gate being the record's own evidence check. None of these removes a member's letter bounded by what the record earns, so rule 36 stands. A hunch's letter goes (rule 90).
 - **What a project is.** The Case Making document calls a project "a CONTAINER WITH MEMBERSHIP AND ACCESS CONTROL". Bob's later decision governs: a project is a focus on the record, not a container for part of it. Its governance (owners, joined members, hidden projects) is not withdrawn: existing decisions on confidential projects stand.
-- **Where a finding lives.** The question, its legs and its versions are group-wide. A project's stance is a group-scoped record that names the project as its focus. Where it is stored is design; the placement in `SPLIT-DESIGN.md` is a proposal.
+- **Where a finding lives.** The question, its legs and its versions are team-wide. A project's stance is a team-scoped record that names the project as its focus. Where it is stored is design; the placement in `SPLIT-DESIGN.md` is a proposal.
 - **"No stories".** Bob corrected the word on 17 December: a case carries no narrative. See `08a-investigation.md`.
 
 **Open, as the canon records it:**
@@ -380,8 +380,8 @@ The construct's summary in the System Design names "check" as one of its parts. 
 
 - **`slice/inquiry`, wave 5:** the inquiry and its grammar, earned grades for a leg, citation, basis versions, strength and the bar. The map marks `inquiry`, `citation` and `basis-versions` to be rebuilt on the new kernel, the others reshaped. Time and money come before it.
 - **`slice/understanding`, wave U, before the beta:** hypotheses, contradiction, re-evaluation, and intent with its discovery loop. Their modes are provisional in the map.
-- **`slice/publication`, wave 6,** carries the case; `slice/import` carries accepted findings from other groups. Both have their own specs to come.
-- **Storage scope,** as proposed in `SPLIT-DESIGN.md`: questions and findings in meaning; a project's stance in that project's scope. The stance is a group-scoped record naming the project as its focus; where it is stored is design. The map does not place aspirations and goals by scope; a group's aspiration is group-wide by nature and a project's is the project's.
+- **`slice/publication`, wave 6,** carries the case; `slice/import` carries accepted findings from other teams. Both have their own specs to come.
+- **Storage scope,** as proposed in `SPLIT-DESIGN.md`: questions and findings in meaning; a project's stance in that project's scope. The stance is a team-scoped record naming the project as its focus; where it is stored is design. The map does not place aspirations and goals by scope; a team's aspiration is team-wide by nature and a project's is the project's.
 - **`kernel/ops`:** no op of any caller class sets a strength. A member's authored letter on a leg is kept and bounded by what the record earns (rule 36); the map's wider "no caller sets a grade" is its proposal. The assistant's class reaches only ops that look or propose: surfacing a question (opening it at the surfaced state), suggesting a version, proposing a judgement or a coordinate.
 - **`kernel/work`:** pairing judgement and coordinate recommendation are looking, routed and returned as proposals. Concluding, resolving and dismissing are authored acts and are never routed.
 - **`kernel/record`:** re-evaluation is fed by the change feed. Strength reads what the dimensions and `substrate/ties` publish.
@@ -389,7 +389,7 @@ The construct's summary in the System Design names "check" as one of its parts. 
 
 ## In the old code
 
-- **Recorded as built:** the inquiry lifecycle (cite, dispose, conclude, reopen, divide, group, versions); the falsifier and its override; strength per axis with grounds and the shared-origin check; a project's conclusions; cases; contradiction's pairing, judgement and candidate table; hypotheses; aspirations, goals, conditions, progress and gaps; re-evaluation.
+- **Recorded as built:** the inquiry lifecycle (cite, dispose, conclude, reopen, divide, team, versions); the falsifier and its override; strength per axis with grounds and the shared-origin check; a project's conclusions; cases; contradiction's pairing, judgement and candidate table; hypotheses; aspirations, goals, conditions, progress and gaps; re-evaluation.
 - **Recorded as approved, with parts not yet met:** contradiction's present and resolve, the fifth pairing key, and later amendments to most of the eleven modules.
 - **Absent, by the canon's own account:** a standard of proof per production or audience; a real-document corpus for the contradiction gate; a model caller inside the system for the judgement.
 
@@ -455,8 +455,8 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 38b (new); Open gaps | A confidential source's grade in a published case cannot equal a named source's; how computed stays open (a gap) | DEC-112, DEC-119 (Bob, 1-2 Oct); `strength` R34 | HARVEST-MAP §6 item 32 (Bob, 17 Dec) |
 | Settled and open: System Design lines | "Zero-leg open inquiry" and "standard of proof on the production" closed; reverses today's earlier additions of both as unreconciled | System Design L87 (construct-status draft summary); DEC-72 (Bob, 10 Aug) | `intent` (Bob, 26 Sep); Publication §3 r8 (Bob "Okay", 14 Sep): production's standard "set by the project's bar" |
 | Open: standard of proof | Restated: per production answered by the project's bar; per audience stays open (a gap, no entry) | Case Making open question | Publication §3 r8 (Bob, 14 Sep) |
-| December list: "What a project is", "Where a finding lives" | A project is a focus; governance stands; a stance is a group-scoped record naming its project; storage is design | Case Making "container" | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec); SPLIT is a proposal |
+| December list: "What a project is", "Where a finding lives" | A project is a focus; governance stands; a stance is a team-scoped record naming its project; storage is design | Case Making "container" | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec); SPLIT is a proposal |
 | Added by the re-architecture; New architecture `kernel/ops` | "A judgement is never routed" attributed to the map as a proposal; Bob's items 9 and 19 quoted; `kernel/ops` keeps "no op sets a strength", drops "a grade" as a decision | HARVEST-MAP §2 L161, L301, L419 (proposals) | HARVEST-MAP §6 items 6, 9, 19 (Bob, 17 Dec) |
 | Open: Case one object or several | Stays open: no later entry; the canon's own open question | Case Making observation 3 | — |
-| Rule 2a | Stays as is. A group aspiration declared by an administrator assigns a group act to a role, as lens adoption does (verdict: stands). Spec 01's closed list of administrators' acts does not name it; flagged, not changed here | `intent` R9-R11 (Bob-approved 26 Sep) | — |
+| Rule 2a | Stays as is. A team aspiration declared by an administrator assigns a team act to a role, as lens adoption does (verdict: stands). Spec 01's closed list of administrators' acts does not name it; flagged, not changed here | `intent` R9-R11 (Bob-approved 26 Sep) | — |
 

@@ -19,7 +19,7 @@ Several rulings in the home document are attributed to a ruling session and not 
 
 ## What it is
 
-Declared bias is how a group states, in the record and in public, the lens it reads evidence through, so that a reader can apply it or discount it. A bias is a set of statements. Each statement is declared, justified, tied to a registered subject and held to one discipline: it may raise scrutiny, constrain inference or assert an evidenced pattern, and it may never issue a verdict.
+Declared bias is how a team states, in the record and in public, the lens it reads evidence through, so that a reader can apply it or discount it. A bias is a set of statements. Each statement is declared, justified, tied to a registered subject and held to one discipline: it may raise scrutiny, constrain inference or assert an evidenced pattern, and it may never issue a verdict.
 
 A hunch is temporary declared bias: a connection a member asserts ahead of its evidence. It is useful while investigating and is cleared before anything is published.
 
@@ -29,7 +29,7 @@ A hunch is temporary declared bias: a connection a member asserts ahead of its e
 
 - The Design Requirements carry it as a requirement "so no future revision treats it as optional": bias is "a declared, justified, first-class construct", work done under bias carries "the fully declared bias as part of the evidentiary record of that work", and "no BIO process may consult an undeclared lens".
 - It is how narrative is kept apart from evidence without pretending people have no view.
-- A published case prints its lens, so disagreement between groups is "localized to named lens differences instead of narrative against narrative".
+- A published case prints its lens, so disagreement between teams is "localized to named lens differences instead of narrative against narrative".
 - The pedigree the canon cites: rules of evidence, newsroom sourcing standards, and the requirement that priors be stated before the data arrives.
 
 ## Terms
@@ -42,23 +42,23 @@ A hunch is temporary declared bias: a connection a member asserts ahead of its e
 | Inference statement | Licenses or blocks one specific pattern of inference. A licensed inference serves the investigation only; it never carries a published finding (rule 68a) |
 | Pattern statement | An evidenced empirical claim about how an institution or source behaves. It is analysis, and must cite the record |
 | Bias set | A bundle of statements, kept with append-only history |
-| Group statement | A statement in force for the whole group. (The canon's earlier word, "instance statement", is retired in everything a member reads) |
+| Team statement | A statement in force for the whole team. (The canon's earlier word, "instance statement", is retired in everything a member reads) |
 | Project statement | A statement in force for one project |
-| Adoption | A member's authored act that puts a bias set in force for the group or for one project, pinned to the exact revision adopted |
+| Adoption | A member's authored act that puts a bias set in force for the team or for one project, pinned to the exact revision adopted |
 | Lens | The effective set of statements in force for a piece of work |
 | Manifest | What identifies a lens: each bias set and revision in force, and a fingerprint of the effective statements. Computed, never authored |
 | Acknowledgement | The publisher's own account of what the lens did to this edition's findings. Authored, never computed. (Spec 13 uses the word for another act in the same ceremony: a second person's dated reading of the statement of what was left out) |
-| Lock | A mark on a group statement that no project may nullify or loosen |
-| Override | A project statement that nullifies, replaces or loosens a group statement |
-| Interaction | A project statement on a subject a group statement also addresses, naming no statement it overrides |
-| Subject registry | The group's registry of what statements may be about, with aliases and declared relations. It is the same thing as the entity registry |
+| Lock | A mark on a team statement that no project may nullify or loosen |
+| Override | A project statement that nullifies, replaces or loosens a team statement |
+| Interaction | A project statement on a subject a team statement also addresses, naming no statement it overrides |
+| Subject registry | The team's registry of what statements may be about, with aliases and declared relations. It is the same thing as the entity registry |
 | Hunch | A connection a member asserts ahead of its evidence. Temporary declared bias. It carries the label hunch and no grade. (Specs 04 and 06 also use the word for a machine proposal the record cannot ground, "held as a hunch" until a member confirms it) |
 | Hunch debt | What an uncleared hunch owes. **Disqualifying:** it must be cleared before publication |
 | Bias debt | What a piece of work owes when the lens it was made under has since changed: a re-run. **Disclosed:** it never blocks publication |
 | Work product | What a lens shaped, and so what can carry bias debt: an AI run, a question's findings made under a project's lens |
 | Measurable form | An optional machine-checkable rendering of a pattern statement, with a dated standing measure |
 | Regrade | Holding evidence and analysis fixed, swapping one lens for another, and reporting what moves. Mechanical |
-| Rerun | Another group redoing a piece of work under its own lens. Human |
+| Rerun | Another team redoing a piece of work under its own lens. Human |
 
 ## Rules
 
@@ -74,7 +74,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
    | | What changed | Who changed it | Blocks publication? |
    |---|---|---|---|
    | Hunch debt | A connection, asserted ahead of its evidence | The member, by an authored act | **Yes** |
-   | Bias debt | The lens | The group, or a project's owners, by an authored act | **No.** Disclosed |
+   | Bias debt | The lens | The team, or a project's owners, by an authored act | **No.** Disclosed |
    | Measure decay | The world | Nobody | **No.** Reported |
 
    The Content Framework's table says "a grade" and "the group". The later rulings govern: a hunch carries no grade (rule 12), and a project's owners also adopt a lens (rule 38).
@@ -100,7 +100,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 **What a statement is**
 
 19. There are three kinds of statement, a closed set: scrutiny, inference, pattern.
-20. Every statement carries a stable id within its set, its kind, its subject, and a justification; it carries text unless it is a nullification, which names the statement it nullifies. It may carry citations (anchored citations once they exist). A group statement may carry a lock. A justification is required on every kind, a nullification included.
+20. Every statement carries a stable id within its set, its kind, its subject, and a justification; it carries text unless it is a nullification, which names the statement it nullifies. It may carry citations (anchored citations once they exist). A team statement may carry a lock. A justification is required on every kind, a nullification included.
 21. A pattern statement cites evidence in the record. One without a citation cannot leave draft.
 22. A statement that assigns a truth value wholesale to a source or speaker ("X lies", "everything from Y is false", a speaker called a liar or never credible) is malformed and refused, whoever declares it. "Declared bias may raise scrutiny, constrain inference, and assert evidenced patterns. It may never issue verdicts."
 23. Strong scrutiny language without a verdict passes.
@@ -125,40 +125,40 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 36. Nothing puts a lens in force but a member's authored adoption whose pinned revision stands at adopted.
 37. No machine credential adopts.
-38. Adopting for the group needs administrator authority. Adopting for a project needs that project's owners' authority.
+38. Adopting for the team needs administrator authority. Adopting for a project needs that project's owners' authority.
 39. An adoption carries the adopter's own reason, in their words. A missing or blank reason is refused, on a re-adoption too.
 39a. A reason over 2,000 characters is refused. An adoption for a project that does not exist is refused before authority is checked.
-40. How a group agrees to adopt a bias set is the group's own documented process. The system requires only that adoption is a recorded, member-authored act.
+40. How a team agrees to adopt a bias set is the team's own documented process. The system requires only that adoption is a recorded, member-authored act.
 41. An adoption pins exactly the revision the member read and chose. One adoption is kept per scope and bias set, replaced on re-adoption.
 42. When a set is promoted to adopted, every adoption of it is re-pinned to that revision in the same act. A later revision that is merely proposed neither moves the lens nor lifts it.
 42a. Re-pinning on promotion takes the pinned source fields from the revision minted, and does not rewrite the adopter or the time of adoption.
 43. Adopting a proposed, not-yet-accepted revision is a replacement: the adopter's lens becomes those words and stays on them whatever later happens to the proposal. It is never a pre-authorisation of whatever the proposal becomes. It puts nothing in force until that revision is adopted.
 44. An adoption that pins a proposed revision says so, on the act's answer and wherever the lens is read. This is a different fact from "no lens is in force" and is shown beside it.
 45. Reading an outside organisation's policy produces a proposal only. It never installs or adopts anything, and never proposes a pattern statement.
-46. The group's own self-description may be offered as the opening text of a new bias set. No statement is proposed from it; every statement, subject and justification is the member's to write.
+46. The team's own self-description may be offered as the opening text of a new bias set. No statement is proposed from it; every statement, subject and justification is the member's to write.
 
-**Group and project statements, locks and masking**
+**Team and project statements, locks and masking**
 
-47. A project's bias set may add statements, and may override group statements. An override names the group statement it nullifies or replaces.
-48. An override is recorded as an override, shown as a difference against the group's set, and listed loudly in the manifest and in the case as a disclosure. No person approves or rejects it.
-49. A group statement may be locked. A project override naming a locked group statement is a conformance error; the group statement stands and the violation is reported. Bob's ruling: if the project's owners do not like it, they can build their project in another group's copy. (Bob's word was "managers"; he ruled on 10 August 2026 that a project's manager is its owner, with no third role.)
-50. A lock binds projects only. The group may amend or retire its own locked statements through its adoption process.
-51. Override is defined by effect, not by form. A project statement whose effect loosens a group statement on the same subject (weakens its scrutiny, licenses an inference it blocks, narrows its reach) is an override whatever it calls itself, and must name the statement it loosens. Loosening a locked statement is a conformance error however it is framed.
+47. A project's bias set may add statements, and may override team statements. An override names the team statement it nullifies or replaces.
+48. An override is recorded as an override, shown as a difference against the team's set, and listed loudly in the manifest and in the case as a disclosure. No person approves or rejects it.
+49. A team statement may be locked. A project override naming a locked team statement is a conformance error; the team statement stands and the violation is reported. Bob's ruling: if the project's owners do not like it, they can build their project in another team's copy. (Bob's word was "managers"; he ruled on 10 August 2026 that a project's manager is its owner, with no third role.)
+50. A lock binds projects only. The team may amend or retire its own locked statements through its adoption process.
+51. Override is defined by effect, not by form. A project statement whose effect loosens a team statement on the same subject (weakens its scrutiny, licenses an inference it blocks, narrows its reach) is an override whatever it calls itself, and must name the statement it loosens. Loosening a locked statement is a conformance error however it is framed.
 52. Strictest wins. Where statements conflict and no named override resolves them, the strictest applicable statement applies.
-53. Subject collisions are loud. A project statement whose subject is also a group statement's, and which names no override, is listed as an interaction, must carry a justification that addresses the group statement, and is disclosed as an override is. Listing it refuses nothing.
+53. Subject collisions are loud. A project statement whose subject is also a team statement's, and which names no override, is listed as an interaction, must carry a justification that addresses the team statement, and is disclosed as an override is. Listing it refuses nothing.
 54. Introducing a new subject is a loud, disclosed act. A project statement on a subject the registry does not carry is flagged and disclosed in the same way.
-55. The reader is the backstop. The machine guarantees that nothing on a shared subject is quiet: overrides, interactions and new subjects are listed loudly in the manifest and the case, and no person approves them. The judgement is finished by whoever reads the case, including a group that reruns it. The design does not pretend pattern statements and artful language are fully machine-judgeable.
+55. The reader is the backstop. The machine guarantees that nothing on a shared subject is quiet: overrides, interactions and new subjects are listed loudly in the manifest and the case, and no person approves them. The judgement is finished by whoever reads the case, including a team that reruns it. The design does not pretend pattern statements and artful language are fully machine-judgeable.
 
 **The lens in force**
 
-56. The effective lens for a piece of work is the adopted group statements at their pinned revisions, minus project nullifications of unlocked statements, plus project replacements and additions.
-56a. The adoptions read are the group's and, for a project, the project's, of sets not retired and visible to the viewer, each read from its pinned revision. The effective set is ordered by bias set, then statement id.
+56. The effective lens for a piece of work is the adopted team statements at their pinned revisions, minus project nullifications of unlocked statements, plus project replacements and additions.
+56a. The adoptions read are the team's and, for a project, the project's, of sets not retired and visible to the viewer, each read from its pinned revision. The effective set is ordered by bias set, then statement id.
 57. The lens has a fingerprint computed over the whole effective set. Two computations of one lens give one fingerprint.
 57a. The fingerprint covers, for each statement, its set, id, kind, subject, text, justification and lock, and is computed before any paging, so a page of the lens does not change it.
 57b. The manifest also carries, for each adoption, the section of its pinned revision that states what the set does not enforce, and whether that section is stated.
 58. With nothing adopted, the answer is "no manifest was in force". It is never an empty lens.
 59. A pin whose text the record cannot produce is answered "undetermined", never "not in force".
-59a. Whether one statement is in force for a scope can be asked. The answer gives in force, not in force, or undetermined (where an unreadable pin leaves the lens uncomputable), with the statement's kind and text, its level (group or project), its lock and the lens's fingerprint, so the caller records which lens it checked. It writes nothing.
+59a. Whether one statement is in force for a scope can be asked. The answer gives in force, not in force, or undetermined (where an unreadable pin leaves the lens uncomputable), with the statement's kind and text, its level (team or project), its lock and the lens's fingerprint, so the caller records which lens it checked. It writes nothing.
 60. A project a viewer may not see answers exactly as a project with no lens does.
 61. Every work product cites the manifest in force when it was made. The manifest is part of the evidentiary record.
 62. An AI run records the lens it was formed under.
@@ -168,7 +168,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 64. Bias never shapes what is captured or monitored, only how conclusions are weighed. A scrutiny statement must not cause the system to collect less from a source, or more.
 65. No process may consult an undeclared lens.
-66. There is no credence, reputation or trust score for a source or a piece of content: not computed, not authored, not shared, not a group's own. A score like that is a prior against a class of actor. What a member brings is declared as bias, and evidence accrues to it.
+66. There is no credence, reputation or trust score for a source or a piece of content: not computed, not authored, not shared, not a team's own. A score like that is a prior against a class of actor. What a member brings is declared as bias, and evidence accrues to it.
 67. The system's own judgements about how a document was made (a page's platform, a mechanical difference, two references resolving to one entity) are not bias. They carry their own provenance and are revised by improving the recogniser, not by declaring a lens.
 68. Bias is disclosed and never blocks. Nothing refuses publication, ratification or a run because a lens exists or has changed. Only a bias set's own structure is refused.
 68a. Nothing in a published case rests on the declared bias. A licensed inference may be used while investigating; it cannot carry a published finding, nor a finding the published case relies on. A published finding must still meet the bar under the "bias removed" lens (rule 109). A scrutiny or blocking statement may make a finding harder to support; that is disclosed, as the lens is.
@@ -178,7 +178,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 69. When a lens changes, existing work is not silently stale and not retroactively invalid. It is marked as carrying bias debt.
 70. The old work remains honest as written, because it cites the manifest that was in force. The debt records the difference between that lens and the lens now in force.
 71. Debt is tracked per work product and is visible wherever the work is consulted.
-72. Tracking is continuous. Settlement can be batched, so a group may accumulate changes and re-run in one pass.
+72. Tracking is continuous. Settlement can be batched, so a team may accumulate changes and re-run in one pass.
 73. Three acts settle a debt, and each is recorded. None clears it silently.
     - **The lens moves back.** Recorded as such, with no actor and no reason, because nobody did it.
     - **A re-run under the lens now in force.** The debt is closed with the discharging run's id and both lenses' pins, so a reader sees which run settled it. A re-run under any other lens discharges nothing. A run that was opened and never ran has re-run nothing.
@@ -198,7 +198,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 81. The measure never edits the statement. Text and justification remain a member's authored act; the standing measure is a derived, dated attachment.
 82. A measure's scope is defined by the registry (an entity or a progression), never hand-picked.
 83. A measure is reported whichever way it cuts.
-84. Decay is loud and never blocking. A group that sees a collapsed measure and keeps the statement, saying why, has done something legitimate and recorded.
+84. Decay is loud and never blocking. A team that sees a collapsed measure and keeps the statement, saying why, has done something legitimate and recorded.
 
 **At publication: the manifest**
 
@@ -215,7 +215,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 92. The acknowledgement is authored by the member, never prefilled. An absent one is refused by name. A machine credential is refused.
 93. It is fresh for each edition. Reprinting the previous edition's sentence is refused, "because it is evidence nobody looked".
 94. Nobody is asked to invent a change in their bias. "The lens is unchanged, and here is what it means for the findings added since edition 1" is a true sentence a publisher can write.
-95. It is in the signed bytes, written into every member finding, and in the portable container, so a stranger holding one finding can read it without the group's cooperation.
+95. It is in the signed bytes, written into every member finding, and in the portable container, so a stranger holding one finding can read it without the team's cooperation.
 96. One acknowledgement per case per edition. A case is scoped to the project that gathered its findings, and one project has one effective lens. Two members who signed different acknowledgements are refused, never reconciled.
 97. Findings produced under different lenses are published as separate projects.
 98. The acknowledgement is a disclosure, never a bar. Nothing reads which bias is named, and nothing refuses a case for carrying one.
@@ -225,7 +225,7 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 100. Every statement in force is printed in the signed case: its kind in plain words, its subject, its text, and its justification and evidence directly beneath.
 101. The printed evidence cites only published or otherwise public material, and states how many citations are withheld, never which.
-102. The published page shows "The lens this case was produced under": the publisher's acknowledgement first, then each statement with its reasons, then two sentences on why groups declare bias.
+102. The published page shows "The lens this case was produced under": the publisher's acknowledgement first, then each statement with its reasons, then two sentences on why teams declare bias.
 103. Those two sentences, verbatim but for one word (Bob, 2 October 2026; rule 103a): "Everyone who investigates looks through a lens: what they care about and expect to find. An undeclared lens is the most dangerous kind." and "This team declares its lens, with its reasons and its evidence, so that you can weigh its findings knowing how it looked at the material."
 103a. Bob's second sentence said "This group"; members and visitors read "team", so it is printed with "team".
 104. On screen the section opens collapsed to one line per statement with its justification. In print it is always full.
@@ -238,8 +238,8 @@ The two terms sound alike and mean opposite things for publication. The home doc
 108. When a bias statement is applied to a leg or conclusion, that statement is recorded with it, and the case file carries those records.
 109. The standalone checker takes a lens: as published, bias removed, or the reader's own. For each finding it reports whether the finding still meets the bar and which statements made the difference.
 110. Every regrade report states the honest limit: a re-check re-weighs the analysis that exists; it cannot write the analysis another lens would have written.
-111. An importing group's own lens is applied in its assessment of an imported case.
-112. A group receiving another group's work re-establishes trust by rerunning it under its own lens, never by accepting the producing group's reputation.
+111. An importing team's own lens is applied in its assessment of an imported case.
+112. A team receiving another team's work re-establishes trust by rerunning it under its own lens, never by accepting the producing team's reputation.
 
 ## How it works
 
@@ -255,13 +255,13 @@ The two terms sound alike and mean opposite things for publication. The home doc
 
 A narrow list of subject kinds was proposed as a safeguard and rejected. "Office" would have been inside it, and a statement against whoever holds an office is the closest thing in the system to a prior by role. The kinds it would have excluded (person, ordinance, contract, fund) are the specific, citable ones.
 
-The deeper reason: the construct is a disclosure. A group that already believes a named official acts in bad faith holds that bias whatever the vocabulary permits. Refusing the subject kind does not remove the bias. It removes the declaration and pushes the bias into the unstated, which is the masking the safeguards exist to defeat.
+The deeper reason: the construct is a disclosure. A team that already believes a named official acts in bad faith holds that bias whatever the vocabulary permits. Refusing the subject kind does not remove the bias. It removes the declaration and pushes the bias into the unstated, which is the masking the safeguards exist to defeat.
 
 One residual is recorded with its trigger. A bare scrutiny statement naming a natural person, with a justification and no citations, is admitted. If practice shows it used as a verdict in disguise, the fix is a restriction on that kind when a statement is written, and it is Bob's to rule. The trigger is the first bias set carrying a person-subject statement that a reviewer challenges as a verdict.
 
 ### The masking attack
 
-The attack: a project does not nullify a group statement; it adds a statement whose net effect limits or neutralises one. The five safeguards (rules 51 to 55) are layered so that a contradiction which slips past detection "loosens nothing mechanically; it merely sits in the record looking evasive". Meaning is finished where all meaning is finished: at evaluation, where statements are applied by meaning and not by matching strings, and at the adversarial backstop, since a rerun by an opposing group will name the dodge in public.
+The attack: a project does not nullify a team statement; it adds a statement whose net effect limits or neutralises one. The five safeguards (rules 51 to 55) are layered so that a contradiction which slips past detection "loosens nothing mechanically; it merely sits in the record looking evasive". Meaning is finished where all meaning is finished: at evaluation, where statements are applied by meaning and not by matching strings, and at the adversarial backstop, since a rerun by an opposing team will name the dodge in public.
 
 ### How the lens meets evaluation
 
@@ -290,7 +290,7 @@ The canon's example of a measurable form:
 
 This is "the legitimate form of what a verdict would be". The verdict rule refuses "this office lies". A measured pattern is checkable, bounded, decays if the behaviour changes, and survives being read aloud by an adversary.
 
-A scrutiny statement resting on three misstatements in 2024, against an office since accurate in sixty observed instances, has outlived its justification. The group may keep it and say why. The system does not let the decay go unremarked, because "a bias whose grounds have quietly evaporated is undeclared in the way that matters".
+A scrutiny statement resting on three misstatements in 2024, against an office since accurate in sixty observed instances, has outlived its justification. The team may keep it and say why. The system does not let the decay go unremarked, because "a bias whose grounds have quietly evaporated is undeclared in the way that matters".
 
 ### Why the acknowledgement is checked for freshness and the manifest is not
 
@@ -304,26 +304,26 @@ Published work carries its lens, and opponents will quote it. The trade is accep
 
 Regrade is mechanical. It holds evidence and analysis fixed, swaps one lens for another, re-runs the evaluations and reports, for each conclusion, where it stands under each lens and the chain from each differing statement to the finding, the premise and the conclusion it moved.
 
-Rerun is human. Another group takes a work product with its enclosed manifest and redoes it under its own lens. The two products sit side by side, and the disagreement is tied to named lens differences. This is the rule of no transitive trust made operational between groups.
+Rerun is human. Another team takes a work product with its enclosed manifest and redoes it under its own lens. The two products sit side by side, and the disagreement is tied to named lens differences. This is the rule of no transitive trust made operational between teams.
 
 ## Who does what
 
 | | Does |
 |---|---|
 | A member | Writes statements and justifications; holds a hunch and clears it; resolves a bias debt with a reason; writes the acknowledgement at publication |
-| An administrator | Adopts a bias set for the group, which puts its locked statements in force. (The home document says "Admins define instance bias" and that adopted group statements may carry a lock; who sets a lock is inferred from that, not stated) |
+| An administrator | Adopts a bias set for the team, which puts its locked statements in force. (The home document says "Admins define instance bias" and that adopted team statements may carry a lock; who sets a lock is inferred from that, not stated) |
 | A project's owners | Adopt a bias set for the project; write overrides, naming what they override |
-| The group | Documents its own adoption process. Overrides and interactions are disclosed, not approved |
+| The team | Documents its own adoption process. Overrides and interactions are disclosed, not approved |
 | The system | Refuses malformed statements and illegal moves; computes the lens and its fingerprint; lists overrides, interactions, new subjects and lock violations in the manifest and the case; raises, restates and records settlement of bias debt; keeps every hunch visible and uncounted; refuses publication over an uncleared hunch; stamps the manifest and prints the lens; computes measures |
 | The assistant, where enabled | Works under the lens in force and records it with the run. It adopts nothing, resolves nothing and writes no statement. A policy it reads becomes a proposal only |
-| A reader or another group | Reads the printed lens and the overrides listed in it; re-checks under another lens; reruns under their own. The backstop |
+| A reader or another team | Reads the printed lens and the overrides listed in it; re-checks under another lens; reruns under their own. The backstop |
 
 ## Settled and open
 
 **Settled, in the canon:**
 
 - The three kinds, the verdict rule, statement anatomy and the registry as the one vocabulary of subjects.
-- Group and project levels, locks, the five safeguards, the effective lens and the manifest.
+- Team and project levels, locks, the five safeguards, the effective lens and the manifest.
 - That an adoption of a proposed revision is a replacement and says so.
 - That there is no credence score.
 - Hunch debt disqualifies; bias debt is disclosed. The three settlements of bias debt.
@@ -344,7 +344,7 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 - **A licensed inference and the published case.** Bob's decisions of 17 December (bias is factored out of the published case; nothing in the case rests on it) govern the canon's "licenses or blocks" for publication. Licensing stays available while investigating; a published finding must stand under the "bias removed" lens (rule 68a).
 - **Marked framing in a case.** The same decisions govern: framing under a bias statement stays in drafts and working products; a published case carries the lens only as a disclosure (rule 107).
 - **Review at ratification.** The new wording of Design Requirement 12 governs: overrides, interactions and new subjects are disclosed loudly, approved by nobody, and the reader is the backstop (rules 48, 53 to 55).
-- **The administrator's powers.** Group adoption of a lens by administrators stands (rule 38): it assigns a group act to a role and approves no member's work. Spec 01's "and only those" gives way to a closed, named list of administrators' powers that includes it. That administrators set locks is still only inferred from adoption.
+- **The administrator's powers.** Team adoption of a lens by administrators stands (rule 38): it assigns a team act to a role and approves no member's work. Spec 01's "and only those" gives way to a closed, named list of administrators' powers that includes it. That administrators set locks is still only inferred from adoption.
 - **"Manager" of a project** means its owner (Bob, 10 August 2026). Rule 49.
 - **The axes of strength** are three: capture, connection, testimony (Bob, 29 September 2026; the `strength` requirements).
 - **Relations in the registry.** A declared relation without a source is walked at grade D, the lowest, "declared, not evidenced" (Bob, 5 October 2026), over the Content Framework's "outside the grade scale". Rule 34.
@@ -371,15 +371,15 @@ Rerun is human. Another group takes a work product with its enclosed manifest an
 - **Subject registry:** `substrate/entities`, wave 4. The map's row reads "registry and aliases first; bias subject registry later".
 - **Hunches:** the map places `hypotheses` ("hunches held as hypotheses") in `slice/understanding`, wave U, after the first spine. The old requirements place hunch debt with inquiry, which is wave 5. The map does not say where the hunch on a leg and the refusal to publish over one live. The first spine needs both, since every hunch is cleared before publication.
 - **The manifest and acknowledgement in a case:** `slice/publication`, wave 6, calling the lens read that `slice/bias` publishes.
-- **Regrade for a reader:** the standalone checker, `tool/case-checker`, wave 6. The importing group's lens: `slice/import`, wave I, in the beta.
+- **Regrade for a reader:** the standalone checker, `tool/case-checker`, wave 6. The importing team's lens: `slice/import`, wave I, in the beta.
 - **`kernel/ops`:** adoption, resolving a debt and the acknowledgement are authored acts; the assistant's caller class reaches none of them. No op gives a hunch a grade. Grades and strength follow the strength rules (spec 08), where a member's letter, where allowed, stays bounded by a computed ceiling.
-- **Storage scope:** the map and the split design do not place bias. Bob's decision of 17 December 2026 that a project is a focus on the record governs: bias sets and adoptions are group-scoped records, and a project's adoption names its project as its focus. Where to store them is design.
+- **Storage scope:** the map and the split design do not place bias. Bob's decision of 17 December 2026 that a project is a focus on the record governs: bias sets and adoptions are team-scoped records, and a project's adoption names its project as its focus. Where to store them is design.
 - **Scheduler:** the bias debt sweep is a consumer of `kernel/scheduler`.
 
 ## In the old code
 
 - **Module:** `bias` (about 1,900 source lines), mode RESHAPE. Beside it: `entities` for the registry; `inquiry` for hunch debt and for registering a question's findings as work products; `ai-runs` for the run's lens and re-run discharge; `publication` and `case-disclosures` for the stamped manifest and the acknowledgement; `hypotheses` for hunches held as hypotheses.
-- **Built, by the canon's own account:** the bias set and its checks (structure, verdict, bar, citation, residue section); the state machine; adoption with a required reason and pins; the effective lens and its fingerprint, with lock violations reported; reading an outside policy into a proposal; the group's description as a starting draft; bias debt raised, swept and settled three ways; the manifest stamped into a published case and required there; the authored acknowledgement with its freshness check; the marker for an adoption pinning a proposed revision.
+- **Built, by the canon's own account:** the bias set and its checks (structure, verdict, bar, citation, residue section); the state machine; adoption with a required reason and pins; the effective lens and its fingerprint, with lock violations reported; reading an outside policy into a proposal; the team's description as a starting draft; bias debt raised, swept and settled three ways; the manifest stamped into a published case and required there; the authored acknowledgement with its freshness check; the marker for an adoption pinning a proposed revision.
 - **Designed, not built, or built: the requirements disagree.** Listing an interaction and a subject outside the registry: the `bias` requirements list them under "Not yet built", while their own status line says every requirement is met except the strictest-wins and override-by-effect one. Both are stated; the code was not read.
 - **Designed, not built:** override by effect and strictest-wins (deferred); regrade and rerun; evidence accruing to statements and the measurable form.
 - **Deferred:** the pre-publication refusal of an uncleared hunch. The home document's body says it "exists"; its list of stale sections, the later entry (status as of 9 October 2026), says it is deferred. The printing of the full lens (ruled 1 October 2026) is not covered by the `bias` requirements; it would be publication's.
@@ -403,7 +403,7 @@ No module's code was read for this spec.
 | Where | Change | Why (source) |
 |---|---|---|
 | Rule 4, table | Hunch debt row: "a grade, asserted ahead of its evidence", "the member"; bias debt row: "the group" (was "a connection…", "the group or project"). A note under the table marks the edit and its tension with rules 12, 13 and 38 | Content Framework §13.1, lines 1565-1570 |
-| Rule 20 | Text unless a nullification, which names what it nullifies; citations optional (anchored once they exist); a lock on group statements | `bias.md` R2; Declared Bias, "Statement anatomy", lines 97-101 |
+| Rule 20 | Text unless a nullification, which names what it nullifies; citations optional (anchored once they exist); a lock on team statements | `bias.md` R2; Declared Bias, "Statement anatomy", lines 97-101 |
 | Rule 63 | Replaced: a measure never edits a statement; no machine credential adopts; reading a policy writes nothing (was "no machine writes, amends or retires a statement", overstated: the policy reader and the description draft propose statements) | Content Framework §13.1, line 1533; `bias.md` R19, R27 |
 | Rule 73 | Resolve reason at most 4,000 characters | `bias.md` R35 |
 | Rules 25a, 39a, 42a, 56a, 57a, 57b, 59a, 73a, 75a | New: threshold field and policy threshold sentences to the bar; reason size and project existence; re-pin keeps adopter and time; adoptions read and ordering; fingerprint's parts and paging; manifest carries each adoption's "does not enforce" section; in-force query for a statement; re-run link refusals and undetermined comparison; sweep idempotent | `bias.md` R6, R20, R11, R10, R14, R16, R17, R18, R49, R39; Declared Bias, "what settles a bias-debt obligation", lines 364-371 |
@@ -427,8 +427,8 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 3 | The principle restated by effect; "a hunch inflates a grade" kept as the canon's earlier wording | Declared Bias (1 Aug) | K1467 (Bob, 5 Oct) a hunch never moves a grade |
 | Rule 4, table | **Reverses this morning's correction:** hunch debt row "a connection, asserted ahead of its evidence" (not "a grade"); bias debt row "the group, or a project's owners" (not "the group") | CF §13.1 table (30 Jul, amended 5 Aug) | K1467, K1487 (Bob, 5 Oct); `bias` R11 (Bob-approved 26 Sep) project owners adopt |
 | Rule 34 | "At grade D, the lowest" | CF: declared relation outside the grade scale (30 Jul) | `entities` R26 on K1487 (Bob, 5 Oct); lowest = D inferred |
-| Rules 35, 48, 53, 54, 55; Who does what (the group, the reader, the system) | Review at ratification becomes disclosure: listed loudly in the manifest and case, approved by nobody; the reader is the backstop | Declared Bias (27 Jul); DEC-20 (Bob, 2 Aug) | Design Requirement 12, new wording (Bob, 17 Dec; HARVEST-MAP §6 item 36) |
-| Rule 38 | Stands: group adoption by administrators assigns a group act to a role, approves no member's work. Spec 01 r26's closed list includes it | Membership §4.9 "and only those" (26 Jul) | `bias` R11 (Bob, 26 Sep) |
+| Rules 35, 48, 53, 54, 55; Who does what (the team, the reader, the system) | Review at ratification becomes disclosure: listed loudly in the manifest and case, approved by nobody; the reader is the backstop | Declared Bias (27 Jul); DEC-20 (Bob, 2 Aug) | Design Requirement 12, new wording (Bob, 17 Dec; HARVEST-MAP §6 item 36) |
+| Rule 38 | Stands: team adoption by administrators assigns a team act to a role, approves no member's work. Spec 01 r26's closed list includes it | Membership §4.9 "and only those" (26 Jul) | `bias` R11 (Bob, 26 Sep) |
 | Rule 49 | "Managers" reads "owners" | Declared Bias "project managers" (Jul) | DEC-72 (Bob, 10 Aug): manager is the owner role |
 | Rule 68a (new); Terms, Inference statement | A licensed inference serves the investigation only; a published finding must stand under the "bias removed" lens | Declared Bias "licenses or blocks" (27 Jul and later) | Bob 17 Dec, HARVEST-MAP §6 items 23, 33 |
 | Rule 107 | Marked framing only in drafts and working products; a published case carries the lens only as a disclosure | Investigation §8 (Bob, 9 Oct) | Bob 17 Dec items 23, 33 (inferred reading of "factored out") |
@@ -439,6 +439,6 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Open, canon: no credence score | Stays: a session's ruling (23 Sep) put to Bob, unanswered; no later entry contradicts it, so it stands | — | — |
 | Open, canon: other items (mechanical binding, regrade unbuilt, natural-person residue, bias debt and progressions, Case Making's hunch debt on plan premises, measures without requirements) | **Stay open (gap):** none is a contradiction between entries | — | — |
 | In the new architecture, `kernel/ops` | "No op of any class sets a grade or a strength" replaced: no op gives a hunch a grade; a member's letter, where allowed, stays bounded by a computed ceiling | HARVEST-MAP §2 L419 (a proposal) | No later entry removes a bounded letter (RECENCY-VERDICTS, grade and strength) |
-| In the new architecture, storage scope | Bias sets and adoptions are group-scoped; a project's adoption names its project as focus; placement is design | SPLIT-DESIGN (a proposal) | HARVEST-MAP §6 item 29 (Bob, 17 Dec) |
+| In the new architecture, storage scope | Bias sets and adoptions are team-scoped; a project's adoption names its project as focus; placement is design | SPLIT-DESIGN (a proposal) | HARVEST-MAP §6 item 29 (Bob, 17 Dec) |
 | In the old code, refusal over an uncleared hunch | Stated as deferred | Declared Bias body "exists" (1 Aug onward) | Its stale-sections list, status as of 9 Oct |
 | In the old code, interactions and unregistered subjects | **Stays open (same date):** `bias.md`'s status line and its "Not yet built" list are one document of one date | — | — |

@@ -25,13 +25,13 @@ The doorbell is intake and belongs to construct 2. What the instance does on its
 
 ## What it is
 
-The scheduler is the one clock by which a group's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.
+The scheduler is the one clock by which a team's copy of Civicsmith does its own periodic work. Operations is what goes with it: recovering from being stopped at any instant, pacing the instance's requests to other parties' servers, the inbox of work the system routes to members, and audit.
 
 Its purpose, in the System Design's words: the instance keeps its own record current unattended "and recovers from any signal loss by state, never by signal".
 
 ## Why it matters
 
-- Each group runs its own copy in its own account, most on a free tier where every invocation is budgeted. An idle copy must cost nothing.
+- Each team runs its own copy in its own account, most on a free tier where every invocation is budgeted. An idle copy must cost nothing.
 - Every platform worth using stops a routine mid-flight. A system that needs its cleanup code to run will lose or duplicate work.
 - The instance fetches from other parties' servers. It must lean on them no harder than a person would, and learn their capacity only by being refused.
 - Capture, file safety, monitoring, following, AI runs, publication at a set time and the feed all hang their clocks on this one.
@@ -53,7 +53,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 | Cool-off | A period in which the instance sends nothing to a host that refused it |
 | Task | A piece of work the system routes to a named member |
 | Task inbox | Where tasks are held. Not the doorbell's inbox |
-| Knock | Material handed to the group through the doorbell by someone with no account |
+| Knock | Material handed to the team through the doorbell by someone with no account |
 
 ## Rules
 
@@ -138,7 +138,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 56. No queued event is dropped by a count of attempts. The consumer backs off, to at most an hour between tries, and keeps trying while the event is queued.
 57. Every field of a task is bounded at the write. Fields a member reads are limited in length, stripped of line breaks and shown as quoted data. Fields that drive a machine decision are limited to a closed list or a pattern. A malformed task is refused before it lands. "A leaked write token can litter the inbox but never steer the member reading it."
 58. The same grammar check runs at ratification (the gate refuses a bundle whose task file fails it), at the drain, which is the write, and in the audit. It is one function in all three, never a copy.
-59. A task goes to an active owner of a project the document bears on, in this order: the document itself when it is a project; else the project the document is filed in; else the first project that cites it. Failing that it goes to an administrator (rule 59a), and with none it is unassigned. The fallback taken is named on the task so that it can be audited. The owner role is the one that receives tasks; a project has no separate manager. A task is a record of the group; the project it names is its focus, and who may see it follows rule 60b.
+59. A task goes to an active owner of a project the document bears on, in this order: the document itself when it is a project; else the project the document is filed in; else the first project that cites it. Failing that it goes to an administrator (rule 59a), and with none it is unassigned. The fallback taken is named on the task so that it can be audited. The owner role is the one that receives tasks; a project has no separate manager. A task is a record of the team; the project it names is its focus, and who may see it follows rule 60b.
 59a. The founder is never a routing target. The administrator fallback picks only an administrator who may see the task's subject; with none, the task is unassigned.
 60. A task can be forwarded to a member better placed to attest. Forwarding is a member's act. Declared expertise is offered as a hint and never reassigns a task by itself.
 60a. A task may be forwarded, decided or resolved by its assignee, by anyone when it is unassigned, or by an administrator who may see its subject. A forwarded task is decided by the member it was forwarded to, not by the one before.
@@ -154,7 +154,7 @@ Its purpose, in the System Design's words: the instance keeps its own record cur
 65. A knock writes one inbox row and its bytes, and changes nothing else. "Its worst case is by construction a full inbox." It is not a capture and does not enter the record by knocking.
 66. Nothing leaves the doorbell's inbox except to a signed-in member, who resolves each knock as pulled, discarded or back to new, recorded with when and by whom.
 67. A knocker's contact details stay in the inbox. They are readable by members and are never in the record or in any publication.
-68. Handled knocks stay visible. Discarded knocks go to an archive that is cleared automatically on a short schedule, except while any litigation hold is in place in the group. When whether a hold is in place cannot be read, nothing is cleared.
+68. Handled knocks stay visible. Discarded knocks go to an archive that is cleared automatically on a short schedule, except while any litigation hold is in place in the team. When whether a hold is in place cannot be read, nothing is cleared.
 69. The instance keeps a count-only tally of the knocks it turned away: totals by day, never addresses, fingerprints, individual times or content. It is shown to members as status on the inbox page and never as a notification.
 69a. The doorbell accepts at most 5 knocks from one source and 10 in total in any 10 minutes, estimated by a sliding window and counted with the write. The bound is published together with its method, and a would-be knocker is told whenever a limit is in effect.
 70. A store that does not answer is reported as silence. It is never reported as a rate refusal, and never as an empty success.
@@ -199,12 +199,12 @@ The requirement names the consumers one by one. Grouped by what they serve:
 | Retrieval and calculations | The selection sweep; ingesting a calculation's data |
 | Inquiry and understanding | Dated waits; standing questions; re-evaluation notices; ageing of surfaced intent; exploring a question; bias debt |
 | The assistant | Reaping and waking AI runs; recalibration falling due |
-| Publication and network | Publishing at a set time; network notices' weekly seal and attestations; rechecking the group's domain |
+| Publication and network | Publishing at a set time; network notices' weekly seal and attestations; rechecking the team's domain |
 | Members | Draining the task queue; re-notifying at a stage's own interval; the daily update check |
 
 The decision record's counts of consumers went stale each time one was added, and the record says so of itself: "the mechanism is the authority; the counts in this prose are not."
 
-### What a consumer costs a group
+### What a consumer costs a team
 
 The decision record states cost with each clock, "so no group discovers it by being billed for it". Its worked example is recalibration: one probe per registered engine per cadence, on the instance's own account, "and zero on an instance that has registered nothing", because a consumer with no subject wants no wake. Of recalibration the record says: "Turning the feature on is an act; … until a group performs it, this consumer costs exactly nothing." It states this of that consumer, not as a general rule.
 
@@ -222,7 +222,7 @@ The mechanisms the source names for them (a manifest file, a pending queue, a pr
 
 Each host has an allowance that refills continuously at the appetite and holds a small burst. A fetch is admitted when the allowance covers it, and is told how long to wait first, a jittered gap. The default appetite is twelve a minute; a host's own configured figure outranks an instance-wide one, and a setting that is not a positive number is ignored. Refusals of the "too many requests" kind start at a minute and double to a cap of an hour; "forbidden" and "unavailable" start at thirty seconds and cap at thirty minutes. A success clears the count of consecutive refusals and does not shorten a cool-off in force.
 
-The pacing gap is waited only up to a few seconds inside a request; a longer wait is refused with the time to retry. A page's subresources ride the admission of the page's own fetch, with a small stagger, and stop when the host becomes held. An unattended render and the check of a group's own domain go through the governor too; a governor hold makes that check's verdict undetermined.
+The pacing gap is waited only up to a few seconds inside a request; a longer wait is refused with the time to retry. A page's subresources ride the admission of the page's own fetch, with a small stagger, and stop when the host becomes held. An unattended render and the check of a team's own domain go through the governor too; a governor hold makes that check's verdict undetermined.
 
 The constants are recorded in the canon as chosen, not measured.
 
@@ -236,7 +236,7 @@ Members see tasks as "To do" in the one queue. A task resolved is record state: 
 
 ### The doorbell's inbox
 
-It reads like an email inbox. Knocks not yet handled are highlighted, and members can sort by time, by status, by whether the knocker presented a secret, and by project. A group may enable a gatekeeper that dismisses obvious spam and flooding, labelled as machine work. Pulling a knock admits its material to the record as a capture at collected, names the knocker as an unnamed source by the knock's receipt, and names the member who pulled it as the capturing actor. That is construct 2's subject.
+It reads like an email inbox. Knocks not yet handled are highlighted, and members can sort by time, by status, by whether the knocker presented a secret, and by project. A team may enable a gatekeeper that dismisses obvious spam and flooding, labelled as machine work. Pulling a knock admits its material to the record as a capture at collected, names the knocker as an unnamed source by the knock's receipt, and names the member who pulled it as the capturing actor. That is construct 2's subject.
 
 ## Who does what
 
@@ -342,7 +342,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 |---|---|---|---|
 | Rule 59; open item "Manager" | "Manager" reads "owner"; the open item is closed. Reverses this morning's row keeping the source's "project manager" and calling it undefined | `INBOX-GRAMMAR.md` §Routing, "project manager" (contract, 30 Jul, from Bob's A&T ruling of 30-31 Jul) | DEC-72 (Bob, 10 Aug): manager is the existing owner role, no third role. Verdict, RECENCY-VERDICTS "Manager" row |
 | Rule 59; difference "Routing" | Rule 59 states the built order (the document if a project, the project it is filed in, the first citing project, an administrator, unassigned); difference closed. A later delegated/build entry extends the order Bob ruled: flagged for Bob | `INBOX-GRAMMAR.md` (30 Jul): manager, then administrator, "exactly as RULED" | `tasks` R1 (in force; K2575 10 Oct applying Bob's D54; K4218 20 Oct; K5148 25 Oct adds the filed-in arm, a fix-round entry in the build log). Dated by the K-log |
-| Rule 59; open items | Restated as a group record naming a project as its focus; what replaces "filed in" kept open as design | Action and task requirements (Sep-Oct) | Bob 17 Dec, HARVEST-MAP §6 #29 (a project is a focus), #22, #25. Verdict "Project-owned things": placement stays open (only the split design, a proposal) |
+| Rule 59; open items | Restated as a team record naming a project as its focus; what replaces "filed in" kept open as design | Action and task requirements (Sep-Oct) | Bob 17 Dec, HARVEST-MAP §6 #29 (a project is a focus), #22, #25. Verdict "Project-owned things": placement stays open (only the split design, a proposal) |
 | Rule 33b (new); rule 68 | A litigation hold stops a scheduled publication and the clearing of discarded knocks; an unreadable hold state clears nothing | Spec silent; research note S1 §D 11 (not an entry) | `action-holds` Purpose, R4 (T45, K2781 delegated, 11 Oct; amended T51, 26 Oct). Verdict "Hold and scheduled publication" |
 | Difference "A cron" | Closed: rule 2 already states the later text | `SCHEDULER.md` (31 Jul) "never a Worker cron" | `scheduler` R14, R29 (T51; K4566, Bob, 22 Oct): exactly one cron trigger, the watchdog. Dated by the requirement's tranche |
 | Open item "Claims" | Closed as not a contradiction; rules 27 and 34 stand | Technical Architecture §10.7 (Jul) | Its status line (on or before 8 Oct, git) keeps §10.7's rule, names the retired mechanisms, not claims; spec 03's sense is State Rules' editing claims; `scheduler` R-series names no claim (silence, not an entry) |

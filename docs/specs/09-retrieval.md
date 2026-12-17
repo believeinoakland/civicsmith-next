@@ -51,7 +51,7 @@ The research that followed fixed how far the metaphor goes: "read-through acquis
 | Lead | Something a member was told or has reason to believe exists. Somewhere to look, never evidence. (Specs 08 and 08a use "lead" in other senses) |
 | Governed | Said of a look our own pacing held back. A fact about us, not about the source |
 | Query language | The one grammar a member types to search the record |
-| Arm | One part of a query that selects on one kind of thing: the group's own text, a field, passages, content, legs, resolved mentions |
+| Arm | One part of a query that selects on one kind of thing: the team's own text, a field, passages, content, legs, resolved mentions |
 | Viewer | The caller a search is run for, with what they may see |
 | Gate | The condition, built from the viewer, that every search statement carries. (Spec 03 uses "gate" for the checks run before a write lands, and the product brief's Design Requirement 12 for the record's own evidence check) |
 | Indexed unit | One searchable unit of a capture's text: a page, a paragraph, a slide |
@@ -160,7 +160,7 @@ The research that followed fixed how far the metaphor goes: "read-through acquis
 66. A selection is a lease. Its term is published when it is made. Reading it renews it and reports what has moved underneath. Running out is a defined outcome, not an error.
 66a. An expired selection and one that never existed answer identically. The client, which knows when it made its selection and its term, tells them apart.
 67. A query that needs more arms than the engine allows in one statement is refused, with the reason.
-68. The group's own notes and what the documents say are searched by two different arms, labelled apart. A term that appears only inside a captured page is found by the second and not by the first.
+68. The team's own notes and what the documents say are searched by two different arms, labelled apart. A term that appears only inside a captured page is found by the second and not by the first.
 69. Fields and arms are resolved from registries. The vocabulary a member can use is published.
 70. An answer is an envelope, never a bare list. It states the limit actually applied and whether the answer was cut.
 
@@ -171,7 +171,7 @@ The research that followed fixed how far the metaphor goes: "read-through acquis
 73. An unrecognised viewer sees nothing.
 74. Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
 75. A hit inside a project the viewer is not part of is withheld whole. Even a nameless hit would disclose that something mentioning the subject sits in a project they were not invited to.
-76. The same applies to the log: a row that names a document the group holds, directly or through a run's project, is published only when every such document is one the viewer may see. A row whose subject is a thing mentioned is not fenced, deliberately; that awaits a ruling (see "Settled and open").
+76. The same applies to the log: a row that names a document the team holds, directly or through a run's project, is published only when every such document is one the viewer may see. A row whose subject is a thing mentioned is not fenced, deliberately; that awaits a ruling (see "Settled and open").
 76a. At the internet level, everyone outside a lead's reach is answered exactly as for a lead that does not exist. The lead's visibility is applied to the looks before the latest look per subject is chosen, and every list, date, count and cause is computed from what the viewer may read.
 77. For a member's leads, and for the read of documents carrying a standing "looked, indeterminate" marker, a count is a disclosure of existence: the count of withheld rows is not published. The log's tallies at the document, content and meaning levels are not narrowed by viewer, except that a hidden project's run rows are dropped (rule 79).
 78. The public never reaches the working record. A public listing reads only what has been published.
@@ -362,7 +362,7 @@ No module's code was read for this spec. The list of modules is from the module 
 |---|---|---|
 | Rule 15 | Only an answer that found nothing must name the level of its miss; meaning-grain and passage answers also name the level searched (was "every answer names the level it searched") | Content Framework Part II §14.3, lines 1862-1869; `CONTENT-SEARCH-DESIGN.md` §7 row 5; `INTERFACE-CHANGES.md` IC-98, lines 7493-7502 |
 | Rule 21 | Quotation restored to the source's words | `STORE-AS-CACHE.md` lines 467-469 |
-| Rule 76 | Fence limited to rows naming documents the group holds; rows about things mentioned unfenced pending a ruling | `OBSERVATION-LOG-DESIGN.md` Incomplete sections line 29; §6 line 360 |
+| Rule 76 | Fence limited to rows naming documents the team holds; rows about things mentioned unfenced pending a ruling | `OBSERVATION-LOG-DESIGN.md` Incomplete sections line 29; §6 line 360 |
 | Rule 77 | "A count is a disclosure" limited to leads and the route-marker read; bundle-level tallies ungated except a hidden project's run rows | `OBSERVATION-LOG-DESIGN.md` line 18; §6 lines 245-346 |
 | Rules 37a, 50a, 53a, 53b, 53c, 66a, 76a, 84a, 87a | Added: ratify not attempted writes no row; goal-directed collection; a case's statement and unresolvable legs, document-level subjects, meaning-level subjects; expired and missing selections alike; a lead's visibility at the internet level; speaker notes never merged; stale content still resolves | `OBSERVATION-LOG-DESIGN.md` line 143, lines 20-22, §6 lines 322-332; Content Framework Part I §2 invariant 7, lines 329-333; `RETRIEVAL-SUBSTRATE.md` lines 376-379; `CONTENT-SEARCH-DESIGN.md` lines 61-64 and §8 |
 | Standing | Status of `STORE-AS-CACHE.md` (stale status line), `RETRIEVAL-SUBSTRATE.md` (generated columns and expression indexes never made), `CONTENT-SEARCH-DESIGN.md` (item 3 outstanding; 2 MiB bound cannot fire); December sources labelled decisions or proposals | Each document's Status and Incomplete sections; `CONTENT-SEARCH-DESIGN.md` lines 32-52, 194-196, 405-411 |

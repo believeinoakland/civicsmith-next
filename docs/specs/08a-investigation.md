@@ -15,11 +15,11 @@ This spec sits under construct 8, intent and inquiry. Action begins where it end
 
 ## What it is
 
-An investigation is how a group examines a public body, from what first comes in to a published case another group can check and accept. An investigation is a project. A project has an objective, pursues it by posing questions, and answers them through steps that add to the record.
+An investigation is how a team examines a public body, from what first comes in to a published case another team can check and accept. An investigation is a project. A project has an objective, pursues it by posing questions, and answers them through steps that add to the record.
 
 ## Why it matters
 
-It is the working middle of the product: where captured documents become evidence for or against something a group set out to establish. Its rules are what stop a group's hopes, memories and narrative from being counted as support.
+It is the working middle of the product: where captured documents become evidence for or against something a team set out to establish. Its rules are what stop a team's hopes, memories and narrative from being counted as support.
 
 > A member's act commits the group, but what it rests on is graded evidence held to the project's bar. Judgement applies to what a finding signifies and whether to act on it, never to what the facts are.
 
@@ -27,7 +27,7 @@ It is the working middle of the product: where captured documents become evidenc
 
 | Term | Meaning |
 |---|---|
-| Project | An investigation, with an objective. A focus on the group's record |
+| Project | An investigation, with an objective. A focus on the team's record |
 | Objective | What the project is trying to establish |
 | Condition | What the record must hold for the objective's matter to be decided. Not which answer is hoped for. Spec 10 uses "condition" in another sense, a class of item the system puts before a member |
 | Gap | Something the condition needs that the record does not yet hold. The gaps are the work list |
@@ -68,8 +68,8 @@ It is the working middle of the product: where captured documents become evidenc
 13. A step is not an action, and it is never evidence or a leg. What it produces may become evidence by a member's act.
 13a. A records request a step needs is started as an action, and what comes back is the step's product.
 14. A member or the system may do a step. Its record says which.
-15. A step is seen wherever it is taken: on its questions, in its project, or across the group. Nobody chooses. A step taken in a hidden project names no project.
-15a. A step on one or more questions is seen wherever any of those questions is seen, with the member's handle and the project it was taken in, if that project is not hidden. A step in a project (such as the intake interview) is seen by that project's participants. A step for the group is seen across the group.
+15. A step is seen wherever it is taken: on its questions, in its project, or across the team. Nobody chooses. A step taken in a hidden project names no project.
+15a. A step on one or more questions is seen wherever any of those questions is seen, with the member's handle and the project it was taken in, if that project is not hidden. A step in a project (such as the intake interview) is seen by that project's participants. A step for the team is seen across the team.
 16. Each question a step serves records its own outcome. Someone working on the question records it. The system never does, and leaves it "not yet judged".
 17. Dead ends are kept. What a step produced stays in the record whatever the outcome, including "looked, absent".
 18. A step nobody started can be deleted. One that was worked on keeps its record.
@@ -79,7 +79,7 @@ It is the working middle of the product: where captured documents become evidenc
 21. A step may wait on another step, a document arriving, or a date. A loop is refused.
 21a. A wait on a question ("the district's reply, due 1 November") is seen wherever the question is seen, by handle, naming the project it was set in only if that project is not hidden. A reminder a member asked for is seen by that member alone.
 22. A step's date changes only how the step looks as it nears. An overdue one is reported once.
-23. A step's cost is the group's working figure, never a money fact. AI use is not counted in it.
+23. A step's cost is the team's working figure, never a money fact. AI use is not counted in it.
 24. When several projects share a costed step and none is hidden, each project's owners are told the total and who shares the interest. Civicsmith splits nothing. If any sharing project is hidden, no notice is sent.
 
 **What is saved**
@@ -96,7 +96,7 @@ It is the working middle of the product: where captured documents become evidenc
 29. A milestone is set by one project, names that project as its focus, and is never shared with another. It is met when what it waits on is done. A question is done when this project has concluded on it; another project's conclusion does not count.
 30. A deferred or dismissed question, or a step set aside, is not done. The milestone shows it as stuck. A milestone never reads "met" when the work was dropped.
 30a. A step is done when it has ended, whatever its outcome. A member may take a stuck item off a milestone, and that is recorded.
-31. A milestone, like every date of the group's own, is never a finding about government.
+31. A milestone, like every date of the team's own, is never a finding about government.
 32. A status report is never published, carries no figures about individual members, and is never required on a schedule.
 
 **When the work goes quiet**
@@ -111,7 +111,7 @@ It is the working middle of the product: where captured documents become evidenc
 37. A member's act decides. The assistant's full rules are in `11-assistant-and-ai-roles.md`.
 38. A find goes to the joined members of every project that draws on the question, once each, in the member's queue and never by email. Nobody receives anything they may not already see.
 38a. Each member may stop following a question, or start following one.
-39. How often each kind of proposal is accepted unchanged is measured across the group only, never per member.
+39. How often each kind of proposal is accepted unchanged is measured across the team only, never per member.
 
 **Narrative and evidence**
 
@@ -133,7 +133,7 @@ It is the working middle of the product: where captured documents become evidenc
 **A member's own matter**
 
 50. A member's own matter with a public body is helped, in a hidden project of the member's own. Nothing about the private person concerned is ever published.
-50a. That project is seen by the member alone unless they add others. If a public pattern appears, the member may start a group question about it, carrying none of their private material unless they choose to.
+50a. That project is seen by the member alone unless they add others. If a public pattern appears, the member may start a team question about it, carrying none of their private material unless they choose to.
 
 **Publishing a case: what investigation adds**
 
@@ -143,13 +143,13 @@ It is the working middle of the product: where captured documents become evidenc
 54. The case's statements about itself (what it says, why this subject, its scope, what was left out and why, the bias acknowledgement, what changed) are held to the same check.
 55. A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more.
 56. The bias in force is printed in the case, as a disclosure.
-57. **Withdrawn 17 December 2026.** It let a group require named members' approval before a case is signed. Design Requirement 12, in its current wording, gives no person authority to approve or reject a member's work; the one gate is the record's own mechanical check (rules 52 to 54).
+57. **Withdrawn 17 December 2026.** It let a team require named members' approval before a case is signed. Design Requirement 12, in its current wording, gives no person authority to approve or reject a member's work; the one gate is the record's own mechanical check (rules 52 to 54).
 58. The publisher decides which evidence to cite and states what was left out. A reviewer's objection does not travel with the case automatically; the reviewer may add it to the published case afterwards, as anyone outside may.
 
-**Accepting another group's case**
+**Accepting another team's case**
 
-59. After import and recreation, a group accepts finding by finding or the whole case in one act, with one reason. Findings that recreated in part are included only where their gaps are stated in that act. Those that did not recreate are never accepted.
-60. An accepted finding becomes read-only evidence in the importer's record, marked as another group's, and is never stronger than the edition it came from.
+59. After import and recreation, a team accepts finding by finding or the whole case in one act, with one reason. Findings that recreated in part are included only where their gaps are stated in that act. Those that did not recreate are never accepted.
+60. An accepted finding becomes read-only evidence in the importer's record, marked as another team's, and is never stronger than the edition it came from.
 61. If the source withdraws or revises, the acceptance is raised for re-evaluation.
 
 ## How it works
@@ -178,7 +178,7 @@ When a bias statement is applied to a leg or conclusion, that statement is recor
 
 | | Does |
 |---|---|
-| A member | Writes the objective and condition; poses questions; takes steps; records a step's outcome; draws legs; concludes; writes the case's account; publishes; accepts another group's findings |
+| A member | Writes the objective and condition; poses questions; takes steps; records a step's outcome; draws legs; concludes; writes the case's account; publishes; accepts another team's findings |
 | The system | Computes progress and gaps; searches for an existing step; brings later-found data to the questions it bears on; drafts status reports and the case's account; checks every sentence of a case against its evidence |
 | The assistant, where enabled | Takes steps; explores questions; offers finds, hunches and leads, each labelled as the system's |
 
@@ -189,7 +189,7 @@ When a bias statement is applied to a leg or conclusion, that statement is recor
 **Open, as the source records it** (gaps no entry addresses):
 
 - The names members see for a step, a milestone and a status report, and a name that keeps the investigation's work apart from the action plan.
-- Re-checking under a lens, and applying the importing group's own lens when it accepts another group's case, depend on regrade, which is ruled to be built and is not built.
+- Re-checking under a lens, and applying the importing team's own lens when it accepts another team's case, depend on regrade, which is ruled to be built and is not built.
 - The placement and name of the reading-guide library.
 
 **Open after the recency pass (17 December 2026), for Bob:**
@@ -200,7 +200,7 @@ When a bias statement is applied to a leg or conclusion, that statement is recor
 **Bob's decisions of 17 December 2026, as the harvest map records them (section 6, items 17, 20, 22, 23, 29, 32, 33 and 38):**
 
 - A project is a focus on the record, not a container for part of it. It holds what bears on its objective by reference. Work starts inside the focus, and the step outside it is deliberate and visible (the map's section 2, an idea Bob agreed). How wide the default focus is will be tuned on real investigations.
-- The record is as global as it can be; what is strictly per project is small. Confidential projects are supported until publication, and the existing decisions on them stand: evidence is shared across the group, and a hidden project's thinking is fenced.
+- The record is as global as it can be; what is strictly per project is small. Confidential projects are supported until publication, and the existing decisions on them stand: evidence is shared across the team, and a hidden project's thinking is fenced.
 - A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning. Narrative enters a work product only as bias, and bias is factored out of the published case, where the declared bias is shown as a disclosure and nothing rests on it (rules 53, 55, 56).
 - "Understanding" is the combined substrate of data, reasoning and experience on which a member judges. That hunches, leads, contradictions and re-evaluation belong to it is the harvest map's placement (section 2), not Bob's words.
 
@@ -211,7 +211,7 @@ When a bias statement is applied to a leg or conclusion, that statement is recor
 ## In the new architecture
 
 - **Packages:** `slice/inquiry` for questions, legs and conclusions, and for `steps`; `slice/understanding` for hypotheses, contradiction, re-evaluation and intent, and for `investigation` (milestones, status reports, the intake interview). The question explorer and reading guides are part of `slice/assistant`, built separately so that steps, milestones and status reports work fully without AI.
-- **Storage scope** (a proposal in `SPLIT-DESIGN.md`): questions and findings are group-wide, in the meaning scope, because several projects share a question. A project's stance on a question, its milestones and working material are in that project's scope. The map and the split design do not place steps or status reports in a scope. Under Bob's decision that a project is a focus, these are records that name a project as their focus; where each is stored is design, not settled.
+- **Storage scope** (a proposal in `SPLIT-DESIGN.md`): questions and findings are team-wide, in the meaning scope, because several projects share a question. A project's stance on a question, its milestones and working material are in that project's scope. The map and the split design do not place steps or status reports in a scope. Under Bob's decision that a project is a focus, these are records that name a project as their focus; where each is stored is design, not settled.
 - **Waves:** inquiry is wave 5; understanding is wave U, before the beta; the question explorer and reading guides are in the assistant wave, before the beta.
 - **Gap against the beta:** the map defers `steps` (to `slice/inquiry`) and `investigation` (to `slice/understanding`) to "later", after the beta (section 4). Steps, milestones and status reports are therefore not placed before the beta.
 - **`kernel/work`:** looking the system does for a step is routed and returned as a proposal. That every step is looking is this spec's inference; a step may need a records request, which is an action (rule 13a).
@@ -242,11 +242,11 @@ None of these modules' code was read for this spec. The list is from the source'
 | Terms, Lead and Condition | Notes that the words are used in other senses in specs 08, 09 and 10 | Cross-cutting matter 11 |
 | Rule 55 | "framing" dropped from the list of narrative (it conflicted with rule 53) | Investigation §11 line 167 lists "stories, context or human-interest accounts" |
 | Rule 59 | Whole-case acceptance is "with one reason" | Investigation §11 line 172 |
-| Rules 13a, 15a, 18a, 21a, 27a, 28a, 30a, 38a, 44a, 50a | Added: records request as action; who sees a step; deleting a shared untouched step; waits on a question; chance finds and documents without a step; revising an outcome after later data; when a step is done and taking a stuck item off; following a question; a shared note's record and warning; who sees a member's own matter and starting a group question | Investigation lines 63, 65-67, 70, 77, 73 and 94, 84, 78, 110, 142, 134 |
+| Rules 13a, 15a, 18a, 21a, 27a, 28a, 30a, 38a, 44a, 50a | Added: records request as action; who sees a step; deleting a shared untouched step; waits on a question; chance finds and documents without a step; revising an outcome after later data; when a step is done and taking a stuck item off; following a question; a shared note's record and warning; who sees a member's own matter and starting a team question | Investigation lines 63, 65-67, 70, 77, 73 and 94, 84, 78, 110, 142, 134 |
 | Rules, omitted | Not added: each owner's message in a cost-sharing notice | Ten-rule limit; least material of those listed (line 72) |
 | Settled | Design-lane details separated from Bob's approval; rule 53 marked open | Investigation status line 3 and *[detail]* marks at lines 70, 74, 75, 132, 135 |
 | Settled and open | Added: framing under bias; rule 57 against Design Requirement 12; rule 49 against Design Requirement 6; rule 48 against machine interest checks; the bar; the axes of strength | `HARVEST-MAP.md` §6 items 23, 33; `PRODUCT-BRIEF.md` Requirement 12; Ladders §2 line 73; spec 17b rule 70; cross-cutting matters 3 and 6 |
-| Open, regrade | Also the importing group's lens depends on regrade | Investigation incomplete sections line 9; §11 line 172 |
+| Open, regrade | Also the importing team's lens depends on regrade | Investigation incomplete sections line 9; §11 line 172 |
 | 17 December items | Relabelled as Bob's decisions recorded in the map; the placement of hunches and leads in understanding marked as the map's | `HARVEST-MAP.md` §6 items 17, 22, 29, 32, 38; §2 lines 155-157 |
 | In the new architecture | `investigation` in `slice/understanding`; `steps` and `investigation` deferred to "later", stated as a gap against the beta; storage scope marked a proposal, steps and status reports unplaced; `kernel/work` inference marked | `HARVEST-MAP.md` §4 lines 616, 627, 629, 642; §3 wave table; `SPLIT-DESIGN.md` lines 29, 43-44 |
 | In the old code | "Built" replaced by what the registry shows; `reading-guides` added; §10 is a list of parts to be built | `build/modules.json`; Investigation §10 |

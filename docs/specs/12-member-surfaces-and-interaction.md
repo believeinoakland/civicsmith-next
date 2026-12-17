@@ -77,8 +77,8 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 6. Every item belongs to one of three classes, shown to members as "To do", "Noticed" and "Status". The classes are not a severity ladder.
 7. In everything members and readers see, "obligation" is kept for a public body's own duty.
 8. Each class has its own home beyond the queue: Noticed items compose into a case, obligations into a model of how the public body is supposed to work, status into a status history. The queue reaches into all three.
-9. Items are grouped by case. All events on one question or project form a single standing entry per member and case, handled at group level and item by item.
-9a. An item about the group's own installation that belongs to no case, such as a release ready to install, is filed under its own section, "Your team's Civicsmith", never under "no case". (Not yet met.)
+9. Items are grouped by case. All events on one question or project form a single standing entry per member and case, handled at team level and item by item.
+9a. An item about the team's own installation that belongs to no case, such as a release ready to install, is filed under its own section, "Your team's Civicsmith", never under "no case". (Not yet met.)
 10. The entry is standing and accumulating, not a stream. There is no digest and no repeat on a timer. It notifies again only on a snooze increment, or when something new lands after the member last looked.
 11. The unit of state is the event, not the notification. An event has one state and may appear under several cases.
 12. Where questions nest, an event reaches every ancestor question, and one member's resolution settles it for all of them.
@@ -91,7 +91,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 17. An ancestor a member may not see is stated only as an incompleteness: the member learns their item takes part in something not visible to them, and nothing else. No id, title, state or count.
 18. A status fact is one of three things: recorded only, and never surfaced; shown in place, on the thing it concerns; or actionable, which alone earns a queue item.
 19. A notice about the system's own machinery never dilutes what the record noticed about the world. The two classes are never merged.
-19a. When the group's security level becomes high, administrators are told once in their queue, as Noticed, and not again while it lasts; never as a routine count.
+19a. When the team's security level becomes high, administrators are told once in their queue, as Noticed, and not again while it lasts; never as a routine count.
 20. One check across many instances is one item with many instances, never many items.
 20a. Before anything is muted, every item must carry one of the three classes and a catalogued kind of its own class. One item that fails refuses the whole feed, naming the item. (Built. Nine kinds producers minted and the catalogue lacked were found refusing members' whole queues; with each slice registering its own kinds, whether a failure stays with its producer is a contract question.)
 20b. The feed says which of its sources answered: a row for each source, whether it answered and which producers failed, and for each class whether every source that can raise it answered. A failed source never reads as "none". A screen says "looked and found none" for a class only when every source of that class answered and no item of it is held; a muted item does not make a class "not clear". Asking again is the retry. (Not yet met.)
@@ -126,7 +126,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 
 **Order and selection in the queue**
 
-37. The default order is by case, then To do, Noticed, Status. A member may re-sort by time added, time due, case or kind, and fold the groups.
+37. The default order is by case, then To do, Noticed, Status. A member may re-sort by time added, time due, case or kind, and fold the teams.
 38. A handler may be applied to a selection. Each item succeeds independently or stays in the list with its own reason.
 39. Where a selected Noticed item is filed under several projects, the member is asked which project decides it, and nothing is defaulted. Until then the item stays selected, is counted as held back, and is not sent.
 
@@ -180,7 +180,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 
 59. One dialog for every act with the rung merely highlighted is not used.
 60. An act whose rung is not yet assigned is treated as reasoned.
-61. An act whose effect cannot be taken back outside the record opens the full dialog stating that effect, whatever its rung: a disclosure once read, a person named, a group-wide gate, a step toward something leaving the group. The rung's name stays honest.
+61. An act whose effect cannot be taken back outside the record opens the full dialog stating that effect, whatever its rung: a disclosure once read, a person named, a team-wide gate, a step toward something leaving the team. The rung's name stays honest.
 62. An act that can never be undone shows the Irreversible weight on its button whatever its rung. Where it is not a publication it opens the full dialog saying it is permanent, not the ceremony.
 63. Only an act heavier than reversible shows a weight mark, with the rung's name as members read it (Reasoned, Terminal, Signed, Irreversible), on its button. A button without a mark does something the member can undo.
 64. The scale is explained once, the first time a member opens a marked button's explanation.
@@ -192,7 +192,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 
 68. The path to publication is a sequence of authored acts: release, stand behind, ground, conclude, accept, ratify, then publish.
 69. The path and the ladder are different things. The path says where material stands; the rung says what an act weighs.
-70. Members are taught two spaces, each with its own frame: the group's working record and the public published record.
+70. Members are taught two spaces, each with its own frame: the team's working record and the public published record.
 71. Material between the two is shown as working material, with a band saying what it is and who can see it.
 72. Each document and case carries a small marker showing where it stands on the way to publication.
 73. Publishing is the only crossing, through the ceremony.
@@ -252,7 +252,7 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 104. A wizard never says or submits anything for a member. The member alone presses an act's button.
 105. Transcribed speech is machine-produced text. It is always shown for correction before it becomes anything, and that it was transcribed is recorded.
 106. When a member's prose becomes a claim, the member authored it. The machine structures only what was said, and asks when it thinks something further is implied.
-106a. From a group's self-identification the machine may propose project defaults, never set them silently: a project's required evidentiary strength is a declaration, and an inferred declaration is not one.
+106a. From a team's self-identification the machine may propose project defaults, never set them silently: a project's required evidentiary strength is a declaration, and an inferred declaration is not one.
 
 **The assistant on the surface**
 
@@ -264,9 +264,9 @@ The answer the canon gives: collapse where the member's experience is genuinely 
 111. Only the assistant's checks against the member's own objective are advisory, and they say so.
 112. Where no account reaches a member, the assistant is absent, not greyed: no button, panel, tray or "suggested" section, and nothing invites them again. Their settings say "not connected" in one line.
 113. Every journey and screen is designed both ways. Without the assistant a member walks the same journeys with the assistant's steps left out, and each thing the assistant would do has a member's own way to do the same work.
-113a. Without the assistant: "Ask" becomes "Find and count", a search with counts that show their method; drafts come from the group's own templates, labelled the same way, in the same field; a standing question still runs, its search re-running on schedule and new matches reaching the member's queue once, as a list, read by no machine.
-114. "Help me write this" works only from what the member tells it and what the group holds, never adds a fact, and is never offered on an act the assistant is refused or on an irreversible one.
-115. Machine work and another group's work are told apart from the group's own by edge, mark and word, never by colour.
+113a. Without the assistant: "Ask" becomes "Find and count", a search with counts that show their method; drafts come from the team's own templates, labelled the same way, in the same field; a standing question still runs, its search re-running on schedule and new matches reaching the member's queue once, as a list, read by no machine.
+114. "Help me write this" works only from what the member tells it and what the team holds, never adds a fact, and is never offered on an act the assistant is refused or on an irreversible one.
+115. Machine work and another team's work are told apart from the team's own by edge, mark and word, never by colour.
 116. In conversation the assistant says "I". In every label and record it is "the assistant", with who asked. It never says "we".
 
 The assistant's own rules are in `11-assistant-and-ai-roles.md`.
@@ -283,29 +283,29 @@ The assistant's own rules are in `11-assistant-and-ai-roles.md`.
 **Wizards**
 
 123. Any multi-step journey can be walked with a wizard. "Let's call guided flows wizards." (Bob, 3 October 2026)
-124. A wizard runs from a wizard script for every group, with no AI and no key.
+124. A wizard runs from a wizard script for every team, with no AI and no key.
 125. The member works on the real screens. The wizard opens the surface that already owns each step, never a copy of it, and says what the step is, why it is needed, and how it serves what was asked.
 126. Wizards are on the main roads and are never gates. Nothing is locked behind one, and leaving one at any step is a non-event.
 127. A script is refused if it names a screen or act that does not exist, lacks a step's "why", or tells a member what to conclude.
 128. A machine never approves a script.
-129. A group's script is versioned and retired, never deleted. No person approves or widens it; every change to it is recorded.
+129. A team's script is versioned and retired, never deleted. No person approves or widens it; every change to it is recorded.
 130. A required wizard that fails blocks the release. A broken optional one is withdrawn until fixed and its owner told.
 131. Wherever wizards begin, a standard mark in a standard place shows them, starts one, or records a new one.
-132. A shared script is approved by the importing group before use.
+132. A shared script is approved by the importing team before use.
 
 **The wide path**
 
 133. Every journey and screen passes eight rules: a front door a newcomer can take alone; wizards on the main roads, never gates; you can always see where you are; explained where it appears and findable again; heavier steps slow you down; any order, and pick up where you left off; many front doors; fast for those who know.
 134. Declared expertise gates nothing.
-135. The design never assumes the group stands outside government.
-136. Where a group has said what kind it is, the welcome offers its focus first. Nothing is locked or hidden by it.
+135. The design never assumes the team stands outside government.
+136. Where a team has said what kind it is, the welcome offers its focus first. Nothing is locked or hidden by it.
 
 **Access, devices and what ships**
 
 137. Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA. A screen is checked before it is accepted.
 138. On a phone a member reads everything and does everyday acts, including capturing a document. Signing, publishing and sending are done on a larger screen "for now", and every act marked irreversible is read on a phone and done on a larger screen; the phone says where to finish.
 139. Member screens come in light and dark. Print and the complete edition are always light.
-140. Everything the interface needs ships inside the group's own installation: no outside fonts, analytics or trackers, on member screens or the public case.
+140. Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers, on member screens or the public case.
 141. Every screen opens with its path in the same place.
 
 **Words and translation**
@@ -313,21 +313,21 @@ The assistant's own rules are in `11-assistant-and-ai-roles.md`.
 142. The interface's words live in one place, each with a stable key, so a language can be added without rebuilding screens.
 143. Each member chooses their language. Screens show in it wherever a translation exists and in English otherwise, word by word, never blank.
 144. Each fixed term (the grades, "Undetermined", the queue's kinds, the acts' names) carries a note on what it means, so every language says the same thing. Renaming words within a language is not offered.
-145. A group may add a language or improve a translation in its own installation. An administrator grants translation per language to named members.
+145. A team may add a language or improve a translation in its own installation. An administrator grants translation per language to named members.
 146. A protected word changed from the assistant's draft is recorded as changed, like every translation change (rule 147), and waits on no second speaker or administrator. Protected words are the fixed terms, the weights, the warnings before outward, signed or irreversible acts, the court notice, and "who can see this" notices.
 147. Every translation change is recorded and can be undone. Any member can mark a word as wrong.
-148. The group's own writing can be read in a member's language on request, as a labelled machine translation with the original one tap away. It never replaces the original.
+148. The team's own writing can be read in a member's language on request, as a labelled machine translation with the original one tap away. It never replaces the original.
 149. Signed and published records stay in the language they were signed in. A translation of a published case is marked unofficial and names the signed original.
 150. Official local names stay as they are, with an explanation beside them. What goes to an office goes in the office's language.
 151. Civicsmith's own words never name a city, county or state.
-152. Civicsmith never says "we" on the group's behalf, and never rewrites the group's words.
+152. Civicsmith never says "we" on the team's behalf, and never rewrites the team's words.
 153. Civicsmith never claims more protection than there is. What is not public is called "not public", never "secret", "confidential" or "safe".
-153a. Each group's administrator chooses whether members are also told, once at joining and once at the first non-public act of each kind, that a court order the group cannot defeat can still require the material to be shown.
+153a. Each team's administrator chooses whether members are also told, once at joining and once at the first non-public act of each kind, that a court order the team cannot defeat can still require the material to be shown.
 153b. A member may keep their own notes, seen only by them, never cited or published. A note becomes an observation, hunch or question only by the member's own act, which does not delete it. A member may revise a note in place, with no history kept, and delete it for good, leaving no marker.
 
 **The public surface**
 
-154. Everything public is the group's. Its name heads every public page. Civicsmith appears only as a small credit, "Made with Civicsmith", never as the publisher.
+154. Everything public is the team's. Its name heads every public page. Civicsmith appears only as a small credit, "Made with Civicsmith", never as the publisher.
 155. The public page of an edition shows when it was signed and when it was published.
 156. The public reader is spoken to from zero, layer by layer, never sold to.
 
@@ -378,7 +378,7 @@ The work must be "efficient, productive, sustainable", and the tool should "fade
 
 ### Wizards and guided starts
 
-There are two libraries: Civicsmith's, shipped with releases and approved by Bob, and each group's own. Three wizards are required: set up and claim, welcome a new member, and the publication ceremony. Bob approved a first library of seventeen scripts on 6 October 2026, the welcome wizard as a first version.
+There are two libraries: Civicsmith's, shipped with releases and approved by Bob, and each team's own. Three wizards are required: set up and claim, welcome a new member, and the publication ceremony. Bob approved a first library of seventeen scripts on 6 October 2026, the welcome wizard as a first version.
 
 A member authors a script by recording a walk-through (screens and acts, never values) or by asking the assistant; building by hand is an advanced editor an administrator grants. Where an account allows it, the assistant may plan a wizard on the fly.
 
@@ -386,7 +386,7 @@ Long tasks such as setup are drawn in numbered parts that open and close, each s
 
 ### Audiences
 
-Three rings. Inside the group: newsroom staff, the newcomer (the centre of gravity: a volunteer with no civic-records experience), the experienced investigator, the professional member, the project owner, the administrator. Invited in: an outside reviewer and the group's lawyer. Outside: someone handing over material, the public reader, outside journalists, partner groups, government offices and oversight bodies. Across every ring: members who read in another language, screen-reader and keyboard users, and people on a phone. The assistant is an actor, not an audience.
+Three rings. Inside the team: newsroom staff, the newcomer (the centre of gravity: a volunteer with no civic-records experience), the experienced investigator, the professional member, the project owner, the administrator. Invited in: an outside reviewer and the team's lawyer. Outside: someone handing over material, the public reader, outside journalists, partner teams, government offices and oversight bodies. Across every ring: members who read in another language, screen-reader and keyboard users, and people on a phone. The assistant is an actor, not an audience.
 
 ### The visual language
 
@@ -398,7 +398,7 @@ One look for every screen and the published case. Colour always means something;
 |---|---|
 | A member | Chooses; authors every reason; sets aside (defers or dismisses) what was noticed, or takes it up through its own acts; resolves or forwards what is theirs; mutes for themself; signs; publishes; chooses their language, explanation pace and sounds; authors wizard scripts; translates where an administrator has granted them a language |
 | An administrator | Grants translation per language to named members; may resolve another member's To-do (rule 15); grants the hand-built script editor; chooses whether members are told of the court notice (see "Settled and open" on how the last two sit with spec 01) |
-| The system | Publishes what each act needs and what it will refuse; assigns the rung; computes tallies; raises, groups and ages queue items; states what a feed suppresses; renders "Undetermined" with its reason; checks wizard scripts |
+| The system | Publishes what each act needs and what it will refuse; assigns the rung; computes tallies; raises, teams and ages queue items; states what a feed suppresses; renders "Undetermined" with its reason; checks wizard scripts |
 | The assistant, where enabled | Conducts a wizard the member performs; initiates an act the member completes; offers labelled drafts where drafting is allowed; drafts translations; relays the system's refusals |
 | A surface | Renders. It computes no refusal and holds no copy of a rule or of an item's options |
 
@@ -408,7 +408,7 @@ One look for every screen and the published case. Colour always means something;
 
 **Not ruled:** the two-construct shape itself. The home document says it was the session's answer to Bob's challenge and "not a ruling", and sets a test: build the queue and one act, then re-read. No re-reading is recorded.
 
-**Settled by the most recent entry (17 December 2026, by recency):** the member-facing rung names (Reasoned, Terminal, Signed, Irreversible; "Outward" is not one of them); the brand page's translation part, decided by Bob's later translation ruling; administrators resolving another's To-do, which stands; whole-case mutes, which there are none of; "adopt" as the name for taking a Noticed item up through its own acts; what D means; three axes of strength; the assistant requests a capture and never performs one; a member no account reaches sees the assistant absent, with "not connected" in settings; an item's kind is its slug, with its catalogue number beside it; no person approves or widens a group's wizard script, and a protected word waits on nobody.
+**Settled by the most recent entry (17 December 2026, by recency):** the member-facing rung names (Reasoned, Terminal, Signed, Irreversible; "Outward" is not one of them); the brand page's translation part, decided by Bob's later translation ruling; administrators resolving another's To-do, which stands; whole-case mutes, which there are none of; "adopt" as the name for taking a Noticed item up through its own acts; what D means; three axes of strength; the assistant requests a capture and never performs one; a member no account reaches sees the assistant absent, with "not connected" in settings; an item's kind is its slug, with its catalogue number beside it; no person approves or widens a team's wizard script, and a protected word waits on nobody.
 
 **Open or unclear:**
 
@@ -419,11 +419,11 @@ One look for every screen and the published case. Colour always means something;
 - The brand page's mark. The home document says it is "still with Bob"; no later entry on it was found. A gap.
 - Administrators' powers against spec 01 rule 26 ("and only those"). Later entries give an administrator the translation grant (rule 145), resolving another's To-do (rule 15) and the court-notice choice (rule 153a), all later than rule 26's source; the widening of scripts and the back-translation reading are withdrawn (rules 129, 146). Whether the hand-built script editor, granted by an administrator, is a gate on who takes part that Design Requirement 12 withdraws is a reading no entry makes.
 - Snoozing is per case. The requirements record a doubt for the design: snoozing a chosen item hides the case's other items too. No entry settles it.
-- Whether a group importing a shared script adopting it before use (rule 132) is an approval Design Requirement 12 withdraws or the group's own act. No entry says; read here as the group's own act.
+- Whether a team importing a shared script adopting it before use (rule 132) is an approval Design Requirement 12 withdraws or the team's own act. No entry says; read here as the team's own act.
 - Transport. The queue is in the application only. Email "is a separate decision when somebody wants it". A gap.
 - Which status facts earn a queue item is decided generator by generator, and is answered for few. A gap.
 - The flow model and the status history, two of the three homes, do not exist.
-- Whether and how a group issues translations of a published case. A gap.
+- Whether and how a team issues translations of a published case. A gap.
 - A member's handle is fixed at joining and never reused: ruled by Bob, and provisional, "for the time being" (Bob, 12 October 2026).
 - The queue's producers (`queue-producers`, `notice-producers`, `action-producers`) and the task inbox's grammar were not read; the kinds they raise and their doors are owed before the feed's contract is written.
 - Exact marks, sentence patterns, frames and colours are left to the design.
@@ -442,12 +442,12 @@ The first point below is Bob's decision of 16 December; the second rests on that
 
 - **`ui/feed`:** the queue. The old `queue` is reshaped in wave 7 as a feed core with a producer registry. The four old producer modules are dropped: each slice registers its own feed items. The old `tasks` is placed in `ui/feed` and deferred to after the beta.
 - **`kernel/ops`:** how a package declares an act, its caller classes, its grade, its answer shape and its refusal codes. The old act pre-flight (`affordances`) is redesigned here in wave 7, each slice declaring its own acts; each act's grade sits beside the act that declares it.
-- **`edge/words`:** the word list, redesigned in wave 1 so that packages return codes and words are bound at the edge. Group translations sit on it and are deferred to after the beta.
+- **`edge/words`:** the word list, redesigned in wave 1 so that packages return codes and words are bound at the edge. Team translations sit on it and are deferred to after the beta.
 - **`ui/shell`, `ui/screens`, `ui/assets`:** the page, frame, session and routing; the screens, each carried with its slice; the frozen design data. Wave 7, growing beside each slice.
 - **`ui/wizards`:** the wizard scripts and their screens, deferred to after the beta.
 - **`e2e/journeys`:** the end-to-end walk, one journey per slice.
 - **`slice/public-read` and `tool/case-checker`:** the public pages and the stranger's check, wave 6, with Publication.
-- **`slice/assistant`:** presented by the interface; it registers its route with `kernel/work` only where a group enables it.
+- **`slice/assistant`:** presented by the interface; it registers its route with `kernel/work` only where a team enables it.
 - **Storage scope:** the map says only that the members' feed spans projects and so "needs a home that is not a project's object, or a read model that gathers from several". It does not place a member's personal state (mutes, snoozes, language, explanation pace, sounds, own notes) in any of the five scopes. A proposal in `SPLIT-DESIGN.md` (§4, the scope table and §4.5) puts the members' feed, as a read model fed by the change feed, and settings in the head scope; a proposal, not a decision.
 
 Two points where the map and this construct's rules meet awkwardly. The three required wizards (setup and claim, welcoming a new member, the publication ceremony) are Bob's ruling, and Bob's decisions of 17 December put distribution and publication in the beta; the map's deferral of `ui/wizards` is a proposal, so the required wizards come before the beta and the map must move them (inferred). "To do" items come from `tasks`, which the map defers, while the feed is in wave 7; whether the beta has a task inbox stays open, the deferral being a proposal and no entry placing it.
@@ -496,7 +496,7 @@ No module's code was read. The list is from the harvest map's section 4 and the 
 | Rules 9a, 13a, 16a, 19a, 20a-20d, 22a, 30a, 30b, 35a | Added from the queue's contract: section for installation items; resolved list and receipts; the homes walk; security level told once; one bad item refuses the feed; sources answered and all-clear; no hidden material, titles, the bell's count; server's clock; the producer's door; findings that cannot be set aside; instance decisions with version; snooze. Not-yet-met marked | `queue.md` R54; R39, R59, R61, R95; R7; R11; R60, R91; R33, R56, R93; R53; R12 and its later amendment; R12, R18, R50, R57; R21, R40. Rule 19a: Interaction Constructs lines 928-929 |
 | Rules 41a, 106a, 109a, 113a, 153a, 153b | Added: ballot divergence at two owners; project defaults proposed never set; three request kinds; rules without the assistant; court notice; members' own notes | Interaction Constructs lines 382-383; 572-574; 560-561; 910-915; 889-894 |
 | Who does what | Member row corrected (approves scripts as project owner; translates where granted); administrator row added | Interaction Constructs lines 602-606, 827-830 |
-| Settled and open | Added: team/group settled, brand page stale; canon contradiction on the brand page's translation part; administrators' powers against spec 01 rule 26; who resolves against Design Requirement 12; whole-case mute open; set-aside states; snooze doubt; grade's meaning; axes of strength; producers owed; handle as ruled and provisional | Interaction Constructs lines 797, 822, 838; `queue.md` R55, A58 note; `DECISIONS.md` design session entry of 14 October 2026; reading notes on 12; cross-cutting matter 3 |
+| Settled and open | Added: team/team settled, brand page stale; canon contradiction on the brand page's translation part; administrators' powers against spec 01 rule 26; who resolves against Design Requirement 12; whole-case mute open; set-aside states; snooze doubt; grade's meaning; axes of strength; producers owed; handle as ruled and provisional | Interaction Constructs lines 797, 822, 838; `queue.md` R55, A58 note; `DECISIONS.md` design session entry of 14 October 2026; reading notes on 12; cross-cutting matter 3 |
 | Added by the re-architecture | "Codes, words at the edge", "registrations" and rule 48 as an admission rule labelled the map writer's proposals; the queue requirements' support for words at the edge noted | `HARVEST-MAP.md` §2 "Rules I would hold", §6 decision 1; `queue.md` R1, R48, R55 |
 | In the new architecture | `SPLIT-DESIGN.md` proposal placing the feed and settings in the head noted as a proposal | `SPLIT-DESIGN.md` scope table and §4.5 |
 | In the old code | Not-yet-met requirements listed | `queue.md` Status line |
@@ -521,7 +521,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 87; open list | Three axes (capture, connection, testimony), testimony shown beside when an account is part of the answer; the axes item removed | Case Making R2, two axes (Bob, DEC-21, 2 August 2026) | `strength` R1, R10 (Bob-approved 26 September); DEC-82 (Bob, 29 September 2026) |
 | Terms (Hint) | Today's earlier note on hunch's second sense amended: held as a hunch, ungraded and labelled; no hunch carries a grade | Content Framework §14.4 "held at the hunch's grade" | K1467, K1487 (Bob, 5 October 2026); `connection-grammar` R1 |
 | Rule 9a | Section title quoted in members' words: "Your team's Civicsmith" | DEC-149 (Bob, 6 October 2026), "your group's ..."; brand-and-voice "group" (on or before 8 October) | K3472 (Bob, 15 October 2026): "team" in every text a member reads |
-| Open list (team and group) | Settled for members' words; the word these design documents use stays open (gap) | — | — |
+| Open list (team and team) | Settled for members' words; the word these design documents use stays open (gap) | — | — |
 | Rule 63, rung table; open list | Member-facing rung names are Reasoned, Terminal, Signed, Irreversible; "attested" kept as the rung's internal name. Dated from the home document's own headings | Ladder "attested" (DEC-19, 3 August; published 8 August 2026); button states "Terminal, Signed or Outward" (DEC-280, Bob, 15 October 2026) | DEC-295 (Bob, 16 October 2026) |
 | Open list (Outward) | Stays open: a gap. No entry defines "Outward"; the later ruling simply omits it | — | — |
 | Open list (brand page translation) | Removed: the translation part is decided | DEC-125 (Bob, 4 October 2026): V1 and V4 "still with Bob" | DEC-157 (Bob, 6 October 2026), amending DEC-127 (4 October) |
@@ -531,6 +531,6 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Standing (DECISIONS row) | "Status" stands. A delegated entry overrode Bob's word, shown here for Bob | Bob, 1 October 2026: "Signal" | DEC-131 (design session under delegation, 5 October 2026), on K1473 (Bob, 5 October) reserving "signal" for scores |
 | Added by the re-architecture (words at the edge) | "The decision of 17 December points to the first" removed: no decision states it. Stays open: the later side is only the map writer's proposal; the canon's wording stands meanwhile | Canon: refusals in "the plane's own words"; summaries "in the record's voice" | HARVEST-MAP §2 "Rules I would hold" (proposal, 16-17 December) |
 | In the new architecture (wizards, tasks) | Required wizards come before the beta; the map's deferral is a proposal and must move (inferred). The task inbox in the beta stays open, as the verdicts hold | DEC-121 (Bob, 3 October 2026), three required wizards | HARVEST-MAP §3-§4 placements (proposals); Bob's decisions of 17 December, items 24, 35 |
-| Rule 132; open list | Stays open, noted: a group adopting a shared script before use is read as the group's own act, not an approval of a member's work; no verdict covers it | DEC-121 (Bob, 3 October 2026) | Design Requirement 12 (Bob, 17 December 2026) |
+| Rule 132; open list | Stays open, noted: a team adopting a shared script before use is read as the team's own act, not an approval of a member's work; no verdict covers it | DEC-121 (Bob, 3 October 2026) | Design Requirement 12 (Bob, 17 December 2026) |
 | Open list (snooze) | Stays open: no entry settles the design doubt | `queue` (DEC-10 (a), per case) | `queue` "Doubt for UX-DESIGN" (a doubt, not an entry) |
 | Open list, other items | Path to publication, public and verify surface, transport, status facts, flow model and status history, translations of a published case, the handle, the producers, marks and colours: stay open as gaps, not contradictions | — | — |

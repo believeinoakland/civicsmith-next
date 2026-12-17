@@ -2,7 +2,7 @@
 
 Rewritten 17 December 2026, a second time, under Bob's instruction of that day: where entries contradict, the one entered most recently governs. Six workers dated both sides of every contradiction the verification raised (`verification/RECENCY-VERDICTS.md`), and all 23 specs, the product brief, `PRINCIPLES.md`, the harvest map and `SPLIT-DESIGN.md` were brought to the most recent entries. Each spec records every change, with the earlier and the later entry, in its "17 December 2026, by recency" table.
 
-What is left is in five parts. Part 1 was rewritten again the same day at Bob's request: each place where the canon contradicts itself now shows both versions, how they conflict, and a recommendation.
+Bob ruled the nine contradictions in part 1 "as recommended" and answered four questions in part 2, on 17 December 2026 (harvest map §6, items 48-61). What is left for him is in part 2: four rulings asked for and never given, each explained, and nine questions that applying his rulings raised, each with a recommendation.
 
 1. Nine places where the canon contradicts itself and recency cannot settle it, each with both versions and a recommendation.
 2. Questions with no entry on one side.
@@ -12,7 +12,7 @@ What is left is in five parts. Part 1 was rewritten again the same day at Bob's 
 
 Each recommendation in part 1 is mine, formed from the whole canon; it decides nothing until Bob rules.
 
-## 1. Nine places where the canon contradicts itself
+## 1. Nine places where the canon contradicted itself (ruled 17 December 2026)
 
 Each section quotes both versions, says how they conflict, says what the canon gives as the reason for each and what is built, and ends with my recommendation. The first four sections all turn on Design Requirement 12, so its two wordings come first.
 
@@ -27,6 +27,8 @@ Each section quotes both versions, says how they conflict, says what the canon g
 Bob's own words that prompted the change (`PRINCIPLES.md` §5): only conclusions and findings supported by evidence through sound reasoning go into a work product; narrative only as bias. "That's a gate." The new wording, including "no person" and "who takes part", was drafted by the previous session from its own reading that the requirement "was written against gatekeepers: no board, no approver, no tool that decides whose work is worthy or who may take part". Bob approved the wording. The reading itself is the session's, not the canon's.
 
 ### 1. Who takes part: administrators, project owners, sweeps
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 48). The text below is kept as the record of what was decided.
 
 The new wording meets three sets of rules, each ruled by Bob before 17 December.
 
@@ -54,11 +56,11 @@ The new wording meets three sets of rules, each ruled by Bob before 17 December.
 - Membership is "not a security boundary" and "not a network construct … nothing here crosses a group boundary" (Membership §2). The purposes of membership are a stable name, attribution of consequential acts, declared expertise and project participation (§1).
 - The one stated risk of letting people in is "anyone let through can join and see the group's shared work, including people the group is looking into, so sensitive work belongs in hidden projects" (Bob, 5 October).
 - The canon does not say roster control is a defence against infiltration. That phrase in the earlier version of this document, and in spec 01, was ours. It is now removed.
-- Owner ratification of a sweep rests on the Intake Doctrine. What a group collects unattended is "editorial choice, since what the group declines to hold is the group's decision", and breadth is accountable "exactly when the breadth is the group's ratified policy". The sweep's budget "is a security control".
-- What "takes part" originally meant: Design Requirement 3, "Anyone can form a group. No approval exists … This eliminates gatekeeping at the point of entry". And the old Requirement 12, "No tool is required for participation". Both are about taking part in civic work and in the network, not about joining a particular group.
+- Owner ratification of a sweep rests on the Intake Doctrine. What a team collects unattended is "editorial choice, since what the group declines to hold is the group's decision", and breadth is accountable "exactly when the breadth is the group's ratified policy". The sweep's budget "is a security control".
+- What "takes part" originally meant: Design Requirement 3, "Anyone can form a group. No approval exists … This eliminates gatekeeping at the point of entry". And the old Requirement 12, "No tool is required for participation". Both are about taking part in civic work and in the network, not about joining a particular team.
 - Requirement 13 expects opponents to "disrupt, co-opt, discredit, infiltrate". The remedies it names are blocking at the individual level, standards that make bad work identifiable without gatekeepers, and the property that "compromising any single group … does not compromise the network".
 
-**Recommendation.** Keep all three sets of rules, and narrow the new wording so it says what it was meant to say. Each group is a voluntary association of people doing work together. It has to be able to say who its members are, because members see the group's shared work, including the people it is looking into, and because every consequential act is attributed to a member. A project's owners have to be able to say who works on a confidential matter, which Bob's same-day item 32 preserves. And a sweep is the project committing the group to collect material in its name, which the canon treats as the group's editorial choice. None of these judges whether a member's work is good enough, which is what the requirement protects against. And none of them stops anyone taking part in civic work: anyone may form a group (Requirement 3), and nothing outside a group decides who is in it.
+**Recommendation.** Keep all three sets of rules, and narrow the new wording so it says what it was meant to say. Each team is a voluntary association of people doing work together. It has to be able to say who its members are, because members see the team's shared work, including the people it is looking into, and because every consequential act is attributed to a member. A project's owners have to be able to say who works on a confidential matter, which Bob's same-day item 32 preserves. And a sweep is the project committing the team to collect material in its name, which the canon treats as the team's editorial choice. None of these judges whether a member's work is good enough, which is what the requirement protects against. And none of them stops anyone taking part in civic work: anyone may form a team (Requirement 3), and nothing outside a team decides who is in it.
 
 Proposed wording for Requirement 12, keeping everything Bob approved and adding the boundary:
 
@@ -69,6 +71,8 @@ Two consistency fixes follow:
 - Spec 01's claim that roster control is "the protection against infiltration" had no source and has been removed.
 
 ### 2. The breach override and "send anyway" (spec 16, rules 37, 44)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 49). The text below is kept as the record of what was decided.
 
 **Version 1** (Action v0.2, approved by Bob 11 October; rules 2 and 3, `BIO_Action_v0_2.md` lines 40 and 42):
 
@@ -89,11 +93,13 @@ Bob chose this pattern on 30 September, choosing it over refusing outright, whic
 
 **Recommendation.** Treat the two halves differently.
 - **The override for a missing determination stays.** A letter, demand or filing is an outward act, not a work product in the canon's sense. The grounds are narrow (a cited legal deadline, or an imminent irreversible act), disclosed, and refused when absent. Removing them would push urgent action outside the record.
-- **"Send anyway" for a sentence the record contradicts should go.** A contradicted sentence is not a premise awaiting proof. The record shows it to be false. The canon already refuses it outright in a case's account ("Lying is not bias"), and an outward letter carrying it is where the group is "most exposed to a defamation claim". The new Requirement 12 is the right place to make the evidence check final for statements of fact, whatever the medium. The member can still send their own words as opinion or question, which are never flagged.
+- **"Send anyway" for a sentence the record contradicts should go.** A contradicted sentence is not a premise awaiting proof. The record shows it to be false. The canon already refuses it outright in a case's account ("Lying is not bias"), and an outward letter carrying it is where the team is "most exposed to a defamation claim". The new Requirement 12 is the right place to make the evidence check final for statements of fact, whatever the medium. The member can still send their own words as opinion or question, which are never flagged.
 
 This reverses Bob's ruling of 9 October on the second point. That ruling rested on the old Requirement 12, which the new wording replaced.
 
 ### 3. Gate 1's private answers and "transparent" (spec 11)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 50). The text below is kept as the record of what was decided.
 
 **Version 1.** Bob, 19 October 2026 (`lane/ai-design` PROCESS §1):
 
@@ -106,15 +112,17 @@ The drafts that implement it keep "a private part (expected answers, held by Civ
 **How they contradict.** A test whose expected answers are secret is not fully open to inspection. A test whose answers are public can be trained or tuned against, and then it proves nothing.
 
 **Recommendation.** Transparency of method, not of the live answer key. Publish:
-- what Gate 1 tests and why (the item groups, including restraint and "civic work not refused");
+- what Gate 1 tests and why (the item teams, including restraint and "civic work not refused");
 - the scoring code and the thresholds Bob sets;
 - every result per part, with its interval;
 - the retired items with their answers, as they rotate out;
-- the real-matters set once it exists, which Bob already ruled becomes a standing check shown to groups.
+- the real-matters set once it exists, which Bob already ruled becomes a standing check shown to teams.
 
 Keep only the current challenge items' answers private. This is how examinations stay honest while being accountable. It meets both Bob's "no opportunity for the results to be gamed" and "transparent methodology". Gate 1 also does not gate a member's work. It decides which tools Civicsmith offers, which is the catalogue Bob decided Civicsmith keeps.
 
 ### 4. The stewards' power to withdraw shared services (spec 15)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 51). The text below is kept as the record of what was decided.
 
 **Version 1** (Action v0.2 rule 21, approved by Bob 11 October):
 
@@ -129,18 +137,20 @@ Bob also ruled the service's "remedies limited to withdrawing shared services", 
 - Requirement 9: "No automated system removes content without community review."
 - New Requirement 12: no person may "reject a member's work".
 
-**How they contradict.** Stewards can withdraw a group's public listing and a member's contribution to the shared template library. The requirements say nothing is removed by an authority and flagged material stays visible.
+**How they contradict.** Stewards can withdraw a team's public listing and a member's contribution to the shared template library. The requirements say nothing is removed by an authority and flagged material stays visible.
 
-**What is built.** The `stewards` requirement allows four kinds of report, including "other". The steward dismisses or withdraws, with a reason. A withdrawal stands until a steward reinstates it, and nothing touches a group's record. There is no appeal.
+**What is built.** The `stewards` requirement allows four kinds of report, including "other". The steward dismisses or withdraws, with a reason. A withdrawal stands until a steward reinstates it, and nothing touches a team's record. There is no appeal.
 
 **Recommendation.** Keep the stewards, with three changes that bring them under the requirements.
-1. Their reach is Civicsmith's own shared infrastructure only: the shared template library, shared profiles, and the "Teams at work" listing on civicsmith.org. That is exactly the custodial role Requirement 1 allows, over shared infrastructure, not over a group's content. Nothing a group holds in its own copy is touched. A withdrawn template stays in its author's copy.
+1. Their reach is Civicsmith's own shared infrastructure only: the shared template library, shared profiles, and the "Teams at work" listing on civicsmith.org. That is exactly the custodial role Requirement 1 allows, over shared infrastructure, not over a team's content. Nothing a team holds in its own copy is touched. A withdrawn template stays in its author's copy.
 2. Work products in the believeincities.org directory follow Requirement 10: flagged and left visible, never withdrawn. Spec 15 should keep the two directories apart, as the canon does.
 3. Add what is missing: the reason for each withdrawal published in the register, the "other" ground removed (grounds should be closed: fabricated evidence, harassment, impersonation), and a request for reconsideration decided by a steward who did not make the withdrawal.
 
 With those, a withdrawal is the custodian of a shared service refusing to carry abuse. It is not a rejection of a member's work.
 
-### 5. The producing group: "whatever a caller wrote" or "a caller's own statement is kept" (spec 03)
+### 5. The producing team: "whatever a caller wrote" or "a caller's own statement is kept" (spec 03)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 52). The text below is kept as the record of what was decided.
 
 **Version 1.** State Rules Consistency v1.5, amendment of 21 September 2026, lines 1800-1801:
 
@@ -150,21 +160,23 @@ With those, a withdrawal is the custodian of a shared service refusing to carry 
 
 > 3. **Nothing recorded (decision c).** A write that must name its producing group is never given a default. A caller's own statement of its group is kept as the caller's, exactly as before; a creation stating none ... [is] refused by name
 
-**How they contradict.** Read as written, version 1 says the plane always overwrites whatever group a caller states, and version 2 says a caller's statement is kept. Both were decided on the same day by a session under Bob's delegation (decisions (a) and (c)). Bob ruled only the premise, that there is no migration (lines 1791-1795).
+**How they contradict.** Read as written, version 1 says the plane always overwrites whatever team a caller states, and version 2 says a caller's statement is kept. Both were decided on the same day by a session under Bob's delegation (decisions (a) and (c)). Bob ruled only the premise, that there is no migration (lines 1791-1795).
 
 **What the canon says each is for.**
-- Version 1: the group "is in signed bytes and a redeploy must not be able to move it". A hard-coded literal had put the wrong producer into other groups' signed records (lines 1788-1793).
-- Version 2: when the store records no group, a write is never given a default, so no wrong group is invented.
+- Version 1: the team "is in signed bytes and a redeploy must not be able to move it". A hard-coded literal had put the wrong producer into other teams' signed records (lines 1788-1793).
+- Version 2: when the store records no team, a write is never given a default, so no wrong team is invented.
 
 **What is built.** `promotion` R13 does both, in turn: "A creation takes the instance's recorded producing group ... With no recorded group, the document's `group`, else the envelope's, is kept, and a creation stating none is refused." The interface tests check the same split, and `instance-setup` R1-R4 (approved by Bob, 26 September) gives the plane one reader, `producingGroup()`, which reads the store only.
 
-**Recommendation.** This is not a real conflict; the text reads as one only because version 2's heading carries its scope. Version 1 governs whenever the store records a group: the store's value is stamped, and a caller cannot override it. Version 2 governs only when the store records none: the caller's statement is kept, and a creation stating nothing is refused. That is what was built and tested. Spec 03 should state the rule in that order, as one rule:
+**Recommendation.** This is not a real conflict; the text reads as one only because version 2's heading carries its scope. Version 1 governs whenever the store records a team: the store's value is stamped, and a caller cannot override it. Version 2 governs only when the store records none: the caller's statement is kept, and a creation stating nothing is refused. That is what was built and tested. Spec 03 should state the rule in that order, as one rule:
 
 > A document the plane creates carries the store's recorded producing group, whatever a caller wrote. Only where the store records none is a caller's own statement kept; a creation stating none is then refused.
 
-In the new architecture, a store that records no group should be possible only before the founder claims the copy. I would make the second branch an install-time state, not a running one.
+In the new architecture, a store that records no team should be possible only before the founder claims the copy. I would make the second branch an install-time state, not a running one.
 
 ### 6. How far the constrained-endpoint rule reaches (spec 03, rule 57)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 53). The text below is kept as the record of what was decided.
 
 **Version 1, wide.** Technical Architecture Decisions v10 §10.4, lines 1159-1161:
 
@@ -192,6 +204,8 @@ That keeps the safety the wide sentence wanted (no outside caller can write stat
 
 ### 7. A workbook's identity (spec 17f)
 
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 54). The text below is kept as the record of what was decided.
+
 **Version 1.** Capability Ladders (5 October 2026), line 122:
 
 > *One `CALC-` object with two engines* (recipes, workbooks), one leg kind, one grade rule, one way of being carried in a case
@@ -208,9 +222,11 @@ Bob's ruling of the same day (`build/rulings.md` line 1450): "Calculation: one c
 
 **What is built.** Workbooks are keyed by capture and project; R1, R2, R20 and R21 are not yet met. A case carries a workbook row, and case import keeps a workbook row "not recreated".
 
-**Recommendation.** Version 1. It is Bob's own ruling, and version 2 does not oppose it; it defers. The two-identity form is an accident of the order the requirements were written in. In the new architecture, `substrate/analysis` should hold one calculation object (`CALC-`) with an engine field (recipe or workbook). A workbook calculation cites its captured file by content address. Its key is not the project, because Bob's decisions of 17 December make calculations group-wide with the project as their focus.
+**Recommendation.** Version 1. It is Bob's own ruling, and version 2 does not oppose it; it defers. The two-identity form is an accident of the order the requirements were written in. In the new architecture, `substrate/analysis` should hold one calculation object (`CALC-`) with an engine field (recipe or workbook). A workbook calculation cites its captured file by content address. Its key is not the project, because Bob's decisions of 17 December make calculations team-wide with the project as their focus.
 
 ### 8. A combined measure, or a score (spec 17f)
+
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 55). The text below is kept as the record of what was decided.
 
 **Version 1.** Bob, 5 October 2026 (`build/rulings.md` line 1475, "I agree with your recommendation"):
 
@@ -238,6 +254,8 @@ That keeps what both sides protect. Analysis is not devalued, which was Bob's po
 
 ### 9. The domain's fourth verdict (spec 13)
 
+**Ruled by Bob, 17 December 2026: as recommended** (harvest map §6, item 56). The text below is kept as the record of what was decided.
+
 **Version 1.** Publication v0.1 §7 point 3, lines 616-619:
 
 > RULED 2026-09-23 ... The verdict set has a FOURTH value, `undetermined` ... The domain is NOT shown while its verdict is `undetermined`, and members see the undetermined state stated as such, never as `absent`.
@@ -256,27 +274,109 @@ That keeps what both sides protect. Analysis is not devalued, which was Bob's po
 
 ## 2. Questions with no entry on one side
 
-These are not contradictions: nothing in the canon answers them. They need Bob's word or design.
+Bob answered four on 17 December 2026 (harvest map §6, items 57-60):
 
-**2.1 What publication opens.** A published case carries all its evidence and reasoning (#30), and a source's identity stays withheld (#32). Does publishing also open the rest of a hidden project's thinking: lines ruled out, hunches cleared, notes? No entry says.
+- **What publication opens.** Publishing a case opens what the case carries. Opening the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses, with a default of no. Applied in specs 01 (rule 111a) and 13 (rule 12a).
+- **Analysis is a dimension** ("a valuable one!"). Applied in 17f; it comes before the beta.
+- **Contracts are a dimension** of their own ("also valuable"). Applied in 17e (rule 4a) and 17d (rule 22a). No spec for the contracts dimension exists yet.
+- **"Team", not "group",** in these documents. Applied across the brief, the harvest documents and every spec; code identifiers keep `group`, and quotations of the canon keep their words.
 
-**2.2 Is analysis a dimension?** The brief and the map treat it as one. Bob's wording of 17 December names time, money, organisations, ties and the four norms "and the like". If it is one, it comes before the beta; the map already proposes that.
+### 2.1 Four rulings asked for and never given
 
-**2.3 Contracts.** Bob's definitions put promises and covenants with policies and say nothing of contracts. Is a contract a law-like binding, a policy, or neither?
+Bob asked for each to be explained clearly. Each recommendation is mine.
 
-**2.4 The word these documents use.** Members read "team" (Bob, 15 October); identifiers keep "group". These design documents still say "group". Which should they use?
+**(a) Should a look at a person, office or organisation, made inside a hidden project, be hidden from uninvited members? (spec 09, rule 76)**
 
-**2.5 Rulings asked for and never given.**
-- Things mentioned are left unfenced at the meaning-level frontier (09).
-- The "no single credence score" ruling said "Bob may overrule"; no answer was recorded (07).
-- Confining a minted credential to scratch (15).
-- The refusal sentence for an escalation that is not open was returned to Bob and never adopted (16).
+*What it is.* The observation log records every time the system looked at something, so Civicsmith can say what has and has not been examined. At the meaning level, a row is about one of three things: a capture, a reference, or a "thing mentioned", meaning a person, office or organisation in the team's shared registry. Rows about captures and references are withheld when they point into documents the viewer may not see. Rows about things mentioned are shown to everyone.
+
+*What is undecided.* Whether those rows are fenced too. The design left them open on purpose and asked for a ruling: "STATED on the answer and raised to be ruled rather than inherited" (Observation Log design, line 29). Its reason for leaving them open: the registry is shared across the team, and two other operations already show an entity and its documents to any reader, so "a fence here and nowhere else would be tighter than its rule while changing nothing a caller could not read one op over."
+
+*What changed since.* That reason no longer holds:
+- Spec 09 rule 75 withholds a hit inside a project the viewer is not part of "whole", because "even a nameless hit would disclose that something mentioning the subject sits in a project they were not invited to".
+- A hidden project's run is "that project's thinking" (rule 79).
+- Hypotheses in a hidden project stay fenced (17b rule 82).
+- Bob's answer that publication opens a hidden project's thinking only by the publisher's choice keeps that thinking private by default.
+
+*What depends on it.* Whether uninvited members can see that someone looked at "Councilmember X" on a given date from inside a hidden project.
+
+*Recommendation.* Fence them. Show a row about a thing mentioned only when the documents or project it came from are ones the viewer may see; otherwise answer as though no row existed. As it stands, it is the one remaining leak of a hidden project's thinking. The same fence already exists for captures and references, so the work is small.
+
+**(b) Is there ever a credence, reputation or trust score for a source? (spec 07, rule 66)**
+
+*What it is.* A credence score is a reliability rating attached to a person, outlet or agency, or to a piece of content.
+
+*What is undecided.* On 23 September a design session ruled there is none, and put it to Bob: "BIO keeps no credence, reputation or trust SCORE for a source or a piece of content, whether it is computed or authored, shared or a team's own. A score like that is a prior against a class of actor … bad actors are identified by EVIDENCE … Bob may overrule this; it was put to him on 2026-09-23" (Declared Bias, lines 275-281). No answer is recorded.
+
+*What bears on it.*
+- Bob, 5 October: a judgment-like score is allowed only as a labelled machine signal, never as a fact, and "suspicion is never stored as a label on a person".
+- Bob, same day: "no prior by role or suspicion flag as a fact".
+- Bob's ruling today on combined measures: never a grade, never a judgment, never orders people.
+
+*What is built.* No score field anywhere. The record shows, instead, the findings it holds about a source, each with its own grade.
+
+*Recommendation.* Confirm it as Bob's own ruling. A trust score on a source is exactly the stored label on an actor that his 5 October rulings forbid, and it would replace evidence with reputation. Nothing is built against it, so confirming it costs nothing. Confirming it as Bob's, rather than a session's, stops a future session reopening it.
+
+**(c) Must every credential minted for live verification be locked to the scratch area? (spec 15, rule 65)**
+
+*What it is.* At each release, live verification runs in "scratch", a separate test area inside a copy, so the team's real record is never touched. Two kinds of credential are used: ones the software mints itself, and four an operator types into the hosting dashboard.
+
+*What is undecided.* An earlier ruling relied on discipline: name "scratch" on every call, and check the real record's counters before and after. It said a lock would come only "if a live verification is measured writing the real record despite the naming and the witness". That happened twice:
+- a check against a namespace that did not exist was answered from the real record;
+- a knock sent to scratch "filed a knock in the REAL record's inbox".
+
+In both cases the workers had followed the discipline exactly. So the lock was built as an option, and the document says "BOB'S RULING ON WHETHER THIS IS NOW DOCTRINE IS OWED" (Distribution, lines 118-137).
+
+*What is built.* An optional lock set when the credential is minted, and a gate that refuses the real record by name. Dashboard credentials cannot be locked, because there is nowhere to store the property on them.
+
+*What depends on it.* Whether the release checklist requires locked credentials, whether "can be confined" in rule 65 becomes "is confined", and whether the new architecture must carry the lock.
+
+*Recommendation.* Make it doctrine: every credential minted for live verification is minted locked to scratch. Keep the naming discipline and the counter check only for the dashboard credentials, which cannot be locked. The earlier ruling set its own test; the test failed twice with people doing everything right. A structural lock is the only guard shown to work, and it costs nothing.
+
+**(d) What does Civicsmith say when a member tries to move an escalation that is not open? (spec 16)**
+
+*What it is.* An escalation can be open, suspended (paused, still alive), stopped (the team decided not to pursue it, and can reopen it) or ended. One refusal code, `NOT_OPEN`, and one sentence serve two different acts:
+- Advancing or declining a stage is refused when the escalation is suspended or ended.
+- Stopping is refused only when it has ended or is already stopped: "a suspended one may be stopped".
+
+The reviewed sentence reads "This escalation isn't open: a suspended one is resumed first, and one that has ended or stopped doesn't move." That is wrong for an attempt to stop a suspended escalation. The requirement found the mismatch and returned it to Bob. The built code carries an older sentence that never mentions "stopped".
+
+*The options.*
+1. Change the sentence so it is true for both acts.
+2. Give stopping its own code and sentence.
+3. Require a suspended escalation to be resumed before it can be stopped.
+
+*What depends on it.* Only the words a member reads, unless option 3 is chosen.
+
+*Recommendation.* Option 2. Keep "a suspended escalation can be stopped directly", and give each act its own true sentence:
+- Advance or decline: "This escalation isn't open. A suspended one is resumed first; one that has ended or been stopped doesn't move. Nothing was written."
+- Stop: "This escalation has already ended or been stopped, so it can't be stopped. Nothing was written."
+
+Making a team resume a paused escalation only to stop it would briefly make its proposals due again, for no purpose.
+
+### 2.2 Raised by applying the rulings
+
+These came up while the rulings were applied. Each needs Bob's word.
+
+1. **To whom does a hidden project's thinking open, when the publisher chooses to open it?** To the team, or to the public with the case? Opening it to the public would expose sources the case withholds (spec 13, rules 10, 11). *Recommendation:* to the team only. The case itself is what the public receives, and it already carries everything its findings rest on.
+2. **Who is "the publisher"?** Spec 01 reads it as the owner whose signature commits the case. *Recommendation:* yes; that is how the publication rules already name the signer.
+3. **Spec 16 rule 153 was restored:** an escalation's opener must have joined the determination's project. It had been dropped only because of "who takes part", which item 48 settled. It also meets Requirement 7's "any individual" and the open question of what replaces project membership once a project is a focus. *Recommendation:* keep it for now, and revisit it with the storage design for project-focused records.
+4. **Sources and recipients who are not members (item 53).**
+   - Spec 01 adds rule 134a: a source with no account gives or withdraws consent through an inbox, until a member records it.
+   - Spec 13 asks the same about review-copy recipients, whose comments and acknowledgements become record state.
+   - And whether a publication may go out while a source's withdrawal waits in the inbox.
+
+   *Recommendation:* rule 134a as written. A withdrawal of consent waiting in the inbox holds any publication that names the source until a member records it, because withdrawal must never be lost to a queue. Recipients' comments enter the same way, as material a member records.
+5. **Website keys and join links** let someone who is not yet a member create record state (spec 01). *Recommendation:* treat them as credentials an administrator issued, which makes their use a member-side act under item 53, as spec 01 now reads it.
+6. **May a combined measure order things other than people** (contracts, agencies, budget lines)? Item 55 forbids ordering people. Spec 17f rules 7a and 63 still allow ranking by one quantity only. *Recommendation:* yes, with the formula shown beside the ranking. Ordering budget lines or contracts by a stated composite is analysis. Item 55's protection is about people.
+7. **Listing grounds.** Item 51 closes the stewards' grounds for withdrawal at three. Bob's rule of 15 October for being listed on civicsmith.org has four parts. *Recommendation:* the listing rule says who may be listed; the three grounds say when a listing may be withdrawn. Both stand.
+8. **A reading guide becomes the team's only after another member reviews it** (spec 11). Under item 48, no person approves or rejects a member's work. *Recommendation:* the review becomes a recorded reading, not an approval. The guide is the team's when its author adopts it, with any review shown beside it.
+9. **The contracts dimension needs a spec.** The canon treats contracts inside law, money and obligations; no one has gathered them. *Recommendation:* write `17g-contracts.md` from those sources next, in the same way as the other dimension specs.
 
 ## 3. Readings to confirm
 
 These were applied, but they rest on a reading of an entry rather than its words:
 
-- **"Actions are based on cases"** (Bob, 16 December) is read as: an action rests on a case that is published, checked and held, or accepted from another group. Plans may still be acted on before publication. The consequence is that evidence-seeking acts made before any case exists (records requests, requests for comment) become investigation steps (16 r12a, 08a r13a).
+- **"Actions are based on cases"** (Bob, 16 December) is read as: an action rests on a case that is published, checked and held, or accepted from another team. Plans may still be acted on before publication. The consequence is that evidence-seeking acts made before any case exists (records requests, requests for comment) become investigation steps (16 r12a, 08a r13a).
 - **"Bias factored out of the published case"** is read as excluding marked framing from a case's text. 08a r53 is now confined to drafts and working products, and 13 r47 is withdrawn.
 - **The lowest grade is D**, for declared relations walked in exploration (06, 07, 17b).
 - **Requirement 6:** Bob's ruling of 5 October ("acts, positions, ties and financial interests"; "documented act, tie or interest" for people outside a role) was applied over the Investigation document of 9 October, which cites it. By strict date the later summary would win.
@@ -316,7 +416,7 @@ Also found: two sets of rulings that the specs had credited to Bob (07: 23-24 Se
 None of these is a contradiction. Each spec lists its own under "Settled and open". The ones that shape contracts:
 
 - **Storage and scope.**
-  - Where group-scoped records that name a project as their focus are stored, and what replaces project membership for sight: plans, determinations, escalations, tasks, money trails, calculations.
+  - Where team-scoped records that name a project as their focus are stored, and what replaces project membership for sight: plans, determinations, escalations, tasks, money trails, calculations.
   - Whether a write that spans scopes, such as a hold check with a purge, is atomic or a recorded sequence. Bob's item 25 is an inclination.
   - One alarm or one per object.
   - Registering consumers against the fixed, weighted registry order.
@@ -328,7 +428,7 @@ None of these is a contradiction. Each spec lists its own under "Settled and ope
   - Whether a calibration's cap letter must be computed.
 - **The capture gate.**
   - What counts as a releasing verdict; encrypted and unscannable files.
-  - Release in a group of one.
+  - Release in a team of one.
   - A safe view before a verdict.
   - Any bound on how long use waits.
   - Whether a restricted tier now exists.

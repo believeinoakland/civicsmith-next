@@ -21,7 +21,7 @@ Written 16 December 2026 from `neobobkrause/civicsmith-copy` at commit `b356b42`
 **Fourth revision, 17 December, after Bob's notes on tables and on the assistant**
 
 - **Tables and interface width.** A package's tables are implementation detail by default. Exposing one widens the interface and must be justified and declared in the contract.
-- **The assistant is a package with four jobs**, not only a second client: a provider-neutral interface, a provider catalogue, the move between a member's own AI account and a project's or the group's, and the routing of work to a member or an AI.
+- **The assistant is a package with four jobs**, not only a second client: a provider-neutral interface, a provider catalogue, the move between a member's own AI account and a project's or the team's, and the routing of work to a member or an AI.
 - A proposed eleventh kernel package, `kernel/work`, holds the routing contract so that lower packages never import the assistant. Figure 9 is added.
 
 **Fifth revision, 17 December: five open calls investigated in the old code and documents**
@@ -35,7 +35,7 @@ Written 16 December 2026 from `neobobkrause/civicsmith-copy` at commit `b356b42`
 **Sixth revision, 17 December: Bob's decisions on the fifth, and a storage assessment**
 
 - Decided: the receipt-first capture gate; work routing in the kernel; Anthropic as one provider among several; a shared core with thin layers for laws, standards, policies and judgments; tables exposed where the full set of tradeoffs justifies it.
-- File safety tools, like AI providers, are chosen by each group from a catalogue.
+- File safety tools, like AI providers, are chosen by each team from a catalogue.
 - The October storage design is an input, not a constraint: storage is re-derived as the architecture changes. `STORAGE-ASSESSMENT.md` beside this file assesses SQLite, Iceberg and Parquet for service levels 2 and 3.
 
 **Seventh revision, 17 December: understanding, the beta, and more decisions**
@@ -185,7 +185,7 @@ One point to confirm: the old `inquiry` module stands for Bob's "investigations"
 | `kernel/dimension` | what a dimension declares: its record and relationship kinds, how its records cite and grade, what it publishes for traversal and for find | `connection-grammar` |
 | `kernel/work` | how a package asks for looking to be done (find, pursue, extract, check) by a member or by the assistant; an assistant's result is a proposal a member's act decides; authored acts are never routed | new; the old tree has no router (`steps` records who did a step but does not choose) |
 | `kernel/scheduler` | one alarm, consumers register | `scheduler` |
-| `kernel/instance` | which group, which profiles | `instance-setup` |
+| `kernel/instance` | which team, which profiles | `instance-setup` |
 
 **Substrate.** One package per dimension. Each owns its tables and its document kinds, derives its records from content with a citation and a grade, and publishes typed reads as functions. Its tables are private unless it declares one exposed. `substrate/traverse` is the one read across all of them.
 
@@ -283,7 +283,7 @@ Bob's description (17 December) gives the assistant package four jobs:
 |---|---|---|
 | A provider-neutral interface | The rest of the system asks for a model turn or a run and never names a provider | Partly built. Every model turn goes through one seam, `modelCall` and `converse` in `agent-model`, with three callers. The seam is Anthropic-shaped: the request is a Messages API body, and no provider field exists in any table |
 | A provider catalogue | Ops the interface uses to let a team choose from, and narrow, a catalogue Civicsmith keeps; Bob decides what is listed; members add their own accounts, not entries | Designed in drafts on the `lane/ai-design` branch, never adopted; not built. Bob's provisional answers of 20-27 October 2026 settle the catalogue's control (corrected 17 December 2026; was "add to the list ... boundary design not started") |
-| Account transition | The move from a member's own AI account to one a project or the group provides, and which account pays for an act | Built, for Anthropic. `ai-accounts` picks the first account that is held and on, in the order project, member's own, group. There is no migrate act: the order does the moving |
+| Account transition | The move from a member's own AI account to one a project or the team provides, and which account pays for an act | Built, for Anthropic. `ai-accounts` picks the first account that is held and on, in the order project, member's own, team. There is no migrate act: the order does the moving |
 | Routing | Functions other packages use so that an operation is presented to a member or handed to an AI, without the asking package knowing which | Absent. The old model is the reverse: lower modules know. 92 source files import the test for a machine identity, and machine work arrives through separate proposal ops |
 
 Three things from the reading that shape the new package:
@@ -294,12 +294,12 @@ Three things from the reading that shape the new package:
 
 Anthropic is one provider of the multi-AI design (Bob, 17 December). The AI design lane's charter, which says it is excluded, is out of date on that point.
 
-**Where the routing contract lives** (agreed by Bob, 17 December: in the kernel). The contract sits one tier lower than the assistant. If a substrate or kernel package called a function in the assistant package, it would import upward, and it would stop working in a group that has no assistant. So the contract is a kernel package, `kernel/work`.
+**Where the routing contract lives** (agreed by Bob, 17 December: in the kernel). The contract sits one tier lower than the assistant. If a substrate or kernel package called a function in the assistant package, it would import upward, and it would stop working in a team that has no assistant. So the contract is a kernel package, `kernel/work`.
 
 **What may be routed, corrected against the canon.** An earlier draft had a member's answer and an AI's answer return "the same way either time". That contradicted the ruled boundary: a machine's output is a proposal and a member's is an authored act, and they are different kinds of thing (`PRINCIPLES.md` sections 3 and 4). The contract is therefore:
 
 - A package declares a kind of **looking**: what is asked and the shape of what comes back. Only looking is routable: finding, pursuing, extracting, checking.
-- Routes register. The interface registers the member route and is always present. The assistant package registers its route when a group enables it.
+- Routes register. The interface registers the member route and is always present. The assistant package registers its route when a team enables it.
 - The assistant's route is open only when a member's act has started the run, an account can pay, and the material is not kept from AI. A limit reached refuses, unless the account's owner has declared an ordered list of accounts; then the work moves along it at a step boundary, and the member is asked when the payer changes (Bob, 21 and 27 October 2026; corrected 17 December from "it never passes the work on").
 - What the assistant returns is a **proposal**: labelled as the assistant's, graded only as the record can earn, held apart from the record.
 - **A member's act decides.** The member takes the proposal as proposed, edits it, or writes their own, and the record keeps which.
@@ -317,7 +317,7 @@ Figures 5 and 9 are the two halves of Bob's duality. Figure 5 is inbound: who ma
 
 Bob's requirement: every capability is fully reachable through the interface without AI, and an enabled assistant, from any provider, is a click away throughout. The assistant is optional and central at once.
 
-This is a constraint on `kernel/ops` from the first contract, not a feature added later. There is one set of ops and no private path: the canon has the assistant work "through the owners' services, cited and graded like a member, never by a separate path". But the assistant is not a second member. It is a named non-member with a credential class of its own, which "has no member behind it and therefore holds no capabilities" and sees no more than its principal member. An op declares which classes of caller may call it, and the assistant's class reaches only ops that look or propose. A group that never enables AI loses no capability, and a group that does gets no second architecture.
+This is a constraint on `kernel/ops` from the first contract, not a feature added later. There is one set of ops and no private path: the canon has the assistant work "through the owners' services, cited and graded like a member, never by a separate path". But the assistant is not a second member. It is a named non-member with a credential class of its own, which "has no member behind it and therefore holds no capabilities" and sees no more than its principal member. An op declares which classes of caller may call it, and the assistant's class reaches only ops that look or propose. A team that never enables AI loses no capability, and a team that does gets no second architecture.
 
 **Figure 5. One set of ops; the assistant is a narrower class of caller.**
 
@@ -339,7 +339,7 @@ Capture and acquisition are two halves of one intake package, named in Bob's sen
 - **Uploads are trusted less than fetches.** Only a file this instance fetched itself can be graded low. An upload, or a public submission a member pulls in, always opens in safe view first.
 - **The scanner is ClamAV** in an isolated container with no internet access, plus the system's own structure check for macros, embedded files, external targets and encryption. Outside services are opt-in, and those that share samples are refused.
 
-**The shape proposed.** An earlier draft of this section put the scan before the receipt and refused anything that failed. That is wrong for this product on two counts: a malicious file sent to a group is itself evidence and would never be kept, and a scanner outage would stop all intake. The old order is right about evidence and wrong about use. So:
+**The shape proposed.** An earlier draft of this section put the scan before the receipt and refused anything that failed. That is wrong for this product on two counts: a malicious file sent to a team is itself evidence and would never be kept, and a scanner outage would stop all intake. The old order is right about evidence and wrong about use. So:
 
 - Capture keeps the old order: hash, store, receipt, at once and unconditionally.
 - A gate is added after capture. Nothing is read, searched, cited or published until it has a scan verdict.
@@ -347,9 +347,9 @@ Capture and acquisition are two halves of one intake package, named in Bob's sen
 
 This closes the gap the old requirements name without discarding evidence. Bob agreed this shape on 17 December: true file safety, without discarding evidence unless necessary. Its cost is latency between capture and first use. When there is no verdict, including when the scanner is down, the document stays held and the member is told why.
 
-**File safety tools are chosen by the group.** As with AI providers, a group selects which file safety tools to use, according to the licences it already holds and what it can afford to add (Bob, 17 December). The old code has this already: a catalogue of outside scanners, rebuilders, sandboxes and reputation services, each opt-in with a stated data-handling declaration, an administrator's screen to choose and add one, and a refusal of any service that shares samples. ClamAV is the default that needs no licence.
+**File safety tools are chosen by the team.** As with AI providers, a team selects which file safety tools to use, according to the licences it already holds and what it can afford to add (Bob, 17 December). The old code has this already: a catalogue of outside scanners, rebuilders, sandboxes and reputation services, each opt-in with a stated data-handling declaration, an administrator's screen to choose and add one, and a refusal of any service that shares samples. ClamAV is the default that needs no licence.
 
-That makes two provider catalogues with the same shape: AI providers and file safety tools. I would define the catalogue once, as a small kernel contract (an entry, its declaration of what data leaves the group, who may enable it, and the credentials it needs), and let the assistant and intake each register their kind of provider. Bob's answer (17 December): if appropriate. So it is decided when both catalogues are designed, on whether one contract really fits both without bending either.
+That makes two provider catalogues with the same shape: AI providers and file safety tools. I would define the catalogue once, as a small kernel contract (an entry, its declaration of what data leaves the team, who may enable it, and the credentials it needs), and let the assistant and intake each register their kind of provider. Bob's answer (17 December): if appropriate. So it is decided when both catalogues are designed, on whether one contract really fits both without bending either.
 
 **Figure 6. The intake package: kept as evidence at once, used only after a verdict.**
 
@@ -359,9 +359,9 @@ Two smaller findings. `file-safety` imports `capture` to serve original bytes, w
 
 ### Storage and scale
 
-**The split is now designed on paper in `SPLIT-DESIGN.md`.** Its finding: the bulk of the record (captures, text, the meaning layer) is group-wide, so the October cut "per project" would move the small data and leave the large. It proposes five scopes by kind of data (head, corpus, meaning, project, published), with no transaction spanning two.
+**The split is now designed on paper in `SPLIT-DESIGN.md`.** Its finding: the bulk of the record (captures, text, the meaning layer) is team-wide, so the October cut "per project" would move the small data and leave the large. It proposes five scopes by kind of data (head, corpus, meaning, project, published), with no transaction spanning two.
 
-**The record is global; a project is a focus** (Bob, 17 December). The intention is to keep the record, from documents through to understanding, as global as possible. People draw on all of their past experience to act in the moment, and a group's record should serve it the same way. What is strictly per project should be small. Bob named the tension this creates: a global context has great value, and the task in front of a member needs focus. Finding the balance is part of project-based research and case development.
+**The record is global; a project is a focus** (Bob, 17 December). The intention is to keep the record, from documents through to understanding, as global as possible. People draw on all of their past experience to act in the moment, and a team's record should serve it the same way. What is strictly per project should be small. Bob named the tension this creates: a global context has great value, and the task in front of a member needs focus. Finding the balance is part of project-based research and case development.
 
 For the architecture that means two different things are not to be confused:
 
@@ -437,9 +437,9 @@ The substrate modules moved in this revision are marked RESHAPE as a default. I 
 
 ### The waves
 
-Waves 0 to 7 with S1 are a proposed first spine. A group can install nothing yet, but a member can sign in, capture a document safely, read it, find it, hold what it says about time and money, traverse that, ask a question that rests on it, publish a signed case, with its declared bias, that a stranger can verify, and leave with a verifiable copy of the record.
+Waves 0 to 7 with S1 are a proposed first spine. A team can install nothing yet, but a member can sign in, capture a document safely, read it, find it, hold what it says about time and money, traverse that, ask a question that rests on it, publish a signed case, with its declared bias, that a stranger can verify, and leave with a verifiable copy of the record.
 
-**What the beta holds** (Bob, 17 December): every dimension, because the full set is central to reaching viable conclusions in an inquiry; understanding; the assistant; action; case import, so that another group's published case can be an evidentiary basis for further work; and distribution. So S2, U, I, the assistant, action and distribution are not later work; they are the second half of the road to the beta.
+**What the beta holds** (Bob, 17 December): every dimension, because the full set is central to reaching viable conclusions in an inquiry; understanding; the assistant; action; case import, so that another team's published case can be an evidentiary basis for further work; and distribution. So S2, U, I, the assistant, action and distribution are not later work; they are the second half of the road to the beta.
 
 That puts about 377K of the old tree's 435K source lines in play before the beta, and leaves about 43K for after it (monitoring, following, network notices, the docket and similar). The assistant, action and distribution modules keep the mode DEFER in section 4 only because none has been examined yet; each gets a real mode when its turn comes.
 
@@ -490,7 +490,7 @@ I recommend the left column, with one safeguard against its risk: before S1 is d
 | 7 | Interface shell, feed, journeys (grows with each slice) | 7 | 20,334 | 36,507 |
 | S2 | Substrate, remaining constructs: organisations, norms, law, standards, policies, judgments, analysis | 13 | 25,788 | 23,515 |
 | U | Understanding: hypotheses, contradictions, re-evaluation, intent | 4 | 10,711 | 14,985 |
-| I | Case import: confirm and accept another group's published case | 2 | 2,964 | 5,213 |
+| I | Case import: confirm and accept another team's published case | 2 | 2,964 | 5,213 |
 | dist | Distribution | 4 | 10,452 | 17,349 |
 | assistant | Assistant and AI runs | 16 | 30,562 | 49,001 |
 | action | Action layer | 14 | 34,470 | 44,164 |
@@ -550,8 +550,8 @@ Importers and imports count other modules, from the actual import statements. Si
 | `member-roster` | 2,959 | 4,421 | 5 | 2 | REDESIGN | 1 | kernel/authority | One concept split three ways for size; design the authority contract once. |
 | `record-core` | 2,505 | 5,393 | 99 | 2 | REDESIGN | 1 | kernel/store | The centre of the hidden coupling: `bundles` is read directly by 66 other modules and `files` by 18. New store hands each package only its own tables; what others need, the owner offers as functions, or as a declared and justified exposed table. Its purge engine already takes table registrations. |
 | `membership` | 1,681 | 5,367 | 100 | 4 | REDESIGN | 1 | kernel/authority | 100 importers. See member-roster. |
-| `project-roster` | 1,726 | 3,639 | 15 | 5 | REDESIGN | 1 | kernel/authority | Projects as working groups; minimal first, votes and rescue later. |
-| `ai-accounts` | 2,215 | 3,847 | 13 | 4 | DEFER | assistant | slice/assistant | Built for Anthropic only: picks the paying account in the order project, member's own, group. Needs a provider field. |
+| `project-roster` | 1,726 | 3,639 | 15 | 5 | REDESIGN | 1 | kernel/authority | Projects as working teams; minimal first, votes and rescue later. |
+| `ai-accounts` | 2,215 | 3,847 | 13 | 4 | DEFER | assistant | slice/assistant | Built for Anthropic only: picks the paying account in the order project, member's own, team. Needs a provider field. |
 | `credentials` | 2,799 | 5,171 | 17 | 5 | RESHAPE | 1 | kernel/credentials | Sessions, passwords, signer keys now; AI credentials and security tally later. |
 | `promotion` | 4,000 | 5,248 | 48 | 6 | REDESIGN | 1 | kernel/record | The one write path and the check gate. Keep the rule, add a registration seam so slices contribute checks without the kernel importing them. |
 
@@ -609,7 +609,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | Module | Src | Tests | Importers | Imports | Mode | Wave | Target | Note |
 |---|---:|---:|---:|---:|---|---|---|---|
 | `inquiry-grammar` | 2,056 | 2,013 | 14 | 9 | RESHAPE | 5 | slice/inquiry | Document grammar and checks; registers with the kernel gate. |
-| `accepted-work` | 263 | 863 | 10 | 6 | RESHAPE | I | slice/import | The importing group's reasoned act of accepting an edition, so an accepted finding may support its own work. Mode provisional. |
+| `accepted-work` | 263 | 863 | 10 | 6 | RESHAPE | I | slice/import | The importing team's reasoned act of accepting an edition, so an accepted finding may support its own work. Mode provisional. |
 | `leg-earning` | 1,407 | 1,462 | 8 | 13 | RESHAPE | 5 | slice/inquiry | Rule engine. |
 | `inquiry` | 3,851 | 6,105 | 26 | 17 | REBUILD | 5 | slice/inquiry | The central working object. Rebuild on the new kernel with the old tests as oracle. |
 | `hypotheses` | 1,132 | 2,174 | 2 | 9 | RESHAPE | U | slice/understanding | Hunches held as hypotheses. Part of the experience a member judges from; mode provisional. |
@@ -647,7 +647,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | Module | Src | Tests | Importers | Imports | Mode | Wave | Target | Note |
 |---|---:|---:|---:|---:|---|---|---|---|
 | `case-grammar` | 3,185 | 4,907 | 14 | 4 | RESHAPE | 6 | slice/publication | 210 exports, the widest surface in the tree. Decide the contract first. |
-| `corpus-export` | 1,126 | 1,146 | 3 | 9 | RESHAPE | 6 | slice/publication | In the first spine by Bob's decision (17 Dec): a group that cannot leave can be held. Reads 11 foreign tables through a generic pager, a likely justified exposure. |
+| `corpus-export` | 1,126 | 1,146 | 3 | 9 | RESHAPE | 6 | slice/publication | In the first spine by Bob's decision (17 Dec): a team that cannot leave can be held. Reads 11 foreign tables through a generic pager, a likely justified exposure. |
 | `case-carriage` | 1,756 | 3,715 | 7 | 13 | RESHAPE | 6 | slice/publication | Fold into publication. |
 | `case-tensions` | 980 | 1,090 | 9 | 10 | DEFER | later | slice/publication |  |
 | `publication` | 3,842 | 6,317 | 17 | 16 | REBUILD | 6 | slice/publication | The one irreversible act. Not in an import cycle: `publication/worker.mjs` sits in this folder but belongs to `public-read`, which is what made it look like one. Separate the folders. |
@@ -659,7 +659,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `case-catalogue` | 1,015 | 377 | 2 | 4 | RESHAPE | 6 | slice/publication | Well-formedness checks; registers with the gate. |
 | `ratification` | 4,102 | 8,886 | 7 | 27 | REBUILD | 6 | slice/publication | Imports 27 modules. Minimal two-signature ceremony first. |
 | `case-checker` | 2,243 | 3,207 | 6 | 12 | RESHAPE | 6 | tool/case-checker | A pure function a stranger can run. Keep it standalone. Its table access is unmeasured: the checker is a 6 MB embedded program string. |
-| `case-import` | 2,701 | 4,350 | 6 | 16 | RESHAPE | I | slice/import | In the beta by Bob's decision (17 Dec). Imports another group's case into a read-only project and confirms each finding by recreating it. 21 tables; mode provisional. |
+| `case-import` | 2,701 | 4,350 | 6 | 16 | RESHAPE | I | slice/import | In the beta by Bob's decision (17 Dec). Imports another team's case into a read-only project and confirms each finding by recreating it. 21 tables; mode provisional. |
 | `case-disclosures` | 2,447 | 4,225 | 4 | 28 | RESHAPE | 6 | slice/publication | Minimal disclosures in the first spine; imports 28 modules today. |
 | `case-account` | 925 | 1,800 | 5 | 11 | DEFER | later | slice/publication |  |
 | `case-inputs` | 1,602 | 2,586 | 7 | 11 | DEFER | later | slice/publication |  |
@@ -707,7 +707,7 @@ Importers and imports count other modules, from the actual import statements. Si
 | `queue-producers` | 3,707 | 4,616 | 2 | 28 | DROP | - | - | Same; reads 11 foreign tables. |
 | `notice-producers` | 1,702 | 3,464 | 2 | 25 | DROP | - | - | Same. |
 | `queue` | 3,550 | 6,345 | 4 | 16 | RESHAPE | 7 | ui/feed | Feed core with a producer registry. |
-| `translations` | 1,027 | 1,575 | 4 | 8 | DEFER | later | edge/words | Group translations sit on the new words package. |
+| `translations` | 1,027 | 1,575 | 4 | 8 | DEFER | later | edge/words | Team translations sit on the new words package. |
 | `instance-setup` | 3,884 | 6,102 | 8 | 25 | RESHAPE | 1 | kernel/instance | 24 tables; first spine needs identity and profile choice only. |
 | `op-capabilities` | 927 | 128 | 1 | 0 | REDESIGN | 1 | kernel/ops | Central table of every op. Replace with per-package declaration. |
 | `op-declarations` | 3,469 | 6,939 | 8 | 3 | REDESIGN | 1 | kernel/ops | 111 exports. Same. |
@@ -761,7 +761,7 @@ Importers and imports count other modules, from the actual import statements. Si
 5. **Narrow interfaces; tables private by default** (17 December). A table may be exposed outside its package where that is justified, and the exposure is then part of the interface. The grounds are the usual ones: interface fragility, minimum visible complexity, execution performance, encapsulation.
 6. **The assistant package has four jobs** (17 December): a provider-neutral interface, a provider catalogue, account transition, and routing of work between a member and an AI.
 7. **The capture gate** (17 December). Capture is unconditional and keeps evidence; nothing is used before a scan verdict.
-8. **File safety tools are chosen by the group** from a catalogue, as AI providers are (17 December).
+8. **File safety tools are chosen by the team** from a catalogue, as AI providers are (17 December).
 9. **Work routing lives in the kernel** (17 December).
 10. **Anthropic is one provider of the multi-AI design** (17 December).
 11. **Laws, standards, policies and judgments: a shared core with thin layers** (17 December).
@@ -795,6 +795,25 @@ Importers and imports count other modules, from the actual import statements. Si
 39. **Traversal and search start with the narrowest option,** read functions through each owner's contract, and are measured only if the first two dimensions show a problem (17 December).
 40. **"Dimension"** is the word for what Bob's notes first called a construct: time, money, organisations, ties, laws, standards, policies, judgments and the like (17 December). "Construct" keeps the canon's sense, the 17 major parts of the system.
 41. **Standards and policies are dimensions of their own** (17 December), beside laws and judgments, in the substrate. This also settles that `standards` leaves the Action layer.
+
+### Decided by Bob after the spec verification (17 December)
+
+Bob ruled on the nine canon contradictions in `../specs/OPEN-QUESTIONS.md` part 1 "as recommended", and answered four of its open questions. The recommendation each ruling adopts is quoted in full in that file.
+
+48. **Who takes part.** Design Requirement 12 is narrowed: no one outside a team decides who may form a team or who belongs to one; within a team, membership and project membership are the team's own acts, recorded and attributed. Administrators invite and set capabilities, owners decide who joins a project, and a project owner ratifies a sweep.
+49. **The override and "send anyway".** The override for a missing determination stays, on its two grounds. "Send anyway" for a sentence the record contradicts is withdrawn: the evidence check is final for statements of fact in any medium.
+50. **Gate 1.** Its method is transparent: item teams, scoring code, thresholds, every result, retired items with their answers, and the real-matters set are published. Only the current challenge items' answers stay private.
+51. **The stewards.** Their reach is Civicsmith's own shared services. Work products in the directory are flagged and left visible, never withdrawn. Grounds are closed (fabricated evidence, harassment, impersonation). Each withdrawal's reason is published, and a request for reconsideration is decided by a different steward.
+52. **The producing team.** The store's recorded producing team is stamped, whatever a caller wrote; only where the store records none is a caller's statement kept, and a creation stating none is refused.
+53. **Constrained endpoints.** An operation reachable by a caller who is not an authenticated member takes no caller-supplied value that becomes record state; what it sends is material held in an inbox until a member acts. A member's act may carry content and is held to the record's own checks.
+54. **A workbook is a calculation:** one `CALC-` object with two engines (recipe, workbook), keyed by its captured file, not its project.
+55. **A combined measure** with a stated formula and cited inputs is a computed fact, shown with its formula. It is never a grade, never stands for a judgment, never orders people; a composite across different kinds of link is refused.
+56. **The domain's fourth verdict, `undetermined`,** is settled, not provisional.
+57. **What publication opens.** Publishing a case opens what the case carries. Whether it also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses, with a default of no.
+58. **Analysis is a dimension** ("a valuable one").
+59. **Contracts are a dimension** of their own ("also valuable").
+60. **"Team", not "group"**, in these documents as in what members read. Code identifiers keep `group` (Bob, 15 October 2026).
+61. **Rulings asked for and never given** are to be explained clearly, each, for Bob to rule on (`../specs/OPEN-QUESTIONS.md` part 2).
 
 ### Leaning, not yet firm
 

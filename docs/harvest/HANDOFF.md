@@ -6,7 +6,7 @@ Written 17 December 2026, at the end of the session that reconciled Bob's archit
 
 ## The situation
 
-Civicsmith is civic-accountability software a community group runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be outside what Claude Code can work on as one codebase.
+Civicsmith is civic-accountability software a community team runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be outside what Claude Code can work on as one codebase.
 
 This repository, `believeinoakland/civicsmith-next`, is the fresh start: Civicsmith rebuilt as separately testable packages with narrow interfaces, with the old repository kept as a read-only source to harvest from. It holds documents only. No code, and no plugin, is here yet.
 
@@ -56,11 +56,11 @@ Paths that begin `build/`, `docs/architecture/`, `docs/development/`, `bio-plane
 - **Understanding** is the combined substrate of data, reasoning and experience on which a member judges.
 - **Four parties:** the machine looks and proposes; the member authors and concludes; evidence is what a conclusion rests on; reasoning computes its grade.
 - **The assistant** is optional and central: a named non-member with a narrower class of caller. Only looking is routed to it; its result is a proposal, and a member's act decides. Several providers; Anthropic is one.
-- **Intake:** capture keeps evidence at once and unconditionally; nothing captured is used before a file safety verdict. File safety tools and AI providers are each chosen by the group from a catalogue.
+- **Intake:** capture keeps evidence at once and unconditionally; nothing captured is used before a file safety verdict. File safety tools and AI providers are each chosen by the team from a catalogue.
 - **Tables** are private to a package by default, and exposed only where the full tradeoffs justify it.
 - **The record is global;** a project is a focus on it, not a container. Confidential projects and sources are a choice.
 - **Storage:** SQLite at every level, scaling by splitting into five scopes (head, corpus, meaning, project, published). No transaction spans two scopes. Iceberg or Parquet for bulk data only.
-- **A published case stands by itself,** carries no narrative, shows its declared bias as a disclosure, and can be imported read-only by another group.
+- **A published case stands by itself,** carries no narrative, shows its declared bias as a disclosure, and can be imported read-only by another team.
 - **Words Bob has fixed:** dimension, norm, narrative (never "stories"), understanding. "Construct" means only the canon's seventeen major parts.
 
 The beta holds the first spine, every dimension, understanding, the assistant, action, case import and distribution. The distillation suggests that most of what was placed after the beta is in fact needed by something inside it.

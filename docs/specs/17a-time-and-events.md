@@ -29,7 +29,7 @@ The two are held apart on purpose. A document states dates. A happening is attes
 
 > Understanding how actions are related is another important construct … the series of things that happen in the world and the relationships between these events that investigations must understand. (Bob, 5 October 2026)
 
-Bob's word was "actions". The canon says "events", because an action is the group's own act in response to a finding.
+Bob's word was "actions". The canon says "events", because an action is the team's own act in response to a finding.
 
 ## Terms
 
@@ -50,7 +50,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 | Confirmation | A member's recorded confirmation, correction or dispute of a local fact. Specs 05 and 10 use the word in another sense (identical bytes on a later look) |
 | Recurrence | A repeating schedule, such as a committee's meeting days |
 | Fiscal period | A body's fiscal year or budget period mapped to dates |
-| Declared flow | A group's declared sequence of stages for one kind of happening. The canon's name is "progression", and spec 06 uses that name |
+| Declared flow | A team's declared sequence of stages for one kind of happening. The canon's name is "progression", and spec 06 uses that name |
 | Timeline | Events in order over a stated scope, as members see them |
 | Lane | One of the timeline's two sides: "what they did" and "what we did" |
 | Sequence | Whether one thing came before another: before, after or undetermined |
@@ -105,16 +105,16 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 | Rule | A law or an order, cited |
 | Commitment | The body's own stated date, cited |
 | Dependency | The event it must precede, the lead, and why. Derived from that event's date and recomputed if the event moves |
-| Window | The group's own |
+| Window | The team's own |
 | The other side's stated deadline | A date the counterparty states, cited. It belongs to an action's clocks, never to a duty, which takes only the first four kinds, and it is never presented as a legal deadline |
 
 27. Only a rule may be called a deadline the law sets.
 28. A missed dependency date is a dated fact about sequence ("the report was published after the vote"). It is never a violation unless a rule also applies.
-29. The group's own window is never a finding about government.
+29. The team's own window is never a finding about government.
 30. A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source. An unmeasured rule is not a basis. An absent rule reads "undetermined".
 31. A holiday library is a research aid, never a source.
 32. Rules count the law's way: in days, business days, hours or business hours, forward or backward from an anchor, rolling past closed days, with extension and tolling.
-33. "Received" is defined once: the counterparty's receipt of the group's request.
+33. "Received" is defined once: the counterparty's receipt of the team's request.
 34. A deadline is proposed from a rule and adopted by a member, in one act. No deadline is invented.
 35. "Overdue" raises a question, shown as "Noticed" with its derivation. It never asserts a violation. Something met is shown with the same care.
 36. Every wait says by when. Dates are written out, and times carry their zone.
@@ -171,7 +171,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 **Timelines**
 
 70. A timeline is read over a stated set of entities or events. Bands are shown as bands. An undated item is shown as "placed nowhere".
-71. The group's own acts and the record's own acts are not events. They keep their own histories and are read beside world events in the "what we did" lane.
+71. The team's own acts and the record's own acts are not events. They keep their own histories and are read beside world events in the "what we did" lane.
 72. The two lanes are never interleaved as one.
 73. A published case carries its findings' timeline, frozen at signing. Each item is sourced, and people appear as Design Requirement 6 allows (`17b-organisations-and-people.md`).
 74. Agenda and minutes posting times are publication events and upper bounds only, so a lateness pattern never reads "last published" as a notice violation.
@@ -182,7 +182,7 @@ Bob's word was "actions". The canon says "events", because an action is the grou
 76. A declared flow states its ordered stages, what each presupposes, how many documents a stage may hold, how soon it must follow, and whether it is required.
 77. An instance threads real captured documents through the stages by following one entity.
 78. Derived on every read and never stored: the instance's grade, which is its weakest link; each required stage that is missing and not lawfully discharged; each missing stage that is overdue.
-79. A stage is timed from the event's own date. Without one, the answer is undetermined, with the capture instant as a bound. It is never timed from when the group captured the document.
+79. A stage is timed from the event's own date. Without one, the answer is undetermined, with the capture instant as a bound. It is never timed from when the team captured the document.
 80. The derived questions are gathered one per flow and stage. A member's recorded decision ages a question without hiding it.
 
 ## How it works
@@ -227,7 +227,7 @@ Each rung assumes every rung below it. Every rung keeps every rule above.
 
 | Rung | What it adds |
 |---|---|
-| L0 Dates in documents | Dates found as text; the group's own dated histories |
+| L0 Dates in documents | Dates found as text; the team's own dated histories |
 | L1 Events held | An event recorded from cited passages, with several attestations kept apart; a document's own dates as dated facts; a source's own rows without hand entry |
 | L2 Sequence, timelines and process | A timeline over any scope, three-valued; events placed on declared flows, so missing, overdue and out-of-order steps run from the event's own date; expected meetings against observed ones |
 | L3 Relations and what should have happened | Cited relations between events; an obligation's occurrences matched to events; the act a determination judges is an event |
@@ -262,7 +262,7 @@ What must exist first, across dimensions: time's L3 needs events and obligations
 - "Dimension" is Bob's word for a body of knowledge an investigation traverses. The Investigation document calls these "the maps". Bob used the word in the canon already: "the same is true of other dimensions, singularly and in combination" (21 October 2026).
 - Each dimension is one package that meets one contract and is read across by one traversal.
 - Time and money are built first, before inquiry, to prove that contract.
-- The record is as global as it can be, and a project is a focus on it, not a container for part of it (Bob's decisions). Events, dated facts and declared flows are therefore group-wide; the split design, a proposal, names only events among its group-wide tables. Confidential projects are supported until publication, and existing decisions on them stand, which keeps rule 7a.
+- The record is as global as it can be, and a project is a focus on it, not a container for part of it (Bob's decisions). Events, dated facts and declared flows are therefore team-wide; the split design, a proposal, names only events among its team-wide tables. Confidential projects are supported until publication, and existing decisions on them stand, which keeps rule 7a.
 - Evidence and reasoning are parties to the relationship: "A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning" (Bob). A confidential source's grade in a published case cannot equal a named source's (Bob). Design Requirement 12's new wording: no tool and no person gates a member's work or who takes part; the one gate is the record's own evidence check.
 
 **Not settled by the map:**
@@ -275,7 +275,7 @@ What must exist first, across dimensions: time's L3 needs events and obligations
 - **Packages:** `found/civil-time` for the engine (foundations tier, wave 0); `found/jurisdictions` for the profiles (wave 0); `substrate/time` for events, dated facts and declared flows (substrate tier, wave S1). `local-facts` is assigned to `substrate/time`; the map gives it no wave before the beta, but Bob's decision puts every dimension in before the beta (see "Not settled by the map").
 - **Contract:** `kernel/dimension`. The package cites content for every record with a grade, registers its record and relationship kinds, writes through the one write path in `kernel/record`, and publishes typed reads.
 - **Traversal:** `substrate/traverse` reads across it. Event relations and participants are among what it walks.
-- **Storage scope:** meaning. Group-wide; a project is only a focus. Rule 7a's fenced rows follow the rule for confidential projects.
+- **Storage scope:** meaning. Team-wide; a project is only a focus. Rule 7a's fenced rows follow the rule for confidential projects.
 - **`kernel/work`:** proposing dated facts and events is looking, routed to a member or the assistant, and returned as a proposal.
 - **`kernel/scheduler`:** the map does not say where the check for overdue items runs. The canon's general rule is that periodic work runs on the one scheduler alarm (rule 11a); its "one consumer on the one alarm, waking at the next local midnight" is said of the planned dated waits on an inquiry.
 
@@ -329,7 +329,7 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rule 7a; Settled; Storage scope | Rule 7a stands as an exception to the global record; open bullet closed | Spec 01 r110, r114, evidence shared (session, 24 Sep) | K1489 (Bob, 5 Oct), kept by Bob's decision on confidential projects (17 Dec) |
 | Rule 62; Settled and open | A relation's two grades are parts of one grade, not strength axes; "axes differ across specs" bullet removed; how the parts feed a leg stays open (gap: `strength` R35 lists no leg kind for an event relation) | Connections CF §8.1, one letter (26 Sep) | Ladders L141 `grade {assertion, ends}` (session on Bob's K1469, 5 Oct); `connections` R63 (5 Oct); strength's three axes, `strength` R1, R10, DEC-82 (Bob, 29 Sep) |
 | Rule 2; Added by the re-architecture | "Nobody sets a grade" removed: not Bob's wording but a proposal (HARVEST-MAP §2 L419) and writer's text (PRINCIPLES §3.0). Replaced by the Ladders' rule (derivation weakens; no new or composed scale), a hunch has no grade, and Bob's decisions 20, 32, 36 | HARVEST-MAP L419 (proposal, 16-17 Dec); Ladders §10 L1412 (5 Oct); CF §14.4 hunch's grade | `connection-grammar` R1, K1487 (Bob, 5 Oct) a hunch has no grade; HARVEST-MAP §6 items 20, 32, 36 (Bob, 17 Dec) |
-| Added by the re-architecture; Storage scope; Correction row "'No project' attributed" amended | Group-wide by Bob's decisions, not by this spec's reading; the split design is a proposal | `SPLIT-DESIGN.md` (proposal) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec) |
+| Added by the re-architecture; Storage scope; Correction row "'No project' attributed" amended | Team-wide by Bob's decisions, not by this spec's reading; the split design is a proposal | `SPLIT-DESIGN.md` (proposal) | HARVEST-MAP §6 items 22, 29, 32 (Bob, 17 Dec) |
 | Not settled by the map; In the new architecture | `local-facts` before the beta; its coming with time before inquiry is a reading | HARVEST-MAP §4 `local-facts` "deferred" (proposal) | HARVEST-MAP §6 items 15, 27 (Bob, 17 Dec) |
 | Today's verification row "Settled and open" | Of the items it added, four (basis kinds, strength axes, precedes, hidden-project fencing) are now closed by the rows above | Verification correction (17 Dec) | This pass (17 Dec) |
 | Settled and open, rule 8 | Stays open: a gap, not a contradiction. K1468 (Bob, 5 Oct) governs extraction of facts; derivation at admission is a different act, and K1505 (9) (5 Oct) already allows an after-read hook opted in by the administrator | — | — |

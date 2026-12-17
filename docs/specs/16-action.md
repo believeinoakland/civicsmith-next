@@ -32,9 +32,9 @@ This spec follows the home document. Matters it cites and does not restate (ques
 
 ## What it is
 
-Action is where a group turns what it has learned into what it does: from the first suspicion that something is wrong or working, through planning, preparing, checking, deciding and sending, to tracking the response and recording how it ended.
+Action is where a team turns what it has learned into what it does: from the first suspicion that something is wrong or working, through planning, preparing, checking, deciding and sending, to tracking the response and recording how it ended.
 
-Its contract, from the home document as Bob's later chain reads it: an action rests on a case, one that is published, checked for publication and held, or accepted from another group (rule 12a). A plan may be developed and acted on before any case is published. An action that asserts a breach rests on a member's determination, against a norm held in the group's own record, made on findings. The group plans and decides every act; the assistant proposes and prepares, and never files or sends. Compliance is recorded as carefully as noncompliance. Every deadline names its basis.
+Its contract, from the home document as Bob's later chain reads it: an action rests on a case, one that is published, checked for publication and held, or accepted from another team (rule 12a). A plan may be developed and acted on before any case is published. An action that asserts a breach rests on a member's determination, against a norm held in the team's own record, made on findings. The team plans and decides every act; the assistant proposes and prepares, and never files or sends. Compliance is recorded as carefully as noncompliance. Every deadline names its basis.
 
 It is the last step of the chain Bob stated on 16 December 2026:
 
@@ -43,8 +43,8 @@ It is the last step of the chain Bob stated on 16 December 2026:
 ## Why it matters
 
 - It is the "impacting" end of the member's path, and what Operational Principle 6 asks for: "We pursue accountability to completion. Compliance restored. Consequences addressed."
-- It is where the record first speaks outward in the group's name to a public body. A sentence sent that the record cannot support damages the one thing the product is. (This sentence is the spec writer's gloss, not a source's.)
-- Groups act differently on the same record: "a reporter reports, an activist works to fix, a lawyer supports or changes a claim, an oversight body refers, an administrator responds." A group may take many actions on one matter, or none, and may act on a success as well as on a breach.
+- It is where the record first speaks outward in the team's name to a public body. A sentence sent that the record cannot support damages the one thing the product is. (This sentence is the spec writer's gloss, not a source's.)
+- Teams act differently on the same record: "a reporter reports, an activist works to fix, a lawyer supports or changes a claim, an oversight body refers, an administrator responds." A team may take many actions on one matter, or none, and may act on a success as well as on a breach.
 - Bob, 9 October 2026: "we need to dive every bit as deeply into the requirements, current capabilities, additional capabilities needed, design, and use cases of Actions" as for investigations, so that Civicsmith supports members "throughout the action plan to the greatest and most appropriate extents possible".
 
 ## Terms
@@ -56,12 +56,12 @@ It is the last step of the chain Bob stated on 16 December 2026:
 | Determination | A member's statement that a named government act is compliant, noncompliant or unclear against named norms, one outcome per norm, resting on findings |
 | Consequence | What a breach did and to whom, with whether each part has been addressed. Belongs to breaches only |
 | Success record | For one matter, a member's statement of what changed and when, resting on evidence |
-| Action plan | The group's working material, which may name a project as its focus, for deciding what to do about one or more matters. Never published |
-| Option | Something the group could do about a matter, proposed by the system or written by the group |
+| Action plan | The team's working material, which may name a project as its focus, for deciding what to do about one or more matters. Never published |
+| Option | Something the team could do about a matter, proposed by the system or written by the team |
 | Scenario | One layout of the chosen options in phases, with checkpoints a member judges |
 | Action | One outward engagement: its kind, addressee, partners, risk tier, clock, what it rests on, whether it is confidential, its lifecycle, correspondence and resolution |
-| Filing | What the group files with a venue, prepared from the record into a template or the member's own words |
-| Communication | Anything else the group sends, prepared from the record as a draft |
+| Filing | What the team files with a venue, prepared from the record into a template or the member's own words |
+| Communication | Anything else the team sends, prepared from the record as a draft |
 | Counsel packet | A briefing prepared for counsel's review. Never published and never in a form that can be filed as it stands |
 | Filing template | Approved starting wording, with named blanks, for one kind of filing |
 | Procedure guide | A sourced guide to one kind of action, labelled legal information, not legal advice |
@@ -69,7 +69,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 | Basis | Why a date is due: one of five kinds (rule 55). A duty's date takes only the first four. Spec 08 uses "basis" in another sense, for what a finding's legs rest on |
 | Reminder | A member's own request to be told about a date |
 | Hold | A litigation hold: a member's act that stops anything it names from being purged. Spec 02 uses "hold" in other senses: a scan hold on a file, and a capture's held state |
-| Pressure | Stonewalling, retaliation, discrediting or legal harassment aimed at the group or its supporters. Recorded as evidence |
+| Pressure | Stonewalling, retaliation, discrediting or legal harassment aimed at the team or its supporters. Recorded as evidence |
 | Response | What came back, wherever it is found: a direct reply, a press quote, a report, a decision |
 | Escalation | The seven-stage protocol that pursues one noncompliant determination |
 | Trigger | The condition that, once met, causes the next stage to be proposed |
@@ -82,35 +82,35 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 **Who decides**
 
-1. A member takes every act that commits the group: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+1. A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
 2. The machine may find, compare, compute, propose and draft, always labelled as machine work. It never does any act in rule 1, and it never files or sends.
 3. The machine's own writes are mechanical marks that decide nothing. There are three: a pending clock entry is marked overdue when its date passes; dates are recomputed, phases opened and options marked when a response changes their premise; and actions are marked while the findings they rest on are voided or under re-evaluation.
 4. Everything in this construct works without AI. The assistant, where the account's owner has enabled it, adds labelled proposals.
 5. A machine comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine.
-6. No rule and no fact comes from a model's own knowledge. System rules come from the system, the group's rules from its record, jurisdiction rules from the profile, and a norm's text from the record.
+6. No rule and no fact comes from a model's own knowledge. System rules come from the system, the team's rules from its record, jurisdiction rules from the profile, and a norm's text from the record.
 
 **Norms and what binds**
 
-7. A determination is made only against a norm held in the group's own record.
+7. A determination is made only against a norm held in the team's own record.
 8. A provision's force is taken from its own words and cited. The machine never raises it. A finding names the force it rests on.
 9. A norm that does not bind a body is a labelled benchmark. A departure from it is compared ("slower than", "below"), never called a violation or nonconforming.
-10. An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly. Until then members keep it "as heard" in their own accounts. The body's silence after the group's confirming letter is recorded as a dated fact.
+10. An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly. Until then members keep it "as heard" in their own accounts. The body's silence after the team's confirming letter is recorded as a dated fact.
 11. Civicsmith judges nothing about the merit of a norm.
 
 **What an action rests on**
 
-12a. An action is based on a case: a published case, a case checked for publication and held, or another group's case whose findings the group has accepted. A plan may be developed and acted on before any case is published. (Bob's chain of 16 December 2026, "Actions are based on cases", read with Action v0.2's "an action rests on the record" and his ruling that a plan may be acted on before publication. What this means for evidence-seeking acts taken before there is any case, such as a records request or a request for comment, is for Bob to confirm: the inferred reading is that they become steps of the investigation (spec 08a), not actions. Until he confirms it, rules 33, 143-147 and 169 are read with that question open.)
+12a. An action is based on a case: a published case, a case checked for publication and held, or another team's case whose findings the team has accepted. A plan may be developed and acted on before any case is published. (Bob's chain of 16 December 2026, "Actions are based on cases", read with Action v0.2's "an action rests on the record" and his ruling that a plan may be acted on before publication. What this means for evidence-seeking acts taken before there is any case, such as a records request or a request for comment, is for Bob to confirm: the inferred reading is that they become steps of the investigation (spec 08a), not actions. Until he confirms it, rules 33, 143-147 and 169 are read with that question open.)
 
 **Determinations**
 
 12. A determination names one government act and one or more norms, and states an outcome for each norm: compliant, noncompliant or unclear.
-13. It rests on findings of one of three kinds: published; checked for publication and held (the case passed every publication check and is held unsigned); or another group's findings that the group has accepted.
-14. Accepted findings are read-only, marked as another group's, and never stronger than the edition they came from.
-15. A determination is always made by a member of the group itself. Another group's determination is never adopted as such.
+13. It rests on findings of one of three kinds: published; checked for publication and held (the case passed every publication check and is held unsigned); or another team's findings that the team has accepted.
+14. Accepted findings are read-only, marked as another team's, and never stronger than the edition they came from.
+15. A determination is always made by a member of the team itself. Another team's determination is never adopted as such.
 16. A compliant determination is recorded with the same care as a noncompliant one, and may start a plan.
 17. An unclear determination names its open questions and sends each back to an inquiry.
 18. A determination resting on held findings moves to the edition when the case is published.
-19. A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, or when the source group withdraws or revises the accepted edition. Every action resting on it is marked meanwhile.
+19. A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, or when the source team withdraws or revises the accepted edition. Every action resting on it is marked meanwhile.
 20. The determination judges the office's duty. The people who decided, signed or carried out the act are recorded as its actors, beside the office.
 
 **Consequences and success**
@@ -122,7 +122,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 24. Published text names a harmed person only with their consent or where Design Requirement 6 allows. A whistleblower who is a source stays protected.
 25. Whether each part of a consequence is addressed is a member's reasoned statement with evidence for that part. Plain words are offered (remedied, mitigated, compensated, acknowledged, cannot be undone). No percentage is ever given.
 26. Consequences belong to breaches only. A success record is never a consequence.
-27. A success record may state the sequence of events. It says the group's action caused the change only on evidence other than the group's own act.
+27. A success record may state the sequence of events. It says the team's action caused the change only on evidence other than the team's own act.
 27a. A success record may carry figures, computed from cited sources.
 28. A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome.
 
@@ -130,30 +130,30 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 29. Whether a matter warrants action, and how urgently, is a member's judgement, recorded only in acts and their reasons. No field holds significance, severity, priority or a score.
 30. No ending is rated. A matter's progress is a plain state, never a percentage.
-31. Responses across a group's actions to one body are shown as facts, with counts and dates. A pattern is never a verdict, and a chain of responses is shown, never counted.
+31. Responses across a team's actions to one body are shown as facts, with counts and dates. A pattern is never a verdict, and a chain of responses is shown, never counted.
 
 **The gate at the outward act**
 
 32. The gate is at the outward act, not at the reasoning. A plan may address a matter that is only suspected; its premises not yet established are shown as hunch debt.
 32a. Bias is factored out of the action options. No option is proposed, justified or ordered by a declared lens or a hunch, and a hunch is never shown as an option's support. (Bob, 17 December 2026, which governs Action v0.2 where they differ. Whether a premise merely not yet established counts as bias, so that an option resting on it may not be listed, is open: see "Settled and open".)
-33. Outward acts are classed by what their text does. Asking an office to examine something, seeking evidence (a records request, a request for comment), and enforcing the group's own request on its own dated record are never held back.
-34. A sentence that asserts a breach as the group's finding needs a live noncompliant determination.
+33. Outward acts are classed by what their text does. Asking an office to examine something, seeking evidence (a records request, a request for comment), and enforcing the team's own request on its own dated record are never held back.
+34. A sentence that asserts a breach as the team's finding needs a live noncompliant determination.
 35. Sentences that read as assertions are pointed out before approval, for every member, from a list of phrasings held for each language, which a profile may extend. The assistant also points them out where enabled.
 36. The member resolves each sentence pointed out: they rewrite it, confirm in their own recorded words that the act only asks, or treat the act as a breach claim. Nothing is refused for wording alone.
-37. Without a determination, an act asserting a breach may proceed only on one of two grounds, together with the member's reason: a legal deadline that falls before a determination could be made (cited, with its date), or an imminent irreversible act (what, and when).
+37. Without a determination, an act asserting a breach may proceed only on one of two grounds, together with the member's reason: a legal deadline that falls before a determination could be made (cited, with its date), or an imminent irreversible act (what, and when). This override stays: a letter, demand or filing is an outward act, not a work product, and removing the grounds would push urgent action outside the record (Bob, 17 December 2026 (harvest map §6, item 49): "The override for a missing determination stays, on its two grounds").
 38. An override without one of the two grounds is refused, and the refusal names the two grounds.
 39. The ground and the reason are disclosed on the action and on everything prepared from it.
 40. Where the law's window is short, the window is shown beside the refusal with a quick route: a case of one finding, run through every publication check, on which a member may determine.
 41. An action sent on these grounds may join its escalation once a determination is made. The override stays in its history.
-42. A departure from the group's standard is visible to every reader.
+42. A departure from the team's standard is visible to every reader.
 
 **The check against the record**
 
 43. Every filing and communication gets the same sentence-by-sentence check that a case's account gets.
-44. A sentence the record does not support is pointed out. A sentence the record contradicts is held back by default, and is sent only by a member's open act with a reason. A question is never flagged.
-45. Claims about a body rest on findings of the three kinds in rule 13, or on the group's own dated correspondence. Statements about what the group itself is doing need neither.
+44. A sentence the record does not support is pointed out. A statement of fact the record contradicts is not sent: the evidence check is final for statements of fact in any medium, and no member's act sends it anyway. A member's own words offered as opinion or as a question are never flagged. (Bob, 17 December 2026 (harvest map §6, item 49): "'Send anyway' for a sentence the record contradicts is withdrawn: the evidence check is final for statements of fact in any medium." This replaces Action v0.2's "held back by default and sent only by a member's open act with a reason", which rested on the old wording of Design Requirement 12.)
+45. Claims about a body rest on findings of the three kinds in rule 13, or on the team's own dated correspondence. Statements about what the team itself is doing need neither.
 46. Everything prepared from an action resting on held findings says so: "rests on findings checked for publication on 3 Nov, not yet published".
-47. Everything resting on accepted findings names them: "rests on findings of Hayward Parents for Accountability, edition of 3 Sep 2026, accepted by us on 20 Sep". It also shows that group's identity and declared stake.
+47. Everything resting on accepted findings names them: "rests on findings of Hayward Parents for Accountability, edition of 3 Sep 2026, accepted by us on 20 Sep". It also shows that team's identity and declared stake.
 
 **Sending**
 
@@ -161,13 +161,13 @@ It is the last step of the chain Bob stated on 16 December 2026:
 49. A member sends by the venue's own means, and records the sending with the bytes sent.
 50. Each filing and communication is approved by the member who sends it, before it is sent. Approving is kept separate from recording the sending.
 51. Anything addressed carries the in-band stamp.
-52. Everything the group sends or publishes carries its public identity and its declared stake.
+52. Everything the team sends or publishes carries its public identity and its declared stake.
 53. **Withdrawn 17 December 2026.** It let a project's owners require a second member's approval. Under the new wording of Design Requirement 12 no person approves or rejects a member's work: the member who sends approves their own act (rule 50).
 54. A plan is never published. A counsel packet is never published and is never fileable as it stands.
 
 **Clocks, deadlines and business days**
 
-55. Every deadline names its basis. The basis is one of five kinds: a rule (cited); the body's own commitment; a dependency; the group's own window; or the other side's stated deadline, which is never presented as a legal one. The fifth belongs to an action's clock and is never the basis of a duty, which takes only the first four.
+55. Every deadline names its basis. The basis is one of five kinds: a rule (cited); the body's own commitment; a dependency; the team's own window; or the other side's stated deadline, which is never presented as a legal one. The fifth belongs to an action's clock and is never the basis of a duty, which takes only the first four.
 56. Dates are computed in the office's local day, including a time of day where one applies and counts that run from service.
 57. A deadline from a profile is counted in calendar days, or in business days on the profile's holiday calendar. The entry says whether a member has confirmed that calendar.
 58. Computed dates are derived, never stored. No deadline is invented.
@@ -175,9 +175,9 @@ It is the last step of the chain Bob stated on 16 December 2026:
 60. A missed date is shown as a question ("Noticed: no reply recorded by 25 Oct") with its derivation, until a member determines noncompliance on the record. A due threshold raises a question, never a violation.
 61. A date that was met is shown with the same care as one that was missed.
 62. Receipt is recorded as a fact (how, when) where the law counts from it.
-63. An action to a body that owes the group no reply never records silence as non-response.
-64. What the group itself owes a venue (service, filings, contact reports, a requester's own deadlines) is held as the group's own deadlines, distinct from a body's duties.
-65. The group's own checkpoint is never a finding about government. A dependency date is a fact about sequence, never a legal deadline.
+63. An action to a body that owes the team no reply never records silence as non-response.
+64. What the team itself owes a venue (service, filings, contact reports, a requester's own deadlines) is held as the team's own deadlines, distinct from a body's duties.
+65. The team's own checkpoint is never a finding about government. A dependency date is a fact about sequence, never a legal deadline.
 
 **Reminders**
 
@@ -188,39 +188,39 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 **Addressees and names**
 
-70. An action is addressed to a role, never to a private individual: a government office by role and body; a reporter by role and outlet; an organisation or another civic group by role; or a described audience.
+70. An action is addressed to a role, never to a private individual: a government office by role and body; a reporter by role and outlet; an organisation or another civic team by role; or a described audience.
 71. An action asserting a breach is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
 72. One action is made per office addressed. Others are copied on it. A venue's delivery point is held on the venue, never as the addressee.
 73. The page may show who holds the office on the date, from the record. The addressee comes from the record's register of offices, never from a typed name.
-74. A reporter's name is kept inside the group as the role's holder and is never published by the system.
+74. A reporter's name is kept inside the team as the role's holder and is never published by the system.
 75. Partners on a joint action are organisations by role.
 76. A write-up or letter names the office and the official responsible in that role. Staff below that level are named only where the evidence turns on their own act, and each such name is pointed out for the member to confirm.
 
 **Who speaks**
 
-77. At a meeting a member speaks for the group, approved, stamped and held to every rule here, or as themselves, in their own notes and not as the group's act.
+77. At a meeting a member speaks for the team, approved, stamped and held to every rule here, or as themselves, in their own notes and not as the team's act.
 78. Press terms (on the record, embargo, release time) are noted on each press action.
 79. A request for comment states that the reply may be quoted unless it says otherwise.
-80. At signing, each request for comment still open on the case is shown once as one line of fact: whom the group asked, when, when the window closes, and what any reply received answers. No reason is asked, and it is never a gate.
+80. At signing, each request for comment still open on the case is shown once as one line of fact: whom the team asked, when, when the window closes, and what any reply received answers. No reason is asked, and it is never a gate.
 81. No member is named spokesperson.
 
 **The doctrine's limits**
 
-82. Civicsmith takes no position on what policy should be, and does not rule on policy even when members or groups do.
+82. Civicsmith takes no position on what policy should be, and does not rule on policy even when members or teams do.
 83. Its outputs (published cases, suggested options, templates, guides, the assistant's drafts) never take or propose a policy position or a position on a vote. The planning run never suggests advocacy.
 84. Policy advocacy and candidate support are not actions.
 85. Political accountability means: asking officials to act on a breach; requesting oversight and audits; testifying to facts; asking a body to examine or apply an existing requirement; and supporting legislation that restores or enforces an existing requirement. Lobbying is an option only for the last.
-86. In testimony prepared as the group's act, a sentence stating a policy position is pointed out for the member to remove.
-87. Civicsmith must not be weaponised by members or groups with a policy agenda. Its only involvement in material that supports a policy position is assessing whether the positions taken are supported by the evidence in the record, and pointing out where they are not.
-88. For that check, a member brings text they wrote. Each claim and position is shown as supported, not supported or contradicted. The text and its check are kept in the member's own hidden project: never in the group's record, never prepared, sent, recorded as the group's act or certified. The check carries no mark outside.
+86. In testimony prepared as the team's act, a sentence stating a policy position is pointed out for the member to remove.
+87. Civicsmith must not be weaponised by members or teams with a policy agenda. Its only involvement in material that supports a policy position is assessing whether the positions taken are supported by the evidence in the record, and pointing out where they are not.
+88. For that check, a member brings text they wrote. Each claim and position is shown as supported, not supported or contradicted. The text and its check are kept in the member's own hidden project: never in the team's record, never prepared, sent, recorded as the team's act or certified. The check carries no mark outside.
 89. When an action's text names a pending measure or a candidate, the campaign-spending rule is shown once as legal information. This includes thanks to an elected office whose holder is a candidate.
-90. Any group may use Civicsmith. A group with a stake in a matter discloses it.
+90. Any team may use Civicsmith. A team with a stake in a matter discloses it.
 
 **The work varies, not the person**
 
 91. A project may declare the kind of work it does (reporting, fixing, legal, oversight, other). This shapes what the assistant suggests and nothing else.
 92. No attribute of a member gates, filters or orders anything. Nobody's reading of a notice is tracked.
-92a. The people the record holds may be searched and sorted by any held fact and ranked by a measured quantity. A judgment score appears only as a signal in the hypothesis layer.
+92a. The people the record holds may be searched and sorted by any held fact and ranked by a measured quantity. A judgment score appears only as a signal in the hypothesis layer. A combined measure with a stated formula and cited inputs is a computed fact, shown with its formula, and never orders people (Bob, 17 December 2026 (harvest map §6, item 55)).
 93. Nobody assigns anybody. Nothing counts hours or measures members.
 
 **Jurisdiction lives in data**
@@ -228,9 +228,9 @@ It is the last step of the chain Bob stated on 16 December 2026:
 94. Kinds, venues, templates, offices, legal organisations, deadlines, holidays and the stages each law has come from a jurisdiction profile. A missing fact reads "undetermined", never a default.
 95. The product's own kinds are only those whose rules it enforces: records request, request for comment, other. Every other kind comes from the profile.
 96. Legal facts are shown with their citations at the moment they matter.
-97. A member may draft a jurisdiction rule from its cited primary source. It applies in that group with that citation, checked against the captured source, and may be offered to the shared profile. Other members' confirmations, if any, are recorded and shown as disclosure, never as a condition of the rule applying.
-98. **Withdrawn 17 December 2026.** It required a professional's confirmation for a tier 2 or 3 matter, which gates by credential who may confirm. Design Requirement 12's new wording lets no person approve a member's work or gate who takes part. (The wording of rule 97 that replaces the second member's confirmation is inferred from the verdict, not Bob's.)
-99. A state is supported when a group there asks.
+97. A member may draft a jurisdiction rule from its cited primary source. It applies in that team with that citation, checked against the captured source, and may be offered to the shared profile. Other members' confirmations, if any, are recorded and shown as disclosure, never as a condition of the rule applying.
+98. **Withdrawn 17 December 2026.** It required a professional's confirmation for a tier 2 or 3 matter, which gates by credential who may confirm. Under Design Requirement 12's new wording no person has authority to approve or reject a member's work. (The wording of rule 97 that replaces the second member's confirmation is inferred from the verdict, not Bob's.)
+99. A state is supported when a team there asks.
 
 **Templates and guides**
 
@@ -239,7 +239,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 102. A template version is never edited. A change is a new version. Each version carries its notes, its whole attribution and its reviews, each recorded and shown. A member's version needs no other person's approval.
 103. Every version in use (for the starter set, every approved version) is offered for a filing, the latest by default. A retired template offers none.
 104. A machine proposes template wording and nothing else.
-105. Each profile carries a sourced procedure guide for each kind of action, labelled legal information, not legal advice. It lists the replies to expect and the routes in the profile's order, unranked. Groups may add their own guides.
+105. Each profile carries a sourced procedure guide for each kind of action, labelled legal information, not legal advice. It lists the replies to expect and the routes in the profile's order, unranked. Teams may add their own guides.
 
 **Risk tiers and the counsel packet**
 
@@ -248,7 +248,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 108. A tier 2 filing carries its advisory note recommending legal review before filing.
 109. At tier 3, counsel drafts and files. Tier 3 filing templates are excluded from evidence packages.
 110. A counsel packet holds the facts with their citations, a chronology, exhibits with provenance, the norms' text, candidate legal theories and remedies, each labelled as a candidate, and any deadline that binds a claim. It never asserts a claim. It is marked as prepared for counsel's review.
-111. Counsel may be briefed at any tier and any stage, for a claim or for the group's defence, without a determination. Named counsel is required at tier 3 and optional below it, where the packet may also serve the group's own use. The packet shows each matter's support as it stands.
+111. Counsel may be briefed at any tier and any stage, for a claim or for the team's defence, without a determination. Named counsel is required at tier 3 and optional below it, where the packet may also serve the team's own use. The packet shows each matter's support as it stands.
 112. A defence packet holds each challenged statement with its findings and sources, the pressure received and the defence deadlines.
 113. A packet never says "you have a claim", nor whether a protection applies.
 114. Taking part as a formal party before a venue is a tier 2 action, with its advisory and the counsel packet offered. Civicsmith never says whether to become a party.
@@ -264,21 +264,21 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 119. People are presumed to want better outcomes. A bad actor is identified by evidence, never by role.
 120. Every plan is checked for a branch that answers a hostile response.
-121. Pressure against the group or its supporters is recorded as evidence wherever it arrives, on a received entry or outside any action, and can open an inquiry of its own.
+121. Pressure against the team or its supporters is recorded as evidence wherever it arrives, on a received entry or outside any action, and can open an inquiry of its own.
 122. Lawful demands are complied with openly.
 123. Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. (That a hold on a project covers the records that name it as their focus is a reading, since a project is a focus on the record.)
 124. Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while the hold stands.
 125. A plain notice telling members what to keep outside Civicsmith is prepared and sent by a member's own hand. Nothing records whether any member received, read or complied with it.
-126. What counsel or another group needs to carry a matter on survives the group's disruption.
+126. What counsel or another team needs to carry a matter on survives the team's disruption.
 
 **What stays inside**
 
 127. Three scopes of confidentiality exist. Each is set by a member's act with a reason, is removable the same way, and is never applied retroactively to anything already published.
-128. A confidential act is seen inside the group and never in anything published.
+128. A confidential act is seen inside the team and never in anything published.
 129. A counsel matter is a project of its own. Only its members see counsel's correspondence and dates. It is never published or used as evidence. Its packets are marked privileged, with a warning on sharing outside.
-130. A member's own role as a source is kept in their hidden project. The group's act rests on the documents they choose to share.
-131. Promises the group made to people (an embargo, a source's anonymity) are notes on the action that every participant sees.
-132. A published case's record of actions holds the group's outward acts only: never the plan's deliberation, never a confidential act, never a counsel matter.
+130. A member's own role as a source is kept in their hidden project. The team's act rests on the documents they choose to share.
+131. Promises the team made to people (an embargo, a source's anonymity) are notes on the action that every participant sees.
+132. A published case's record of actions holds the team's outward acts only: never the plan's deliberation, never a confidential act, never a counsel matter.
 
 **Responses**
 
@@ -286,9 +286,9 @@ It is the last step of the chain Bob stated on 16 December 2026:
 134. Its outcome is recorded in the fixed outcome vocabulary, with the office's own status wording quoted beside it.
 135. A reply to a request for comment is laid out claim by claim: new evidence, disputed without evidence, not addressed. A member lays it out. The assistant's layout is a proposal kept apart. Nothing rates a reply.
 136. Each recorded response sets off a re-examination of every action taken or planned with the same project as its focus, and with projects linked to it by a response.
-137. What the group chose changes only by a member's act.
+137. What the team chose changes only by a member's act.
 138. A response that may itself be an infraction becomes a new matter, suspected until a member determines it against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
-139. The body's response is evidence. The group's own act never is.
+139. The body's response is evidence. The team's own act never is.
 140. A reply that is slow or unwelcome is not by itself an infraction. A missed date that a rule sets may be determined noncompliant.
 141. The case changes only through evidence. A member's act puts a relevant reply on the published case's docket at once.
 142. A body's promise in a response, or a report's required responses, may be adopted by a member as duties with their dates.
@@ -297,7 +297,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 143. A records request and its reply are one round trip.
 144. Its due date cites a governing law, and every law that governs the body and the request is named.
-145. A fee quote is held as evidence. It stays the group's correspondence, and the fact that a fee was paid cites it.
+145. A fee quote is held as evidence. It stays the team's correspondence, and the fact that a fee was paid cites it.
 146. Reconsideration is a stage on the request. Mediation, an ethics complaint and a court petition are new actions linked to it, each with its own addressee, tier and clock.
 147. A records request's next-stage due date lives on its correspondence entry.
 
@@ -310,18 +310,18 @@ It is the last step of the chain Bob stated on 16 December 2026:
 151. A met trigger proposes the next stage, with its age. A member advances it with a reason, and only along an edge whose trigger is met; or declines it with a reason, and the proposal stays, with its age and the declines. The protocol never advances itself.
 151a. At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). Evaluations are never edited; the latest is the one in force. "Complied" proposes no next stage and points to ending (rule 154a).
 152. The proposal is computed from the record at the time of reading.
-153. Any group or individual can start the protocol independently (Design Requirement 7). An escalation is opened by a member, never by the machine. (The old `escalation` requirement also required the member to have joined the determination's project; that condition is dropped under Design Requirement 12's new wording, as gating who takes part.) In that requirement it is refused when the determination is missing, superseded or void, or has no noncompliant outcome; and at most one escalation of a determination is open or suspended at a time (that last a decision by a session under Bob's delegation).
+153. Any team or individual can start the protocol independently (Design Requirement 7). An escalation is opened by a member, never by the machine. (The old `escalation` requirement, approved by Bob on 26 September 2026, also required the member to have joined the determination's project. That condition was dropped earlier on 17 December as "gating who takes part". Bob's ruling of the same day narrowed Design Requirement 12 so that project membership is the team's own act, recorded and attributed (Bob, 17 December 2026 (harvest map §6, item 48)), which removes that ground, so the condition stands again: where the determination names a project as its focus, the member opening the escalation has joined that project. What replaces project membership in sight, once a project is a focus, stays open (open item 6).) In that requirement it is refused when the determination is missing, superseded or void, or has no noncompliant outcome; and at most one escalation of a determination is open or suspended at a time (that last a decision by a session under Bob's delegation).
 153a. Opening an escalation takes the member's reason why the breach is worth pursuing. The system may offer that reason pre-assembled from the determination's record, labelled as machine work; it is a reason only once a member sends it, as offered or edited, as their own.
 154. An escalation ends only when compliance is restored and the consequences are addressed.
-154a. Ending is a member's act. It is refused, naming what is missing, unless for every norm the escalation pursues a live compliant determination, recorded after it opened, exists of the same act or of a curing act; and unless the consequences of the determination read addressed. Consequences never recorded read undetermined and block the end. A group that judges the breach did no harm records an assessed part saying so, and addresses it. An ended escalation is never reopened; a new breach is a new determination.
+154a. Ending is a member's act. It is refused, naming what is missing, unless for every norm the escalation pursues a live compliant determination, recorded after it opened, exists of the same act or of a curing act; and unless the consequences of the determination read addressed. Consequences never recorded read undetermined and block the end. A team that judges the breach did no harm records an assessed part saying so, and addresses it. An ended escalation is never reopened; a new breach is a new determination.
 155. Compliance is restored by a cure: a later act of the same office, determined compliant against the same norm and linked by a member as the cure. A fix, once determined compliant and linked by a member as the cure, restores compliance. Ending still needs the consequences addressed (rule 154a).
 156. Partial compliance is documented and does not stop the clock (Functional Architecture, Layer 3, Function 5, a working document).
 157. A member may stop pursuing an escalation, with a reason. Stopping is never shown as success or as ended, and proposes no next stage.
-157a. A member may record, with a reason, why the group is not pursuing a live noncompliant determination now. A decline to escalate is refused where an opening would be, so none is recorded while an escalation of the determination is open or suspended. It is never edited: a later decline, or a later opening, supersedes it, and every decline stays readable. A determination reads as escalated, declined or neither, by the latest of its openings and declines. (That a later decline supersedes an earlier one is a reading by a session under Bob's delegation.)
+157a. A member may record, with a reason, why the team is not pursuing a live noncompliant determination now. A decline to escalate is refused where an opening would be, so none is recorded while an escalation of the determination is open or suspended. It is never edited: a later decline, or a later opening, supersedes it, and every decline stays readable. A determination reads as escalated, declined or neither, by the latest of its openings and declines. (That a later decline supersedes an earlier one is a reading by a session under Bob's delegation.)
 157b. A member may suspend an escalation with a reason, and resume it at the same stage. While it is suspended, its proposals are not reported as due, and its actions' clocks keep running. Suspending is not stopping and never ends it.
 158. A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped.
 159. A published record of actions shows "stopped pursuing" with its date. The reason stays inside unless a member writes it into the case.
-159a. In the old `escalation` requirement (written by a build session), an escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the group's deliberation and are not. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+159a. In the old `escalation` requirement (written by a build session), an escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
 160. A member attaches a breach action to its determination's escalation, by an act with a reason, and only at stage 2, 5 or 7. An action is attached to one escalation at one stage.
 160a. An action sent on the override grounds (rule 37) is attached only once a member's revision makes it rest on the determination. The override then shows in the escalation's history.
 160b. At stage 7 each attachment states one of five purposes (asking an elected office to act on the breach, an oversight request, an audit request, testimony, or legislation that restores or enforces an existing requirement) and names a norm the escalation pursues. An official request to an office the profile marks not elected is refused; an oversight or audit request to an office with no oversight line to the actor's office, valid on the day, and marked by the profile as no oversight body, is refused. Where neither the record nor the profile says, the attachment lands and the office's standing reads undetermined.
@@ -333,17 +333,17 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 162. For a matter that may be an infraction, the first option the plan offers is to describe and document it: what was done and by which office, the norm it is measured against, the evidence for each point with its grade, and what is still uncertain.
 163. Documenting is first and the default, never a gate. A member who takes another step first records why.
-164. Every plan for an infraction offers the violating party the chance to fix and remediate: a notice saying what correcting the act and remedying its harm would look like, with the law's period or a time the group sets.
+164. Every plan for an infraction offers the violating party the chance to fix and remediate: a notice saying what correcting the act and remedying its harm would look like, with the law's period or a time the team sets.
 165. The chance to fix is offered before any other step and again after each later step. The plan never withdraws it.
 165a. When the violating party fixes the act, recognition is offered.
-166. A notice offering the chance to fix, or a demand, asks only for what the rule requires, for remedy of the harm, and for the routes the law provides. The system drafts nothing that asks anything for the benefit of the group or its members.
-167. When an action is prepared, the group's open items with the same office are shown as facts, never as a block.
+166. A notice offering the chance to fix, or a demand, asks only for what the rule requires, for remedy of the harm, and for the routes the law provides. The system drafts nothing that asks anything for the benefit of the team or its members.
+167. When an action is prepared, the team's open items with the same office are shown as facts, never as a block.
 
 **Plans**
 
-168. A plan is the group's, never a person's. It may name a project as its focus; who sees it follows the rule that a project's thinking is hidden by default.
+168. A plan is the team's, never a person's. It may name a project as its focus; who sees it follows the rule that a project's thinking is hidden by default.
 169. A plan may open as soon as an inquiry does, before anything is published or determined, and may also rest on a compliant or unclear determination.
-170. Suggested options come from reasoning over the matter, the routes the profile's guides list, and the group's own earlier plans. There is no fixed catalogue.
+170. Suggested options come from reasoning over the matter, the routes the profile's guides list, and the team's own earlier plans. There is no fixed catalogue.
 171. The planning run lists every option it proposes, with no cut-off, each collapsed to its summary.
 172. A suggestion is kept apart and labelled as the machine's. It becomes an option only when a member adopts it.
 173. An option left unticked is undecided. Declining one is an act with a reason.
@@ -352,7 +352,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 176. The plan holds no costs, assignees or hours. It is not a project-management system.
 177. A plan is open, paused or closed. A member closes it with a reason; a plan never closes itself.
 178. A paused plan carries a reason and an optional date to look again. What it set running continues, and the plan says so.
-179. Each matter records what the group wants to come of it, in the group's own words, and shows a plain state: documented, fix offered, acting, fixed, stopped, ended.
+179. Each matter records what the team wants to come of it, in the team's own words, and shows a plain state: documented, fix offered, acting, fixed, stopped, ended.
 180. A closed plan keeps its reason, a closing summary and an optional note. The closing summary is a frozen copy of the "where it stands" view at the moment of closing: never machine prose, never published, never rated.
 181. Notes and comments inside a plan are never published.
 
@@ -363,7 +363,7 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 **Carrying on, and watches**
 
-184. When a member leaves a group or a project, the owners are told once which dated items routed their to-dos to that member.
+184. When a member leaves a team or a project, the owners are told once which dated items routed their to-dos to that member.
 185. Any member who can see an item may take it up by one act, which routes its to-dos to them.
 186. Status reports may be drafted from the record. They are never required and never published.
 187. At close, and when every duty adopted from a matter's promises reads met, members are asked once, for each watch the plan set running, whether to keep it until a date they choose or stop it now. Every watch then shows its end date.
@@ -371,12 +371,12 @@ It is the last step of the chain Bob stated on 16 December 2026:
 
 **Joint action**
 
-189. A joint text is approved in each group's own copy, by that group's own sending act; no group approves another's. Its fingerprint matches in each. Each signatory is added by its own organisation's act.
+189. A joint text is approved in each team's own copy, by that team's own sending act; no team approves another's. Its fingerprint matches in each. Each signatory is added by its own organisation's act.
 
 **Abuse of Civicsmith itself**
 
-190. Anyone may report abuse of Civicsmith itself (fabricated evidence, harassment, impersonation) to Civicsmith's stewards. They may withdraw shared services (shared profiles, the template library, a public listing). They never edit a group's record.
-191. Groups are given a plain guide to what they hold and who could compel it.
+190. Anyone may report abuse of Civicsmith itself to Civicsmith's stewards, on closed grounds only: fabricated evidence, harassment or impersonation. Their reach is Civicsmith's own shared services: shared profiles, the shared template library and the public listing of teams on civicsmith.org. They may withdraw a contribution to those services; nothing a team holds in its own copy is touched, and a withdrawn template stays in its author's copy. They never edit a team's record. Work products in the directory are flagged and left visible, never withdrawn. The reason for each withdrawal is published in the register, and a request for reconsideration is decided by a steward who did not make the withdrawal. (Bob, 17 December 2026 (harvest map §6, item 51).)
+191. Teams are given a plain guide to what they hold and who could compel it.
 
 **Things kept distinct**
 
@@ -406,7 +406,7 @@ An inquiry opens a plan, its matters suspected. A determination makes a matter d
 
 ### The shapes an action takes
 
-Asking a body for records or for comment; enforcing the group's own requests; complaining to an oversight office; speaking or testifying at a meeting; taking part as a formal party; working with the press; meeting officials; recognising success; acting jointly with other groups; briefing counsel; defending the group. A plan may be developed and acted on before any case is published, so a published case may carry a record of the actions the group has taken.
+Asking a body for records or for comment; enforcing the team's own requests; complaining to an oversight office; speaking or testifying at a meeting; taking part as a formal party; working with the press; meeting officials; recognising success; acting jointly with other teams; briefing counsel; defending the team. A plan may be developed and acted on before any case is published, so a published case may carry a record of the actions the team has taken.
 
 ### Reaching a determination
 
@@ -458,7 +458,7 @@ The requirement states no timeline for any stage but stage 3, whose clock a memb
 |---|---|---|---|
 | 1 | File Freely | Actions where an incorrect filing creates no lasting legal harm. Any individual can initiate them | A filing from an approved template, included in the evidence package |
 | 2 | File with Caution | Actions where a procedural error could result in dismissal, typically without prejudice | A filing from an approved template, with an advisory note recommending legal review before filing. The counsel packet is offered |
-| 3 | Do Not File Without Competent Legal Counsel | Actions where a loss on the merits could create adverse precedent binding on future litigants | No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organisations. A counsel packet is prepared for counsel the group names. Counsel drafts and files |
+| 3 | Do Not File Without Competent Legal Counsel | Actions where a loss on the merits could create adverse precedent binding on future litigants | No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organisations. A counsel packet is prepared for counsel the team names. Counsel drafts and files |
 
 Design Requirement 8 gives the reason for the tiers: "to prevent well-meaning but legally unsophisticated actors from creating adverse precedent that could foreclose future, properly constructed legal challenges". It lists California examples under each tier. By rule 94 those examples are profile data, not product rules.
 
@@ -470,19 +470,19 @@ A member chooses the act. Only then are a starting template and the procedure gu
 
 ### Documenting an infraction
 
-The account may be written for a particular audience (the violating party, the group's members, an oversight office, the public) or broadly for all. Where enabled, the assistant drafts it, and members review, revise and approve each version. Without AI the same account is assembled from the record. Sent to the violating party, it invites their review and response within a stated time. When the group publishes stays its own choice. Reasons for taking another step first include a confidential complaint the office must not learn of, and a deadline that comes first.
+The account may be written for a particular audience (the violating party, the team's members, an oversight office, the public) or broadly for all. Where enabled, the assistant drafts it, and members review, revise and approve each version. Without AI the same account is assembled from the record. Sent to the violating party, it invites their review and response within a stated time. When the team publishes stays its own choice. Reasons for taking another step first include a confidential complaint the office must not learn of, and a deadline that comes first.
 
 ### When a response arrives
 
-The re-examination is deterministic. Dates are recomputed. Phases whose start now holds are opened and their options offered. Options whose premise or date changed are marked with why. The profile's next routes for that reply are offered. Where enabled, the assistant adds labelled proposals, run on the paying account for the act that recorded the response (the project's own where it holds one, otherwise that member's), within that account's limits and the project's and group's AI settings.
+The re-examination is deterministic. Dates are recomputed. Phases whose start now holds are opened and their options offered. Options whose premise or date changed are marked with why. The profile's next routes for that reply are offered. Where enabled, the assistant adds labelled proposals, run on the paying account for the act that recorded the response (the project's own where it holds one, otherwise that member's), within that account's limits and the project's and team's AI settings.
 
 ### Endings
 
-Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the group would do differently, and the planning run reads the answer when the group plans again.
+Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
 
 ### Managing the work as it goes
 
-The plan shows one timeline of everything the group has done and every coming date across its actions (the other side's deadlines, the group's own, phase starts, escalation stages), with a short "what's next" by date. It keeps a decision log of every choice, decline and change of course, with reason and date. The group may set its own rhythm for reviewing the plan; a review opens with what changed since the last one, and members record what they decided. Members may list the preparation an option needs, and any member may take up an item, with their own target date; the group sees who took up what. A "where it stands" view shows each plan's waits with their basis, next dates, holds, overrides, declined options and set-aside scenarios with their reasons, escalations and watches.
+The plan shows one timeline of everything the team has done and every coming date across its actions (the other side's deadlines, the team's own, phase starts, escalation stages), with a short "what's next" by date. It keeps a decision log of every choice, decline and change of course, with reason and date. The team may set its own rhythm for reviewing the plan; a review opens with what changed since the last one, and members record what they decided. Members may list the preparation an option needs, and any member may take up an item, with their own target date; the team sees who took up what. A "where it stands" view shows each plan's waits with their basis, next dates, holds, overrides, declined options and set-aside scenarios with their reasons, escalations and watches.
 
 ### What the action plan draft adds
 
@@ -491,7 +491,7 @@ The draft design of 29 September 2026 holds detail that Action v0.2 neither rest
 - Option categories: mitigation, legal, awareness, journalistic, grassroots, other. (These are one of Bob's own rulings of 29 September 2026, carried in the draft, not the draft's own design.)
 - An option's dispositions: open, chosen, declined, done, blocked.
 - For one project as focus, a matter is in at most one active plan. A plan with another focus may plan the same matter its own way.
-- Two kinds of time never mix: a plan's checkpoints are the group's own intentions, and a regulated date names its basis.
+- Two kinds of time never mix: a plan's checkpoints are the team's own intentions, and a regulated date names its basis.
 - A scenario may branch on another matter's outcome.
 - The machine flags an option whose regulated date is past or unreachable, an outward option bound only to unestablished matters, a branch with no next step, an option bound to a matter no longer live, and a lobbying option that names no existing requirement.
 
@@ -503,7 +503,7 @@ The Capability Ladders set six rungs, with their state on 11 October 2026:
 |---|---|---|
 | Recorded | Record an action to an office, its correspondence and its resolution | Usable, thin |
 | Reached | Use everything built through screens, answer to-dos where they appear, manage the plan as it goes | Built, no screen |
-| Guided | Get computed dates with their law, approved starting texts and guides, next routes, the group's own deadlines, any state's profile | Not built |
+| Guided | Get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile | Not built |
 | Checked | Have asking kept apart from asserting, the record check on what is sent, the override grounds, the quick route, held and accepted findings, the advocacy check, the guards against misuse | Not built |
 | Responsive | Record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage | Partly built, not reachable |
 | Complete and together | Record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners | Not built |
@@ -516,7 +516,7 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 |---|---|
 | A member | Declares a norm; determines; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan |
 | The assistant, where enabled | Prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labelled proposal |
-| The system | Computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses an override without a ground |
+| The system | Computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses an override without a ground; holds back a statement of fact the record contradicts (rule 44) |
 
 ## Settled and open
 
@@ -531,6 +531,7 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 - Rules 149a, 151a, 153, 153a, 154a, 157a, 157b, 159a, 160, 160a, 160b, 161a and 161b come from the old `escalation` requirement, whose standing is given part by part under "Standing" and in the rules themselves. Suspending and stopping are both kept by Bob's later ruling of 11 October 2026. The stage table with its edges 6 to 4 and 7 to 4, and one open escalation per determination, were decided by a session under Bob's delegation; no entry contradicts them, so they stand, recorded as delegated.
 - Rules 3, 35, 40, 55 (its fifth kind), 98, 134, 136, 182 and 187 were first settled by the design session under Bob's delegation (`DESIGN.md` §10), not in Bob's words. They bound through his approval of v0.2 as a whole. Rule 98 is now withdrawn.
 - Rules 12a, 32a, 50, 53, 97, 98, 102, 103, 153, 166, 168 and 189 were changed on 17 December 2026 to follow Bob's decisions of 16 and 17 December, which are later than every other source here.
+- Rules 37, 44, 92a, 98, 153 and 190 were changed again on 17 December 2026 to follow Bob's rulings after the spec verification (harvest map §6, items 48, 49, 51, 55).
 
 **Decided on 16 and 17 December 2026:**
 
@@ -541,29 +542,31 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 - **Actions are based on cases** (Bob's chain, 16 December). Applied as rule 12a.
 - **Only conclusions and findings supported by evidence through sound reasoning go into a work product.** As `PRINCIPLES.md` (§5, item 1) records Bob's view: narrative cannot be inserted except as bias, and bias is factored out of the published case and the action options. "That's a gate." Applied as rule 32a.
 - **A hunch or bias may be part of an investigation; it is graded as true only when the evidence supports it through solid reasoning.**
-- **A project is a focus on the record, not a container for part of it.** Plans, determinations and escalations are the group's records, which may name a project as their focus (rules 136, 138, 168).
+- **A project is a focus on the record, not a container for part of it.** Plans, determinations and escalations are the team's records, which may name a project as their focus (rules 136, 138, 168).
 - **Confidential sources and projects are supported until publication, and existing decisions on them stand.** A counsel matter stays a project of its own, seen only by its members (rule 129).
 - **Every outward act is a member's.** The assistant looks and proposes. A determination is never routed to the assistant.
-- **Design Requirement 12 has a new wording,** approved by Bob on 17 December 2026: "All tools are advisory, transparent, and optional. No tool, and no person, has authority to approve or reject a member's work or to gate who takes part. The one gate is the record's own: a work product carries only what its evidence supports through reasoning the record can show, and that check is mechanical, the same for everyone, and open to inspection." It withdraws a second member's approval (rule 53), a jurisdiction rule's required confirmation (rules 97, 98), approval of a member's template by someone other than its author (rule 102) and the joining condition for opening an escalation (rule 153). The system's mechanical refusals stand: an override without a ground (rule 38), a move whose trigger is not met (rule 151), and the stage 7 refusals (rule 160b).
+- **Design Requirement 12 has a new wording,** approved by Bob on 17 December 2026 and narrowed by his ruling of the same day (harvest map §6, item 48): "All tools are advisory, transparent, and optional. No tool, and no person, has authority to approve or reject a member's work. No one outside a group decides who may form a group or who belongs to one; within a group, membership and project membership are the group's own acts, recorded and attributed. The one gate is the record's own: a work product carries only what its evidence supports through reasoning the record can show, and that check is mechanical, the same for everyone, and open to inspection." It withdraws a second member's approval (rule 53), a jurisdiction rule's required confirmation (rules 97, 98) and approval of a member's template by someone other than its author (rule 102). The joining condition for opening an escalation, withdrawn earlier the same day, stands again under the narrowed wording (rule 153). The system's mechanical refusals stand: an override without a ground (rule 38), a move whose trigger is not met (rule 151), and the stage 7 refusals (rule 160b).
+- **The override stays; "send anyway" is withdrawn** (Bob, 17 December 2026 (harvest map §6, item 49)). The override for a missing determination stays on its two grounds (rule 37). A statement of fact the record contradicts is never sent: the evidence check is final in any medium. A member's own words as opinion or question are never flagged (rule 44).
+- **The stewards** (Bob, 17 December 2026 (harvest map §6, item 51)): their reach is Civicsmith's own shared services; work products in the directory are flagged and left visible; grounds are closed; each withdrawal's reason is published; reconsideration is by a different steward (rule 190).
 
 **Still open.** Each is kept because recency cannot settle it.
 
 1. **An unestablished premise and the action options.** Bob's decision of 17 December factors bias out of the action options (rule 32a); Action v0.2 (11 October) lets a plan rest on premises not yet established, shown as hunch debt. The later entry governs bias and hunches. Whether a premise merely not yet established, such as a suspected matter, counts as bias is a gap: the decision does not say.
-2. **The override and sending a contradicted sentence** (rules 37, 44). They conflict with Design Requirement 12's one gate only if a filing or communication is a "work product", and no entry says whether it is. A gap.
+2. **Closed 17 December 2026.** The override and sending a contradicted sentence (rules 37, 44): settled by Bob's ruling (harvest map §6, item 49).
 3. **Evidence-seeking acts before any case.** Rule 12a's consequence for a records request or a request for comment made before there is any case (that they become investigation steps) is inferred, not decided. For Bob to confirm.
 4. **Timelines.** Design Requirement 7 says each stage has "defined timelines"; the `escalation` requirement gives one only at stage 3. A gap, not a contradiction. The inferred reading is that each stage's timeline is a clock entry with a basis (rule 55).
-5. **The refusal for an escalation that is not open.** Its wording ("a suspended one is resumed first") does not match the rule that a suspended escalation may be stopped directly. The later requirement was not adopted and was returned to Bob, so the later side is only a proposal.
+5. **The refusal for an escalation that is not open.** Its wording ("a suspended one is resumed first") does not match the rule that a suspended escalation may be stopped directly. The later requirement was not adopted and was returned to Bob, so the later side is only a proposal. Bob asked on 17 December 2026 that each ruling asked for and never given be explained clearly for him to rule on (harvest map §6, item 61); it is so explained in `OPEN-QUESTIONS.md` part 2.
 6. **Where these records live and who sees them.** With a project a focus, where plans, determinations, escalations, actions, correspondence, clocks, holds, filings and the template library are stored, and what replaces project membership in sight (rule 161b), is design. Only `SPLIT-DESIGN.md`, a proposal, speaks to it.
-7. **Stewards and shared templates.** Withdrawing a shared template (rule 190) may be read as rejecting a member's work under Design Requirement 12, or not. Two readings; held in spec 15.
+7. **Closed 17 December 2026.** Stewards and shared templates (rule 190): settled by Bob's ruling (harvest map §6, item 51). A withdrawal reaches only Civicsmith's shared services, and a withdrawn template stays in its author's copy, so it does not reject a member's work.
 
-**Closed on 17 December 2026 as not contradictions.** Candidate legal theories in a counsel packet and "never says 'you have a claim'" both hold: the theories are labelled as candidates (rule 110). "Activates" in the Functional Architecture, a working document with no approval, is not an entry that overrides Design Requirement 7 as amended and Action v0.2: a met trigger proposes and a member advances. A cure-and-correct demand at tier 2 differs from a violation report at tier 1. Joint approval across groups is each group's own act (rule 189). Every other item formerly listed here was settled by the later entry; the Corrections table says how.
+**Closed on 17 December 2026 as not contradictions.** Candidate legal theories in a counsel packet and "never says 'you have a claim'" both hold: the theories are labelled as candidates (rule 110). "Activates" in the Functional Architecture, a working document with no approval, is not an entry that overrides Design Requirement 7 as amended and Action v0.2: a met trigger proposes and a member advances. A cure-and-correct demand at tier 2 differs from a violation report at tier 1. Joint approval across teams is each team's own act (rule 189). Every other item formerly listed here was settled by the later entry; the Corrections table says how.
 
 **Not yet, as the canon records it:**
 
 - Certification of an output by a licensed professional, and with it court-petition templates.
 - Compensation claims for formal parties.
 - The question "if this finding holds, what could we do, and what else would have to be true?"
-- Joint approval across groups is designed and not built. How one group's strength composes with another's is unanswered.
+- Joint approval across teams is designed and not built. How one team's strength composes with another's is unanswered.
 
 **Open, from this reading:**
 
@@ -572,7 +575,7 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 
 **Questions for Bob:**
 
-1. Do the breach override (rule 37) and sending a sentence the record contradicts (rule 44) survive "the one gate is the record's own"? Is a filing a work product?
+1. **Answered 17 December 2026** (harvest map §6, item 49): the override stays; sending a contradicted sentence is withdrawn (rules 37, 44).
 2. Before there is any case, are records requests and requests for comment steps of the investigation rather than actions (rule 12a)?
 3. Does a premise not yet established count as bias, so that an option resting on it is not listed (rule 32a)?
 4. Should stages have defined timelines beyond stage 3's clock, as Design Requirement 7 says?
@@ -590,7 +593,7 @@ The measure named for the first rungs is how many of the twenty use cases a memb
 - **`kernel/ops`:** the assistant's caller class reaches only the ops of this slice that look or propose.
 - **Feed items:** the old `action-producers` module is dropped. The slice registers its own feed items.
 - **Screens:** the old `screens-action` module travels with the slice, in the action wave.
-- **Storage scope:** the map proposes plans, determinations and escalations in the project scope. Under Bob's decision that a project is a focus, they are the group's records that may name a project as their focus; where they are stored is design. The map does not say where actions, correspondence, clocks, holds, filings or the template library live. A counsel matter is a confidential project of its own.
+- **Storage scope:** the map proposes plans, determinations and escalations in the project scope. Under Bob's decision that a project is a focus, they are the team's records that may name a project as their focus; where they are stored is design. The map does not say where actions, correspondence, clocks, holds, filings or the template library live. A counsel matter is a confidential project of its own.
 - **What the slice needs from others:** findings, the publication checks, the docket and the sentence check from `slice/publication`; accepted findings from `slice/import`; offices by role from `substrate/organisations`; dates from `substrate/time` and the civil-time foundation; the jurisdiction profiles; and the scheduler for clocks. The map does not place the jurisdiction profile's templates and guides.
 - **Before the beta:** the map placed `monitoring` (map line 692), `docket` (line 655) and `case-check` (line 668) in its "later" wave, after the beta. Those placements are proposals; Bob's decisions put action in the beta, so what it relies on for its clocks and triggers, outcome entries and replies on the docket, and the check of what is sent must move before the beta.
 
@@ -672,10 +675,10 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Rules 100, 102, 103 | "Approved by a member who is not its sole author" deleted; reviews and attribution recorded and shown; the shipped starter set read as Civicsmith's, not a member's work | Action v0.2 §11 (11 Oct); `filing-templates` (Bob, 1 Oct) | Design Requirement 12 (17 Dec) |
 | Rule 153 | Joining the determination's project dropped as a condition for opening an escalation; other refusal conditions stand | `escalation` R1 (Bob-approved, 26 Sep) | Design Requirement 12 (17 Dec) |
 | Rule 166 | "The system drafts nothing that asks ..." (a member's own text is not refused) | Action v0.2 §21 (11 Oct) | Design Requirement 12 (17 Dec) |
-| Rule 189 | Each group approves by its own sending act; not a contradiction | Action v0.2 §14 (11 Oct) | Design Requirement 12 (17 Dec) |
+| Rule 189 | Each team approves by its own sending act; not a contradiction | Action v0.2 §14 (11 Oct) | Design Requirement 12 (17 Dec) |
 | Rules 38, 151, 160b | Stand: mechanical preconditions, not a person's approval | `escalation` (Bob, 26 Sep); DR7 amended (Bob, 30 Sep); Action v0.2 (11 Oct) | Design Requirement 12 (17 Dec) |
 | Rules 37, 44 | Stays open (gap): they conflict only if a filing is a "work product", which no entry says | Action v0.2 §2-3 (11 Oct) | Design Requirement 12 (17 Dec) |
-| Rules 168, 136, 138; Terms, Action plan; the draft's one active plan; Storage scope; differ item 19; old questions 3, 4 | Plans, determinations and escalations restated as the group's records that may name a project as their focus; the counsel matter stands as a confidential project; where they are stored and what replaces membership in sight stays open (design; only a proposal speaks) | Action design and requirements (Sep-Oct) | Bob, 17 Dec, map §6 items 22, 29, 32 |
+| Rules 168, 136, 138; Terms, Action plan; the draft's one active plan; Storage scope; differ item 19; old questions 3, 4 | Plans, determinations and escalations restated as the team's records that may name a project as their focus; the counsel matter stands as a confidential project; where they are stored and what replaces membership in sight stays open (design; only a proposal speaks) | Action design and requirements (Sep-Oct) | Bob, 17 Dec, map §6 items 22, 29, 32 |
 | Rules 110, 111; differ items 4, 6 | Any tier, any stage; named counsel at tier 3, optional below; candidate theories labelled as candidates; never asserts a claim (theories: not a contradiction) | DR8 amendment (Bob, 26 Sep): tier 3, named counsel | D9 (Bob, 11 Oct); Action v0.2 rule 12 (11 Oct) |
 | Differ item 5 | Struck: no court-petition templates until a licensed professional certifies an output; a cure-and-correct demand at tier 2 differs from a report | DR8 base text | Action v0.2 §8, D8 (Bob, 11 Oct); `DESIGN.md` (session, 11 Oct) |
 | Rule 155; differ item 11; today's earlier row on rule 155 amended | A fix restores compliance once determined compliant and linked by a member as the cure; ending still needs consequences addressed | Action v0.2 rule 19 (11 Oct) | Same-date v0.2 rule 17, tie broken by `escalation` R14, `conformance` R36-37 (T45, 11 Oct, builder) |
@@ -693,3 +696,19 @@ Bob's instruction of 17 December 2026: where entries contradict, the most recent
 | Differ item 3; old question 2 | Restated as still open item 2 and question 1 | As rules 37, 44 | As rules 37, 44 |
 | Stays open | Stewards withdrawing a shared template (rule 190) under Design Requirement 12: two readings, held in spec 15 | K2819 (Bob, 11 Oct) | Design Requirement 12 (17 Dec) |
 | Settled; Decided; Questions for Bob | Rewritten to the above: Bob's decisions of 16-17 December listed (chain, project as focus, confidential projects, item 20, DR12's wording); five questions remain | As the rows above | As the rows above |
+
+### 17 December 2026, Bob's rulings
+
+| Where | Change | Ruling |
+|---|---|---|
+| Rule 37 | The override for a missing determination kept on its two grounds, with the ruling and its reason (an outward act, not a work product) | Item 49 |
+| Rule 44 | "Held back by default and sent only by a member's open act with a reason" replaced: a statement of fact the record contradicts is not sent, in any medium; a member's own words as opinion or question are never flagged | Item 49 |
+| Rule 98 | Stays withdrawn; its reason no longer cites "gate who takes part", which the narrowed wording removes | Item 48 |
+| Rule 153 | The joining condition for opening an escalation stands again where the determination names a project as its focus; its ground for dropping ("gating who takes part") is gone | Item 48 |
+| Rule 92a | A combined measure is a computed fact shown with its formula, and never orders people | Item 55 |
+| Rule 190 | Stewards' reach limited to Civicsmith's own shared services; directory work products flagged, never withdrawn; grounds closed; reason published; reconsideration by a different steward | Item 51 |
+| Who does what, the system | Holds back a statement of fact the record contradicts | Item 49 |
+| Settled; Decided | Design Requirement 12 quoted in its narrowed wording; the override, "send anyway" and the stewards' rulings added; rules changed listed | Items 48, 49, 51, 55 |
+| Still open, items 2, 7 | Closed | Items 49, 51 |
+| Still open, item 5 | Points to its explanation for Bob | Item 61 |
+| Questions for Bob, 1 | Answered | Item 49 |

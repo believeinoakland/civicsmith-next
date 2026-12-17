@@ -266,7 +266,7 @@ The envelope is where these formats add evidence that a PDF or a print removes: 
 
 An OpenDocument file keeps its properties and its list of embedded objects in parts the reader does not open. Both absences are stated: a count of zero there means not looked, never none present.
 
-A measured census of one city's published files found legacy binary office files to be 0.32% of assets and found no native OpenDocument files. Legacy binary formats are not read, with a stated trigger: a group needing one inspected. OpenDocument is read because of the Drive ruling, not because bodies publish it.
+A measured census of one city's published files found legacy binary office files to be 0.32% of assets and found no native OpenDocument files. Legacy binary formats are not read, with a stated trigger: a team needing one inspected. OpenDocument is read because of the Drive ruling, not because bodies publish it.
 
 ### Tables and images
 

@@ -44,7 +44,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 | Reference | A mention in a reading that may resolve to an entity |
 | Resolution | The judgment that a reference names an entity, with the grade of how it was matched |
 | Alias | Another name an entity goes by, held in the registry |
-| Constitutive relation | A relation between two entities that the group declares, fixing what its own statements mean |
+| Constitutive relation | A relation between two entities that the team declares, fixing what its own statements mean |
 | Connection | A relation between two things in the record. Referential or temporal |
 | Referential | Two things are about each other. Followed to understand scope |
 | Temporal | One thing happened after another and the order matters. Followed to understand sequence |
@@ -70,7 +70,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 5. The record answers, for any entity, which documents concern it and which name it.
 6. The entity registry and the declared-bias subject registry are one construct. It is built once.
 7. Aliases and declared relations are first-class: editable by members, each justified and citable.
-8. A relation the group declares between two entities is constitutive, not evidentiary. It carries an author and a justification. It is not graded as testimony.
+8. A relation the team declares between two entities is constitutive, not evidentiary. It carries an author and a justification. It is not graded as testimony.
 9. In exploration, a declared relation with no source is walked as a hop marked "declared, not evidenced", at grade D, the lowest. Attaching a source raises it. (Bob, 5 October 2026.)
 10. A declared relation never resolves a reference.
 11. A theme is not an entity. The entity kinds stay named things.
@@ -88,7 +88,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 19. The kinds of connection to look for are data in the record, viewable and editable by members. Adding a kind is one row of data and no code.
 20. A connection records who asserted it, and there are three authors: the source, the system on a rule a member can edit, and a member directly.
 21. A rule and an instance of it are different objects. "Minutes follow a meeting within N days" is a rule. "These minutes were due on this date and have not appeared" is an instance that has come due.
-22. A rule a member edits is a claim the group makes about how its institutions ought to behave. It is in the record with an author and a date.
+22. A rule a member edits is a claim the team makes about how its institutions ought to behave. It is in the record with an author and a date.
 23. A link the source itself made is recorded as asserted by the source.
 23a. The record never moves an authored edge's target without a member's act, even when the passage is byte-identical (Bob, 14 September 2026). When a publisher updates a document, the record may derive that a cited passage is carried forward and propose the re-anchoring. Accepting it is a member's act that writes a new basis version and keeps the old.
 23b. The references of every document are held as edges between documents, so the record answers who cites what, backlinks and dangling references. A hyperlink the record resolved to a registered document is an edge asserted by the source, recorded as a link, never as a citation.
@@ -123,7 +123,7 @@ Bob ruled on 30 July 2026 that the system "exists to support members in all aspe
 38. An instance is assembled by following one entity: a contract number, a project number, a parcel, a fund.
 39. An instance inherits the weakest connection grade along its chain, and a case built on it should say so.
 40. An instance's grade, its missing stages and its overdue stages are derived on every read and never stored.
-41. A progression definition is the declared flow: the group's claim about how a body ought to behave, authored and dated. Its instances are the observed flow.
+41. A progression definition is the declared flow: the team's claim about how a body ought to behave, authored and dated. Its instances are the observed flow.
 42. A definition is append-only. A revision writes a new version with its author, its date and its basis: the member's statement of where the declared flow comes from, and a citation. A revision without both is refused.
 42a. The first version may state a basis and is not refused for lacking one; it reads back as not stated. A definition declared before versions were kept reads as version 1 with its basis "not recorded", and its first revision writes it into the history unchanged before writing version 2.
 43. The earlier version stands and can be read back. A re-definition that changes nothing writes nothing.
@@ -298,7 +298,7 @@ The judgments made here (that two references resolve to one entity, that a page 
 - **`substrate/time`** (wave S1): progressions, with events.
 - **`substrate/traverse`** (wave S1): the one read, from the old `explore`. Traversal starts with read functions through each owner's contract and is measured only if the first two dimensions show a problem.
 - **`kernel/dimension`** (wave 1): what a dimension declares, widened from the old `connection-grammar`.
-- **Storage scope:** meaning. Entities, resolutions and connections are group-wide.
+- **Storage scope:** meaning. Entities, resolutions and connections are team-wide.
 - **`kernel/work`:** a connection or reading the assistant proposes is looking, returned as a proposal a member's act decides.
 
 ## In the old code

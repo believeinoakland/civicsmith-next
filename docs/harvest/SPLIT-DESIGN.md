@@ -8,7 +8,7 @@ It rests on a read-only study of how the old code scopes data. That study read s
 
 Given after reading this document's first version:
 
-- **The record is to be as global as it can be,** from documents through to understanding. People use the whole of their past experience to act in the moment; a group's record should serve it the same way. What is strictly per project should be small.
+- **The record is to be as global as it can be,** from documents through to understanding. People use the whole of their past experience to act in the moment; a team's record should serve it the same way. What is strictly per project should be small.
 - **A tension is named and kept:** a global context has great value, and the task in front of a member needs focus. Finding the balance is part of project-based research and case development.
 - **Commits in the owning scope** are favoured for the write path.
 - Bob does not recall the October decisions on what is global and what is per project, so they carry no weight against this.
@@ -22,8 +22,8 @@ This confirms the cut by kind of data and settles questions 2 and 3 in section 7
 
 The October design split the record "per project". The old code and the canon both say that is the wrong cut.
 
-- **The bulk of the record is group-wide.** No capture or text table carries a project: the register of receipts, captured text, readings and content are all keyed by the capture itself. A capture has one home and is never duplicated; a second project that uses it holds a reference, "a reference and not a second home".
-- **The meaning layer is group-wide too.** Entities, resolutions, connections, events, money facts, standards, duties and lines carry no project.
+- **The bulk of the record is team-wide.** No capture or text table carries a project: the register of receipts, captured text, readings and content are all keyed by the capture itself. A capture has one home and is never duplicated; a second project that uses it holds a reference, "a reference and not a second home".
+- **The meaning layer is team-wide too.** Entities, resolutions, connections, events, money facts, standards, duties and lines carry no project.
 - **Questions are shared.** Several projects draw on one question, and each holds its own stance toward it: "one project's deferral or dismissal never moves the question for another project."
 - **The canon intends this:** "Why the evidence corpus stays shared… What project participation scopes is the group's thinking" (Membership Architecture).
 - **What is strictly per project is small:** working material, stances, milestones, drafts, plans, workbooks, determinations, escalations.
@@ -34,13 +34,13 @@ So a split by project would move the small data into many objects, leave the lar
 
 **Figure 11. Five scopes of the record, and the path a call takes through them.**
 
-![A call enters at the door, the Worker, and goes first to the head, which says who is asking and what they may see, and holds ids, the list of bundles and their projects, the feed and the schedule. The call then goes to the scope that owns the data, carrying that answer: the corpus, holding captures, text, readings, content and the text index, group-wide and the bulk of the record; meaning, holding dimensions, norms, questions and findings, group-wide; a project scope, one per project, holding stances, working material, drafts, plans and determinations; or published, holding signed editions pinned by hash and read-only, which is all the public door reads. File bytes and bulk tables are in R2. No transaction spans two scopes. At level 1 all five scopes are in one object; at level 2 each has its own object, with one per project; at level 3 corpus and meaning split further.](figures/fig-11-scopes.svg)
+![A call enters at the door, the Worker, and goes first to the head, which says who is asking and what they may see, and holds ids, the list of bundles and their projects, the feed and the schedule. The call then goes to the scope that owns the data, carrying that answer: the corpus, holding captures, text, readings, content and the text index, team-wide and the bulk of the record; meaning, holding dimensions, norms, questions and findings, team-wide; a project scope, one per project, holding stances, working material, drafts, plans and determinations; or published, holding signed editions pinned by hash and read-only, which is all the public door reads. File bytes and bulk tables are in R2. No transaction spans two scopes. At level 1 all five scopes are in one object; at level 2 each has its own object, with one per project; at level 3 corpus and meaning split further.](figures/fig-11-scopes.svg)
 
 | Scope | Holds | Why it is its own scope | Old tables |
 |---|---|---|---|
 | **Head** | Members, participation and sight; the list of bundles with their type, project and state; the id ledger; settings; the schedule; AI spend; the members' feed | Every call needs it first. It is small and must be fast | `project_participants`, `project_sight`, the heads of `bundles`, `minted_ids`, `ai_usage` |
 | **Corpus** | Receipts, held files and their history, extracted text, readings, content, and the full-text index | It is the bulk. It grows with capture, not with project work, and it is append-only | `register`, `captured_locators`, `files`, `history`, `capture_text`, `readings`, `content` |
-| **Meaning** | The dimensions, norms, and the questions and findings that projects share | Group-wide, cross-referenced, and where traversal happens | `entities`, `resolutions`, `connections`, `events`, `money_facts`, `standards`, `duties`, `lines`, the inquiry tables |
+| **Meaning** | The dimensions, norms, and the questions and findings that projects share | Team-wide, cross-referenced, and where traversal happens | `entities`, `resolutions`, `connections`, `events`, `money_facts`, `standards`, `duties`, `lines`, the inquiry tables |
 | **Project** | One per project: its stance on each question, working material, milestones, drafts, plans, workbooks, determinations | Private to its participants, small, and busy while a project is active | the `inv_*` tables, `case_drafts`, `plans`, `workbook_*`, the determination and escalation tables |
 | **Published** | Signed editions, pinned by hash, read-only | The public door reads only this. Keeping it apart means an unauthenticated caller never touches the working record | the `published_*` tables |
 
@@ -80,7 +80,7 @@ This is where the tension Bob named is managed. It is an interface and search de
 
 ### 4.1 The write path
 
-Today a promotion is one transaction in which 28 modules run their checks and projections, group-wide and project-scoped together. That cannot survive a split.
+Today a promotion is one transaction in which 28 modules run their checks and projections, team-wide and project-scoped together. That cannot survive a split.
 
 **Proposal:** a commit, then projections.
 
@@ -138,14 +138,14 @@ No id changes and no record is rewritten. A level 1 copy that was built to these
 ## 7. Questions, and where each stands
 
 1. **Is the cut by kind of data the right starting shape?** Confirmed in direction by Bob: the record global, per-project small.
-2. **Do captured documents belong to the whole group?** By default, yes. A confidential project's evidence stays shared; what it keeps out of others' sight until publication is its thinking: testimony, identity claims, interest checks and hypotheses (Bob, 5 October 2026), and the text of a policy captured from confidential material (5-8 October). Confidential sources keep their own rules. (Corrected 17 December 2026 by recency; the earlier text said a confidential project may keep "what it files" out of sight.) So the corpus is one global scope in which each bundle records its project, and the caller's sight is applied on every read, as section 4.2 already provides. An earlier version of this answer said the old code's hiding would not be carried over; that was wrong.
+2. **Do captured documents belong to the whole team?** By default, yes. A confidential project's evidence stays shared; what it keeps out of others' sight until publication is its thinking: testimony, identity claims, interest checks and hypotheses (Bob, 5 October 2026), and the text of a policy captured from confidential material (5-8 October). Confidential sources keep their own rules. (Corrected 17 December 2026 by recency; the earlier text said a confidential project may keep "what it files" out of sight.) So the corpus is one global scope in which each bundle records its project, and the caller's sight is applied on every read, as section 4.2 already provides. An earlier version of this answer said the old code's hiding would not be carried over; that was wrong.
 3. **Where do questions and findings live?** In meaning, with the rest of the global record, through to understanding.
 4. **"Commit, then projections" for the write path.** Favoured by Bob. Still to settle when `kernel/record` is designed: whether any write must stay atomic across scopes. I believe publication does not need it, because an edition pins what it rests on by hash.
 5. **One extra hop per call at level 2,** to the head and then to the owning scope. Agreed by Bob, 17 December.
 
 ## 8. What is inferred, not read
 
-- That the bulk is in the group-wide tables. No per-table size measurement of a loaded record exists. The schemas make this likely enough to design on; a measurement is worth making only if a decision comes to depend on the exact shares.
+- That the bulk is in the team-wide tables. No per-table size measurement of a loaded record exists. The schemas make this likely enough to design on; a measurement is worth making only if a decision comes to depend on the exact shares.
 - That each of the 28 promotion steps writes only its own module's tables.
 - That the feed and the observation log depend on one database: taken from the list of tables they read, not traced in code.
 - How captured documents are filed in practice: whether most carry a home project.
