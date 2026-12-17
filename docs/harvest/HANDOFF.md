@@ -65,7 +65,7 @@ Paths beginning `build/`, `docs/architecture/`, `docs/development/`, `bio-plane/
 
 ## What is open
 
-- **The map revision's eight questions await Bob** (next section). Nothing in the specs awaits his ruling. `OPEN-QUESTIONS.md` part 4 lists thirteen places where a later delegated or builder's entry overrode an earlier ruling of Bob's; they were applied under the recency rule and are listed for him to see, not to rule on. Raise any he asks about.
+- **Nothing awaits Bob's ruling.** The map revision's eight questions were checked against the canon (`MAP-QUESTIONS.md`, evidence in `../specs/verification/MAPQ-*.md`) and ruled "as recommended" on 17 December 2026 (map §6 items 79-86); the map (eleventh revision, logged in `MAP-CHANGES.md`) and thirteen specs were brought to them. One thing to tell Bob if he asks: the wave M and C placements of the tenth revision rest on the map's own revision, which he reviewed through these questions, not on an item that places each module. `OPEN-QUESTIONS.md` part 4 lists thirteen places where a later delegated or builder's entry overrode an earlier ruling of Bob's; they were applied under the recency rule and are listed for him to see, not to rule on. Raise any he asks about.
 - **Part 5 of `OPEN-QUESTIONS.md` is design work,** not questions: where team-scoped records that name a project as their focus are stored and who sees them; atomicity across storage scopes; how a dimension fact's two-part grade feeds a leg; the capture gate's open cases (releasing verdict, a team of one, a safe view); whether asking, drafting and transcribing go through `kernel/work`; one catalogue contract or two; smaller gaps. Each spec lists its own under "Settled and open".
 - **The contracts dimension is thin.** The canon never designed contracts as such: what identifies a contract, its terms, amendments, renewal and termination are gaps in `17g-contracts.md`. They are design work for the dimension's package.
 
@@ -78,7 +78,7 @@ The map was brought up to Bob's rulings on 17 December 2026: the five changes th
 - **Routing:** any work that ends in a proposal may be routed to the assistant; authored acts never are.
 - **"Team"** throughout; proposals labelled as proposals.
 
-**Next: put `MAP-CHANGES.md`'s eight questions for Bob to him,** each with its recommendation, as part of presenting the map changes together. They are:
+**Done (17 December, later session): `MAP-CHANGES.md`'s eight questions were put to Bob,** each with its recommendation, as part of presenting the map changes together. They are:
 
 1. Is the beta a public release, so that the stewards' service joins it?
 2. Obligations as a package of their own.
@@ -89,7 +89,7 @@ The map was brought up to Bob's rulings on 17 December 2026: the five changes th
 7. Designing the contracts package's own record.
 8. The new wave names M and C.
 
-Record his rulings in harvest map §6 with the next item numbers (the last is 78), apply them to the map and, where they touch a spec, to the spec, as this session did. If Bob has already ruled on them in the conversation that started the session, apply those rulings first.
+His rulings are recorded in harvest map §6 as items 79-86 (the next is 87), apply them to the map and, where they touch a spec, to the spec, as this session did. If Bob has already ruled on them in the conversation that started the session, apply those rulings first.
 
 ## After that
 
