@@ -943,6 +943,7 @@ Bob's words are quoted from the session of 17-18 December 2026; the research beh
 
 96. **The audit is optional,** "an optional construct that runs at my direction when lapses in conformance have been identified" (Bob), not a standing part of every build.
 97. **The index design's open points:** the link kinds as proposed (`because`, `serves`, `meets`, `part_of`, `applies_to`, `implements`, `see`); six-character random keys with no prefix; the database and Worker in the Cloudflare account `biocloudflare@neologic.com`; retired old canon passages kept in the record as a pointer into the old repository, not as full text.
+98. **The empty tree, as recommended** (Bob, 18 December 2026, "As recommended", on `../canon-index/skeleton/PROPOSAL.md`): the skeleton of `skeleton/SKELETON.md` (115 entries: the eight branches, the locked-in second level, a third level only where `ORGANIZATION.md` names one, the nine organizing rules, five conventions); overlays (`applies_to`) at the level of groups for now, replaced by links from specific entries during population where they prove noisy; `guarded = bob` on the foundation only; six properties (`guarded`, `tier`, `audience`, `in_beta`, `acceptance`, `measure`), `risk_tier` left out until defined; two folds, the second (the foundation, its rules and the guard) applied by Bob's own approval in the viewer.
 
 ### Leaning, not yet firm
 
