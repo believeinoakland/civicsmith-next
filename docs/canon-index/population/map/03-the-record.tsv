@@ -145,7 +145,7 @@ docs/specs/03-the-record.md	How it works	Limits: citation bound on a project's s
 docs/specs/03-the-record.md	How it works	Limits: history rows overwritten before enforcement	mechanism		About stores written by the old system, which are test data and will not be carried into a real release; not a rule of the product.
 docs/specs/03-the-record.md	How it works	Limits: confirmed edge onto a retired item predating rule 32	mechanism		About data written by the old system before the rule; not a rule of the product.
 docs/specs/03-the-record.md	Who does what	a member authors every binding transition	entered	97q32s	
-docs/specs/03-the-record.md	Who does what	a mechanical writer	same-as	ja743p	
+docs/specs/03-the-record.md	Who does what	a mechanical writer	same-as	ja743p	Stated by the rule on mechanical writes.
 docs/specs/03-the-record.md	Who does what	the system	same-as	vnmq1y,nh7zae,xvg0vd,5sa174,cqpe2q,8gpyna,shekzn,a19qth,6v3f9w	Each duty is stated by its rule.
 docs/specs/03-the-record.md	Who does what	who may make a gated deletion or purge	entered	a7m7wx	
 docs/specs/03-the-record.md	Settled and open	settled list	same-as	9d70sm,s03qmm,nnapet,bvdff6,8cyw13,e7h6gf,vnmq1y,5dx1qg,5sa174,8hr41m,yb8e53,dg7zgv,1zq178,75741y,xvg0vd,y34vs4,6v3f9w,9vk4q9,mha29n,j08amc,t036mr,6zg5ny	Settled points are the entries that state them. 'Strength has three axes' not restated here (Grades, strength and their ceilings).

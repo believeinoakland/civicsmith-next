@@ -217,11 +217,11 @@ docs/specs/01-membership-and-authority.md	rule 149	rule 149	entered	qe1rv7
 docs/specs/01-membership-and-authority.md	Terms	Position	same-as	xchknf	Defined in the design entry on a member's position.
 docs/specs/01-membership-and-authority.md	Who does what	A member	same-as	a6c3f3,87rkyy,s2acrc,kt2a2j,cecz6q,qywyxp,hpw9ba,pv4be6	Each act is a rule entered elsewhere.
 docs/specs/01-membership-and-authority.md	Who does what	A project owner	same-as	mf30tq,r8gy5z,16csfn,ekw4sp,bwh1tx,c8ww8a,ben2x2,hcfewr,v1cqjq	Ratifying a sweep is spec 10's; entered there in wave 2.
-docs/specs/01-membership-and-authority.md	Who does what	An administrator	same-as	2dn2ej,y830vm,v5ew0a,xr00fe,6gpj97,wpe044,305xvy	
-docs/specs/01-membership-and-authority.md	Who does what	The operator	same-as	ejfh1a,cvdzrd,tw15x6,hsk2aa	
-docs/specs/01-membership-and-authority.md	Who does what	A source	same-as	f5684r,e7sb3z,vh5cnx	
-docs/specs/01-membership-and-authority.md	Who does what	A machine credential	same-as	16bxxq,pnz6j9,86wenk,hajrah	
-docs/specs/01-membership-and-authority.md	Who does what	The system	same-as	2jsg1h,4f53bk,dcw5xt,n7b2zp,q00jv7,pg8wrt	
+docs/specs/01-membership-and-authority.md	Who does what	An administrator	same-as	2dn2ej,y830vm,v5ew0a,xr00fe,6gpj97,wpe044,305xvy	Each act is a rule entered elsewhere.
+docs/specs/01-membership-and-authority.md	Who does what	The operator	same-as	ejfh1a,cvdzrd,tw15x6,hsk2aa	Each act is a rule entered elsewhere.
+docs/specs/01-membership-and-authority.md	Who does what	A source	same-as	f5684r,e7sb3z,vh5cnx	Each act is a rule entered elsewhere.
+docs/specs/01-membership-and-authority.md	Who does what	A machine credential	same-as	16bxxq,pnz6j9,86wenk,hajrah	Each act is a rule entered elsewhere.
+docs/specs/01-membership-and-authority.md	Who does what	The system	same-as	2jsg1h,4f53bk,dcw5xt,n7b2zp,q00jv7,pg8wrt	Each act is a rule entered elsewhere.
 docs/specs/01-membership-and-authority.md	Settled and open	Settled, and by whom	same-as	hd52ne,6gpj97,nvzqqy,1249ha,mfgg9y,ce7cc6,hcfewr,vh5cnx,jp8djv,bc22ad,y0cd3w	Authority per rule is in the record (source rows); the canon holds no history.
 docs/specs/01-membership-and-authority.md	Settled and open	Ruled and not built	process		Build state: closing the bearer write route, mechanical determination of authority, the member's publishing ceremony. The ruled parts are in rules 145, 152a and 141.
 docs/specs/01-membership-and-authority.md	Settled and open	How the canon fits Bob's decisions of 17 December	same-as	wtjztg,ew9bb8,gs4p67,fywx56,8j4w2w,hcfewr,yt47r5,nvzqqy	The fit row on a confidential source's grade belongs to the specs for strength and publication (waves 2-3).
