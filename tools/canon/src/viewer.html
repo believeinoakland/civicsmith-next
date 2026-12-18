@@ -62,6 +62,7 @@
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
   <button id="bl">Legend</button>
+  <span id="updated" class="meta" hidden>Updated</span>
   <button id="bk" title="Enter or change your key">Key</button>
 </header>
 <main>
@@ -132,17 +133,48 @@ async function api(path, body, tries = 0) {
 }
 const kindBadge = (kind) => el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
 
+// What the right-hand panel shows, so that a refresh can redraw it.
+let panel = null;
 async function load() {
+  const open = new Set([...document.querySelectorAll("#roots li > ul:not([hidden])")].map((u) => u.parentElement.querySelector(":scope > .n")?.dataset.key).filter(Boolean));
   const rows = await api("/api/tree");
   byKey.clear(); kids.clear();
   for (const r of rows) { byKey.set(r.key, r); const p = r.parent || ""; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); }
   const roots = $("roots"); roots.replaceChildren(...(kids.get("") || []).map(node));
-  await refreshCounts();
+  for (const k of open) { const row = document.querySelector('.n[data-key="' + k + '"]'); if (row) toggle(row.parentElement, byKey.get(k), row.querySelector(".tw"), true); }
+  if (selected) document.querySelector('.n[data-key="' + selected + '"]')?.classList.add("sel");
+  const st = await refreshCounts();
+  if (!lastStamp) lastStamp = st; // the baseline the first poll compares against
 }
-async function refreshCounts() {
-  const pend = await api("/api/pending"); $("bp").textContent = "Waiting for you" + (pend.length ? " (" + pend.length + ")" : "");
-  const qs = await api("/api/questions"); $("bq").textContent = "Questions" + (qs.length ? " (" + qs.length + ")" : "");
+let lastStamp = null;
+async function refreshCounts(st) {
+  st = st || await api("/api/stamp");
+  $("bp").textContent = "Waiting for you" + (st.pending ? " (" + st.pending + ")" : "");
+  $("bq").textContent = "Questions" + (st.open ? " (" + st.open + ")" : "");
+  return st;
 }
+// Every 15 seconds while the page is visible: if anything changed, redraw what is on screen, unless
+// you are writing an answer or a question (what you type is never thrown away).
+async function poll() {
+  if (document.hidden || !token) return;
+  const st = await api("/api/stamp").catch(() => null);
+  if (!st) return;
+  const prev = lastStamp; lastStamp = st;
+  if (!prev) return;
+  const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions;
+  if (!treeChanged && !changesChanged && !qChanged) return;
+  showCache.clear();
+  if (treeChanged) await load(); else await refreshCounts(st);
+  const typing = [...document.querySelectorAll("#detail textarea")].some((t) => t.value.trim() || t === document.activeElement);
+  if (!typing && panel) {
+    if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
+    else if (panel.startsWith("questions:") && (qChanged || treeChanged)) showQuestions(panel.slice(10));
+    else if (panel.startsWith("entry:") && treeChanged) select(panel.slice(6));
+  }
+  const n = $("updated"); n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => (n.hidden = true), 4000);
+}
+setInterval(poll, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 function node(r) {
   const has = kids.has(r.key);
@@ -198,7 +230,7 @@ function moveTip(ev) { const t = $("tip"); t.style.left = Math.min(ev.clientX + 
 const keyLink = (key, title) => el("a", { class: "k", onclick: () => { const row = expandTo(key); if (row) row.scrollIntoView({ block: "center" }); select(key); } }, title || key);
 
 async function select(key) {
-  selected = key;
+  selected = key; panel = "entry:" + key;
   document.querySelectorAll(".n.sel").forEach((n) => n.classList.remove("sel"));
   document.querySelector('.n[data-key="' + key + '"]')?.classList.add("sel");
   const [s, hist, srcs] = await Promise.all([getShow(key), api("/api/history?key=" + key), api("/api/sources?key=" + key)]);
@@ -316,6 +348,7 @@ async function explainChange(c) {
   ];
 }
 $("bp").addEventListener("click", async () => {
+  panel = "pending";
   const list = await api("/api/pending");
   const explained = await Promise.all(list.map((c) => explainChange(c)));
   $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"),
@@ -368,6 +401,7 @@ async function questionCard(x, state) {
   return card;
 }
 async function showQuestions(state) {
+  panel = "questions:" + state;
   const list = await api("/api/questions?state=" + state);
   const cards = await Promise.all(list.map((x) => questionCard(x, state)));
   const tab = (s, label) => el("button", { "aria-pressed": String(s === state), onclick: () => showQuestions(s) }, label);

@@ -43,6 +43,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/history": return json(await core.history(db, q("key")));
       case "GET /api/sources": return json(await core.sources(db, q("key")));
       case "GET /api/questions": return json(await core.questions(db, q("state") || "open"));
+      case "GET /api/stamp": return json(await core.stamp(db));
       case "GET /api/pending": return json(await core.pending(db));
       case "GET /api/implements": return json(await core.implementsOf(db, q("key")));
       case "POST /api/fold": return json(await core.fold(db, body, who));

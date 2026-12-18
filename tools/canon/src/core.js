@@ -133,6 +133,16 @@ export async function questions(db, state = "open") {
     WHERE q.state = ? ORDER BY q.at`, state);
 }
 
+// A cheap stamp of what has changed, for the viewer to poll: counts only.
+export async function stamp(db) {
+  return one(db, `SELECT
+    (SELECT COUNT(*) FROM change WHERE state IN ('applied', 'backed_out')) AS applied,
+    (SELECT COUNT(*) FROM change WHERE state = 'pending') AS pending,
+    (SELECT COUNT(*) FROM change) AS changes,
+    (SELECT COUNT(*) FROM question WHERE state = 'open') AS open,
+    (SELECT COUNT(*) FROM question) || '/' || (SELECT COUNT(*) FROM question WHERE state != 'open') AS questions`);
+}
+
 export async function pending(db) {
   return all(db, "SELECT id, at, by, role, reason, source, ops FROM change WHERE state = 'pending' ORDER BY seq");
 }
