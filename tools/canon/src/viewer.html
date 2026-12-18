@@ -13,9 +13,10 @@
   #q { flex:1; max-width:34rem; padding:.4rem .6rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
   button { font:inherit; padding:.3rem .7rem; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  main { display:grid; grid-template-columns:minmax(20rem, 42%) 1fr; height:calc(100vh - 3.2rem); }
+  main { display:grid; grid-template-columns:var(--left, 42%) 6px 1fr; height:calc(100vh - 3.2rem); }
+  #split { cursor:col-resize; background:var(--line); } #split:hover, #split.drag { background:var(--accent); }
   #tree, #detail { overflow:auto; padding:.75rem 1rem; }
-  #tree { border-right:1px solid var(--line); }
+  #tree { min-width:12rem; }
   ul.t { list-style:none; margin:0; padding-left:1.1rem; }
   ul.t.root { padding-left:0; }
   .n { display:flex; align-items:baseline; gap:.35rem; padding:.08rem .25rem; border-radius:4px; cursor:pointer; }
@@ -38,6 +39,8 @@
   a.k { color:var(--accent); cursor:pointer; text-decoration:none; } a.k:hover { text-decoration:underline; }
   table.h { border-collapse:collapse; width:100%; font-size:.83rem; } table.h td { border-top:1px solid var(--line); padding:.25rem .3rem; vertical-align:top; }
   textarea { width:100%; min-height:5rem; font:inherit; padding:.4rem; border:1px solid var(--line); border-radius:6px; }
+  #legend[hidden] { display:none; }
+  button[aria-pressed="true"] { background:#dde8f4; }
   #legend { display:flex; flex-wrap:wrap; gap:.3rem; margin:.2rem 0 .8rem; }
   .card { border:1px solid var(--line); border-radius:6px; padding:.6rem .7rem; margin:.5rem 0; background:#fff; }
   pre { white-space:pre-wrap; font-size:.78rem; background:#f6f7f9; padding:.5rem; border-radius:4px; max-height:18rem; overflow:auto; }
@@ -61,6 +64,7 @@
 </header>
 <main>
   <section id="tree"><div id="legend" hidden></div><ul class="t root" id="roots"></ul></section>
+  <div id="split" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
   <section id="detail"><p class="meta">Choose an entry, or search. Hover over an entry for its reason.</p></section>
 </main>
 <div id="tip"></div>
@@ -147,7 +151,8 @@ function node(r) {
   row.addEventListener("click", (ev) => { if (has && (ev.target === tw || !ev.altKey)) toggle(li, r, tw); select(r.key); });
   row.addEventListener("mouseenter", (ev) => tip(r.key, ev));
   row.addEventListener("mousemove", moveTip);
-  row.addEventListener("mouseleave", () => { $("tip").style.display = "none"; });
+  row.addEventListener("mouseleave", hideTip);
+  row.addEventListener("mousedown", hideTip);
   return li;
 }
 function toggle(li, r, tw, open) {
@@ -170,6 +175,8 @@ function expandTo(key) {
 
 async function getShow(key) { if (!showCache.has(key)) showCache.set(key, (await api("/api/show?key=" + key))[0]); return showCache.get(key); }
 let tipFor = null;
+let tipTimer = null;
+function hideTip() { tipFor = null; clearTimeout(tipTimer); $("tip").style.display = "none"; }
 async function tip(key, ev) {
   tipFor = key; moveTip(ev);
   const s = await getShow(key).catch(() => null); if (!s || tipFor !== key) return;
@@ -182,6 +189,7 @@ async function tip(key, ev) {
     s.links.filter((l) => ["because", "serves", "meets"].includes(l.rel)).length ? el("div", { class: "m" }, "Reasons: " + s.links.filter((l) => ["because", "serves", "meets"].includes(l.rel)).map((l) => l.rel + " " + l.title).join("; ")) : null,
     s.last_change ? el("div", { class: "m" }, "Last change " + s.last_change.at.slice(0, 10) + " (" + s.last_change.authority + "): " + s.last_change.reason) : null].filter(Boolean));
   t.style.display = "block";
+  clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 8000);
 }
 function moveTip(ev) { const t = $("tip"); t.style.left = Math.min(ev.clientX + 16, innerWidth - 460) + "px"; t.style.top = (ev.clientY + 14) + "px"; }
 
@@ -290,7 +298,21 @@ $("bl").addEventListener("click", () => {
   const lg = $("legend");
   if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map(kindBadge), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
   lg.hidden = !lg.hidden;
+  $("bl").setAttribute("aria-pressed", String(!lg.hidden));
 });
+$("tree").addEventListener("scroll", hideTip);
+$("tree").addEventListener("mouseleave", hideTip);
+// The divider between the tree and the panel: drag to resize; the width is kept in this browser.
+{
+  const saved = localStorage.getItem("canon-left"); if (saved) document.querySelector("main").style.setProperty("--left", saved);
+  const sp = $("split");
+  sp.addEventListener("pointerdown", (ev) => {
+    sp.setPointerCapture(ev.pointerId); sp.classList.add("drag"); hideTip();
+    const move = (e) => { const w = Math.max(200, Math.min(innerWidth - 300, e.clientX)); const v = w + "px"; document.querySelector("main").style.setProperty("--left", v); localStorage.setItem("canon-left", v); };
+    const up = () => { sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up); };
+    sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
+  });
+}
 const start = () => load().catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
 $("bk").onclick = async () => { try { await signIn(false); showCache.clear(); $("detail").replaceChildren(el("p", { class: "meta" }, "Choose an entry, or search. Hover over an entry for its reason.")); await start(); } catch (e) { $("detail").replaceChildren(el("p", null, e.message)); } };
 start();
