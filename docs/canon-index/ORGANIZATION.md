@@ -14,6 +14,7 @@
 These are what make placement self-evident. They become the first entries of the canon itself, so every later fold follows them.
 
 1. **Place an entry by what it is about, at the highest level where it holds without exception.** True of everything Civicsmith does: the foundation. True of every party or every record: the common ground. True of every dimension: the dimensions' shared rules. Otherwise: its construct.
+   **Overlays.** The common ground, the dimensions' shared rules and the foundation lie over the constructs like overlays: a construct holds how it works; the common ground holds only what every other part must respect (Bob, 18 December). An entry is read together with every overlay that applies to it, and the tool shows them with it (`applies_to` links), so a builder never reads a construct without its overlays.
 2. **One home.** Anywhere else the subject comes up, a link, never a restatement.
 3. **Within a construct, group by subject, not by kind.** A requirement, the design that meets it and the reasons for both sit together, so one call returns all a builder needs. Kind (requirement, design, rule, reason) is a field of the entry, not a branch.
 4. **The experience branch follows the member's view** (audiences, frames, journeys, screens), because that is how the UX was designed and how the edge tier is built. Each screen and journey links to the requirements it meets.
@@ -79,8 +80,8 @@ The recommended tree keeps the framework's levels where they are cross-cutting (
 
 ## Where it is weakest
 
-- **The line between Common ground and The work.** Projects, the inbox and the assistant each have a construct of their own and also rules that hold everywhere. The rule is: the construct holds how it works; common ground holds only what every other part must respect. Expect a few contested placements early; each settled one becomes an example in "How this canon is organized".
-- **Screens by frame or by journey.** The recommendation keeps screens by frame (working, setup, public, published, dock, imported) and journeys as their own group linking to screens, because a screen serves many journeys.
+- **The line between Common ground and The work.** Projects, the inbox and the assistant each have a construct of their own and also rules that hold everywhere. Bob's rule: the construct holds how it works; common ground holds only what every other part must respect; the two are overlays, and builders must read them so. Expect a few contested placements early; each settled one becomes an example in "How this canon is organized".
+- **Screens:** each screen lives in its frame (working, setup, public, published, dock, imported); each journey is a sequence of steps that link to the screens in their frames (Bob agreed, 18 December).
 
 ## For Bob
 

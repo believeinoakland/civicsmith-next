@@ -32,12 +32,13 @@ The tool hides the product's scale, so that every session follows the same steps
 - Entries are also joined by a few kinds of **link**, which answer "why is this so?" and "what does this bear on?". A requirement links to the objective and principle it serves; a design links to the requirements it meets; a screen links to the journey it belongs to. Justification is therefore in the canon, as entries and links, and a session reading a requirement can walk up to its reasons in one call.
 - The tree and the links together carry the judgment the old documents carried in prose, without one subject living in several documents.
 
-## Data model (Cloudflare D1, six tables, and R2 for visual assets)
+## Data model (Cloudflare D1, seven tables, and R2 for visual assets)
 
 | Table | Holds |
 |---|---|
 | `entry` | `key` (permanent id), `parent` (key of its group), `pos` (order among siblings), `kind`, `title` (one line), `body` (the statement, Markdown), `status` (`current` or `retired`) |
-| `link` | `from`, `to`, `rel`: `because` (justified by), `serves` (an objective or principle), `meets` (a requirement), `part_of` (a step of a journey, a screen of a journey), `see` |
+| `link` | `from`, `to`, `rel`: `because` (justified by), `serves` (an objective or principle), `meets` (a requirement), `part_of` (a step of a journey, pointing to the screen in its frame), `applies_to` (an overlay: a common-ground, shared-dimension or foundation entry that every entry under the target must respect), `see` |
+| `question` | a question or challenge posed about an entry, from the viewer or a session: `id`, `key`, `text`, `by`, `when`, `state` (`open`, `answered`, `folded`), `answer`; an architecture session takes open questions, answers them, and folds any change |
 | `change` | one row per fold: `id`, `when`, `by` (the session), `authority` (Bob; a session under his delegation; a builder), `reason`, `source`, `state` (`applied` or `backed_out`) |
 | `history` | one row per entry touched by a change: `change`, `key`, `op` (`add`, `edit`, `move`, `retire`, `link`, `unlink`), `before`, `after` |
 | `source` | where each entry came from in the old canon: `key`, document, locator; the mapping that population confirms |
@@ -56,7 +57,8 @@ A small command-line program in the repository, `canon`, that every session and 
 **Read** (each returns only what was asked):
 
 - `canon ls <key>`: a group's children, one line each (key, kind, title).
-- `canon show <key>`: the entry with its group's preamble and its path; for a group, the preamble and all its entries.
+- `canon show <key>`: the entry with its group's preamble and its path, and the titles of every overlay that applies to it (common ground, shared dimension rules, the principles it serves); for a group, the preamble and all its entries.
+- `canon questions`: open questions and challenges, for an architecture session.
 - `canon why <key>`: the entries it links to by `because`, `serves` and `meets`, upward to the principles.
 - `canon find <words>`: matching entries, one line each.
 - `canon history <key>`: the record for the key.
@@ -79,12 +81,18 @@ A small command-line program in the repository, `canon`, that every session and 
 ## Hosting and access
 
 - One D1 database and one Worker in a Cloudflare account Bob names, with a token held in the cloud environment as a secret (never in the repository) and the Worker's host added to the environment's network allowance.
-- Bob reads the canon in a browser: the Worker also serves read-only pages of the tree, with each entry's links and record.
+- **The viewer** (Bob's requirement, 18 December): an HTML page the Worker serves, for reading the whole canon in a browser.
+  - The tree with collapsible branches, opened to any depth.
+  - A full-text search box (FTS5), with results shown in place in the tree.
+  - Visual distinctions for an entry's kind and standing (colour, weight, style), with a legend.
+  - On hover, an entry's reasons (`because`, `serves`, `meets`), the overlays that apply to it, its standing, and its last change; a click opens its full record.
+  - Journeys shown as steps linking to each screen in its frame.
+  - A way to pose a question or challenge on any entry, stored in `question` for an architecture session to answer and fold.
 - A nightly export to the repository is a backup only; nothing reads it.
 
 ## Size of the thing
 
-Six tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
+Seven tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
 
 ## Open for Bob
 
