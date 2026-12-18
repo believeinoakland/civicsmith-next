@@ -1,29 +1,45 @@
 # Verification: spec 11, the assistant and the AI roles (with PRINCIPLES.md §§3.1-3.8, §6)
 
-**Verdict: not verifiable. There is no map, and nothing from this source is in the canon.** Checked 2026-12-18 23:15 UTC.
+**Verdict: mostly faithful (rules 1-53c, Terms, How it works, the open points and the recency notes check out, and `check.mjs` prints "map and canon agree"), with 6 defects: one rule's meaning lost, one over-claim that contradicts a source, two same-as rows that do not carry their unit, one group under its bound, and composed reasons.** Checked 2026-12-18 against all 128 keys in the map.
 
-## Finding 1 (blocking): the map and the entries are both missing
+## Finding 1: an attested act's delivery rule is lost (rules 21, 22)
 
-- Map row: none. `docs/canon-index/population/map/11-assistant-and-ai-roles.tsv` does not exist. The map folder holds only 01, 03, 07, 17-shared and wave0.
-- Key: `bhn84k` (Common ground › The parties › The assistant). Its only child is `12hc13` "An AI credential's reach and its runs" (6 children). Its last change is `cbs4wk92d`, "Population wave 1: spec 01, An AI credential's reach and its runs, into bhn84k". It came from spec 01's worker, not from this source.
-- `canon find 11-assistant-and-ai-roles` returns nothing found. `canon pending` returns none, so no fold for this source is waiting for approval either.
-- There is no report in `docs/canon-index/population/reports/` and no worker folder for spec 11 in the scratchpad (the w1-01, w1-03, w1-07 and w1-17shared folders exist).
-- Source units with no row: all of them. That is rules 1-53 of `docs/specs/11-assistant-and-ai-roles.md` (with 46a), its What it is, Why it matters, Terms, How it works, Who does what and Settled and open sections, and `docs/harvest/PRINCIPLES.md` §§3.1-3.8 and §6.
-- What is wrong: either the worker has not run, or it failed before it folded anything or wrote its map. The homing the task states ("homes Common ground › The parties › The assistant") has not happened.
+- Map rows: rule 21 (same-as `qaqjbf,ca16ch`), rule 22 (same-as `ca16ch`), PRINCIPLES "§3.3 attests and ratifies" (same-as `qaqjbf,ca16ch`), and "Settled" ("who may deliver an attested act").
+- Source: "An attested act, such as ratifying a finding or a case, is delivered only by a person's own signed-in session. Never by a machine credential and never by a bearer token, even one carrying a member's valid signature." Rule 22: "The record states both the signer and the session that delivered the act."
+- Entries: `qaqjbf` "An AI credential, and a bearer token carried in a member's name, are refused every custodial act." `ca16ch` "The credential that delivers an act decides when the record changes, and the record names the actor." The map's note also points to `ben2x2`, "A case is committed only under the signature of an owner of the publishing project".
+- What is wrong: in spec 01 a custodial act is a team-governance act, which is not the same as an attested act. No entry says that an attested act (ratifying a finding or a case) needs a person's own signed-in session. None says that a member's valid signature does not let a token deliver it. None says the record states the signer and the delivering session together. `find "attested act"` and `find "valid signature"` return nothing. The same-as does not hold: enter rules 21 and 22 (in Who delivers an act, or here if that group is full).
 
-## For the worker or the rerun: overlaps to resolve as same-as or distinct
+## Finding 2: `9hp1m2` claims every entry is fetched; PRINCIPLES §6a says material also arrives by received routes
+- Map rows: rule 15 (entered `9hp1m2`), PRINCIPLES "§3.3 captures" (entered `9hp1m2,sepgak`), and "§6a the rest" (reference, "Mapped in wave0.tsv").
+- Source: rule 15 says only "It never touches the provenance chain and never performs a capture." PRINCIPLES §3.3 adds the fetch sentence only for what the assistant reads on the open web. §6a corrects it: "Material also enters by received routes: an upload is 'graded received, never fetched'."
+- Entry `9hp1m2` adds: "Whatever enters the record is fetched by the system's own capture at a member's or the record's request."
+- What is wrong: the added sentence is stated without its context. It is wider than rule 15 and contradicts §6a's correction, and the map does not note the contradiction. The §6a capture point has no entry anywhere: `find upload`, `find received` and `find "graded received"` all return nothing. Its disposition does not hold either. wave0.tsv row 88 defers "the rest" of §6a to specs 03, 07, 08 and 11, and this map defers it back to wave0.tsv.
 
-These entries already in the canon cover parts of spec 11. A worker should check each one before it adds anything:
-- `86wenk` "An AI credential sees no more than its principal". Compare rule 3.
-- `r5nsz0`, `4d7cme`, `388sqf`. Compare rules 33-39 (runs).
-- `qaqjbf` "An AI credential, or a bearer token in a member's name, is refused every custodial act". Compare rules 16 and 21.
-- `vf1wqe` "The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends". Compare rules 6 and 11-12.
-- `tm2t8x` "The assistant works under the lens in force and adopts, resolves and writes nothing". Compare rules 12-13 and 34.
-- `b32evp` "The product works fully without AI" and `kd939c` "Tools are advisory, transparent and optional". Compare rule 47.
-- `my2z3a` "Four parties, not two" and `gsqe8q` "The machine looks; the member concludes" (Foundation, guarded). Link to these; do not edit them.
-- `x32gc3` "The assistant's panel" (Experience › Frames and navigation). Compare rule 49 and How it works.
+## Finding 3: the scores correction (§6a) is not carried by `zq7qze`
+- Map row: PRINCIPLES "§6a machine grades; a run's start; scores" (same-as `f5jk3n,fxg4qc,zq7qze`).
+- Source: "A machine's judgment score is a signal. But 'a combined measure with a stated formula is a computed fact', and rankings built from facts are analysis and allowed."
+- Entry `zq7qze`: "...never used to hide or rank what members see." No entry carries the qualifier (`find formula` and `find "computed fact"` return nothing). Without it, `zq7qze` reads as a ban on every ranking.
+- What is wrong: meaning lost, and the same-as keys do not carry the unit.
+
+## Finding 4: the drafting row on bias framing drops two clauses
+- Map row: How it works, "Drafting: framing under a declared bias statement..." (same-as `vkwbhb,j08amc,ft70ch`).
+- Source: "...nothing in it rests on the bias, every finding stands with the bias removed, and every hunch is cleared before publication. An unsupported claim cannot be relabelled as bias. Lying is not bias."
+- Entries: `vkwbhb`, `j08amc` and `ft70ch` carry the framing, the disclosure, "nothing rests", hunches cleared and no relabelling. "Every finding stands with the bias removed" is in `kcxtkq` ("must still meet the bar under the 'bias removed' lens"), which the row does not list. "Lying is not bias" is in no entry (`find` returns nothing).
+- What is wrong: the same-as keys do not carry the whole unit. Add `kcxtkq`, and enter or home "Lying is not bias".
+
+## Finding 5: `h0kx24` "Providers and the catalogue of AIs" has 2 children
+- Map rows: rules 52-53c, 42c, 42d and The provider catalogue.
+- What is wrong: the group holds only the subgroups `r74qrx` (7) and `bqzj4k` (11). The bounds rule says a group holds 3 to 12 children. (Its sibling `yext9z` has 3, which is within bounds.)
+
+## Finding 6: reasons the source does not state
+- `vdg7nx` (open: `new-version`) why: "The kinds of proposal the machine may make should be a closed list." The spec states no closed list of suggestion kinds; the only "closed catalogue" in the source is the lane's unadopted AI list. This over-claims a requirement.
+- `qwxs1r` why: "A list that waits for a release would offer retired or unsafe AIs." Bob's words give no reason.
+- Many other reasons are composed too (for example `eesct0`, `c14wnp`, `mnm1vy`, `21djkr`), but they are mild paraphrases. The two above assert something the source does not.
 
 ## Inferred rather than confirmed
 
-- I took "no fold landed" from three checks: `find` on the source path, `pending`, and the children and last change of `bhn84k`. Spec 11 entries placed elsewhere, under a source row that `find` does not index, would not show up in these checks. I did not walk the whole tree.
-- I did not confirm that the overlaps above are true duplicates. They come from titles and paths only.
+- Rule 42d is entered settled, from Bob's 21 October words as reconciled by a delegated session on 27 October, against his 14 October ruling. I accepted the recency screen because the later side is Bob's own words and the spec lists 42d as settled. The brief's "delegated entry overrides Bob" trigger could be read the other way.
+- PRINCIPLES §6 "decided" (same-as, 12 keys) names "one session (DEC-62)". I could not tell what DEC-62 rules, and none of the listed keys plainly carries it.
+- "Closed: what passes through kernel/work" is later-wave. Its product-level clause, that every model turn including a conversation passes payer, disclosure, estimate, gate and metering, may deserve an entry. `fhxaxx` and `qg3bg3` speak of "a member's act" and "an AI act".
+- 45a (`n9zdvd`) and the issuer (`37103q`) rest on the branch's `DECISIONS.md` AD57/AD58 only, as the spec itself says. I took them as Bob's answers, as the spec does.
+- I checked sources with `canon sources` on 19 keys, not all 128. The challenge `q9sb8vjdc` on `fpr392` exists and follows the layout.

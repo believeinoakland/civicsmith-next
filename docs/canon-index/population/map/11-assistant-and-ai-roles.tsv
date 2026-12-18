@@ -18,7 +18,7 @@ docs/specs/11-assistant-and-ai-roles.md	rule 12	rule 12	entered	1jm62j
 docs/specs/11-assistant-and-ai-roles.md	rule 12a	rule 12a	entered	fz5105	
 docs/specs/11-assistant-and-ai-roles.md	rule 13	rule 13	entered	5sn82d	
 docs/specs/11-assistant-and-ai-roles.md	rule 14	rule 14	entered	ahewj0	
-docs/specs/11-assistant-and-ai-roles.md	rule 15	rule 15	entered	9hp1m2	
+docs/specs/11-assistant-and-ai-roles.md	rule 15	rule 15	entered	9hp1m2	Fix (verification finding 2): 9hp1m2's added fetch sentence was wider than rule 15 and contradicted PRINCIPLES §6a (received routes). Narrowed to what the assistant reads on the open web, linked see 52ezj9. Same document's own correction, so no recency question.
 docs/specs/11-assistant-and-ai-roles.md	rule 16	rule 16	entered	8nygg5	
 docs/specs/11-assistant-and-ai-roles.md	rule 17	rule 17	entered	cg7pwa	
 docs/specs/11-assistant-and-ai-roles.md	rule 17a	rule 17a	entered	t27grc	Contradiction settled by recency: Investigation §6, §11 (Bob, 9 Oct: the guide becomes the team's after another member reviews it) gives way to Bob's 17 Dec ruling (map §6 item 73). Earlier side a superseded source row.
@@ -26,8 +26,8 @@ docs/specs/11-assistant-and-ai-roles.md	rule 18	rule 18	entered	8hbfjw
 docs/specs/11-assistant-and-ai-roles.md	rule 19	rule 19	entered	qgp0q3	
 docs/specs/11-assistant-and-ai-roles.md	rule 19a	rule 19a	entered	h4q6j7	
 docs/specs/11-assistant-and-ai-roles.md	rule 20	rule 20	entered	hjk254	
-docs/specs/11-assistant-and-ai-roles.md	rule 21	rule 21	same-as	qaqjbf,ca16ch	Who may deliver an attested act holds for every credential, so its home is Members and their roles › Who delivers an act (spec 01 rules 137, 139), which states it; that group is full. The quoted reason ('the signature proves who authorised ...') is ca16ch's why.
-docs/specs/11-assistant-and-ai-roles.md	rule 22	rule 22	same-as	ca16ch	The record names the actor who delivered an act (spec 01 rule 137); the signer is recorded with the signature itself (ben2x2). Home: Who delivers an act.
+docs/specs/11-assistant-and-ai-roles.md	rule 21	rule 21	entered	9exrp4	Fix (verification finding 1): was same-as qaqjbf, ca16ch, which speak of custodial acts and do not carry it. Entered in a new subgroup, Who delivers an act › Attested acts (d49agd); ben2x2 and syxd9g moved into it so the full parent stays within bounds. Links see qaqjbf, ca16ch.
+docs/specs/11-assistant-and-ai-roles.md	rule 22	rule 22	entered	2dg6xp	Fix (verification finding 1): was same-as ca16ch, which names only the actor. Entered beside rule 21 in Attested acts (d49agd).
 docs/specs/11-assistant-and-ai-roles.md	rule 23	rule 23	entered	b386fv	
 docs/specs/11-assistant-and-ai-roles.md	rule 24	rule 24	entered	eg4sh8	
 docs/specs/11-assistant-and-ai-roles.md	rule 25	rule 25	entered	0xnnfv	
@@ -55,7 +55,7 @@ docs/specs/11-assistant-and-ai-roles.md	rule 41a	rule 41a	entered	vm0wjs
 docs/specs/11-assistant-and-ai-roles.md	rule 42	rule 42	entered	g9d4dd	
 docs/specs/11-assistant-and-ai-roles.md	rule 42a	rule 42a	entered	sg0ytt	
 docs/specs/11-assistant-and-ai-roles.md	rule 42b	rule 42b	entered	4fw3dv	
-docs/specs/11-assistant-and-ai-roles.md	rule 42c	rule 42c	entered	21djkr	
+docs/specs/11-assistant-and-ai-roles.md	rule 42c	rule 42c	entered	21djkr	Fix (verification finding 6): composed reason of 21djkr cleared.
 docs/specs/11-assistant-and-ai-roles.md	rule 42d	rule 42d	entered	mcrxm7	Contradiction settled by recency: Bob's 14 Oct 'Do NOT add API support ...' (given for the Anthropic-only assistant) gives way to Bob's own later words of 21 Oct (pasted keys, 'both API and subscription'), as reconciled by a delegated session on 27 Oct. The later side rests on Bob's own words, so the screen settles it. Earlier side is a source row marked superseded.
 docs/specs/11-assistant-and-ai-roles.md	rule 43	rule 43	entered	50n2r8	
 docs/specs/11-assistant-and-ai-roles.md	rule 43a	rule 43a	entered	x28xse	The 'four AI policy choices, not to be raised' (K3804, 18 Oct) are answered by Bob's later words of 21 Oct; earlier side a superseded source row. Entered provisional, as the spec marks it.
@@ -92,14 +92,15 @@ docs/specs/11-assistant-and-ai-roles.md	How it works	What the assistant produces
 docs/specs/11-assistant-and-ai-roles.md	How it works	The intake interview	entered	1kymdt	
 docs/specs/11-assistant-and-ai-roles.md	How it works	How answers are worded	entered	t52pyd	
 docs/specs/11-assistant-and-ai-roles.md	How it works	Reading guides	entered	gaj5pq,t27grc	
-docs/specs/11-assistant-and-ai-roles.md	How it works	Drafting: framing under a declared bias statement, the published case's disclosure, no relabelling as bias	same-as	vkwbhb,j08amc,ft70ch	Bias framing in drafts is homed under Hunches and declared bias (spec 07); one home.
+docs/specs/11-assistant-and-ai-roles.md	How it works	Drafting: framing under a declared bias statement, the published case's disclosure, no relabelling as bias	same-as	vkwbhb,j08amc,ft70ch,kcxtkq	Bias framing in drafts is homed under Hunches and declared bias (spec 07); one home. kcxtkq carries 'every finding stands with the bias removed' (fix, verification finding 4).
+docs/specs/11-assistant-and-ai-roles.md	How it works	Drafting: an unsupported claim cannot be relabelled as bias; lying is not bias	entered	t685k9	Fix (verification finding 4): 'Lying is not bias' was in no entry; entered in What bias may and may not touch, because ft70ch. Spec 07 rule 18 says the same and is mapped same-as ft70ch in 07's map; t685k9 carries its source row too.
 docs/specs/11-assistant-and-ai-roles.md	How it works	Drafting a case's account	entered	m115rj,brt1ka,581nzs	Contradiction settled by recency: 'the one drafted text' (assistant draft r9, on Bob's 9 Oct ruling) gives way to Bob's 27 Oct K5485. Earlier side a superseded source row.
-docs/specs/11-assistant-and-ai-roles.md	How it works	The provider catalogue	entered	89h4n5,qqzcdd,251ejq,zt33tv,qwxs1r,c14wnp,8m2wfk,eesct0,k2bt7h,37103q	Settled by recency: AIR10's 'where the group permits' (17 Oct) gives way to Bob's 20, 21 and 27 Oct answers. c3, c4, c5 provisional, as the spec marks Bob's 20-21 Oct words.
+docs/specs/11-assistant-and-ai-roles.md	How it works	The provider catalogue	entered	89h4n5,qqzcdd,251ejq,zt33tv,qwxs1r,c14wnp,8m2wfk,eesct0,k2bt7h,37103q	Settled by recency: AIR10's 'where the group permits' (17 Oct) gives way to Bob's 20, 21 and 27 Oct answers. c3, c4, c5 provisional, as the spec marks Bob's 20-21 Oct words. Fix (verification finding 6): composed reasons of qwxs1r, c14wnp, eesct0 cleared.
 docs/specs/11-assistant-and-ai-roles.md	Who does what	A member	same-as	ahewj0,fxg4qc,b386fv,4p2ssf,ktrr5h,9hp1m2	Each clause is a rule entered above. The member captures: the system performs the capture at a member's request (r15).
 docs/specs/11-assistant-and-ai-roles.md	Who does what	The assistant	same-as	bg71yn,gws219,rf0e22,gkk1bp	The assistant's row restates rules 6, 6a, 7 and 8.
 docs/specs/11-assistant-and-ai-roles.md	Who does what	The system	same-as	247219,weerrh,86ma6q,9hp1m2,0xnnfv,f5jk3n,fhxaxx	The system's row restates rules 4, 35, 37, 15, 25, 27 and 40.
 docs/specs/11-assistant-and-ai-roles.md	Who does what	A member confirms; no machine approves	entered	ktrr5h	
-docs/specs/11-assistant-and-ai-roles.md	Settled and open	Settled	same-as	erbcr9,bg71yn,gws219,1jm62j,fz5105,9hp1m2,fxg4qc,fhxaxx,vm0wjs,50n2r8,zq7qze,rz2ym0,1s6kfb,mcrxm7,jghyy1,nyh9e4,17dm6j,t27grc,89h4n5,qqzcdd,69w1v3	Each settled point is the entry that states it.
+docs/specs/11-assistant-and-ai-roles.md	Settled and open	Settled	same-as	erbcr9,bg71yn,gws219,1jm62j,fz5105,9hp1m2,fxg4qc,fhxaxx,vm0wjs,50n2r8,zq7qze,rz2ym0,1s6kfb,mcrxm7,jghyy1,nyh9e4,17dm6j,t27grc,89h4n5,qqzcdd,69w1v3,9exrp4	Each settled point is the entry that states it. Who may deliver an attested act: 9exrp4 (fix, verification finding 1).
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Decided by Bob: routed work produces proposals; an authored act is never routed	entered	p4f8rw	
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Decided by Bob: routing in the kernel; the assistant package's four jobs	later-wave		Package placement and jobs: Architecture (wave 5).
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Provisional	same-as	avjdqm,g9d4dd,x28xse,fystn8,6j100t,b0zwn2,jvp2r2,251ejq,zt33tv,qwxs1r	Entered with standing provisional.
@@ -109,9 +110,9 @@ docs/specs/11-assistant-and-ai-roles.md	Settled and open	Bob's answers of 27 Oct
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	What the AI design lane's drafts propose	reference		Not rules of this spec: unadopted module drafts ('Not a ruling'). Where Bob ruled a point it is entered under its rule; the rest is reference for contract writers.
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: a standing check over a project	entered	wndgsn	
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: the run surface	entered	145c0n	
-docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: new-version suggestion kind	entered	vdg7nx	
+docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: new-version suggestion kind	entered	vdg7nx	Fix (verification finding 6): composed reason cleared.
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: AI-use disclosure at publication	entered	711200	
-docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: one catalogue for AI and file safety	entered	mnm1vy	
+docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: one catalogue for AI and file safety	entered	mnm1vy	Fix (verification finding 5): moved up to Providers and the catalogue of AIs (h0kx24), which held only 2 children; composed reason cleared.
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Open: which drafts count as justification	entered	dfk3b4	
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Closed: what passes through kernel/work	later-wave		Architecture (wave 5): the seam, the ops a caller class reaches and kernel/work's routing. Its record rule (the receiving op holds a labelled proposal) is rule 12a, entered.
 docs/specs/11-assistant-and-ai-roles.md	Settled and open	Closed: reading guides and Design Requirement 12	same-as	t27grc	Closed by rule 17a.
@@ -127,9 +128,9 @@ docs/harvest/PRINCIPLES.md	3	§3.3 concludes	entered	4p2ssf
 docs/harvest/PRINCIPLES.md	3	§3.3 authors the reason	entered	5sn82d	
 docs/harvest/PRINCIPLES.md	3	§3.3 chooses the question	entered	ahewj0	
 docs/harvest/PRINCIPLES.md	3	§3.3 accepts	entered	1jm62j	
-docs/harvest/PRINCIPLES.md	3	§3.3 attests and ratifies	same-as	qaqjbf,ca16ch	Home: Who delivers an act; see spec 11 rule 21.
+docs/harvest/PRINCIPLES.md	3	§3.3 attests and ratifies	entered	9exrp4,2dg6xp	Fix (verification finding 1): entered with spec 11 rules 21, 22.
 docs/harvest/PRINCIPLES.md	3	§3.3 confirms	entered	ktrr5h,cg7pwa	
-docs/harvest/PRINCIPLES.md	3	§3.3 captures	entered	9hp1m2,sepgak	'A capture is not evidence until a member stands behind it' is the record's (spec 02, wave 2); not entered here.
+docs/harvest/PRINCIPLES.md	3	§3.3 captures	entered	9hp1m2,sepgak	'A capture is not evidence until a member stands behind it' is the record's (spec 02, wave 2); not entered here. The fetch sentence holds for what the assistant reads on the open web; §6a corrects it for received routes (52ezj9). Fix, verification finding 2.
 docs/harvest/PRINCIPLES.md	3	§3.4 every machine write is a suggestion	entered	b386fv	
 docs/harvest/PRINCIPLES.md	3	§3.4 labelled and graded as machine work	entered	0xnnfv,f5jk3n,2qck6y	
 docs/harvest/PRINCIPLES.md	3	§3.4 a machine-minted row is part of a finding only when cited	entered	w82k0g,c3k9hv	
@@ -154,15 +155,18 @@ docs/harvest/PRINCIPLES.md	3	§3.7 the system's hunches apart; a machine score i
 docs/harvest/PRINCIPLES.md	3	§3.7 cause is never inferred	entered	8hbfjw	
 docs/harvest/PRINCIPLES.md	3	§3.8 a version without AI; a team may run with no AI	entered	1s6kfb	
 docs/harvest/PRINCIPLES.md	3	§3.8 the first test gate before a part reaches members	entered	nyh9e4	
-docs/harvest/PRINCIPLES.md	6	§6 decided	same-as	bg71yn,erbcr9,8nygg5,1jm62j,7z23py,9hp1m2,fxg4qc,fhxaxx,50n2r8,zq7qze,1s6kfb,qaqjbf	Each decision is the entry that states it.
+docs/harvest/PRINCIPLES.md	6	§6 decided	same-as	bg71yn,erbcr9,8nygg5,1jm62j,7z23py,9hp1m2,fxg4qc,fhxaxx,50n2r8,zq7qze,1s6kfb,qaqjbf,9exrp4,2dg6xp	Each decision is the entry that states it.
 docs/harvest/PRINCIPLES.md	6	§6 multi-provider requirements a provisional working bar	reference		The lane's requirement files are a working bar, not rulings (spec 11, Settled and open).
 docs/harvest/PRINCIPLES.md	6	§6 four AI policy choices not to be raised	superseded	6j100t,x28xse,jvp2r2,g9d4dd	Answered by Bob's later words (21 Oct); see spec 11 rules 43a, 53a.
 docs/harvest/PRINCIPLES.md	6	§6 provider terms	superseded	n9zdvd	Answered by Bob, 27 Oct (rule 45a).
 docs/harvest/PRINCIPLES.md	6	§6 standing check over a project	entered	wndgsn	
 docs/harvest/PRINCIPLES.md	6	§6 AI-use disclosure at publication	entered	711200	
-docs/harvest/PRINCIPLES.md	6a	§6a machine grades; a run's start; scores	same-as	f5jk3n,fxg4qc,zq7qze	Corrections from the specs, already in spec 11's rules 27, 33 and 31.
+docs/harvest/PRINCIPLES.md	6a	§6a machine grades; a run's start	same-as	f5jk3n,fxg4qc	Corrections from the specs, already in spec 11's rules 27 and 33.
+docs/harvest/PRINCIPLES.md	6a	§6a scores	entered	5yf5jf	Fix (verification finding 3): was same-as zq7qze, which reads as a ban on every ranking. The qualifier (a combined measure with a stated formula is a computed fact; rankings from facts allowed) entered beside zq7qze in Signals and the system's hunches, linked see both ways.
 docs/harvest/PRINCIPLES.md	6a	§6a two machine credentials	same-as	f2erec	Entered by spec 01's worker.
-docs/harvest/PRINCIPLES.md	6a	§6a the rest	reference		Mapped in wave0.tsv.
+docs/harvest/PRINCIPLES.md	6a	§6a capture	entered	52ezj9	Fix (verification finding 2): material also enters by received routes; homed in Evidence and provenance › The authority of a captured document. wave0.tsv row 88 had deferred it here.
+docs/harvest/PRINCIPLES.md	6a	§6a mechanical verification	same-as	39sxw1	An invariant binds only together with its executable check (The Mechanical Verification Law).
+docs/harvest/PRINCIPLES.md	6a	§6a strength; bias	reference		Strength and bias corrections are entered under wave0.tsv row 88 (bias in ft70ch); not restated here.
 docs/harvest/PRINCIPLES.md	1	§1	reference		Mapped in wave0.tsv; not this source's units.
 docs/harvest/PRINCIPLES.md	2	§2	reference		Mapped in wave0.tsv; not this source's units.
 docs/harvest/PRINCIPLES.md	4	§4	reference		Mapped in wave0.tsv; not this source's units.

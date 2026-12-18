@@ -29,7 +29,7 @@ docs/specs/01-membership-and-authority.md	How it works	Leaving	entered	a9xshw
 docs/specs/01-membership-and-authority.md	Settled and open	notice transport	entered	1ecd6s	
 docs/specs/01-membership-and-authority.md	rule 6	rule 6	entered	x29w33	
 docs/specs/01-membership-and-authority.md	rule 7	rule 7	entered	c8qt8r	
-docs/specs/01-membership-and-authority.md	Terms	Cover	entered	c8qt8r	
+docs/specs/01-membership-and-authority.md	Terms	Cover	entered	c8qt8r,x29w33,e02e5x	Term in three parts: c8qt8r what a cover is and is not; x29w33 an administrator gives it; e02e5x published only at the member's choice.
 docs/specs/01-membership-and-authority.md	rule 8	rule 8	entered	a6c3f3	
 docs/specs/01-membership-and-authority.md	Terms	Handle	entered	a6c3f3	
 docs/specs/01-membership-and-authority.md	rule 9	rule 9	entered	t9bwdt	
@@ -51,7 +51,7 @@ docs/specs/01-membership-and-authority.md	rule 21	rule 21	entered	2yqzb2
 docs/specs/01-membership-and-authority.md	rule 22	rule 22	entered	gxq6jx	
 docs/specs/01-membership-and-authority.md	rule 23	rule 23	entered	xnd1m9	
 docs/specs/01-membership-and-authority.md	rule 25	rule 25	entered	z6c0h1	
-docs/specs/01-membership-and-authority.md	rule 26	rule 26	entered	2dn2ej,y830vm,v5ew0a	Rule split in three: powers over membership; powers beyond membership with the closing 'nothing else'; the false-alarm record. Contradiction RAISED: a later delegated entry (session, 5 Oct 2026, calculations R23) widened Bob's 'and only those' (26 Jul 2026); entered provisional with challenge Q00xn67p8 on the false-alarm entry. The other widenings rest on Bob's own later rulings (26 Sep, 6 Oct and others to 27 Oct) and are settled by recency.
+docs/specs/01-membership-and-authority.md	rule 26	rule 26	entered	2dn2ej,y830vm,v5ew0a	Rule split in three: powers over membership; powers beyond membership with the closing 'nothing else'; the false-alarm record. Contradiction RAISED: a later delegated entry (session, 5 Oct 2026, calculations R23) widened Bob's 'and only those' (26 Jul 2026); entered provisional with challenge Q00xn67p8 on v5ew0a; Bob answered as recommended (harvest map §6 item 101, change cessh9819), and v5ew0a is now settled (its why brought into line in cp0aq5rx6). The other widenings rest on Bob's own later rulings (26 Sep, 6 Oct and others to 27 Oct) and are settled by recency.
 docs/specs/01-membership-and-authority.md	rule 27	rule 27	entered	szpcqh	
 docs/specs/01-membership-and-authority.md	rule 28	rule 28	entered	zjxah4	
 docs/specs/01-membership-and-authority.md	rule 29	rule 29	entered	305xvy	
@@ -63,7 +63,7 @@ docs/specs/01-membership-and-authority.md	Terms	Capability	entered	n87k5b
 docs/specs/01-membership-and-authority.md	rule 39	rule 39	entered	nymgbb	
 docs/specs/01-membership-and-authority.md	rule 40	rule 40	entered	4vtfh4	
 docs/specs/01-membership-and-authority.md	rule 41	rule 41	entered	0m1gtg	
-docs/specs/01-membership-and-authority.md	rule 42	rule 42	entered	ghzhnq	Stands though the reason the old text gave for it (irrevocability) lapsed with rule 19's settlement.
+docs/specs/01-membership-and-authority.md	rule 42	rule 42	entered	ghzhnq	Stands though the reason the old text gave for it (irrevocability) lapsed with rule 19's settlement; the source gives no other reason, so the entry carries no why.
 docs/specs/01-membership-and-authority.md	rule 43	rule 43	entered	16bxxq	
 docs/specs/01-membership-and-authority.md	Settled and open	capability for provenance acts	entered	8arjxb	
 docs/specs/01-membership-and-authority.md	rule 44	rule 44	entered	87rkyy	
@@ -165,7 +165,7 @@ docs/specs/01-membership-and-authority.md	rule 121	rule 121	entered	tzf9fq
 docs/specs/01-membership-and-authority.md	rule 122	rule 122	entered	nsxcqf	
 docs/specs/01-membership-and-authority.md	rule 123	rule 123	entered	q00jv7	
 docs/specs/01-membership-and-authority.md	Settled and open	invitation during an open request	entered	ca9hzs	
-docs/specs/01-membership-and-authority.md	rule 110	rule 110	entered	wtjztg	Contradiction settled by recency: r110 as a session wrote it (24 Sep 2026) gained the hidden-project exceptions from Bob (5 Oct 2026), kept by item 32 (17 Dec).
+docs/specs/01-membership-and-authority.md	rule 110	rule 110	entered	wtjztg	Contradiction settled by recency: r110 as a session wrote it (24 Sep 2026) gained the hidden-project exceptions from Bob (5 Oct 2026), kept by item 32 (17 Dec). The earlier side is a source row on wtjztg marked (superseded).
 docs/specs/01-membership-and-authority.md	rule 111	rule 111	entered	ew9bb8	
 docs/specs/01-membership-and-authority.md	rule 111a	rule 111a	entered	hcfewr	
 docs/specs/01-membership-and-authority.md	rule 112	rule 112	entered	gs4p67	
@@ -224,6 +224,6 @@ docs/specs/01-membership-and-authority.md	Who does what	A machine credential	sam
 docs/specs/01-membership-and-authority.md	Who does what	The system	same-as	2jsg1h,4f53bk,dcw5xt,n7b2zp,q00jv7,pg8wrt	Each act is a rule entered elsewhere.
 docs/specs/01-membership-and-authority.md	Settled and open	Settled, and by whom	same-as	hd52ne,6gpj97,nvzqqy,1249ha,mfgg9y,ce7cc6,hcfewr,vh5cnx,jp8djv,bc22ad,y0cd3w	Authority per rule is in the record (source rows); the canon holds no history.
 docs/specs/01-membership-and-authority.md	Settled and open	Ruled and not built	process		Build state: closing the bearer write route, mechanical determination of authority, the member's publishing ceremony. The ruled parts are in rules 145, 152a and 141.
-docs/specs/01-membership-and-authority.md	Settled and open	How the canon fits Bob's decisions of 17 December	same-as	wtjztg,ew9bb8,gs4p67,fywx56,8j4w2w,hcfewr,yt47r5,nvzqqy	The fit row on a confidential source's grade belongs to the specs for strength and publication (waves 2-3).
+docs/specs/01-membership-and-authority.md	Settled and open	How the canon fits Bob's decisions of 17 December	same-as	wtjztg,ew9bb8,gs4p67,fywx56,8j4w2w,hcfewr,yt47r5,nvzqqy,0ntazy	The fit row on a confidential source's grade is same-as 0ntazy (Grades, strength and their ceilings); how the grade is computed belongs to the specs for strength and publication (waves 2-3).
 docs/specs/01-membership-and-authority.md	Settled and open	Closed by the later entry	same-as	6gpj97,ghzhnq,hyrbpe,zvhwga,hd52ne,y830vm,c8qt8r,y0cd3w,ce7cc6,hcfewr,bc22ad,jp8djv	Each closure is recorded on its rule's row and as superseded source rows.
 docs/specs/01-membership-and-authority.md	In the new architecture	packages and placement	later-wave		Wave 5, architecture.
