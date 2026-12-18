@@ -1,0 +1,74 @@
+// Population check (PLAN.md, "Checking each step"): the index and the source documents map properly.
+// node docs/canon-index/population/check.mjs <map.tsv>...   (canon reached as for any session command)
+//
+// A map file has a header row and these tab-separated columns:
+//   source    the document, as in the canon's source rows (docs/specs/03-the-record.md, docs/PRODUCT-BRIEF.md)
+//   section   the source's top-level section number or rule number the unit belongs to ("4", "rule 12")
+//   unit      the unit, as the worker names it
+//   disp      entered | same-as | superseded | process | mechanism | reference | later-wave
+//   keys      comma-separated canon keys (entered, same-as)
+//   note      reason, for anything not entered; contradictions met and how they were settled
+// Checks: every top-level section of each source (and, for a spec, every numbered rule) has a row; every
+// row's disposition is known and has keys or a note as it needs; every key is current and has a source
+// row pointing to the map's document; entered bodies hold no ruling id; "group" stays out of bodies;
+// group sizes stay within the bounds.
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+const CANON = new URL("../../../tools/canon/cli/canon.mjs", import.meta.url).pathname;
+const ROOT = new URL("../../../", import.meta.url).pathname;
+const canon = (...a) => JSON.parse(execFileSync("node", [CANON, ...a, "--json"], { stdio: ["ignore", "pipe", "ignore"] }).toString());
+const DISPS = new Set(["entered", "same-as", "superseded", "process", "mechanism", "reference", "later-wave"]);
+const RULING = /\b(DEC-\d+|K\d{3,}|D-\d+|REC-\d+|IC-\d+|AD-\d+|N\d{3,})\b|BOB #\d+/;
+const problems = [];
+const say = (m) => problems.push(m);
+
+function units(doc) {
+  const text = readFileSync(ROOT + doc, "utf8");
+  const sections = [...text.matchAll(/^## (\d+[a-z]?)\./gm)].map((m) => m[1]);
+  let rules = [];
+  if (doc.startsWith("docs/specs/")) {
+    const body = (text.split(/^## Rules\s*$/m)[1] || "").split(/^## /m)[0];
+    rules = [...body.matchAll(/^(\d+[a-z]?)\. /gm)].map((m) => "rule " + m[1]);
+  }
+  return { sections, rules };
+}
+
+const showCache = new Map();
+const show = (k) => { if (!showCache.has(k)) showCache.set(k, canon("show", k)[0]); return showCache.get(k); };
+
+for (const file of process.argv.slice(2)) {
+  const [head, ...rows] = readFileSync(file, "utf8").trim().split("\n").map((l) => l.split("\t"));
+  const col = Object.fromEntries(head.map((h, i) => [h, i]));
+  const byDoc = new Map();
+  for (const [n, r] of rows.entries()) {
+    const at = `${file}:${n + 2}`;
+    const [doc, section, unit, disp, keys = "", note = ""] = ["source", "section", "unit", "disp", "keys", "note"].map((c) => (r[col[c]] || "").trim());
+    if (!byDoc.has(doc)) byDoc.set(doc, new Set());
+    byDoc.get(doc).add(section);
+    if (!DISPS.has(disp)) { say(`${at}: unknown disposition "${disp}"`); continue; }
+    const ks = keys ? keys.split(",").map((k) => k.trim()).filter(Boolean) : [];
+    if ((disp === "entered" || disp === "same-as") && !ks.length) say(`${at}: ${disp} with no keys (${unit})`);
+    if (disp !== "entered" && !note) say(`${at}: ${disp} with no reason (${unit})`);
+    for (const k of ks) {
+      let e;
+      try { e = show(k); } catch { say(`${at}: no entry ${k}`); continue; }
+      if (e.status !== "current") say(`${at}: ${k} is ${e.status}`);
+      if (disp !== "entered") continue;
+      const src = canon("sources", k);
+      if (!src.some((s) => s.document === doc)) say(`${at}: ${k} "${e.title}" has no source row for ${doc}`);
+      if (RULING.test(e.body) || RULING.test(e.title)) say(`${at}: ${k} "${e.title}" holds a ruling id`);
+      if (/\bgroups?\b/i.test(e.body.replace(/`[^`]*`/g, ""))) say(`${at}: ${k} "${e.title}" says "group"`);
+      if (e.children && e.children.length > 12) say(`${at}: ${k} "${e.title}" has ${e.children.length} children (bound: about 12)`);
+      if (e.path && e.path.length > 5) say(`${at}: ${k} "${e.title}" is ${e.path.length} levels down (bound: 5)`);
+    }
+  }
+  for (const [doc, seen] of byDoc) {
+    const u = units(doc);
+    for (const s of u.sections) if (!seen.has(s)) say(`${file}: ${doc} section ${s} has no row`);
+    for (const r of u.rules) if (!seen.has(r)) say(`${file}: ${doc} ${r} has no row`);
+  }
+}
+
+console.log(problems.length ? problems.join("\n") : "map and canon agree");
+process.exit(problems.length ? 1 : 0);
