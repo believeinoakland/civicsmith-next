@@ -31,7 +31,7 @@ Bob's standing rules:
 - **Measurement discipline:** a measurement is made only when its result is a unique and valued input to a material decision, its cost is justified, and it is scaled to that question.
 - **The old repository is read-only.** Never push, merge or deploy from it.
 - **Install no plugin until Bob asks.** Superpowers is the intended development process.
-- **In this repository, push straight to `main`, with no pull request,** while it holds only documents.
+- **In this repository, push documents straight to `main`, with no pull request.** Code (so far `tools/canon/`) goes through a pull request, which the session may merge itself once CI passes (Bob, 18 December 2026, "for now"). The canon tool was merged that way as pull request #1.
 - **"Team", never "group",** in these documents as in what members read; code identifiers keep `group` (harvest map §6 item 60).
 
 ## What is in this repository
