@@ -45,6 +45,7 @@
   .card { border:1px solid var(--line); border-radius:6px; padding:.6rem .7rem; margin:.5rem 0; background:#fff; }
   pre { white-space:pre-wrap; font-size:.78rem; background:#f6f7f9; padding:.5rem; border-radius:4px; max-height:18rem; overflow:auto; }
   .diff del { background:#fde2e1; color:#8a1f17; } .diff ins { background:#dcf3df; color:#1d5b2a; text-decoration:none; }
+  .rich p { margin:.35rem 0; } .rich ul { margin:.3rem 0; padding-left:1.2rem; }
   img.asset { max-width:100%; border:1px solid var(--line); border-radius:4px; }
   dialog#keyd { border:1px solid var(--line); border-radius:10px; padding:1.2rem; width:min(28rem, calc(100vw - 2rem)); }
   dialog#keyd::backdrop { background:rgba(20,26,36,.45); }
@@ -326,11 +327,56 @@ $("bp").addEventListener("click", async () => {
       el("button", { class: "primary", onclick: async (ev) => { const b = ev.currentTarget, card = b.closest(".card"); card.querySelectorAll("button").forEach((x) => (x.disabled = true)); b.textContent = "Applying…"; try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); card.querySelectorAll("button").forEach((x) => (x.disabled = false)); b.textContent = "Approve"; } } }, "Approve"), " ",
       el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject"))))));
 });
-$("bq").addEventListener("click", async () => {
-  const list = await api("/api/questions");
-  $("detail").replaceChildren(el("div", null, el("h2", null, "Open questions and challenges"), list.length ? null : el("p", { class: "meta" }, "None."),
-    list.map((x) => el("div", { class: "card" }, el("div", { class: "meta" }, x.kind + " by " + x.by + " · " + x.at.slice(0, 10)), x.key ? el("div", null, keyLink(x.key, x.title)) : null, el("div", { class: "body" }, x.text)))));
-});
+// Questions and challenges: each with the entry it is about, its text in full, and a way for Bob to answer.
+const KIND_WORD = { question: "Question", challenge: "Challenge: two sources disagree", lapse: "Lapse: code does not match the canon" };
+// Light formatting for a question's text: paragraphs, "- " lists, **bold**.
+function richText(t) {
+  const blocks = String(t || "").split(/\n{2,}/);
+  return el("div", { class: "rich" }, blocks.map((b) => {
+    const lines = b.split("\n");
+    const inline = (x) => x.split(/(\*\*[^*]+\*\*)/).map((part) => part.startsWith("**") && part.endsWith("**") ? el("b", null, part.slice(2, -2)) : part);
+    if (lines.every((l) => /^\s*[-*] /.test(l))) return el("ul", null, lines.map((l) => el("li", null, inline(l.replace(/^\s*[-*] /, "")))));
+    return el("p", null, lines.map((l, i) => [i ? el("br") : null, inline(l)]));
+  }));
+}
+async function questionCard(x, state) {
+  const e = x.key ? await getShow(x.key).catch(() => null) : null;
+  const card = el("div", { class: "card" },
+    el("div", null, el("b", null, KIND_WORD[x.kind] || x.kind)),
+    el("div", { class: "meta" }, "Raised by " + x.by + " · " + x.at.slice(0, 16).replace("T", " ")),
+    e ? el("div", { class: "why" }, el("div", { class: "meta" }, "About this entry, in " + (e.path.map((p) => p.title).join(" › ") || "the top of the tree") + " · ", keyLink(e.key, "open it")),
+      el("div", null, kindBadge(e.kind), " ", el("b", null, e.title), " ", el("span", { class: "meta" }, "(" + e.standing + ")")),
+      el("div", { class: "body", style: "margin:.3rem 0 0" }, e.body)) : el("div", { class: "meta" }, "About the canon as a whole."),
+    el("h3", null, "The question"), richText(x.text));
+  if (state === "open") {
+    const box = el("textarea", { placeholder: "Your answer, in your own words (or use the button for the recommendation)." });
+    const send = async (text) => {
+      if (!text.trim()) return;
+      card.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try { await api("/api/answer", { id: x.id, answer: text.trim() }); refreshCounts(); $("bq").click(); }
+      catch (err) { alert(err.message); card.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+    };
+    card.append(el("h3", null, "Your answer"),
+      el("p", { class: "meta" }, "Your answer is recorded as yours, word for word. The architecture session then applies it to the canon; anything that changes a part you guard comes back to you for approval."),
+      box, el("div", { style: "margin-top:.4rem" },
+        el("button", { class: "primary", onclick: () => send("As recommended.") }, "As recommended"), " ",
+        el("button", { onclick: () => send(box.value) }, "Send my answer")));
+  } else {
+    card.append(el("h3", null, "Answer"), el("div", { class: "body" }, x.answer || ""),
+      el("div", { class: "meta" }, "Answered by " + (x.answered_by || "?") + (x.answered_at ? " · " + x.answered_at.slice(0, 16).replace("T", " ") : "") + (state === "folded" ? " · applied to the canon" : " · not yet applied")));
+  }
+  return card;
+}
+async function showQuestions(state) {
+  const list = await api("/api/questions?state=" + state);
+  const cards = await Promise.all(list.map((x) => questionCard(x, state)));
+  const tab = (s, label) => el("button", { "aria-pressed": String(s === state), onclick: () => showQuestions(s) }, label);
+  $("detail").replaceChildren(el("div", null, el("h2", null, "Questions and challenges"),
+    el("div", null, tab("open", "Open"), " ", tab("answered", "Answered, not yet applied"), " ", tab("folded", "Applied")),
+    state === "open" ? el("p", { class: "meta" }, "Sessions raise these where the sources disagree and the most recent entry does not settle it, or where they need your word. Each shows the entry it is about, both sides, and a recommendation.") : null,
+    cards.length ? cards : el("p", { class: "meta" }, "None.")));
+}
+$("bq").addEventListener("click", () => showQuestions("open"));
 $("bl").addEventListener("click", () => {
   const lg = $("legend");
   if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map(kindBadge), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
