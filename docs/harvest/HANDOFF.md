@@ -93,7 +93,7 @@ His rulings are recorded in harvest map §6 as items 79-86 (the next is 87), app
 
 ## After that
 
-Bob set the sequence on 18 December 2026 (map §6 items 87-92): no Superpowers; the canon indexed in a Cloudflare-hosted database before porting, with a canon index and a record index sharing keys. Next: evolve the index design (`docs/canon-index/DESIGN.md`) until it meets the requirements and is very light; then the organization, the tool, the empty tree, the population plan and population; then the coding and commenting standards; then porting. `docs/lessons/` holds the research behind this; `PROCESS.md` and `SYNTHESIS.md` there are superseded by items 87-92.
+Bob's sequence (map §6 items 87-95): no Superpowers; the canon indexed in a Cloudflare-hosted database before porting, with a canon index and a record index sharing keys. Done on 18 December: the index design (`docs/canon-index/DESIGN.md`; four points in it still await Bob: the link kinds, six-character keys, which Cloudflare account, full text or pointers for retired passages); the organization, locked in (`ORGANIZATION.md`, item 93); the gates, adopted (`GATES.md`, items 94-95). Next: write the tool (the Worker with its checks and viewer, the `canon` command, the audit), then the empty tree, the population plan and population; then the coding and commenting standards; then porting. `docs/lessons/` holds the research behind this.
 
 ## Practical notes
 

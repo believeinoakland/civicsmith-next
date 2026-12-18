@@ -1,6 +1,6 @@
 # Gating the two roles
 
-18 December 2026, revised the same day after Bob's challenge and a study of Process4's permission rules and hooks (`P4-GATES-STUDY.md`). A proposal; nothing is adopted.
+18 December 2026, revised the same day after Bob's challenge and a study of Process4's permission rules and hooks (`P4-GATES-STUDY.md`). Adopted by Bob, 18 December 2026 (harvest map §6 item 94); the audit below is his addition (item 95).
 
 ## The principle
 
@@ -16,6 +16,12 @@ Skills teach; gates decide; and a gate is paid for only by a measured failure or
 | A package reaching into another, or around its contract | Harvest map §1 (76 modules reading others' tables) | CI: imports only through contracts; tier order; no foreign tables; a change touches only its package's folder |
 | Duplicates in the canon | The old canon's restatements | Worker: an `add` closely matching existing entries is refused until the change names them and says why it is distinct |
 | A session's tool calls refused by Auto mode's classifier | Process4, 3-4 December: tool lines refused as "Undermining Oversight" | One allow rule for the `canon` command, called as a standalone command; the workspace must be trusted in cloud sessions for the rule to apply |
+
+## The audit: informs, never edits (Bob, §6 item 95)
+
+A light session that runs in the background during a build and checks that each change conforms to the canon entries its source cites. Its question for each change is narrow: does the code do what the cited entries say, and does it decide anything the canon does not (a requirements question settled in code rather than raised)? It reads only the change and the entries it cites, with their overlays and reasons, through `canon show`. When it finds a lapse it informs: a note to the builder on the change, and, where the lapse is a gap or a question for the canon, a question on the entry for architecture. It never edits code or canon, and it does not block a merge.
+
+To design with the tool: what triggers it (each commit, or each pull request), how its notes reach a builder that is still working, and how it stays quiet when nothing is wrong, so that it informs rather than adds noise.
 
 ## What is not gated, and why
 

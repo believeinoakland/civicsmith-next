@@ -1,6 +1,6 @@
 # The canon tree's organization: a proposal
 
-18 December 2026. Step 2 of Bob's sequence (harvest map §6 item 92): propose, evolve and lock in a self-evident organization. Drawn from the four inventories in `inventory/` (I1 the current frame; I2 the old canon's mission and construct designs; I3 the level-2 designs, rulings and module requirements; I4 the UX substrate). A proposal for Bob; nothing is adopted.
+18 December 2026. Step 2 of Bob's sequence (harvest map §6 item 92): propose, evolve and lock in a self-evident organization. Drawn from the four inventories in `inventory/` (I1 the current frame; I2 the old canon's mission and construct designs; I3 the level-2 designs, rulings and module requirements; I4 the UX substrate). Locked in by Bob, 18 December 2026 (harvest map §6 item 93).
 
 ## What the inventories show
 
