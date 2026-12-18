@@ -1,5 +1,7 @@
 # The process to complete Civicsmith: a recommendation
 
+> Superseded by Bob's direction of 18 December 2026 (harvest map §6 items 87-92): no pilot; the canon indexed before porting. Kept as the reasoning record.
+
 18 December 2026. Bob asked whether Superpowers is the right tool for Civicsmith's development from here, and what process should be used to complete it. This answers from four research reports (`process/P1`-`P4`), the earlier six on the weaknesses (`research/R1`-`R6`), the harvest map and specs, and Bob's list of weaknesses (`WEAKNESSES.md`). It supersedes `SYNTHESIS.md` where they differ. It is a recommendation; nothing here is adopted until Bob rules.
 
 ## The answer in brief

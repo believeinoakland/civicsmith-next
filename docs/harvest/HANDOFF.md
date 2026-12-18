@@ -93,10 +93,7 @@ His rulings are recorded in harvest map §6 as items 79-86 (the next is 87), app
 
 ## After that
 
-1. Add Superpowers when Bob asks. Write the porting skill: bring the old tests first, watch them fail, then bring the code. Confirm the plugin loads in a cloud session.
-2. Write the kernel contracts, each against its spec.
-3. Build a walking skeleton: the kernel contracts and one thin slice through them.
-4. Harvest wave by wave.
+Bob set the sequence on 18 December 2026 (map §6 items 87-92): no Superpowers; the canon indexed in a Cloudflare-hosted database before porting, with a canon index and a record index sharing keys. Next: evolve the index design (`docs/canon-index/DESIGN.md`) until it meets the requirements and is very light; then the organization, the tool, the empty tree, the population plan and population; then the coding and commenting standards; then porting. `docs/lessons/` holds the research behind this; `PROCESS.md` and `SYNTHESIS.md` there are superseded by items 87-92.
 
 ## Practical notes
 

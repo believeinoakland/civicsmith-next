@@ -924,6 +924,17 @@ Bob ruled on the eight questions in `MAP-QUESTIONS.md` "as recommended". The rec
 85. **The contracts package's record** (terms, value, period, amendments, renewal, termination) is designed with its contract, after the norms core. The shape contracts and norms share (instrument, version, portion) lives below both packages, not in the norms' storage; a clause's identity is fixed before obligations are adopted from contracts.
 86. **The wave names M and C** are kept.
 
+### Decided by Bob on the development process and the canon index (18 December)
+
+Bob's words are quoted from the session of 17-18 December 2026; the research behind them is in `../lessons/`.
+
+87. **Superpowers is not adopted.** "Superpowers is not up to Civicsmith-scale development." Improvements to Claude Code development come "without adding a process layer on top", using "CC's native build architecture together with a lightweight skill set".
+88. **The harvest map is the source of truth for the architecture:** "the document that we should consider to be the source of truth that describes a more modern Civicsmith architecture that compartmentalizes the organizational architecture of tier, packages, and modules."
+89. **The canon is indexed before porting starts,** with the old canon documents made obsolete by it. Two indexes share one key: the canon (what is needed during development) and the record (history: deciding authority, date, the old rule). Justification is in the canon index, not only in the record: "Mission, principles, priorities, objectives, designs, requirements, experiences, screens, journeys. All provide important context necessary so that every change is the right change." The organization "should be self-evident."
+90. **No pilot and no placement measurement:** "We don't need a pilot. ... We just need to plan well, think big picture, think efficiency and scale." Validation is built into population instead: "confirming at each step that the index and source documents map properly."
+91. **The indexes are in a database, hosted on Cloudflare.** Folding is a session's judgment (find the key; decide whether a change modifies, adds, removes, or combines), applied through the tool. Keys: Bob is "open to guids".
+92. **The sequence** (Bob's steps): evolve the index design to meet the requirements and be "super lightweight"; propose, evolve and lock in a self-evident organization; write the tool; build the empty tree; plan iterative population "using a folding process that allows for backing out of mistakes", starting from the low-level canon documents and working up to higher-level documents, then rules and decisions; then a coding standard, a commenting standard that uses index references "rich enough that all constraints and requirements can be readily understood", and an exploration of whether interfaces and uses can be indexed; then porting into the harvest map's architecture.
+
 ### Leaning, not yet firm
 
 42. **Capture and acquisition.** Bob can see them packaged together. This map now shows one intake package with two halves named in his sense. I read "together" as one package family with one published contract and two parts inside, because the two halves together draw on about 26K old source lines before the readers and screens, which is past any sensible size budget for a single package.

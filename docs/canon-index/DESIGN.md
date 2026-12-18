@@ -1,0 +1,84 @@
+# The canon index: design, first iteration
+
+18 December 2026. Step 1 of Bob's sequence (harvest map §6 item 92): evolve the design until it meets the requirements and is super lightweight. A proposal for Bob to evolve; the organization of the tree is step 2 and is not designed here.
+
+## Requirements (from Bob's words, §6 items 87-92, and this conversation)
+
+1. One place for everything development needs: mission, principles, priorities, objectives, designs, requirements, experiences, screens, journeys, and the justification behind each, "so that every change is the right change". The old canon documents become obsolete.
+2. Two indexes with one key: the **canon** (what is true now) and the **record** (history: authority, date, the prior wording, the source).
+3. Read surgically, through a tool, at a cost proportional to the question; no index is ever read whole.
+4. Small entries that still carry the context needed to use them; some keys return a group.
+5. Evolution is the normal case: folding is a session's judgment (modify, add, remove, or a combination), applied through the tool; mistakes can be backed out.
+6. Keys stay consistent: an entry is deleted only when it is obsolete and nothing cites it.
+7. In a database, hosted on Cloudflare.
+8. A self-evident organization (step 2).
+9. Code and tests cite keys richly enough that every constraint can be understood (steps after population).
+10. No process layer: a tool and a few lines of instruction, nothing more.
+
+## The shape: a tree for place, links for reasons
+
+- Every entry has one **place** in a tree. The tree answers "where does this belong?" and gives every entry its context: a group's **preamble** says what the group is for and how its entries fit together.
+- Entries are also joined by a few kinds of **link**, which answer "why is this so?" and "what does this bear on?". A requirement links to the objective and principle it serves; a design links to the requirements it meets; a screen links to the journey it belongs to. Justification is therefore in the canon, as entries and links, and a session reading a requirement can walk up to its reasons in one call.
+- The tree and the links together carry the judgment the old documents carried in prose, without one subject living in several documents.
+
+## Data model (Cloudflare D1, five tables)
+
+| Table | Holds |
+|---|---|
+| `entry` | `key` (permanent id), `parent` (key of its group), `pos` (order among siblings), `kind`, `title` (one line), `body` (the statement, Markdown), `status` (`current` or `retired`) |
+| `link` | `from`, `to`, `rel`: `because` (justified by), `serves` (an objective or principle), `meets` (a requirement), `part_of` (a step of a journey, a screen of a journey), `see` |
+| `change` | one row per fold: `id`, `when`, `by` (the session), `authority` (Bob; a session under his delegation; a builder), `reason`, `source`, `state` (`applied` or `backed_out`) |
+| `history` | one row per entry touched by a change: `change`, `key`, `op` (`add`, `edit`, `move`, `retire`, `link`, `unlink`), `before`, `after` |
+| `source` | where each entry came from in the old canon: `key`, document, locator; the mapping that population confirms |
+
+The record index is `change` plus `history` plus `source`, read by the same key as the canon. Full-text search runs on `entry` (SQLite FTS5, which D1 supports). `kind` is a short fixed list (group, mission, principle, priority, objective, design, requirement, rule, experience, screen, journey, convention, platform fact), set in step 2 with the organization.
+
+## Keys
+
+A short random id, for example `k7m2qx` (six characters of a 32-letter alphabet: a billion keys, no confusable letters), assigned when an entry is created and never reused. No prefix, so nothing in the key can go stale when the tree changes. The tool always shows a key with its title and its path in the tree, so a key is never seen bare.
+
+## The tool
+
+A small command-line program in the repository, `canon`, that every session and subagent calls through the shell. It talks to a small Cloudflare Worker in front of D1, which applies every write as one transaction and refuses one that breaks a structural rule.
+
+**Read** (each returns only what was asked):
+
+- `canon ls <key>`: a group's children, one line each (key, kind, title).
+- `canon show <key>`: the entry with its group's preamble and its path; for a group, the preamble and all its entries.
+- `canon why <key>`: the entries it links to by `because`, `serves` and `meets`, upward to the principles.
+- `canon find <words>`: matching entries, one line each.
+- `canon history <key>`: the record for the key.
+- `canon cites <key>`: code and tests that cite it (read from the repository, not the database).
+
+**Write** (one verb):
+
+- `canon fold <file>`: applies a change, a short file the session writes after doing the judgment: the reason, the authority, the source, and a list of operations (add, edit, move, retire, link, unlink). All of it is applied, with its record, or none of it is.
+- `canon back-out <change>`: applies the inverse of a change as a new change, so a mistake is undone and the record shows both.
+
+**Structural rules the Worker enforces** (never judgments of meaning): a key exists before it is edited, moved or linked; a group cannot be retired while it has current children; an entry cannot be retired while code or tests cite it (the tool sends the citation count with the request); every change carries a reason and an authority; links point at current entries.
+
+## Folding: the session's judgment, the tool's integrity
+
+1. The session finds the entries the new material bears on (`find`, `ls`, `show`, `why`).
+2. It decides whether the material modifies an entry, adds one, retires one, or a combination, and whether it belongs in the canon at all or only in the record (superseded material, the history of a decision).
+3. It writes the change file and calls `fold`.
+4. Anything contested goes to Bob as a question with options and a recommendation; his ruling is folded with `authority = Bob`.
+
+## Hosting and access
+
+- One D1 database and one Worker in a Cloudflare account Bob names, with a token held in the cloud environment as a secret (never in the repository) and the Worker's host added to the environment's network allowance.
+- Bob reads the canon in a browser: the Worker also serves read-only pages of the tree, with each entry's links and record.
+- A nightly export to the repository is a backup only; nothing reads it.
+
+## Size of the thing
+
+Five tables, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
+
+## Open for Bob
+
+1. The link kinds (`because`, `serves`, `meets`, `part_of`, `see`): enough, too many, or missing one.
+2. Six-character random keys with no prefix.
+3. Which Cloudflare account holds the database.
+4. Whether the record also keeps the full text of retired old canon passages (more complete history, a larger record) or only a locator into the old repository (lighter; the old repository is kept read-only).
+
+The organization of the tree, and the list of entry kinds that goes with it, is step 2.
