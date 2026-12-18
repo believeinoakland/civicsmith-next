@@ -464,6 +464,7 @@ export async function backOut(db, req, who) {
 // Bob's own acts, from the viewer.
 export async function approve(db, id) {
   const c = await one(db, "SELECT * FROM change WHERE id = ?", id);
+  if (c && c.state === "applied") return { applied: id, authority: c.authority, already: true };
   if (!c || c.state !== "pending") throw new CanonError(`no pending change ${id}`);
   const req = JSON.parse(c.ops);
   if (req.backout) {
@@ -471,9 +472,16 @@ export async function approve(db, id) {
     await db.prepare("UPDATE change SET state = 'rejected', approved_at = ? WHERE id = ?").bind(now(), id).run();
     return { ...r, approved: id };
   }
-  const base = await appliedCount(db);
-  const { muts } = await plan(db, req);
-  await commit(db, muts, c, { approve: true, base });
+  try {
+    const base = await appliedCount(db);
+    const { muts } = await plan(db, req);
+    await commit(db, muts, c, { approve: true, base });
+  } catch (e) {
+    // A second approval racing the first (a double click): report the first's result, not its conflict.
+    const now2 = await one(db, "SELECT state, authority FROM change WHERE id = ?", id);
+    if (now2 && now2.state === "applied") return { applied: id, authority: now2.authority, already: true };
+    throw e;
+  }
   return { applied: id, authority: "bob" };
 }
 
