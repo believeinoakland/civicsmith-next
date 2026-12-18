@@ -1,0 +1,99 @@
+-- The canon index. Design: docs/canon-index/DESIGN.md. Harvest map §6 items 89-97.
+-- The canon: entry, property, link. The record: change, history, source. Also: asset,
+-- question, citation (derived from the code by CI), and guard (keeps concurrent folds safe).
+
+CREATE TABLE IF NOT EXISTS entry (
+  key      TEXT PRIMARY KEY,               -- six characters, permanent, never reused
+  parent   TEXT,                           -- key of its group; NULL for a top branch
+  pos      REAL NOT NULL DEFAULT 0,        -- order among siblings
+  kind     TEXT NOT NULL,
+  standing TEXT NOT NULL DEFAULT 'settled',-- settled | provisional | open
+  title    TEXT NOT NULL,
+  why      TEXT NOT NULL DEFAULT '',
+  body     TEXT NOT NULL DEFAULT '',
+  status   TEXT NOT NULL DEFAULT 'current' -- current | retired
+);
+CREATE INDEX IF NOT EXISTS entry_parent ON entry(parent);
+
+CREATE TABLE IF NOT EXISTS property (
+  key   TEXT NOT NULL,
+  name  TEXT NOT NULL,
+  value TEXT NOT NULL,
+  PRIMARY KEY (key, name)
+);
+
+CREATE TABLE IF NOT EXISTS link (
+  src TEXT NOT NULL,
+  rel TEXT NOT NULL,
+  dst TEXT NOT NULL,
+  PRIMARY KEY (src, rel, dst)
+);
+CREATE INDEX IF NOT EXISTS link_dst ON link(dst, rel);
+
+CREATE TABLE IF NOT EXISTS change (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  id          TEXT NOT NULL UNIQUE,
+  at          TEXT NOT NULL,
+  by          TEXT NOT NULL,                -- the session that made it
+  role        TEXT NOT NULL,                -- architect | builder | bob
+  authority   TEXT NOT NULL,                -- delegated | bob (bob only through Bob's own approval)
+  reason      TEXT NOT NULL,
+  source      TEXT NOT NULL DEFAULT '',
+  state       TEXT NOT NULL,                -- applied | pending | rejected | backed_out
+  ops         TEXT NOT NULL,                -- the fold as submitted (JSON)
+  approved_at TEXT,
+  backs_out   TEXT                          -- id of the change this one undoes
+);
+
+CREATE TABLE IF NOT EXISTS history (
+  change TEXT NOT NULL,
+  n      INTEGER NOT NULL,
+  key    TEXT NOT NULL,                     -- the entry the row concerns
+  target TEXT NOT NULL,                     -- entry | property | link | source | asset
+  op     TEXT NOT NULL,
+  before TEXT,                              -- JSON snapshot, NULL if it did not exist
+  after  TEXT,                              -- JSON snapshot, NULL if it no longer exists
+  PRIMARY KEY (change, n)
+);
+CREATE INDEX IF NOT EXISTS history_key ON history(key);
+
+CREATE TABLE IF NOT EXISTS source (
+  key      TEXT NOT NULL,
+  document TEXT NOT NULL,                   -- a path in the old repository, or another document
+  locator  TEXT NOT NULL DEFAULT '',        -- section, line, ruling id
+  PRIMARY KEY (key, document, locator)
+);
+
+CREATE TABLE IF NOT EXISTS asset (
+  id      TEXT PRIMARY KEY,
+  key     TEXT NOT NULL,
+  kind    TEXT NOT NULL,                    -- screen | mark | icon | font | style | sketch | ...
+  caption TEXT NOT NULL DEFAULT '',
+  object  TEXT NOT NULL                     -- the object's name in the R2 bucket
+);
+CREATE INDEX IF NOT EXISTS asset_key ON asset(key);
+
+CREATE TABLE IF NOT EXISTS question (
+  id          TEXT PRIMARY KEY,
+  key         TEXT,                         -- the entry it is about; NULL for the canon as a whole
+  kind        TEXT NOT NULL DEFAULT 'question', -- question | challenge | lapse
+  text        TEXT NOT NULL,
+  by          TEXT NOT NULL,
+  at          TEXT NOT NULL,
+  state       TEXT NOT NULL DEFAULT 'open', -- open | answered | folded
+  answer      TEXT,
+  answered_by TEXT,
+  answered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS question_state ON question(state);
+
+CREATE TABLE IF NOT EXISTS citation (
+  key  TEXT NOT NULL,
+  path TEXT NOT NULL,
+  line INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS citation_key ON citation(key);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS entry_fts USING fts5(key UNINDEXED, title, why, body);
+
+CREATE TABLE IF NOT EXISTS guard (ok INTEGER NOT NULL CHECK (ok = 1));

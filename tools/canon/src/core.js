@@ -1,0 +1,515 @@
+// The canon's reads and writes, over a D1 database (or the Node stand-in in d1-node.js).
+// Structural rules only: whether a change is the right change is the architecture role's judgment.
+import { RELS, REASON_RELS, KINDS, STANDINGS, BUILTIN_PROPERTIES, QUESTION_KINDS, KEY_RE, newKey, newId } from "./vocab.js";
+
+export class CanonError extends Error {
+  constructor(message, details) { super(message); this.details = details; }
+}
+
+const now = () => new Date().toISOString();
+const ENTRY_FIELDS = ["key", "parent", "pos", "kind", "standing", "title", "why", "body", "status"];
+const all = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
+const one = (db, sql, ...args) => db.prepare(sql).bind(...args).first();
+
+// ---------- reads ----------
+
+export const getEntry = (db, key) =>
+  one(db, `SELECT ${ENTRY_FIELDS.join(", ")} FROM entry WHERE key = ?`, key);
+
+// The chain from an entry's parent up to its top branch, nearest first.
+export async function ancestors(db, key) {
+  return all(db, `
+    WITH RECURSIVE up(key, parent, title, kind, depth) AS (
+      SELECT e.key, e.parent, e.title, e.kind, 1 FROM entry e
+        WHERE e.key = (SELECT parent FROM entry WHERE key = ?)
+      UNION ALL
+      SELECT e.key, e.parent, e.title, e.kind, up.depth + 1 FROM entry e JOIN up ON e.key = up.parent
+        WHERE up.depth < 32)
+    SELECT key, title, kind, depth FROM up ORDER BY depth`, key);
+}
+
+export async function children(db, key) {
+  const where = key ? "parent = ?" : "parent IS NULL";
+  return all(db, `SELECT key, kind, standing, title,
+      (SELECT COUNT(*) FROM entry c WHERE c.parent = e.key AND c.status = 'current') AS children
+    FROM entry e WHERE ${where} AND status = 'current' ORDER BY pos, title`, ...(key ? [key] : []));
+}
+
+// Own and inherited properties; the nearest setting wins.
+export async function properties(db, key) {
+  const chain = [{ key, depth: 0 }, ...(await ancestors(db, key))];
+  const out = {};
+  for (const a of chain) {
+    for (const p of await all(db, "SELECT name, value FROM property WHERE key = ?", a.key)) {
+      if (!(p.name in out)) out[p.name] = a.depth === 0 ? { value: p.value } : { value: p.value, from: a.key };
+    }
+  }
+  return out;
+}
+
+// Entries that lie over this one: applies_to links aimed at it or at any group above it.
+export async function overlays(db, key) {
+  const targets = [key, ...(await ancestors(db, key)).map((a) => a.key)];
+  const marks = targets.map(() => "?").join(",");
+  return all(db, `SELECT l.src AS key, e.title, e.kind, l.dst AS via FROM link l JOIN entry e ON e.key = l.src
+    WHERE l.rel = 'applies_to' AND l.dst IN (${marks}) AND e.status = 'current' ORDER BY e.title`, ...targets);
+}
+
+export async function show(db, key) {
+  if (!KEY_RE.test(key || "")) throw new CanonError(`not a key: ${key}`);
+  const e = await getEntry(db, key);
+  if (!e) throw new CanonError(`no entry ${key}`);
+  const up = await ancestors(db, key);
+  const out = {
+    ...e,
+    path: up.slice().reverse().map((a) => ({ key: a.key, title: a.title })),
+    properties: await properties(db, key),
+    overlays: await overlays(db, key),
+    links: await all(db, `SELECT l.rel, l.dst AS key, e.title FROM link l JOIN entry e ON e.key = l.dst
+      WHERE l.src = ? ORDER BY l.rel, e.title`, key),
+    linked_from: await all(db, `SELECT l.rel, l.src AS key, e.title FROM link l JOIN entry e ON e.key = l.src
+      WHERE l.dst = ? AND l.rel != 'applies_to' ORDER BY l.rel, e.title`, key),
+    assets: await all(db, "SELECT id, kind, caption, object FROM asset WHERE key = ?", key),
+    open_questions: (await one(db, "SELECT COUNT(*) AS n FROM question WHERE key = ? AND state = 'open'", key)).n,
+    last_change: await one(db, `SELECT c.id, c.at, c.authority, c.reason FROM history h JOIN change c ON c.id = h.change
+      WHERE h.key = ? AND c.state IN ('applied', 'backed_out') ORDER BY c.seq DESC LIMIT 1`, key),
+  };
+  if (e.parent) {
+    const g = await getEntry(db, e.parent);
+    out.preamble = { key: g.key, title: g.title, why: g.why, body: g.body };
+  }
+  out.children = await children(db, key);
+  return out;
+}
+
+// Reasons, followed upward through because, serves and meets.
+export async function why(db, key, maxDepth = 4) {
+  const seen = new Set([key]);
+  const out = [];
+  let frontier = [key];
+  for (let depth = 1; depth <= maxDepth && frontier.length; depth++) {
+    const next = [];
+    for (const k of frontier) {
+      const rows = await all(db, `SELECT l.rel, l.dst AS key, e.title, e.kind, e.why FROM link l
+        JOIN entry e ON e.key = l.dst WHERE l.src = ? AND l.rel IN (${REASON_RELS.map(() => "?").join(",")})
+        AND e.status = 'current'`, k, ...REASON_RELS);
+      for (const r of rows) {
+        if (seen.has(r.key)) continue;
+        seen.add(r.key);
+        out.push({ ...r, from: k, depth });
+        next.push(r.key);
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
+
+function ftsQuery(q) {
+  const words = (q.match(/[\p{L}\p{N}]+/gu) || []).slice(0, 12);
+  return words.map((w) => `"${w}"`).join(" ");
+}
+
+export async function find(db, q, limit = 20) {
+  const m = ftsQuery(q || "");
+  if (!m) return [];
+  const rows = await all(db, `SELECT f.key, e.kind, e.standing, e.title FROM entry_fts f JOIN entry e ON e.key = f.key
+    WHERE entry_fts MATCH ? AND e.status = 'current' ORDER BY bm25(entry_fts, 0, 10.0, 3.0, 1.0) LIMIT ?`, m, limit);
+  for (const r of rows) r.path = (await ancestors(db, r.key)).reverse().map((a) => a.title).join(" › ");
+  return rows;
+}
+
+export async function history(db, key) {
+  return all(db, `SELECT c.id, c.at, c.by, c.role, c.authority, c.reason, c.source, c.state, h.op, h.target, h.before, h.after
+    FROM history h JOIN change c ON c.id = h.change WHERE h.key = ? ORDER BY c.seq, h.n`, key);
+}
+
+export async function sources(db, key) {
+  return all(db, "SELECT document, locator FROM source WHERE key = ?", key);
+}
+
+export async function questions(db, state = "open") {
+  return all(db, `SELECT q.*, e.title FROM question q LEFT JOIN entry e ON e.key = q.key
+    WHERE q.state = ? ORDER BY q.at`, state);
+}
+
+export async function pending(db) {
+  return all(db, "SELECT id, at, by, role, reason, source, ops FROM change WHERE state = 'pending' ORDER BY seq");
+}
+
+export async function implementsOf(db, pkg) {
+  return all(db, `SELECT l.dst AS key, e.kind, e.title FROM link l JOIN entry e ON e.key = l.dst
+    WHERE l.src = ? AND l.rel = 'implements' AND e.status = 'current' ORDER BY e.title`, pkg);
+}
+
+// Everything the viewer needs to draw the tree, in one read.
+export async function tree(db) {
+  return all(db, `SELECT e.key, e.parent, e.pos, e.kind, e.standing, e.title,
+      (SELECT COUNT(*) FROM question q WHERE q.key = e.key AND q.state = 'open') AS questions
+    FROM entry e WHERE e.status = 'current' ORDER BY e.parent, e.pos, e.title`);
+}
+
+// ---------- planning a fold ----------
+
+// A working view of the canon: the database plus the fold's own changes so far.
+class Working {
+  constructor(db) { this.db = db; this.entries = new Map(); this.props = new Map(); this.links = new Map(); this.refs = {}; }
+  async entry(key) {
+    if (!this.entries.has(key)) this.entries.set(key, await getEntry(this.db, key));
+    return this.entries.get(key);
+  }
+  async current(key, what) {
+    const e = await this.entry(key);
+    if (!e || e.status !== "current") throw new CanonError(`${what}: no current entry ${key}`);
+    return e;
+  }
+  async propsOf(key) {
+    if (!this.props.has(key)) {
+      const m = new Map();
+      for (const p of await all(this.db, "SELECT name, value FROM property WHERE key = ?", key)) m.set(p.name, p.value);
+      this.props.set(key, m);
+    }
+    return this.props.get(key);
+  }
+  async hasLink(src, rel, dst) {
+    const k = `${src} ${rel} ${dst}`;
+    if (!this.links.has(k)) this.links.set(k, !!(await one(this.db, "SELECT 1 AS x FROM link WHERE src = ? AND rel = ? AND dst = ?", src, rel, dst)));
+    return this.links.get(k);
+  }
+  async guarded(key) {
+    for (let k = key, n = 0; k && n < 64; n++) {
+      if ((await this.propsOf(k)).get("guarded") === "bob") return true;
+      const e = await this.entry(k);
+      k = e ? e.parent : null;
+    }
+    return false;
+  }
+  async liveChildren(key) {
+    const keys = new Set((await all(this.db, "SELECT key FROM entry WHERE parent = ?", key)).map((r) => r.key));
+    for (const [k, e] of this.entries) if (e && e.parent === key) keys.add(k);
+    const out = [];
+    for (const k of keys) { const e = await this.entry(k); if (e && e.parent === key && e.status === "current") out.push(k); }
+    return out;
+  }
+}
+
+function resolve(w, v) {
+  if (typeof v === "string" && v.startsWith("@")) {
+    if (!(v.slice(1) in w.refs)) throw new CanonError(`unknown reference ${v}`);
+    return w.refs[v.slice(1)];
+  }
+  return v;
+}
+
+async function definedProperty(w, name) {
+  if (BUILTIN_PROPERTIES.includes(name)) return true;
+  const row = await one(w.db, "SELECT key FROM entry WHERE kind = 'property' AND title = ? AND status = 'current'", name);
+  if (row) return true;
+  for (const e of w.entries.values()) if (e && e.kind === "property" && e.title === name && e.status === "current") return true;
+  return false;
+}
+
+async function duplicates(w, title, distinctFrom, foldKeys) {
+  const words = (title.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((x) => x.length >= 3);
+  const found = new Map();
+  const consider = (key, t) => { if (!distinctFrom.has(key) && !foldKeys.has(key)) found.set(key, t); };
+  if (words.length) {
+    const q = words.slice(0, 8).map((x) => `title : "${x}"`).join(" AND ");
+    for (const r of await all(w.db, `SELECT f.key, e.title FROM entry_fts f JOIN entry e ON e.key = f.key
+        WHERE entry_fts MATCH ? AND e.status = 'current' LIMIT 10`, q)) {
+      // a one-word title collides only with an identical title
+      if (words.length > 1 || r.title.trim().toLowerCase() === title.trim().toLowerCase()) consider(r.key, r.title);
+    }
+  }
+  for (const r of await all(w.db, "SELECT key, title FROM entry WHERE lower(title) = lower(?) AND status = 'current'", title)) consider(r.key, r.title);
+  return [...found].map(([key, t]) => ({ key, title: t }));
+}
+
+const snap = (e) => (e ? Object.fromEntries(ENTRY_FIELDS.map((f) => [f, e[f]])) : null);
+
+// Validates a fold against the working view and returns its mutations.
+export async function plan(db, req) {
+  if (!req || !Array.isArray(req.ops) || !req.ops.length) throw new CanonError("a fold needs ops");
+  if (!req.reason || !String(req.reason).trim()) throw new CanonError("a fold needs a reason");
+  const w = new Working(db);
+  const distinct = new Set(req.distinct_from || []);
+  const foldKeys = new Set();
+  const muts = [];
+  let guarded = false;
+  const touch = async (key) => { if (await w.guarded(key)) guarded = true; };
+
+  for (const [i, raw] of req.ops.entries()) {
+    const op = raw.op;
+    const at = `op ${i + 1} (${op})`;
+    if (op === "add") {
+      if (!KINDS.includes(raw.kind)) throw new CanonError(`${at}: unknown kind ${raw.kind}`, { kinds: KINDS });
+      const standing = raw.standing || "settled";
+      if (!STANDINGS.includes(standing)) throw new CanonError(`${at}: unknown standing ${standing}`);
+      if (!raw.title || !String(raw.title).trim()) throw new CanonError(`${at}: an entry needs a title`);
+      const parent = raw.parent ? resolve(w, raw.parent) : null;
+      if (parent) { await w.current(parent, at); await touch(parent); }
+      const dups = await duplicates(w, raw.title, distinct, foldKeys);
+      if (dups.length) throw new CanonError(`${at}: "${raw.title}" closely matches existing entries; read them, then fold again naming each in distinct_from if the new entry is truly distinct`, { duplicates: dups });
+      let key;
+      do key = newKey(); while ((await w.entry(key)) !== null || foldKeys.has(key));
+      const e = { key, parent, pos: raw.pos ?? 0, kind: raw.kind, standing, title: String(raw.title).trim(),
+        why: raw.why || "", body: raw.body || "", status: "current" };
+      w.entries.set(key, e);
+      foldKeys.add(key);
+      if (raw.ref) w.refs[raw.ref] = key;
+      muts.push({ target: "entry", key, op, before: null, after: snap(e) });
+    } else if (op === "edit") {
+      const key = resolve(w, raw.key);
+      const e = await w.current(key, at);
+      await touch(key);
+      const after = { ...e };
+      for (const f of ["title", "why", "body", "kind", "standing", "pos"]) if (f in raw) after[f] = raw[f];
+      if (!KINDS.includes(after.kind)) throw new CanonError(`${at}: unknown kind ${after.kind}`);
+      if (!STANDINGS.includes(after.standing)) throw new CanonError(`${at}: unknown standing ${after.standing}`);
+      if (!String(after.title).trim()) throw new CanonError(`${at}: an entry needs a title`);
+      w.entries.set(key, after);
+      muts.push({ target: "entry", key, op, before: snap(e), after: snap(after) });
+    } else if (op === "move") {
+      const key = resolve(w, raw.key);
+      const e = await w.current(key, at);
+      const parent = raw.parent ? resolve(w, raw.parent) : null;
+      await touch(key);
+      if (parent) {
+        await w.current(parent, at);
+        await touch(parent);
+        for (let k = parent, n = 0; k && n < 64; n++) {
+          if (k === key) throw new CanonError(`${at}: ${key} cannot move under itself`);
+          k = (await w.entry(k)).parent;
+        }
+      }
+      const after = { ...e, parent, pos: raw.pos ?? e.pos };
+      w.entries.set(key, after);
+      muts.push({ target: "entry", key, op, before: snap(e), after: snap(after) });
+    } else if (op === "retire") {
+      const key = resolve(w, raw.key);
+      const e = await w.current(key, at);
+      await touch(key);
+      const kids = await w.liveChildren(key);
+      if (kids.length) throw new CanonError(`${at}: ${key} still has current entries under it`, { children: kids });
+      const cited = await all(db, "SELECT path, line FROM citation WHERE key = ? LIMIT 20", key);
+      if (cited.length) throw new CanonError(`${at}: ${key} is still cited by the code or tests`, { citations: cited });
+      const after = { ...e, status: "retired" };
+      w.entries.set(key, after);
+      muts.push({ target: "entry", key, op, before: snap(e), after: snap(after) });
+    } else if (op === "link" || op === "unlink") {
+      const src = resolve(w, raw.src), dst = resolve(w, raw.dst);
+      if (!RELS.includes(raw.rel)) throw new CanonError(`${at}: unknown link kind ${raw.rel}`, { rels: RELS });
+      await w.current(src, at);
+      await touch(src);
+      const row = { src, rel: raw.rel, dst };
+      const exists = await w.hasLink(src, raw.rel, dst);
+      if (op === "link") {
+        await w.current(dst, at);
+        if (src === dst) throw new CanonError(`${at}: an entry cannot link to itself`);
+        if (exists) throw new CanonError(`${at}: ${src} ${raw.rel} ${dst} already exists`);
+        w.links.set(`${src} ${raw.rel} ${dst}`, true);
+        muts.push({ target: "link", key: src, op, before: null, after: row });
+      } else {
+        if (!exists) throw new CanonError(`${at}: no link ${src} ${raw.rel} ${dst}`);
+        w.links.set(`${src} ${raw.rel} ${dst}`, false);
+        muts.push({ target: "link", key: src, op, before: row, after: null });
+      }
+    } else if (op === "prop") {
+      const key = resolve(w, raw.key);
+      await w.current(key, at);
+      await touch(key);
+      if (!(await definedProperty(w, raw.name))) throw new CanonError(`${at}: property "${raw.name}" is not defined in the canon; add an entry of kind property first`);
+      const m = await w.propsOf(key);
+      const before = m.has(raw.name) ? { key, name: raw.name, value: m.get(raw.name) } : null;
+      const value = raw.value === null || raw.value === undefined ? null : String(raw.value);
+      if (value === null) m.delete(raw.name); else m.set(raw.name, value);
+      if (raw.name === "guarded") guarded = true; // setting or clearing a guard is itself guarded
+      muts.push({ target: "property", key, op, before, after: value === null ? null : { key, name: raw.name, value } });
+    } else if (op === "source") {
+      const key = resolve(w, raw.key);
+      await w.current(key, at);
+      if (!raw.document) throw new CanonError(`${at}: a source needs a document`);
+      muts.push({ target: "source", key, op, before: null, after: { key, document: raw.document, locator: raw.locator || "" } });
+    } else if (op === "asset") {
+      const key = resolve(w, raw.key);
+      await w.current(key, at);
+      await touch(key);
+      if (!raw.kind || !raw.object) throw new CanonError(`${at}: an asset needs a kind and an object`);
+      muts.push({ target: "asset", key, op, before: null, after: { id: newId("a"), key, kind: raw.kind, caption: raw.caption || "", object: raw.object } });
+    } else {
+      throw new CanonError(`${at}: unknown op`);
+    }
+  }
+  return { muts, guarded, refs: w.refs };
+}
+
+// ---------- committing ----------
+
+function statementsFor(db, m) {
+  const s = [];
+  if (m.target === "entry") {
+    const a = m.after;
+    s.push(db.prepare(`INSERT OR REPLACE INTO entry (${ENTRY_FIELDS.join(", ")}) VALUES (${ENTRY_FIELDS.map(() => "?").join(", ")})`)
+      .bind(...ENTRY_FIELDS.map((f) => a[f])));
+    s.push(db.prepare("DELETE FROM entry_fts WHERE key = ?").bind(a.key));
+    if (a.status === "current") s.push(db.prepare("INSERT INTO entry_fts (key, title, why, body) VALUES (?, ?, ?, ?)").bind(a.key, a.title, a.why, a.body));
+  } else if (m.target === "property") {
+    const r = m.after || m.before;
+    if (m.after) s.push(db.prepare("INSERT OR REPLACE INTO property (key, name, value) VALUES (?, ?, ?)").bind(r.key, r.name, r.value));
+    else s.push(db.prepare("DELETE FROM property WHERE key = ? AND name = ?").bind(r.key, r.name));
+  } else if (m.target === "link") {
+    const r = m.after || m.before;
+    if (m.after) s.push(db.prepare("INSERT OR IGNORE INTO link (src, rel, dst) VALUES (?, ?, ?)").bind(r.src, r.rel, r.dst));
+    else s.push(db.prepare("DELETE FROM link WHERE src = ? AND rel = ? AND dst = ?").bind(r.src, r.rel, r.dst));
+  } else if (m.target === "source") {
+    const r = m.after || m.before;
+    if (m.after) s.push(db.prepare("INSERT OR IGNORE INTO source (key, document, locator) VALUES (?, ?, ?)").bind(r.key, r.document, r.locator));
+    else s.push(db.prepare("DELETE FROM source WHERE key = ? AND document = ? AND locator = ?").bind(r.key, r.document, r.locator));
+  } else if (m.target === "asset") {
+    const r = m.after || m.before;
+    if (m.after) s.push(db.prepare("INSERT OR REPLACE INTO asset (id, key, kind, caption, object) VALUES (?, ?, ?, ?, ?)").bind(r.id, r.key, r.kind, r.caption, r.object));
+    else s.push(db.prepare("DELETE FROM asset WHERE id = ?").bind(r.id));
+  }
+  return s;
+}
+
+const appliedCount = async (db) =>
+  (await one(db, "SELECT COUNT(*) AS n FROM change WHERE state IN ('applied', 'backed_out')")).n;
+
+async function commit(db, muts, change, { approve = false, base, extra = [] }) {
+  const stmts = [
+    // Refuses the whole batch if another change was applied since this one was planned.
+    db.prepare(`INSERT INTO guard (ok) SELECT CASE WHEN (SELECT COUNT(*) FROM change WHERE state IN ('applied', 'backed_out')) = ? THEN 1 ELSE 0 END`).bind(base),
+    db.prepare("DELETE FROM guard"),
+  ];
+  if (approve) {
+    stmts.push(db.prepare("UPDATE change SET state = 'applied', authority = 'bob', approved_at = ? WHERE id = ? AND state = 'pending'").bind(now(), change.id));
+  } else {
+    stmts.push(db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops, backs_out)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?)`).bind(change.id, now(), change.by, change.role, change.authority,
+      change.reason, change.source || "", change.ops, change.backs_out || null));
+  }
+  muts.forEach((m, n) => {
+    stmts.push(...statementsFor(db, m));
+    stmts.push(db.prepare("INSERT INTO history (change, n, key, target, op, before, after) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(change.id, n, m.key, m.target, m.op, m.before ? JSON.stringify(m.before) : null, m.after ? JSON.stringify(m.after) : null));
+  });
+  stmts.push(...extra);
+  try {
+    await db.batch(stmts);
+  } catch (e) {
+    if (/CHECK constraint/i.test(String(e.message))) throw new CanonError("another change landed while this one was being checked; fold again", { retry: true });
+    throw e;
+  }
+}
+
+const checkCaller = (who) => {
+  if (!who || !who.by) throw new CanonError("a change needs the session that makes it (by)");
+  if (!["architect", "bob"].includes(who.role)) throw new CanonError(`the ${who.role || "unnamed"} role does not change the canon; ask a question instead`);
+};
+
+// Applies a fold, or holds it for Bob's approval when it touches a guarded branch.
+export async function fold(db, req, who) {
+  checkCaller(who);
+  if (req.authority === "bob") throw new CanonError("no session can give a change Bob's authority; it comes only from his own approval in the viewer");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const base = await appliedCount(db);
+    const { muts, guarded, refs } = await plan(db, req);
+    const change = { id: newId("c"), by: who.by, role: who.role, authority: "delegated", reason: req.reason,
+      source: req.source || "", ops: JSON.stringify(req) };
+    if (guarded) {
+      await db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops)
+        VALUES (?, ?, ?, ?, 'delegated', ?, ?, 'pending', ?)`).bind(change.id, now(), who.by, who.role, req.reason, change.source, change.ops).run();
+      return { pending: change.id, note: "this change touches a branch guarded by Bob; it waits for his approval in the viewer" };
+    }
+    try {
+      await commit(db, muts, change, { base });
+      return { applied: change.id, keys: refs, added: muts.filter((m) => m.op === "add").map((m) => ({ key: m.key, title: m.after.title })) };
+    } catch (e) {
+      if (!(e instanceof CanonError && e.details?.retry) || attempt === 2) throw e;
+    }
+  }
+}
+
+// Undoes an applied change as a new change; the record keeps both.
+export async function backOut(db, req, who) {
+  checkCaller(who);
+  if (!req.reason) throw new CanonError("a back-out needs a reason");
+  const c = await one(db, "SELECT * FROM change WHERE id = ?", req.change);
+  if (!c) throw new CanonError(`no change ${req.change}`);
+  if (c.state !== "applied") throw new CanonError(`change ${c.id} is ${c.state}, not applied`);
+  const rows = await all(db, "SELECT * FROM history WHERE change = ? ORDER BY n DESC", c.id);
+  const keys = [...new Set(rows.map((r) => r.key))];
+  const later = await all(db, `SELECT DISTINCT ch.id FROM history h JOIN change ch ON ch.id = h.change
+    WHERE ch.seq > ? AND ch.state = 'applied' AND h.key IN (${keys.map(() => "?").join(",")})`, c.seq, ...keys);
+  if (later.length) throw new CanonError(`later changes touch the same entries; back them out first`, { later: later.map((r) => r.id) });
+  if (c.authority === "bob" && who.role !== "bob") {
+    const id = newId("c");
+    await db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops, backs_out)
+      VALUES (?, ?, ?, ?, 'delegated', ?, '', 'pending', ?, ?)`).bind(id, now(), who.by, who.role, req.reason, JSON.stringify({ backout: c.id }), c.id).run();
+    return { pending: id, note: "the change being undone had Bob's authority; undoing it waits for his approval" };
+  }
+  const muts = rows.map((r) => {
+    const before = r.after ? JSON.parse(r.after) : null;
+    let after = r.before ? JSON.parse(r.before) : null;
+    if (r.target === "entry" && !after) after = { ...before, status: "retired" };
+    return { target: r.target, key: r.key, op: `undo ${r.op}`, before, after };
+  });
+  const base = await appliedCount(db);
+  const change = { id: newId("c"), by: who.by, role: who.role, authority: "delegated", reason: req.reason, ops: JSON.stringify({ backout: c.id }), backs_out: c.id };
+  await commit(db, muts, change, { base, extra: [db.prepare("UPDATE change SET state = 'backed_out' WHERE id = ?").bind(c.id)] });
+  return { applied: change.id, backed_out: c.id };
+}
+
+// Bob's own acts, from the viewer.
+export async function approve(db, id) {
+  const c = await one(db, "SELECT * FROM change WHERE id = ?", id);
+  if (!c || c.state !== "pending") throw new CanonError(`no pending change ${id}`);
+  const req = JSON.parse(c.ops);
+  if (req.backout) {
+    const r = await backOut(db, { change: req.backout, reason: c.reason }, { by: "bob", role: "bob" });
+    await db.prepare("UPDATE change SET state = 'rejected', approved_at = ? WHERE id = ?").bind(now(), id).run();
+    return { ...r, approved: id };
+  }
+  const base = await appliedCount(db);
+  const { muts } = await plan(db, req);
+  await commit(db, muts, c, { approve: true, base });
+  return { applied: id, authority: "bob" };
+}
+
+export async function reject(db, id, why = "") {
+  const r = await db.prepare("UPDATE change SET state = 'rejected', approved_at = ?, source = source || ? WHERE id = ? AND state = 'pending'")
+    .bind(now(), why ? ` (rejected: ${why})` : "", id).run();
+  if (!r.meta.changes) throw new CanonError(`no pending change ${id}`);
+  return { rejected: id };
+}
+
+// ---------- questions and citations ----------
+
+export async function ask(db, { key, kind = "question", text }, who) {
+  if (!text || !String(text).trim()) throw new CanonError("a question needs text");
+  if (!QUESTION_KINDS.includes(kind)) throw new CanonError(`unknown question kind ${kind}`);
+  if (key && !(await getEntry(db, key))) throw new CanonError(`no entry ${key}`);
+  const id = newId("q");
+  await db.prepare("INSERT INTO question (id, key, kind, text, by, at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, key || null, kind, text, who.by || who.role, now()).run();
+  return { asked: id };
+}
+
+export async function answer(db, { id, answer: text, folded }, who) {
+  if (!["architect", "bob"].includes(who.role)) throw new CanonError("questions are answered by the architecture role");
+  const r = await db.prepare("UPDATE question SET state = ?, answer = ?, answered_by = ?, answered_at = ? WHERE id = ? AND state = 'open'")
+    .bind(folded ? "folded" : "answered", text, who.by || who.role, now(), id).run();
+  if (!r.meta.changes) throw new CanonError(`no open question ${id}`);
+  return { answered: id };
+}
+
+// Replaces the citation index with what CI found in the code.
+export async function syncCitations(db, cites) {
+  const stmts = [db.prepare("DELETE FROM citation")];
+  for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line) VALUES (?, ?, ?)").bind(c.key, c.path, c.line));
+  await db.batch(stmts);
+  const unknown = await all(db, `SELECT DISTINCT c.key FROM citation c LEFT JOIN entry e ON e.key = c.key
+    WHERE e.key IS NULL OR e.status != 'current'`);
+  return { citations: cites.length, not_current: unknown.map((r) => r.key) };
+}
