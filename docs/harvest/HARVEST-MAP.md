@@ -941,6 +941,9 @@ Bob's words are quoted from the session of 17-18 December 2026; the research beh
 94. **The gates are adopted** as revised in `../canon-index/GATES.md`: one environment, the role stated per session; gates in the canon Worker (structure, duplicates, `guarded: bob`, Bob's authority only through his own approval in the viewer) and in CI on a protected `main`; one allow rule for the `canon` command; no deny rules or Stop hooks in sessions. Skills "must be seen for what they are: skills, not gates", and kept very small.
 95. **A background audit during a build** (Bob's proposal): "a fairly lightweight audit session that runs in the background during a build. Its purpose would be to confirm that every edit does indeed conform to the canon references in the source. When it finds a lapse it informs. It doesn't edit." It answers a builder settling a requirements question on its own and burying the answer in code.
 
+96. **The audit is optional,** "an optional construct that runs at my direction when lapses in conformance have been identified" (Bob), not a standing part of every build.
+97. **The index design's open points:** the link kinds as proposed (`because`, `serves`, `meets`, `part_of`, `applies_to`, `implements`, `see`); six-character random keys with no prefix; the database and Worker in the Cloudflare account `biocloudflare@neologic.com`; retired old canon passages kept in the record as a pointer into the old repository, not as full text.
+
 ### Leaning, not yet firm
 
 42. **Capture and acquisition.** Bob can see them packaged together. This map now shows one intake package with two halves named in his sense. I read "together" as one package family with one published contract and two parts inside, because the two halves together draw on about 26K old source lines before the readers and screens, which is past any sensible size budget for a single package.

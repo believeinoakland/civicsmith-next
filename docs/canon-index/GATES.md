@@ -17,11 +17,11 @@ Skills teach; gates decide; and a gate is paid for only by a measured failure or
 | Duplicates in the canon | The old canon's restatements | Worker: an `add` closely matching existing entries is refused until the change names them and says why it is distinct |
 | A session's tool calls refused by Auto mode's classifier | Process4, 3-4 December: tool lines refused as "Undermining Oversight" | One allow rule for the `canon` command, called as a standalone command; the workspace must be trusted in cloud sessions for the rule to apply |
 
-## The audit: informs, never edits (Bob, §6 item 95)
+## The audit: informs, never edits (Bob, §6 items 95-96)
 
-A light session that runs in the background during a build and checks that each change conforms to the canon entries its source cites. Its question for each change is narrow: does the code do what the cited entries say, and does it decide anything the canon does not (a requirements question settled in code rather than raised)? It reads only the change and the entries it cites, with their overlays and reasons, through `canon show`. When it finds a lapse it informs: a note to the builder on the change, and, where the lapse is a gap or a question for the canon, a question on the entry for architecture. It never edits code or canon, and it does not block a merge.
+An optional construct, run at Bob's direction when lapses in conformance have been identified: not a standing part of every build. A light session that runs in the background during a build and checks that each change conforms to the canon entries its source cites. Its question for each change is narrow: does the code do what the cited entries say, and does it decide anything the canon does not (a requirements question settled in code rather than raised)? It reads only the change and the entries it cites, with their overlays and reasons, through `canon show`. When it finds a lapse it informs: a note to the builder on the change, and, where the lapse is a gap or a question for the canon, a question on the entry for architecture. It never edits code or canon, and it does not block a merge.
 
-To design with the tool: what triggers it (each commit, or each pull request), how its notes reach a builder that is still working, and how it stays quiet when nothing is wrong, so that it informs rather than adds noise.
+To design with the tool: how Bob starts it and on what scope (a package, a wave, a range of changes), how its notes reach a builder that is still working, and how it stays quiet when nothing is wrong.
 
 ## What is not gated, and why
 

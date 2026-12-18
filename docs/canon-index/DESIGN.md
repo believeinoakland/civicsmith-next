@@ -83,7 +83,7 @@ A small command-line program in the repository, `canon`, that every session and 
 
 ## Hosting and access
 
-- One D1 database and one Worker in a Cloudflare account Bob names, with a token held in the cloud environment as a secret (never in the repository) and the Worker's host added to the environment's network allowance.
+- One D1 database, one R2 bucket and one Worker in the Cloudflare account `biocloudflare@neologic.com` (Bob, §6 item 97), with a token held in the cloud environment as a secret (never in the repository) and the Worker's host added to the environment's network allowance.
 - **The viewer** (Bob's requirement, 18 December): an HTML page the Worker serves, for reading the whole canon in a browser.
   - The tree with collapsible branches, opened to any depth.
   - A full-text search box (FTS5), with results shown in place in the tree.
@@ -97,11 +97,11 @@ A small command-line program in the repository, `canon`, that every session and 
 
 Eight tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
 
-## Open for Bob
+## Settled by Bob (18 December 2026, harvest map §6 item 97)
 
-1. The link kinds (`because`, `serves`, `meets`, `part_of`, `see`): enough, too many, or missing one.
+1. The link kinds as listed above.
 2. Six-character random keys with no prefix.
-3. Which Cloudflare account holds the database.
-4. Whether the record also keeps the full text of retired old canon passages (more complete history, a larger record) or only a locator into the old repository (lighter; the old repository is kept read-only).
+3. The database, R2 bucket and Worker live in the Cloudflare account `biocloudflare@neologic.com`.
+4. Retired old canon passages are kept in the record as a pointer into the old repository, not as full text.
 
-The organization of the tree, and the list of entry kinds that goes with it, is step 2.
+The organization of the tree is locked in (`ORGANIZATION.md`, §6 item 93); the list of entry kinds and the property vocabulary are set with it when the tree is built.
