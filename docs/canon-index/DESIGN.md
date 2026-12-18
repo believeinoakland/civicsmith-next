@@ -15,6 +15,17 @@
 9. Code and tests cite keys richly enough that every constraint can be understood (steps after population).
 10. No process layer: a tool and a few lines of instruction, nothing more.
 
+## What the tool is for: two roles, one ordinary Claude Code flow
+
+The tool hides the product's scale, so that every session follows the same steps Claude Code follows on any project: read what bears on the task, change it, test it, commit. It adds no phase, gate or ritual to that flow; it is a command like `git` or `grep`, called when a session needs it. Rules that must hold are enforced by the Worker and CI, never by steps a session must remember.
+
+- **Architecture** (Bob, with Claude Code) evolves the requirements inside the multi-level framework: principles, objectives, standards and priorities above; domain requirements, designs and UX below. Its work product is the canon, and the tool is its gateway: `find`, `show` and `why` to see what is there and why; `fold` to change it, with the record written in the same act.
+- **Building** (Claude Code) implements the requirements in code, tests and other resources that conform to the designs and principles. Its entry point is the package it works in: the package's `CLAUDE.md` names its contract and its keys; `show` and `why` give each key's requirement and reasons; the code and tests cite the keys they implement and prove. A builder does not fold requirements; a gap or conflict it finds goes to architecture as a question.
+- **The citations are the bridge.** Code to canon: a key in a comment says why the code is as it is and where it fits. Canon to code: when architecture changes an entry, `cites` lists exactly the code and tests the change reaches, which is the builder's work list. Nobody else is told.
+- **The interfaces index** (to be explored with the coding standard) extends the same idea to packages: if each package declares what it provides, with the keys each operation serves, the tool can answer "who provides this" and "who uses this", and a contract change reaches exactly its users.
+
+**Efficiency is a requirement of the tool, not an afterthought:** each call answers in well under a second and returns a few lines by default; several keys can be asked for in one call; `cites` and the interfaces index are computed from the repository locally, with no round trip; reads are cached per session and refreshed only when a change lands; a builder working inside one package should need a handful of calls per task.
+
 ## The shape: a tree for place, links for reasons
 
 - Every entry has one **place** in a tree. The tree answers "where does this belong?" and gives every entry its context: a group's **preamble** says what the group is for and how its entries fit together.
