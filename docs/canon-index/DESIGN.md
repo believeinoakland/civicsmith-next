@@ -26,18 +26,21 @@ The tool hides the product's scale, so that every session follows the same steps
 
 **Efficiency is a requirement of the tool, not an afterthought:** each call answers in well under a second and returns a few lines by default; several keys can be asked for in one call; `cites` and the interfaces index are computed from the repository locally, with no round trip; reads are cached per session and refreshed only when a change lands; a builder working inside one package should need a handful of calls per task.
 
-## The shape: a tree for place, links for reasons
+## The shape: a tree for place, properties for facts, links for reasons
+
+Three things carry meaning beyond an entry's text, and each flows a different way. **Properties** are facts about one entry and flow **down** the tree: a group's `tier` or `audience` holds for its children. **Overlays** (`applies_to` links) are rules that hold over other parts and flow **across**: a common-ground rule linked to a construct's group holds for everything in it. **Reasons** (`because`, `serves`, `meets`) flow **up**, toward the principles. `canon show` returns all three with the entry.
 
 - Every entry has one **place** in a tree. The tree answers "where does this belong?" and gives every entry its context: a group's **preamble** says what the group is for and how its entries fit together.
 - Entries are also joined by a few kinds of **link**, which answer "why is this so?" and "what does this bear on?". A requirement links to the objective and principle it serves; a design links to the requirements it meets; a screen links to the journey it belongs to. Justification is therefore in the canon, as entries and links, and a session reading a requirement can walk up to its reasons in one call.
 - The tree and the links together carry the judgment the old documents carried in prose, without one subject living in several documents.
 
-## Data model (Cloudflare D1, seven tables, and R2 for visual assets)
+## Data model (Cloudflare D1, eight tables, and R2 for visual assets)
 
 | Table | Holds |
 |---|---|
-| `entry` | `key` (permanent id), `parent` (key of its group), `pos` (order among siblings), `kind`, `title` (one line), `body` (the statement, Markdown), `status` (`current` or `retired`) |
-| `link` | `from`, `to`, `rel`: `because` (justified by), `serves` (an objective or principle), `meets` (a requirement), `part_of` (a step of a journey, pointing to the screen in its frame), `applies_to` (an overlay: a common-ground, shared-dimension or foundation entry that every entry under the target must respect), `see` |
+| `entry` | Every entry, groups included: `key` (permanent id), `parent` (key of its group), `pos` (order among siblings), `kind`, `standing` (`settled`, `provisional`, `open`), `title` (one line), `why` (its own reason in a sentence or two, besides any `because` links), `body` (the statement, Markdown), `status` (`current` or `retired`) |
+| `property` | Optional metadata: `key`, `name`, `value`. Names come from a fixed vocabulary that is itself defined in the canon (Foundation › How this canon is organized), so every session reads them the same way; for example `audience`, `tier`, `in_beta`, `measure` (a metric, threshold and period), `acceptance` (how to tell the entry is met), `risk_tier`. A property set on a group is inherited by everything below it unless an entry sets its own |
+| `link` | `from`, `to`, `rel`: `because` (justified by), `serves` (an objective or principle), `meets` (a requirement), `part_of` (a step of a journey, pointing to the screen in its frame), `implements` (from a package's entry in the architecture branch to a requirement it is responsible for), `applies_to` (an overlay: a common-ground, shared-dimension or foundation entry that every entry under the target must respect), `see` |
 | `question` | a question or challenge posed about an entry, from the viewer or a session: `id`, `key`, `text`, `by`, `when`, `state` (`open`, `answered`, `folded`), `answer`; an architecture session takes open questions, answers them, and folds any change |
 | `change` | one row per fold: `id`, `when`, `by` (the session), `authority` (Bob; a session under his delegation; a builder), `reason`, `source`, `state` (`applied` or `backed_out`) |
 | `history` | one row per entry touched by a change: `change`, `key`, `op` (`add`, `edit`, `move`, `retire`, `link`, `unlink`), `before`, `after` |
@@ -92,7 +95,7 @@ A small command-line program in the repository, `canon`, that every session and 
 
 ## Size of the thing
 
-Seven tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
+Eight tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
 
 ## Open for Bob
 
