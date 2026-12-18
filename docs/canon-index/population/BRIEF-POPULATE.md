@@ -46,6 +46,7 @@ Add `--json` for machine-readable output, and `2>/dev/null` to hide a harmless w
   - If yours is truly distinct, fold again naming the matches in `distinct_from`.
 - **Retries.** If a fold is refused because another change landed first, fold it again.
 - **Mistakes.** Undo a whole fold with `$C back-out <change id> --reason-file f.txt --as architect`.
+- **A reason on each change to an existing entry.** Give every `edit`, `move`, `retire`, `unlink` and `prop` op a `"note"` saying why that entry changes, for example "the source (rule 12) keeps the condition 'only after capture'; the entry had dropped it". Bob reads each one on its own card. The Worker refuses a change to a guarded branch without notes.
 - **Size.** Keep each fold to one subject group, 5 to 40 operations. A mistake can then be undone without touching anything else.
 
 ## Where things go
