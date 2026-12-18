@@ -137,3 +137,17 @@ test("a move cannot put an entry under itself", async () => {
   const k = await seed(db);
   await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "move", key: k.w, parent: k.sign }] }, arch), /under itself/);
 });
+
+test("approving twice, as a double click does, reports the first approval and applies nothing again", async () => {
+  const db = fresh();
+  const k = await seed(db);
+  const g = await core.fold(db, { reason: "guard", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob" }] }, arch);
+  await core.approve(db, g.pending);
+  const r = await core.fold(db, { reason: "add under the guard", ops: [{ op: "add", parent: k.f, kind: "rule", title: "A rule under the foundation" }] }, arch);
+  const [a, b] = await Promise.all([core.approve(db, r.pending), core.approve(db, r.pending)]);
+  assert.equal(a.applied, r.pending);
+  assert.equal(b.applied, r.pending);
+  assert.ok(a.already || b.already);
+  assert.equal((await core.find(db, "rule under the foundation")).length, 1);
+  assert.equal((await core.approve(db, r.pending)).already, true);
+});

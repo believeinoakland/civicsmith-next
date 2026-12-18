@@ -237,7 +237,7 @@ $("bp").addEventListener("click", async () => {
   $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"), list.length ? null : el("p", { class: "meta" }, "None."),
     list.map((c) => el("div", { class: "card" }, el("div", null, el("b", null, c.reason)), el("div", { class: "meta" }, c.by + " · " + c.at.slice(0, 16).replace("T", " ")),
       el("pre", null, JSON.stringify(JSON.parse(c.ops).ops || JSON.parse(c.ops), null, 2)),
-      el("button", { class: "primary", onclick: async () => { try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); } } }, "Approve"), " ",
+      el("button", { class: "primary", onclick: async (ev) => { const b = ev.currentTarget, card = b.closest(".card"); card.querySelectorAll("button").forEach((x) => (x.disabled = true)); b.textContent = "Applying…"; try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); card.querySelectorAll("button").forEach((x) => (x.disabled = false)); b.textContent = "Approve"; } } }, "Approve"), " ",
       el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject")))));
 });
 $("bq").addEventListener("click", async () => {
