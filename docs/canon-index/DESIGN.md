@@ -32,7 +32,7 @@ The tool hides the product's scale, so that every session follows the same steps
 - Entries are also joined by a few kinds of **link**, which answer "why is this so?" and "what does this bear on?". A requirement links to the objective and principle it serves; a design links to the requirements it meets; a screen links to the journey it belongs to. Justification is therefore in the canon, as entries and links, and a session reading a requirement can walk up to its reasons in one call.
 - The tree and the links together carry the judgment the old documents carried in prose, without one subject living in several documents.
 
-## Data model (Cloudflare D1, five tables)
+## Data model (Cloudflare D1, six tables, and R2 for visual assets)
 
 | Table | Holds |
 |---|---|
@@ -41,6 +41,7 @@ The tool hides the product's scale, so that every session follows the same steps
 | `change` | one row per fold: `id`, `when`, `by` (the session), `authority` (Bob; a session under his delegation; a builder), `reason`, `source`, `state` (`applied` or `backed_out`) |
 | `history` | one row per entry touched by a change: `change`, `key`, `op` (`add`, `edit`, `move`, `retire`, `link`, `unlink`), `before`, `after` |
 | `source` | where each entry came from in the old canon: `key`, document, locator; the mapping that population confirms |
+| `asset` | visual material an entry carries (a screen, a mark, a layout, an element of the visual language): `id`, `entry`, `kind`, `caption`, and the object's name in a Cloudflare R2 bucket beside the database. `show` lists an entry's assets; the Worker's pages display them |
 
 The record index is `change` plus `history` plus `source`, read by the same key as the canon. Full-text search runs on `entry` (SQLite FTS5, which D1 supports). `kind` is a short fixed list (group, mission, principle, priority, objective, design, requirement, rule, experience, screen, journey, convention, platform fact), set in step 2 with the organization.
 
@@ -83,7 +84,7 @@ A small command-line program in the repository, `canon`, that every session and 
 
 ## Size of the thing
 
-Five tables, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
+Six tables, one R2 bucket, one Worker of a few hundred lines, one command-line program of a few hundred lines, and one paragraph in the root `CLAUDE.md` on how to use `canon`. No other instruction, skill or step.
 
 ## Open for Bob
 
