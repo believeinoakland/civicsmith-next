@@ -1,6 +1,6 @@
 # Populating the canon: plan for Bob's review
 
-18 December 2026. Step 5 of Bob's sequence (harvest map §6 item 92): "plan iterative population using a folding process that allows for backing out of mistakes, starting from the low-level canon documents and working up to higher-level documents, then rules and decisions." The tree is in place (item 98). Nothing below has started; population waits for Bob's approval of this plan.
+18 December 2026. Step 5 of Bob's sequence (harvest map §6 item 92): "plan iterative population using a folding process that allows for backing out of mistakes, starting from the low-level canon documents and working up to higher-level documents, then rules and decisions." The tree is in place (item 98). Approved by Bob as recommended, 18 December 2026 (harvest map §6 item 99).
 
 ## What goes in, and from where
 
@@ -51,6 +51,21 @@ Bob's order is low-level documents first, then higher-level documents, then rule
 | 7 | Rulings, newest first | A recency check of every entry; rulings not cited by any spec become record sources, and contradictions go to Bob | 4, by ruling source |
 
 Wave 1 comes before wave 2 so that the construct workers find the common ground already in place and link to it. If two workers reach for the same rule at once, the Worker's duplicate check refuses the second, which must then link to the first.
+
+## Contradictions (Bob, item 99)
+
+The sources, taken as a body, contradict one another, and the rulings and decisions will most of all. Every worker and verifier is told so, and works the same way:
+
+1. **Date both sides.** `build/rulings.md` dates every K-number; DEC entries, §6 items and the specs' Corrections tables carry dates. Record who made each side: Bob; a session under his delegation; a builder.
+2. **Screen by recency.** The most recently made edit is likely the correct stance (Bob, items 99 and earlier, `docs/specs/README.md`). Enter it; the earlier side goes to the record as a source of the entry, marked superseded.
+3. **Raise it instead where the screen does not settle it.** Raise it when:
+   - dating cannot decide, because the two sides have the same date or one side has none;
+   - the later side is only a proposal or an unadopted draft;
+   - a later delegated or builder's entry overrides an earlier ruling of Bob's. These are applied by recency but listed for Bob, as `OPEN-QUESTIONS.md` part 4 did;
+   - the later side looks like a slip rather than a decision (for example, a summary that dropped a clause).
+
+   Each raised case gets a question on the entry (`canon ask --kind challenge`), with both sides quoted and a recommendation. The entry stays `provisional` until Bob rules.
+4. **A worker never settles a contradiction silently.** Its map file lists every contradiction it met, how the screen settled it, or that it was raised.
 
 ## Checking each step (item 90: "confirming at each step that the index and source documents map properly")
 
