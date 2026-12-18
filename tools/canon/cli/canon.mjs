@@ -20,6 +20,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   pending                  changes waiting for Bob's approval
   fold <file.json>         apply a change (architecture role)
   back-out <change> --reason-file <file>
+  withdraw <change> --reason-file <file>   take back a change of yours that waits for Bob
   ask <key|-> <file> [--kind question|challenge|lapse]
   answer <question> <file> [--folded]
   cites <key>              code and tests that cite the key (from this repository)
@@ -122,6 +123,7 @@ async function main() {
     case "pending": return print(await api("GET", "/api/pending"), (d) => d.map((c) => `${c.id} ${c.at.slice(0, 19)} ${c.by}: ${c.reason}`).join("\n") || "(none)");
     case "fold": return print(await api("POST", "/api/fold", JSON.parse(readFileSync(rest[0], "utf8"))), (d) => JSON.stringify(d, null, 2));
     case "back-out": return print(await api("POST", "/api/back-out", { change: rest[0], reason: readFileSync(args["reason-file"], "utf8").trim() }), (d) => JSON.stringify(d));
+    case "withdraw": return print(await api("POST", "/api/withdraw", { id: rest[0], reason: readFileSync(args["reason-file"], "utf8").trim() }), (d) => JSON.stringify(d));
     case "ask": return print(await api("POST", "/api/ask", { key: rest[0] === "-" ? null : rest[0], kind: args.kind || "question", text: readFileSync(rest[1], "utf8").trim() }), (d) => d.asked);
     case "answer": return print(await api("POST", "/api/answer", { id: rest[0], answer: readFileSync(rest[1], "utf8").trim(), folded: !!args.folded }), (d) => d.answered);
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");

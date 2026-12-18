@@ -418,6 +418,9 @@ export async function fold(db, req, who) {
     const change = { id: newId("c"), by: who.by, role: who.role, authority: "delegated", reason: req.reason,
       source: req.source || "", ops: JSON.stringify(req) };
     if (guarded) {
+      // Bob reads each change to an existing entry on its own; each carries its own reason (note).
+      const bare = req.ops.map((o, i) => ({ o, i })).filter(({ o }) => ["edit", "move", "retire", "unlink", "prop"].includes(o.op) && !String(o.note || "").trim());
+      if (bare.length) throw new CanonError(`this change waits for Bob, and he reads each change to an existing entry on its own: give op${bare.length > 1 ? "s" : ""} ${bare.map(({ o, i }) => `${i + 1} (${o.op})`).join(", ")} a "note" saying why`);
       await db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops)
         VALUES (?, ?, ?, ?, 'delegated', ?, ?, 'pending', ?)`).bind(change.id, now(), who.by, who.role, req.reason, change.source, change.ops).run();
       return { pending: change.id, note: "this change touches a branch guarded by Bob; it waits for his approval in the viewer" };
@@ -429,6 +432,16 @@ export async function fold(db, req, who) {
       if (!(e instanceof CanonError && e.details?.retry) || attempt === 2) throw e;
     }
   }
+}
+
+// A session withdraws a change it proposed that still waits for Bob; the record keeps it, marked withdrawn.
+export async function withdraw(db, req, who) {
+  checkCaller(who);
+  if (!req.reason || !String(req.reason).trim()) throw new CanonError("withdrawing needs a reason");
+  const r = await db.prepare("UPDATE change SET state = 'withdrawn', approved_at = ?, source = source || ? WHERE id = ? AND state = 'pending'")
+    .bind(now(), ` (withdrawn by ${who.by}: ${req.reason})`, req.id).run();
+  if (!r.meta.changes) throw new CanonError(`no pending change ${req.id}`);
+  return { withdrawn: req.id };
 }
 
 // Undoes an applied change as a new change; the record keeps both.

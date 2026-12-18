@@ -263,7 +263,8 @@ async function explainEdits(ops, refs) {
     const cur = await getShow(o.key).catch(() => null);
     if (!cur) continue;
     const where = "In " + (cur.path.map((p) => p.title).join(" › ") || "the top of the tree");
-    const head = el("div", null, kindBadge(cur.kind), " ", el("b", null, cur.title), el("div", { class: "meta" }, where + " · key " + cur.key));
+    const head = el("div", null, kindBadge(cur.kind), " ", el("b", null, cur.title), el("div", { class: "meta" }, where + " · key " + cur.key),
+      o.note ? el("div", { class: "why" }, el("b", null, "Why this change: "), o.note) : el("div", { class: "meta" }, "No reason given for this entry; see the change's reason above."));
     if (o.op === "edit") {
       const fields = Object.keys(o).filter((k) => k in FIELD && String(o[k]) !== String(cur[k] ?? ""));
       cards.push(el("div", { class: "card" }, head, fields.map((f) => [
@@ -297,8 +298,9 @@ async function explainChange(c) {
   const roots = Object.keys(under).filter((p) => !p.startsWith("@"));
   const edits = await explainEdits(ops, refs);
   const other = ops.filter((o) => !["add", "source", "edit", "move", "retire"].includes(o.op)).map((o) => {
-    if (o.op === "link" || o.op === "unlink") return (o.op === "link" ? "Link: " : "Remove link: ") + titleOf(o.src, refs) + " " + o.rel + " " + titleOf(o.dst, refs);
-    if (o.op === "prop") return "Set " + o.name + " = " + o.value + " on " + titleOf(o.key, refs);
+    const why = o.note ? " — why: " + o.note : "";
+    if (o.op === "link" || o.op === "unlink") return (o.op === "link" ? "Link: " : "Remove link: ") + titleOf(o.src, refs) + " " + o.rel + " " + titleOf(o.dst, refs) + why;
+    if (o.op === "prop") return "Set " + o.name + " = " + o.value + " on " + titleOf(o.key, refs) + why;
     return o.op + " " + titleOf(o.key, refs);
   });
   return [
