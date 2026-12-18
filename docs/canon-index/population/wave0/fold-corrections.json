@@ -1,0 +1,51 @@
+{
+ "reason": "Wave 0 corrections, from the read-only verifier (population/verification/wave0.md): restore the four expunging grounds the capture principle had dropped; restore 'never in any way influences a finding' and 'an unsupported claim is never relabelled as bias' to the bias principle; clear seven reasons the session composed that the sources do not state (wave 6 fills reasons from the old high-level documents where they state them).",
+ "source": "docs/PRODUCT-BRIEF.md §7 item 10; docs/harvest/PRINCIPLES.md §3.0",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "mzhjzh",
+   "body": "Every capture is kept as evidence and never altered. Nothing is evicted. The one exception is expunging, on four grounds only: material that may not lawfully be held, confidential material, a recorded court order, or a lawful demand of a kind the team's profile lists. It leaves a mark that it was done. Nothing captured is used before it has a file safety verdict."
+  },
+  {
+   "op": "edit",
+   "key": "ft70ch",
+   "body": "No process consults an undeclared lens, and bias never shapes what is captured or monitored, only how conclusions are weighed. A hunch is admitted, held and labelled; it is not treated as fact, never counted as support, and never in any way influences a finding. A hunch presented as support is disqualifying, and an unsupported claim is never relabelled as bias. Every hunch is cleared before publication. Work made under a lens that has since changed carries bias debt: it is disclosed, travels with the work, and does not block publication. The declared bias is shown in a published case as a disclosure."
+  },
+  {
+   "op": "edit",
+   "key": "b32evp",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "vxceq5",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "rs4rav",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "yj3j5p",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "k0cnxx",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "84rg2b",
+   "why": ""
+  },
+  {
+   "op": "edit",
+   "key": "17htym",
+   "why": ""
+  }
+ ]
+}

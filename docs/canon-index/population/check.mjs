@@ -3,7 +3,8 @@
 //
 // A map file has a header row and these tab-separated columns:
 //   source    the document, as in the canon's source rows (docs/specs/03-the-record.md, docs/PRODUCT-BRIEF.md)
-//   section   the source's top-level section number or rule number the unit belongs to ("4", "rule 12")
+//   section   the source's top-level section number ("4"), or for a spec its section heading ("How it works")
+//             or rule number ("rule 12")
 //   unit      the unit, as the worker names it
 //   disp      entered | same-as | superseded | process | mechanism | reference | later-wave
 //   keys      comma-separated canon keys (entered, same-as)
@@ -25,9 +26,12 @@ const say = (m) => problems.push(m);
 
 function units(doc) {
   const text = readFileSync(ROOT + doc, "utf8");
-  const sections = [...text.matchAll(/^## (\d+[a-z]?)\./gm)].map((m) => m[1]);
+  let sections = [...text.matchAll(/^## (\d+[a-z]?)\./gm)].map((m) => m[1]);
   let rules = [];
   if (doc.startsWith("docs/specs/")) {
+    // A spec's sections are named; its record sections (Standing, Sources, Corrections, In the old code) are not units.
+    const RECORD = /^(Standing|Sources|Corrections|In the old code)/;
+    sections = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]).filter((h) => !RECORD.test(h) && h !== "Rules");
     const body = (text.split(/^## Rules\s*$/m)[1] || "").split(/^## /m)[0];
     rules = [...body.matchAll(/^(\d+[a-z]?)\. /gm)].map((m) => "rule " + m[1]);
   }
@@ -37,7 +41,10 @@ function units(doc) {
 const showCache = new Map();
 const show = (k) => { if (!showCache.has(k)) showCache.set(k, canon("show", k)[0]); return showCache.get(k); };
 
-for (const file of process.argv.slice(2)) {
+// --partial: check the rows only, not that every unit of each source has one (a map that covers part of a
+// source on purpose, such as the dimensions' shared block, mapped in wave 1, whose specs are mapped in wave 3).
+const partial = process.argv.includes("--partial");
+for (const file of process.argv.slice(2).filter((a) => a !== "--partial")) {
   const [head, ...rows] = readFileSync(file, "utf8").trim().split("\n").map((l) => l.split("\t"));
   const col = Object.fromEntries(head.map((h, i) => [h, i]));
   const byDoc = new Map();
@@ -63,7 +70,7 @@ for (const file of process.argv.slice(2)) {
       if (e.path && e.path.length > 5) say(`${at}: ${k} "${e.title}" is ${e.path.length} levels down (bound: 5)`);
     }
   }
-  for (const [doc, seen] of byDoc) {
+  for (const [doc, seen] of partial ? [] : byDoc) {
     const u = units(doc);
     for (const s of u.sections) if (!seen.has(s)) say(`${file}: ${doc} section ${s} has no row`);
     for (const r of u.rules) if (!seen.has(r)) say(`${file}: ${doc} ${r} has no row`);
