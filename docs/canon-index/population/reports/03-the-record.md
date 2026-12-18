@@ -54,3 +54,14 @@
 - Invariant 16 (retired queue) is left out. The build-state notes on invariants 15, 18, 19 and 20 are also left out.
 - "Changed by the re-architecture" and its five open points are mapped `later-wave` (wave 5), not entered as open entries.
 - `dy276a` is at 12 children. If another worker needs a subgroup there, two of mine would have to merge: Edges with The cascade, or Writers with The one write path.
+
+## Fixes (w1-03-fix, after verification)
+
+- **1. 2tmbhk still said "never history".** Already folded before this pass: Bob's answer (item 103) was applied in cessh9819, so the entry is now settled and says expunging reaches history. Map notes on rule 82 and "for Bob to see" now record the answer.
+- **2. 5sa174 still named purge as the only removal from history.** Real defect. Fixed in cn9y5r6pd: the entry now names purge and expunging, and expunging leaves the tombstone. Added an item 103 source row, rule 74's wording as a "(superseded)" source row, and a `see` link to 2tmbhk. Map rule 74 note updated.
+- **3. 8cyw13 did not carry Bob's answer.** Already folded in cessh9819 (item 102): the entry is settled and says that registration by a reviewed package is how the vocabulary is revised. Map notes on rule 35 and the disagreement row updated.
+- **4. Both challenges used the wrong layout.** Real, but nothing to change. Both are answered and folded, and rewriting them would change nothing. Later challenges should follow the brief's template.
+- **5. Invariant 19 had lost its standing.** Real defect. Fixed in cgsj8hvhe: 9gqj2n now says that invariant 19 was drafted with no check, that whether the catalogue holds one is not recorded, and that it binds nothing until its check exists (rule 61). This matches aef3q8. Map note updated.
+- **6. Invariants 18 and 10 were narrowed.** Real defect. Fixed in cgsj8hvhe: 18 now includes rule 30's clause that material taken in by a sweep lands at the lowest state. 10 now includes rule 41: a cascade goes one hop.
+- **7. 08pw87 over-claimed.** Real defect. Fixed in c0bzwmhg4: the entry now says "No entry carrying it out is recorded."
+- Three small folds, each under the 5-operation guide, so that each fix can be backed out on its own.
