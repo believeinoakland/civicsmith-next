@@ -232,13 +232,54 @@ $("q").addEventListener("input", () => {
   }, 250);
 });
 
+// A waiting change, explained: what it does in words, entry by entry, and what approving or rejecting means.
+const titleOf = (key, refs) => (key && key.startsWith("@") ? (refs[key.slice(1)] || key) : (byKey.get(key)?.title || key));
+const pathOf = (key) => { const out = []; for (let k = key, n = 0; k && n < 32; n++) { const r = byKey.get(k); if (!r) break; out.unshift(r.title); k = r.parent; } return out.join(" › "); };
+function explainChange(c) {
+  const req = JSON.parse(c.ops);
+  const ops = req.ops || [];
+  if (req.backout) return [el("p", null, "This undoes an earlier change (" + req.backout + "), restoring every entry it touched to how it was before. Your approval applies the undoing with your authority.")];
+  const refs = {}; for (const o of ops) if (o.op === "add" && o.ref) refs[o.ref] = o.title;
+  const adds = ops.filter((o) => o.op === "add"), srcs = ops.filter((o) => o.op === "source");
+  const srcBy = {}; for (const o of srcs) (srcBy[o.key] ||= []).push(o.document.replace(/^civicsmith-copy:/, "old repository: ") + (o.locator ? " " + o.locator : ""));
+  const counts = { add: ["entry", "entries", "added"], edit: ["entry", "entries", "changed"], move: ["entry", "entries", "moved"], retire: ["entry", "entries", "retired"], link: ["link", "links", "added"], unlink: ["link", "links", "removed"], prop: ["property", "properties", "set"], source: ["source", "sources", "recorded"], asset: ["asset", "assets", "attached"] };
+  const tally = Object.entries(ops.reduce((m, o) => ((m[o.op] = (m[o.op] || 0) + 1), m), {})).map(([k, n]) => { const c = counts[k]; return c ? n + " " + (n === 1 ? c[0] : c[1]) + " " + c[2] : n + " " + k; }).join(" · ");
+  // Added entries as a tree, under the existing group they go into.
+  const under = {}; for (const o of adds) (under[o.parent || ""] ||= []).push(o);
+  const entry = (o) => el("li", { style: "margin:.4rem 0" }, kindBadge(o.kind), " ", el("b", null, o.title), o.standing && o.standing !== "settled" ? el("span", { class: "meta" }, " (" + o.standing + ")") : null,
+    o.body ? el("div", { class: "body", style: "margin:.2rem 0" }, o.body) : null,
+    o.why ? el("div", { class: "meta", style: "font-style:italic" }, "Why: " + o.why) : null,
+    srcBy["@" + o.ref] ? el("div", { class: "meta" }, "From: " + srcBy["@" + o.ref].join("; ")) : null,
+    under["@" + o.ref] ? el("ul", null, under["@" + o.ref].map(entry)) : null);
+  const roots = Object.keys(under).filter((p) => !p.startsWith("@"));
+  const other = ops.filter((o) => !["add", "source"].includes(o.op)).map((o) => {
+    if (o.op === "link" || o.op === "unlink") return (o.op === "link" ? "Link: " : "Remove link: ") + titleOf(o.src, refs) + " " + o.rel + " " + titleOf(o.dst, refs);
+    if (o.op === "prop") return "Set " + o.name + " = " + o.value + " on " + titleOf(o.key, refs);
+    if (o.op === "edit") return "Change " + titleOf(o.key, refs) + ": " + Object.keys(o).filter((k) => !["op", "key"].includes(k)).join(", ");
+    if (o.op === "move") return "Move " + titleOf(o.key, refs) + " under " + titleOf(o.parent, refs);
+    if (o.op === "retire") return "Retire " + titleOf(o.key, refs);
+    return o.op + " " + titleOf(o.key, refs);
+  });
+  return [
+    el("div", { class: "why" }, el("b", null, "What approving means. "), "This change touches a part of the canon you guard, so it waits for you. ",
+      el("b", null, "Approve"), " applies all of it at once, recorded as your decision; it can be undone later by backing it out. ",
+      el("b", null, "Reject"), " applies none of it; the change and the reason you give stay in the record, and the session that proposed it is expected to revise it."),
+    el("div", { class: "meta" }, tally),
+    roots.map((p) => [el("h3", null, "Into " + (pathOf(p) || "the top of the tree")), el("ul", null, under[p].map(entry))]),
+    other.length ? [el("h3", null, "Also"), el("ul", null, other.map((t) => el("li", null, t)))] : null,
+    el("details", null, el("summary", { class: "meta" }, "The change exactly as submitted"), el("pre", null, JSON.stringify(req, null, 2))),
+  ];
+}
 $("bp").addEventListener("click", async () => {
   const list = await api("/api/pending");
-  $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"), list.length ? null : el("p", { class: "meta" }, "None."),
-    list.map((c) => el("div", { class: "card" }, el("div", null, el("b", null, c.reason)), el("div", { class: "meta" }, c.by + " · " + c.at.slice(0, 16).replace("T", " ")),
-      el("pre", null, JSON.stringify(JSON.parse(c.ops).ops || JSON.parse(c.ops), null, 2)),
+  $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"),
+    list.length ? el("p", { class: "meta" }, "Each card is one change, proposed by a session. Read what it adds, then approve or reject it.") : el("p", { class: "meta" }, "None."),
+    list.map((c) => el("div", { class: "card" }, el("div", null, el("b", null, c.reason)),
+      el("div", { class: "meta" }, "Proposed by session " + c.by + " · " + c.at.slice(0, 16).replace("T", " ") + (c.source ? " · source: " + c.source : "")),
+      explainChange(c),
+      el("div", { style: "margin-top:.6rem" },
       el("button", { class: "primary", onclick: async (ev) => { const b = ev.currentTarget, card = b.closest(".card"); card.querySelectorAll("button").forEach((x) => (x.disabled = true)); b.textContent = "Applying…"; try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); card.querySelectorAll("button").forEach((x) => (x.disabled = false)); b.textContent = "Approve"; } } }, "Approve"), " ",
-      el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject")))));
+      el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject"))))));
 });
 $("bq").addEventListener("click", async () => {
   const list = await api("/api/questions");
