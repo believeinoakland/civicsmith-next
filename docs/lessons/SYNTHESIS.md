@@ -1,5 +1,7 @@
 # Claude Code's weaknesses at Civicsmith's scale, under Superpowers: synthesis
 
+> Superseded where they differ by `PROCESS.md` (18 December 2026), which recommends not adopting Superpowers.
+
 17 December 2026. Drawn from the six research reports in `research/` (R1-R6), which checked the 110 weaknesses in `WEAKNESSES.md` against the skills of Superpowers as of commit `522986d` (11 December 2026). The key Superpowers claims below were re-read in the skill files before being written here. Estimates are marked as such; nothing was measured.
 
 ## The bottom line
