@@ -4,7 +4,13 @@ The Civicsmith canon index: a Cloudflare Worker over D1 (the entries, links, pro
 
 ## Using it from a session
 
-Set `CANON_URL` and `CANON_TOKEN` in the environment (or `CANON_DB=<file>` for a local canon). Give the role per session as an argument: `--as architect` or `--as builder` (the default). Call `canon` as a standalone command, and put long text (a fold, a question, an answer) in a file.
+Set `CANON_URL` and `CANON_TOKEN` in the environment (or `CANON_DB=<file>` for a local canon).
+
+The hosted canon is at `https://civicsmith-canon.believeinoakland.workers.dev`. In a Civicsmith cloud session `CANON_URL` is set by the environment, and the real session token is a network secret on the Worker's host that the proxy puts into the `Authorization` header, so a session never sees it: set `CANON_TOKEN` to any placeholder (e.g. `CANON_TOKEN=proxy`). Node's built-in `fetch` ignores the session proxy unless run with `NODE_USE_ENV_PROXY=1`; without it the command fails with `fetch failed`.
+
+```
+NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs ls
+``` Give the role per session as an argument: `--as architect` or `--as builder` (the default). Call `canon` as a standalone command, and put long text (a fold, a question, an answer) in a file.
 
 ```
 node tools/canon/cli/canon.mjs ls                      # the top branches
@@ -34,7 +40,7 @@ Structure only; whether a change is right is the architecture role's judgment.
 
 ## Deploying
 
-In the Cloudflare account named in harvest map §6 item 97, once: create the D1 database and the R2 bucket, put the database id in `wrangler.toml`, apply `schema.sql`, set the `SESSION_TOKEN` and `BOB_TOKEN` secrets, then `npx wrangler deploy` (commands in `wrangler.toml`).
+Done 18 December 2026: deployed to `civicsmith-canon.believeinoakland.workers.dev`, database id in `wrangler.toml`, schema applied; Bob sets the two secrets in the Cloudflare dashboard. For a redeploy: `CLOUDFLARE_API_TOKEN=placeholder WRANGLER_SEND_METRICS=false npx wrangler deploy` (the proxy supplies the token). Originally, in the Cloudflare account named in harvest map §6 item 97, once: create the D1 database and the R2 bucket, put the database id in `wrangler.toml`, apply `schema.sql`, set the `SESSION_TOKEN` and `BOB_TOKEN` secrets, then `npx wrangler deploy` (commands in `wrangler.toml`).
 
 ## Not yet built
 
