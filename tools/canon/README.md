@@ -1,0 +1,43 @@
+# canon
+
+The Civicsmith canon index: a Cloudflare Worker over D1 (the entries, links, properties and the record) and R2 (visual assets), the viewer it serves, and the `canon` command every session uses. Design: `docs/canon-index/DESIGN.md`; organization: `ORGANIZATION.md`; gates: `GATES.md` (harvest map §6 items 87-97).
+
+## Using it from a session
+
+Set `CANON_URL` and `CANON_TOKEN` in the environment (or `CANON_DB=<file>` for a local canon). Give the role per session as an argument: `--as architect` or `--as builder` (the default). Call `canon` as a standalone command, and put long text (a fold, a question, an answer) in a file.
+
+```
+node tools/canon/cli/canon.mjs ls                      # the top branches
+node tools/canon/cli/canon.mjs show k7m2qx             # an entry with its context
+node tools/canon/cli/canon.mjs why k7m2qx              # its reasons, upward
+node tools/canon/cli/canon.mjs find signs edition      # full-text search
+node tools/canon/cli/canon.mjs fold change.json --as architect
+```
+
+A fold is one JSON file: a reason, optional source and `distinct_from`, and a list of operations applied together or not at all: `add` (with `ref` so later operations can say `@ref`), `edit`, `move`, `retire`, `link`, `unlink`, `prop`, `source`, `asset`. Run `canon help` for every command.
+
+## What the Worker enforces
+
+Structure only; whether a change is right is the architecture role's judgment.
+
+- Builders read and ask; only the architecture role folds; no session can give a change Bob's authority.
+- Keys exist before they are edited, moved or linked; link kinds, entry kinds and standings come from fixed lists (`src/vocab.js`); property names must be defined in the canon as entries of kind `property`.
+- An added entry whose title closely matches existing ones is refused until the fold names them in `distinct_from`.
+- An entry cannot be retired while it has current children or is cited by code or tests.
+- A change touching a branch with `guarded = bob` (inherited down the tree) waits for Bob's approval in the viewer, which applies it with his authority.
+- Every change is recorded with before and after; `back-out` undoes one as a new change, refused while later changes touch the same entries.
+- A fold is refused, and retried, if another change landed while it was being checked.
+
+## Development
+
+`npm test` (Node 22.5 or later; no dependencies). `node cli/serve-local.mjs` with `CANON_DB=<file>` serves the viewer locally (key `local-bob`).
+
+## Deploying
+
+In the Cloudflare account named in harvest map §6 item 97, once: create the D1 database and the R2 bucket, put the database id in `wrangler.toml`, apply `schema.sql`, set the `SESSION_TOKEN` and `BOB_TOKEN` secrets, then `npx wrangler deploy` (commands in `wrangler.toml`).
+
+## Not yet built
+
+- Citations use a provisional form (`canon:k7m2qx`) until the commenting standard is written.
+- The optional audit (§6 items 95-96) is a session construct, to be added with the building skill.
+- Sign-in for the viewer uses Bob's key held in his browser; Cloudflare Access could replace it.

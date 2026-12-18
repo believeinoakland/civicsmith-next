@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Civicsmith canon</title>
+<style>
+  :root { --ink:#1d2430; --muted:#5b6575; --line:#d9dee6; --bg:#fbfbf9; --panel:#fff; --accent:#2f5d8a; --warn:#a35a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:.75rem; align-items:center; padding:.6rem 1rem; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:2; }
+  header h1 { font-size:1rem; margin:0 .5rem 0 0; white-space:nowrap; }
+  #q { flex:1; max-width:34rem; padding:.4rem .6rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { font:inherit; padding:.3rem .7rem; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { display:grid; grid-template-columns:minmax(20rem, 42%) 1fr; height:calc(100vh - 3.2rem); }
+  #tree, #detail { overflow:auto; padding:.75rem 1rem; }
+  #tree { border-right:1px solid var(--line); }
+  ul.t { list-style:none; margin:0; padding-left:1.1rem; }
+  ul.t.root { padding-left:0; }
+  .n { display:flex; align-items:baseline; gap:.35rem; padding:.08rem .25rem; border-radius:4px; cursor:pointer; }
+  .n:hover { background:#eef2f7; } .n.sel { background:#dde8f4; }
+  .tw { width:1rem; color:var(--muted); flex:none; text-align:center; user-select:none; }
+  .badge { font-size:.68rem; padding:0 .35rem; border-radius:3px; color:#fff; flex:none; text-transform:uppercase; letter-spacing:.02em; }
+  .ti { flex:1; }
+  .q { color:var(--warn); font-size:.75rem; }
+  .st-provisional .ti { font-style:italic; }
+  .st-open .ti { text-decoration:underline dashed var(--warn); }
+  .k-group>.ti { font-weight:600; }
+  .hit .ti { background:#fff3b0; }
+  #tip { position:fixed; max-width:28rem; background:#1d2430; color:#f4f6f9; padding:.55rem .7rem; border-radius:6px; font-size:.83rem; pointer-events:none; display:none; z-index:5; }
+  #tip b { color:#fff; } #tip .m { color:#b9c3d2; }
+  #detail h2 { margin:.2rem 0 .3rem; font-size:1.2rem; }
+  .meta { color:var(--muted); font-size:.85rem; }
+  .why { margin:.6rem 0; padding:.5rem .7rem; background:#f2f5f9; border-left:3px solid var(--accent); }
+  .body { white-space:pre-wrap; margin:.6rem 0; }
+  h3 { font-size:.9rem; margin:1rem 0 .3rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  a.k { color:var(--accent); cursor:pointer; text-decoration:none; } a.k:hover { text-decoration:underline; }
+  table.h { border-collapse:collapse; width:100%; font-size:.83rem; } table.h td { border-top:1px solid var(--line); padding:.25rem .3rem; vertical-align:top; }
+  textarea { width:100%; min-height:5rem; font:inherit; padding:.4rem; border:1px solid var(--line); border-radius:6px; }
+  #legend { display:flex; flex-wrap:wrap; gap:.3rem; margin:.2rem 0 .8rem; }
+  .card { border:1px solid var(--line); border-radius:6px; padding:.6rem .7rem; margin:.5rem 0; background:#fff; }
+  pre { white-space:pre-wrap; font-size:.78rem; background:#f6f7f9; padding:.5rem; border-radius:4px; max-height:18rem; overflow:auto; }
+  img.asset { max-width:100%; border:1px solid var(--line); border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Civicsmith canon</h1>
+  <input id="q" type="search" placeholder="Search every entry: title, reason, text">
+  <button id="bq">Questions</button>
+  <button id="bp">Waiting for you</button>
+  <button id="bl">Legend</button>
+</header>
+<main>
+  <section id="tree"><div id="legend" hidden></div><ul class="t root" id="roots"></ul></section>
+  <section id="detail"><p class="meta">Choose an entry, or search. Hover over an entry for its reason.</p></section>
+</main>
+<div id="tip"></div>
+<script>
+"use strict";
+const KIND_COLOURS = {
+  group:"#5b6575", mission:"#6b2d5c", value:"#8a3b3b", principle:"#2f5d8a", standard:"#1f6f6a", objective:"#4c6a1f",
+  priority:"#8a5a00", requirement:"#20456b", rule:"#3c4f8f", design:"#5a4b8a", experience:"#7a3f8f", audience:"#8f3f6a",
+  "use-case":"#8f5a3f", journey:"#a0522d", step:"#b0703d", screen:"#9b3d7a", wizard:"#7d4a9e", convention:"#4f5f2f",
+  platform:"#2f4f5f", package:"#3f3f3f", property:"#6f6f6f"
+};
+let token = localStorage.getItem("canon-token");
+const byKey = new Map(), kids = new Map(), showCache = new Map();
+let selected = null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...children) => {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+};
+
+async function api(path, body) {
+  if (!token) { token = prompt("Your canon key (it stays in this browser):"); if (!token) throw new Error("no key"); localStorage.setItem("canon-token", token); }
+  const res = await fetch(path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) { localStorage.removeItem("canon-token"); token = null; throw new Error("That key was not accepted."); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error + (data.details ? "\n" + JSON.stringify(data.details, null, 2) : ""));
+  return data;
+}
+const kindBadge = (kind) => el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
+
+async function load() {
+  const rows = await api("/api/tree");
+  byKey.clear(); kids.clear();
+  for (const r of rows) { byKey.set(r.key, r); const p = r.parent || ""; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); }
+  const roots = $("roots"); roots.replaceChildren(...(kids.get("") || []).map(node));
+  await refreshCounts();
+}
+async function refreshCounts() {
+  const pend = await api("/api/pending"); $("bp").textContent = "Waiting for you" + (pend.length ? " (" + pend.length + ")" : "");
+  const qs = await api("/api/questions"); $("bq").textContent = "Questions" + (qs.length ? " (" + qs.length + ")" : "");
+}
+
+function node(r) {
+  const has = kids.has(r.key);
+  const tw = el("span", { class: "tw" }, has ? "▸" : "·");
+  const row = el("div", { class: "n k-" + r.kind + " st-" + r.standing, "data-key": r.key },
+    tw, kindBadge(r.kind), el("span", { class: "ti" }, r.title), r.questions ? el("span", { class: "q" }, "?" + r.questions) : null);
+  const li = el("li", null, row);
+  row.addEventListener("click", (ev) => { if (has && (ev.target === tw || !ev.altKey)) toggle(li, r, tw); select(r.key); });
+  row.addEventListener("mouseenter", (ev) => tip(r.key, ev));
+  row.addEventListener("mousemove", moveTip);
+  row.addEventListener("mouseleave", () => { $("tip").style.display = "none"; });
+  return li;
+}
+function toggle(li, r, tw, open) {
+  let ul = li.querySelector(":scope > ul");
+  if (!ul) { ul = el("ul", { class: "t" }, ...(kids.get(r.key) || []).map(node)); ul.hidden = true; li.append(ul); }
+  ul.hidden = open === undefined ? !ul.hidden : !open;
+  tw.textContent = ul.hidden ? "▸" : "▾";
+}
+function expandTo(key) {
+  const chain = []; for (let k = key; k; k = byKey.get(k)?.parent) chain.unshift(k);
+  let scope = $("roots");
+  for (const k of chain) {
+    const row = scope.querySelector(':scope > li > .n[data-key="' + k + '"]'); if (!row) return null;
+    const li = row.parentElement;
+    if (k !== key && kids.has(k)) toggle(li, byKey.get(k), row.querySelector(".tw"), true);
+    scope = li.querySelector(":scope > ul") || scope;
+    if (k === key) return row;
+  }
+}
+
+async function getShow(key) { if (!showCache.has(key)) showCache.set(key, (await api("/api/show?key=" + key))[0]); return showCache.get(key); }
+let tipFor = null;
+async function tip(key, ev) {
+  tipFor = key; moveTip(ev);
+  const s = await getShow(key).catch(() => null); if (!s || tipFor !== key) return;
+  const t = $("tip"); t.replaceChildren(...[
+    el("div", null, el("b", null, s.title)),
+    el("div", { class: "m" }, s.kind + " · " + s.standing),
+    s.why ? el("div", null, "Why: " + s.why) : null,
+    s.overlays.length ? el("div", { class: "m" }, "Overlays: " + s.overlays.map((o) => o.title).join("; ")) : null,
+    Object.keys(s.properties).length ? el("div", { class: "m" }, "Properties: " + Object.entries(s.properties).map(([n, v]) => n + "=" + v.value + (v.from ? " (inherited)" : "")).join("; ")) : null,
+    s.links.filter((l) => ["because", "serves", "meets"].includes(l.rel)).length ? el("div", { class: "m" }, "Reasons: " + s.links.filter((l) => ["because", "serves", "meets"].includes(l.rel)).map((l) => l.rel + " " + l.title).join("; ")) : null,
+    s.last_change ? el("div", { class: "m" }, "Last change " + s.last_change.at.slice(0, 10) + " (" + s.last_change.authority + "): " + s.last_change.reason) : null].filter(Boolean));
+  t.style.display = "block";
+}
+function moveTip(ev) { const t = $("tip"); t.style.left = Math.min(ev.clientX + 16, innerWidth - 460) + "px"; t.style.top = (ev.clientY + 14) + "px"; }
+
+const keyLink = (key, title) => el("a", { class: "k", onclick: () => { const row = expandTo(key); if (row) row.scrollIntoView({ block: "center" }); select(key); } }, title || key);
+
+async function select(key) {
+  selected = key;
+  document.querySelectorAll(".n.sel").forEach((n) => n.classList.remove("sel"));
+  document.querySelector('.n[data-key="' + key + '"]')?.classList.add("sel");
+  const [s, hist, srcs] = await Promise.all([getShow(key), api("/api/history?key=" + key), api("/api/sources?key=" + key)]);
+  if (selected !== key) return;
+  const d = $("detail");
+  const reasons = s.links.filter((l) => ["because", "serves", "meets"].includes(l.rel));
+  const others = s.links.filter((l) => !["because", "serves", "meets"].includes(l.rel));
+  const qbox = el("textarea", { placeholder: "A question or a challenge about this entry" });
+  const kindSel = el("select", null, el("option", { value: "question" }, "Question"), el("option", { value: "challenge" }, "Challenge"));
+  d.replaceChildren(...[
+    el("div", { class: "meta" }, s.path.length ? s.path.map((p, i) => [i ? " › " : "", keyLink(p.key, p.title)]) : "top branch"),
+    el("h2", null, s.title),
+    el("div", { class: "meta" }, kindBadge(s.kind), " ", s.standing, " · key ", s.key),
+    s.why ? el("div", { class: "why" }, s.why) : null,
+    s.body ? el("div", { class: "body" }, s.body) : null,
+    s.assets.map((a) => a.object.match(/\.(png|jpe?g|gif|svg|webp)$/i) ? el("figure", null, el("img", { class: "asset", src: "/api/asset/" + encodeURIComponent(a.object) + "?t=" + Date.now(), alt: a.caption }), el("figcaption", { class: "meta" }, a.caption)) : el("div", null, a.kind + ": " + a.object)),
+    reasons.length ? [el("h3", null, "Reasons"), el("ul", null, reasons.map((l) => el("li", null, l.rel + " ", keyLink(l.key, l.title))))] : null,
+    s.overlays.length ? [el("h3", null, "Overlays that apply"), el("ul", null, s.overlays.map((o) => el("li", null, keyLink(o.key, o.title))))] : null,
+    Object.keys(s.properties).length ? [el("h3", null, "Properties"), el("ul", null, Object.entries(s.properties).map(([n, v]) => el("li", null, n + " = " + v.value, v.from ? [" (from ", keyLink(v.from), ")"] : null)))] : null,
+    others.length ? [el("h3", null, "Links"), el("ul", null, others.map((l) => el("li", null, l.rel + " → ", keyLink(l.key, l.title))))] : null,
+    s.linked_from.length ? [el("h3", null, "Linked from"), el("ul", null, s.linked_from.map((l) => el("li", null, keyLink(l.key, l.title), " " + l.rel + " this")))] : null,
+    s.preamble ? [el("h3", null, "Its group"), el("div", null, keyLink(s.preamble.key, s.preamble.title), s.preamble.why ? " — " + s.preamble.why : "")] : null,
+    s.children.length ? [el("h3", null, "In this group"), el("ul", null, s.children.map((c) => el("li", null, kindBadge(c.kind), " ", keyLink(c.key, c.title))))] : null,
+    srcs.length ? [el("h3", null, "From the old canon"), el("ul", null, srcs.map((x) => el("li", null, x.document + " " + x.locator)))] : null,
+    el("h3", null, "Record"),
+    el("table", { class: "h" }, hist.map((h) => el("tr", null, el("td", null, h.at.slice(0, 10)), el("td", null, h.authority === "bob" ? "Bob" : h.role), el("td", null, h.op), el("td", null, h.reason + (h.state === "backed_out" ? " (backed out)" : ""))))),
+    el("h3", null, "Ask or challenge"), kindSel, qbox,
+    el("button", { class: "primary", onclick: async () => { if (!qbox.value.trim()) return; await api("/api/ask", { key: s.key, kind: kindSel.value, text: qbox.value }).catch((e) => alert(e.message)); qbox.value = ""; showCache.delete(s.key); refreshCounts(); select(s.key); } }, "Send")].flat(Infinity).filter((x) => x != null && x !== false));
+}
+
+let searchTimer;
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    document.querySelectorAll(".n.hit").forEach((n) => n.classList.remove("hit"));
+    const words = $("q").value.trim(); if (!words) return;
+    const hits = await api("/api/find?limit=50&q=" + encodeURIComponent(words));
+    const d = $("detail");
+    d.replaceChildren(el("div", null, el("h2", null, hits.length + " found"), el("ul", null, hits.map((h) => el("li", null, kindBadge(h.kind), " ", keyLink(h.key, h.title), el("div", { class: "meta" }, h.path))))));
+    for (const h of hits) expandTo(h.key)?.classList.add("hit");
+  }, 250);
+});
+
+$("bp").addEventListener("click", async () => {
+  const list = await api("/api/pending");
+  $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"), list.length ? null : el("p", { class: "meta" }, "None."),
+    list.map((c) => el("div", { class: "card" }, el("div", null, el("b", null, c.reason)), el("div", { class: "meta" }, c.by + " · " + c.at.slice(0, 16).replace("T", " ")),
+      el("pre", null, JSON.stringify(JSON.parse(c.ops).ops || JSON.parse(c.ops), null, 2)),
+      el("button", { class: "primary", onclick: async () => { try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); } } }, "Approve"), " ",
+      el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject")))));
+});
+$("bq").addEventListener("click", async () => {
+  const list = await api("/api/questions");
+  $("detail").replaceChildren(el("div", null, el("h2", null, "Open questions and challenges"), list.length ? null : el("p", { class: "meta" }, "None."),
+    list.map((x) => el("div", { class: "card" }, el("div", { class: "meta" }, x.kind + " by " + x.by + " · " + x.at.slice(0, 10)), x.key ? el("div", null, keyLink(x.key, x.title)) : null, el("div", { class: "body" }, x.text)))));
+});
+$("bl").addEventListener("click", () => {
+  const lg = $("legend");
+  if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map(kindBadge), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
+  lg.hidden = !lg.hidden;
+});
+load().catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
+</script>
+</body>
+</html>
