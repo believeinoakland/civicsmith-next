@@ -1,6 +1,6 @@
 # The empty tree: proposal for Bob
 
-18 December 2026. Step 4 of Bob's sequence (harvest map §6 item 92): the organization's skeleton and its rules as the canon's first entries, with `guarded = bob` on the foundation. A proposal; nothing is in the hosted canon yet.
+18 December 2026. Step 4 of Bob's sequence (harvest map §6 item 92): the organization's skeleton and its rules as the canon's first entries, with `guarded = bob` on the foundation. Ruled "as recommended" by Bob (harvest map §6 item 98) and entered the same day; see "Done" at the end.
 
 The four open points of `DESIGN.md` are settled already (item 97) and change nothing here.
 
@@ -53,3 +53,9 @@ Both folds were run against a local canon:
 2. Bob approves fold 2 in the viewer.
 3. The tree is checked in the viewer.
 4. The population plan is drafted for Bob's review.
+
+## Done (18 December 2026)
+
+- Fold 1 applied as change `ch8remet6` (81 entries, under delegation). Fold 2 submitted as `ccx5351s1`, approved by Bob in the viewer, applied with his authority (34 entries).
+- Checked by script over the hosted canon: 115 entries (95 groups, 9 rules, 5 conventions, 6 properties); 30 `applies_to` links; depth at most three below the top branches; every Foundation entry guarded, none elsewhere; authority Bob on all 34 Foundation entries, delegated on the other 81. Checked in the viewer: the tree, the rules in order, the inherited guard, nothing waiting.
+- Bob's approval surfaced a viewer fault: no sign of work for several seconds, so a second click raced the first and showed a duplicates error, although the change had applied once. Fixed in pull request believeinoakland/civicsmith-next#2 (Approve shows "Applying…" and is disabled while it runs; a repeated approval reports the first), merged after CI and deployed.
