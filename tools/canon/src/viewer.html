@@ -42,6 +42,12 @@
   .card { border:1px solid var(--line); border-radius:6px; padding:.6rem .7rem; margin:.5rem 0; background:#fff; }
   pre { white-space:pre-wrap; font-size:.78rem; background:#f6f7f9; padding:.5rem; border-radius:4px; max-height:18rem; overflow:auto; }
   img.asset { max-width:100%; border:1px solid var(--line); border-radius:4px; }
+  dialog#keyd { border:1px solid var(--line); border-radius:10px; padding:1.2rem; width:min(28rem, calc(100vw - 2rem)); }
+  dialog#keyd::backdrop { background:rgba(20,26,36,.45); }
+  #keyd h2 { margin:0 0 .4rem; font-size:1.1rem; }
+  #keyd input { width:100%; padding:.5rem .6rem; border:1px solid var(--line); border-radius:6px; font:16px ui-monospace, Menlo, monospace; margin:.6rem 0; }
+  #keyd .err { color:var(--warn); font-weight:600; }
+  #keyd .row { display:flex; gap:.5rem; justify-content:flex-end; }
 </style>
 </head>
 <body>
@@ -51,12 +57,19 @@
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
   <button id="bl">Legend</button>
+  <button id="bk" title="Enter or change your key">Key</button>
 </header>
 <main>
   <section id="tree"><div id="legend" hidden></div><ul class="t root" id="roots"></ul></section>
   <section id="detail"><p class="meta">Choose an entry, or search. Hover over an entry for its reason.</p></section>
 </main>
 <div id="tip"></div>
+<dialog id="keyd"><form method="dialog" id="keyf">
+  <h2>Sign in to the canon</h2>
+  <p class="meta" id="keymsg">Enter your canon key. It stays in this browser.</p>
+  <input id="keyin" type="password" autocomplete="current-password" spellcheck="false" aria-label="Canon key">
+  <div class="row"><button type="button" id="keyx">Cancel</button><button class="primary" id="keyok">Sign in</button></div>
+</form></dialog>
 <script>
 "use strict";
 const KIND_COLOURS = {
@@ -76,10 +89,37 @@ const el = (tag, props, ...children) => {
   return e;
 };
 
-async function api(path, body) {
-  if (!token) { token = prompt("Your canon key (it stays in this browser):"); if (!token) throw new Error("no key"); localStorage.setItem("canon-token", token); }
+// One sign-in box shared by every request that needs a key; resolves with the key, or null if cancelled.
+let asking = null;
+function askKey(refused) {
+  if (asking) return asking;
+  const d = $("keyd"), input = $("keyin"), msg = $("keymsg");
+  msg.textContent = refused ? "That key was not accepted. Enter your canon key again." : "Enter your canon key. It stays in this browser.";
+  msg.className = refused ? "err" : "meta";
+  input.value = "";
+  asking = new Promise((resolve) => {
+    const done = (v) => { d.close(); asking = null; resolve(v); };
+    $("keyf").onsubmit = (e) => { e.preventDefault(); const v = input.value.trim(); if (v) done(v); };
+    $("keyx").onclick = () => done(null);
+    d.oncancel = (e) => { e.preventDefault(); done(null); };
+  });
+  d.showModal(); input.focus();
+  return asking;
+}
+async function signIn(refused) {
+  localStorage.removeItem("canon-token"); token = null;
+  const v = await askKey(refused);
+  if (!v) throw new Error("Not signed in. Press Key to enter your key.");
+  token = v; localStorage.setItem("canon-token", v);
+}
+async function api(path, body, tries = 0) {
+  if (!token) await signIn(false);
   const res = await fetch(path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  if (res.status === 401) { localStorage.removeItem("canon-token"); token = null; throw new Error("That key was not accepted."); }
+  if (res.status === 401) {
+    if (tries >= 5) throw new Error("That key was not accepted.");
+    await signIn(true);
+    return api(path, body, tries + 1);
+  }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error + (data.details ? "\n" + JSON.stringify(data.details, null, 2) : ""));
   return data;
@@ -210,7 +250,9 @@ $("bl").addEventListener("click", () => {
   if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map(kindBadge), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
   lg.hidden = !lg.hidden;
 });
-load().catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
+const start = () => load().catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
+$("bk").onclick = async () => { try { await signIn(false); showCache.clear(); $("detail").replaceChildren(el("p", { class: "meta" }, "Choose an entry, or search. Hover over an entry for its reason.")); await start(); } catch (e) { $("detail").replaceChildren(el("p", null, e.message)); } };
+start();
 </script>
 </body>
 </html>
