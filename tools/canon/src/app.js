@@ -46,6 +46,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/pending": return json(await core.pending(db));
       case "GET /api/implements": return json(await core.implementsOf(db, q("key")));
       case "POST /api/fold": return json(await core.fold(db, body, who));
+      case "POST /api/withdraw": return json(await core.withdraw(db, body, who));
       case "POST /api/back-out": return json(await core.backOut(db, body, who));
       case "POST /api/ask": return json(await core.ask(db, body, who));
       case "POST /api/answer": return json(await core.answer(db, body, who));

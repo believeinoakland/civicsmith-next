@@ -24,7 +24,7 @@ test("a session cannot claim Bob's role, and only Bob approves", async () => {
   const f = await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [{ op: "add", ref: "a", kind: "group", title: "Foundation" }] } });
   const key = f.data.keys.a;
   await call(e, "POST", "/api/fold", { body: { reason: "g", ops: [{ op: "add", kind: "property", parent: key, title: "tier" }] } });
-  const g = await call(e, "POST", "/api/fold", { body: { reason: "guard", ops: [{ op: "prop", key, name: "guarded", value: "bob" }] } });
+  const g = await call(e, "POST", "/api/fold", { body: { reason: "guard", ops: [{ op: "prop", key, name: "guarded", value: "bob", note: "Bob guards it" }] } });
   assert.ok(g.data.pending);
   assert.equal((await call(e, "POST", "/api/approve", { body: { id: g.data.pending } })).status, 400);
   assert.equal((await call(e, "POST", "/api/approve", { token: "b", body: { id: g.data.pending } })).data.authority, "bob");

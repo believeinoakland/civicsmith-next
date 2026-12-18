@@ -86,10 +86,10 @@ test("builders do not fold, and no session can claim Bob's authority", async () 
 test("a guarded branch holds a change for Bob's approval, which applies it with his authority", async () => {
   const db = fresh();
   const k = await seed(db);
-  const g = await core.fold(db, { reason: "guard the foundation", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob" }] }, arch);
+  const g = await core.fold(db, { reason: "guard the foundation", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob", note: "Bob guards it" }] }, arch);
   assert.ok(g.pending);
   await core.approve(db, g.pending);
-  const r = await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.p, why: "DEC-24" }] }, arch);
+  const r = await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.p, why: "DEC-24", note: "the ruling" }] }, arch);
   assert.ok(r.pending);
   assert.equal((await core.getEntry(db, k.p)).why, "");
   assert.equal((await core.pending(db)).length, 1);
@@ -141,7 +141,7 @@ test("a move cannot put an entry under itself", async () => {
 test("approving twice, as a double click does, reports the first approval and applies nothing again", async () => {
   const db = fresh();
   const k = await seed(db);
-  const g = await core.fold(db, { reason: "guard", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob" }] }, arch);
+  const g = await core.fold(db, { reason: "guard", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob", note: "Bob guards it" }] }, arch);
   await core.approve(db, g.pending);
   const r = await core.fold(db, { reason: "add under the guard", ops: [{ op: "add", parent: k.f, kind: "rule", title: "A rule under the foundation" }] }, arch);
   const [a, b] = await Promise.all([core.approve(db, r.pending), core.approve(db, r.pending)]);
@@ -150,4 +150,18 @@ test("approving twice, as a double click does, reports the first approval and ap
   assert.ok(a.already || b.already);
   assert.equal((await core.find(db, "rule under the foundation")).length, 1);
   assert.equal((await core.approve(db, r.pending)).already, true);
+});
+
+test("a change waiting for Bob gives each change to an existing entry its own reason, and its session can withdraw it", async () => {
+  const db = fresh();
+  const k = await seed(db);
+  const g = await core.fold(db, { reason: "guard", ops: [{ op: "prop", key: k.f, name: "guarded", value: "bob", note: "Bob's branch" }] }, arch);
+  await core.approve(db, g.pending);
+  await assert.rejects(core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.p, why: "x" }] }, arch), /give op 1 \(edit\) a "note"/);
+  const r = await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.p, why: "x", note: "the source says so" }] }, arch);
+  assert.ok(r.pending);
+  assert.equal((await core.withdraw(db, { id: r.pending, reason: "replaced" }, arch)).withdrawn, r.pending);
+  assert.equal((await core.pending(db)).length, 0);
+  await assert.rejects(core.withdraw(db, { id: r.pending, reason: "again" }, arch), /no pending change/);
+  await assert.rejects(core.withdraw(db, { id: "cx", reason: "r" }, { by: "b", role: "builder" }), /does not change the canon/);
 });
