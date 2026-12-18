@@ -102,6 +102,21 @@ The sources, taken as a body, contradict one another. When two statements cannot
    - the later side looks like a slip rather than a decision.
 
    For these, enter the entry as `provisional` and pose a challenge on it: both sides quoted and dated, and your recommendation.
+**How to write a challenge.** Bob reads it in the viewer beside the entry, and answers "as recommended" or in his own words. Write it so he needs nothing else, in this layout (the viewer renders blank-line paragraphs, `- ` lists and `**bold**`):
+
+```
+<One sentence: what is in question, in plain words, and why the recency screen does not settle it.>
+
+**Earlier side** (<who: Bob, a delegated session, or a builder>, <date>, <source>): "<quote>"
+
+**Later side** (<who>, <date>, <source>): "<quote>"
+
+- If you keep the earlier side: <what the entry says, and what that means for the product>.
+- If you accept the later side: <the same>.
+
+**Recommendation:** <which, and why, in a sentence or two>.
+```
+
 4. **Never settle a contradiction silently.** Every contradiction goes in your map's `note` column.
 
 The specs were already brought to the most recent entries on 17 December, so most contradictions you meet will be between your spec and an entry another worker made. In that case read theirs, apply the screen, and raise it if it does not settle.
