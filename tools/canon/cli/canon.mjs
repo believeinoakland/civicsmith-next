@@ -23,6 +23,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   withdraw <change> --reason-file <file>   take back a change of yours that waits for Bob
   ask <key|-> <file> [--kind question|challenge|lapse]
   answer <question> <file> [--folded]
+  applied <question> <change>   mark an answered question as applied by that change
   cites <key>              code and tests that cite the key (from this repository)
   sync-cites               send this repository's citations to the canon (CI)`;
 
@@ -126,6 +127,7 @@ async function main() {
     case "withdraw": return print(await api("POST", "/api/withdraw", { id: rest[0], reason: readFileSync(args["reason-file"], "utf8").trim() }), (d) => JSON.stringify(d));
     case "ask": return print(await api("POST", "/api/ask", { key: rest[0] === "-" ? null : rest[0], kind: args.kind || "question", text: readFileSync(rest[1], "utf8").trim() }), (d) => d.asked);
     case "answer": return print(await api("POST", "/api/answer", { id: rest[0], answer: readFileSync(rest[1], "utf8").trim(), folded: !!args.folded }), (d) => d.answered);
+    case "applied": return print(await api("POST", "/api/applied", { id: rest[0], change: rest[1] }), (d) => d.applied);
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");
     case "sync-cites": return print(await api("POST", "/api/citations", { citations: scanCitations() }), (d) => `${d.citations} citations; not current: ${d.not_current.join(", ") || "none"}`);
     default: console.error(USAGE); process.exitCode = 2;

@@ -165,3 +165,14 @@ test("a change waiting for Bob gives each change to an existing entry its own re
   await assert.rejects(core.withdraw(db, { id: r.pending, reason: "again" }, arch), /no pending change/);
   await assert.rejects(core.withdraw(db, { id: "cx", reason: "r" }, { by: "b", role: "builder" }), /does not change the canon/);
 });
+
+test("an answered question is marked applied, naming the change", async () => {
+  const db = fresh();
+  const k = await seed(db);
+  const q = await core.ask(db, { key: k.p, kind: "challenge", text: "which side?" }, arch);
+  await assert.rejects(core.applied(db, { id: q.asked, change: "c1" }, arch), /no answered question/);
+  await core.answer(db, { id: q.asked, answer: "As recommended." }, { by: "bob", role: "bob" });
+  await core.applied(db, { id: q.asked, change: "c1" }, arch);
+  const [f] = await core.questions(db, "folded");
+  assert.match(f.answer, /As recommended\.\n\n\(Applied by .*, change c1\.\)/);
+});

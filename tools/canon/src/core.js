@@ -535,6 +535,16 @@ export async function answer(db, { id, answer: text, folded }, who) {
   return { answered: id };
 }
 
+// Marks an answered question as applied to the canon, naming the change that applied it.
+export async function applied(db, { id, change }, who) {
+  if (!["architect", "bob"].includes(who.role)) throw new CanonError("questions are applied by the architecture role");
+  if (!change) throw new CanonError("name the change that applied the answer");
+  const r = await db.prepare("UPDATE question SET state = 'folded', answer = answer || ? WHERE id = ? AND state = 'answered'")
+    .bind(`\n\n(Applied by ${who.by}, change ${change}.)`, id).run();
+  if (!r.meta.changes) throw new CanonError(`no answered question ${id}`);
+  return { applied: id };
+}
+
 // Replaces the citation index with what CI found in the code.
 export async function syncCitations(db, cites) {
   const stmts = [db.prepare("DELETE FROM citation")];
