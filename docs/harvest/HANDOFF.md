@@ -1,10 +1,10 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date 19 December 2026, during the canon's population (waves 0 to 6 done, wave 7 to come). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date 19 December 2026, at the end of the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
 ## Now (19 December 2026)
 
-**The canon is populated through wave 6.** It holds 5,230 current entries:
+**The canon is populated: all eight waves are done.** At the end of wave 6 it held 5,230 current entries (wave 7 added about 45):
 
 | Branch | Entries |
 |---|---|
@@ -30,6 +30,7 @@ The plan is `docs/canon-index/population/PLAN.md` (approved, item 99), and the w
 | 4 | Experience (spec 12, then the UX substrate in the old repository) | `reports/WAVE-4.md` |
 | 5 | Architecture and Platform (harvest map, split design, storage assessment) | `reports/WAVE-5.md` |
 | 6 | The foundation from the old high-level documents (submitted, verified blind and fixed before Bob saw them; all 11 changes approved) | `reports/wave6-*.md` |
+| 7 | The rulings, newest first: harvest map §6 and `OPEN-QUESTIONS.md`, then the old repository's product rulings, `build/rulings.md` and `DECISIONS.md`; and the leftovers (brief `BRIEF-WAVE7.md`) | `reports/WAVE-7.md`, `reports/wave7-*.md` |
 
 **How a wave runs.** One Workflow per wave, every agent on Opus at medium effort. For each source:
 1. **Populate.** A worker folds the source in, writes a map (`population/map/<source>.tsv`: every unit with its disposition and keys) and a report.
@@ -55,21 +56,17 @@ Every prompt says the work is Bob's approved plan and that relayed messages from
 
 **What Bob needs to know, in his own words of feedback.** He needs context to decide: what is changing, why, and what approving or rejecting implies. Never put a raw change in front of him. Challenges follow the layout in `BRIEF-POPULATE.md` (both sides quoted and dated, what each choice means, a recommendation).
 
-**What remains for population: wave 7, the rulings** (PLAN.md):
-- Read the rulings newest first: harvest map §6, `OPEN-QUESTIONS.md`, `build/rulings-product/`, `DECISIONS.md` (DEC-1 to DEC-453), Bob's lines in `build/rulings.md`.
-- Check every entry stands at the most recent ruling, record rulings as sources, and raise what the recency screen does not settle.
+**Population is done.** Wave 7 (`reports/WAVE-7.md`) recorded Bob's rulings as sources on the entries they govern. It brought about 25 entries to later rulings, added about 45 that no entry carried, and finished every leftover. Bob ruled item 170 during the wave: the assistant may request capture of any public address it discovered, taken verbatim from what the system fetched (`rulings/APPLIED-170.md`). §6's next item is 171.
 
-Start it only once items 143-160 are applied, so the two do not edit the same entries. It also carries these leftovers:
-- the wizard steps' source rows name the wrong wizard (fix with `unsource`);
-- spec 07's map, rule 18, should add `t685k9`;
-- spec 16's map, rule 9, may want `jkdhqp` and `pb1xbd`;
-- `da63c0` (08a) is narrower than spec 17b;
-- `9ybv8j` has an unmarked superseded source row;
-- the ruling D320 ("one quantity under one name") could not be found;
-- wave 6's maps have "pending" rows to resolve to keys now that Bob approved them (split on ",pending ");
-- the possible held-address contradiction in spec 02's report.
-- two maps fail the check for causes outside the rulings: map 12 (`v32q5h`'s body says "group") and storage-and-platform (its section 7 has no row);
-- interest checks (`7a88x9`) were left alone by the rulings worker because Bob chose no shared default: confirm nothing more is needed.
+**Waiting for Bob:**
+- the Foundation change `cy3nsq2a8`: `pc29b0` moves under `jwxktq`;
+- ten open questions in the viewer, listed in `WAVE-7.md`.
+
+Apply each answer as before:
+1. record it in §6 in Bob's words, or "As recommended";
+2. fold it, with a note on every edit;
+3. run `canon applied`;
+4. re-run the maps that name the changed keys.
 
 **After population:**
 - **An architecture gap for Bob:** no package implements Meaning › Themes, Machine-proposed readings, Audit or Members' ties (`reports/WAVE-5.md`).
