@@ -180,3 +180,9 @@ docs/harvest/measurements/cross-table-sql/RESULT.md	8	RESULT.md §8: All foreign
 docs/harvest/measurements/cross-table-sql/extract.mjs	0	extract.mjs: the AST pass of the measurement	mechanism		The measurement's own tool; not canon.
 docs/harvest/measurements/cross-table-sql/analyze.py	0	analyze.py: owners and classification	mechanism		The measurement's own tool; not canon.
 docs/harvest/measurements/cross-table-sql/crosscheck.py	0	crosscheck.py: the independent regex cross-check	mechanism		The measurement's own tool; not canon.
+docs/harvest/HARVEST-MAP.md	1	§1 What the measurements say	process		Outside this map's part of the source (§2's Storage and scale subsection only); the section is mapped in map/harvest-map.tsv.
+docs/harvest/HARVEST-MAP.md	3	§3 Modes	process		Outside this map's part of the source (§2's Storage and scale subsection only); the section is mapped in map/harvest-map.tsv.
+docs/harvest/HARVEST-MAP.md	4	§4 Every module	process		Outside this map's part of the source (§2's Storage and scale subsection only); the section is mapped in map/harvest-map.tsv.
+docs/harvest/HARVEST-MAP.md	5	§5 Assets that are not code	process		Outside this map's part of the source (§2's Storage and scale subsection only); the section is mapped in map/harvest-map.tsv.
+docs/harvest/HARVEST-MAP.md	6	§6 Decisions and open calls	process		Outside this map's part of the source (§2's Storage and scale subsection only); the section is mapped in map/harvest-map.tsv.
+docs/harvest/HARVEST-MAP.md	7	§7 What was examined, and what was not	process		The map's own method: which investigations it rests on and what they did not read; no product statement. Mapped in map/harvest-map.tsv.
