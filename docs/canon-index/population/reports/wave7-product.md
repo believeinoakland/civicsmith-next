@@ -32,3 +32,20 @@ Sources: the nine `build/rulings-product/*.md` files (27 bullets, one row each, 
 - `e246ep` and `aw62az`: I read "not yet available until built" as compatible with "can start at Enterprise from day one".
 - Left for the DECISIONS worker: `xsghym` (open: where a team states its fiscal year) may be answered by Bob's DEC-458 (K5456 and K5468 are delegated); the photo display details (K5471, K5473) sit beneath DEC-460.
 - tests.md quotes Bob: "The load of the copy shouldn't cause an error". This is a product sentence that no entry holds. The bullet as a whole was mapped as process.
+
+## Verification
+
+1. K5436 · xjdx5a: raised (qbpdqn2er). "Safe-graded" restored as a file safety verdict; xjdx5a provisional; vpss8v's (superseded) row removed.
+2. K5454 · aw62az: fixed. K5454 cites K5444, so it is later; aw62az now says Enterprise once built. §6 item 117 is about unmeasured figures, so no challenge.
+3. K5430 · zt33tv: fixed. Brought to the checks in force for the work (Bob's K4443 added; K4421's catalogue bar superseded).
+4. Scheduler · hkxjfr: fixed. hkxjfr was already brought to "shown to anyone" by k4500's fix; "never fails silently" added to 8v5qqb.
+5. K5480 · 7fj7wj: fixed. Brought back to Bob's "an admin"; the narrowing was the delegated session's detail.
+6. K5445 · ekk9ac: fixed. Now says built in the beta if the proposals test well, otherwise right after it.
+7. K5441 · r1vgyv: fixed. The fixed placement is limited to Level 1.
+8. Delegated dispositions: fixed. Each was checked and its note gives the result. K5439 entered on 63h1kb as "(delegated)". No override of Bob was found.
+9. Attribution: fixed. Rows for K5429-K5433, K5442 and K5443 are relabelled "(delegated)". Bob's K4443 is added on 6j100t and mcrxm7, and K4464 on mcrxm7.
+10. bw8g24: fixed in the map note. The challenge is rejected: the entry is already provisional, approved so in wave 6, and nothing contradicts it.
+11. bectt8: fixed. "Distinct conditions get distinct codes" added.
+12. Duplicates: fixed. 12 old-name duplicates removed. jghyy1's K5488 is moved to the current name. qqzcdd's wrong K5482 is replaced by K5479. The main-log rows for K5438-K5444 are removed.
+13. "Bob" in bodies: rejected. Here "Bob" names the maintainer's role, as in Bob-approved Foundation entries (ryhj7v, gxvtft, mhtmea). It does not attribute who said something.
+Changes: c7gbjsamj, csvagy3bk, cmxgvc4zk, c28b2zm6n, cn92vvydp.
