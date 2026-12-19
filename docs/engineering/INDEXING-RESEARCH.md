@@ -7,7 +7,7 @@
 - requirement coverage as research;
 - not every contract item cites a key.
 
-Ruled since (harvest map §6 items 123-126): Turborepo; consistency by a rigorously followed process; the port and the work after it as two processes (section 5); typed handles for every cross-package use (section 3.1).
+**Adopted.** Ruled since (harvest map §6 items 123-126): Turborepo; consistency by a rigorously followed process; the port and the work after it as two processes (section 5); typed handles for every cross-package use (section 3.1). The seven recommendations of section 6 were ruled "as recommended" (Bob, 19 December 2026; items 126 and 135-140).
 
 ## 1. The three indexes and the one join
 
@@ -170,7 +170,7 @@ A fold that changes an entry raises notices for the packages its citations and `
 
 **Open, to settle when the skills are written.** Who takes a notice (a standing builder per package, or one started per notice), how notices on one package are batched into one change, and whether a notice for a lower tier holds back those it causes above it until it is done.
 
-## 6. For Bob
+## 6. Recommendations, ruled "as recommended" (Bob, 19 December 2026; items 126, 135-140)
 
 1. **Every cross-package reference names a contract symbol.** Ruled (item 126), enforced by typed handles as in section 3.1.
 2. **Citations attach to declarations, not lines.** I recommend it, as a constraint on the commenting standard.

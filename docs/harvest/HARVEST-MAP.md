@@ -969,7 +969,7 @@ Bob's words are quoted from the session of 17-18 December 2026; the research beh
 
 ### Decided by Bob on the coding standard and the indexes (18 and 19 December)
 
-The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` and `../engineering/INDEXING-RESEARCH.md`. The proposal's eight decisions were ruled "as recommended" (items 127-134); the research's recommendations are not yet ruled.
+The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` and `../engineering/INDEXING-RESEARCH.md`. The proposal's eight decisions were ruled "as recommended" (items 127-134); the research's seven "as recommended" in items 126 and 135-140.
 
 121. **What the coding standard must meet** (Bob, 18 December 2026):
     - "no unnecessary tests. no tests that have passed are run again";
@@ -993,6 +993,12 @@ The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` a
 132. **Three of §2's proposals join the standard** (Bob, 19 December 2026, "as recommended", decision 6): a contract is one short file; packages return codes and words are bound at the edge; each package is tested alone, with one end-to-end package at the top (rules B, D, G3).
 133. **Where the standard lives** (Bob, 19 December 2026, "as recommended", decision 7): its rules as entries under Engineering, each with its reason; its settings (`tsconfig`, `biome.json`, `turbo.json`) at the repository root.
 134. **The proposal's supersessions** (Bob, 19 December 2026, "as recommended", decision 8): `GATES.md`'s CI row on citations gives way to items 122 and 124 (coverage is research); its CI row on package reach becomes construction (rules B and C) plus the tier-order check, and the folder check is dropped; `DESIGN.md`'s "deleted only when nothing cites it" and the Worker's rule that a cited entry cannot be retired are removed; §2's build check on SQL becomes rule C, the store's handle.
+135. **Citations attach to declarations, not lines** (Bob, 19 December 2026, "as recommended", recommendation 2 of `../engineering/INDEXING-RESEARCH.md`): a citation belongs to the function, op or test it sits in, so it survives refactoring and joins a canon key to the contract item that contains the citing code; a constraint on the commenting standard. Recommendation 1 of the same list was already ruled as item 126.
+136. **"Needs building" means some package `implements` the entry** (Bob, 19 December 2026, "as recommended", recommendation 3 of `../engineering/INDEXING-RESEARCH.md`), filtered by `in_beta` for the beta; it is decided in the canon by architecture, not inferred from code.
+137. **Coverage is computed on demand** (Bob, 19 December 2026, "as recommended", recommendation 4 of `../engineering/INDEXING-RESEARCH.md`): at wave boundaries, before the beta and after a large fold, never at every merge; it reports architecture, build and proof gaps.
+138. **The indexes are built by a small extraction of our own in `canon`** (Bob, 19 December 2026, "as recommended", recommendation 5 of `../engineering/INDEXING-RESEARCH.md`), on the TypeScript compiler, beside `canon cites`; not SCIP or another service.
+139. **The viewer shows each entry's citations and coverage** (Bob, 19 December 2026, "as recommended", recommendation 6 of `../engineering/INDEXING-RESEARCH.md`), published to the canon database after merges to `main`, incrementally by package (`sync-cites` becomes incremental).
+140. **Update notices** (Bob, 19 December 2026, "as recommended", recommendation 7 of `../engineering/INDEXING-RESEARCH.md`): a record per package in the canon database (trigger, source, the keys or contract items it touches, state), raised by folds, merged contract changes and flaws found, shown in the viewer by package and given to builders by `canon notices <package>`; who takes a notice, batching, and tier order are settled when the skills are written.
 
 ### Leaning, not yet firm
 
