@@ -1,7 +1,77 @@
 # Civicsmith re-architecture: handoff
 
-Written 17 December 2026, at the end of the session that finished the spec verification and took Bob's rulings on everything it raised. It replaces the earlier handoffs. Read it whole before anything else.
+Brought up to date 19 December 2026, during the canon's population (waves 0 to 6 done, wave 7 to come). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
+## Now (19 December 2026)
+
+**The canon is populated through wave 6.** It holds 5,230 current entries:
+
+| Branch | Entries |
+|---|---|
+| Foundation | 128 |
+| Common ground | 795 |
+| The work | 2,062 |
+| The dimensions | 928 |
+| Experience | 1,097 |
+| Architecture | 180 |
+| Engineering | 16 |
+| Platform | 16 |
+
+Engineering is the coding-standard session's: harvest map §6 items 121-140, `docs/engineering/`.
+
+The plan is `docs/canon-index/population/PLAN.md` (approved, item 99), and the workers' brief is `BRIEF-POPULATE.md` beside it.
+
+| Wave | What | Report |
+|---|---|---|
+| 0 | The foundation's distilled form (brief, principles) | `population/map/wave0.tsv`, `verification/wave0.md` |
+| 1 | Common ground (specs 01, 03, 07, 11; the dimensions' shared block) | `reports/WAVE-1.md` |
+| 2 | The work (twelve construct specs) | `reports/WAVE-2.md` |
+| 3 | The dimensions (17a-17g) | `reports/WAVE-3.md` |
+| 4 | Experience (spec 12, then the UX substrate in the old repository) | `reports/WAVE-4.md` |
+| 5 | Architecture and Platform (harvest map, split design, storage assessment) | `reports/WAVE-5.md` |
+| 6 | The foundation from the old high-level documents (submitted, verified blind and fixed before Bob saw them; all 11 changes approved) | `reports/wave6-*.md` |
+
+**How a wave runs.** One Workflow per wave, every agent on Opus at medium effort. For each source:
+1. **Populate.** A worker folds the source in, writes a map (`population/map/<source>.tsv`: every unit with its disposition and keys) and a report.
+2. **Verify.** A blind read-only verifier writes `verification/<source>.md`.
+3. **Fix.** A fixer folds the real findings, or raises them to Bob, and runs `population/check.mjs` until it prints "map and canon agree".
+
+Every prompt says the work is Bob's approved plan and that relayed messages from Bob about other work are the coordinator's: without that, one fixer declined its task. The commonest defects were reasons (`why`) a worker wrote itself, and clauses dropped from a rule. The rule now is a `why` only where the source states it. For wave 6, which wrote into the guarded foundation, the order was submit, then verify the pending changes, then withdraw and resubmit, so that Bob saw only verified changes.
+
+**Bob's rulings in population** are harvest map §6 items 98-120 and 141-160 (121-140 are the coding standard's). Each is recorded in Bob's words, or "As recommended" with the recommendation quoted, then applied by a worker (`population/rulings/APPLIED-*.md`), and its question marked applied. Items 143-160 were being applied when this was written: check `canon questions answered` (anything still there awaits applying or Bob's approval of a foundation change) and `rulings/APPLIED-143-160.md`.
+
+**The viewer** (Bob's interface; every change to it went through a pull request merged after CI and was then redeployed):
+- a waiting change explains itself: what approving and rejecting mean; added entries in full; edits before and after, word by word, with each operation's own reason (`note`);
+- questions show the entry they are about and are answered there ("As recommended" or Bob's words), with tabs for open, answered and applied;
+- it refreshes itself every 15 seconds;
+- an entry's record is one card per change;
+- the tree divider drags, the legend toggles, tooltips close.
+
+**The Worker:**
+- refuses a change to a guarded branch unless each edit, move, retire, unlink, prop and unsource carries a `note`;
+- lets a session `withdraw` its own waiting change;
+- `applied` marks an answered question as applied;
+- `unsource` removes a source row recorded in error.
+
+**What Bob needs to know, in his own words of feedback.** He needs context to decide: what is changing, why, and what approving or rejecting implies. Never put a raw change in front of him. Challenges follow the layout in `BRIEF-POPULATE.md` (both sides quoted and dated, what each choice means, a recommendation).
+
+**What remains for population: wave 7, the rulings** (PLAN.md):
+- Read the rulings newest first: harvest map §6, `OPEN-QUESTIONS.md`, `build/rulings-product/`, `DECISIONS.md` (DEC-1 to DEC-453), Bob's lines in `build/rulings.md`.
+- Check every entry stands at the most recent ruling, record rulings as sources, and raise what the recency screen does not settle.
+
+Start it only once items 143-160 are applied, so the two do not edit the same entries. It also carries these leftovers:
+- the wizard steps' source rows name the wrong wizard (fix with `unsource`);
+- spec 07's map, rule 18, should add `t685k9`;
+- spec 16's map, rule 9, may want `jkdhqp` and `pb1xbd`;
+- `da63c0` (08a) is narrower than spec 17b;
+- `9ybv8j` has an unmarked superseded source row;
+- the ruling D320 ("one quantity under one name") could not be found;
+- wave 6's maps have "pending" rows to resolve to keys now that Bob approved them (split on ",pending ");
+- the possible held-address contradiction in spec 02's report.
+
+**After population:**
+- **An architecture gap for Bob:** no package implements Meaning › Themes, Machine-proposed readings, Audit or Members' ties (`reports/WAVE-5.md`).
+- **Then Bob's sequence:** the commenting standard (proposed by the coding-standard session), the skills, then the port.
 ## The situation
 
 Civicsmith is civic-accountability software that a community team runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be beyond what Claude Code can work on as one codebase.
@@ -96,7 +166,7 @@ His rulings are recorded in harvest map §6 as items 79-86 (the next is 87), app
 Bob's sequence (map §6 items 87-95): no Superpowers; the canon indexed in a Cloudflare-hosted database before porting, with a canon index and a record index sharing keys. Done on 18 December: the index design (`docs/canon-index/DESIGN.md`; four points in it still await Bob: the link kinds, six-character keys, which Cloudflare account, full text or pointers for retired passages); the organization, locked in (`ORGANIZATION.md`, item 93); the gates, adopted (`GATES.md`, items 94-95). The tool is written (18 December): pull request believeinoakland/civicsmith-next#1, branch `claude/ecstatic-hopper-5876vv`, CI green, awaiting Bob's merge; `tools/canon/README.md` describes it. (A stray branch `claude/canon-tool` holds the same commit; deleting it was refused from the session.) Next:
 
 1. **Deployed and verified (18 December):** the Worker at `civicsmith-canon.believeinoakland.workers.dev` over D1 `civicsmith-canon` and R2 `civicsmith-canon-assets`; Bob's viewer key and the session key are Cloudflare secrets, and the session key is a network secret for the Worker's host in the Civicsmith environment, which also sets `CANON_URL` and `CLOUDFLARE_ACCOUNT_ID`. From a session: `NODE_USE_ENV_PROXY=1` and `CANON_TOKEN=proxy` (the proxy supplies the real key); `canon ls` returned an empty canon as builder and as architect. The viewer asks for Bob's key when it has none.
-2. **The empty tree: done (18 December)**, ruled as recommended (§6 item 98), entered and checked (`docs/canon-index/skeleton/PROPOSAL.md`, "Done"). Then the population plan and population (dynamic workflows to be considered then, §6 discussion of 18 December); then the coding and commenting standards; then the skills (architecture, building, a temporary porting skill: small, judgment only, pointing to the canon for rules); then porting. `docs/lessons/` holds the research behind this.
+2. **The empty tree: done (18 December)**; population waves 0-6 done 19 December (see "Now"), ruled as recommended (§6 item 98), entered and checked (`docs/canon-index/skeleton/PROPOSAL.md`, "Done"). Then the population plan and population (dynamic workflows to be considered then, §6 discussion of 18 December); then the coding and commenting standards; then the skills (architecture, building, a temporary porting skill: small, judgment only, pointing to the canon for rules); then porting. `docs/lessons/` holds the research behind this.
 
 ## Practical notes
 
