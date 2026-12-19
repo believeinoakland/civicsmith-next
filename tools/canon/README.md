@@ -20,7 +20,7 @@ node tools/canon/cli/canon.mjs find signs edition      # full-text search
 node tools/canon/cli/canon.mjs fold change.json --as architect
 ```
 
-A fold is one JSON file: a reason, optional source and `distinct_from`, and a list of operations applied together or not at all: `add` (with `ref` so later operations can say `@ref`), `edit`, `move`, `retire`, `link`, `unlink`, `prop`, `source`, `asset`. Run `canon help` for every command.
+A fold is one JSON file: a reason, optional source and `distinct_from`, and a list of operations applied together or not at all: `add` (with `ref` so later operations can say `@ref`), `edit`, `move`, `retire`, `link`, `unlink`, `prop`, `source`, `unsource` (remove a source row recorded in error), `asset`. In a change waiting for Bob, every `edit`, `move`, `retire`, `unlink`, `prop` and `unsource` carries a `note` saying why. Run `canon help` for every command.
 
 ## What the Worker enforces
 

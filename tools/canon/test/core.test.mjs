@@ -176,3 +176,15 @@ test("an answered question is marked applied, naming the change", async () => {
   const [f] = await core.questions(db, "folded");
   assert.match(f.answer, /As recommended\.\n\n\(Applied by .*, change c1\.\)/);
 });
+
+test("a source row recorded in error is removed, and the record keeps it", async () => {
+  const db = fresh();
+  const k = await seed(db);
+  await core.fold(db, { reason: "src", ops: [{ op: "source", key: k.p, document: "a.md", locator: "§1" }] }, arch);
+  await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "unsource", key: k.p, document: "a.md", locator: "§2" }] }, arch), /has no source a\.md §2/);
+  await core.fold(db, { reason: "wrong row", ops: [{ op: "unsource", key: k.p, document: "a.md", locator: "§1" }] }, arch);
+  assert.equal((await core.sources(db, k.p)).length, 0);
+  const h = await core.history(db, k.p);
+  assert.equal(h.at(-1).op, "unsource");
+  assert.match(h.at(-1).before, /a\.md/);
+});

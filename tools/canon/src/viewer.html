@@ -254,7 +254,7 @@ function recordOf(hist) {
     }
     if (h.target === "link") { const r = a || b; return el("div", null, (h.op === "unlink" ? "Removed the link: " : "Linked it: ") + r.rel + " → ", keyLink(r.dst, t(r.dst))); }
     if (h.target === "property") return el("div", null, a ? "Set " + a.name + " = " + a.value : "Removed the property " + b?.name);
-    if (h.target === "source") { const r = a || b; return el("div", null, "Recorded its source: " + r.document.replace(/^civicsmith-copy:/, "old repository: ") + (r.locator ? " " + r.locator : "")); }
+    if (h.target === "source") { const r = a || b; return el("div", null, (a ? "Recorded its source: " : "Removed a source recorded in error: ") + r.document.replace(/^civicsmith-copy:/, "old repository: ") + (r.locator ? " " + r.locator : "")); }
     if (h.target === "asset") { const r = a || b; return el("div", null, "Attached " + r.kind + (r.caption ? ": " + r.caption : "")); }
     return el("div", null, h.op + " " + h.target);
   };
