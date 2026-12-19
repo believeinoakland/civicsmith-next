@@ -1,6 +1,6 @@
 # The coding standard: proposal for Bob
 
-19 December 2026. A step in Bob's sequence (harvest map §6 item 92): the coding standard comes before the commenting standard and before porting. This is a proposal for Bob to evolve. Nothing here is ruled yet.
+19 December 2026. A step in Bob's sequence (harvest map §6 item 92): the coding standard comes before the commenting standard and before porting. This is a proposal for Bob to evolve. Ruled so far (harvest map §6 items 121-126): Bob's requirements below, Turborepo with its cache in his Cloudflare account (item 123), and the typed handles of rule B (item 126). The rest awaits his ruling.
 
 ## What the standard must meet
 
@@ -71,11 +71,17 @@ Three more gains bear on the other requirements:
   - `package.json`, whose `exports` field names `contract.ts` and nothing else.
 - Packages declare their dependencies in `package.json` and are joined by TypeScript project references.
 - A package depends only on packages in tiers below its own.
+- **Every use of another package names an item of its contract** (Bob, item 126). Calling an op, subscribing to an event, registering and reading an exposed table each take a typed handle as a required parameter, never a name. A handle exists only where the owning package declares the item in its contract, and a package gets one only by importing that contract. Canon keys are never a parameter: citations stay in comments (rule F).
+- No cast to a handle type, no `any` and no `@ts-ignore` around a handle. The lint (rule H) bans them on changed files.
+- At startup the kernel binds each package's access to its identity, and refuses a handle from a package it has not declared as a dependency.
 
 **Why.**
 - An import that bypasses the contract **can't be resolved**: the `exports` field refuses it. "Other packages read the contract, never the source" (§2, proposal) then holds by construction.
 - Project references can't form a cycle, so the cycle the map found between `people` and `duties` can't come back.
 - They also let the compiler check only the packages a change touches.
+- With handles, an op can't be called by name, and an event subscription or a table read can't be made without naming the provider's contract item. The compiler rejects a missing or made-up handle. So every use of another package is visible in the source, and the index of uses (`INDEXING-RESEARCH.md`) is complete by construction, with no check to find what it missed.
+- The required parameter is the contract item rather than a canon key. A key would prove only that some key was passed, would force keys onto technical uses that serve no requirement (item 122), and would say why where the handle says what.
+- The startup binding closes the one gap the compiler leaves: a handle passed on to a package that never imported the contract.
 
 ### C. Storage
 
@@ -148,7 +154,7 @@ Three more gains bear on the other requirements:
 - Point 2 is requirement 1 made exact. A pass stays valid while none of its inputs has changed. The dependencies' code is in the hash because a dependency's behaviour can change without its contract changing.
 - Point 3 keeps each test's inputs small, so a change reruns little.
 
-**Tooling.** I recommend Turborepo over pnpm workspaces, with its cache held in the project's own Cloudflare account (R2). Turborepo hashes each task's inputs and skips any task already passed, across sessions and CI. It also orders type checks and tests by the dependency graph, which project references need anyway. The alternative is a small script of our own that hashes inputs and records passes in R2 or D1: fewer dependencies, more to maintain.
+**Tooling.** Turborepo over pnpm workspaces, with its cache held in Bob's Cloudflare account (R2): decided (Bob, item 123). Turborepo hashes each task's inputs and skips any task already passed, across sessions and CI. It also orders type checks and tests by the dependency graph, which project references need anyway.
 
 ### H. Formatting, naming, dependencies
 
@@ -171,7 +177,8 @@ Three more gains bear on the other requirements:
 3. **A fold reaches the code.** The folding session runs `canon cites` on every key the fold changes. The answer is the builders' work list (`../canon-index/DESIGN.md`).
    - Entries are never deleted (requirement 6), so a citation always resolves.
    - Rule F puts a citation wherever a change would reach, so the list is complete.
-4. **The audit stays optional,** at Bob's direction (item 96). It is the one place where whether the code does what the entry says is judged.
+4. **After the port, change arrives as notices** (Bob, item 125): a package is marked as needing an update when the canon, a provider's contract item it uses, or a flaw in its own contract calls for one. The indexes route each notice (`INDEXING-RESEARCH.md` section 5).
+5. **The audit stays optional,** at Bob's direction (item 96). It is the one place where whether the code does what the entry says is judged.
 
 ## What runs automatically, and what it costs
 
@@ -208,7 +215,7 @@ Left to the architecture work: the size budget per package, and the shape of the
 
 1. **TypeScript, strict, as in rule A.** I recommend it. The alternative is JavaScript with type comments checked by the compiler: no build step, but wordier, and contracts in comments are easier to let drift.
 2. **No reruns by a hash of a test's inputs, including the code of the packages it depends on (rule G2).** I recommend it. A narrower hash (dependencies' contracts only) reruns less, but trusts that a dependency's behaviour changes only when its contract does.
-3. **Turborepo with its cache in R2, and Biome.** I recommend both. The alternative to Turborepo is a small script of our own.
+3. **Biome.** I recommend it. (Turborepo with its cache in R2 is decided: item 123.)
 4. **When code owes a citation: "a change to that entry would require a change to this code" (rule F).** I recommend it.
 5. **Keep the tier-order check.** I recommend it: it costs milliseconds, and the map measured what crossed layers cost the old tree. Dropping it leaves tier order to review.
 6. **Adopt into the standard these proposals from harvest map §2, so far unruled:**
