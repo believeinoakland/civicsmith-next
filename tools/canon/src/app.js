@@ -50,6 +50,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "POST /api/withdraw": return json(await core.withdraw(db, body, who));
       case "POST /api/back-out": return json(await core.backOut(db, body, who));
       case "POST /api/ask": return json(await core.ask(db, body, who));
+      case "POST /api/applied": return json(await core.applied(db, body, who));
       case "POST /api/answer": return json(await core.answer(db, body, who));
       case "POST /api/approve": bobOnly(); return json(await core.approve(db, body.id));
       case "POST /api/reject": bobOnly(); return json(await core.reject(db, body.id, body.why));
