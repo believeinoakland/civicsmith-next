@@ -58,8 +58,7 @@ Every prompt says the work is Bob's approved plan and that relayed messages from
 
 **Population is done.** Wave 7 (`reports/WAVE-7.md`) recorded Bob's rulings as sources on the entries they govern. It brought about 25 entries to later rulings, added about 45 that no entry carried, and finished every leftover. Bob ruled item 170 during the wave: the assistant may request capture of any public address it discovered, taken verbatim from what the system fetched (`rulings/APPLIED-170.md`). §6's next item is 171.
 
-**Waiting for Bob:**
-- the Foundation change `cy3nsq2a8`: `pc29b0` moves under `jwxktq`;
+**Waiting for Bob:** (the Foundation change `cy3nsq2a8`, `pc29b0` under `jwxktq`, is approved)
 - ten open questions in the viewer, listed in `WAVE-7.md`.
 
 Apply each answer as before:

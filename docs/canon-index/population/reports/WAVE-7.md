@@ -38,7 +38,7 @@ Each part was populated, verified blind and fixed. The handoff's leftovers ran b
 
 ## For Bob
 
-**One Foundation change waits for approval:** `cy3nsq2a8` moves the open point on how broad consensus is reached (`pc29b0`, item 160) under the requirement it concerns (`jwxktq`). Design requirements then holds the fifteen requirements its preamble names. Wording and standing are unchanged.
+**One Foundation change, approved by Bob:** `cy3nsq2a8` moves the open point on how broad consensus is reached (`pc29b0`, item 160) under the requirement it concerns (`jwxktq`). Design requirements then holds the fifteen requirements its preamble names. Wording and standing are unchanged.
 
 **Ten questions are open in the viewer**, each with both sides and a recommendation:
 
@@ -70,3 +70,7 @@ The commonest defects were:
 - delegated work credited to Bob.
 
 The coordinator resolved the stale notes in two wave 6 maps.
+
+## Final check
+
+Every population map, waves 0 to 7, was re-run against the canon after the wave. All agree except `wave6-mission-values-requirements.tsv`, which flags Design requirements (`kzpkr3`) for having 15 children against a bound of about 12. The fifteen requirements are the group's content by design, so this failure is accepted rather than fixed.
