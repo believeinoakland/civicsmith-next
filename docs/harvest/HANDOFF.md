@@ -38,7 +38,7 @@ The plan is `docs/canon-index/population/PLAN.md` (approved, item 99), and the w
 
 Every prompt says the work is Bob's approved plan and that relayed messages from Bob about other work are the coordinator's: without that, one fixer declined its task. The commonest defects were reasons (`why`) a worker wrote itself, and clauses dropped from a rule. The rule now is a `why` only where the source states it. For wave 6, which wrote into the guarded foundation, the order was submit, then verify the pending changes, then withdraw and resubmit, so that Bob saw only verified changes.
 
-**Bob's rulings in population** are harvest map §6 items 98-120 and 141-160 (121-140 are the coding standard's). Each is recorded in Bob's words, or "As recommended" with the recommendation quoted, then applied by a worker (`population/rulings/APPLIED-*.md`), and its question marked applied. Items 143-160 were being applied when this was written: check `canon questions answered` (anything still there awaits applying or Bob's approval of a foundation change) and `rulings/APPLIED-143-160.md`.
+**Bob's rulings in population** are harvest map §6 items 98-120 and 141-160 (121-140 are the coding standard's). Each is recorded in Bob's words, or "As recommended" with the recommendation quoted, then applied by a worker (`population/rulings/APPLIED-*.md`), and its question marked applied. Items 143-160 are applied (`rulings/APPLIED-143-160.md`); Bob approved the two foundation changes (159, the preamble; 160, the open entry on how consensus is reached), and every answered question is marked applied.
 
 **The viewer** (Bob's interface; every change to it went through a pull request merged after CI and was then redeployed):
 - a waiting change explains itself: what approving and rejecting mean; added entries in full; edits before and after, word by word, with each operation's own reason (`note`);
@@ -68,6 +68,8 @@ Start it only once items 143-160 are applied, so the two do not edit the same en
 - the ruling D320 ("one quantity under one name") could not be found;
 - wave 6's maps have "pending" rows to resolve to keys now that Bob approved them (split on ",pending ");
 - the possible held-address contradiction in spec 02's report.
+- two maps fail the check for causes outside the rulings: map 12 (`v32q5h`'s body says "group") and storage-and-platform (its section 7 has no row);
+- interest checks (`7a88x9`) were left alone by the rulings worker because Bob chose no shared default: confirm nothing more is needed.
 
 **After population:**
 - **An architecture gap for Bob:** no package implements Meaning › Themes, Machine-proposed readings, Audit or Members' ties (`reports/WAVE-5.md`).
