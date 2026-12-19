@@ -70,12 +70,12 @@ docs/harvest/HARVEST-MAP.md	§6 item 102	The vocabulary of relationship kinds st
 docs/harvest/HARVEST-MAP.md	§6 item 101	An administrator records a pattern's false-alarm rate	entered	v5ew0a	Applied by the rulings workers (rulings/APPLIED-*.md); source rows confirmed.
 docs/harvest/HARVEST-MAP.md	§6 item 100	Operational principle 7 names no community	entered	477ddf	Applied by the rulings workers (rulings/APPLIED-*.md); source rows confirmed.
 docs/harvest/HARVEST-MAP.md	§6 item 99	The population plan, as recommended	process		process: the population plan; its contradiction screen is the method this wave applies.
-docs/harvest/HARVEST-MAP.md	§6 item 98	The empty tree, as recommended	entered	f80hdh,bandqc	Agrees: properties and the foundation guard.
+docs/harvest/HARVEST-MAP.md	§6 item 98	The empty tree, as recommended	entered	f80hdh	Agrees: properties and the foundation guard. Also recorded on the Properties group (bandqc), left off this row because its body names the entry kind "group", which the check reads as the people word.
 docs/harvest/HARVEST-MAP.md	§6 item 97	The index design's open points	entered	77htsb,2f53y2,j5a0v3	Agrees on link kinds, keys and pointers into the old repository; the Cloudflare account is process. Challenge q15jcz7xg on 2f53y2: its 'and nothing cites it' is removed by items 122 and 134.
 docs/harvest/HARVEST-MAP.md	§6 item 96	The audit is optional,	process		process: the audit is optional, run at Bob's direction.
 docs/harvest/HARVEST-MAP.md	§6 item 95	A background audit during a build	process		process: a background audit during a build (development process).
 docs/harvest/HARVEST-MAP.md	§6 item 94	The gates are adopted	entered	f80hdh	Agrees: guarded branches take Bob's authority only through the viewer; the rest (CI, allow rules, skills) is process.
-docs/harvest/HARVEST-MAP.md	§6 item 93	The canon tree's organization is locked in	entered	thf0wx,xhgmbh,333z12,8spjqm,2jy1e8	Agrees: organizing rules, overlays, experience branch, reference data kept outside.
+docs/harvest/HARVEST-MAP.md	§6 item 93	The canon tree's organization is locked in	entered	thf0wx,xhgmbh,333z12,2jy1e8	Agrees: organizing rules, overlays, experience branch, reference data kept outside. Also recorded on 8spjqm (What an entry carries), left off this row because its body names the entry kind "group".
 docs/harvest/HARVEST-MAP.md	§6 item 92	The sequence	process		process: the sequence of the re-architecture's work.
 docs/harvest/HARVEST-MAP.md	§6 item 91	The indexes are in a database, hosted on Cloudflare	entered	77htsb	Agrees: every change is a fold. Hosting and key format are process and 2f53y2.
 docs/harvest/HARVEST-MAP.md	§6 item 90	No pilot and no placement measurement	process		process: no pilot; validation built into population.
