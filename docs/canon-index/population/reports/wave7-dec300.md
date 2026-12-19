@@ -45,3 +45,14 @@ Source: `civicsmith-copy:docs/development/DECISIONS.md`, line 4668 to the end: 1
 - DEC-330: Bob approved wordings, not rules. Recording it on the Question and Document screens may stretch it.
 - The four storage partitions of links in 2c79mb (provisional) differ from the five groups the Document screen shows. They are different layers, so I raised nothing.
 - DEC-450's C-M2 (whether a checked typed page is citable) was put to Bob, and this log holds no answer.
+
+## Verification
+
+Findings of `verification/wave7-dec300.md`, checked against the source and the canon; all folded in change c08tm7kek, no challenge raised.
+1. DEC-401, p8gvwb: fixed. Now any office not among the team's places, kept for the next request and marked until an administrator confirms or corrects it; federal offices built in later. ktjrgt sourced.
+2. DEC-409, y0f0b8: fixed. Adds following the trail in every dimension, singly and in combination, for members and the assistant, and the simplified chain beside a member's own. The assistant's first-beta research is superseded by Bob's later K5485 (exploring behind its bar), so it is recorded on gws219 as superseded. The recency screen settles it, so nothing was raised.
+3. DEC-406, 3gq50j: fixed ("tested and judged to work").
+4. DEC-405, vm8xj2: fixed. The body now says how to improve the measured accuracy is studied; the why now gives only the ruling's aim.
+5. DEC-330, vcecev and a91wgz: fixed. Both approved wordings are added to "It must show".
+6. DEC-408, vkn739: fixed ("Home addresses and phone numbers are never published").
+7. Mechanism notes: fixed. DEC-333, 426 and 438 are noted as delegated product choices, not Bob's. No canon change.
