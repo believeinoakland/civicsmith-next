@@ -12,12 +12,12 @@ Sessions may, without asking:
 - run builds and tests, fetching public packages for them;
 - read the canon, raise questions, and fold changes through the `canon` command in the role their starting prompt states; a change carries Bob's authority only through his own approval in the viewer;
 - read neobobkrause/civicsmith-copy, which is read-only;
-- [proposed] redeploy the canon Worker from `main` after a merged change to `tools/canon/`, in the Cloudflare account named in harvest map §6 item 97;
-- [proposed] create and use the Turborepo cache's R2 bucket in that same account (§6 item 123).
+- redeploy the canon Worker from `main` after a merged change to `tools/canon/`, in the Cloudflare account named in harvest map §6 item 97;
+- create and use the Turborepo cache's R2 bucket in that same account (§6 item 123).
 
 They may never:
 
-- force-push, rewrite `main`'s history, or delete a branch or tag [proposed: other than their own working branch once its pull request has merged];
+- force-push, rewrite `main`'s history, or delete a branch or tag;
 - merge a pull request that changes CLAUDE.md or `.claude/settings.json`, which only Bob merges;
 - change repository settings, branch protection, rulesets or permissions;
 - push, merge or deploy from neobobkrause/civicsmith-copy;
