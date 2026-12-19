@@ -3,7 +3,7 @@ import * as core from "./core.js";
 import { ROLES } from "./vocab.js";
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 // Two credentials: one for every session (read, ask, and for the architecture role, fold),
 // and Bob's own, used in the viewer, which alone can approve. Roles are stated per session.
