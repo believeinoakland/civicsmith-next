@@ -120,7 +120,7 @@ export async function find(db, q, limit = 20) {
 }
 
 export async function history(db, key) {
-  return all(db, `SELECT c.id, c.at, c.by, c.role, c.authority, c.reason, c.source, c.state, h.op, h.target, h.before, h.after
+  return all(db, `SELECT c.id, c.at, c.by, c.role, c.authority, c.reason, c.source, c.state, c.ops, h.op, h.target, h.before, h.after
     FROM history h JOIN change c ON c.id = h.change WHERE h.key = ? ORDER BY c.seq, h.n`, key);
 }
 

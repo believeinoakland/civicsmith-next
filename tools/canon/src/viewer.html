@@ -236,6 +236,37 @@ function moveTip(ev) { const t = $("tip"); t.style.left = Math.min(ev.clientX + 
 
 const keyLink = (key, title) => el("a", { class: "k", onclick: () => { const row = expandTo(key); if (row) row.scrollIntoView({ block: "center" }); select(key); } }, title || key);
 
+// An entry's record: one card per change, newest first, with the change's reason once and, under it,
+// each thing that change did to this entry (added it, linked it, edited it before and after, and so on).
+function recordOf(hist) {
+  const byChange = new Map();
+  for (const h of hist) { if (!byChange.has(h.id)) byChange.set(h.id, { ...h, rows: [] }); byChange.get(h.id).rows.push(h); }
+  const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
+  const t = (k) => byKey.get(k)?.title || k;
+  const what = (h) => {
+    const b = parse(h.before), a = parse(h.after);
+    if (h.target === "entry") {
+      if (h.op === "add") return el("div", null, "Added this entry");
+      if (h.op === "retire") return el("div", null, "Retired this entry");
+      if (h.op === "move") return el("div", null, "Moved it from " + (b?.parent ? t(b.parent) : "the top") + " to " + (a?.parent ? t(a.parent) : "the top"));
+      const fields = ["title", "body", "why", "kind", "standing", "pos"].filter((f) => String(b?.[f] ?? "") !== String(a?.[f] ?? ""));
+      return el("div", null, "Edited it:", fields.map((f) => [el("div", { class: "meta" }, el("b", null, FIELD[f] || f), a?.[f] === "" ? " — removed" : ""), wordDiff(String(b?.[f] ?? ""), String(a?.[f] ?? ""))]));
+    }
+    if (h.target === "link") { const r = a || b; return el("div", null, (h.op === "unlink" ? "Removed the link: " : "Linked it: ") + r.rel + " → ", keyLink(r.dst, t(r.dst))); }
+    if (h.target === "property") return el("div", null, a ? "Set " + a.name + " = " + a.value : "Removed the property " + b?.name);
+    if (h.target === "source") { const r = a || b; return el("div", null, "Recorded its source: " + r.document.replace(/^civicsmith-copy:/, "old repository: ") + (r.locator ? " " + r.locator : "")); }
+    if (h.target === "asset") { const r = a || b; return el("div", null, "Attached " + r.kind + (r.caption ? ": " + r.caption : "")); }
+    return el("div", null, h.op + " " + h.target);
+  };
+  // The reason a session gave for this one operation (an edit's, a move's, a retirement's "note").
+  const noteFor = (c, h) => { const ops = (parse(c.ops) || {}).ops || []; const o = ops.find((o) => o.note && (o.key === h.key || o.src === h.key) && (o.op === h.op || (h.target === "entry" && o.op === "edit" && h.op === "edit"))); return o ? o.note : ""; };
+  const changes = [...byChange.values()].reverse();
+  if (!changes.length) return el("p", { class: "meta" }, "No changes recorded.");
+  return changes.map((c) => el("div", { class: "card" },
+    el("div", { class: "meta" }, c.at.slice(0, 16).replace("T", " ") + " · " + (c.authority === "bob" ? "approved by Bob" : "by " + c.by + " (" + c.role + ", delegated)") + " · change " + c.id + (c.state === "backed_out" ? " · backed out" : "")),
+    el("div", null, el("b", null, c.reason)),
+    el("ul", null, c.rows.map((h) => { const n = noteFor(c, h); return el("li", null, what(h), n ? el("div", { class: "meta", style: "font-style:italic" }, "Why: " + n) : null); }))));
+}
 async function select(key) {
   selected = key; panel = "entry:" + key;
   document.querySelectorAll(".n.sel").forEach((n) => n.classList.remove("sel"));
@@ -263,7 +294,7 @@ async function select(key) {
     s.children.length ? [el("h3", null, "In this group"), el("ul", null, s.children.map((c) => el("li", null, kindBadge(c.kind), " ", keyLink(c.key, c.title))))] : null,
     srcs.length ? [el("h3", null, "From the old canon"), el("ul", null, srcs.map((x) => el("li", null, x.document + " " + x.locator)))] : null,
     el("h3", null, "Record"),
-    el("table", { class: "h" }, hist.map((h) => el("tr", null, el("td", null, h.at.slice(0, 10)), el("td", null, h.authority === "bob" ? "Bob" : h.role), el("td", null, h.op), el("td", null, h.reason + (h.state === "backed_out" ? " (backed out)" : ""))))),
+    recordOf(hist),
     el("h3", null, "Ask or challenge"), kindSel, qbox,
     el("button", { class: "primary", onclick: async () => { if (!qbox.value.trim()) return; await api("/api/ask", { key: s.key, kind: kindSel.value, text: qbox.value }).catch((e) => alert(e.message)); qbox.value = ""; await afterOwnChange(); select(s.key); } }, "Send")].flat(Infinity).filter((x) => x != null && x !== false));
 }
