@@ -7,7 +7,7 @@
 - requirement coverage as research;
 - not every contract item cites a key.
 
-Nothing here is ruled.
+Ruled since (harvest map §6 items 123-126): Turborepo; consistency by a rigorously followed process; the port and the work after it as two processes (section 5); typed handles for every cross-package use (section 3.1).
 
 ## 1. The three indexes and the one join
 
@@ -87,7 +87,16 @@ The uses index is complete only if **every cross-package reference names a contr
 | **Registrations** | Central lists are assembled from registrations (§2); the kernel never imports the registrant | A registration is a typed call against the registry's contract symbol |
 | **Exposed tables** | Reads go through the store's handle | The handle's grant lists the foreign tables a package reads, as contract symbols |
 
-With these four, the uses index is complete by construction, like the import rule. I propose adding them to the coding standard's rule B as one sentence: "Every reference from one package to another names a symbol of the other's contract: imports, op calls, event subscriptions, registrations and table reads alike."
+With these four, the uses index is complete by construction, like the import rule.
+
+**How it is enforced** (Bob asked; ruled as recommended, item 126). A sentence in the standard would be a rule with nothing behind it. Instead, the kernel's own calls accept nothing else:
+
+1. **Typed handles as required parameters.** Calling an op, subscribing to an event, registering and reading an exposed table each take the provider's handle, never a name. A handle exists only where the owning package declares the item in its contract, and a package gets one only by importing that contract.
+2. **The compiler.** A missing or made-up handle doesn't build. The payload's or columns' types come with the handle, so the use is typed as well as visible.
+3. **One lint rule, on changed files.** It bans the ways around TypeScript: a cast to a handle type, `any` and `@ts-ignore`.
+4. **A binding at startup.** The kernel binds each package's access to its identity, and refuses a handle from a package it has not declared as a dependency. That closes the one gap the compiler leaves: a handle passed on to a package that never imported the contract.
+
+Bob asked whether a canon citation key could be the required parameter. The parameter is the contract item instead. A required key would prove only that some key was passed, not that it was the right one, and not that the use is visible, which the handle already makes it. It would force keys onto technical uses that serve no requirement. The handle records what is used, and a citation records why, so citations stay in comments (section 3.2).
 
 One kind stays outside code and needs no index: **what the assistant may reach**. That is set by caller class in `kernel/ops`, not by code paths, so the index records it from the op declarations.
 
@@ -136,12 +145,37 @@ All are read-only and computed locally, beside the existing `canon cites`:
 - `canon uses <package | item>`: who uses it, from which package and declaration.
 - `canon reach <key | item>`: the join. Code to change, contracts affected, their users, and the tests to run. This is the builder's work list after a fold.
 - `canon coverage [scope]`: architecture, build and proof gaps for a package, a wave or the beta.
+- `canon notices <package>`: the package's open update notices (section 5).
 
-## 5. For Bob
+## 5. Updating packages after the port
 
-1. **Every cross-package reference names a contract symbol** (op calls, events, registrations and table reads, as well as imports), added to the coding standard's rule B. I recommend it: without it the uses index has blind spots, and "who uses this" can't be trusted.
+Bob (item 125): the port is done from the bottom tier up, and is a different process from the development that follows it. After the port, a package is marked as needing an update when something it depends on changes. The indexes route each notice to exactly the packages it concerns:
+
+| Trigger | Who is notified | Found by |
+|---|---|---|
+| A new requirement | The package architecture assigns it to (it may need new contract items) | The `implements` link from the package's entry, since no code cites a new key yet |
+| A changed requirement | Every package whose code or tests cite it | Citations |
+| A removed requirement (its entry's content changed to say so; entries are never deleted, item 122) | Every package whose code or tests cite it; the change may reach the contract or only the implementation | Citations |
+| A provider's contract item changes | Every package that uses that item | Uses |
+| A package's own contract item is found flawed: a failing test, an unexpected walk result or a user's trouble report | The owning package first; then, if the fix changes the contract, every package that uses the item | The item, then uses |
+
+**What a notice is.** A small record per package in the canon database, beside questions:
+- the trigger and its source (the fold, the contract change, the failing test, the walk, the trouble report);
+- the keys or contract items it touches;
+- its state: open, taken, done.
+
+A fold that changes an entry raises notices for the packages its citations and `implements` links reach. A merged contract change raises them for the users of the items it changed. A flaw is raised by whoever finds it. The viewer shows open notices by package, the way it shows questions, and `canon notices <package>` gives a builder its list.
+
+**Why this keeps everything consistent without checks** (Bob, items 122, 124). Each notice is computed from the indexes at the moment of the change, so it reaches every place the change bears on. A builder taking a notice updates code, contract, citations and tests together, and its change raises any further notices for that package's users. Consistency is kept by following the process, one notice at a time, rather than found afterwards by scanning, which is what makes updates cheap.
+
+**Open, to settle when the skills are written.** Who takes a notice (a standing builder per package, or one started per notice), how notices on one package are batched into one change, and whether a notice for a lower tier holds back those it causes above it until it is done.
+
+## 6. For Bob
+
+1. **Every cross-package reference names a contract symbol.** Ruled (item 126), enforced by typed handles as in section 3.1.
 2. **Citations attach to declarations, not lines.** I recommend it, as a constraint on the commenting standard.
 3. **"Needs building" means "some package `implements` it", filtered by `in_beta` for the beta.** I recommend it. The alternative is to define it by kind, which brings in entries no package was ever meant to build.
 4. **Coverage is computed on demand, at wave boundaries and before the beta, never per merge.** I recommend it.
 5. **The indexes are built by a small extraction of our own in `canon`, not by SCIP or another service.** I recommend it.
 6. **The viewer shows each entry's citations and coverage,** published after merges to `main`, incrementally by package. I recommend it. The alternative is to keep everything local and leave the viewer without it.
+7. **Update notices as in section 5,** kept in the canon database and shown in the viewer. I recommend it.
