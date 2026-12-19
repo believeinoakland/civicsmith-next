@@ -38,3 +38,18 @@ None. Every entry these rulings govern already stated the most recent ruling.
 - **7bffs7** sits under the guiding voice because its subject group, q08nmn, already holds 13 entries. **DEC-279 and DEC-283** (approved drawings) are recorded on screens f02fb3 and 62q7rj, which may stretch "governs".
 - **Missing ids:** 56 DEC ids below 300 are not in this file: 1, 3-24, 26-30, 34-38, 40-42, 44-47, 49, 52 and 54-67. Earlier waves cite some of them (DEC-19, 20, 21, 49) from other documents. They were not read or mapped.
 - **DEC-209:** its content belongs in `docs/reference/`. That is outside this worker's files, so nothing was written there.
+
+## Verification
+
+1. DEC-221, vd97x0: fixed. The credit line's page now has DEC-221's sentences; DEC-146 is recorded as superseded (fold cg601bb3e).
+2. DEC-221, fz0wsb: raised. Made provisional, challenge Q5e1v38eh: is it the one word Bob named, or all of Civicsmith's words?
+3. DEC-221, tb8wcx and v74v0c: fixed. Both now read "neighborhood", in Bob's own words, with DEC-221 as a source.
+4. DEC-153, 7rprh4: fixed. The entry now carries K1841's two conditions (never in a reason field; only what the member typed while suggestions are off). K1841 is added as a source (c8yefrgms).
+5. DEC-172: fixed. The note is corrected, and DEC-172 is recorded on sg0ytt as superseded by K5479 (c8yefrgms).
+6. DEC-168: fixed. DEC-168 is added as a source on h9bgvs, and n3yhs6 gains S11's exclusion of vendors whose terms say submissions are not confidential (cd3embvbh).
+7. DEC-97: fixed. DEC-97 is added on jxh2ye and g4rm4t, and c6h4j6 now links to both (cq8682t59).
+8. DEC-173: fixed. a6888d now has the screen explain the risk before the two confirmations, and DEC-173 is recorded on dzsrsj (cd3embvbh).
+9. DEC-225: fixed. The source row moved from gsd2bt to 2rncgy, which states K3160 (cm1nn1s35).
+10. DEC-214, 215, 226: fixed. These rows are now "(delegated)" on rv0aqz and x9nkj5. rjceq5 keeps plain DEC-214, because the plumb bob on every screen is Bob's own direction (cm1nn1s35).
+11. DEC-209: rejected. Bob's D13 only directs research to draw a California and Oakland template, which is reference for one place. The general rules in it are the design session's (only a later side), and ktjrgt already rests on Bob's later DEC-401.
+12. DEC-25: fixed. On 7616x2 the row is now "DEC-25 (deferred default)", and the session BOB's prospective-only clause is removed from the map note (cm1nn1s35).

@@ -31,3 +31,19 @@ Map: `map/wave7-k1.tsv`. The check (`--partial`) prints "map and canon agree".
 - drdgpk carries "K103 (3)" unmarked, although its team and project scopes were replaced by §6 item 153. I left that row as it is and added K158 as superseded.
 - These product points were mapped as mechanism, because no entry states them and they read as the old modules' detail: K880 (the profile fallback), K306 (the observation log), K224, K104 (an extraction caller's reading), K59 (the receipt key), K103 (1) (one fetch per version), K106's withdrawn-alias display, and K899 (7) (clearing a hold reminder).
 - K1469 is mapped as entered on the one-shape and one-read entries. The ruling is Bob's direction, but its shape is BOB's reading under delegation.
+
+## Verification
+
+Fixes by fix-k1 (folds c0d252ea2, cpwxyggyz, ck1vaaah3, cevsq37b5, c8mteha2h, cqxdfvmgw); no new challenge needed.
+1. K446: fixed, source row on bectt8. 2. K172: fixed, on v2vz12. 5. K1366 F1: fixed, setter condition on pvj60k (note), rows on pvj60k, evhzgm, sar4ax.
+3. K283 (3), (4): fixed, no later ruling found; added eehfxf (publication) and 28jaft (consequences).
+4. K104: fixed, added 62xrte. 6. K880: fixed, no later ruling found; added rzcxsc.
+7. K102: fixed, split from the process row; on 3c0nw4, a99j6g and 9wvs0a. 8. K13: fixed, on 7616x2 and g65vv8.
+9. K56: fixed, r8gy5z brought to it (note; project-roster R2 kept it), 3j0tn4 added.
+10. K509: fixed, gd690k, zy2aav, 52ezj9, e7sb3z, vh5cnx added; yt47r5 now covers a pseudonym and "an unnamed source" (note).
+11. K590: fixed, 01a54q, ypnn56 (several matters) and pqs6pj (stake) added. 12. K614: fixed, m9b3rh added.
+13. K660: fixed, (1) added gnxwr1, (6) added ar4tyb and mfsxfm, (7) ewyefm; (4) superseded on t5hfra by §6 item 152; note corrected to K2443.
+14. K1031 (4): fixed, added s4rb93 (the directory's two-notice limit is its own policy). 15. K1094 (1), K1100: fixed, d43k4p and gv51q0 brought to them (notes).
+16. K1462: fixed, j44fan and b6x00b provisional, linked to qcnm8r1hq in their notes and source rows.
+17. K1469: fixed, the rows on rypd6q, fhtf5y (and b5a5re) re-recorded with locators naming the delegated reading. 18. K1440, K1444: fixed, now process (delegated); K1444 row removed from rctqk2.
+19. K1491: fixed, "K1491 (superseded)" on wj61f9 and m659tj. 20. wsngq2: rejected, no defect (the verifier asks for no fix; the entry's note already covers it).
