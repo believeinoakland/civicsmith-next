@@ -121,7 +121,7 @@ async function signIn(refused) {
 }
 async function api(path, body, tries = 0) {
   if (!token) await signIn(false);
-  const res = await fetch(path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(path, { cache: "no-store", method: body ? "POST" : "GET", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401) {
     if (tries >= 5) throw new Error("That key was not accepted.");
     await signIn(true);
@@ -153,6 +153,13 @@ async function refreshCounts(st) {
   $("bq").textContent = "Questions" + (st.open ? " (" + st.open + ")" : "");
   return st;
 }
+// After this page answers or asks a question, or rejects a change: redraw the tree (its ?n badges come
+// with it) and the counts at once, and take the new stamp as the baseline so the next poll does not redo it.
+async function afterOwnChange() {
+  showCache.clear();
+  await load();
+  lastStamp = await api("/api/stamp");
+}
 // Every 15 seconds while the page is visible: if anything changed, redraw what is on screen, unless
 // you are writing an answer or a question (what you type is never thrown away).
 async function poll() {
@@ -164,7 +171,7 @@ async function poll() {
   const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions;
   if (!treeChanged && !changesChanged && !qChanged) return;
   showCache.clear();
-  if (treeChanged) await load(); else await refreshCounts(st);
+  if (treeChanged || qChanged) await load(); else await refreshCounts(st); // the tree carries each entry's open questions
   const typing = [...document.querySelectorAll("#detail textarea")].some((t) => t.value.trim() || t === document.activeElement);
   if (!typing && panel) {
     if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
@@ -258,7 +265,7 @@ async function select(key) {
     el("h3", null, "Record"),
     el("table", { class: "h" }, hist.map((h) => el("tr", null, el("td", null, h.at.slice(0, 10)), el("td", null, h.authority === "bob" ? "Bob" : h.role), el("td", null, h.op), el("td", null, h.reason + (h.state === "backed_out" ? " (backed out)" : ""))))),
     el("h3", null, "Ask or challenge"), kindSel, qbox,
-    el("button", { class: "primary", onclick: async () => { if (!qbox.value.trim()) return; await api("/api/ask", { key: s.key, kind: kindSel.value, text: qbox.value }).catch((e) => alert(e.message)); qbox.value = ""; showCache.delete(s.key); refreshCounts(); select(s.key); } }, "Send")].flat(Infinity).filter((x) => x != null && x !== false));
+    el("button", { class: "primary", onclick: async () => { if (!qbox.value.trim()) return; await api("/api/ask", { key: s.key, kind: kindSel.value, text: qbox.value }).catch((e) => alert(e.message)); qbox.value = ""; await afterOwnChange(); select(s.key); } }, "Send")].flat(Infinity).filter((x) => x != null && x !== false));
 }
 
 let searchTimer;
@@ -357,8 +364,8 @@ $("bp").addEventListener("click", async () => {
       el("div", { class: "meta" }, "Proposed by session " + c.by + " · " + c.at.slice(0, 16).replace("T", " ") + (c.source ? " · source: " + c.source : "")),
       explained[list.indexOf(c)],
       el("div", { style: "margin-top:.6rem" },
-      el("button", { class: "primary", onclick: async (ev) => { const b = ev.currentTarget, card = b.closest(".card"); card.querySelectorAll("button").forEach((x) => (x.disabled = true)); b.textContent = "Applying…"; try { await api("/api/approve", { id: c.id }); showCache.clear(); await load(); $("bp").click(); } catch (e) { alert(e.message); card.querySelectorAll("button").forEach((x) => (x.disabled = false)); b.textContent = "Approve"; } } }, "Approve"), " ",
-      el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); $("bp").click(); refreshCounts(); } }, "Reject"))))));
+      el("button", { class: "primary", onclick: async (ev) => { const b = ev.currentTarget, card = b.closest(".card"); card.querySelectorAll("button").forEach((x) => (x.disabled = true)); b.textContent = "Applying…"; try { await api("/api/approve", { id: c.id }); await afterOwnChange(); $("bp").click(); } catch (e) { alert(e.message); card.querySelectorAll("button").forEach((x) => (x.disabled = false)); b.textContent = "Approve"; } } }, "Approve"), " ",
+      el("button", { onclick: async () => { const why = prompt("Why not? (kept in the record)") || ""; await api("/api/reject", { id: c.id, why }).catch((e) => alert(e.message)); await afterOwnChange(); $("bp").click(); } }, "Reject"))))));
 });
 // Questions and challenges: each with the entry it is about, its text in full, and a way for Bob to answer.
 const KIND_WORD = { question: "Question", challenge: "Challenge: two sources disagree", lapse: "Lapse: code does not match the canon" };
@@ -386,7 +393,7 @@ async function questionCard(x, state) {
     const send = async (text) => {
       if (!text.trim()) return;
       card.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      try { await api("/api/answer", { id: x.id, answer: text.trim() }); refreshCounts(); $("bq").click(); }
+      try { await api("/api/answer", { id: x.id, answer: text.trim() }); await afterOwnChange(); $("bq").click(); }
       catch (err) { alert(err.message); card.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
     };
     card.append(el("h3", null, "Your answer"),
