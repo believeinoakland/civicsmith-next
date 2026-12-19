@@ -26,3 +26,13 @@
 - xmgcw3 (the map's provisional expectation that exposures pass for find and traverse joins) is not contradicted by rr33zf; linked `see`.
 - I backed out one fold of mine (ctbpbmcvx, a misplaced source row on h3n85m) and reapplied it without that row (cdm753dff).
 - Reading all bodies at once overloaded the canon database briefly; later workers should fetch in small batches.
+
+## Verification (fix-s6oq; changes c1stavbzm, c6tn82bb1, cgsdye77p, cqg9mqq4b)
+1. Item 141 on zf5w1f, nf5j72, ea16fa: fixed (brought to "a hunch the case leans on", item 33 clause superseded). 2. Item 110 on ea16fa's goal: fixed (inert, named leg).
+3. Held-address clause in fz5105, rrsk3k: raised (qs8c7ke37, pointing to q5qzevpj5); both provisional, part 4 source rows added, fz5105 see → rf0e22.
+4. Item 30 on 8ph26c, rmmcdb, fp4kz9: fixed (source rows, keys on the row). 5. j08amc's ambiguous "it": fixed ("the case leans on").
+6. xmgcw3 vs item 39: fixed (exposure expected only once measurement shows a read function cannot do the job; item 39 source).
+7. qb6wyp: fixed (item 150's reading as its why). 8. 5dx1qg: fixed (item 157 source row, key on the row).
+9. ybn987: fixed (note corrected; source relocated to "§6 item 42, the map's reading of Bob's leaning").
+10. 8spjqm, bandqc: fixed by note only; listing them fails the check's people-word rule and their Foundation bodies need Bob, so the item 93 and 98 notes flag the exemption for the coordinator.
+11. tbh9sh, da63c0: fixed (part 3 rows relocated from "§3" to "part 3").
