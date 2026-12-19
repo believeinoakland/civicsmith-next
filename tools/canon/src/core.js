@@ -339,6 +339,15 @@ export async function plan(db, req) {
       await w.current(key, at);
       if (!raw.document) throw new CanonError(`${at}: a source needs a document`);
       muts.push({ target: "source", key, op, before: null, after: { key, document: raw.document, locator: raw.locator || "" } });
+    } else if (op === "unsource") {
+      // Removes a source row recorded in error; the record keeps it as this change's before.
+      const key = resolve(w, raw.key);
+      await w.current(key, at);
+      await touch(key);
+      if (!raw.document) throw new CanonError(`${at}: name the document of the source row to remove`);
+      const row = await one(db, "SELECT key, document, locator FROM source WHERE key = ? AND document = ? AND locator = ?", key, raw.document, raw.locator || "");
+      if (!row) throw new CanonError(`${at}: ${key} has no source ${raw.document} ${raw.locator || ""}`.trim());
+      muts.push({ target: "source", key, op, before: row, after: null });
     } else if (op === "asset") {
       const key = resolve(w, raw.key);
       await w.current(key, at);
@@ -428,7 +437,7 @@ export async function fold(db, req, who) {
       source: req.source || "", ops: JSON.stringify(req) };
     if (guarded) {
       // Bob reads each change to an existing entry on its own; each carries its own reason (note).
-      const bare = req.ops.map((o, i) => ({ o, i })).filter(({ o }) => ["edit", "move", "retire", "unlink", "prop"].includes(o.op) && !String(o.note || "").trim());
+      const bare = req.ops.map((o, i) => ({ o, i })).filter(({ o }) => ["edit", "move", "retire", "unlink", "prop", "unsource"].includes(o.op) && !String(o.note || "").trim());
       if (bare.length) throw new CanonError(`this change waits for Bob, and he reads each change to an existing entry on its own: give op${bare.length > 1 ? "s" : ""} ${bare.map(({ o, i }) => `${i + 1} (${o.op})`).join(", ")} a "note" saying why`);
       await db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops)
         VALUES (?, ?, ?, ?, 'delegated', ?, ?, 'pending', ?)`).bind(change.id, now(), who.by, who.role, req.reason, change.source, change.ops).run();
