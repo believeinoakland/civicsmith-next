@@ -65,14 +65,14 @@ test("a near-duplicate is refused until named as distinct", async () => {
   assert.ok(ok.applied);
 });
 
-test("structural refusals: unknown kind, undefined property, retire with children or citations", async () => {
+test("structural refusals: unknown kind, undefined property, retire with children; a cited entry may be retired (§6 item 134)", async () => {
   const db = fresh();
   const k = await seed(db);
   await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "add", kind: "nonsense", title: "x" }] }, arch), /unknown kind/);
   await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "prop", key: k.sign, name: "colour", value: "red" }] }, arch), /not defined/);
   await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "retire", key: k.pub }] }, arch), /still has current entries/);
   await core.syncCitations(db, [{ key: k.sign, path: "packages/publication/sign.js", line: 3 }]);
-  await assert.rejects(core.fold(db, { reason: "x", ops: [{ op: "retire", key: k.sign }] }, arch), /still cited/);
+  assert.ok((await core.fold(db, { reason: "x", ops: [{ op: "retire", key: k.sign }] }, arch)).applied);
   await assert.rejects(core.fold(db, { ops: [{ op: "retire", key: k.g }] }, arch), /needs a reason/);
 });
 

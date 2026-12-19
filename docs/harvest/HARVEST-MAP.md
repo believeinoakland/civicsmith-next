@@ -969,7 +969,7 @@ Bob's words are quoted from the session of 17-18 December 2026; the research beh
 
 ### Decided by Bob on the coding standard and the indexes (18 and 19 December)
 
-The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` and `../engineering/INDEXING-RESEARCH.md`. The proposal's other decisions, TypeScript included, are not yet ruled.
+The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` and `../engineering/INDEXING-RESEARCH.md`. The proposal's eight decisions were ruled "as recommended" (items 127-134); the research's recommendations are not yet ruled.
 
 121. **What the coding standard must meet** (Bob, 18 December 2026):
     - "no unnecessary tests. no tests that have passed are run again";
@@ -985,6 +985,14 @@ The proposal and the research are `../engineering/CODING-STANDARD-PROPOSAL.md` a
     - The required parameter is the provider's contract item, not a canon key: a key would prove only that some key was passed, would force keys onto technical uses, and says why where the handle says what. Citations stay in comments.
     - One lint rule, on changed files only, bans casting to a handle type, `any` and `@ts-ignore` around handles.
     - At startup, the kernel binds each package's access to its identity and refuses a handle from a package it has not declared as a dependency.
+127. **TypeScript, strict** (Bob, 19 December 2026, "as recommended", decision 1 of `../engineering/CODING-STANDARD-PROPOSAL.md`): every product package in TypeScript with `strict`, `noUncheckedIndexedAccess` and `verbatimModuleSyntax`; ES modules; no `any` in a contract; outside data enters as `unknown`; ids have distinct types (rule A).
+128. **A test is rerun only when its inputs change** (Bob, 19 December 2026, "as recommended", decision 2): its package's code and tests, the code of the packages it depends on, directly or not, the lockfile, and the toolchain and runtime versions (rule G2).
+129. **Biome** formats and lints, on changed files only (Bob, 19 December 2026, "as recommended", decision 3; rule H).
+130. **When code owes a citation** (Bob, 19 December 2026, "as recommended", decision 4): code cites a canon key where a change to that entry would require a change to this code; a test cites the requirement it proves; technical code cites nothing (rule F).
+131. **The tier-order check is kept** (Bob, 19 December 2026, "as recommended", decision 5): it reads only the `package.json` of changed packages.
+132. **Three of §2's proposals join the standard** (Bob, 19 December 2026, "as recommended", decision 6): a contract is one short file; packages return codes and words are bound at the edge; each package is tested alone, with one end-to-end package at the top (rules B, D, G3).
+133. **Where the standard lives** (Bob, 19 December 2026, "as recommended", decision 7): its rules as entries under Engineering, each with its reason; its settings (`tsconfig`, `biome.json`, `turbo.json`) at the repository root.
+134. **The proposal's supersessions** (Bob, 19 December 2026, "as recommended", decision 8): `GATES.md`'s CI row on citations gives way to items 122 and 124 (coverage is research); its CI row on package reach becomes construction (rules B and C) plus the tier-order check, and the folder check is dropped; `DESIGN.md`'s "deleted only when nothing cites it" and the Worker's rule that a cited entry cannot be retired are removed; §2's build check on SQL becomes rule C, the store's handle.
 
 ### Leaning, not yet firm
 

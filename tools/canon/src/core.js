@@ -301,8 +301,7 @@ export async function plan(db, req) {
       await touch(key);
       const kids = await w.liveChildren(key);
       if (kids.length) throw new CanonError(`${at}: ${key} still has current entries under it`, { children: kids });
-      const cited = await all(db, "SELECT path, line FROM citation WHERE key = ? LIMIT 20", key);
-      if (cited.length) throw new CanonError(`${at}: ${key} is still cited by the code or tests`, { citations: cited });
+      // A cited entry may be retired: the citations are the builders' work list, not a block (harvest map §6 item 134).
       const after = { ...e, status: "retired" };
       w.entries.set(key, after);
       muts.push({ target: "entry", key, op, before: snap(e), after: snap(after) });

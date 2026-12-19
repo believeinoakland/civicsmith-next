@@ -9,7 +9,7 @@
 3. Read surgically, through a tool, at a cost proportional to the question; no index is ever read whole.
 4. Small entries that still carry the context needed to use them; some keys return a group.
 5. Evolution is the normal case: folding is a session's judgment (modify, add, remove, or a combination), applied through the tool; mistakes can be backed out.
-6. Keys stay consistent: an entry is deleted only when it is obsolete and nothing cites it.
+6. Keys stay consistent: an entry is never deleted, though its content may evolve (Bob, 19 December 2026, harvest map §6 items 122 and 134, superseding "deleted only when it is obsolete and nothing cites it").
 7. In a database, hosted on Cloudflare.
 8. A self-evident organization (step 2).
 9. Code and tests cite keys richly enough that every constraint can be understood (steps after population).
@@ -72,7 +72,7 @@ A small command-line program in the repository, `canon`, that every session and 
 - `canon fold <file>`: applies a change, a short file the session writes after doing the judgment: the reason, the authority, the source, and a list of operations (add, edit, move, retire, link, unlink). All of it is applied, with its record, or none of it is.
 - `canon back-out <change>`: applies the inverse of a change as a new change, so a mistake is undone and the record shows both.
 
-**Structural rules the Worker enforces** (never judgments of meaning): a key exists before it is edited, moved or linked; a group cannot be retired while it has current children; an entry cannot be retired while code or tests cite it (the tool sends the citation count with the request); every change carries a reason and an authority; links point at current entries.
+**Structural rules the Worker enforces** (never judgments of meaning): a key exists before it is edited, moved or linked; a group cannot be retired while it has current children; every change carries a reason and an authority; links point at current entries.
 
 ## Folding: the session's judgment, the tool's integrity
 
