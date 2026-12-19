@@ -22,6 +22,7 @@
   .n { display:flex; align-items:baseline; gap:.35rem; padding:.08rem .25rem; border-radius:4px; cursor:pointer; }
   .n:hover { background:#eef2f7; } .n.sel { background:#dde8f4; }
   .tw { width:1rem; color:var(--muted); flex:none; text-align:center; user-select:none; }
+  .gicon { flex:none; display:inline-flex; align-self:center; }
   .badge { font-size:.68rem; padding:0 .35rem; border-radius:3px; color:#fff; flex:none; text-transform:uppercase; letter-spacing:.02em; }
   .ti { flex:1; }
   .q { color:var(--warn); font-size:.75rem; }
@@ -131,7 +132,16 @@ async function api(path, body, tries = 0) {
   if (!res.ok) throw new Error(data.error + (data.details ? "\n" + JSON.stringify(data.details, null, 2) : ""));
   return data;
 }
-const kindBadge = (kind) => el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
+// A group is shown as a small folder icon rather than a word: groups are most of the tree's rows, and the word took the room the title needs.
+const FOLDER_SVG = '<svg viewBox="0 0 16 13" width="13" height="11" aria-hidden="true"><path fill="currentColor" d="M1 1.5C1 .7 1.6 0 2.4 0h3.5l1.6 1.8h6.1c.8 0 1.4.7 1.4 1.5v8.2c0 .8-.6 1.5-1.4 1.5H2.4C1.6 13 1 12.3 1 11.5z"/></svg>';
+const kindBadge = (kind, labelled) => {
+  if (kind === "group") {
+    const i = el("span", { class: "gicon", title: "group", role: "img", "aria-label": "group", style: "color:" + (KIND_COLOURS.group || "#777") });
+    i.innerHTML = FOLDER_SVG;
+    return labelled ? el("span", { class: "meta" }, i, " group") : i;
+  }
+  return el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
+};
 
 // What the right-hand panel shows, so that a refresh can redraw it.
 let panel = null;
@@ -451,7 +461,7 @@ async function showQuestions(state) {
 $("bq").addEventListener("click", () => showQuestions("open"));
 $("bl").addEventListener("click", () => {
   const lg = $("legend");
-  if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map(kindBadge), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
+  if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map((k) => kindBadge(k, true)), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
   lg.hidden = !lg.hidden;
   $("bl").setAttribute("aria-pressed", String(!lg.hidden));
 });

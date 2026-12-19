@@ -1,6 +1,6 @@
-# The commenting and citation standard: proposal for Bob
+# The commenting and citation standard
 
-19 December 2026. The next step in Bob's sequence (harvest map §6 item 92): "a commenting standard that uses index references rich enough that all constraints and requirements can be readily understood". It follows the coding standard (`CODING-STANDARD-PROPOSAL.md`, adopted) and the indexing research (`INDEXING-RESEARCH.md`, adopted). This is a proposal for Bob to evolve. Nothing here is ruled yet.
+19 December 2026. The next step in Bob's sequence (harvest map §6 item 92): "a commenting standard that uses index references rich enough that all constraints and requirements can be readily understood". It follows the coding standard (`CODING-STANDARD-PROPOSAL.md`, adopted) and the indexing research (`INDEXING-RESEARCH.md`, adopted). **Adopted.** Bob agreed with all nine recommendations (19 December 2026; harvest map §6 items 161-169). Its rules are entered in the canon under Engineering (item 169); where this file and the canon differ, the canon governs. Entered as change `crxthwfhe` (19 December 2026), under The commenting and citation standard: `n51h7f` (rule 1), `2807jn` (2), `7e3qd3` (3), `xh1y8s` (4), `253mer` (5), `c5whws` (6), `s6cae3` (7), `pz5jfw` (8).
 
 ## What it must meet
 
@@ -138,7 +138,7 @@ All of them are small, and they belong with the extraction of item 138:
 
 None is needed before there is code to cite.
 
-## Decisions for Bob, each with a recommendation
+## Decisions, ruled as recommended (Bob, 19 December 2026, items 161-169)
 
 1. **One citation form, `// canon:key — Title`, directly above what it is about** (rule 1). I recommend it. The alternative is a doc-comment tag, which can't sit above a statement or a test call.
 2. **The title travels with the key, rewritten by the tool when an entry is retitled** (rule 2). I recommend it. The alternative, key only, is never stale but always bare.
