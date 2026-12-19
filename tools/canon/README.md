@@ -29,7 +29,7 @@ Structure only; whether a change is right is the architecture role's judgment.
 - Builders read and ask; only the architecture role folds; no session can give a change Bob's authority.
 - Keys exist before they are edited, moved or linked; link kinds, entry kinds and standings come from fixed lists (`src/vocab.js`); property names must be defined in the canon as entries of kind `property`.
 - An added entry whose title closely matches existing ones is refused until the fold names them in `distinct_from`.
-- An entry cannot be retired while it has current children or is cited by code or tests.
+- A group cannot be retired while it has current children. A cited entry can be retired: `canon cites` lists the code to update (harvest map §6 item 134).
 - A change touching a branch with `guarded = bob` (inherited down the tree) waits for Bob's approval in the viewer, which applies it with his authority.
 - Every change is recorded with before and after; `back-out` undoes one as a new change, refused while later changes touch the same entries.
 - A fold is refused, and retried, if another change landed while it was being checked.

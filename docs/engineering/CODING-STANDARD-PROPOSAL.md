@@ -1,6 +1,6 @@
-# The coding standard: proposal for Bob
+# The coding standard
 
-19 December 2026. A step in Bob's sequence (harvest map §6 item 92): the coding standard comes before the commenting standard and before porting. This is a proposal for Bob to evolve. Ruled so far (harvest map §6 items 121-126): Bob's requirements below, Turborepo with its cache in his Cloudflare account (item 123), and the typed handles of rule B (item 126). The rest awaits his ruling.
+19 December 2026. A step in Bob's sequence (harvest map §6 item 92): the coding standard comes before the commenting standard and before porting. **Adopted.** Bob's requirements and the typed handles were ruled in harvest map §6 items 121-126, and the eight decisions below "as recommended" in items 127-134 (19 December 2026). Its rules are entered in the canon under Engineering (item 133). Where this file and the canon differ, the canon governs. Entered as change `ckwxsxq4w` (19 December 2026): under The coding standard `z4kz1j` (A), `pg6v0z` and `rzqj80` (B), `mxqax7` (C), `kr2j97` (E), `vg78jc` (H), `rgtx4a` (the process); under The commenting and citation standard `jjnbmj` (F); under Tests `2nzkzj`, `6arkxn`, `z0v3vz` (G1-G3); under Words as codes `19f91f` (D). G4, no load-dependent tests, is Bob's K4787, left to the rulings' population.
 
 ## What the standard must meet
 
@@ -211,7 +211,7 @@ By the rule that the most recent entry governs. Each earlier source and its date
 
 Left to the architecture work: the size budget per package, and the shape of the store's handle and of an op's declaration.
 
-## Decisions for Bob, each with a recommendation
+## Decisions, ruled "as recommended" (Bob, 19 December 2026, items 127-134)
 
 1. **TypeScript, strict, as in rule A.** I recommend it. The alternative is JavaScript with type comments checked by the compiler: no build step, but wordier, and contracts in comments are easier to let drift.
 2. **No reruns by a hash of a test's inputs, including the code of the packages it depends on (rule G2).** I recommend it. A narrower hash (dependencies' contracts only) reruns less, but trusts that a dependency's behaviour changes only when its contract does.
