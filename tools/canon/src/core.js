@@ -585,8 +585,9 @@ export async function packages(db) {
 
 // ---------- update notices (docs/engineering/NOTICES-DESIGN.md) ----------
 
-// What counts as a change to an entry's substance. A title, a position or a move raises nothing.
-const SUBSTANCE = ["body", "why", "standing", "kind", "status"];
+// What counts as a change to an entry's substance. A title or a position raises nothing; a move does, to the
+// packages that implement a group above it before or after (it may enter or leave what they implement).
+const SUBSTANCE = ["body", "why", "standing", "kind", "status", "parent"];
 
 // The packages a change gives notices to, with the subject of each: for each entry it adds, changes in
 // substance, retires or restores, the packages that cite it or implement it or a group above it; for each
@@ -603,9 +604,11 @@ async function raised(db, muts) {
     if (m.target === "link" && r.rel === "implements") give(r.src, r.dst);
     if (m.target !== "entry" || (m.before && !SUBSTANCE.some((f) => m.before[f] !== m.after[f]))) continue;
     const chain = [m.key];
-    for (let k = m.after.parent, n = 0; k && n < 64; n++) {
-      chain.push(k);
-      k = local.has(k) ? local.get(k).parent : (await getEntry(db, k))?.parent;
+    for (const start of new Set([m.after.parent, m.before?.parent])) {
+      for (let k = start, n = 0; k && n < 64; n++) {
+        chain.push(k);
+        k = local.has(k) ? local.get(k).parent : (await getEntry(db, k))?.parent;
+      }
     }
     const rows = await all(db, `SELECT src AS package FROM link WHERE rel = 'implements' AND dst IN (${chain.map(() => "?").join(",")})
       UNION SELECT package FROM citation WHERE key = ? AND package IS NOT NULL`, ...chain, m.key);

@@ -243,7 +243,7 @@ test("notices: an edit, an entry added under an implemented group, a retirement 
   assert.equal(ns.length + 1, (await open(db, k.a)).length);
 });
 
-test("notices: none for a package without citations, nor for title-only edits, moves, sources or other links", async () => {
+test("notices: none for a package without citations, nor for title-only edits, sources or other links; a move raises one", async () => {
   const db = fresh();
   const k = await seedPackages(db);
   await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.sign, why: "A signature commits it" }] }, arch);
@@ -254,9 +254,14 @@ test("notices: none for a package without citations, nor for title-only edits, m
     { op: "edit", key: k2.sign, title: "The publisher signs every edition" },
     { op: "source", key: k2.sign, document: "a.md" },
     { op: "link", src: k2.sign, rel: "see", dst: k2.g },
-    { op: "move", key: k2.sign, parent: k2.w },
   ] }, arch);
   assert.equal((await open(db2, k2.a)).length, 0);
+  // a move out of a group the package implements raises one, from the group it left
+  const mv = await core.fold(db2, { reason: "move", ops: [{ op: "move", key: k2.sign, parent: k2.w }] }, arch);
+  const moved = (await open(db2, k2.a)).find((x) => x.subject === k2.sign);
+  assert.equal(moved.since, mv.applied);
+  assert.equal(moved.diff.before.parent, k2.pub);
+  await core.doneNotices(db2, { ids: [moved.id], by: "#0" });
   // a title edit alongside a change of substance raises one, whose diff shows both
   await core.fold(db2, { reason: "both", ops: [{ op: "edit", key: k2.g, title: "A grade is earned", body: "Derived only." }] }, arch);
   const [n] = await open(db2, k2.a);
