@@ -6,11 +6,13 @@ The Civicsmith canon index: a Cloudflare Worker over D1 (the entries, links, pro
 
 Set `CANON_URL` and `CANON_TOKEN` in the environment (or `CANON_DB=<file>` for a local canon). Give the role per session as an argument: `--as architect` or `--as builder` (the default). Call `canon` as a standalone command, and put long text (a fold, a question, an answer) in a file.
 
-The hosted canon is at `https://civicsmith-canon.believeinoakland.workers.dev`. In a Civicsmith cloud session `CANON_URL` is set by the environment, and the real session token is a network secret on the Worker's host that the proxy puts into the `Authorization` header, so a session never sees it: set `CANON_TOKEN` to any placeholder (e.g. `CANON_TOKEN=proxy`). Node's built-in `fetch` ignores the session proxy unless run with `NODE_USE_ENV_PROXY=1`; without it the command fails with `fetch failed`.
+The hosted canon is at `https://civicsmith-canon.believeinoakland.workers.dev`. In a Civicsmith cloud session `CANON_URL` is set by the environment, and the real session token is a network secret on the Worker's host that the proxy puts into the `Authorization` header, so a session never sees it: `CANON_TOKEN` is a placeholder (`proxy`). Node's built-in `fetch` ignores the session proxy unless `NODE_USE_ENV_PROXY=1`; without it the command fails with `fetch failed`. Since 20 December 2026 the Civicsmith environment sets both variables (`NODE_USE_ENV_PROXY=1`, `CANON_TOKEN=proxy`), and its setup script allows the bare call without the classifier's review, so call it bare, alone on its line, from the repository root:
 
 ```
-NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs ls
+node tools/canon/cli/canon.mjs ls
 ```
+
+No `VAR=` or `export` before it, no `cd … &&`, pipe, redirect or alias: any of these stops the allow rule from matching (Process4 measured it, `docs/lessons/process4/AUTOMODE.md`). Use `--json` and read the result rather than piping it. A session started before 20 December still needs the two variables set.
 
 ```
 node tools/canon/cli/canon.mjs ls                      # the top branches
