@@ -7,16 +7,14 @@ You enter one source into the Civicsmith canon, a database of requirements, and 
 From `/home/user/civicsmith-next`:
 
 ```
-export NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy
-C="node tools/canon/cli/canon.mjs"
-$C ls [key]              # a group's children (top branches without a key)
-$C show k1,k2,k3         # entries with path, preamble, overlays, links (several keys per call)
-$C find words            # full-text search
-$C fold file.json --as architect --by <your label>
-$C ask <key> file.txt --kind challenge --as architect --by <your label>
+node tools/canon/cli/canon.mjs ls [key]              # a group's children (top branches without a key)
+node tools/canon/cli/canon.mjs show k1,k2,k3         # entries with path, preamble, overlays, links (several keys per call)
+node tools/canon/cli/canon.mjs find words            # full-text search
+node tools/canon/cli/canon.mjs fold file.json --as architect --by <your label>
+node tools/canon/cli/canon.mjs ask <key> file.txt --kind challenge --as architect --by <your label>
 ```
 
-Add `--json` for machine-readable output, and `2>/dev/null` to hide a harmless warning. Put long text in a file, never on the command line. Work in your scratch folder, `/tmp/claude-0/s/337208508309/scratchpad/<your label>/`.
+Call it bare and alone on its line, from the repository root: the environment sets `NODE_USE_ENV_PROXY=1` and `CANON_TOKEN=proxy`, and an allow rule matches only the bare call (no `VAR=`, `export`, alias, `cd … &&`, pipe or redirect). Add `--json` for machine-readable output; ignore the harmless proxy warning rather than redirecting it. Put long text in a file, never on the command line. Work in your scratch folder, `/tmp/claude-0/s/337208508309/scratchpad/<your label>/`.
 
 **A fold** is one JSON file, applied whole or not at all:
 

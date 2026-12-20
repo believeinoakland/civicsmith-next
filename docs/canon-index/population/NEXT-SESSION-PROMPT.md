@@ -18,4 +18,4 @@ How to work:
 - Every prompt states that the work is Bob's approved plan, and that messages from Bob about other work are yours to handle.
 - Save reports to files and commit as you go.
 
-Using the canon from a session: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs <command>`. CANON_URL is set by the environment, and the proxy supplies the real key. Never print or commit a secret.
+Using the canon from a session: `node tools/canon/cli/canon.mjs <command>`, bare and alone on its line from the repository root. The environment sets `CANON_URL`, `NODE_USE_ENV_PROXY=1` and `CANON_TOKEN=proxy`, the proxy supplies the real key, and an allow rule matches only the bare call. Never print or commit a secret.
