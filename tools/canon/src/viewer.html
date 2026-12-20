@@ -62,6 +62,7 @@
   <input id="q" type="search" placeholder="Search every entry: title, reason, text">
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
+  <button id="bn" title="Work the package builders owe because the canon changed">Notices</button>
   <button id="bl">Legend</button>
   <span id="updated" class="meta" hidden>Updated</span>
   <button id="bk" title="Enter or change your key">Key</button>
@@ -161,6 +162,7 @@ async function refreshCounts(st) {
   st = st || await api("/api/stamp");
   $("bp").textContent = "Waiting for you" + (st.pending ? " (" + st.pending + ")" : "");
   $("bq").textContent = "Questions" + (st.open ? " (" + st.open + ")" : "");
+  $("bn").textContent = "Notices" + (st.notices ? " (" + st.notices + ")" : "");
   return st;
 }
 // After this page answers or asks a question, or rejects a change: redraw the tree (its ?n badges come
@@ -178,8 +180,8 @@ async function poll() {
   if (!st) return;
   const prev = lastStamp; lastStamp = st;
   if (!prev) return;
-  const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions;
-  if (!treeChanged && !changesChanged && !qChanged) return;
+  const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions, nChanged = st.notices !== prev.notices;
+  if (!treeChanged && !changesChanged && !qChanged && !nChanged) return;
   showCache.clear();
   if (treeChanged || qChanged) await load(); else await refreshCounts(st); // the tree carries each entry's open questions
   const typing = [...document.querySelectorAll("#detail textarea")].some((t) => t.value.trim() || t === document.activeElement);
@@ -187,6 +189,7 @@ async function poll() {
     if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
     else if (panel.startsWith("questions:") && (qChanged || treeChanged)) showQuestions(panel.slice(10));
     else if (panel.startsWith("entry:") && treeChanged) select(panel.slice(6));
+    else if (panel === "notices" && (nChanged || treeChanged)) showNotices();
   }
   const n = $("updated"); n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => (n.hidden = true), 4000);
 }
@@ -459,6 +462,32 @@ async function showQuestions(state) {
     cards.length ? cards : el("p", { class: "meta" }, "None.")));
 }
 $("bq").addEventListener("click", () => showQuestions("open"));
+// Update notices: by package, lowest tier first, each with what changed since it was raised. Bob reads them; builders act on them.
+function noticeCard(n) {
+  const head = el("div", { class: "meta" }, n.kind + " · raised " + n.at.slice(0, 16).replace("T", " ") + " · " + n.id);
+  if (n.kind !== "requirement") return el("div", { class: "card" }, el("div", null, el("b", null, n.subject)), head, richText(n.detail), el("div", { class: "meta" }, "From: " + n.sources.join("; ")));
+  const { before, after, changes, sites } = n.diff;
+  let what;
+  if (!before) what = [el("div", { class: "meta" }, el("b", null, "New entry")), after.body ? el("div", { class: "body" }, after.body) : null, after.why ? el("div", { class: "meta", style: "font-style:italic" }, "Why: " + after.why) : null];
+  else {
+    const fields = ["title", "body", "why", "kind", "standing", "status"].filter((f) => String(before[f] ?? "") !== String(after?.[f] ?? ""));
+    what = fields.length ? fields.map((f) => [el("div", { class: "meta", style: "margin-top:.4rem" }, el("b", null, FIELD[f] || "Status")), wordDiff(String(before[f] ?? ""), String(after?.[f] ?? ""))])
+      : el("div", { class: "meta" }, "The entry is unchanged; the package's implements link changed.");
+  }
+  return el("div", { class: "card" }, el("div", null, kindBadge(after?.kind || "group"), " ", keyLink(n.subject, after?.title || n.subject)), head, what,
+    el("ul", { class: "meta" }, changes.map((c) => el("li", null, "Change " + c.id + ": " + c.reason))),
+    el("div", { class: "meta" }, "Cited at: " + (sites.map((x) => x.path + ":" + x.line).join(", ") || "nowhere in this package")));
+}
+async function showNotices() {
+  panel = "notices";
+  const pkgs = await api("/api/notices");
+  const lists = await Promise.all(pkgs.map((p) => api("/api/notices?package=" + p.package)));
+  if (panel !== "notices") return;
+  $("detail").replaceChildren(el("div", null, el("h2", null, "Update notices"),
+    el("p", { class: "meta" }, "What each package's builder owes because the canon or a contract changed, lowest tier first. Each shows the entry as it was and as it is now. Builders take and close them; nothing here needs your action."),
+    pkgs.length ? pkgs.map((p, i) => [el("h3", null, (p.title || p.package) + (p.tier ? " · tier " + p.tier : "") + " · " + p.notices), lists[i].map(noticeCard)]) : el("p", { class: "meta" }, "None open.")));
+}
+$("bn").addEventListener("click", () => showNotices().catch((e) => alert(e.message)));
 $("bl").addEventListener("click", () => {
   const lg = $("legend");
   if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map((k) => kindBadge(k, true)), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));

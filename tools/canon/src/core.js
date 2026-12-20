@@ -151,6 +151,7 @@ export async function stamp(db) {
     (SELECT COUNT(*) FROM change WHERE state = 'pending') AS pending,
     (SELECT COUNT(*) FROM change) AS changes,
     (SELECT COUNT(*) FROM question WHERE state = 'open') AS open,
+    (SELECT COUNT(*) FROM notice WHERE state = 'open') AS notices,
     (SELECT COUNT(*) FROM question) || '/' || (SELECT COUNT(*) FROM question WHERE state != 'open') AS questions`);
 }
 
@@ -418,6 +419,9 @@ async function commit(db, muts, change, { approve = false, base, extra = [] }) {
       VALUES (?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?)`).bind(change.id, now(), change.by, change.role, change.authority,
       change.reason, change.source || "", change.ops, change.backs_out || null));
   }
+  // The notices this change raises go in with it, so a change is never applied without them.
+  const at = now();
+  for (const n of await raised(db, muts)) stmts.push(noticeUpsert(db, { ...n, kind: "requirement" }, change.id, at));
   muts.forEach((m, n) => {
     stmts.push(...statementsFor(db, m));
     stmts.push(db.prepare("INSERT INTO history (change, n, key, target, op, before, after) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -564,12 +568,137 @@ export async function applied(db, { id, change }, who) {
   return { applied: id };
 }
 
-// Replaces the citation index with what CI found in the code.
+// Replaces the citation index with what CI found in the code; each citation names its package, if any.
 export async function syncCitations(db, cites) {
   const stmts = [db.prepare("DELETE FROM citation")];
-  for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line) VALUES (?, ?, ?)").bind(c.key, c.path, c.line));
+  for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line, package) VALUES (?, ?, ?, ?)").bind(c.key, c.path, c.line, c.package || null));
   await db.batch(stmts);
   const unknown = await all(db, `SELECT DISTINCT c.key FROM citation c LEFT JOIN entry e ON e.key = c.key
     WHERE e.key IS NULL OR e.status != 'current'`);
   return { citations: cites.length, not_current: unknown.map((r) => r.key) };
+}
+
+// The current package entries, for the command to tell which package a file belongs to.
+export async function packages(db) {
+  return all(db, "SELECT key, title FROM entry WHERE kind = 'package' AND status = 'current' ORDER BY title");
+}
+
+// ---------- update notices (docs/engineering/NOTICES-DESIGN.md) ----------
+
+// What counts as a change to an entry's substance. A title, a position or a move raises nothing.
+const SUBSTANCE = ["body", "why", "standing", "kind", "status"];
+
+// The packages a change gives notices to, with the subject of each: for each entry it adds, changes in
+// substance, retires or restores, the packages that cite it or implement it or a group above it; for each
+// implements link added or removed, its package. Only packages with code (at least one citation) get them.
+async function raised(db, muts) {
+  const live = new Set((await all(db, "SELECT DISTINCT package FROM citation WHERE package IS NOT NULL")).map((r) => r.package));
+  if (!live.size) return [];
+  const local = new Map();
+  for (const m of muts) if (m.target === "entry") local.set(m.key, m.after);
+  const out = new Map();
+  const give = (pkg, subject) => { if (live.has(pkg)) out.set(`${pkg} ${subject}`, { package: pkg, subject }); };
+  for (const m of muts) {
+    const r = m.after || m.before;
+    if (m.target === "link" && r.rel === "implements") give(r.src, r.dst);
+    if (m.target !== "entry" || (m.before && !SUBSTANCE.some((f) => m.before[f] !== m.after[f]))) continue;
+    const chain = [m.key];
+    for (let k = m.after.parent, n = 0; k && n < 64; n++) {
+      chain.push(k);
+      k = local.has(k) ? local.get(k).parent : (await getEntry(db, k))?.parent;
+    }
+    const rows = await all(db, `SELECT src AS package FROM link WHERE rel = 'implements' AND dst IN (${chain.map(() => "?").join(",")})
+      UNION SELECT package FROM citation WHERE key = ? AND package IS NOT NULL`, ...chain, m.key);
+    for (const p of rows) give(p.package, m.key);
+  }
+  return [...out.values()];
+}
+
+// Raises a notice, or adds the source to the open notice on the same package and subject.
+const noticeUpsert = (db, n, source, at) =>
+  db.prepare(`INSERT INTO notice (id, package, kind, subject, since, sources, detail, state, at)
+    VALUES (?, ?, ?, ?, ?, json_array(?), ?, 'open', ?)
+    ON CONFLICT (package, subject) WHERE state = 'open' DO UPDATE SET
+      sources = json_insert(notice.sources, '$[#]', excluded.since),
+      detail = CASE WHEN excluded.detail = '' THEN notice.detail WHEN notice.detail = '' THEN excluded.detail
+        ELSE notice.detail || char(10) || char(10) || excluded.detail END`)
+    .bind(newId("n"), n.package, n.kind, n.subject, source, source, n.detail || "", at);
+
+// A requirement notice's diff: the entry as it was before the first of its sources that changed it
+// (or as it is, if none did), as it is now, the changes with their reasons, and the citing sites in the package.
+async function withDiff(db, row) {
+  const n = { ...row, sources: JSON.parse(row.sources) };
+  if (n.kind !== "requirement") return n;
+  const after = snap(await getEntry(db, n.subject));
+  let before = after;
+  for (const id of n.sources) {
+    const h = await one(db, "SELECT before FROM history WHERE change = ? AND key = ? AND target = 'entry' ORDER BY n LIMIT 1", id, n.subject);
+    if (h) { before = h.before ? JSON.parse(h.before) : null; break; }
+  }
+  const reasons = new Map((await all(db, `SELECT id, reason FROM change WHERE id IN (${n.sources.map(() => "?").join(",")})`, ...n.sources)).map((c) => [c.id, c.reason]));
+  n.diff = {
+    before, after,
+    changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })),
+    sites: await all(db, "SELECT path, line FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
+  };
+  return n;
+}
+
+const tierOrder = (a, b) => String(a.tier ?? "~").localeCompare(String(b.tier ?? "~"), undefined, { numeric: true }) || String(a.title).localeCompare(String(b.title));
+
+// A package's notices with their diffs; without a package, the packages that have notices, with counts and tier.
+export async function notices(db, { package: pkg, state = "open" } = {}) {
+  if (!pkg) {
+    const rows = await all(db, `SELECT n.package, e.title, COUNT(*) AS notices FROM notice n LEFT JOIN entry e ON e.key = n.package
+      WHERE n.state = ? GROUP BY n.package, e.title`, state);
+    for (const r of rows) r.tier = (await properties(db, r.package)).tier?.value ?? null;
+    return rows.sort(tierOrder);
+  }
+  const rows = await all(db, "SELECT * FROM notice WHERE package = ? AND state = ? ORDER BY at, id", pkg, state);
+  return Promise.all(rows.map((r) => withDiff(db, r)));
+}
+
+async function packageEntry(db, key) {
+  const e = await getEntry(db, key || "");
+  if (!e || e.kind !== "package" || e.status !== "current") throw new CanonError(`no current package entry ${key}`);
+  return e;
+}
+
+// A session raises a flaw in its own package's contract, or a change to a contract item, given to the packages that use it.
+export async function raiseNotice(db, { package: pkg, subject, kind, detail, packages: users }, who) {
+  if (!["flaw", "contract"].includes(kind)) throw new CanonError("a session raises a flaw or a contract notice; requirement notices come from folds");
+  if (!subject || !String(subject).trim()) throw new CanonError("a notice needs its subject: the contract item's name");
+  if (!detail || !String(detail).trim()) throw new CanonError("a notice needs its detail: the evidence, or the item's before and after");
+  await packageEntry(db, pkg);
+  let targets = [pkg], text = String(detail).trim();
+  if (kind === "contract") {
+    if (!Array.isArray(users) || !users.length) throw new CanonError("a contract notice names the packages that use the item");
+    for (const u of users) await packageEntry(db, u);
+    targets = [...new Set(users)];
+    text = `In the contract of ${pkg}:\n${text}`;
+  }
+  const at = now();
+  const source = `report by ${who.by || who.role} ${at}`;
+  await db.batch(targets.map((p) => noticeUpsert(db, { package: p, kind, subject: String(subject).trim(), detail: text }, source, at)));
+  return { raised: targets, source };
+}
+
+// A builder takes its package's open notices, all of them, and gets them with their diffs.
+export async function takeNotices(db, { package: pkg }, who) {
+  const open = await notices(db, { package: pkg });
+  if (!open.length) return [];
+  const at = now(), by = who.by || who.role;
+  await db.prepare(`UPDATE notice SET state = 'taken', taken_by = ?, taken_at = ? WHERE state = 'open' AND id IN (${open.map(() => "?").join(",")})`)
+    .bind(by, at, ...open.map((n) => n.id)).run();
+  return open.map((n) => ({ ...n, state: "taken", taken_by: by, taken_at: at }));
+}
+
+// Closes notices, naming the pull request that did the work.
+export async function doneNotices(db, { ids, by }) {
+  if (!Array.isArray(ids) || !ids.length) throw new CanonError("name the notices to close (ids)");
+  if (!by || !String(by).trim()) throw new CanonError("name the pull request that closed them (by)");
+  const r = await db.prepare(`UPDATE notice SET state = 'done', pr = ?, done_at = ? WHERE state != 'done' AND id IN (${ids.map(() => "?").join(",")})`)
+    .bind(String(by).trim(), now(), ...ids).run();
+  if (!r.meta.changes) throw new CanonError(`no open or taken notice among ${ids.join(", ")}`);
+  return { done: r.meta.changes };
 }

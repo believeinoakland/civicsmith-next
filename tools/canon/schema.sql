@@ -1,6 +1,7 @@
 -- The canon index. Design: docs/canon-index/DESIGN.md. Harvest map §6 items 89-97.
 -- The canon: entry, property, link. The record: change, history, source. Also: asset,
--- question, citation (derived from the code by CI), and guard (keeps concurrent folds safe).
+-- question, citation (derived from the code by CI), notice (docs/engineering/NOTICES-DESIGN.md), and guard
+-- (keeps concurrent folds safe). Changes to a live database go in migrations/, additive only.
 
 CREATE TABLE IF NOT EXISTS entry (
   key      TEXT PRIMARY KEY,               -- six characters, permanent, never reused
@@ -88,11 +89,33 @@ CREATE TABLE IF NOT EXISTS question (
 CREATE INDEX IF NOT EXISTS question_state ON question(state);
 
 CREATE TABLE IF NOT EXISTS citation (
-  key  TEXT NOT NULL,
-  path TEXT NOT NULL,
-  line INTEGER NOT NULL
+  key     TEXT NOT NULL,
+  path    TEXT NOT NULL,
+  line    INTEGER NOT NULL,
+  package TEXT                              -- the package entry the citing file belongs to; NULL outside packages/
 );
 CREATE INDEX IF NOT EXISTS citation_key ON citation(key);
+CREATE INDEX IF NOT EXISTS citation_package ON citation(package);
+
+-- An update notice: work a package's builder owes because its requirements or a contract changed.
+CREATE TABLE IF NOT EXISTS notice (
+  id       TEXT PRIMARY KEY,                -- n and eight characters
+  package  TEXT NOT NULL,                   -- the package entry's key
+  kind     TEXT NOT NULL,                   -- requirement | contract | flaw
+  subject  TEXT NOT NULL,                   -- the entry key, or the contract item's name
+  since    TEXT NOT NULL,                   -- the change (or report) that raised it
+  sources  TEXT NOT NULL,                   -- JSON array: every change or report since, in order
+  detail   TEXT NOT NULL DEFAULT '',        -- a flaw's evidence, a contract item's before and after
+  state    TEXT NOT NULL DEFAULT 'open',    -- open | taken | done
+  at       TEXT NOT NULL,
+  taken_by TEXT,
+  taken_at TEXT,
+  pr       TEXT,                            -- the pull request that closed it
+  done_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS notice_package ON notice(package, state);
+-- One open notice per package and subject; a further change is added to its sources.
+CREATE UNIQUE INDEX IF NOT EXISTS notice_open ON notice(package, subject) WHERE state = 'open';
 
 CREATE VIRTUAL TABLE IF NOT EXISTS entry_fts USING fts5(key UNINDEXED, title, why, body);
 
