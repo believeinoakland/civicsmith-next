@@ -19,7 +19,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
-- During the port, a tier's notices, and those of every tier below it, are all taken before the next tier starts.
+- During the port, a dependency level's notices, and those of every level below it, are all taken before the next level starts.
 
 ## Done
 A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows.
