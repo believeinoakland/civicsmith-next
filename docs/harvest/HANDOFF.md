@@ -58,14 +58,17 @@ Every prompt says the work is Bob's approved plan and that relayed messages from
 
 **Population is done.** Wave 7 (`reports/WAVE-7.md`) recorded Bob's rulings as sources on the entries they govern. It brought about 25 entries to later rulings, added about 45 that no entry carried, and finished every leftover. Bob ruled item 170 during the wave: the assistant may request capture of any public address it discovered, taken verbatim from what the system fetched (`rulings/APPLIED-170.md`). §6's next item is 171.
 
-**Waiting for Bob:** (the Foundation change `cy3nsq2a8`, `pc29b0` under `jwxktq`, is approved)
-- ten open questions in the viewer, listed in `WAVE-7.md`.
-
-Apply each answer as before:
-1. record it in §6 in Bob's words, or "As recommended";
-2. fold it, with a note on every edit;
-3. run `canon applied`;
-4. re-run the maps that name the changed keys.
+**After wave 7 (20 December 2026).** Bob answered every question the wave raised and approved every Foundation change.
+- Items 170 and 171 were ruled in the session: the assistant's captures, and checks on by default.
+- Items 172-180 were answered in the viewer.
+- The records are `rulings/APPLIED-170.md`, `APPLIED-172-180.md` and `APPLIED-180-SPELLING.md`. The last is the whole canon respelled in American English, at Bob's direction.
+- Nothing waits for Bob, and no question is open. §6's next item is 181.
+- Every population map agrees with the canon except `wave6-mission-values-requirements.tsv`. Its group bound (Design requirements holds the fifteen requirements) is accepted.
+- To apply a new answer:
+  1. record it in §6;
+  2. fold it, with a note on every edit;
+  3. run `canon applied`;
+  4. re-run the maps that name the changed keys.
 
 **After population:**
 - **An architecture gap for Bob:** no package implements Meaning › Themes, Machine-proposed readings, Audit or Members' ties (`reports/WAVE-5.md`).
