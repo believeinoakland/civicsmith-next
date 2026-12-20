@@ -2,6 +2,8 @@
 
 Written 20 December 2026, read-only, for Bob. Population wave 5 left four groups with no `implements` link: Meaning › Themes (`714f6d`), Machine-proposed readings and connections (`kw4ngg`), Audit (`we5tkh`) and Members' ties (`pm1rn5`) (`../canon-index/population/reports/WAVE-5.md` line 25). The open entry `qwpc7p` is related. Everything below is a recommendation. Bob's words are quoted only from where they are recorded, and the harvest map's own text and `SPLIT-DESIGN.md` are treated as proposals unless a §6 item adopts them. **Inference** marks what I concluded rather than read.
 
+**Ruled 20 December 2026** (harvest map §6 items 194-197): Bob adopted all four placements, the first three as recommended. For members' ties he answered in his own words: members are treated like anyone else as subjects, and their declared ties are stored as ordinary ties in `substrate/organisations`, on their handle. These are applied in the canon by change `ch74mca2z`. `qwpc7p` is settled by the same answer.
+
 One finding covers all four. The map's §4 rows name old modules by a one-line note, and wave 5 linked packages from those notes. Three of the four groups were built in the old code inside modules that the map does place. The notes just do not mention them. So most of the gap comes from the notes, not from a missing design.
 
 ## 1. Meaning › Themes (`714f6d`)
