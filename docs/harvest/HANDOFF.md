@@ -73,8 +73,8 @@ Every prompt says the work is Bob's approved plan and that relayed messages from
 **After population:**
 - **The architecture gap is closed** (20 December, §6 items 195-198, `ARCHITECTURE-GAP.md`). Themes go to `substrate/ties`, proposed readings to `intake/acquisition`, the audit to `kernel/record` (its full design is still open, `fhybxm`), and members' ties to `substrate/organisations`, as ordinary ties on the member's handle.
 - **The commenting standard is adopted** (items 161-169, amended by 181-189) and is in the canon under Engineering.
-- **The skills are adopted** (item 199, `../engineering/SKILLS-PROPOSAL.md`): `architecture`, `building`, `porting` (temporary) and `audit` (by name only), in `.claude/skills/`. Notices (`canon notices`, with each notice's diff) are tool work, due before the work after the port.
-- **Next: the port,** bottom tier up, by a workflow per tier: port, verify blind, fix.
+- **The skills are adopted** (item 199, `../engineering/SKILLS-PROPOSAL.md`): `architecture`, `building`, `porting` (temporary) and `audit` (by name only), in `.claude/skills/`. Notices (`canon notices`, with each notice's diff) and the citation and uses indexes are tool work, due before the port (item 200).
+- **Next: notices and the indexes they route by, then the port,** bottom tier up, by a workflow per tier: port, verify blind, fix. A tier starts only when no notice is open at or below the one before and their tests pass (item 200). The old code is a reference for how, in every mode (item 201).
 ## The situation
 
 Civicsmith is civic-accountability software that a community team runs in its own Cloudflare account. Development in the old repository, `neobobkrause/civicsmith-copy`, stalled at about 435K source lines and 640K test lines in 178 modules, which Bob (the owner) judges to be beyond what Claude Code can work on as one codebase.

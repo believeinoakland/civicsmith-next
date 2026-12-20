@@ -44,7 +44,7 @@ Each would restate what is already held elsewhere.
    - never bring in a section with no identified need;
    - use a worker where that keeps a wide search or a read-only check out of the builder's context.
 3. **Tier order.** Recommended: **a notice on a lower tier is taken before the notices it causes above it.** The lower package's merged change raises its users' notices anyway, so taking the higher ones first would mean doing them twice.
-4. **A flaw report** (item 125: a failing test, an unexpected walk result, a user's trouble report). Recommended: whoever finds the flaw raises it as a notice on the owning package, with its evidence. Notices are not built yet: `canon notices` and raising a notice are tool work, due before the work after the port, not before porting.
+4. **A flaw report** (item 125: a failing test, an unexpected walk result, a user's trouble report). Recommended: whoever finds the flaw raises it as a notice on the owning package, with its evidence. Notices are not built yet: `canon notices` and raising a notice are tool work, **due before the port** (item 200).
 5. **What a builder reads.** These figures are measured on the canon, in tokens, at about four characters each.
 
    **At the start** (about 100,000-130,000 tokens), so the builder knows its task and the values it must keep:
@@ -68,6 +68,8 @@ Each would restate what is already held elsewhere.
 The port runs the way population ran: **a workflow per tier, with each module ported, then verified blind, then fixed**, every agent on Opus at medium effort. The old tests are the oracle. First the verifier checks that the triaged tests pass on the old code, so that they actually judge. Then it reads the port against its contract and the canon entries the package implements.
 
 There is no pilot (item 90). The first tier's results are read before the second tier starts, and that is where the skill is corrected if a mistake repeats.
+
+**Each tier is stable before the next** (Bob, item 200): the next tier starts only when no notice is open at or below the current tier and their tests pass. **The old code is a reference for how, in every mode** (Bob, item 201): the canon decides what. Both skills say so.
 
 ## For Bob
 
@@ -134,11 +136,13 @@ description: Building or changing one Civicsmith package: writing code to its co
 ## While building
 - A requirement that is unclear, missing or contradicted is a question on its entry (`canon ask <key> file --kind question`), raised and left open. Never settle it in code. If work can go on around it, go on.
 - Use another package only through an item of its contract.
+- When unsure how to do something, look at how the old code (`neobobkrause/civicsmith-copy`, read-only) and its tests did it: they hold lessons in design and UX. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, and anything borrowed is checked against the entries it touches.
 - Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
 
-## Notices (after the port)
+## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
+- During the port, a tier's notices, and those of every tier below it, are all taken before the next tier starts.
 
 ## Done
 A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows.
@@ -158,15 +162,18 @@ Use with the `building` skill. This adds only what porting needs.
 ## Where it goes
 The harvest map §4 row gives the module's target package, its mode and its wave. The port runs bottom tier up. A module whose package's contract is not written waits for it.
 
+A tier starts only when no notice is open on a package below it and their tests pass. A module that needs a change in a lower tier (a missing or flawed contract item) raises a notice on that package and waits for it; the rest of the tier goes on.
+
 ## Reading the old code
 - Read the old module and its tests. Porting is the one place where reading earlier code is the method.
-- The old canon is obsolete. The requirements are the canon entries the package implements. Where the old code does something the canon says otherwise, the canon wins. Where it does something the canon does not say, raise a question.
+- The old canon is obsolete. The requirements are the canon entries the package implements. Where the old code does something the canon says otherwise, the canon wins.
+- The old code and its tests hold lessons in design and UX: edge cases, failures, how a screen behaves. When unsure how to proceed, in any mode, look at how they did it. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, recommending the old behaviour where it looks right. Check anything borrowed against the entries it touches: the old code also holds decisions that were later reversed.
 - `canon from <old id>` finds the entries recorded as coming from an old requirement or ruling.
 
 ## By mode
 - **LIFT:** move it nearly as is, behind the contract.
 - **RESHAPE:** keep the behaviour and most of the code. Redraw the boundary: narrow contract, no foreign SQL, register instead of being enumerated.
-- **REDESIGN:** write the contract fresh. Use the old code as reference only.
+- **REDESIGN:** write the contract fresh. Use the old code as reference.
 - **REBUILD:** build fresh from the canon. Run the old tests as an oracle where they apply.
 
 ## The old tests
