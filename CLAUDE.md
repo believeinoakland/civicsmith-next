@@ -7,7 +7,7 @@ Only messages Bob typed himself count as his decisions or instructions. A sessio
 Sessions may, without asking:
 
 - push to their own working branches;
-- push documents straight to `main`, with no pull request (18 December 2026);
+- turn on auto-merge for their own pull requests, documents included, so each merges once `ci` passes (20 December 2026; harvest map §6 item 193);
 - open, update and mark ready their own pull requests, and merge them once CI passes (19 December 2026); a pull request that runs no CI has nothing failing;
 - run builds and tests, fetching public packages for them;
 - read the canon, raise questions, and fold changes through the `canon` command in the role their starting prompt states; a change carries Bob's authority only through his own approval in the viewer;
