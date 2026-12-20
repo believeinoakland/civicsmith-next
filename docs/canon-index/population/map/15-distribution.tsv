@@ -45,7 +45,7 @@ docs/specs/15-distribution.md	rule 17	rule 17	entered	p7chwf
 docs/specs/15-distribution.md	rule 18	rule 18	entered	t1np75	Recency (in the spec): the locked signing environment (K2922, K2930, Bob and a session, 12 Oct) over 'everything in Bob's password manager' (K2277, 8 Oct) and the draft's §10; earlier sides as (superseded) source rows.
 docs/specs/15-distribution.md	rule 18a	rule 18a	entered	h1r8fg	
 docs/specs/15-distribution.md	rule 19	rule 19	entered	gxvtft	Recency as for rule 18. Limited to releases a real team can install by rule 19a.
-docs/specs/15-distribution.md	rule 19a	rule 19a	entered	mp168w	Bob's 'B' (K4173, 20 Oct); details by a session under delegation, not overriding a ruling. Settled.
+docs/specs/15-distribution.md	rule 19a	rule 19a	superseded	cye777	Bob's 'B' (K4173, 20 Oct) was replaced the same day by his 'Yes' (K4186): Bob accepted the later side (harvest map §6 item 175). mp168w is retired; cye777 states the one release key.
 docs/specs/15-distribution.md	rule 20	rule 20	entered	2q35yw	
 docs/specs/15-distribution.md	rule 21	rule 21	entered	yyg1sw	
 docs/specs/15-distribution.md	rule 21a	rule 21a	entered	ga2tfk	
@@ -166,7 +166,7 @@ docs/specs/15-distribution.md	Who does what	The instance: reports which build ea
 docs/specs/15-distribution.md	Who does what	The instance: daily release check, storage gauge, absent member	same-as	feywyd,s8m8cx,th776m	Each act is in the rule that states it.
 docs/specs/15-distribution.md	Who does what	The stewards	same-as	d1nbkb,yqnja2,dm1dw0,9p2ce6	Each act is in the rule that states it.
 docs/specs/15-distribution.md	Who does what	Bob	same-as	t1np75,gxvtft,tfwp67	Holding the keys, approving each signing, the stewards' address. That a session deploys the installer under Bob's standing permission of 18 Sep is the makers' process, not the product's.
-docs/specs/15-distribution.md	Settled and open	Settled list	same-as	e27gck,3wfedb,hc08na,8ce4ar,r15hwp,6va04r,kak2av,zpfv0m,1z454g,185jqm,6t6rme,j89ef9,th776m,9gtn7h,w0ey46,ryhj7v,gxvtft,mp168w,d1nbkb,2am4z2,ttm7rx,aw62az,atr5ve,0gq1va,r1vgyv,8xaav5	Settled points are the entries that state them.
+docs/specs/15-distribution.md	Settled and open	Settled list	same-as	e27gck,3wfedb,hc08na,8ce4ar,r15hwp,6va04r,kak2av,zpfv0m,1z454g,185jqm,6t6rme,j89ef9,th776m,9gtn7h,w0ey46,ryhj7v,gxvtft,cye777,d1nbkb,2am4z2,ttm7rx,aw62az,atr5ve,0gq1va,r1vgyv,8xaav5	Settled points are the entries that state them.
 docs/specs/15-distribution.md	Settled and open	Open: the home document is a draft awaiting review	process		A status of a source, the record's.
 docs/specs/15-distribution.md	Settled and open	Open: the sweep of scratch's own identity is not built	process		Build state; the rule is xddrew.
 docs/specs/15-distribution.md	Settled and open	Open: the three-act binding order not verified on a real account	process		Build state; the rule is j89ef9.
