@@ -200,3 +200,148 @@ test("from: the entries recorded as coming from an old id, matched on every word
   assert.equal((await core.fromOld(db, "R4_")).length, 0); // wildcards in the text are taken literally
   await assert.rejects(core.fromOld(db, "  "), /give an old id/);
 });
+
+// ---------- update notices (docs/engineering/NOTICES-DESIGN.md) ----------
+
+// The seed, plus a package that implements Publication and import and has code citing the signing entry,
+// and a second package with no code yet.
+async function seedPackages(db) {
+  const k = await seed(db);
+  const r = await core.fold(db, { reason: "packages", ops: [
+    { op: "add", ref: "pk", kind: "group", title: "Packages" },
+    { op: "add", ref: "a", parent: "@pk", kind: "package", title: "`domain/publication` — publishing a case" },
+    { op: "add", ref: "b", parent: "@pk", kind: "package", title: "`slice/reader` — reading a case" },
+    { op: "link", src: "@a", rel: "implements", dst: k.pub },
+    { op: "link", src: "@b", rel: "implements", dst: k.pub },
+    { op: "prop", key: "@a", name: "tier", value: "1" },
+    { op: "prop", key: "@b", name: "tier", value: "2" },
+  ] }, arch);
+  Object.assign(k, r.keys);
+  await core.syncCitations(db, [
+    { key: k.sign, path: "packages/domain/publication/src/sign.ts", line: 3, package: k.a },
+    { key: k.g, path: "packages/domain/publication/src/grade.ts", line: 9, package: k.a },
+    { key: k.g, path: "docs/notes.md", line: 1 },
+  ]);
+  return k;
+}
+const open = (db, pkg) => core.notices(db, { package: pkg });
+
+test("notices: an edit, an entry added under an implemented group, a retirement and an implements link raise them", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  const e = await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.sign, body: "The publisher signs each edition." }] }, arch);
+  let ns = await open(db, k.a);
+  assert.deepEqual(ns.map((n) => [n.kind, n.subject, n.since]), [["requirement", k.sign, e.applied]]);
+  const add = await core.fold(db, { reason: "new rule", ops: [{ op: "add", ref: "x", parent: k.pub, kind: "rule", title: "Editions are numbered" }] }, arch);
+  ns = await open(db, k.a);
+  assert.equal(ns.find((n) => n.subject === add.keys.x).diff.before, null);
+  await core.fold(db, { reason: "grades go", ops: [{ op: "retire", key: k.g }] }, arch);
+  ns = await open(db, k.a);
+  assert.equal(ns.find((n) => n.subject === k.g).diff.after.status, "retired");
+  await core.fold(db, { reason: "also common ground", ops: [{ op: "link", src: k.a, rel: "implements", dst: k.c }] }, arch);
+  assert.ok((await open(db, k.a)).some((n) => n.subject === k.c));
+  assert.equal(ns.length + 1, (await open(db, k.a)).length);
+});
+
+test("notices: none for a package without citations, nor for title-only edits, sources or other links; a move raises one", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.sign, why: "A signature commits it" }] }, arch);
+  assert.equal((await open(db, k.b)).length, 0);
+  const db2 = fresh();
+  const k2 = await seedPackages(db2);
+  await core.fold(db2, { reason: "retitle", ops: [
+    { op: "edit", key: k2.sign, title: "The publisher signs every edition" },
+    { op: "source", key: k2.sign, document: "a.md" },
+    { op: "link", src: k2.sign, rel: "see", dst: k2.g },
+  ] }, arch);
+  assert.equal((await open(db2, k2.a)).length, 0);
+  // a move out of a group the package implements raises one, from the group it left
+  const mv = await core.fold(db2, { reason: "move", ops: [{ op: "move", key: k2.sign, parent: k2.w }] }, arch);
+  const moved = (await open(db2, k2.a)).find((x) => x.subject === k2.sign);
+  assert.equal(moved.since, mv.applied);
+  assert.equal(moved.diff.before.parent, k2.pub);
+  await core.doneNotices(db2, { ids: [moved.id], by: "#0" });
+  // a title edit alongside a change of substance raises one, whose diff shows both
+  await core.fold(db2, { reason: "both", ops: [{ op: "edit", key: k2.g, title: "A grade is earned", body: "Derived only." }] }, arch);
+  const [n] = await open(db2, k2.a);
+  assert.equal(n.diff.before.title, "A grade is earned, never set");
+  assert.equal(n.diff.after.body, "Derived only.");
+});
+
+test("notices: one open notice per package and subject; a further change is added to its sources, and the diff spans both", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  const one = await core.fold(db, { reason: "first", ops: [{ op: "edit", key: k.sign, why: "one" }] }, arch);
+  const two = await core.fold(db, { reason: "second", ops: [{ op: "edit", key: k.sign, why: "two" }] }, arch);
+  const ns = await open(db, k.a);
+  assert.equal(ns.length, 1);
+  assert.deepEqual(ns[0].sources, [one.applied, two.applied]);
+  assert.equal(ns[0].diff.before.why, "A signature commits the case");
+  assert.equal(ns[0].diff.after.why, "two");
+  assert.deepEqual(ns[0].diff.changes, [{ id: one.applied, reason: "first" }, { id: two.applied, reason: "second" }]);
+  assert.deepEqual(ns[0].diff.sites.map((s) => ({ ...s })), [{ path: "packages/domain/publication/src/sign.ts", line: 3 }]);
+});
+
+test("notices: taken and done; a change after taking raises a new one; the count lists packages with their tier", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  await core.syncCitations(db, [
+    { key: k.sign, path: "packages/domain/publication/src/sign.ts", line: 3, package: k.a },
+    { key: k.sign, path: "packages/slice/reader/src/view.ts", line: 5, package: k.b },
+  ]);
+  await core.fold(db, { reason: "first", ops: [{ op: "edit", key: k.sign, why: "one" }] }, arch);
+  assert.deepEqual((await core.notices(db)).map((r) => [r.package, r.tier, r.notices]), [[k.a, "1", 1], [k.b, "2", 1]]);
+  const taken = await core.takeNotices(db, { package: k.a }, { by: "builder-1", role: "builder" });
+  assert.equal(taken[0].state, "taken");
+  assert.ok(taken[0].diff);
+  assert.equal((await open(db, k.a)).length, 0);
+  await core.fold(db, { reason: "second", ops: [{ op: "edit", key: k.sign, why: "two" }] }, arch);
+  const again = await open(db, k.a);
+  assert.equal(again.length, 1);
+  assert.equal(again[0].diff.before.why, "one");
+  assert.equal((await core.doneNotices(db, { ids: [taken[0].id, again[0].id], by: "#41" })).done, 2);
+  assert.equal((await core.notices(db, { package: k.a, state: "done" }))[0].pr, "#41");
+  await assert.rejects(core.doneNotices(db, { ids: [taken[0].id], by: "#41" }), /no open or taken notice/);
+  await assert.rejects(core.doneNotices(db, { ids: [again[0].id] }), /pull request/);
+});
+
+test("notices: a session raises a flaw on its package and a contract change on the packages that use it", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  const b = { by: "builder-1", role: "builder" };
+  await core.raiseNotice(db, { package: k.a, subject: "signEdition", kind: "flaw", detail: "It accepts an unsigned edition." }, b);
+  await core.raiseNotice(db, { package: k.a, subject: "signEdition", kind: "flaw", detail: "And a stale one." }, b);
+  const [f] = await open(db, k.a);
+  assert.equal(f.kind, "flaw");
+  assert.equal(f.sources.length, 2);
+  assert.equal(f.detail, "It accepts an unsigned edition.\n\nAnd a stale one.");
+  const c = await core.raiseNotice(db, { package: k.a, subject: "Edition", kind: "contract", detail: "before: {n}\nafter: {n, signed}", packages: [k.b] }, b);
+  assert.deepEqual(c.raised, [k.b]);
+  const [u] = await open(db, k.b);
+  assert.match(u.detail, /^In the contract of .*:\nbefore/);
+  await assert.rejects(core.raiseNotice(db, { package: k.a, subject: "Edition", kind: "contract", detail: "x" }, b), /names the packages/);
+  await assert.rejects(core.raiseNotice(db, { package: k.a, subject: "x", kind: "requirement", detail: "x" }, b), /flaw or a contract/);
+  await assert.rejects(core.raiseNotice(db, { package: k.sign, subject: "x", kind: "flaw", detail: "x" }, b), /no current package/);
+});
+
+test("notices: a back-out raises them, and so does Bob's approval of a held change", async () => {
+  const db = fresh();
+  const k = await seedPackages(db);
+  const e = await core.fold(db, { reason: "reword", ops: [{ op: "edit", key: k.sign, why: "changed" }] }, arch);
+  const [n] = await open(db, k.a);
+  await core.doneNotices(db, { ids: [n.id], by: "#1" });
+  const b = await core.backOut(db, { change: e.applied, reason: "mistake" }, arch);
+  const [m] = await open(db, k.a);
+  assert.equal(m.since, b.applied);
+  assert.deepEqual([m.diff.before.why, m.diff.after.why], ["changed", "A signature commits the case"]);
+  await core.doneNotices(db, { ids: [m.id], by: "#2" });
+  const g = await core.fold(db, { reason: "guard", ops: [{ op: "prop", key: k.w, name: "guarded", value: "bob", note: "Bob's branch" }] }, arch);
+  await core.approve(db, g.pending);
+  const r = await core.fold(db, { reason: "Bob's ruling", ops: [{ op: "edit", key: k.sign, standing: "provisional", note: "pending a ruling" }] }, arch);
+  assert.equal((await open(db, k.a)).length, 0);
+  await core.approve(db, r.pending);
+  const [p] = await open(db, k.a);
+  assert.equal(p.since, r.pending);
+  assert.deepEqual([p.diff.before.standing, p.diff.after.standing], ["settled", "provisional"]);
+});

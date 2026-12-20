@@ -38,3 +38,24 @@ test("a builder reads and asks but cannot fold", async () => {
   assert.ok((await call(e, "POST", "/api/ask", { role: "builder", body: { key: f.data.keys.a, text: "Is this right?" } })).data.asked);
   assert.equal((await call(e, "GET", "/api/show?key=" + f.data.keys.a, { role: "builder" })).data[0].open_questions, 1);
 });
+
+test("notices over the API: raised by a fold, listed with counts and diffs, taken, and closed", async () => {
+  const e = env();
+  const f = await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [
+    { op: "add", ref: "g", kind: "group", title: "The work" },
+    { op: "add", ref: "r", parent: "@g", kind: "requirement", title: "Editions are signed" },
+    { op: "add", ref: "p", kind: "package", title: "`domain/publication` — publishing" },
+    { op: "link", src: "@p", rel: "implements", dst: "@g" }] } });
+  const k = f.data.keys;
+  assert.deepEqual((await call(e, "GET", "/api/packages")).data.map((p) => p.key), [k.p]);
+  await call(e, "POST", "/api/citations", { body: { citations: [{ key: k.r, path: "packages/domain/publication/a.ts", line: 1, package: k.p }] } });
+  await call(e, "POST", "/api/fold", { body: { reason: "reword", ops: [{ op: "edit", key: k.r, body: "Each edition is signed." }] } });
+  assert.deepEqual((await call(e, "GET", "/api/notices", { role: "builder" })).data.map((r) => [r.package, r.notices]), [[k.p, 1]]);
+  const [n] = (await call(e, "GET", "/api/notices?package=" + k.p, { role: "builder" })).data;
+  assert.equal(n.diff.after.body, "Each edition is signed.");
+  assert.equal((await call(e, "POST", "/api/notice", { role: "builder", body: { package: k.p, subject: "sign", kind: "flaw", detail: "unsigned accepted" } })).status, 200);
+  const taken = (await call(e, "POST", "/api/notices/take", { role: "builder", body: { package: k.p } })).data;
+  assert.equal(taken.length, 2);
+  assert.equal((await call(e, "POST", "/api/notices/done", { role: "builder", body: { ids: taken.map((t) => t.id), by: "#7" } })).data.done, 2);
+  assert.equal((await call(e, "GET", "/api/stamp")).data.notices, 0);
+});

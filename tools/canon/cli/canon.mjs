@@ -26,7 +26,12 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   answer <question> <file> [--folded]
   applied <question> <change>   mark an answered question as applied by that change
   cites <key>              code and tests that cite the key (from this repository)
-  sync-cites               send this repository's citations to the canon (CI)`;
+  sync-cites               send this repository's citations to the canon (CI)
+  notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
+                           without a package, the packages that have open notices, lowest tier first
+  notice <package> <subject> <file> --kind flaw|contract [--packages <key>,<key>]
+                           raise a flaw in a package's contract, or a contract change for the packages that use it
+  notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
@@ -37,6 +42,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === "--json") out.json = true;
     else if (a === "--folded") out.folded = true;
+    else if (a === "--take") out.take = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -93,6 +99,38 @@ function printShow(s) {
   return out.join("\n");
 }
 
+// A file under packages/<tier>/<name>/ belongs to the package entry whose title begins with `<tier>/<name>`.
+export function packageOf(path, pkgs) {
+  const m = /^packages\/([^/]+)\/([^/]+)\//.exec(path);
+  if (!m) return null;
+  const p = pkgs.find((e) => e.title.startsWith("`" + m[1] + "/" + m[2] + "`"));
+  return p ? p.key : null;
+}
+
+const FIELDS = ["title", "kind", "standing", "status", "why", "body"];
+const indent = (t) => String(t ?? "").split("\n").map((l) => `      ${l}`).join("\n");
+
+// One notice as a builder reads it: for a requirement, the entry before and now, field by field.
+function printNotice(n) {
+  const out = [`${n.id}  ${n.kind}  ${n.subject}${n.diff?.after ? `  ${n.diff.after.title}` : ""}  (${n.state}${n.taken_by ? ` by ${n.taken_by}` : ""})`];
+  if (n.kind !== "requirement") {
+    out.push(`  from: ${n.sources.join("; ")}`, indent(n.detail));
+    return out.join("\n");
+  }
+  const { before, after, changes, sites } = n.diff;
+  for (const c of changes) out.push(`  change ${c.id}: ${c.reason}`);
+  if (!before) {
+    out.push("  new entry:");
+    for (const f of FIELDS) if (after[f]) out.push(`    ${f}:`, indent(after[f]));
+  } else {
+    const changed = FIELDS.filter((f) => String(before[f] ?? "") !== String(after?.[f] ?? ""));
+    if (!changed.length) out.push("  the entry itself is unchanged (an implements link changed)");
+    for (const f of changed) out.push(`    ${f} before:`, indent(before[f]), `    ${f} now:`, indent(after?.[f]));
+  }
+  out.push(`  cited at: ${sites.map((s) => `${s.path}:${s.line}`).join(", ") || "(nowhere in this package)"}`);
+  return out.join("\n");
+}
+
 function scanCitations() {
   let out = "";
   try {
@@ -110,6 +148,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const [cmd, ...rest] = args._;
   if (!cmd || cmd === "help") { console.log(USAGE); return; }
+  if (cmd === "notices-done") { args.pr = args.by; delete args.by; } // here --by names the pull request, not the session
   const api = await client(args);
   const enc = encodeURIComponent;
   const print = (data, text) => console.log(args.json ? JSON.stringify(data, null, 2) : text(data));
@@ -131,7 +170,18 @@ async function main() {
     case "answer": return print(await api("POST", "/api/answer", { id: rest[0], answer: readFileSync(rest[1], "utf8").trim(), folded: !!args.folded }), (d) => d.answered);
     case "applied": return print(await api("POST", "/api/applied", { id: rest[0], change: rest[1] }), (d) => d.applied);
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");
-    case "sync-cites": return print(await api("POST", "/api/citations", { citations: scanCitations() }), (d) => `${d.citations} citations; not current: ${d.not_current.join(", ") || "none"}`);
+    case "sync-cites": {
+      const pkgs = await api("GET", "/api/packages");
+      const citations = scanCitations().map((c) => ({ ...c, package: packageOf(c.path, pkgs) }));
+      return print(await api("POST", "/api/citations", { citations }), (d) => `${d.citations} citations; not current: ${d.not_current.join(", ") || "none"}`);
+    }
+    case "notices":
+      if (!rest[0]) return print(await api("GET", "/api/notices"), (d) => d.map((r) => `tier ${String(r.tier ?? "?").padEnd(6)} ${r.package}  ${r.notices} open  ${r.title || ""}`).join("\n") || "(no open notices)");
+      if (args.take) return print(await api("POST", "/api/notices/take", { package: rest[0] }), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
+      return print(await api("GET", `/api/notices?package=${enc(rest[0])}${args.state ? `&state=${enc(args.state)}` : ""}`), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
+    case "notice": return print(await api("POST", "/api/notice", { package: rest[0], subject: rest[1], kind: args.kind,
+      detail: readFileSync(rest[2], "utf8").trim(), packages: args.packages ? args.packages.split(",").filter(Boolean) : undefined }), (d) => `raised for ${d.raised.join(", ")}`);
+    case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
     default: console.error(USAGE); process.exitCode = 2;
   }
 }

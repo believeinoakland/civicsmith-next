@@ -25,6 +25,21 @@ node tools/canon/cli/canon.mjs fold change.json --as architect
 
 A fold is one JSON file: a reason, optional source and `distinct_from`, and a list of operations applied together or not at all: `add` (with `ref` so later operations can say `@ref`), `edit`, `move`, `retire`, `link`, `unlink`, `prop`, `source`, `unsource` (remove a source row recorded in error), `asset`. In a change waiting for Bob, every `edit`, `move`, `retire`, `unlink`, `prop` and `unsource` carries a `note` saying why. Run `canon help` for every command.
 
+## Update notices
+
+Design: `docs/engineering/NOTICES-DESIGN.md` (part 1). A notice is work a package's builder owes because the canon or a contract changed. A fold, an approval or a back-out raises them in the same transaction, for each entry it adds, changes in substance (body, why, standing, kind) or retires, to the packages that cite it or `implement` it or a group above it, and for each `implements` link added or removed. Only packages with at least one citation get them. A title-only edit, a move, a source row or another kind of link raises nothing. There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
+
+```
+node tools/canon/cli/canon.mjs notices                     # packages with open notices, lowest tier first
+node tools/canon/cli/canon.mjs notices k7m2qx              # a package's open notices, each with its before and after
+node tools/canon/cli/canon.mjs notices k7m2qx --take       # take them all, and read them
+node tools/canon/cli/canon.mjs notice k7m2qx signEdition evidence.txt --kind flaw
+node tools/canon/cli/canon.mjs notice k7m2qx Edition before-after.txt --kind contract --packages p1q2r3,s4t5v6
+node tools/canon/cli/canon.mjs notices-done n1234abcd,n5678efgh --by "#41"   # here --by names the pull request
+```
+
+`sync-cites` gives each citation its package: a file under `packages/<tier>/<name>/` belongs to the package entry whose title begins with `` `<tier>/<name>` ``. The viewer's Notices tab lists the open notices by package. The live database takes `migrations/0001-notices.sql` once; `schema.sql` is the whole current schema.
+
 ## What the Worker enforces
 
 Structure only; whether a change is right is the architecture role's judgment.

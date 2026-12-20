@@ -56,6 +56,11 @@ export async function handle(request, env, viewerHtml = "") {
       case "POST /api/approve": bobOnly(); return json(await core.approve(db, body.id));
       case "POST /api/reject": bobOnly(); return json(await core.reject(db, body.id, body.why));
       case "POST /api/citations": return json(await core.syncCitations(db, body.citations || []));
+      case "GET /api/packages": return json(await core.packages(db));
+      case "GET /api/notices": return json(await core.notices(db, { package: q("package") || null, state: q("state") || "open" }));
+      case "POST /api/notice": return json(await core.raiseNotice(db, body, who));
+      case "POST /api/notices/take": return json(await core.takeNotices(db, body, who));
+      case "POST /api/notices/done": return json(await core.doneNotices(db, body));
     }
     if (p.startsWith("/api/asset/") && env.ASSETS) {
       const name = decodeURIComponent(p.slice("/api/asset/".length));
