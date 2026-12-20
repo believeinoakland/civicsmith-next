@@ -71,7 +71,7 @@ Every prompt says the work is Bob's approved plan and that relayed messages from
   4. re-run the maps that name the changed keys.
 
 **After population:**
-- **An architecture gap for Bob:** no package implements Meaning › Themes, Machine-proposed readings, Audit or Members' ties (`reports/WAVE-5.md`).
+- **The architecture gap is closed** (20 December, §6 items 195-198, `ARCHITECTURE-GAP.md`). Themes go to `substrate/ties`, proposed readings to `intake/acquisition`, the audit to `kernel/record` (its full design is still open, `fhybxm`), and members' ties to `substrate/organisations`, as ordinary ties on the member's handle.
 - **Then Bob's sequence:** the commenting standard (proposed by the coding-standard session), the skills, then the port.
 ## The situation
 
