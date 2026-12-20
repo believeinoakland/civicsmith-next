@@ -36,10 +36,32 @@ Each would restate what is already held elsewhere.
 
 ## Decisions the skills need (item 140 left them "to settle when the skills are written")
 
-1. **Who takes a notice.** A notice tells a package it needs an update. Recommended: **one builder session per package, started for that package's open notices**, not a standing builder per package. Standing sessions idle and lose context. A session started per batch reads the package fresh.
+1. **Who takes a notice.** A notice tells a package it needs an update. Recommended: **one builder session per package, started for that package's open notices**, not a standing builder per package. A session started for a batch learns the package from its current files and the canon, not from memory that may be out of date.
 2. **Batching.** Recommended: the builder **takes every open notice on its package at once and makes one change**. Notices are raised by the fold, contract change or flaw report that caused them, so they pile up by package with no extra step.
+
+   There is no fixed context budget, and a batch is not split into sessions to save context (Bob, 20 December 2026). Compaction comes near the session's 1M-token window, and each extra session has real costs. The policy instead:
+   - bring information in when an identified need calls for it;
+   - never bring in a section with no identified need;
+   - use a worker where that keeps a wide search or a read-only check out of the builder's context.
 3. **Tier order.** Recommended: **a notice on a lower tier is taken before the notices it causes above it.** The lower package's merged change raises its users' notices anyway, so taking the higher ones first would mean doing them twice.
 4. **A flaw report** (item 125: a failing test, an unexpected walk result, a user's trouble report). Recommended: whoever finds the flaw raises it as a notice on the owning package, with its evidence. Notices are not built yet: `canon notices` and raising a notice are tool work, due before the work after the port, not before porting.
+5. **What a builder reads.** These figures are measured on the canon, in tokens, at about four characters each.
+
+   **At the start** (about 100,000-130,000 tokens), so the builder knows its task and the values it must keep:
+   - the root `CLAUDE.md` and the `building` skill (about 1,200);
+   - the Engineering standards (about 3,900);
+   - the Foundation and the Common ground (about 83,000). With a 1M window, the material of value is worth bringing in, rather than risking judgment without it;
+   - the package's own `CLAUDE.md` and its contract;
+   - every entry the package implements, in full (median about 2,700; largest about 22,000);
+   - its open notices.
+
+   **For each notice** (typically 1,000-10,000 tokens), the builder reads only the code and tests the notice touches. It finds them through the indexes: citations (`canon cites`) for a requirement, uses for a contract item. It reads whole files only where the change needs them.
+6. **A notice carries its own diff,** where that serves better than the alternative:
+   - **Before and after.** The notice shows each entry or contract item as it was when the package last took it, and as it is now. That spans every change since, not only the last one, so it reflects the whole of the work.
+   - **Where it lands.** The notice lists the citing code and test sites.
+   - **The alternative.** The builder would read `canon history` and work out the net change itself. That costs more calls and more tokens, and it risks misreading a run of folds.
+   - **Cost.** The diff is computed when the notice is read (`canon notices`), from the record. Nothing is stored twice, so it cannot go stale.
+   - **When not to use it.** Where the diff would be larger than reading the entry whole, as with a new requirement, the notice gives the entry instead.
 
 ## Porting: how the skill is used (a recommendation, not a skill rule)
 
@@ -50,7 +72,7 @@ There is no pilot (item 90). The first tier's results are read before the second
 ## For Bob
 
 1. **The four skills, and their place** in `.claude/skills/`. Recommended.
-2. **The notice decisions 1-4 above.** Recommended as written.
+2. **The notice decisions 1-6 above** (2, 5 and 6 revised after Bob's comments of 20 December 2026). Recommended as written.
 3. **Porting by workflow per tier: port, verify blind, fix.** Recommended.
 4. **When the drafts become files.** Recommended: once you rule, they go in by pull request. They change what every session loads, so I will put the merged text in front of you first, as `CLAUDE.md` changes are. Skills are not in the list of files only you merge.
 
@@ -104,9 +126,10 @@ description: Building or changing one Civicsmith package: writing code to its co
 # Building a package
 
 ## Start
-- Read the package's `CLAUDE.md`: its contract and the canon keys it implements, with titles.
-- `canon show` those keys, with their overlays and reasons. They are the requirements. The contract (`contract.ts`) is the interface.
+- Read the Foundation and the Common ground: the values and the rules every part of Civicsmith keeps.
+- Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show`). Those entries are the requirements.
 - The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
+- Then read the open notices. Bring in more when an identified need calls for it, and never a section with no identified need. Use a worker for a wide search or a read-only check.
 
 ## While building
 - A requirement that is unclear, missing or contradicted is a question on its entry (`canon ask <key> file --kind question`), raised and left open. Never settle it in code. If work can go on around it, go on.
@@ -114,7 +137,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 - Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
 
 ## Notices (after the port)
-- `canon notices <package>` lists what the package must update. Take them all in one change.
+- `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
 - A changed contract item raises notices for its users when merged. Do not edit their packages.
 
 ## Done
