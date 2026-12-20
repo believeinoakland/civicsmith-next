@@ -1,0 +1,45 @@
+# The one required check (harvest map §6 items 192-193). It always runs and always reports, so a pull
+# request that changes only documents passes in seconds. A suite runs only when its inputs changed
+# (item 128): until Turborepo arrives with the first packages, "inputs" means the suite's folder or
+# this workflow. Turborepo then replaces the change test below.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: What changed
+        id: changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No base to compare with: run every suite."; echo "canon=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE" HEAD)
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -qE '^(tools/canon/|\.github/workflows/ci\.yml$)'; then
+            echo "canon=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "canon=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.canon == 'true'
+        with:
+          node-version: "22"
+      - name: The canon tool's tests
+        if: steps.changed.outputs.canon == 'true'
+        working-directory: tools/canon
+        run: npm test
