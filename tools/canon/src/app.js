@@ -41,6 +41,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/why": return json(await core.why(db, q("key")));
       case "GET /api/find": return json(await core.find(db, q("q"), Number(q("limit")) || 20));
       case "GET /api/history": return json(await core.history(db, q("key")));
+      case "GET /api/from": return json(await core.fromOld(db, q("q"), Number(q("limit")) || 20));
       case "GET /api/sources": return json(await core.sources(db, q("key")));
       case "GET /api/questions": return json(await core.questions(db, q("state") || "open"));
       case "GET /api/stamp": return json(await core.stamp(db));

@@ -13,7 +13,7 @@ This review reads both standards as adopted (harvest map §6 items 121-140 and 1
 - two cost more than they need to;
 - three are operational needs the standards don't cover yet.
 
-Each gap has a proposed amendment, for Bob to rule on. Until he rules, nothing adopted changes.
+Each gap has a proposed amendment, for Bob to rule on. **Ruled** (Bob, 20 December 2026): all nine as recommended, harvest map §6 items 181-189, with three questions of his answered in the session and a condition on A8. The amended rules are folded into the canon under Engineering as change `chsqme0r6` (new: `h6t7f0` migrations, `p762cz` logs); A5's `canon from` is built.
 
 ## 1. Where every fact lives
 
