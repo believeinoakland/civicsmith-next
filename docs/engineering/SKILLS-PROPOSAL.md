@@ -1,6 +1,6 @@
 # The skills: proposal for Bob
 
-20 December 2026. This is the step after the commenting standard in Bob's sequence (harvest map §6 item 92; handoff: "the skills (architecture, building, a temporary porting skill: small, judgment only, pointing to the canon for rules)"). It is a proposal. Nothing here is adopted until Bob rules.
+20 December 2026. This is the step after the commenting standard in Bob's sequence (harvest map §6 item 92; handoff: "the skills (architecture, building, a temporary porting skill: small, judgment only, pointing to the canon for rules)"). **Adopted** by Bob, 20 December 2026, as recommended (harvest map §6 item 199). The skills are in `.claude/skills/`.
 
 ## What a skill is here
 
