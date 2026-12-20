@@ -188,3 +188,15 @@ test("a source row recorded in error is removed, and the record keeps it", async
   assert.equal(h.at(-1).op, "unsource");
   assert.match(h.at(-1).before, /a\.md/);
 });
+
+test("from: the entries recorded as coming from an old id, matched on every word (§6 item 185)", async () => {
+  const db = fresh();
+  const k = await seed(db);
+  await core.fold(db, { reason: "s", ops: [
+    { op: "source", key: k.sign, document: "civicsmith-copy:build/requirements/strength.md", locator: "R40 (projectBarSet)" },
+    { op: "source", key: k.pub, document: "civicsmith-copy:build/requirements/inquiry.md", locator: "R40" }] }, arch);
+  assert.deepEqual((await core.fromOld(db, "strength.md R40")).map((r) => r.key), [k.sign]);
+  assert.equal((await core.fromOld(db, "R40")).length, 2);
+  assert.equal((await core.fromOld(db, "R4_")).length, 0); // wildcards in the text are taken literally
+  await assert.rejects(core.fromOld(db, "  "), /give an old id/);
+});

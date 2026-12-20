@@ -17,6 +17,7 @@ node tools/canon/cli/canon.mjs ls                      # the top branches
 node tools/canon/cli/canon.mjs show k7m2qx             # an entry with its context
 node tools/canon/cli/canon.mjs why k7m2qx              # its reasons, upward
 node tools/canon/cli/canon.mjs find signs edition      # full-text search
+node tools/canon/cli/canon.mjs from strength.md R40    # entries recorded as coming from an old id
 node tools/canon/cli/canon.mjs fold change.json --as architect
 ```
 

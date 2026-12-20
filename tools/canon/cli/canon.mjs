@@ -15,6 +15,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   find <words...>          full-text search
   history <key>            the record for a key
   sources <key>            where it came from in the old canon
+  from <old id or passage> the entries recorded as coming from it (e.g. from strength.md R40)
   keys <package-key>       the entries a package implements
   questions [state]        open questions and challenges (or: answered, folded)
   pending                  changes waiting for Bob's approval
@@ -118,6 +119,7 @@ async function main() {
     case "why": return print(await api("GET", `/api/why?key=${enc(rest[0])}`), (d) => d.map((r) => `${"  ".repeat(r.depth - 1)}${r.rel} → ${r.key} ${r.kind} ${r.title}`).join("\n") || "(no linked reasons)");
     case "find": return print(await api("GET", `/api/find?q=${enc(rest.join(" "))}`), (d) => d.map((r) => `${line(r)}\n      in: ${r.path}`).join("\n") || "(nothing found)");
     case "history": return print(await api("GET", `/api/history?key=${enc(rest[0])}`), (d) => d.map((h) => `${h.at.slice(0, 19)} ${h.id} ${h.state} ${h.authority} ${h.role} ${h.op} ${h.target}: ${h.reason}`).join("\n") || "(no history)");
+    case "from": return print(await api("GET", `/api/from?q=${enc(rest.join(" "))}`), (d) => d.map((s) => `${s.key}  ${s.kind.padEnd(11)} ${s.title}${s.status === "current" ? "" : " (" + s.status + ")"}\n      from: ${s.document} ${s.locator}`).join("\n") || "(nothing recorded from it)");
     case "sources": return print(await api("GET", `/api/sources?key=${enc(rest[0])}`), (d) => d.map((s) => `${s.document} ${s.locator}`).join("\n") || "(no sources)");
     case "keys": return print(await api("GET", `/api/implements?key=${enc(rest[0])}`), (d) => d.map(line).join("\n") || "(none)");
     case "questions": return print(await api("GET", `/api/questions?state=${enc(rest[0] || "open")}`), (d) => d.map((x) => `${x.id} ${x.kind} on ${x.key || "the canon"} ${x.title ? `(${x.title}) ` : ""}by ${x.by}: ${x.text}`).join("\n") || "(none)");

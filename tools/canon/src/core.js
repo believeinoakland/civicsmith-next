@@ -124,6 +124,17 @@ export async function history(db, key) {
     FROM history h JOIN change c ON c.id = h.change WHERE h.key = ? ORDER BY c.seq, h.n`, key);
 }
 
+// The entries recorded as coming from an old id or passage (harvest map §6 item 185): every word given must
+// appear in the source's document and locator, so "strength.md R40" finds R40 of that module only.
+export async function fromOld(db, text, limit = 20) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) throw new CanonError("give an old id or passage, for example: strength.md R40");
+  const where = words.map(() => "(s.document || ' ' || s.locator) LIKE ? ESCAPE '\\'").join(" AND ");
+  const args = words.map((w) => "%" + w.replace(/[\\%_]/g, (c) => "\\" + c) + "%");
+  return all(db, `SELECT s.key, e.kind, e.title, e.status, s.document, s.locator FROM source s JOIN entry e ON e.key = s.key
+    WHERE ${where} ORDER BY e.status, e.title LIMIT ?`, ...args, limit);
+}
+
 export async function sources(db, key) {
   return all(db, "SELECT document, locator FROM source WHERE key = ?", key);
 }
