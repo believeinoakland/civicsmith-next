@@ -2,9 +2,9 @@
 
 `rulings-172-180` folded Bob's answers to nine challenges, all "As recommended" on 20 December 2026. Every edit, unsource, unlink and retire carries a note that names its item. Each changed entry has a `source` row `docs/harvest/HARVEST-MAP.md`, "§6 item N". Where a losing side was the whole of a source row, that row is re-added with " (superseded)". This applies to K4173 and spec 15 rule 19a on `mp168w`, and to spec 05 rule 60 on `rvqh7x`. Where a losing source still carries other sentences of the entry, its row is kept as it was; see the last section. Folds are in `/tmp/claude-0/s/281142612718/scratchpad/rulings-172-180/fold-N.json`.
 
-**172** (q9g6ccpcs): **pending** (`c56e206gw`, foundation). Entry: `ft70ch` "Bias is declared" (settled). Once approved, it holds that every hunch a case leans on is cleared before publication. The rest of the body is unchanged. Sources added: §6 items 141 and 172. After Bob approves, run `canon applied q9g6ccpcs c56e206gw --as architect --by rulings-172-180`.
+**172** (q9g6ccpcs): approved by Bob and marked applied (`c56e206gw`, foundation). Entry: `ft70ch` "Bias is declared" (settled). Once approved, it holds that every hunch a case leans on is cleared before publication. The rest of the body is unchanged. Sources added: §6 items 141 and 172. After Bob approves, run `canon applied q9g6ccpcs c56e206gw --as architect --by rulings-172-180`.
 
-**173** (q15jcz7xg): **pending** (`cs58g3rpx`, foundation). Entry: `2f53y2` "Keys" (settled). Once approved, it holds that an entry is retired only when it is obsolete, and that retired keys stay in the record and are never reused. "And nothing cites it" is gone. Sources added: §6 items 134 and 173. After approval, run `canon applied q15jcz7xg cs58g3rpx …`.
+**173** (q15jcz7xg): approved by Bob and marked applied (`cs58g3rpx`, foundation). Entry: `2f53y2` "Keys" (settled). Once approved, it holds that an entry is retired only when it is obsolete, and that retired keys stay in the record and are never reused. "And nothing cites it" is gone. Sources added: §6 items 134 and 173. After approval, run `canon applied q15jcz7xg cs58g3rpx …`.
 
 **174** (qqzjpchg0), `cy09a6crj`.
 - `2cw2bn`: settled. The standard metadata no longer lists the content classification. Every other item is unchanged.

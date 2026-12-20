@@ -13,7 +13,7 @@ cpbsx3zp6, cytqbv89c, cr67mn9a8, chtd5ft8h, cbe0y2h99, c5ew2r5wm, cg0v3jzcz, cn9
 
 **Waiting for Bob.**
 - `c06wmyh8t` respells six Foundation entries: `nzhmby`, `yj3j5p`, `j9qjrh`, `b32evp`, `gk3fwm` and `70jx38`.
-- `ft70ch` ("Bias is declared") is held back because item 172's change `c56e206gw` on it is still waiting. Its two words (labelled, relabelled) are respelled once that change is approved.
+- `c06wmyh8t` approved by Bob. `ft70ch` ("Bias is declared") was held back until item 172 was approved, then respelled in `cysa2vdpv` (two words: labelled, relabelled), which waits for his approval.
 
 **Item 176's follow-up.** The three remaining technical uses of "event" are now "message". These are `pbbh3w` and `02530w` (the capture queue) and `jhfs3f` (the outbox), in change `cp5pjwnwh`.
 
