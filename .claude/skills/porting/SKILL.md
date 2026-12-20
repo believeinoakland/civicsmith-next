@@ -7,9 +7,9 @@ description: Porting one module of the old Civicsmith (neobobkrause/civicsmith-c
 Use with the `building` skill. This adds only what porting needs.
 
 ## Where it goes
-The harvest map §4 row gives the module's target package, its mode and its wave. The port runs bottom tier up. A module whose package's contract is not written waits for it.
+The harvest map §4 row gives the module's target package, its mode and its wave. The port runs by dependency level, from the bottom: level 0 depends on nothing in its own tier, each next level only on those below it. All packages of one level may be ported at once. A module whose package's contract is not written waits for it.
 
-A tier starts only when no notice is open on a package below it and their tests pass. A module that needs a change in a lower tier (a missing or flawed contract item) raises a notice on that package and waits for it; the rest of the tier goes on.
+A level starts only when no notice is open on a package below it and their tests pass. A module that needs a change in a lower level (a missing or flawed contract item) raises a notice on that package and waits for it; the rest of the level goes on.
 
 ## Reading the old code
 - Read the old module and its tests. Porting is the one place where reading earlier code is the method.
