@@ -1,0 +1,25 @@
+---
+name: building
+description: Building or changing one Civicsmith package: writing code to its contract, taking its update notices, citing the canon. Use whenever a session edits a package's code, contract or tests.
+---
+# Building a package
+
+## Start
+- Read the Foundation and the Common ground: the values and the rules every part of Civicsmith keeps.
+- Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show`). Those entries are the requirements.
+- The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
+- Then read the open notices. Bring in more when an identified need calls for it, and never a section with no identified need. Use a worker for a wide search or a read-only check.
+
+## While building
+- A requirement that is unclear, missing or contradicted is a question on its entry (`canon ask <key> file --kind question`), raised and left open. Never settle it in code. If work can go on around it, go on.
+- Use another package only through an item of its contract.
+- When unsure how to do something, look at how the old code (`neobobkrause/civicsmith-copy`, read-only) and its tests did it: they hold lessons in design and UX. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, and anything borrowed is checked against the entries it touches.
+- Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
+
+## Notices
+- `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
+- A changed contract item raises notices for its users when merged. Do not edit their packages.
+- During the port, a tier's notices, and those of every tier below it, are all taken before the next tier starts.
+
+## Done
+A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows.
