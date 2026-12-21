@@ -1,5 +1,5 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone, and what it reports about itself. Its tables live in the head. Installing the first administrator and
+// time zone and fiscal year, and what it reports about itself. Its tables live in the head. Installing the first administrator and
 // arming the alarm are the owners' own install acts; this package installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
@@ -10,6 +10,7 @@ import { INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl } from "./src/declaration.ts";
 import {
   installInstance as installInstanceImpl,
   startInstance as startInstanceImpl,
+  teamFiscalYearReader as teamFiscalYearReaderImpl,
   teamReader as teamReaderImpl,
 } from "./src/instance.ts";
 import {
@@ -18,7 +19,9 @@ import {
   producingTeam as producingTeamImpl,
   profiles as profilesImpl,
   recordTeam as recordTeamImpl,
+  setTeamFiscalYear as setTeamFiscalYearImpl,
   setTeamZone as setTeamZoneImpl,
+  teamFiscalYear as teamFiscalYearImpl,
   teamZone as teamZoneImpl,
 } from "./src/ops.ts";
 
@@ -178,6 +181,51 @@ export const setTeamZone: Op<
   ArgumentsMalformed | NotAnAdministrator | ZoneUnknown,
   "authored"
 > = setTeamZoneImpl;
+
+// ---- the team's fiscal year ----
+
+/** A fiscal year as a team states it: its first day, as `MM-DD`, and whether a year is named by the calendar year it
+ *  starts in (`start`) or ends in (`end`); the form a jurisdiction profile gives a body's fiscal year in. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export type StatedFiscalYear = { readonly start: string; readonly namedBy: "start" | "end" };
+
+/** The fiscal year the team stated, or `null` while it states none, when the fiscal year of a body is read from the
+ *  jurisdiction profile that holds it. Written only by `setTeamFiscalYear`. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export type TeamFiscalYear = { readonly fiscalYear: StatedFiscalYear | null };
+
+/** Takes nothing, and answers the fiscal year the team stated, or that it states none. Every class may ask, as for the
+ *  zone. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export const teamFiscalYear: Op<Record<never, never>, TeamFiscalYear, never, "look"> = teamFiscalYearImpl;
+
+/** The first day is not a day of the year as `MM-DD`, or a year is said to be named by neither its start nor its end. */
+export type FiscalYearMalformed = "fiscal_year_malformed";
+
+/** Takes a fiscal year, or `null` to withdraw the team's statement so the profiles' fiscal years govern again, and
+ *  records it as the team's, as the caller's act, every earlier one kept. Kept beside the zone and set as it is: the
+ *  founder at setup and an administrator afterward, through this op, admitted to an administrator's session alone.
+ *  The fiscal year is taken as text and checked after the caller is found to administer, so a caller refused as not
+ *  administering learns nothing of it. A first day of `02-29` is taken, as the profiles take it. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+// canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const setTeamFiscalYear: Op<
+  { readonly fiscalYear: { readonly start: string; readonly namedBy: string } | null },
+  TeamFiscalYear,
+  ArgumentsMalformed | NotAnAdministrator | FiscalYearMalformed,
+  "authored"
+> = setTeamFiscalYearImpl;
+
+/** Reads the fiscal year the team stated, answering `null` while it states none; read afresh at every call, never
+ *  kept. The same shape as `substrate/money`'s `TeamFiscalYearReader`, which instance does not import. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export type TeamFiscalYearReader = () => StatedFiscalYear | null;
+
+/** Takes instance's hold, and returns the reader of the team's stated fiscal year that the composition root gives
+ *  `substrate/money` at its start. A statement recorded after startup is read from the next call on. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export const teamFiscalYearReader: (root: InstanceRoot) => TeamFiscalYearReader = teamFiscalYearReaderImpl;
 
 // ---- what it is ----
 

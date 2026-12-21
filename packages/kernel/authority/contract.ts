@@ -3,7 +3,15 @@
 // the handles below. Its tables live in the head.
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps, SightProducer } from "@civicsmith/kernel-ops";
+import type {
+  CallContext,
+  DryRunMismatch,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  SightProducer,
+} from "@civicsmith/kernel-ops";
 import type {
   Actor,
   Clock,
@@ -64,6 +72,7 @@ import {
   withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
 import {
+  contributeReader as contributeReaderImpl,
   installClaim as installClaimImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
   startAuthority as startAuthorityImpl,
@@ -258,6 +267,22 @@ export const startAuthority: (
   clock: Clock,
   randomness: Randomness,
 ) => Outcome<AuthorityStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startAuthorityImpl;
+
+/** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
+ *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
+ *  caller, an assistant's credential, the scheduler's and the operator's classes and a stranger among them, since only
+ *  a session holds capabilities. Read from the record at every call, never kept, so a capability withdrawn or a member
+ *  deactivated reads as not held from the next call on. Whether the caller has joined a project is the call's sight,
+ *  not this. The same shape as `substrate/money`'s `ContributeReader`, which authority does not import. */
+// canon:16bxxq — Capabilities gate a session, not a credential
+// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+export type ContributeReader = (ctx: CallContext) => boolean;
+
+/** Takes authority's hold, and returns the reader of the contribute capability that the composition root gives the
+ *  packages that gate an act on it (`substrate/money`, `substrate/organisations`, `substrate/analysis`) at their start. */
+// canon:16bxxq — Capabilities gate a session, not a credential
+export const contributeReader: (root: AuthorityRoot) => ContributeReader = contributeReaderImpl;
 
 /** The password given is shorter than the least length kept. */
 export type PasswordWeak = "password_weak";

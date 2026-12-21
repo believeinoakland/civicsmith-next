@@ -1,5 +1,5 @@
 // Instance in workerd, over a real store and ops kernel: the team written once, the profiles chosen at install and
-// kept by an update, the team's zone, and the report asked of the runtime at every call.
+// kept by an update, the team's zone and fiscal year, and the report asked of the runtime at every call.
 import assert from "node:assert/strict";
 import { governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -40,8 +40,10 @@ import {
   type PartsProbe,
   profiles,
   recordTeam,
+  setTeamFiscalYear,
   setTeamZone,
   startInstance,
+  teamFiscalYearReader,
   teamReader,
 } from "../../contract.ts";
 
@@ -242,6 +244,7 @@ export const Cases = casesObject({
         ["record_team", { team: "River Town!" }],
         ["choose_profiles", { profiles: ["nowhere-profile", "nowhere-profile"] }],
         ["set_team_zone", { zone: "Mars/Olympus_Mons" }],
+        ["set_team_fiscal_year", { fiscalYear: { start: "13-45", namedBy: "middle" } }],
       ] as const;
       for (const [op, args] of sent)
         assert.deepEqual(await ask(w, op, "session-bob", args), { ok: false, code: "not_an_administrator" }, op);
@@ -258,6 +261,10 @@ export const Cases = casesObject({
         ok: false,
         code: "not_an_administrator",
       });
+      assert.deepEqual(
+        await call(w.desk, bob, setTeamFiscalYear, { fiscalYear: { start: "13-45", namedBy: "middle" } }),
+        { ok: false, code: "not_an_administrator" },
+      );
     },
 
   // canon:xvg0vd — The store's recorded producing team governs
@@ -464,6 +471,144 @@ export const Cases = casesObject({
     assert.equal(governingZone(ids, (zone.value as { zone: string }).zone), "Europe/Berlin");
   },
 
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "the team states no fiscal year until an administrator records one, and every class may read it": async (state) => {
+    const w = world(state);
+    for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(
+        await ask(w, "team_fiscal_year", credential),
+        { ok: true, value: { fiscalYear: null } },
+        credential,
+      );
+    assert.equal(teamFiscalYearReader(w.root)(), null);
+  },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  "an administrator states the fiscal year, corrects it and withdraws it, as their own act, and the newest stands":
+    async (state) => {
+      const w = world(state);
+      assert.deepEqual(
+        await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "07-01", namedBy: "end" } }),
+        { ok: true, value: { written: { fiscalYear: { start: "07-01", namedBy: "end" } }, by: "ann", at: AT } },
+      );
+      assert.deepEqual(
+        await call(w.desk, await context(w, "session-ann"), setTeamFiscalYear, {
+          fiscalYear: { start: "10-01", namedBy: "start" },
+        }),
+        { ok: true, value: { written: { fiscalYear: { start: "10-01", namedBy: "start" } }, by: "ann", at: AT } },
+      );
+      // A restart reads the store, never anything kept from before.
+      assert.deepEqual(await ask(world(state), "team_fiscal_year", "scheduler"), {
+        ok: true,
+        value: { fiscalYear: { start: "10-01", namedBy: "start" } },
+      });
+      assert.deepEqual(await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: null }), {
+        ok: true,
+        value: { written: { fiscalYear: null }, by: "ann", at: AT },
+      });
+      assert.deepEqual(await ask(w, "team_fiscal_year"), { ok: true, value: { fiscalYear: null } });
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "the fiscal-year reader reads the store afresh at every call, so a statement made after start is read from the next call on":
+    async (state) => {
+      const w = world(state);
+      const reader = teamFiscalYearReader(w.root);
+      assert.equal(reader(), null);
+      assert.equal(
+        (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "04-01", namedBy: "start" } })).ok,
+        true,
+      );
+      assert.deepEqual(reader(), { start: "04-01", namedBy: "start" });
+      assert.deepEqual(teamFiscalYearReader(world(state).root)(), { start: "04-01", namedBy: "start" });
+      assert.equal((await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: null })).ok, true);
+      assert.equal(reader(), null);
+    },
+
+  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  "a member who is not an administrator, or any other caller, cannot state the fiscal year, and nothing changes":
+    async (state) => {
+      const w = world(state);
+      const stated = { fiscalYear: { start: "07-01", namedBy: "end" } };
+      assert.deepEqual(await ask(w, "set_team_fiscal_year", "session-bob", stated), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await call(w.desk, await context(w, "session-bob"), setTeamFiscalYear, { fiscalYear: null }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await ask(w, "set_team_fiscal_year", "assistant", stated), {
+        ok: false,
+        code: "assistant_fenced",
+        refusedClass: "assistant",
+      });
+      for (const [credential, refusedClass] of [
+        [undefined, "stranger"],
+        ["scheduler", "scheduler"],
+        ["operator", "operator"],
+      ] as const)
+        assert.deepEqual(await ask(w, "set_team_fiscal_year", credential, stated), {
+          ok: false,
+          code: "class_refused",
+          refusedClass,
+        });
+      assert.deepEqual(await ask(w, "team_fiscal_year"), { ok: true, value: { fiscalYear: null } });
+    },
+
+  "a fiscal year not given as a first day and a naming, or naming no day of the year, is refused and changes nothing":
+    async (state) => {
+      const w = world(state);
+      for (const args of [
+        {},
+        null,
+        { fiscalYear: "07-01" },
+        { fiscalYear: { start: "07-01" } },
+        { fiscalYear: { start: 701, namedBy: "start" } },
+        { fiscalYear: { start: "07-01", namedBy: true } },
+      ])
+        assert.deepEqual(
+          await ask(w, "set_team_fiscal_year", "session-ann", args),
+          { ok: false, code: "arguments_malformed" },
+          JSON.stringify(args),
+        );
+      for (const fiscalYear of [
+        { start: "7-01", namedBy: "start" },
+        { start: "00-10", namedBy: "start" },
+        { start: "13-01", namedBy: "start" },
+        { start: "02-30", namedBy: "start" },
+        { start: "04-31", namedBy: "end" },
+        { start: "07-00", namedBy: "end" },
+        { start: "", namedBy: "end" },
+        { start: "07-01", namedBy: "middle" },
+        { start: "07-01", namedBy: "End" },
+      ])
+        assert.deepEqual(
+          await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear }),
+          { ok: false, code: "fiscal_year_malformed" },
+          JSON.stringify(fiscalYear),
+        );
+      // A package's call reaches the handler without the door's parser, and is held to the same check.
+      assert.deepEqual(
+        await call(w.desk, await context(w, "session-ann"), setTeamFiscalYear, {
+          fiscalYear: { start: "02-30", namedBy: "start" },
+        }),
+        { ok: false, code: "fiscal_year_malformed" },
+      );
+      assert.deepEqual(await ask(w, "team_fiscal_year"), { ok: true, value: { fiscalYear: null } });
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "a first day of 02-29 is taken, as the profiles take a body's fiscal year": async (state) => {
+    const w = world(state);
+    assert.equal(
+      (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "02-29", namedBy: "end" } })).ok,
+      true,
+    );
+    assert.deepEqual(teamFiscalYearReader(w.root)(), { start: "02-29", namedBy: "end" });
+  },
+
   // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
   // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
   "the report is each part's as the probe gives it, asked afresh at every call": async (state) => {
@@ -491,16 +636,26 @@ export const Cases = casesObject({
   },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
-  "a purge of the whole store clears neither the team, nor the profiles, nor the zone": async (state) => {
+  "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year": async (
+    state,
+  ) => {
     const w = world(state);
     installInstance(w.root, [FIRST]);
     assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
     assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "UTC" })).ok, true);
+    assert.equal(
+      (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "07-01", namedBy: "end" } })).ok,
+      true,
+    );
     value(registerHoldCheck(w.store, async () => false));
     value(await purge(w.store, STORE_NAME, { form: "whole" }));
     assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
     assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
     assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "UTC" } });
+    assert.deepEqual(await ask(w, "team_fiscal_year"), {
+      ok: true,
+      value: { fiscalYear: { start: "07-01", namedBy: "end" } },
+    });
   },
 
   "starting twice on one ops hold is refused, as is starting on another package's hold": (state) => {
