@@ -341,8 +341,8 @@ export const FIELD_ALIASES: Readonly<Record<string, CoreFieldName>> = FIELD_ALIA
 
 /** A value front matter holds: a scalar, a list of scalars or of one-level maps, or a one-level map. */
 export type FrontMatterScalar = null | boolean | number | string;
-/** A one-level map of scalars, as an element of a list or a field's value. */
-export type FrontMatterMap = { readonly [key: string]: FrontMatterScalar };
+/** A one-level map, as an element of a list or a field's value: each member a scalar or an inline list of scalars. */
+export type FrontMatterMap = { readonly [key: string]: FrontMatterScalar | readonly FrontMatterScalar[] };
 /** A front-matter field's value. */
 export type FrontMatterValue = FrontMatterScalar | FrontMatterMap | readonly (FrontMatterScalar | FrontMatterMap)[];
 
@@ -361,8 +361,9 @@ export type ItemOutsideField = "item_outside_field";
 export type ItemMisindented = "item_misindented";
 /** A list item appears inside a field already read as a map. */
 export type ItemInMap = "item_in_map";
-/** A core field's key, or a known alias's, is indented under another field; it is read as top-level and repairable by
- *  moving it to the first column. */
+/** A core field's key, or a known alias's, is indented where the grammar has no place for it; it is read as top-level
+ *  and repairable by moving it to the first column. A key indented where a map's or a list element's member stands is
+ *  that member, whatever its name. */
 // canon:nhj8th — Every top-level key starts at the first column
 export type KeyBuried = "key_buried";
 /** A key that is neither core nor an alias is indented where the grammar has no place for it. */
@@ -408,10 +409,11 @@ export type ReadDocument = {
 };
 
 /** Takes a document's whole text and reads its front matter under the restricted grammar: `---` fences, top-level
- *  keys at the first column, one-level maps and lists indented two spaces, list elements' keys four. A buried core
- *  field is recovered for the checks that follow and reported; a known alias is read under its canonical name unless
- *  that name is written too, which then keeps its own value; a key is always an own property, never reaching a
- *  prototype. Never refuses: what is wrong is reported in the findings. */
+ *  keys at the first column, one-level maps and lists indented two spaces, list elements' keys four, inline `[a, b]`
+ *  lists after a key. A buried core field is recovered for the checks that follow and reported; a known alias is read
+ *  under its canonical name unless that name is written too, which then keeps its own value; a key is always an own
+ *  property, never reaching a prototype. The body is the text after the closing fence's line, byte for byte. Never
+ *  refuses: what is wrong is reported in the findings. */
 // canon:0c3kz4 — Front matter
 // canon:nhj8th — Every top-level key starts at the first column
 export const readDocument: (text: string) => ReadDocument = readDocumentImpl;

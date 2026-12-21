@@ -69,7 +69,10 @@ test("a document that does not begin with a fence is fence_missing; one never cl
 test("lines split on LF or CRLF, and the body is the text after the closing fence", () => {
   const r = readDocument("---\r\ntitle: x\r\n---\r\nb1\r\nb2");
   assert.deepEqual(only(r), { title: "x" });
-  assert.equal(r.body, "b1\nb2");
+  // The body keeps its bytes as written, CRLF included.
+  assert.equal(r.body, "b1\r\nb2");
+  assert.equal(readDocument("---\r\n---\r\n").body, "");
+  assert.equal(readDocument("---\n---\r\nx\ry\n").body, "x\ry\n");
   assert.equal(readDocument("---\n---").body, "");
   assert.equal(readDocument("---\n---\n").body, "");
   assert.equal(readDocument("---\na: 1\n---\n---\nz").body, "---\nz");
@@ -165,11 +168,30 @@ test("scalars: blank, null, ~, booleans, quotes taken literally, inline lists, i
     assert.deepEqual(only(readDocument(`---\nk: ${raw}\n---\n`))?.k, [], raw);
   // Blank and whole-line comment lines are skipped wherever they fall.
   assert.deepEqual(only(readDocument(doc("", "# c", "a:", "", "  # c", "  - 1", "   ", "b: 2"))), { a: [1], b: 2 });
-  // Inside a block, a blank value is the empty string, and an inline list is text.
+  // Inside a block, a blank value is the empty string; an inline list after a key is a list, and a bare item is text.
   assert.deepEqual(only(readDocument(doc("a:", "  x: ", "  y: [1]", "b:", "  - ''", "  - [2]"))), {
-    a: { x: "", y: "[1]" },
+    a: { x: "", y: [1] },
     b: ["", "[2]"],
   });
+  // As old bundles wrote them: an inline list in a map and in a list element, empty or not.
+  assert.deepEqual(
+    only(
+      readDocument(
+        doc(
+          "resolution:",
+          '  kind: "dissolved"',
+          "  coordinates: [scope, time_or_occasion] # c",
+          "findings:",
+          "  - id: X",
+          "    citations: []",
+        ),
+      ),
+    ),
+    {
+      resolution: { kind: "dissolved", coordinates: ["scope", "time_or_occasion"] },
+      findings: [{ id: "X", citations: [] }],
+    },
+  );
 });
 
 test("every line outside the grammar is reported with its code and line, and reading goes on", () => {
@@ -217,6 +239,22 @@ test("a buried core field is key_buried, repairable, and recovered at the top le
   const r = readDocument(doc("references:", "  - a", "  title: t", "  - b"));
   assert.deepEqual(codes(r), [["key_buried", 4, "title", true]]);
   assert.deepEqual(r.fields, { references: ["a", "b"], title: "t" });
+  // Buried with no value, it opens its own block, so the items under it are its own and not the preceding list's.
+  const open = readDocument(doc("a:", "  - x", "   references:", "  - y", "   status:", "  k: v"));
+  assert.deepEqual(codes(open), [
+    ["key_buried", 4, "references", true],
+    ["key_buried", 6, "status", true],
+    ["alias_used", 6, "status", true],
+  ]);
+  assert.deepEqual(open.fields, { a: ["x"], references: ["y"], current_state: { k: "v" } });
+  // A core field's name where a map's or an element's member stands is that member: the grammar has a place for it.
+  assert.deepEqual(
+    only(readDocument(doc("produced_by:", "  mode: m", "  title: t", "refs:", "  - id: X", "    type: y"))),
+    {
+      produced_by: { mode: "m", title: "t" },
+      refs: [{ id: "X", type: "y" }],
+    },
+  );
   // A key that fits a place is not buried; a key neither core nor an alias, an inherited name among them, stays misindented.
   assert.deepEqual(only(readDocument(doc("m:", "  status: x"))), { m: { status: "x" } });
   for (const key of ["other", "constructor", "toString", "hasOwnProperty"]) {
@@ -409,10 +447,13 @@ test("a written document reads back to the same fields and body, with no finding
     ...CORE,
     top: scalars,
     map: Object.fromEntries(scalars.map((v, i) => [`k${i}`, v])),
-    elements: scalars.map((v) => ({ first: v, second: v })),
+    elements: scalars.map((v) => ({ first: v, second: v, list: [v, v] })),
+    lists: { empty: [], awkward: scalars, zero: [-0, 0] },
+    zeros: [-0, 0, { z: -0, list: [-0] }],
+    negativeZero: -0,
     ...Object.fromEntries(scalars.map((v, i) => [`s${i}`, v])),
   };
-  for (const body of ["", "## Summary\ntext\n", "\n\nx", "---\n"]) {
+  for (const body of ["", "## Summary\ntext\n", "\n\nx", "---\n", "a\r\nb", "\r\n## S\r\nx\r", "a\rb"]) {
     const r = readDocument(writeDocument(fields, body));
     assert.deepEqual(r.findings, [], body);
     assert.deepEqual(r.fields, fields, body);
@@ -430,6 +471,8 @@ test("a value the layout cannot carry, or a field under an alias, throws", () =>
     { "bad key": 1 },
     { extra: Number.NaN },
     { extra: 1e21 },
+    { extra: { list: ["a,b"] } },
+    { extra: [{ first: 1, list: ["x\ny"] }] },
     { status: "x" },
   ];
   for (const over of cannot) assert.throws(() => writeDocument({ ...CORE, ...over }, ""), JSON.stringify(over));

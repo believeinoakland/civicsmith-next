@@ -1,7 +1,7 @@
 // Front matter read under the restricted grammar and written in the canonical layout. The grammar: `---` fences;
 // top-level keys at the first column; a field's one-level map or list indented two spaces, with `- ` items; a list
-// element's further keys indented four; inline `[a, b]` lists for a top-level value; `# ` comments after values; a
-// value wrapped in double or single quotes is taken literally, with no escapes.
+// element's further keys indented four; inline `[a, b]` lists for a top-level value and for a map's or an element's
+// value; `# ` comments after values; a value wrapped in double or single quotes is taken literally, with no escapes.
 import type {
   CoreFieldName,
   FrontMatterFields,
@@ -88,9 +88,9 @@ function parseScalar(raw: string): FrontMatterScalar {
   return v;
 }
 
-// A top-level value may be an inline list; its elements, and every value inside a map or a list, are scalars, so a
-// value read always has the shape the contract gives it.
-function parseTopValue(raw: string): FrontMatterValue {
+// A value written after a key, at the top level or in a map or a list element, may be an inline list of scalars; a
+// bare list item is always a scalar, so a value read always has the shape the contract gives it.
+function parseKeyedValue(raw: string): FrontMatterScalar | FrontMatterScalar[] {
   const v = stripComment(raw).trim();
   if (v.startsWith("[") && v.endsWith("]")) {
     const inner = v.slice(1, -1).trim();
@@ -101,13 +101,15 @@ function parseTopValue(raw: string): FrontMatterValue {
 
 type Block =
   | { readonly mode: "open"; readonly key: string; readonly into: Record<string, unknown> }
-  | { readonly mode: "map"; readonly key: string; readonly map: Record<string, FrontMatterScalar> }
+  | { readonly mode: "map"; readonly key: string; readonly map: Record<string, MapValue> }
   | {
       readonly mode: "list";
       readonly key: string;
       readonly list: (FrontMatterScalar | FrontMatterMap)[];
-      element: Record<string, FrontMatterScalar> | null;
+      element: Record<string, MapValue> | null;
     };
+
+type MapValue = FrontMatterScalar | FrontMatterScalar[];
 
 // canon:0c3kz4 — Front matter
 // canon:nhj8th — Every top-level key starts at the first column
@@ -168,7 +170,7 @@ export function readDocument(text: string): ReadDocument {
         const canonical = aliasOf(key) ?? key;
         block = { mode: "open", key: canonical, into: into ?? {} };
       } else {
-        field(key, lineNumber, parseTopValue(rest));
+        field(key, lineNumber, parseKeyedValue(rest));
       }
       continue;
     }
@@ -191,8 +193,8 @@ export function readDocument(text: string): ReadDocument {
       }
       const elementKey = KEY_LINE.exec(rest);
       if (elementKey !== null && stripComment(elementKey[2] as string).trim() !== "") {
-        const element: Record<string, FrontMatterScalar> = {};
-        put(element, elementKey[1] as string, parseScalar(elementKey[2] as string));
+        const element: Record<string, MapValue> = {};
+        put(element, elementKey[1] as string, parseKeyedValue(elementKey[2] as string));
         block.list.push(element);
         block.element = element;
       } else {
@@ -205,18 +207,24 @@ export function readDocument(text: string): ReadDocument {
     if (m !== null) {
       const [, indent, key, rest] = m as unknown as [string, string, string, string];
       if (block !== null && block.mode === "open" && indent.length === 2) {
-        const map: Record<string, FrontMatterScalar> = {};
+        const map: Record<string, MapValue> = {};
         put(block.into, block.key, map);
-        put(map, key, parseScalar(rest));
+        put(map, key, parseKeyedValue(rest));
         block = { mode: "map", key: block.key, map };
       } else if (block !== null && block.mode === "map" && indent.length === 2) {
-        put(block.map, key, parseScalar(rest));
+        put(block.map, key, parseKeyedValue(rest));
       } else if (block !== null && block.mode === "list" && block.element !== null && indent.length === 4) {
-        put(block.element, key, parseScalar(rest));
+        put(block.element, key, parseKeyedValue(rest));
       } else if (isCore(key) || aliasOf(key) !== null) {
         // A core field absorbed under another is recovered at the top level for the checks that follow.
         find("key_buried", lineNumber, key, true);
-        field(key, lineNumber, parseScalar(rest));
+        if (stripComment(rest).trim() === "") {
+          // With no value it opens its own block, so the items under it are its own, not the preceding field's.
+          const into = field(key, lineNumber, []);
+          block = { mode: "open", key: aliasOf(key) ?? key, into: into ?? {} };
+        } else {
+          field(key, lineNumber, parseKeyedValue(rest));
+        }
       } else {
         find("key_misindented", lineNumber, key);
       }
@@ -226,33 +234,70 @@ export function readDocument(text: string): ReadDocument {
   }
 
   for (const name of CORE_FIELDS) if (!Object.hasOwn(fields, name)) find("core_field_missing", null, name);
-  return { fields: fields as FrontMatterFields, findings, body: lines.slice(end + 1).join("\n") };
+  return { fields: fields as FrontMatterFields, findings, body: text.slice(bodyStart(text, lines, end)) };
+}
+
+// Where the body begins: after the closing fence's line and its own line ending, so the body keeps its bytes as written,
+// `\r\n` included.
+function bodyStart(text: string, lines: readonly string[], fence: number): number {
+  let at = 0;
+  for (let i = 0; i <= fence; i++) {
+    at += (lines[i] as string).length;
+    if (text.startsWith("\r\n", at)) at += 2;
+    else if (text[at] === "\n") at += 1;
+  }
+  return at;
 }
 
 // ---- writing ----
 
-// Where a scalar is written decides how it is read back: a top-level value may open a block or an inline list, a list
-// item may read as a map element, and the first key of a list element must hold a value to be read as one.
+// Where a scalar is written decides how it is read back: a top-level value may open a block, a value after a key may
+// read as an inline list, a list item may read as a map element, and the first key of a list element must hold a value
+// to be read as one.
 type Place = "top" | "map" | "first" | "item";
 
 function readsBack(raw: string, value: FrontMatterScalar, place: Place): boolean {
   const v = stripComment(raw).trim();
   if (v === "" && place !== "map") return false;
-  if (place === "top" && v.startsWith("[") && v.endsWith("]")) return false;
+  if (place !== "item" && v.startsWith("[") && v.endsWith("]")) return false;
   if (place === "item") {
     const asKey = KEY_LINE.exec(raw);
     if (asKey !== null && stripComment(asKey[2] as string).trim() !== "") return false;
   }
-  return parseScalar(raw) === value;
+  // `Object.is`, so that `-0` is told from `0`.
+  return Object.is(parseScalar(raw), value);
 }
+
+const scalarCandidates = (value: FrontMatterScalar): string[] =>
+  typeof value === "string"
+    ? [value, `"${value}"`, `'${value}'`]
+    : [value === null ? "null" : Object.is(value, -0) ? "-0" : String(value)];
 
 // A value the layout cannot carry, such as a string holding a line break, is a defect of the caller and throws.
 function writeScalar(value: FrontMatterScalar, place: Place): string {
-  const candidates =
-    typeof value === "string" ? [value, `"${value}"`, `'${value}'`] : [value === null ? "null" : String(value)];
-  const written = candidates.find((raw) => !/[\r\n]/.test(raw) && readsBack(raw, value, place));
+  const written = scalarCandidates(value).find((raw) => !/[\r\n]/.test(raw) && readsBack(raw, value, place));
   if (written === undefined) throw new RangeError("front matter cannot carry this value");
   return written;
+}
+
+// An inline list after a key in a map or a list element. Each element takes the first spelling under which the list
+// written so far reads back as given; an element no spelling carries, such as one holding a comma, throws.
+function writeInlineList(list: readonly FrontMatterScalar[]): string {
+  const written: string[] = [];
+  for (const [i, value] of list.entries()) {
+    const raw = scalarCandidates(value).find((candidate) => {
+      if (/[\r\n]/.test(candidate)) return false;
+      const read = parseKeyedValue(`[${[...written, candidate].join(", ")}]`);
+      return Array.isArray(read) && read.length === i + 1 && read.every((item, j) => Object.is(item, list[j]));
+    });
+    if (raw === undefined) throw new RangeError("front matter cannot carry this value");
+    written.push(raw);
+  }
+  return `[${written.join(", ")}]`;
+}
+
+function writeMapValue(value: FrontMatterScalar | readonly FrontMatterScalar[], place: Place): string {
+  return Array.isArray(value) ? writeInlineList(value) : writeScalar(value as FrontMatterScalar, place);
 }
 
 function writeKey(key: string): string {
@@ -265,7 +310,7 @@ function writeMapLines(map: FrontMatterMap, first: string, rest: string): string
   if (keys.length === 0) throw new RangeError("front matter cannot carry an empty map");
   return keys.map(
     (key, i) =>
-      `${i === 0 ? first : rest}${writeKey(key)}: ${writeScalar(map[key] as FrontMatterScalar, i === 0 && first.endsWith("- ") ? "first" : "map")}`,
+      `${i === 0 ? first : rest}${writeKey(key)}: ${writeMapValue(map[key] as FrontMatterScalar, i === 0 && first.endsWith("- ") ? "first" : "map")}`,
   );
 }
 

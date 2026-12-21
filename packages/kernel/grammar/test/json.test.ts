@@ -68,3 +68,12 @@ test("equal values built in any key order give the same text, and the text parse
     assert.equal(canonicalJson(JSON.parse(c) as JsonValue), c);
   }
 });
+
+test("a hole or undefined that a cast lets through is written as JSON.stringify writes it, so the text is JSON", () => {
+  const holes = [1, , 3] as unknown as JsonValue;
+  assert.equal(canonicalJson(holes), "[1,null,3]");
+  assert.equal(canonicalJson([undefined] as unknown as JsonValue), "[null]");
+  assert.equal(canonicalJson({ b: 1, a: undefined, c: [undefined] } as unknown as JsonValue), '{"b":1,"c":[null]}');
+  for (const v of [holes, { a: undefined, b: { c: undefined } }] as unknown as JsonValue[])
+    assert.deepEqual(JSON.parse(canonicalJson(v)), JSON.parse(JSON.stringify(v)));
+});

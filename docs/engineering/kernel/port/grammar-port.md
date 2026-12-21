@@ -32,7 +32,7 @@ Old tests shown passing on the old code first (`node --test` in the old repo): `
 
 ## Decisions taken in building (technical, recorded here for the coordinator to fold under item 208)
 
-- Inside a map or a list, an inline `[a, b]` is read as text: the contract's value types hold no list inside a map or a list. The old parser nested it. This only matters for hand-written documents that put an inline list inside a block.
+- ~~Inside a map or a list, an inline `[a, b]` is read as text.~~ Reversed by fix V1 below: old bundles carry such lines.
 - `composeId` takes a year from 1000 to 9999 ("four digits"). `parseId` reads any four-digit year, 0000 included.
 - When the same alias is written twice, the later value is kept (as the old code did for duplicates). Between two different aliases, the first one written keeps its value.
 - `instantAt` throws on a moment outside years 0000 to 9999, or on one that is not finite. That is a clock defect.
@@ -40,3 +40,18 @@ Old tests shown passing on the old code first (`node --test` in the old repo): `
 ## Questions
 
 None raised. `vp9bes` is cited on `parseTeamSlug` in the contract but is `kernel/record`'s entry (item 217). The source does not cite it, because no change to that entry would change the parser. The coordinator may want to drop the citation from the contract as well.
+
+## Fixes
+
+From the blind verifier's report (`grammar-verify.md`).
+
+- **V1 fixed.** An inline `[a, b]` after a key in a map or a list element is read as a list again, as the old parser did and as old bundles wrote it (`coordinates: [...]`, `citations: []`); `writeDocument` writes such a member inline and throws for an element no spelling carries (one holding a comma). A bare list item stays a scalar. Contract change: `FrontMatterMap`'s members widened to a scalar or a list of scalars; needs a notice to `kernel/record`, the one contract that reads `FrontMatterFields`.
+- **V2 fixed.** The body is cut from the original text after the closing fence's line ending, so it keeps its bytes (CRLF included) and round-trips. The earlier assertion that a CRLF body reads as LF is changed on purpose to the bytes as written. Contract: `readDocument`'s comment now says the body is byte for byte.
+- **V3 fixed.** `-0` is written `-0`, and the read-back check compares with `Object.is`; tested top-level, in a map, in a list and in inline lists.
+- **V4 fixed by narrowing the wording.** A key standing where a map's or an element's member stands is that member, whatever its name (`references: - id: X`, `visuals: - type: png` are real members), so only a key where the grammar has no place is `key_buried`, as the old parser did. Contract: `KeyBuried`'s comment says so; behaviour unchanged.
+- **V5 fixed.** A buried core or alias key with no value opens its own block, so the items under it are its own and not the preceding list's.
+- **V6 fixed.** `canonicalJson` writes a hole or `undefined` in an array as `null` and leaves out a member holding `undefined`, as `JSON.stringify` and the old module did.
+- **V7 rejected.** `parseAnnotationId` returns the stamp as an `Instant`, and a stamp naming no real date is no instant; every old annotation id was composed from a real clock reading, so none already written is refused.
+- **V8 fixed.** The round-trip test now has CRLF and lone-CR bodies, `-0` in every place and inline lists in maps and elements; a test reads a buried core field with no value, and one shows core names as map and element members.
+
+Contract changes for the coordinator's notice: `FrontMatterMap` widened (V1); doc comments of `readDocument` (inline lists, body byte for byte) and `KeyBuried` (where the grammar has no place) (V2, V4). Tests: 58 in 7 files.
