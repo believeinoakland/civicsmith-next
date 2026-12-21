@@ -395,9 +395,9 @@ export const Cases = casesObject({
     },
 
   // canon:06a5jy — Firing
-  // The context came through no door, so it carries no caller source; and the world registers no key of caller
-  // sources, which only the door waits for (`AdmissionUnready`).
   "a consumer's work is given the scheduler's call context": async (state) => {
+    // The context came through no door, so it carries no caller source; and the world registers no key of caller
+    // sources, which only the door waits for (`AdmissionUnready`).
     const w = world(state);
     const seen: unknown[] = [];
     register(w.hold("intake-capture"), {

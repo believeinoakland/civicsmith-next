@@ -53,3 +53,21 @@ None.
 
 `pnpm turbo run typecheck test` over the six packages and their dependents: 32 tasks successful.
 `pnpm exec biome check packages/kernel/credentials packages/kernel/scheduler`: clean.
+
+## Fixes
+
+From the blind verification (`notices-verify.md`). Each finding was checked against the sources; the probe's three
+results were reproduced by the new provenance cases before the fix (5 of 6 failed on the old `src/`). Notices
+nnjzhnb4v, nmxb484ec, np4ckx31v and nx3cx1d25 are now **changed**, not confirmed. No contract changed.
+
+| Finding | Result | Why |
+|---|---|---|
+| V1 | fixed | `homeOf` answers `{ home: "held", document: null }` for a home restricted to projects the caller does not see; `home_unresolved` only when the caller may see the row and its document does not resolve (provenance `Homed`, e7qaa1, jppjc8) |
+| V2 | fixed in part | the register, receipts and determinations record the document's restriction (`restricted_to`, migration step 2); every read (`homeOf`, `receiptsOf`, `receiptsAt`, `awaitingDetermination`, `weightOf`'s authority and corroboration, an unpacked capture's container chain) keeps a restricted row only for a caller who sees one of its projects or may read the document now (so a release, or a writer who saw only some of its projects, is honoured); pages fill past unseen rows. `determine.ts` needed nothing: it reads the document through the record first. Not changed: `undeterminedRaised` (`AuthorityRaised.project` null for a restricted document), since who sees the task is not provenance's (`qxqtgv`, open); question to the coordinator |
+| V3 | fixed | `register_one_home` judges a home whose sight is limited (a project, or a restriction) `home_held` whatever the reader resolves, so the gate under the writer's sight and the audit get the same answer (ta5ckm) and a second home is refused, never named, as `registerBytes` already refuses it (jar177, ep3cxn); record `Creation`'s "nor is a write refused on its account" reads otherwise, a question to the coordinator |
+| V4 | fixed | `test/workers/restriction.cases.ts`: six cases on a restricted home, its receipts, waits, weight, corroboration, paging, the gate, and the release |
+| V5 | fixed | `window.cases.ts`: ten refused source-less attempts pause the next source-less one on another account; addresses `""`, `42` and `null` count with them; an addressed caller goes on |
+| V6 | fixed | `firing.cases.ts`: the prose moved into the case, so the citation sits directly above it |
+
+Checks after the fixes: `pnpm turbo run typecheck test` over the six packages and their dependents, 32 tasks
+successful, 1045 tests, none failing; `pnpm exec biome check` on credentials, provenance and scheduler, clean.
