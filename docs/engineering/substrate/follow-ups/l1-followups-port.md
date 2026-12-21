@@ -66,3 +66,33 @@ reads the profile's mark on the body's contracts source, item 284; the citation 
 - `1v432c` with `c6qy4p` (technical): does "due from 1 November" add the coming year only for calendars that live
   deadlines read, or every holiday calendar of the profiles? Also, is an entry a deadline already reads listed before
   1 November? Recommendation, followed: calendars that deadlines read, and yes, since a count already rests on it.
+
+## Fixes (from the blind verifier's findings, `l1-followups-verify.md`)
+
+- **V1 fixed.** `1v432c` makes a year's holidays due from 1 November of the year before, and `c6qy4p` lists only facts
+  due: an unconfirmed year not yet due is no longer listed even where a count reads it (a disputed one still is). This
+  reverses the earlier recommendation under Questions. Test: "a holiday year a count reads is not listed before it is
+  due, and stays listed past the turn of the year until confirmed" (2027 read on 1 October 2026; 2028 read on 15
+  November 2026).
+- **V2 fixed.** For each holiday calendar a live deadline reads, the current local year is listed too, as well as
+  the coming year from 1 November. A year that came due on 1 November stays listed after 1 January until it is
+  confirmed. The same test covers 31 December 23:59:59 and 1 January 00:00 local time.
+- **V4 fixed (doc and test).** With no zone there is no local day, so no year is added, and every unconfirmed year a
+  count reads is listed (no confirmation holds without a zone). The `factsDue` doc says so. Test: "with no zone in the
+  profiles there is no local day, so only the years a count reads are listed, whatever the date".
+- **V3 fixed (doc and test), no change in behaviour.** The instrument stays fixed by the first version (`qy39an`: a
+  clause's identity is fixed before obligations adopt it; `76z2ny`: an amendment is a version of the same instrument),
+  as it already did for keyed instruments. The `holdTerms` doc says so. Test: "a contract's instrument is fixed by its
+  first text: a number cited later by an amendment does not change it". It also shows that another contract entity can
+  take the number's key: contracts are identified by their entity (`rv8nb9`), and joining two entities is the
+  entities' merge.
+- **V5 fixed.** Test: "contracts indexed before the unpublished column read on after it, keyed or with no terms". It
+  writes step-1 rows (a keyed contract with version 1, and a contract with no terms), reopens the store under step 2,
+  and reads them back through `readContract`. The keyed row still refuses its key to another contract, and the
+  contract with no terms then takes an unpublished instrument. `bound()` in the test support takes contracts' tables
+  so they can be bound in the earlier shape.
+- **V6 fixed.** The test of the 183-day and year-end lapses also cites `1v432c`.
+
+Contract changes (docs only, signatures unchanged): `substrate/time` `factsDue` (V1, V2, V4) and
+`substrate/contracts` `holdTerms` (V3). No other package's `contract.ts` uses either. Tests: contracts 52, time 79,
+all pass.

@@ -50,6 +50,7 @@ import {
   bindEveryScope,
   bindPackage,
   type Clock,
+  type MeaningScope,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -192,8 +193,12 @@ export type Bound = {
 /** Everything a case starts from. */
 export type World = Bound & { readonly contracts: Contracts };
 
-/** Binds every package as the composition root would, short of starting contracts and admitting a caller. */
-export function bound(state: DurableObjectState): Omit<Bound, "ctx"> {
+/** Binds every package as the composition root would, short of starting contracts and admitting a caller; contracts'
+ *  tables are the ones given, to bind them in an earlier shape. */
+export function bound(
+  state: DurableObjectState,
+  tables: PackageDeclaration<MeaningScope>["tables"] = CONTRACTS_PACKAGE.tables,
+): Omit<Bound, "ctx"> {
   const clock = testClock();
   const store = value(
     openStore(state.storage, value(parseStoreName("ellery-team")), clock, {
@@ -205,7 +210,7 @@ export function bound(state: DurableObjectState): Omit<Bound, "ctx"> {
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   const intakeStore = value(bindPackage(store, INTAKE));
   const intake = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
-  const own = value(bindPackage(store, CONTRACTS_PACKAGE));
+  const own = value(bindPackage(store, { ...CONTRACTS_PACKAGE, tables }));
   const record = value(bindRecordPackage(kernel, stores.meaning, CONTRACTS_PACKAGE, [CONTRACT_BUNDLE]));
   const entitiesStore = value(bindPackage(store, ENTITIES_PACKAGE));
   const ops = createOps<never, never>(clock);

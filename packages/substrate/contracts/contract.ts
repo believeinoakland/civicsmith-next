@@ -268,10 +268,13 @@ export const setKind: Op<
  *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the
  *  caller's act. Where the citation names the contracts source of a body the profiles mark as publishing no contract
  *  or purchase order numbers and states no number, the terms are held all the same, from the captured text cited by
- *  document and passage, under the instrument whose key reads unpublished at source. */
+ *  document and passage, under the instrument whose key reads unpublished at source. The instrument is fixed by the
+ *  first version: a later version's citation is not read for a key, so a number cited by an amendment changes
+ *  neither the instrument nor its clauses' references. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+// canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
 export const holdTerms: Op<
   {
     readonly contract: string;

@@ -231,15 +231,12 @@ const dayIn = (instant: string, zone: string | null): string | null => {
   return typeof day === "string" ? day : null;
 };
 
-/** The coming year, whose holidays are due for confirmation from 1 November of the year before on the profile's local
- *  day; `null` before that day, or where the profile's zone is not one the engine knows. */
+/** The profile's local day now, or `null` where the profile's zone is not one the engine knows. */
+export const localToday = (state: TimeState): string | null => dayIn(instantAt(state.nowMs(), "second"), state.zone());
+
+/** Whether a year's holidays are due for confirmation on the local day: from 1 November of the year before. */
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
-export function comingYearDue(state: TimeState): number | null {
-  const today = dayIn(instantAt(state.nowMs(), "second"), state.zone());
-  if (today === null) return null;
-  const year = Number(today.slice(0, 4));
-  return today >= `${today.slice(0, 4)}-${COMING_YEAR_DUE_FROM}` ? year + 1 : null;
-}
+export const yearDueOn = (year: number, today: string): boolean => today >= `${year - 1}-${COMING_YEAR_DUE_FROM}`;
 
 /** A fact's status, the value governing here, the acts and the day its confirmation lapses: absent where the active
  *  profiles hold none; disputed, corrected or confirmed by the latest act; unconfirmed with no act, where the value

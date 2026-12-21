@@ -291,6 +291,57 @@ export const Cases = casesObject({
       refusedWith(clauseAt(w.contracts, w.ctx.ann, elsewhere(null)), "clause_unknown");
     },
 
+  // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
+  // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+  // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+  "a contract's instrument is fixed by its first text: a number cited later by an amendment does not change it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const made = await contract(w);
+    const [doc, amendment] = [captured(w), captured(w)];
+    const unpublished = { key: "unpublished_at_source", contract: made };
+    value(
+      await act(w, holdTerms, { contract: made, citation: WATER, text: [whole(doc)], amendedBy: null, follows: null }),
+    );
+    const ref = value(
+      await act(w, holdClause, { contract: made, version: 1, path: "3", passage: page(doc, 0), requires: [] }),
+    ).written;
+    // The board now publishes its numbers, and the amendment cites the agreement's.
+    const profile = portEllery();
+    const sources = profile.standard_sources as Record<string, JsonValue>[];
+    const water = sources.find((one) => one.key === "water-board");
+    if (water === undefined) assert.fail("the test profile has the Water Board source");
+    water.publication = { published: true, basis: "TEST" };
+    water.cite = { re: "\\bEllery\\s+Water\\s+Board\\s+agreement(?:\\s+No\\.\\s*\\d+)?", flags: "i" };
+    w.current.jurisdiction = jurisdiction(profile);
+    const numbered = "the Ellery Water Board agreement No. 7 for the Harbour Road main";
+    w.clock.advance(60_000);
+    const second = value(
+      await act(w, holdTerms, {
+        contract: made,
+        citation: numbered,
+        text: [whole(amendment)],
+        amendedBy: amendment,
+        follows: 1,
+      }),
+    );
+    assert.deepEqual(second.written, { instrument: unpublished, version: 2 }, "the amendment's number is not read");
+    assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)).contract, made, "its clauses keep their identity");
+    assert.deepEqual(value(await act(w, readContract, { contract: made })).terms?.instrument, unpublished);
+    // The key the number composes is held by no contract, so another contract entity may take it.
+    const other = value(
+      await act(w, holdTerms, {
+        contract: await contract(w),
+        citation: numbered,
+        text: [whole(doc)],
+        amendedBy: null,
+        follows: null,
+      }),
+    ).written;
+    assert.deepEqual(other, { instrument: "/eli/xx-port-ellery/water-board/7", version: 1 });
+  },
+
   // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
   "only a marked body's source with no number stated reads unpublished at source; any other reason stays unresolved":
     async (s) => {

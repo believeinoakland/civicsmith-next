@@ -31,6 +31,34 @@ import {
 
 const dueOf = (answer: DueAnswer): unknown => ("due" in answer ? answer.due : answer);
 
+/** A 2028 calendar for the town, which `HARBOR` does not hold. */
+const HOLIDAYS_2028 = {
+  year: 2028,
+  days: [{ date: "2028-12-25", name: "Christmas Day" }],
+  status: "researched",
+  basis: HARBOR.holidays[0]?.basis,
+};
+
+/** Registers one live deadline, five business days on the town's calendar from the local day `anchor` gives. */
+function liveDeadline(time: Parameters<typeof registerLiveDeadlines>[0], anchor: () => string): void {
+  value(
+    registerLiveDeadlines(time, "obligations", () => ({
+      ok: true,
+      value: [
+        {
+          deadline: "occ-1",
+          ask: {
+            basis: "rule",
+            rule: "records_answer",
+            anchor: { at: { value: anchor(), precision: "day", zone: "America/Los_Angeles" } },
+            office: null,
+          },
+        },
+      ],
+    })),
+  );
+}
+
 export const Cases = casesObject({
   // canon:f1g411 — Every due date carries its basis kind from the start
   // canon:fgdedr — Only a rule may be called a deadline the law sets
@@ -254,6 +282,7 @@ export const Cases = casesObject({
   // canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
   // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
   // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
   "a local fact is confirmed, corrected or disputed by a member, its status and governing value answered, a confirmation lapsing at its horizon":
     async (s) => {
       const w = await world(s);
@@ -460,6 +489,61 @@ export const Cases = casesObject({
       anchor = "2027-03-01";
       w.clock.set(Date.UTC(2027, 10, 2, 12, 0, 0));
       assert.deepEqual(await holidays(), ["test-harbor/holidays/2027"]);
+    },
+
+  // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
+  // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  "a holiday year a count reads is not listed before it is due, and stays listed past the turn of the year until confirmed":
+    async (s) => {
+      let anchor = "2026-12-28";
+      const w = await world(s, { before: (time) => liveDeadline(time, () => anchor) });
+      const holidays = async () =>
+        value(await act(w, factsDue, { after: null, limit: 10 }))
+          .items.map((f) => f.path)
+          .filter((path) => path.includes("/holidays/"));
+      w.setJurisdiction(jurisdiction({ ...HARBOR, holidays: [...HARBOR.holidays, HOLIDAYS_2028] }));
+      // The count from 28 December reaches into 2027, which is not due before 1 November 2026.
+      w.clock.set(Date.UTC(2026, 9, 1, 12, 0, 0));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026"], "2027 is read but not yet due");
+      // On 15 November 2026, a count from 28 December 2027 reads 2027 and 2028; only 2026 and 2027 are due.
+      w.clock.set(Date.UTC(2026, 10, 15, 12, 0, 0));
+      anchor = "2027-12-28";
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026", "test-harbor/holidays/2027"]);
+      // A count that reads only 2026: at the turn of the year, 2027 is still due and unconfirmed, so still listed.
+      anchor = "2026-12-20";
+      w.clock.set(Date.UTC(2027, 0, 1, 7, 59, 59));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026", "test-harbor/holidays/2027"], "31 December");
+      w.clock.set(Date.UTC(2027, 0, 1, 8, 0, 0));
+      assert.equal(value(await act(w, localFact, { path: "test-harbor/holidays/2027" })).status, "unconfirmed");
+      assert.deepEqual(
+        await holidays(),
+        ["test-harbor/holidays/2026", "test-harbor/holidays/2027"],
+        "1 January: the year that came due stays listed",
+      );
+      await wrote(w, actOnLocalFact, { path: "test-harbor/holidays/2027", act: "confirm", value: null, how: "Read." });
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026"]);
+    },
+
+  // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
+  // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  "with no zone in the profiles there is no local day, so only the years a count reads are listed, whatever the date":
+    async (s) => {
+      let anchor = "2026-12-20";
+      const w = await world(s, { before: (time) => liveDeadline(time, () => anchor) });
+      const { time_zone: _zone, ...zoneless } = HARBOR;
+      w.setJurisdiction(jurisdiction(zoneless));
+      const paths = async () => value(await act(w, factsDue, { after: null, limit: 10 })).items.map((f) => f.path);
+      w.clock.set(Date.UTC(2026, 10, 15, 12, 0, 0));
+      assert.deepEqual(await paths(), ["test-harbor/holidays/2026"], "no coming year is added");
+      w.clock.set(Date.UTC(2026, 9, 1, 12, 0, 0));
+      anchor = "2026-12-28";
+      assert.deepEqual(await paths(), ["test-harbor/holidays/2026", "test-harbor/holidays/2027"], "read, so listed");
+      await wrote(w, actOnLocalFact, { path: "test-harbor/holidays/2027", act: "confirm", value: null, how: "Read." });
+      assert.deepEqual(
+        await paths(),
+        ["test-harbor/holidays/2026", "test-harbor/holidays/2027"],
+        "no confirmation holds without a zone",
+      );
     },
 
   "with no live deadline registered, the reads say no source is registered": async (s) => {
