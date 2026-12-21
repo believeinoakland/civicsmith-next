@@ -52,8 +52,8 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
 }
 
 /** Whether a caller of that sight may see a row about a document recorded under the project (`null` for team-wide
- *  material, which every caller sees). A project seen only as a skeleton is out of sight: provenance holds no skeleton
- *  material. */
+ *  material). A project seen only as a skeleton is out of sight: provenance holds no skeleton material. A team-wide
+ *  row may yet be restricted to projects, which `Seen` applies. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function visible(sight: Sight, project: string | null): boolean {
   if (project === null || sight.projects === "all") return true;
@@ -67,15 +67,80 @@ export function sightValues(sight: Sight): { readonly all: number; readonly seen
     : { all: 0, seen: JSON.stringify(sight.projects.map((project) => String(project))) };
 }
 
-/** Reads the document the call names as the context sees it: the project it is recorded under, or `null` when it is
+/** What a write records of the document's sight: the project it is recorded under, and, for a team-wide document
+ *  restricted to projects, those projects as JSON (as many of them as the writer sees), else `null`. */
+export type DocumentSight = { readonly project: Id<string> | null; readonly restrictedTo: string | null };
+
+/** Reads the document the call names as the context sees it: its sight as a write records it, or `null` when it is
  *  not held where provenance's hold reaches or the caller may not see it. */
-export function documentProject(
+export function documentProject(kernel: Kernel, ctx: CallContext, document: Id<string>): DocumentSight | null {
+  const view = readBundle(kernel.hold, ctx, document);
+  if (!view.ok) return null;
+  const { project, restrictedTo } = view.value;
+  return { project, restrictedTo: restrictedTo === null ? null : JSON.stringify(restrictedTo.map(String)) };
+}
+
+// The projects a row's restriction names, or `null` when it names none; a restriction that cannot be read names no
+// project, so its row is seen only by a caller who may read its document.
+function restrictionOf(row: Row): readonly string[] | null {
+  const held = row.restricted_to;
+  if (held === null || held === undefined) return null;
+  try {
+    const parsed: unknown = typeof held === "string" ? JSON.parse(held) : null;
+    return Array.isArray(parsed) ? parsed.filter((one): one is string => typeof one === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide
+ *  document restricted to projects is seen when the caller sees every project or one of those recorded with the row,
+ *  or may read the document now (its restriction released, or recorded only as far as its writer saw it). To any
+ *  other caller the row is absent, as the record answers the document. Made per call; each document is read once. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
+  const readable = new Map<string, boolean>();
+  return (row) => {
+    const restricted = restrictionOf(row);
+    if (restricted === null || ctx.sight.projects === "all") return true;
+    const sight = ctx.sight.projects;
+    if (restricted.some((project) => sight.includes(project as Id<string>))) return true;
+    const document = typeof row.document === "string" ? row.document : "";
+    let seen = readable.get(document);
+    if (seen === undefined) {
+      seen = document !== "" && readBundle(kernel.hold, ctx, document as Id<string>).ok;
+      readable.set(document, seen);
+    }
+    return seen;
+  };
+}
+
+/** Reads a page of rows in order, after a position: each batch the statement for that position reads, kept as far as
+ *  the caller may see each row, until the limit is filled or the rows run out; with the position of the last row
+ *  read, seen or not, so the next page starts after it. */
+export function seenPage(
   kernel: Kernel,
   ctx: CallContext,
-  document: Id<string>,
-): { readonly project: Id<string> | null } | null {
-  const view = readBundle(kernel.hold, ctx, document);
-  return view.ok ? { project: view.value.project } : null;
+  limit: number,
+  after: number,
+  batch: (from: number, size: number) => Statement,
+  position: (row: Row) => number,
+): { readonly found: readonly Row[]; readonly last: number } {
+  const size = pageSize(limit);
+  const seen = seenBy(kernel, ctx);
+  const found: Row[] = [];
+  let last = after;
+  while (found.length < size) {
+    const read = rows(kernel, batch(last, size));
+    for (const row of read) {
+      last = position(row);
+      if (seen(row)) found.push(row);
+      if (found.length === size) break;
+    }
+    if (read.length < size) break;
+  }
+  return { found, last };
 }
 
 /** Answers the outcome's value, or throws: for an outcome only a defect refuses. */
