@@ -6,6 +6,25 @@
 
 import type { Jurisdiction, Office } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { checkRecipe as checkRecipeImpl, methodVersion as methodVersionImpl } from "./src/check.ts";
+import {
+  addDecimals as addDecimalsImpl,
+  compareDecimals as compareDecimalsImpl,
+  decimalText as decimalTextImpl,
+  parseDecimal as parseDecimalImpl,
+} from "./src/decimal.ts";
+import { draw as drawImpl, interval as intervalImpl, resultKey as resultKeyImpl } from "./src/draw.ts";
+import { evaluate as evaluateImpl, fieldTypes as fieldTypesImpl, sumRule as sumRuleImpl } from "./src/evaluate.ts";
+import {
+  add as addImpl,
+  divide as divideImpl,
+  figureReading as figureReadingImpl,
+  multiply as multiplyImpl,
+  ratioDefault as ratioDefaultImpl,
+  relate as relateImpl,
+  subtract as subtractImpl,
+} from "./src/figures.ts";
+import { parseFigure as parseFigureImpl } from "./src/parse.ts";
 
 // ---- exact decimals ----
 
@@ -16,16 +35,16 @@ declare const decimalBrand: unique symbol;
 export type Decimal = { readonly n: bigint; readonly s: number } & { readonly [decimalBrand]: true };
 
 /** Takes a signed decimal string (digits, at most one point, no exponent) and returns it as a decimal, or `null`. */
-export declare function parseDecimal(text: string): Decimal | null;
+export const parseDecimal: (text: string) => Decimal | null = parseDecimalImpl;
 
 /** Takes a decimal and returns its signed decimal string, written to its own number of places. */
-export declare function decimalText(d: Decimal): string;
+export const decimalText: (d: Decimal) => string = decimalTextImpl;
 
 /** Takes two decimals and returns their exact sum. */
-export declare function addDecimals(a: Decimal, b: Decimal): Decimal;
+export const addDecimals: (a: Decimal, b: Decimal) => Decimal = addDecimalsImpl;
 
 /** Takes two decimals and returns -1, 0 or 1 as the first is less than, equal to or greater than the second. */
-export declare function compareDecimals(a: Decimal, b: Decimal): -1 | 0 | 1;
+export const compareDecimals: (a: Decimal, b: Decimal) => -1 | 0 | 1 = compareDecimalsImpl;
 
 // ---- figures ----
 
@@ -94,7 +113,7 @@ export interface FigureInvalid {
 /** Takes a figure as printed (digits with separators and a decimal point, a currency sign or code, a minus sign or
  *  parentheses, a percent sign, a scale word, a qualifier such as "about", or two figures joined as a range) and
  *  returns it, or refuses it. */
-export declare function parseFigure(text: string): ({ readonly ok: true } & Figure) | FigureInvalid;
+export const parseFigure: (text: string) => ({ readonly ok: true } & Figure) | FigureInvalid = parseFigureImpl;
 
 /** The interval a figure may stand for: its bounds, its precision, whether it is approximate, its unit and currency.
  *  A rounded figure stands for half its printed unit either side. */
@@ -108,7 +127,8 @@ export interface FigureReading {
 }
 
 /** Takes a figure and returns the interval it may stand for, or refuses it when it is not a figure. */
-export declare function figureReading(figure: Figure): ({ readonly ok: true } & FigureReading) | FigureInvalid;
+export const figureReading: (figure: Figure) => ({ readonly ok: true } & FigureReading) | FigureInvalid =
+  figureReadingImpl;
 
 /** The operands differ in unit or currency where the operation needs them alike. */
 export interface UnitMismatch {
@@ -166,42 +186,46 @@ export interface Rounding {
 }
 
 /** The rounding a ratio is taken to when the recipe states none: 12 places, half to even. */
-export declare const ratioDefault: { readonly places: 12; readonly mode: "half_even" };
+export const ratioDefault: { readonly places: 12; readonly mode: "half_even" } = ratioDefaultImpl;
 
-/** Takes two figures of one unit and currency and returns their exact sum, or refuses. */
-export declare function add(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+/** Takes two figures of one unit and currency and returns their exact sum, or refuses. A result bounds every reading
+ *  of its operands: one a rounded operand leaves inexact is rounded only where half its unit either side still holds
+ *  every reading, and is otherwise a range (so with `subtract`, `multiply` and `divide`). */
+export const add: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMismatch = addImpl;
 
 /** Takes two figures of one unit and currency and returns their exact difference, the first less the second. */
-export declare function subtract(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+export const subtract: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMismatch = subtractImpl;
 
 /** Takes two figures, of which at most one carries a unit or currency (which the product keeps), and returns their
  *  exact product. */
-export declare function multiply(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+export const multiply: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMismatch = multiplyImpl;
 
 /** Takes two figures and a stated rounding, and returns the quotient to those places under that mode; a range's
- *  bounds are rounded outward so the result still bounds every reading. Division by zero is undetermined. */
+ *  bounds are rounded outward so the result still bounds every reading. A quotient the rounding left more than half a
+ *  unit from the truth (rounded up or down) is the range of the values either side of it. Division by zero is
+ *  undetermined. */
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
-export declare function divide(
+export const divide: (
   a: Figure,
   b: Figure,
   rounding: Rounding,
-): Figure | Undetermined | FigureInvalid | UnitMismatch | RoundingUnstated;
+) => Figure | Undetermined | FigureInvalid | UnitMismatch | RoundingUnstated = divideImpl;
 
 /** Takes two figures of one unit and currency and returns how the first stands to the second as a labeled computed
  *  fact: `equal` only for two exact figures of one value, a rounded figure standing for half a unit either side, an
  *  approximate one settling nothing. */
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
-export declare function relate(
+export const relate: (
   a: Figure,
   b: Figure,
-): "lower" | "equal" | "higher" | Undetermined | FigureInvalid | UnitMismatch;
+) => "lower" | "equal" | "higher" | Undetermined | FigureInvalid | UnitMismatch = relateImpl;
 
 /** The fields whose values must agree across a sum of money facts, each with the code a sum over disagreeing values
  *  is refused with: kind, phase and stage, basis, currency, and period. */
-export declare const sumRule: readonly (readonly [
+export const sumRule: readonly (readonly [
   "kind" | "phase" | "stage" | "basis" | "currency" | "period",
   "sum_mixed_kind" | "sum_mixed_stage" | "sum_mixed_basis" | "sum_mixed_currency" | "sum_mixed_period",
-])[];
+])[] = sumRuleImpl;
 
 // ---- recipes ----
 
@@ -211,20 +235,24 @@ export declare const sumRule: readonly (readonly [
 export type MethodVersion = "bio-calc/1";
 
 /** The method version this engine evaluates. */
-export declare const methodVersion: MethodVersion;
+export const methodVersion: MethodVersion = methodVersionImpl;
 
 /** The types a table's field is declared with. */
 export type FieldType = "string" | "number" | "integer" | "date" | "datetime" | "boolean";
 
 /** The types a table's field is declared with, in order. */
-export declare const fieldTypes: readonly FieldType[];
+export const fieldTypes: readonly FieldType[] = fieldTypesImpl;
 
-/** A table's field: its name and type, and, for a value composed from more than one quantity, whether it is a
- *  combined measure under the rule on combined measures. */
+/** A table's field: its name and type; for a value composed from more than one quantity, whether it is a combined
+ *  measure under the rule on combined measures; for figures, the unit or currency a cell that states neither is read
+ *  in (a cell's own mark wins); and for date-times, the IANA zone they are read in (UTC when none is stated). */
 export interface TableField {
   readonly name: string;
   readonly type: FieldType;
   readonly composed?: "combined_measure" | "other";
+  readonly unit?: string;
+  readonly currency?: string;
+  readonly zone?: string;
 }
 
 /** A condition on a row: a field, a test, and a literal (two for `between`, one or more for `in`). */
@@ -317,12 +345,15 @@ export interface RecipeFault {
 // canon:0fw818 — The grammar is closed, and any other step is refused by name
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
-export declare function checkRecipe(
+export const checkRecipe: (
   recipe: unknown,
-): { readonly ok: true; readonly recipe: Recipe } | { readonly ok: false; readonly errors: readonly RecipeFault[] };
+) => { readonly ok: true; readonly recipe: Recipe } | { readonly ok: false; readonly errors: readonly RecipeFault[] } =
+  checkRecipeImpl;
 
-/** A table bound to an input: its fields, and its rows as row objects keyed by field name, or as a function that
- *  returns a new iterator over arrays of cells in field order on each pass, so a large table is streamed. */
+/** A table bound to an input: its fields, and its rows as row objects keyed by field name (a row's own properties), or
+ *  as a function that returns a new iterator over arrays of cells in field order on each pass, so a large table is
+ *  streamed. A streamed table an evaluation answers is read again from its source: a later pass over a source that
+ *  then reads another table, or misbehaves, throws an error whose message is the code `input_invalid`. */
 export interface TableInput {
   readonly fields: readonly TableField[];
   readonly rows: readonly { readonly [field: string]: JsonValue }[] | (() => Iterator<readonly JsonValue[]>);
@@ -341,20 +372,31 @@ export interface EvaluateOptions {
   readonly peopleInputs?: readonly string[];
 }
 
-/** A row a step set aside as undetermined, and why. */
+/** A row a step set aside as undetermined, and why: its index in its input, and for a join which input it is in. */
 export interface SetAside {
   readonly row: number;
   readonly why: UndeterminedCode;
+  readonly side?: "left" | "right";
+}
+
+/** A ratio or a share as a step answers it: its value under the stated rounding (undetermined for a denominator of
+ *  zero), with the numerator and the denominator it was taken from. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export interface Ratio {
+  readonly numerator: Figure | Undetermined;
+  readonly denominator: Figure | Undetermined;
+  readonly value: Figure | Undetermined;
 }
 
 /** One step of an evaluation's trace: the step, its op, its input row count (`null` for a value), its output (a
- *  value, a table's row count, or undetermined), the rows it set aside, and the method version. */
+ *  value, a ratio with its parts, a table's row count, or undetermined), the rows it set aside, and the method
+ *  version. */
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 export interface TraceStep {
   readonly step: string;
   readonly op: Step["op"];
   readonly inputRows: number | null;
-  readonly output: Figure | Undetermined | "lower" | "equal" | "higher" | { readonly rows: number };
+  readonly output: Figure | Ratio | Undetermined | "lower" | "equal" | "higher" | { readonly rows: number };
   readonly setAside: readonly SetAside[];
   readonly method: MethodVersion;
 }
@@ -387,11 +429,11 @@ export interface EvaluationRefused {
   readonly trace: readonly TraceStep[];
 }
 
-/** An evaluation: the output step's value (a table is answered as its source was bound), the count of rows set aside,
- *  and the trace. */
+/** An evaluation: the output step's value (a ratio with its parts; a table answered as its source was bound), the
+ *  count of rows set aside, and the trace. */
 export interface Evaluation {
   readonly ok: true;
-  readonly result: Figure | Undetermined | "lower" | "equal" | "higher" | TableInput;
+  readonly result: Figure | Ratio | Undetermined | "lower" | "equal" | "higher" | TableInput;
   readonly undeterminedRows: number;
   readonly trace: readonly TraceStep[];
 }
@@ -399,17 +441,19 @@ export interface Evaluation {
 /** Takes a recipe, its bindings and the options, checks the recipe, and evaluates each step in order over the bound
  *  inputs. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
  *  it cannot decide is set aside and named, never coerced and never read as zero. A sort orders by one numeric or
- *  date field, ties kept in input order. Never throws for a refusal. */
+ *  date field, ties kept in input order; a value that may stand either side of another no vaguer than it is set
+ *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused. Never throws
+ *  for a refusal. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 // canon:36ne80 — A sort orders by one numeric or date field, or by a combined measure only for things other than people
-export declare function evaluate(
+export const evaluate: (
   recipe: Recipe,
   bindings: Bindings,
   options: EvaluateOptions,
-): Evaluation | EvaluationRefused;
+) => Evaluation | EvaluationRefused = evaluateImpl;
 
 // ---- the one hash, given ----
 
@@ -426,12 +470,12 @@ export interface Hashing {
  *  hashing, and returns the key its result is kept under: the hash of the canonical JSON of the recipe, the inputs
  *  and the method version together, so an old result stays reproducible under its own version. */
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
-export declare function resultKey(
+export const resultKey: (
   recipe: Recipe,
   inputHashes: { readonly [input: string]: string },
   hashing: Hashing,
   method?: string,
-): string;
+) => string = resultKeyImpl;
 
 // ---- recorded draws ----
 
@@ -455,8 +499,9 @@ export interface DrawTooLarge {
   readonly frameSize: number;
 }
 
-/** A draw: the keys drawn, in rank order; the hash of the frame's sorted keys; the seed; and the method, so anyone
- *  with the frame, the seed and any SHA-256 tool can reproduce it. */
+/** A draw: the keys drawn, in rank order; the hash of the frame's sorted keys; the seed; and the method's code,
+ *  `bio-draw/1` (each key ranked by the SHA-256 of the seed, a newline and the key, lowest first, ties by key, and the
+ *  first `n` taken), so anyone with the frame, the seed and any SHA-256 tool can reproduce it. */
 export interface Draw {
   readonly ok: true;
   readonly sample: readonly string[];
@@ -468,15 +513,15 @@ export interface Draw {
 /** Takes a frame of distinct keys, how many to draw and the caller's recorded seed, and returns the `n` keys whose
  *  SHA-256 of the seed, a newline and the key ranks lowest (ties by key). It reads no clock and no randomness of its
  *  own. */
-export declare function draw(
+export const draw: (
   frame: readonly string[],
   n: number,
   seed: string,
   hashing: Hashing,
-): Draw | FrameInvalid | SeedInvalid | DrawTooLarge;
+) => Draw | FrameInvalid | SeedInvalid | DrawTooLarge = drawImpl;
 
 /** The counts given for an interval are not whole numbers with 0 ≤ successes ≤ sample ≤ frame and a sample of at
- *  least one, or the confidence is not a decimal strictly between 0 and 1. */
+ *  least one and at most 2,000, or the confidence is not a decimal strictly between 0 and 1. */
 export interface IntervalInvalid {
   readonly ok: false;
   readonly code: "interval_invalid";
@@ -484,10 +529,11 @@ export interface IntervalInvalid {
 
 /** Takes a frame's size, a sample's size, the successes found in the sample and a confidence (a decimal such as
  *  `0.95`), and returns the counts in the frame bounding the proportion at that confidence: the exact hypergeometric
- *  interval with equal tails, computed in whole numbers. */
-export declare function interval(
+ *  interval with equal tails, computed in whole numbers, with its method's code, `bio-interval/1`. */
+export const interval: (
   frameSize: number,
   sampleSize: number,
   successes: number,
   confidence: string,
-): { readonly ok: true; readonly low: number; readonly high: number; readonly method: string } | IntervalInvalid;
+) => { readonly ok: true; readonly low: number; readonly high: number; readonly method: string } | IntervalInvalid =
+  intervalImpl;

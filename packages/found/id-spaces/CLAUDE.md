@@ -1,6 +1,6 @@
 # `found/id-spaces`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 271). The tier is the foundations: pure, with no storage, no clock and no words (canon `6dcx6m`).
+The contract is `contract.ts`; it is this package's only export, binding the implementations in `src/`. The tier is the foundations: pure, with no storage, no clock and no words (canon `6dcx6m`).
 
 ## Keys this package implements
 

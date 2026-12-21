@@ -339,8 +339,21 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           continue;
         }
         if (!entry(at, s)) continue;
-        fields(at, s, name === "enactment" ? ["label", "forms", "kinds"] : ["label", "forms"]);
+        fields(
+          at,
+          s,
+          name === "enactment" ? ["label", "forms", "kinds", "publication"] : ["label", "forms", "publication"],
+        );
         str(`${at}.label`, s.label);
+        if (own(s, "publication")) {
+          const pb = s.publication;
+          if (!isObj(pb)) err(`${at}.publication`, "value_invalid");
+          else {
+            fields(`${at}.publication`, pb, ["published", "basis"]);
+            if (typeof pb.published !== "boolean") err(`${at}.publication.published`, "value_invalid");
+            basis(`${at}.publication`, pb);
+          }
+        }
         const names = new Set<Raw>();
         spaceForms[name] = new Map<Raw, Raw>();
         list(`${at}.forms`, s.forms).forEach((f: Raw, i: Raw) => {
