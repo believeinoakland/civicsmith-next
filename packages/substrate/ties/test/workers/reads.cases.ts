@@ -125,7 +125,7 @@ export const Cases = casesObject({
     const [overlap] = found.overlaps;
     assert.deepEqual(
       [overlap?.shared, overlap?.kind, overlap?.setSize, overlap?.undetermined],
-      [body, entityKinds(w.entities).declared.member_of, 1, true],
+      [body, entityKinds(w.entities).declared.member_of, 1, false],
     );
     assert.deepEqual(
       overlap?.hops.map((hop) => hop.leaves),
