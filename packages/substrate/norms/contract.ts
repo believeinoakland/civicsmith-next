@@ -318,11 +318,12 @@ export type KindsClosed = "kinds_closed";
 /** The layer, a kind, a role or an own kind's name is already registered by another layer; the detail names it. */
 export type Claimed = "claimed";
 /** A registration is malformed: a kind not in the list, a role unknown, an own kind's name not lower-case words, a
- *  set named `temporal` or `referential`, or a hub bound not a positive whole number; the detail names it. */
+ *  set named `temporal` or `referential`, a hub bound not a positive whole number, or a kind, a role or an own kind
+ *  named twice; the detail names it. */
 export type RegistrationMalformed = "registration_malformed";
 
 /** Takes the handle and a layer's registration, and returns the layer's hold, or refuses. Called once per layer by its
- *  start, before `openNorms`. */
+ *  start, before `openNorms`. The core holds a copy, so nothing done later to the registration given changes it. */
 export const registerLayer: (
   norms: Norms,
   registration: LayerRegistration,
@@ -387,8 +388,10 @@ export type DateMalformed = "date_malformed";
  *  absent everywhere: refused exactly so where named, and every row of the core's that names it (a relation, an
  *  override by it, an adoption whose act it is, a supersession link, a version of an instrument, a proposal's
  *  `adoptedAs`) is neither answered, applied nor counted by any read or act here, each answer computed as if it were
- *  not held. */
+ *  not held; with one exception, since a norm is superseded by at most one norm: a declaration superseding a norm
+ *  that a successor the caller may not see already supersedes is refused `supersession_refused`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:w039b7 — A norm is superseded by at most one norm
 export type NormUnknown = "norm_unknown";
 /** The kind is not one a layer has registered. */
 export type KindUnregistered = "kind_unregistered";
@@ -442,14 +445,15 @@ export type Target = {
 // canon:4jshcw — A norm is held in one of three states: its text held, cited, or not found
 export type HeldState = "text" | "cited" | "not_found";
 
-/** What a norm's held state rests on: the passages of its own words as captured; the passage that cites it; or the
- *  search made (the places searched, each a place's name or a passage of the page searched, a records request's
- *  reference, and a passage of its answer). */
+/** What a norm's held state rests on: the passages of its own words as captured; the passage that cites it (`null` to a
+ *  caller who may not see its document); or the search made (the places searched, each a place's name or a passage of
+ *  the page searched, a records request's reference, and a passage of its answer). Every read leaves out a passage in a
+ *  document the call may not see. */
 // canon:2eqym1 — A cited entry records the passage that cites it, and a not-found entry records the search made
 // canon:bwptzp — A norm used as a measure is never held without a capture of its own text
 export type Held =
   | { readonly state: "text"; readonly text: readonly CitedPassage[] }
-  | { readonly state: "cited"; readonly citedBy: CitedPassage }
+  | { readonly state: "cited"; readonly citedBy: CitedPassage | null }
   | {
       readonly state: "not_found";
       readonly search: {
@@ -548,9 +552,12 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
 /** A norm as the core holds it and every read answers it: its id; kind; citation as written; issuer; the source its
  *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it
  *  supersedes and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared it, when, and why the team holds its
- *  government to it, in their words; the proposal it was adopted from; the inquiry it was declared from (`null`, and
+ *  government to it, in their words; the proposal it was adopted from (`null` to a viewer who may not fully see the
+ *  project it was made for); the inquiry it was declared from (`null`, and
  *  withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its
- *  layer validated it; and its text's passages as read now. */
+ *  layer validated it; and its text's passages as read now. What rests on a passage or an event the call may not see is
+ *  answered as if not held: such a passage of the copy is left out, a current-through date or a basis resting on one is
+ *  `null`, and a period's bound resting on one is not stated; the in-force read reads the period, copy and basis so. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -579,7 +586,8 @@ export type Norm = {
   readonly passages: readonly PassageStanding[];
 };
 
-/** The supersession named is refused: the norm superseded is unknown, already superseded, or of another kind. */
+/** The supersession named is refused: the norm superseded is unknown, already superseded (by any norm, one the caller
+ *  may not see included), or of another kind. */
 export type SupersessionRefused = "supersession_refused";
 /** The held state and what it rests on disagree: text held with no passage or more than `PASSAGES_MAX`, a cited or
  *  not-found entry naming text, a cited entry with no citing passage, or a not-found entry with no place searched. */
@@ -589,7 +597,7 @@ export type PeriodInverted = "period_inverted";
 /** The inquiry named is unknown, or the declaring member may not see it. */
 export type InquiryUnseen = "inquiry_unseen";
 /** A restriction was asked for a kind that keeps team-wide sight, or the projects named do not include every hidden
- *  project a passage of the text lies in; the detail carries the record's code when it refused. */
+ *  project a passage of the text lies in, or the record refused the restriction; an op's refusal carries no detail. */
 export type RestrictionRefused = "restriction_refused";
 
 /** Takes a declaration (the citation as written, the kind, the issuer, the held state, the copy, the period, the
@@ -657,7 +665,9 @@ export type HeldPortion = {
 /** The norm's text is not held: it is cited or not found. */
 // canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
 export type TextNotHeld = "text_not_held";
-/** A portion's passage, or a requirement's, is not part of the norm's held text; the detail names which. */
+/** A passage is not part of the text it must lie in: a portion's passage, or a requirement's, not part of the norm's
+ *  held text (the detail names which, where the item's answer carries one); a force's citation not part of its
+ *  provision's own passage; or an imposition's not part of the imposing law's held text, or of the portion named. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export type PortionNotInText = "portion_not_in_text";
 /** The norm already holds a portion at that path. */
@@ -707,8 +717,8 @@ export type ForceHeld = "force_held";
 /** The force is not one of the five. */
 export type ForceUnknown = "force_unknown";
 
-/** Takes a norm, a portion's path, a force, the passage of the provision's own words it rests on, the kind's detail
- *  and a reason, and confirms the force, as the caller's act. A machine's force label is a proposal until a member
+/** Takes a norm, a portion's path, a force, the passage of the provision's own words it rests on (within the
+ *  portion's own passage), the kind's detail and a reason, and confirms the force, as the caller's act. A machine's force label is a proposal until a member
  *  confirms it here. */
 // canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
 // canon:j5zbxx — A member confirms each force, and a machine's force label is a proposal until then
@@ -994,8 +1004,9 @@ export type Imposition = {
 /** The imposing norm is not of a kind that imposes, or its text is not held. */
 export type NotAnImposer = "not_an_imposer";
 
-/** Takes a norm, a body, the imposing law and portion, the passage that says so and a reason, and records the
- *  imposition, as the caller's act. */
+/** Takes a norm, a body, the imposing law and portion, the passage that says so (within the law's held text, and
+ *  within the portion's passage where a portion is named) and a reason, and records the imposition, as the caller's
+ *  act. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export const recordImposition: Op<
   {
@@ -1012,6 +1023,7 @@ export const recordImposition: Op<
   | NormUnknown
   | EntityUnknown
   | PortionUnknown
+  | PortionNotInText
   | PassageUnknown
   | NotAnImposer,
   "authored"
@@ -1319,13 +1331,27 @@ export type HeldProposal = {
   readonly adoptedAs: Id<string> | null;
 };
 
-/** Takes a proposal arriving through `kernel/work`, and stores it apart. */
+/** The request already holds a proposal that another caller made, or one the caller may not see; it is left
+ *  unchanged. */
+// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+export type RequestTaken = "request_taken";
+
+/** Takes a proposal arriving through `kernel/work`, and stores it apart under its request. Proposing again under the
+ *  same request replaces the open proposal only when the caller made it and may still see it; one taken up is never
+ *  replaced. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
   Proposed<NormsProposal>,
   { readonly proposal: ProposalId },
-  ArgumentsMalformed | TextMalformed | NormUnknown | PassageUnknown | KindUnregistered | RelationKindUnregistered,
+  | ArgumentsMalformed
+  | TextMalformed
+  | NormUnknown
+  | PassageUnknown
+  | KindUnregistered
+  | RelationKindUnregistered
+  | RequestTaken,
   "propose"
 > = proposeToNormsImpl;
 

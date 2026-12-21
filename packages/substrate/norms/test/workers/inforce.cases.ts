@@ -373,6 +373,105 @@ export const Cases = casesObject({
     assert.deepEqual(at(w, n, "2025-02-01").reason, { boundNotStated: "start" });
   },
 
+  // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
+  // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
+  "a version resting on two captures is in force from the later capture's retrieval day, its start settled by them":
+    async (s) => {
+      const w = await world(s);
+      const before = captured(w, { receivedAt: Date.UTC(2025, 0, 10, 15) });
+      const after = captured(w, { receivedAt: Date.UTC(2025, 2, 10, 15) });
+      const n = await norm(
+        w,
+        {
+          citation: "Harbour notice 13",
+          basis: { captures: [whole(before), whole(after)] },
+          period: period(after, null, "2030-12-31"),
+        },
+        after,
+      );
+      assert.equal(at(w, n, "2025-01-10").answer, "not_in_force");
+      assert.deepEqual(at(w, n, "2025-03-09").reason, { boundNotStated: "start" });
+      assert.deepEqual(at(w, n, "2025-03-10"), { answer: "in_force", reason: { covered: n.period }, version: n.id });
+      assert.deepEqual(at(w, n, "2025-06-01"), { answer: "in_force", reason: { covered: n.period }, version: n.id });
+      assert.equal(at(w, n, "2031-01-01").answer, "not_in_force");
+    },
+
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "an amendment effective at an event dated as a band leaves the version undetermined within the band": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const month = await event(w, { value: "2026-03", precision: "edtf", zone: "America/Halifax" } as never);
+    const n = await norm(w, { citation: "Harbour notice 30", period: period(doc, "2020-01-01", "2040-12-31") }, doc);
+    const amending = await norm(w, { citation: "Harbour notice 31" });
+    const amendment = value(
+      writeRelation(w.layers.law, w.ctx.ann, {
+        kind: roleKinds(w.norms).amends as never,
+        from: { norm: amending.id, path: null },
+        to: { norm: n.id, path: null },
+        cites: whole(amending.held.state === "text" ? (amending.held.text[0]?.document ?? "") : ""),
+        effective: { event: month.id },
+        detail: null,
+        reason: "Amended in March.",
+        proposal: null,
+      }),
+    );
+    assert.equal(at(w, n, "2026-02-28").answer, "in_force");
+    assert.deepEqual(at(w, n, "2026-03-01"), {
+      answer: "undetermined",
+      reason: { boundNotStated: "end" },
+      version: null,
+    });
+    assert.equal(at(w, n, "2026-03-15").answer, "undetermined");
+    assert.equal(at(w, n, "2026-03-30").answer, "undetermined");
+    assert.deepEqual(at(w, n, "2026-03-31"), {
+      answer: "not_in_force",
+      reason: { excludedBy: "end", boundBy: amendment.id },
+      version: null,
+    });
+  },
+
+  // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
+  // canon:wa4gnv — Period, of a version
+  "an end resting on an event with no date stays undetermined when a later dated amendment also ends the version":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const undated = await event(w, null);
+      const n = await norm(
+        w,
+        {
+          citation: "Harbour notice 20",
+          period: { start: on("2020-01-01", page(doc, 0)), end: { stated: true, event: undated.id } },
+        },
+        doc,
+      );
+      const amending = await norm(w, { citation: "Harbour notice 21" });
+      const amendment = value(
+        writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).amends as never,
+          from: { norm: amending.id, path: null },
+          to: { norm: n.id, path: null },
+          cites: whole(amending.held.state === "text" ? (amending.held.text[0]?.document ?? "") : ""),
+          effective: { date: "2030-01-01" },
+          detail: null,
+          reason: "Amended in 2030.",
+          proposal: null,
+        }),
+      );
+      assert.deepEqual(at(w, n, "2025-06-01"), {
+        answer: "undetermined",
+        reason: { eventUndated: undated.id },
+        version: null,
+      });
+      assert.deepEqual(at(w, n, "2030-01-01"), {
+        answer: "not_in_force",
+        reason: { excludedBy: "end", boundBy: amendment.id },
+        version: null,
+      });
+    },
+
   "the op takes a norm or a key, a path and a date, and refuses each malformed ask": async (s) => {
     const w = await world(s);
     const doc = captured(w);

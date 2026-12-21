@@ -268,6 +268,17 @@ export const Cases = casesObject({
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a release is refused projects_unreadable while the record can read no project": async (s) => {
+    const w = await world(s, { projectsUnread: true });
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
+    refusedWith(
+      releaseNorm(w.layers.policies, w.ctx.ada, { norm: policy.id, reason: "The order was published." }),
+      "projects_unreadable",
+    );
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   // canon:dcpr8s — Members' words for such a policy are "Not public", with whose it is to release, never "confidential"
   "an owner of its project releases a restricted policy to the team, through its layer, never undone": async (s) => {
     const w = await world(s);

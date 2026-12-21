@@ -42,3 +42,38 @@ Open on `xcrk91` and taken (no code site cites them): n6r6980bz, nacj3vdne, neqx
 - Q1 (technical, `jppjc8`/`hkb7fs`): a team-wide declaration whose text lies in a hidden project's document is not refused; only a restriction asked is checked against the text's projects. Recommend refusing it (or requiring the restriction) when the kind is restrictable; followed meanwhile: as the contract states.
 - Q2 (technical, `gak90s`/`nxfm3b`): for an event as the adopting act, the passage is checked only for sight, not that it lies in the event's own capture (time's contract does not offer an event's documents). Recommend a time read of an event's attested documents at level 3.
 - Q3 (technical, `0vn2hx`): `readPassage` is asynchronous while `normOf` is synchronous; contract change 4 states the limit. Recommend keeping it unless a layer needs the newer-capture answer synchronously.
+
+## Fixes (from the blind verification, `norms-verify.md`)
+
+Each fix has a case that fails on the code before it (checked by running the new cases against the old `src/`: 21 fail). Suite: 108 cases in workerd, all passing; Biome clean.
+
+- V1 fixed: an unstated start is read from the two captures where the version rests on them (`e1j1fb`); in force from the later capture's retrieval day.
+- V2 fixed: a temporal relation at an event dated as a band ends the version within a band of last days (`first` from its earliest day, `last` from its latest), so dates inside the band are undetermined (`84kats`, `zdjt3n`).
+- V3 fixed: an end resting on an undated event answers `eventUndated` whatever dated relation also ends the version (`2mgj7s`).
+- V4 fixed: a norm's citing passage, copy, period bounds and basis in documents (or events) the call may not see are answered as not held (`citedBy` `null`, passage left out, current-through `null`, bound not stated, basis `null`), and the in-force read reads them so (`p80hn5`). Contract change 1 below.
+- V5 fixed (reads), decided (acts): a restricted successor is not counted by the in-force read for a viewer who may not see it. A second successor is still refused `supersession_refused` even when the first is hidden, so `w039b7` holds; the contract names this as the one exception to "counted by no act" (contract change 5). Decision D10 below.
+- V6 fixed: the neighbours read counts a hub's size only over the relations the call may see (`x1q2wf`).
+- V7 fixed: a fact's sight includes every event it names (a relation's effective event, an override's until event, an adoption's act and start events), in `factSeen`, `relationSeen`, `adoptionSeen`, the override read and a proposal's sight; a period bound on an unseen event reads not stated, never named.
+- V8 fixed: proposing again under a request replaces an open proposal only when the caller made it and may still see it; otherwise `request_taken` (contract change 3).
+- V9 fixed: a reading-room text's portions and forces are withheld from a caller who is not a member, in `readNorm`, `portionOf`, the in-force path ask, `normsIn` and the fact resolver; `textReadable` now uses `isMember`, so a session-less interface caller is no member (`5cajqx`). Supersedes D8.
+- V10 fixed: a force's citation must lie within its provision's own passage, and an imposition's within the named portion's passage (`rv52ck`).
+- V11 fixed: one `portionSeen` (text readable, every passage seen) decides a portion's existence for `portionOf`, the in-force path ask, the `normsIn` path filter, relation and override ends, and forces.
+- V12 fixed: the uptake is marked in the act's own transaction (`src/uptake.ts`), so the act and the marking commit together; the case fails the clock at every step of an acceptance and checks both or neither are written (`dt3xpm`, `kr2j97`). Supersedes D9.
+- V13 fixed: `RestrictionRefused`'s doc no longer promises a detail; an op's refusal carries none (contract doc only).
+- V14 fixed: an imposition citing outside the law's held text is refused `portion_not_in_text`, added to `recordImposition`'s codes (contract change 2); `passage_unknown` keeps its meaning. The old case asserted the wrong code; it now asserts the right one, and `passage_unknown` is asserted for a hidden document.
+- V15 fixed in part: cases added for V1-V12, `projects_unreadable` (a world with no project reader), a registration naming a kind, role or own kind twice (now refused `registration_malformed`), and a registration changed by its layer after registering (the core now holds a frozen copy). Rejected in part: `own_words_required` cannot arise, since `NORMS_WORK_KIND` does not vouch (D3, asserted in `start.cases.ts`); the code stays listed because every accepting act asks `judgeUptake` (kernel/work's contract).
+- V16 fixed: `Norm.proposal` is `null` to a viewer who may not fully see the proposal's project (`s291f9`).
+- V17 fixed: the eight notices on `xcrk91` are taken (`canon notices xcrk91 --take`); no code change was needed. For the coordinator to close.
+- V18 fixed: the package-wide `xcrk91` citation is removed from the norm table (`s6cae3`).
+
+### Contract changes
+
+1. `Held`'s cited state: `citedBy: CitedPassage | null` (`null` to a caller who may not see its document); the `Norm` doc states what is answered as not held. Used through `Norm` by the contracts of `substrate/judgments`, `substrate/policies` and `substrate/standards` (type only; they typecheck).
+2. `recordImposition` adds `PortionNotInText`; that code's doc now covers a force's and an imposition's citation. No other contract uses `recordImposition` (law and judgments name `proposeToNorms` in docs only).
+3. `proposeToNorms` adds `RequestTaken` (`request_taken`). No other contract uses it.
+4. `RegistrationMalformed`'s doc adds a name given twice; `registerLayer`'s doc says the core holds a copy. Used by judgments, law, policies and standards (code unchanged).
+5. Docs only: `NormUnknown` and `SupersessionRefused` name the one exception (a hidden successor still refuses a second); `RestrictionRefused` drops the detail promise; `recordForce` states the citation lies within the portion's passage.
+
+### Decision for the coordinator to record
+
+- D10 (technical, `jppjc8` against `w039b7`): when a successor a caller may not see already supersedes a norm, the caller's own superseding declaration is refused `supersession_refused`, which tells them a successor exists. *Options:* refuse (one bit leaks; a norm stays superseded at most once, `w039b7`), or accept (nothing leaks; two successors once the hidden one is released, breaking `w039b7` for every viewer who sees both). *Chosen:* refuse, as recommended; the contract states it. Reads compute as if the hidden successor were not held.

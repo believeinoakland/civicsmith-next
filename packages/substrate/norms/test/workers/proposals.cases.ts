@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptNormsProposal,
   type NormsProposal,
+  normsIn,
   proposals,
   proposeToNorms,
   readNorm,
@@ -97,6 +98,82 @@ export const Cases = casesObject({
       whyOf(value(await act(w, readProposal, { proposal: held.proposal })).proposal),
       "The minutes cite it.",
     );
+  },
+
+  // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+  // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+  "proposing again under a request replaces only the caller's own open proposal, and its project stays": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const held = value(await propose(w, 3, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
+    refusedWith(await propose(w, 3, proposedNorm(doc), w.ctx.bo), "request_taken");
+    refusedWith(await propose(w, 3, proposedNorm(doc), w.ctx.assistant), "request_taken");
+    const read = value(await act(w, readProposal, { proposal: held.proposal }));
+    assert.deepEqual([read.by, read.proposal], ["ann", proposedNorm(doc, { project: PROJECT_A })]);
+    refusedWith(await act(w, readProposal, { proposal: held.proposal }, w.ctx.bo), "proposal_unknown");
+    const again = proposedNorm(doc, { project: PROJECT_A, why: "Revised." });
+    assert.equal(value(await propose(w, 3, again, w.ctx.ann)).proposal, held.proposal);
+    assert.deepEqual(value(await act(w, readProposal, { proposal: held.proposal })).proposal, again);
+  },
+
+  // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+  "a norm names the proposal it was adopted from only to a viewer who may fully see the proposal's project": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const held = value(await propose(w, 4, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
+    const made = value(await accept(w, 4)).written.made;
+    assert.equal(value(await act(w, readNorm, { norm: made })).norm.proposal, held.proposal);
+    const read = value(await act(w, readNorm, { norm: made }, w.ctx.bo));
+    assert.equal(read.norm.proposal, null);
+    assert.ok(!JSON.stringify(read).includes(held.proposal));
+  },
+
+  // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "a proposal's uptake commits with its act: a failure at any step leaves both undone or both done": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const clock = w.clock.now;
+    let calls = 0;
+    let failAt = Number.POSITIVE_INFINITY;
+    w.clock.now = () => {
+      calls += 1;
+      if (calls === failAt) throw new Error("the clock failed");
+      return clock();
+    };
+    const citation = (n: number) => `P.E.B.L. § ${100 + n}`;
+    value(await propose(w, 100, proposedNorm(doc, { citation: citation(100) })));
+    calls = 0;
+    value(await accept(w, 100));
+    const steps = calls;
+    assert.ok(steps > 1);
+    for (let step = 1; step <= steps; step += 1) {
+      failAt = Number.POSITIVE_INFINITY;
+      const held = value(await propose(w, step, proposedNorm(doc, { citation: citation(step) })));
+      calls = 0;
+      failAt = step;
+      try {
+        await accept(w, step);
+      } catch {
+        // A failure thrown out of the call is one of the failures this case makes.
+      }
+      failAt = Number.POSITIVE_INFINITY;
+      const made = value(
+        await act(w, normsIn, {
+          kind: null,
+          instrument: null,
+          path: null,
+          citation: citation(step),
+          at: null,
+          after: null,
+          limit: 10,
+        }),
+      ).items;
+      const adopted = value(await act(w, readProposal, { proposal: held.proposal })).adoptedAs;
+      assert.equal(made.length, adopted === null ? 0 : 1, `a failure at step ${step}`);
+    }
   },
 
   // canon:z4fbdh — A proposal with no captured text is adopted as a measure only once a member names its text

@@ -55,6 +55,7 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   readBundle,
+  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -92,6 +93,7 @@ import {
 import {
   type Event,
   holdEvent,
+  recordDatedFacts,
   registerHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -326,6 +328,8 @@ export type Options = {
   readonly before?: (norms: Norms, start: NormsStart) => void;
   /** Leaves the core unopened, its layers unregistered. */
   readonly unopened?: boolean;
+  /** Registers no project reader with the record, so no project can be read. */
+  readonly projectsUnread?: boolean;
 };
 
 /** Binds every package as the composition root would, starts the core, registers the test layers and opens it. */
@@ -337,7 +341,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
-  value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  if (options.projectsUnread !== true)
+    value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages = { holds: true as boolean | null };
   value(registerPassageReader(kernel, () => passages.holds));
   const ops = createOps<"credential_unknown", never>(clock);
@@ -363,6 +368,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
+  value(registerEdgeKind(inquiryHold, "cites", "the inquiry rests on what it names"));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -496,7 +502,7 @@ const attribution = (who = "ann"): Attribution => ({
   actor: actor(who),
 });
 
-function documentText(type: string): string {
+function documentText(type: string, references: readonly { readonly target: string }[] = []): string {
   return writeDocument(
     {
       id: "DOC-2026-0000",
@@ -509,7 +515,7 @@ function documentText(type: string): string {
       last_updated: "2020-01-01T00:00:00Z",
       produced_by: "tester",
       group: "ellery-team",
-      references: [],
+      references: references.map(({ target }) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
       state_history: [],
       annotations_open: 0,
       reeval_pending: false,
@@ -587,6 +593,46 @@ export function inquiry(w: World): Id<string> {
   );
   if (made === undefined) assert.fail("the inquiry was made");
   return made.bundle;
+}
+
+/** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not
+ *  see: the dated fact drawn for an inquiry of Ann's that cites the document. */
+export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event> {
+  const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+  let request: string | undefined;
+  value(
+    transact(w.inquiry.store, attribution(), (t) => {
+      const promoted = promote(w.inquiry.hold, t, w.ctx.ann, {
+        target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null, restrictedTo: [PROJECT_A] },
+        writer: { writer: "authored" },
+        files: [
+          { held: "inline", path: "bundle.md", text: documentText("inquiry", [{ target: hidden }]), sha256: null },
+        ],
+        resolves: [],
+      });
+      if (!promoted.ok) return promoted;
+      request = (promoted.value as Promoted).bundle;
+      return { ok: true as const, value: null };
+    }),
+  );
+  const facts = value(
+    await call(w.caller, w.ctx.ann, recordDatedFacts, {
+      document: hidden,
+      requestedBy: request as string,
+      facts: [{ passage: page(hidden, 0), kind: "effective", value: date, method: "a member's reading", grade: "B" }],
+    }),
+  ).written;
+  const fact = facts[0];
+  if (fact === undefined) assert.fail("a dated fact was drawn");
+  const held = await call(w.caller, w.ctx.ann, holdEvent, {
+    kind: "enactment",
+    status: "scheduled",
+    attestation: { datedFact: fact.id, passage: null },
+    where: null,
+    concerns: [],
+    within: null,
+  } as never);
+  return value(held).written;
 }
 
 /** The live version of a document. */

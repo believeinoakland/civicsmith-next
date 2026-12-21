@@ -1,7 +1,8 @@
-// A norm as every read answers it, built from its row under the call's sight: a supersession link or an inquiry the
-// call may not see is withheld as absent, a text passage in a document it may not see is left out, a text kept inside
-// the team is answered to no caller that is not a member, and a restricted norm says "Not public" with whose it is to
-// release. The facts beside a norm are found here by their ids.
+// A norm as every read answers it, built from its row under the call's sight: a supersession link, an inquiry or a
+// proposal the call may not see is withheld as absent; a passage in a document it may not see, and an event it may not
+// see, are left out, and what rests on them read as if not held; a text kept inside the team is answered to no caller
+// that is not a member; and a restricted norm says "Not public" with whose it is to release. The facts beside a norm
+// are found here by their ids.
 import type { InstrumentKey, InstrumentKeyUndetermined } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -10,14 +11,59 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { json, text, textOrNull } from "./shapes.ts";
-import type { NormsState } from "./state.ts";
-import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
+import { fullySees, isMember, type NormsState } from "./state.ts";
+import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
 
 /** Whether the caller may read a text the norm's kind keeps inside the team: only a member may. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function textReadable(state: NormsState, ctx: CallContext, kind: string, detail: unknown): boolean {
   const kept = state.kinds.get(kind as C.NormKind)?.registration.textKeptInTeam ?? null;
-  return kept === null || ctx.class === "interface" || !kept(detail as never);
+  return kept === null || isMember(ctx) || !kept(detail as never);
+}
+
+/** A period's bound as the call may read it: one resting on a passage or an event it may not see reads not stated. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function boundSeen(state: NormsState, ctx: CallContext, bound: C.PeriodBound): C.PeriodBound {
+  if (!bound.stated) return bound;
+  const seen = "event" in bound ? state.seesEvent(ctx, bound.event) : state.sees(ctx, bound.cites.document);
+  return seen ? bound : { stated: false };
+}
+
+/** A period as the call may read it, each bound by `boundSeen`. */
+export const periodSeen = (state: NormsState, ctx: CallContext, period: C.Period): C.Period => ({
+  start: boundSeen(state, ctx, period.start),
+  end: boundSeen(state, ctx, period.end),
+});
+
+/** A copy as the call may read it: what it says of itself in documents the call may not see left out, and a
+ *  current-through date whose passage it may not see read as none. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function copySeen(state: NormsState, ctx: CallContext, copy: C.Copy): C.Copy {
+  const through = copy.currentThrough;
+  return {
+    declared: copy.declared,
+    saysOfItself: copy.saysOfItself.filter((one) => state.sees(ctx, one.document)),
+    currentThrough: through !== null && state.sees(ctx, through.cites.document) ? through : null,
+  };
+}
+
+/** A version's basis as the call may read it: `null` where it rests on a passage or an event the call may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function basisSeen(state: NormsState, ctx: CallContext, basis: C.VersionBasis | null): C.VersionBasis | null {
+  if (basis === null) return null;
+  if ("captures" in basis) return basis.captures.every((one) => state.sees(ctx, one.document)) ? basis : null;
+  const on = basis.enactment;
+  return ("event" in on ? state.seesEvent(ctx, on.event) : state.sees(ctx, on.document)) ? basis : null;
+}
+
+/** The proposal a norm was adopted from, where the call may fully see the project it was made for. */
+// canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+function proposalSeen(state: NormsState, ctx: CallContext, id: string | null): C.ProposalId | null {
+  if (id === null) return null;
+  const [row] = state.rows(sql`SELECT project FROM ${PROPOSAL} WHERE id = ${id}`);
+  if (row === undefined) return null;
+  const project = textOrNull(row.project);
+  return project === null || fullySees(ctx, project) ? (id as C.ProposalId) : null;
 }
 
 /** The norm's held state as the call may read it: text passages in documents it may not see left out, all of them
@@ -42,7 +88,7 @@ function heldSeen(state: NormsState, ctx: CallContext, row: Row): C.Held {
       },
     };
   }
-  return held;
+  return { state: "cited", citedBy: held.citedBy !== null && sees(held.citedBy) ? held.citedBy : null };
 }
 
 /** The id of the norm that supersedes this one, where the call may see it. */
@@ -92,15 +138,15 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
       instrument !== null
         ? { key: instrument as InstrumentKey }
         : { undetermined: text(row.undetermined) as InstrumentKeyUndetermined },
-    copy: json(row.copy),
-    period: json(row.period),
-    basis: row.basis === null ? null : json(row.basis),
+    copy: copySeen(state, ctx, json(row.copy)),
+    period: periodSeen(state, ctx, json(row.period)),
+    basis: basisSeen(state, ctx, row.basis === null ? null : json(row.basis)),
     supersedes: supersedes !== null && state.normRow(ctx, supersedes) !== null ? (supersedes as C.NormId) : null,
     supersededBy: successorOf(state, ctx, id),
     declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
     at: text(row.declared_at) as C.Norm["at"],
     reason: text(row.reason),
-    proposal: textOrNull(row.proposal) as C.ProposalId | null,
+    proposal: proposalSeen(state, ctx, textOrNull(row.proposal)),
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
@@ -156,6 +202,27 @@ export const portionFrom = (row: Row): C.HeldPortion => ({
   passage: json(row.passage),
   requires: json(row.requires),
 });
+
+/** Whether the call may see a portion of the norm: the norm's text is one it may read, and every passage the portion
+ *  names lies in a document it may see. `false` for no portion. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function portionSeen(state: NormsState, ctx: CallContext, norm: Row, portion: Row | null): boolean {
+  if (portion === null || !textReadable(state, ctx, text(norm.kind), json(norm.detail))) return false;
+  const held = portionFrom(portion);
+  return [held.passage, ...held.requires].every((one) => state.sees(ctx, one.document));
+}
+
+/** Whether the call may see a force on a provision of the norm: the norm's text is one it may read, and the passage
+ *  the force cites lies in a document it may see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force: Row): boolean {
+  return (
+    textReadable(state, ctx, text(norm.kind), json(norm.detail)) &&
+    state.sees(ctx, json<CitedPassage>(force.cites).document)
+  );
+}
 
 /** The fact's index row: its kind and the norm it is about. */
 export function factIndex(state: NormsState, id: string): { readonly kind: string; readonly norm: string } | null {

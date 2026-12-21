@@ -18,7 +18,6 @@ const table = (
 /** One row per norm, written with its bundle and never changed: the shared shape in named columns, structured values
  *  (issuer, source, held state, copy, period, version basis, detail) as canonical JSON, and the version of each text
  *  passage's document it was declared from. */
-// canon:xcrk91 — `substrate/norms`: the shape all four norms share
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const NORM = table(
   "norm",

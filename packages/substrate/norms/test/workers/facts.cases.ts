@@ -261,10 +261,39 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordImposition, { ...args, by: { norm: law.id, path: "9" } }), "portion_unknown");
     refusedWith(await act(w, recordImposition, { ...args, body: "ENT-2026-9999" }), "entity_unknown");
     refusedWith(await act(w, recordImposition, { ...args, norm: "STD-2026-9999" }), "norm_unknown");
-    refusedWith(await act(w, recordImposition, { ...args, cites: whole(doc) }), "passage_unknown");
+    refusedWith(await act(w, recordImposition, { ...args, cites: whole(doc) }), "portion_not_in_text");
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    refusedWith(await act(w, recordImposition, { ...args, cites: whole(hidden) }, w.ctx.bo), "passage_unknown");
     refusedWith(await act(w, recordImposition, { ...args, by: law.id }), "arguments_malformed");
     refusedWith(await act(w, recordImposition, { ...args, reason: "" }), "text_malformed");
     refusedWith(await act(w, recordImposition, args, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
+  // canon:fgppdq — A portion's passage must be part of the norm's held text
+  "a force cites its own provision's words, and an imposition its portion's, never another provision's": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const doc = captured(w);
+    const law = await wrote(w, declareNorm, declaration([page(doc, 0), page(doc, 1)], { kind: "statute" }));
+    await portion(w, law, "1");
+    const force = { norm: law.id, path: "1", force: "requires", detail: null, reason: "It says shall." };
+    refusedWith(await act(w, recordForce, { ...force, cites: page(doc, 1) }), "portion_not_in_text");
+    assert.equal((await wrote(w, recordForce, { ...force, cites: page(doc, 0) })).path, "1");
+    const imposed = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
+    const imposition = {
+      norm: imposed.id,
+      body: board,
+      by: { norm: law.id, path: "1" },
+      reason: "The Act requires the board to follow it.",
+    };
+    refusedWith(await act(w, recordImposition, { ...imposition, cites: page(doc, 1) }), "portion_not_in_text");
+    assert.equal((await wrote(w, recordImposition, { ...imposition, cites: page(doc, 0) })).by.path, "1");
+    assert.equal(
+      (await wrote(w, recordImposition, { ...imposition, by: { norm: law.id, path: null }, cites: page(doc, 1) })).by
+        .path,
+      null,
+    );
   },
 
   // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind

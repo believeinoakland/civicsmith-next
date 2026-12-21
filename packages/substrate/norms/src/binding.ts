@@ -29,9 +29,13 @@ const standingRows = (state: NormsState, table: Parameters<typeof sql>[1], norm:
       : sql`SELECT t.* FROM ${table} t WHERE t.norm = ${norm} AND t.body = ${body} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
   );
 
-/** Whether the adoption's act is one the call may see: a norm's, by its sight; an event's, by the event's. */
+/** Whether the call may see the adoption: the passage it cites, the event it starts at, if any, and its act: a norm's,
+ *  by its sight; an event's, by the event's. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function adoptionSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   if (!state.sees(ctx, json<{ document: string }>(row.cites).document)) return false;
+  const start = json<{ event?: EventId }>(row.start);
+  if (start.event !== undefined && !state.seesEvent(ctx, start.event)) return false;
   if (row.act_norm !== null) return state.normRow(ctx, row.act_norm) !== null;
   const act = json<{ event: EventId }>(row.act);
   return eventOf(state.given.time, ctx, act.event).ok;

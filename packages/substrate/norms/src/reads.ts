@@ -11,20 +11,20 @@ import { whomOf } from "./binding.ts";
 import { parseNormArgs, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom } from "./facts.ts";
 import { inForceOf, versionRows } from "./inforce.ts";
-import { normFrom, portionFrom, portionRow, withNewer } from "./norms.ts";
+import { forceSeen, normFrom, portionFrom, portionRow, portionSeen, withNewer } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { calendarDate, json, text } from "./shapes.ts";
+import { calendarDate, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { FORCE, NORM, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** The norm's portions the call may see every passage of. */
-function portionsOf(state: NormsState, ctx: CallContext, norm: string): C.HeldPortion[] {
+/** The norm's portions the call may see, by `portionSeen`. */
+function portionsOf(state: NormsState, ctx: CallContext, norm: Row): C.HeldPortion[] {
   return state
-    .rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${norm} ORDER BY write_order`)
-    .map(portionFrom)
-    .filter((one) => [one.passage, ...one.requires].every((p) => state.sees(ctx, p.document)));
+    .rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${text(norm.id)} ORDER BY write_order`)
+    .filter((one) => portionSeen(state, ctx, norm, one))
+    .map(portionFrom);
 }
 
 /** A norm with its portions, its provisions' forces (withdrawn ones marked) and whom it binds. */
@@ -44,9 +44,9 @@ export async function readNormRun(
   const norm = await withNewer(state, ctx, row, normFrom(state, ctx, row));
   const forces = state
     .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${id} ORDER BY write_order`)
-    .filter((one) => state.sees(ctx, json<{ document: string }>(one.cites).document))
+    .filter((one) => forceSeen(state, ctx, row, one))
     .map((one) => forceFrom(state, one));
-  return accept({ norm, portions: portionsOf(state, ctx, id), forces, whom: whomOf(state, ctx, row) });
+  return accept({ norm, portions: portionsOf(state, ctx, row), forces, whom: whomOf(state, ctx, row) });
 }
 
 export function normOf(norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> {
@@ -62,13 +62,11 @@ export function portionOf(
   path: PortionPath,
 ): Outcome<C.HeldPortion, C.NormUnknown | C.PortionUnknown> {
   const state = NormsState.of(norms).serve();
-  if (state.normRow(ctx, norm) === null) return refuse("norm_unknown");
+  const held = state.normRow(ctx, norm);
+  if (held === null) return refuse("norm_unknown");
   const row = portionRow(state, norm, path);
-  if (row === null) return refuse("portion_unknown");
-  const portion = portionFrom(row);
-  if (![portion.passage, ...portion.requires].every((p) => state.sees(ctx, p.document)))
-    return refuse("portion_unknown");
-  return accept(portion);
+  if (row === null || !portionSeen(state, ctx, held, row)) return refuse("portion_unknown");
+  return accept(portionFrom(row));
 }
 
 /** The most norms one page of a layer's listing holds. */
@@ -160,7 +158,7 @@ export async function normsInRun(
     if (kind !== null && row.kind !== kind) return false;
     if (instrument !== null && row.instrument !== instrument) return false;
     if (needle !== null && !text(row.citation).toLowerCase().includes(needle)) return false;
-    if (path !== null && portionRow(state, text(row.id), path) === null) return false;
+    if (path !== null && !portionSeen(state, ctx, row, portionRow(state, text(row.id), path))) return false;
     if (at === null) return true;
     const answer = inForceOf(state, ctx, { norm: text(row.id) as C.NormId, path: null, date: at });
     return answer.ok && answer.value.answer === "in_force" && answer.value.version === row.id;

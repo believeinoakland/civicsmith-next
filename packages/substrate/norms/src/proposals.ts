@@ -36,8 +36,9 @@ import {
   text,
   textOrNull,
 } from "./shapes.ts";
-import { isMember, type NormsState, runIn } from "./state.ts";
+import { fullySees, isMember, type NormsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import type { Taking } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -183,29 +184,32 @@ function judged(state: NormsState, ctx: CallContext, value: unknown): C.NormsPro
   return "arguments_malformed";
 }
 
-/** Whether the call may fully see the project: it participates in it, or sees every project. */
-function fullySees(ctx: CallContext, project: string): boolean {
-  const projects = ctx.sight.projects;
-  return projects === "all" || projects.includes(project as Id<string>);
-}
-
-/** The norms and passages a proposal names. */
-function named(proposal: C.NormsProposal): { readonly norms: string[]; readonly passages: CitedPassage[] } {
-  if ("norm" in proposal) return { norms: [], passages: [...proposal.norm.text] };
-  if ("force" in proposal) return { norms: [proposal.force.norm], passages: [proposal.force.cites] };
+/** The norms, passages and events a proposal names. */
+function named(proposal: C.NormsProposal): {
+  readonly norms: string[];
+  readonly passages: CitedPassage[];
+  readonly events: string[];
+} {
+  if ("norm" in proposal) return { norms: [], passages: [...proposal.norm.text], events: [] };
+  if ("force" in proposal) return { norms: [proposal.force.norm], passages: [proposal.force.cites], events: [] };
   if ("relation" in proposal) {
     const w = proposal.relation.write;
-    return { norms: [w.from.norm, w.to.norm], passages: [w.cites] };
+    const events = w.effective !== null && "event" in w.effective ? [w.effective.event] : [];
+    return { norms: [w.from.norm, w.to.norm], passages: [w.cites], events };
   }
   if ("adoption" in proposal) {
     const a = proposal.adoption;
-    return { norms: [a.norm, ...("norm" in a.act ? [a.act.norm] : [])], passages: [a.cites] };
+    return {
+      norms: [a.norm, ...("norm" in a.act ? [a.act.norm] : [])],
+      passages: [a.cites],
+      events: "event" in a.act ? [a.act.event] : [],
+    };
   }
   const i = proposal.imposition;
-  return { norms: [i.norm, i.by.norm], passages: [i.cites] };
+  return { norms: [i.norm, i.by.norm], passages: [i.cites], events: [] };
 }
 
-/** Whether the viewer may see the proposal's row: its project fully, and every passage and norm it names. */
+/** Whether the viewer may see the proposal's row: its project fully, and every passage, norm and event it names. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function proposalSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
@@ -214,7 +218,8 @@ function proposalSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   const names = named(json<C.NormsProposal>(row.proposal));
   return (
     names.norms.every((norm) => state.normRow(ctx, norm) !== null) &&
-    names.passages.every((one) => state.sees(ctx, one.document))
+    names.passages.every((one) => state.sees(ctx, one.document)) &&
+    names.events.every((one) => state.seesEvent(ctx, one))
   );
 }
 
@@ -233,7 +238,7 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
 }
 
 /** Receives a proposal and holds it apart under its request, labeled as its proposer's; a request already taken up is
- *  not replaced. */
+ *  not replaced, and an open one only by its own proposer, while that proposer may still see it. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
@@ -241,7 +246,7 @@ export async function proposeToNormsRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly proposal: C.ProposalId }, Judged> {
+): Answer<{ readonly proposal: C.ProposalId }, Judged | C.RequestTaken> {
   const args = parseProposed(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
@@ -249,8 +254,9 @@ export async function proposeToNormsRun(
   const request = args.value.request;
   const project = "norm" in proposal ? proposal.norm.project : null;
   return state.transact(ctx, (tx) => {
-    const [held] = runIn(tx, sql`SELECT id, adopted_as FROM ${PROPOSAL} WHERE request = ${request}`);
+    const [held] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE request = ${request}`);
     if (held !== undefined) {
+      if (held.proposer !== ctx.caller || !proposalSeen(state, ctx, held)) return refuse("request_taken");
       if (held.adopted_as === null)
         runIn(
           tx,
@@ -296,6 +302,7 @@ export async function acceptNormsProposalRun(
       : judged(state, ctx, uptake.value.content);
   if (typeof content === "string") return refuse(content);
   const id = text(row.id);
+  const taking: Taking = { id, uptake: uptake.value as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
   let made: Outcome<string, string, OffendingItems>;
@@ -319,7 +326,7 @@ export async function acceptNormsProposalRun(
         restrictedTo: d.restrictedTo ?? null,
         detail: d.detail ?? null,
       },
-      id,
+      taking,
     );
     made = declared.ok ? accept(declared.value.id) : declared;
   } else if ("force" in content) {
@@ -328,19 +335,25 @@ export async function acceptNormsProposalRun(
       state,
       ctx,
       { norm: p.norm, path: p.path, force: p.force, cites: p.cites, detail: d.detail ?? null, reason },
-      id,
+      taking,
     );
     made = recorded.ok ? accept(recorded.value.id) : recorded;
   } else if ("relation" in content) {
     const write = content.relation.write;
     const info = state.kindInfo.get(write.kind);
     if (info === undefined) return refuse("relation_kind_unregistered");
-    const written = writeRelationAs(state, info.layer, ctx, {
-      ...write,
-      detail: (d.detail ?? write.detail) as JsonValue,
-      reason,
-      proposal: id as C.ProposalId,
-    });
+    const written = writeRelationAs(
+      state,
+      info.layer,
+      ctx,
+      {
+        ...write,
+        detail: (d.detail ?? write.detail) as JsonValue,
+        reason,
+        proposal: id as C.ProposalId,
+      },
+      taking,
+    );
     made = written.ok ? accept(written.value.id) : refuse(written.code);
   } else if ("adoption" in content) {
     const p = content.adoption;
@@ -357,7 +370,7 @@ export async function acceptNormsProposalRun(
         detail: d.detail ?? null,
         reason,
       },
-      id,
+      taking,
     );
     made = recorded.ok ? accept(recorded.value.id) : recorded;
   } else {
@@ -366,19 +379,12 @@ export async function acceptNormsProposalRun(
       state,
       ctx,
       { norm: p.norm, body: p.body, by: p.by, cites: p.cites, reason },
-      id,
+      taking,
     );
     made = recorded.ok ? accept(recorded.value.id) : recorded;
   }
   if (!made.ok) return made;
-  const kept = state.transact(ctx, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET adopted_as = ${made.value}, uptake = ${canonical(uptake.value)}, taken_by = ${ctx.caller}, taken_at = ${state.now()} WHERE id = ${id}`,
-    );
-    return accept(true);
-  });
-  return kept.ok ? accept({ made: made.value as Id<string> }) : kept;
+  return accept({ made: made.value as Id<string> });
 }
 
 /** One proposal, answered as a proposal. */

@@ -12,11 +12,14 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseInForceAt } from "./declare.ts";
+import { factSeen } from "./facts.ts";
+import { basisSeen, copySeen, periodSeen, portionRow, portionSeen } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
+import { relationSeen } from "./relations.ts";
 import { retrievalDays } from "./retrieval.ts";
 import { addDays, calendarDate, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { NormsState } from "./state.ts";
-import { KNOWN, NORM, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
+import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -52,30 +55,39 @@ const decided = (
 const notWithdrawn = (state: NormsState, id: unknown) =>
   state.rows(sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${text(id)}`).length === 0;
 
-/** The adopted temporal relations acting on the version (on the whole, or on the portion asked) whose "from" norm the
- *  call may see: each with the last day it leaves the version in force, or the event with no date it rests on. */
+/** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
+ *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. */
+type RelationEnd =
+  | { readonly id: string; readonly first: string; readonly last: string | null }
+  | { readonly id: string; readonly undated: EventId };
+
+/** The adopted temporal relations acting on the version (on the whole, or on the portion asked) the call may see, by
+ *  `relationSeen`: each with the band of last days it leaves the version in force, read from its effective date or
+ *  from its event's band of days, or the event with no date it rests on. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-function relationEnds(
-  state: NormsState,
-  ctx: CallContext,
-  norm: string,
-  path: string | null,
-): readonly ({ readonly id: string; readonly last: string } | { readonly id: string; readonly undated: EventId })[] {
+function relationEnds(state: NormsState, ctx: CallContext, norm: string, path: string | null): readonly RelationEnd[] {
   const rows = state.rows(
     sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY write_order`,
   );
-  const out: ({ readonly id: string; readonly last: string } | { readonly id: string; readonly undated: EventId })[] =
-    [];
+  const out: RelationEnd[] = [];
   for (const row of rows) {
     const toPath = textOrNull(row.to_path);
     if (toPath !== null && toPath !== path) continue;
-    if (!notWithdrawn(state, row.id) || state.normRow(ctx, row.from_norm) === null) continue;
+    if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
+    const id = text(row.id);
     const effective = row.effective === null ? null : json<{ date?: string; event?: EventId }>(row.effective);
-    if (effective?.date !== undefined) out.push({ id: text(row.id), last: addDays(effective.date, -1) });
-    else if (effective?.event !== undefined) {
+    if (effective?.date !== undefined) {
+      const last = addDays(effective.date, -1);
+      out.push({ id, first: last, last });
+    } else if (effective?.event !== undefined) {
       const days = eventDays(state, ctx, effective.event);
-      if (days?.earliest == null) out.push({ id: text(row.id), undated: effective.event });
-      else out.push({ id: text(row.id), last: addDays(days.earliest, -1) });
+      if (days?.earliest == null) out.push({ id, undated: effective.event });
+      else
+        out.push({
+          id,
+          first: addDays(days.earliest, -1),
+          last: days.latest === null ? null : addDays(days.latest, -1),
+        });
     }
   }
   return out;
@@ -108,7 +120,7 @@ function laterVersionHeld(state: NormsState, ctx: CallContext, row: Row, through
   if (row.instrument === null) return false;
   return versionRows(state, ctx, text(row.instrument)).some((other) => {
     if (other.id === row.id) return false;
-    const start = json<C.Period>(other.period).start;
+    const start = periodSeen(state, ctx, json<C.Period>(other.period)).start;
     if (!start.stated || !("date" in start)) return false;
     const earliest = dayBand(start.date as AsJson<DateTime>).earliest;
     return earliest !== null && earliest > through;
@@ -133,11 +145,11 @@ export function versionAt(
   const id = text(row.id);
   const held = json<C.Held>(row.held);
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
-  const period = json<C.Period>(row.period);
+  const period = periodSeen(state, ctx, json<C.Period>(row.period));
   const start = readBound(state, ctx, period.start);
   const end = readBound(state, ctx, period.end);
   const ends = relationEnds(state, ctx, id, path);
-  const basis = row.basis === null ? null : json<C.VersionBasis>(row.basis);
+  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
   let captures: { readonly after: string | null; readonly through: string | null } | null = null;
   if (basis !== null && "captures" in basis) {
     const [earlier, later] = basis.captures;
@@ -155,28 +167,29 @@ export function versionAt(
   let first: string | null = "days" in end ? end.days.earliest : null;
   let boundBy: string | null = null;
   for (const one of ends)
-    if ("last" in one) {
-      if (last === null || one.last < last) {
+    if ("first" in one) {
+      if (one.last !== null && (last === null || one.last < last)) {
         last = one.last;
         boundBy = one.id;
       }
-      if (first === null || one.last < first) first = one.last;
+      if (first === null || one.first < first) first = one.first;
     }
   if (last !== null && date > last)
     return decided("not_in_force", { excludedBy: "end", boundBy: boundBy as C.FactId | null }, null);
-  // Then each bound needed to decide must be read.
+  // Then each bound needed to decide must be read: the start from the period, or, where it states none, from the two
+  // captures the version rests on.
   let answer: C.InForceAnswer | null = null;
-  if ("unstated" in start) answer = decided("undetermined", { boundNotStated: "start" }, null);
-  else if ("undated" in start) answer = decided("undetermined", { eventUndated: start.undated }, null);
-  else if (start.days.latest === null || date < start.days.latest)
+  if ("undated" in start) answer = decided("undetermined", { eventUndated: start.undated }, null);
+  else if ("unstated" in start && captures === null)
+    answer = decided("undetermined", { boundNotStated: "start" }, null);
+  else if ("days" in start && (start.days.latest === null || date < start.days.latest))
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   else if (captures !== null && (captures.through === null || date < captures.through))
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   const undatedEnd = ends.find((one) => "undated" in one);
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
     answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
-  if (answer === null && "undated" in end && first === null)
-    answer = decided("undetermined", { eventUndated: end.undated }, null);
+  if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
   if (answer === null && first === null) {
     const known = knownThrough(state, ctx, id);
     answer =
@@ -188,7 +201,7 @@ export function versionAt(
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null) answer = decided("in_force", { covered: period }, id);
   // A codifier's copy speaks only through its current-through date.
-  const copy = json<C.Copy>(row.copy);
+  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
   if (
     answer.answer === "in_force" &&
     copy.declared === "codifier" &&
@@ -219,7 +232,7 @@ function overriddenAt(
     sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${norm} AND target_path = ${path} ORDER BY write_order`,
   );
   for (const row of rows) {
-    if (!notWithdrawn(state, row.id)) continue;
+    if (!notWithdrawn(state, row.id) || factSeen(state, ctx, text(row.id)) === null) continue;
     const by = state.normRow(ctx, row.by_norm);
     if (by === null) continue;
     const own = versionAt(state, ctx, by, null, date);
@@ -232,7 +245,7 @@ function overriddenAt(
       const [next] = state.rows(sql`SELECT id, period FROM ${NORM} WHERE supersedes = ${text(row.by_norm)}`);
       if (next === undefined || state.normRow(ctx, next.id) === null) ends = undefined;
       else {
-        const start = json<C.Period>(next.period).start;
+        const start = periodSeen(state, ctx, json<C.Period>(next.period)).start;
         ends = start.stated && "date" in start ? dayBand(start.date as AsJson<DateTime>).earliest : null;
       }
     }
@@ -242,18 +255,20 @@ function overriddenAt(
   return null;
 }
 
-/** Whether a version is a cited or not-found entry a later norm superseded: once its text is found, it no longer
- *  competes with the versions. */
+/** Whether a version is a cited or not-found entry a later norm the call may see superseded: once its text is found,
+ *  it no longer competes with the versions. A successor the call may not see is not counted. */
 // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
-function supersededEntry(state: NormsState, row: Row): boolean {
-  return (
-    row.held_state !== "text" && state.rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${text(row.id)}`).length > 0
-  );
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function supersededEntry(state: NormsState, ctx: CallContext, row: Row): boolean {
+  if (row.held_state === "text") return false;
+  return state
+    .rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${text(row.id)}`)
+    .some((next) => state.normRow(ctx, next.id) !== null);
 }
 
-/** Whether the version holds a portion at the path. */
-const holdsPortion = (state: NormsState, norm: unknown, path: string) =>
-  state.rows(sql`SELECT id FROM ${PORTION} WHERE norm = ${text(norm)} AND path = ${path}`).length > 0;
+/** Whether the version holds a portion at the path the call may see, by `portionSeen`. */
+const holdsPortion = (state: NormsState, ctx: CallContext, row: Row, path: string) =>
+  portionSeen(state, ctx, row, portionRow(state, text(row.id), path));
 
 /** What was in force on a date: of the norm alone where it has no key, else of its instrument's versions. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
@@ -268,15 +283,15 @@ export function inForceOf(
   if ("norm" in ask) {
     const row = state.normRow(ctx, ask.norm);
     if (row === null) return refuse("norm_unknown");
-    if (ask.path !== null && !holdsPortion(state, row.id, ask.path)) return refuse("portion_unknown");
+    if (ask.path !== null && !holdsPortion(state, ctx, row, ask.path)) return refuse("portion_unknown");
     rows = row.instrument === null ? [row] : versionRows(state, ctx, text(row.instrument));
   } else rows = versionRows(state, ctx, ask.instrument);
   const path = ask.path;
   if (path !== null) {
-    rows = rows.filter((row) => holdsPortion(state, row.id, path));
+    rows = rows.filter((row) => holdsPortion(state, ctx, row, path));
     if (rows.length === 0) return refuse("portion_unknown");
   }
-  rows = rows.filter((row) => !supersededEntry(state, row));
+  rows = rows.filter((row) => !supersededEntry(state, ctx, row));
   if (rows.length === 0) return accept(decided("undetermined", { noVersionDecides: [] }, null));
   const answers = rows.map((row) => ({
     id: text(row.id) as C.NormId,

@@ -5,6 +5,7 @@ import { dimensions, registerDimension } from "@civicsmith/kernel-dimension";
 import { registerInForceResolver } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  declareNorm,
   FACT_ID,
   NORM_BUNDLE,
   NORM_ID,
@@ -21,7 +22,22 @@ import {
   roleKinds,
   startNorms,
 } from "../../contract.ts";
-import { act, JUDGMENTS, LAW, norm, POLICIES, pkg, refusedWith, STANDARDS, value, world } from "./support.ts";
+import {
+  act,
+  captured,
+  declaration,
+  JUDGMENTS,
+  LAW,
+  norm,
+  POLICIES,
+  PROJECT_A,
+  pkg,
+  refusedWith,
+  STANDARDS,
+  value,
+  whole,
+  world,
+} from "./support.ts";
 
 export const Cases = casesObject({
   "the core declares its three id kinds, its bundle type, its work kind, the roles and its limit": async () => {
@@ -130,12 +146,42 @@ export const Cases = casesObject({
       [{ own: [{ ...own, set: "temporal" }] }, "temporal"],
       [{ own: [{ ...own, set: "referential" }] }, "referential"],
       [{ own: [{ ...own, hubBound: 0 }] }, "court_links_x"],
+      [{ kinds: [JUDGMENTS.kinds[0], JUDGMENTS.kinds[0]] }, "agency"],
+      [
+        {
+          roles: [
+            { role: "excepts", from: null, to: null },
+            { role: "excepts", from: null, to: null },
+          ],
+        },
+        "excepts",
+      ],
+      [{ own: [own, own] }, "court_links_x"],
     ];
     for (const [over, name] of cases) {
       const refused = registerLayer(w.norms, { ...JUDGMENTS, ...over } as never);
       refusedWith(refused, "registration_malformed", name);
       assert.equal(!refused.ok && refused.name, name);
     }
+  },
+
+  "the core holds a copy of a registration: what the layer changes after registering changes nothing": async (s) => {
+    const w = await world(s, { unopened: true });
+    const kinds = [{ ...POLICIES.kinds[0], restrictable: false } as (typeof POLICIES.kinds)[number]];
+    const roles = [{ role: "implements" as const, from: ["policy" as never], to: null }];
+    const layer = { ...POLICIES, kinds, roles };
+    value(registerLayer(w.norms, layer));
+    (kinds[0] as { restrictable: boolean }).restrictable = true;
+    kinds.push({ ...POLICIES.kinds[0], kind: "commitment" } as never);
+    (roles[0]?.from as string[]).push("statute");
+    value(registerLayer(w.norms, LAW));
+    value(openNorms(w.norms));
+    const doc = captured(w, { restrictedTo: [PROJECT_A] });
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(doc), { kind: "policy", restrictedTo: [PROJECT_A] })),
+      "restriction_refused",
+    );
+    refusedWith(await act(w, declareNorm, declaration(whole(doc), { kind: "commitment" })), "kind_unregistered");
   },
 
   "openNorms answers registration_refused with the registry's code when the dimension cannot be registered": async (

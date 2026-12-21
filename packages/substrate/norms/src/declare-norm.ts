@@ -30,6 +30,7 @@ import {
 } from "./shapes.ts";
 import { isMember, type NormsState, runIn } from "./state.ts";
 import { NORM } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -218,7 +219,7 @@ function basisOf(value: unknown): Judged<C.VersionBasis | null> {
 function passagesNamed(held: C.Held, copy: C.Copy, period: C.Period, basis: C.VersionBasis | null): CitedPassage[] {
   const out: CitedPassage[] = [];
   if (held.state === "text") out.push(...held.text);
-  if (held.state === "cited") out.push(held.citedBy);
+  if (held.state === "cited" && held.citedBy !== null) out.push(held.citedBy);
   if (held.state === "not_found") {
     for (const place of held.search.places) if (typeof place !== "string") out.push(place);
     if (held.search.answer !== null) out.push(held.search.answer);
@@ -464,8 +465,9 @@ export function writeNorm(
   state: NormsState,
   ctx: CallContext,
   d: Declaration,
-  proposal: string | null,
+  taking: Taking | null,
 ): Outcome<C.Norm, C.SupersessionRefused | C.RestrictionRefused> {
+  const proposal = taking?.id ?? null;
   const issuerName =
     "entity" in d.issuer
       ? (entityOf(state.given.entities, ctx, d.issuer.entity) as { ok: true; value: { label: string } }).value.label
@@ -546,6 +548,7 @@ export function writeNorm(
     };
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
+    takeUp(state, tx, ctx, taking, promoted.bundle);
     return accept(promoted.bundle as string);
   });
   if (!written.ok) return written;
@@ -565,11 +568,11 @@ export async function declareNormRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-  proposal: string | null = null,
+  taking: Taking | null = null,
 ): Answer<C.Norm, Codes> {
   const judged = judge(state, ctx, given);
   if (!judged.ok) return refuse(judged.code);
-  return writeNorm(state, ctx, judged.value, proposal);
+  return writeNorm(state, ctx, judged.value, taking);
 }
 
 /** A foreign code, for the layers' own codes carried in a detail. */

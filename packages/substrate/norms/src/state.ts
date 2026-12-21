@@ -6,6 +6,7 @@ import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kern
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
@@ -107,6 +108,12 @@ export class NormsState {
     return held.ok && held.value.held === "bundle";
   }
 
+  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  seesEvent(ctx: CallContext, event: unknown): boolean {
+    return eventOf(this.given.time, ctx, event).ok;
+  }
+
   /** The norm's row where the core holds it and the call may see its bundle; `null` otherwise, for an unseen restricted
    *  norm exactly as for an id no norm has. */
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -122,6 +129,12 @@ export class NormsState {
  *  records. */
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
+/** Whether the call may fully see the project: it participates in it, or sees every project. */
+export function fullySees(ctx: CallContext, project: string): boolean {
+  const projects = ctx.sight.projects;
+  return projects === "all" || projects.includes(project as Id<string>);
+}
 
 /** Rows a statement run in a transaction answers; a statement the store refuses is a defect here. */
 export function runIn(tx: Transaction, statement: Statement): readonly Row[] {

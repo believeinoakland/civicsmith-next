@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { NORM_TYPE, PACKAGE_NAME, parseRelationsOf, RELATION_ROLES, TEMPORAL_ROLES } from "./declare.ts";
 import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
-import { heldText, kindOf, portionRow, withdrawalOf } from "./norms.ts";
+import { heldText, kindOf, portionRow, portionSeen, withdrawalOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   calendarDate,
@@ -39,6 +39,7 @@ import {
 } from "./shapes.ts";
 import { isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -64,6 +65,26 @@ const setOfRole = (role: C.RelationRole): string =>
 
 // ---- registration ----
 
+/** A frozen copy of a list of kinds, or `null`. */
+const kindsCopied = (kinds: readonly C.NormKind[] | null) => (kinds === null ? null : Object.freeze([...kinds]));
+
+/** A registration as the core holds it: a frozen copy, so nothing the layer still holds changes the core. */
+function copied(registration: C.LayerRegistration): C.LayerRegistration {
+  return Object.freeze({
+    layer: registration.layer,
+    kinds: Object.freeze(registration.kinds.map((one) => Object.freeze({ ...one }))),
+    roles: Object.freeze(
+      registration.roles.map((claim) =>
+        Object.freeze({ role: claim.role, from: kindsCopied(claim.from), to: kindsCopied(claim.to) }),
+      ),
+    ),
+    own: Object.freeze(
+      registration.own.map((own) => Object.freeze({ ...own, from: kindsCopied(own.from), to: kindsCopied(own.to) })),
+    ),
+    detail: Object.freeze({ ...registration.detail }),
+  });
+}
+
 /** Registers a layer: its kinds, the roles it claims and its own kinds, each held by one layer only. */
 // canon:5g138k — To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
 export function registerLayer(
@@ -81,6 +102,12 @@ export function registerLayer(
     if (!(standardSourceKinds as readonly string[]).includes(one.kind)) return malformed(one.kind);
   for (const claim of registration.roles)
     if (!(RELATION_ROLES as readonly string[]).includes(claim.role)) return malformed(claim.role);
+  const twice = (names: readonly string[]) => names.find((name, at) => names.indexOf(name) !== at);
+  const repeated =
+    twice(registration.kinds.map((one) => one.kind)) ??
+    twice(registration.roles.map((claim) => claim.role)) ??
+    twice(registration.own.map((own) => own.name));
+  if (repeated !== undefined) return malformed(repeated);
   for (const own of registration.own) {
     if (!isWords(own.name)) return malformed(own.name);
     if (!isWords(own.set) || CORE_SETS.includes(own.set)) return malformed(own.set);
@@ -102,11 +129,12 @@ export function registerLayer(
     if (other !== undefined) return refuse("claimed", { heldBy: other.layer.name, name: own.name });
     if (roleNames.has(own.name)) return refuse("claimed", { heldBy: PACKAGE_NAME, name: own.name });
   }
-  const layer: Layer = { name: registration.layer, registration };
+  const kept = copied(registration);
+  const layer: Layer = { name: kept.layer, registration: kept };
   state.layers.push(layer);
-  for (const one of registration.kinds) state.kinds.set(one.kind, { layer, registration: one });
-  for (const claim of registration.roles) state.roles.set(claim.role, { layer, claim });
-  for (const own of registration.own) state.own.set(own.name, { layer, own });
+  for (const one of kept.kinds) state.kinds.set(one.kind, { layer, registration: one });
+  for (const claim of kept.roles) state.roles.set(claim.role, { layer, claim });
+  for (const own of kept.own) state.own.set(own.name, { layer, own });
   const hold: object = new LayerHoldOf(state, layer);
   return accept(hold as C.LayerHold);
 }
@@ -196,13 +224,16 @@ export function relationFrom(state: NormsState, row: Row): C.Relation {
   };
 }
 
-/** Whether the call may see both ends of a relation's row and the passage it cites. */
+/** Whether the call may see both ends of a relation's row, the passage it cites and the event it takes effect at. */
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function relationSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
+  const effective = row.effective === null ? null : json<{ event?: string }>(row.effective);
   return (
     state.normRow(ctx, row.from_norm) !== null &&
     state.normRow(ctx, row.to_norm) !== null &&
-    state.sees(ctx, json<CitedPassage>(row.cites).document)
+    state.sees(ctx, json<CitedPassage>(row.cites).document) &&
+    (effective?.event === undefined || state.seesEvent(ctx, effective.event))
   );
 }
 
@@ -239,6 +270,7 @@ export function writeRelationAs(
   layer: Layer,
   ctx: CallContext,
   relation: C.RelationWrite,
+  taking: Taking | null = null,
 ): Outcome<C.Relation, RelationCodes, { readonly end?: "from" | "to"; readonly layerCode?: string }> {
   state.serve();
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -251,8 +283,10 @@ export function writeRelationAs(
   const from = fromEnd === null ? null : state.normRow(ctx, fromEnd.norm);
   const to = toEnd === null ? null : state.normRow(ctx, toEnd.norm);
   if (fromEnd === null || toEnd === null || from === null || to === null) return refuse("norm_unknown");
-  if (fromEnd.path !== null && portionRow(state, fromEnd.norm, fromEnd.path) === null) return refuse("portion_unknown");
-  if (toEnd.path !== null && portionRow(state, toEnd.norm, toEnd.path) === null) return refuse("portion_unknown");
+  if (fromEnd.path !== null && !portionSeen(state, ctx, from, portionRow(state, fromEnd.norm, fromEnd.path)))
+    return refuse("portion_unknown");
+  if (toEnd.path !== null && !portionSeen(state, ctx, to, portionRow(state, toEnd.norm, toEnd.path)))
+    return refuse("portion_unknown");
   if (info.from !== null && !info.from.includes(kindOf(from)))
     return refuse("relation_ends_refused", { end: "from" as const });
   if (info.to !== null && !info.to.includes(kindOf(to))) return refuse("relation_ends_refused", { end: "to" as const });
@@ -282,6 +316,7 @@ export function writeRelationAs(
   const proposal = relation.proposal;
   return state.transact(ctx, (tx) => {
     const id = newFact(state, tx, "relation", fromEnd.norm);
+    takeUp(state, tx, ctx, taking, id);
     appendRow(tx, RELATION, {
       id,
       kind: relation.kind,
@@ -425,8 +460,10 @@ export function writeOverride(
   const target = state.normRow(ctx, override.target.norm);
   if (by === null || target === null) return refuse("norm_unknown");
   if (state.kinds.get(kindOf(by))?.layer !== layer) return refuse("kind_not_the_layers");
-  if (portionRow(state, override.by.norm, override.by.path) === null) return refuse("portion_unknown");
-  if (portionRow(state, override.target.norm, override.target.path) === null) return refuse("portion_unknown");
+  if (!portionSeen(state, ctx, by, portionRow(state, override.by.norm, override.by.path)))
+    return refuse("portion_unknown");
+  if (!portionSeen(state, ctx, target, portionRow(state, override.target.norm, override.target.path)))
+    return refuse("portion_unknown");
   if (override.by.norm === override.target.norm && override.by.path === override.target.path)
     return refuse("relation_self");
   const byText = heldText(by);
@@ -500,10 +537,11 @@ export function releaseNorm(
 /** The walk's refusal of a position this read did not make. */
 const POSITION_MALFORMED = "position_malformed" as ForeignCode;
 
-/** The standing relations at the node the call may see both ends of, of the kinds asked, each graded B on the
+/** The standing relations at the node the call may see, by `relationSeen`, of the kinds asked, each graded B on the
  *  connection scale as an explicit textual reference in a captured document; a temporal relation holds from its
- *  effective date, any other is undetermined at any moment asked. A node whose set of one kind is past its hub bound
- *  answers the set's size. */
+ *  effective date, any other is undetermined at any moment asked. A node whose set of one kind, counting only the
+ *  relations the call may see, is past its hub bound answers the set's size. */
+// canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
 export function neighboursOf(
@@ -521,9 +559,9 @@ export function neighboursOf(
     );
   const rows: Row[] = [];
   for (const info of kinds) {
-    const held = standingAt(info.name);
-    if (held.length > info.hubBound) return accept({ items: [], next: null, hub: { setSize: held.length } });
-    rows.push(...held.filter((row) => relationSeen(state, ctx, row)));
+    const seen = standingAt(info.name).filter((row) => relationSeen(state, ctx, row));
+    if (seen.length > info.hubBound) return accept({ items: [], next: null, hub: { setSize: seen.length } });
+    rows.push(...seen);
   }
   rows.sort((a, b) => Number(a.write_order) - Number(b.write_order));
   const atDay = ask.at === null ? null : String(ask.at).slice(0, 10);
