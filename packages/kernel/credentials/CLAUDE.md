@@ -1,6 +1,6 @@
 # `kernel/credentials`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. The implementation is under `src/`, bound to the contract's items there.
 
 ## Keys this package implements
 
@@ -20,4 +20,4 @@ The class resolver ops registers (no credential to the stranger, a session to it
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`, and `found/signatures` to read a signing key. No third-party dependency.

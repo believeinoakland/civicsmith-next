@@ -1,0 +1,279 @@
+// Sessions and passwords: the seam of member secrets authority registers, signing in and out, changing a password,
+// the administrator's reset link, and recovery codes. Every secret is answered once and kept only as its digest.
+import type { MemberSecrets, PasswordWeak } from "@civicsmith/kernel-authority";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { PackageOps } from "@civicsmith/kernel-ops";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import type {
+  RecoveryCode,
+  ResetExpired,
+  ResetSecret,
+  ResetUnknown,
+  ResetUsed,
+  ResetWithdrawn,
+  SessionId,
+  SessionIssued,
+  SessionSecret,
+} from "../contract.ts";
+import * as args from "./args.ts";
+import { handleOf } from "./args.ts";
+import { type Credentials, DAY, exec } from "./credentials.ts";
+import { provide, type Unprovided } from "./declare.ts";
+import * as H from "./handles.ts";
+import { accept, refuse } from "./outcome.ts";
+import { digestOf, drawHex, matches } from "./secrets.ts";
+import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
+
+/** The fewest characters a password kept may have. */
+export const PASSWORD_LEAST = 12;
+
+/** How long a session lasts after its last use, and the longest it lasts after sign-in however much it is used. */
+export const SESSION_IDLE = 12 * 3_600_000;
+export const SESSION_MOST = 30 * DAY;
+/** How often a session's use is written: a session used again within this time is not renewed again. */
+export const SESSION_GRAIN = 60_000;
+
+/** How many days a reset link stays usable. */
+export const RESET_DAYS = 7;
+
+/** How many recovery codes a set holds. */
+export const RECOVERY_COUNT = 10;
+
+// The form of each secret this package issues: a prefix naming what it is, then 32 random bytes in hexadecimal, so
+// the resolver tells a session from an AI credential before looking either up, and a reset link is never taken for
+// either.
+export const SESSION_FORM = /^css_[0-9a-f]{64}$/;
+export const AI_FORM = /^csa_[0-9a-f]{64}$/;
+const RESET_FORM = /^csr_[0-9a-f]{64}$/;
+
+const strong = (password: unknown): password is string =>
+  typeof password === "string" && password.length >= PASSWORD_LEAST;
+
+/** What the seam of member secrets is given to authority as. */
+export function memberSecrets(cr: Credentials): MemberSecrets {
+  return {
+    keep: async (member: Actor, presented: unknown): Promise<Outcome<true, PasswordWeak>> => {
+      if (!strong(presented)) return refuse("password_weak");
+      // Authority holds the handle, no member holding it, while the password is kept; a password kept over a member's
+      // own would let enrollment replace it, so that is a defect in the caller.
+      if (cr.held(member)) throw new TypeError("credentials: keep was asked for a handle a member holds");
+      const kept = await cr.prepare(presented);
+      return cr.write(member, (tx) => {
+        cr.keepPassword(tx, member, kept);
+        return accept(true as const);
+      });
+    },
+    confirm: async (member: Actor, presented: unknown): Promise<boolean> => matches(cr.password(member), presented),
+  };
+}
+
+/** Writes a session for the member and answers its secret, this once. */
+function issueSession(cr: Credentials, tx: Transaction, member: Actor): SessionIssued {
+  const id = drawHex(cr.randomness, 8) as SessionId;
+  const session = `css_${drawHex(cr.randomness, 32)}` as SessionSecret;
+  const now = cr.now();
+  const ends = cr.ahead(SESSION_IDLE);
+  exec(
+    tx,
+    sql`INSERT INTO ${SESSIONS} (session, digest, member, issued_at, used_at, ends_at) VALUES (${id},
+      ${digestOf(session)}, ${member}, ${now}, ${now}, ${ends})`,
+  );
+  return { session, id, member, ends };
+}
+
+/** Renews a live session's term by its use, at most once in `SESSION_GRAIN`, and never past `SESSION_MOST` after it
+ *  was issued. */
+export function renewSession(cr: Credentials, session: string, member: Actor, issued: string, used: string): void {
+  const now = cr.clock.now();
+  if (now - Date.parse(used) < SESSION_GRAIN) return;
+  const ends = Math.min(now + SESSION_IDLE, Date.parse(issued) + SESSION_MOST);
+  cr.write(member, (tx) => {
+    exec(
+      tx,
+      sql`UPDATE ${SESSIONS} SET used_at = ${cr.now()}, ends_at = ${cr.ahead(ends - now)} WHERE session = ${session}
+        AND ended_at IS NULL`,
+    );
+    return accept(true);
+  });
+}
+
+type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown;
+type LiveLink = { readonly link: string; readonly member: Actor };
+
+/** The open link a presented secret names, or why it cannot be used. A link whose member is no longer active cannot
+ *  be used either: deactivation withdraws it. */
+// canon:91cyry — Choose a new password
+function liveLink(cr: Credentials, presented: string): Outcome<LiveLink, LinkCode> {
+  if (!RESET_FORM.test(presented)) return refuse("reset_unknown");
+  const row = cr.one(
+    sql`SELECT link, member, state, lapses_at FROM ${RESET_LINKS} WHERE digest = ${digestOf(presented)}`,
+  );
+  if (row === null) return refuse("reset_unknown");
+  if (row.state === "used") return refuse("reset_used");
+  if (row.state === "withdrawn") return refuse("reset_withdrawn");
+  if (cr.past(row.lapses_at)) return refuse("reset_expired");
+  if (!cr.active(String(row.member))) return refuse("reset_withdrawn");
+  return accept({ link: String(row.link), member: row.member as Actor });
+}
+
+// Twenty characters of a thirty-two letter alphabet that has no 0, 1, I or O: a hundred bits, read aloud without
+// confusion.
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function newCode(cr: Credentials): RecoveryCode {
+  const drawn = new Uint8Array(20);
+  cr.randomness.fill(drawn);
+  const letters = [...drawn].map((byte) => CODE_ALPHABET[byte & 31]).join("");
+  return [0, 5, 10, 15].map((at) => letters.slice(at, at + 5)).join("-") as RecoveryCode;
+}
+
+/** The digest a code is kept by, read as typed: case, spaces and hyphens do not matter. */
+const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace(/[^A-Z0-9]/gu, ""));
+
+export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | null {
+  return (
+    // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
+    provide(ops, H.signIn, args.unknownArgs("handle", "password"), async (_ctx, input) => {
+      if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
+      const member = handleOf(input.handle);
+      // The password is derived whatever the handle names, so a refusal costs what an acceptance does and says
+      // nothing of which part did not match.
+      const right = await matches(member === null ? null : cr.password(member), input.password);
+      if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
+      return cr.write(member, (tx) => accept(issueSession(cr, tx, member)));
+    }) ??
+    provide(ops, H.signOut, args.noArgs, (ctx) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      return cr.write(ctx.caller, (tx) => {
+        const ended = exec(
+          tx,
+          sql`UPDATE ${SESSIONS} SET ended_at = ${cr.now()} WHERE session = ${session.value.session}
+            AND ended_at IS NULL RETURNING session`,
+        ).length;
+        return accept({ ended });
+      });
+    }) ??
+    provide(ops, H.signOutEverywhere, args.noArgs, (ctx) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      return cr.write(ctx.caller, (tx) => accept({ ended: cr.endSessions(tx, session.value.member) }));
+    }) ??
+    provide(ops, H.changePassword, args.unknownArgs("current", "password"), async (ctx, input) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      const { member } = session.value;
+      if (typeof input.current !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
+      if (!strong(input.password)) return refuse("password_weak");
+      if (!(await matches(cr.password(member), input.current))) return refuse("password_wrong");
+      const kept = await cr.prepare(input.password);
+      return cr.write(member, (tx) => {
+        cr.keepPassword(tx, member, kept);
+        cr.endSessions(tx, member, session.value.session);
+        return accept({ member });
+      });
+    }) ??
+    // canon:rj5yxh — Civicsmith sends no email
+    // canon:4bdaaa — Forgot your password
+    // canon:2dn2ej — An administrator's powers over membership
+    provide(ops, H.issueResetLink, args.memberArg, (ctx, { member }) => {
+      const admin = cr.administrator(ctx);
+      if (!admin.ok) return admin;
+      if (!cr.active(member)) return refuse("member_absent");
+      return cr.write(ctx.caller, (tx) => {
+        const now = cr.now();
+        exec(
+          tx,
+          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${now}
+            WHERE member = ${member} AND state = 'open'`,
+        );
+        const link = `csr_${drawHex(cr.randomness, 32)}` as ResetSecret;
+        const lapses: Instant = cr.ahead(RESET_DAYS * DAY);
+        exec(
+          tx,
+          sql`INSERT INTO ${RESET_LINKS} (link, digest, member, issued_by, issued_at, lapses_at, state) VALUES
+            (${drawHex(cr.randomness, 8)}, ${digestOf(link)}, ${member}, ${ctx.caller}, ${now}, ${lapses}, 'open')`,
+        );
+        return accept({ link, lapses });
+      });
+    }) ??
+    // canon:91cyry — Choose a new password
+    // canon:2dn2ej — An administrator's powers over membership
+    provide(ops, H.withdrawResetLink, args.memberArg, (ctx, { member }) => {
+      const admin = cr.administrator(ctx);
+      if (!admin.ok) return admin;
+      return cr.write(ctx.caller, (tx) => {
+        const now = cr.now();
+        const withdrawn = exec(
+          tx,
+          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${now}
+            WHERE member = ${member} AND state = 'open' AND lapses_at > ${now} RETURNING link`,
+        );
+        return withdrawn.length === 0 ? refuse("reset_absent") : accept({ member });
+      });
+    }) ??
+    // canon:91cyry — Choose a new password
+    provide(ops, H.resetPassword, args.unknownArgs("link", "password"), async (_ctx, input) => {
+      if (typeof input.link !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
+      const found = liveLink(cr, input.link);
+      if (!found.ok) return found;
+      if (!strong(input.password)) return refuse("password_weak");
+      const kept = await cr.prepare(input.password);
+      const { member } = found.value;
+      return cr.write(member, (tx) => {
+        // Asked again in the one transaction that spends it, so a link is spent once whatever ran meanwhile.
+        const live = liveLink(cr, String(input.link));
+        if (!live.ok) return live;
+        cr.keepPassword(tx, member, kept);
+        exec(
+          tx,
+          sql`UPDATE ${RESET_LINKS} SET state = 'used', closed_by = ${member}, closed_at = ${cr.now()}
+            WHERE link = ${live.value.link}`,
+        );
+        cr.endSessions(tx, member);
+        return accept({ member });
+      });
+    }) ??
+    provide(ops, H.issueRecoveryCodes, args.noArgs, (ctx) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      const { member } = session.value;
+      const codes = Array.from({ length: RECOVERY_COUNT }, () => newCode(cr));
+      return cr.write(member, (tx) => {
+        const now = cr.now();
+        exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${now} WHERE member = ${member} AND spent_at IS NULL`);
+        for (const code of codes)
+          exec(
+            tx,
+            sql`INSERT INTO ${RECOVERY_CODES} (digest, member, issued_at) VALUES (${codeDigest(code)}, ${member},
+              ${now})`,
+          );
+        return accept({ codes });
+      });
+    }) ??
+    // canon:4bdaaa — Forgot your password
+    provide(ops, H.recover, args.unknownArgs("handle", "code", "password"), async (_ctx, input) => {
+      const { handle, code, password } = input;
+      if (typeof handle !== "string" || typeof code !== "string" || typeof password !== "string")
+        return refuse("arguments_malformed");
+      if (!strong(password)) return refuse("password_weak");
+      // The new password is derived before anything is judged, so a refusal costs what a recovery does.
+      const kept = await cr.prepare(password);
+      const member = handleOf(handle);
+      const unspent = (): boolean =>
+        member !== null &&
+        cr.one(
+          sql`SELECT digest FROM ${RECOVERY_CODES} WHERE digest = ${codeDigest(code)} AND member = ${member}
+            AND spent_at IS NULL`,
+        ) !== null;
+      if (member === null || !unspent() || !cr.active(member)) return refuse("recovery_refused");
+      return cr.write(member, (tx) => {
+        if (!unspent()) return refuse("recovery_refused");
+        cr.keepPassword(tx, member, kept);
+        exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${cr.now()} WHERE digest = ${codeDigest(code)}`);
+        cr.endSessions(tx, member);
+        return accept({ member });
+      });
+    })
+  );
+}

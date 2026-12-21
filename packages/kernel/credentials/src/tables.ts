@@ -1,0 +1,92 @@
+// Credentials' tables in the head and the declaration the composition root binds. Every table is created by its first
+// migration; a change to one ships with the next. No table holds a secret: each holds its digest.
+
+import { AUTHORITY_PACKAGE } from "@civicsmith/kernel-authority";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareTable,
+  type HeadScope,
+  type Migration,
+  type PackageDeclaration,
+  parsePackageName,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+
+function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
+  if (!outcome.ok) throw new TypeError(`credentials: ${what} refused (${outcome.code})`);
+  return outcome.value;
+}
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+// A credential is who may act, never the record's content, so purge keeps every one of these tables.
+const table = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
+  must(
+    declareTable({ name, mode: "mutable", key, purge: "exempt", bundleColumn: null, migrations: created(statements) }),
+    `the table ${name}`,
+  );
+
+export const PACKAGE_NAME = must(parsePackageName("@civicsmith/kernel-credentials"), "the package's name");
+
+/** The version every write names as its producer. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+/** Each member's password, as a salted derivation; kept also for a handle about to become a member's. */
+export const PASSWORDS = table("passwords", ["member"], (t) => [
+  sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, salt TEXT NOT NULL, iterations INTEGER NOT NULL, hash TEXT NOT NULL,
+    at TEXT NOT NULL)`,
+]);
+
+/** Sessions by the digest of their secret; an ended session keeps its row, so presenting it again says so. */
+export const SESSIONS = table("sessions", ["session"], (t) => [
+  sql`CREATE TABLE ${t} (session TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
+    issued_at TEXT NOT NULL, used_at TEXT NOT NULL, ends_at TEXT NOT NULL, ended_at TEXT)`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, ended_at)`,
+]);
+
+/** Reset links: each issued link's digest, its member, who issued it, when it lapses, and how it closed. */
+export const RESET_LINKS = table("reset_links", ["link"], (t) => [
+  sql`CREATE TABLE ${t} (link TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
+    issued_by TEXT NOT NULL, issued_at TEXT NOT NULL, lapses_at TEXT NOT NULL, state TEXT NOT NULL, closed_by TEXT,
+    closed_at TEXT)`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, state)`,
+]);
+
+/** Recovery codes by digest; a spent or voided code keeps its row and is never accepted again. */
+export const RECOVERY_CODES = table("recovery_codes", ["digest"], (t) => [
+  sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, member TEXT NOT NULL, issued_at TEXT NOT NULL, spent_at TEXT)`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, spent_at)`,
+]);
+
+/** Signing keys: each key once, to one member, with its status and who last set it. */
+export const KEYS = table("keys", ["signing_key"], (t) => [
+  sql`CREATE TABLE ${t} (signing_key TEXT PRIMARY KEY, member TEXT NOT NULL, status TEXT NOT NULL, registered_by TEXT NOT NULL,
+    at TEXT NOT NULL, status_by TEXT NOT NULL, status_at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, at)`,
+]);
+
+/** AI credentials by the digest of their secret, with their principal (a member, or `NULL` for the team), minter,
+ *  scope and term. */
+export const AI_CREDENTIALS = table("ai_credentials", ["credential"], (t) => [
+  sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, principal TEXT,
+    minted_by TEXT NOT NULL, scope TEXT NOT NULL, minted_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+    revoked_by TEXT, revoked_at TEXT)`,
+  sql`CREATE INDEX ${t}_by_minter ON ${t} (minted_by, minted_at)`,
+]);
+
+/** Runs: the credential that opened each, its principal (a member, or `NULL` for the team), its context, and when it
+ *  closed. */
+export const RUNS = table("runs", ["run"], (t) => [
+  sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, credential TEXT NOT NULL, principal TEXT, kind TEXT NOT NULL,
+    item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,
+]);
+
+export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+  name: PACKAGE_NAME,
+  scope: "head",
+  tables: [PASSWORDS, SESSIONS, RESET_LINKS, RECOVERY_CODES, KEYS, AI_CREDENTIALS, RUNS],
+  idKinds: [],
+  dependsOn: [AUTHORITY_PACKAGE.name],
+});
