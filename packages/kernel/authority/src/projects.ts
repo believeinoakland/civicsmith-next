@@ -1,0 +1,320 @@
+// Projects: creation and forks, the sight setting, the lifecycle, and the reads of a project's standing, participants,
+// history and the directory.
+import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
+import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
+import type {
+  DirectoryEntry,
+  JoinRequest,
+  ProjectHistoryEntry,
+  ProjectId,
+  ProjectName,
+  ProjectSight,
+  ProjectStanding,
+  Remark,
+} from "../contract.ts";
+import * as args from "./args.ts";
+import { type Authority, add, exec } from "./authority.ts";
+import { provide, type Unprovided } from "./declare.ts";
+import * as H from "./handles.ts";
+import { accept, refuse } from "./outcome.ts";
+import { inFull, participantsOf, projectRow, type Seen, seenBy, standingOf } from "./seen.ts";
+import { HISTORY, PARTICIPANTS, PROJECT_ID, PROJECTS, REQUESTS } from "./tables.ts";
+import { nameKey } from "./values.ts";
+
+/** Whether a name, compared as a member sees it, is held by a project in any state. */
+// canon:d1tthf — Name uniqueness is the one thing sight yields to
+// canon:vdfebq — A project's name is unique across the copy, in every state
+export const nameHeld = (auth: Authority, name: string): boolean =>
+  auth.one(sql`SELECT project FROM ${PROJECTS} WHERE name_key = ${nameKey(name)}`) !== null;
+
+/** Adds an entry to a project's history of authority acts. */
+export function recordHistory(
+  auth: Authority,
+  tx: Transaction,
+  project: string,
+  entry: {
+    readonly kind: ProjectHistoryEntry["kind"];
+    readonly member?: string;
+    readonly by?: string;
+    readonly deciders?: readonly string[];
+    readonly reason?: string | null;
+    readonly sight?: ProjectSight;
+  },
+): void {
+  add(tx, HISTORY, {
+    project,
+    entry: auth.entry(),
+    kind: entry.kind,
+    member: entry.member ?? null,
+    by: entry.by ?? null,
+    deciders: entry.deciders === undefined ? null : JSON.stringify(entry.deciders),
+    reason: entry.reason ?? null,
+    sight: entry.sight ?? null,
+    at: auth.now(),
+  });
+}
+
+/** Creates a project with the member its sole first owner, hidden when no setting is given; a fork names its original,
+ *  which no read discloses. */
+// canon:fp47h3 — The creator of a project is its sole first owner
+// canon:fywx56 — With no setting, a project is hidden
+// canon:dcw5xt — An id carries no count and is never issued again
+function create(
+  auth: Authority,
+  member: Actor,
+  name: ProjectName,
+  sight: ProjectSight | null,
+  forkedFrom: ProjectId | null,
+) {
+  return auth.write(member, (tx) => {
+    // The name is asked again inside the write, where the unique index also holds it.
+    // canon:b7323f — Name uniqueness is enforced where the record is written
+    if (nameHeld(auth, name)) return refuse("name_taken");
+    const allocated = allocateId(tx, PROJECT_ID, auth.year(), null);
+    if (!allocated.ok) throw new Error(`authority: no project id was allocated (${allocated.code})`);
+    const project = allocated.value;
+    const now = auth.now();
+    exec(
+      tx,
+      sql`INSERT INTO ${PROJECTS} (project, name, name_key, sight, active, forked_from, created_by, created_at)
+        VALUES (${project}, ${name}, ${nameKey(name)}, ${sight ?? "hidden"}, 1, ${forkedFrom}, ${member}, ${now})`,
+    );
+    exec(
+      tx,
+      sql`INSERT INTO ${PARTICIPANTS} (project, member, state, owner, at, joined_at)
+        VALUES (${project}, ${member}, 'joined', 1, ${now}, ${now})`,
+    );
+    if (sight !== null) recordHistory(auth, tx, project, { kind: "sight_set", by: member, sight, reason: null });
+    return accept({ project });
+  });
+}
+
+/** A project's standing as read from the call's sight alone, for a caller that is not a member's own session. */
+function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId): ProjectStanding | null {
+  const row = projectRow(auth, project);
+  if (row === null) return null;
+  const { projects, skeleton, administers } = ctx.sight;
+  const all = projects === "all";
+  const position = all
+    ? "uninvited"
+    : projects.includes(project)
+      ? "joined"
+      : skeleton.includes(project)
+        ? "invited"
+        : null;
+  if (position === null) return null;
+  return { project, name: row.name, position, administrator: administers, sight: row.sight, active: row.active };
+}
+
+const historyOf = (auth: Authority, project: string, sightOnly: boolean): readonly ProjectHistoryEntry[] =>
+  auth
+    .rows(sql`SELECT * FROM ${HISTORY} WHERE project = ${project} ORDER BY write_order`)
+    .filter((row) => !sightOnly || row.kind === "sight_set")
+    .map((row): ProjectHistoryEntry => {
+      const at = row.at as ProjectHistoryEntry["at"];
+      const reason = (row.reason ?? null) as Remark | null;
+      const member = row.member as Actor;
+      switch (row.kind) {
+        case "sight_set":
+          return { kind: "sight_set", sight: row.sight as ProjectSight, by: row.by as Actor, at, reason };
+        case "participant_removed":
+          return { kind: "participant_removed", member, by: row.by as Actor, at, comment: reason };
+        case "rescued":
+          return { kind: "rescued", member, by: row.by as Actor, at, reason: reason as Remark };
+        default:
+          return {
+            kind: row.kind as "owner_added" | "owner_removed" | "owner_left",
+            member,
+            deciders: JSON.parse(String(row.deciders ?? "[]")) as Actor[],
+            at,
+            reason,
+          };
+      }
+    });
+
+/** A request as its readers see it. */
+export const requestOf = (row: Record<string, unknown>): JoinRequest => ({
+  member: row.member as Actor,
+  comment: (row.comment ?? null) as Remark | null,
+  at: row.at as JoinRequest["at"],
+  state: row.state as JoinRequest["state"],
+  answeredBy: (row.answered_by ?? null) as Actor | null,
+  answerComment: (row.answer_comment ?? null) as Remark | null,
+});
+
+export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | null {
+  const fork = standingOf(auth, "joined", "create_projects");
+  const owner = standingOf(auth, "owner", null);
+  return (
+    // canon:67dsks — The system assigns a project's id
+    provide(pkg, H.createProject, args.createArgs, (ctx, { name, sight }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const held = auth.holds(session.value, "create_projects");
+      if (!held.ok) return held;
+      if (nameHeld(auth, name)) return refuse("name_taken");
+      return create(auth, session.value.member.member, name, sight, null);
+    }) ??
+    // canon:qywyxp — A joined participant with create-projects may fork a project
+    // canon:8q1yq0 — A fork does not disclose the original
+    provide(
+      pkg,
+      H.forkProject,
+      args.forkArgs,
+      (ctx, { project, name, sight }) => {
+        const standing = fork.judge(ctx, project);
+        if (!standing.ok) return standing;
+        if (nameHeld(auth, name)) return refuse("name_taken");
+        return create(auth, standing.value.session.member.member, name, sight, project);
+      },
+      fork.check,
+    ) ??
+    // canon:16csfn — Only an owner sets a project's sight, as a recorded act
+    // canon:tzf9fq — Setting a project hidden lapses every open request
+    provide(
+      pkg,
+      H.setProjectSight,
+      args.sightArgs,
+      (ctx, { project, sight, reason }) => {
+        const standing = owner.judge(ctx, project);
+        if (!standing.ok) return standing;
+        const by = standing.value.session.member.member;
+        return auth.write(by, (tx) => {
+          exec(tx, sql`UPDATE ${PROJECTS} SET sight = ${sight} WHERE project = ${project}`);
+          recordHistory(auth, tx, project, { kind: "sight_set", by, sight, reason });
+          if (sight === "hidden")
+            exec(
+              tx,
+              sql`UPDATE ${REQUESTS} SET state = 'lapsed', closed_at = ${auth.now()}
+                WHERE project = ${project} AND state = 'open'`,
+            );
+          return accept({ project, sight });
+        });
+      },
+      owner.check,
+    ) ??
+    // canon:c8ww8a — Only owners deactivate and reactivate a project
+    provide(
+      pkg,
+      H.deactivateProject,
+      args.projectAndReason,
+      (ctx, { project, reason }) => {
+        const standing = owner.judge(ctx, project);
+        if (!standing.ok) return standing;
+        if (!standing.value.seen.project.active) return refuse("lifecycle_unchanged");
+        const by = standing.value.session.member.member;
+        return auth.write(by, (tx) => {
+          exec(
+            tx,
+            sql`UPDATE ${PROJECTS} SET active = 0, closed_by = ${by}, closed_at = ${auth.now()},
+              closed_reason = ${reason} WHERE project = ${project}`,
+          );
+          return accept({ project });
+        });
+      },
+      owner.check,
+    ) ??
+    // canon:c8ww8a — Only owners deactivate and reactivate a project
+    provide(
+      pkg,
+      H.reactivateProject,
+      args.projectArg,
+      (ctx, { project }) => {
+        const standing = owner.judge(ctx, project);
+        if (!standing.ok) return standing;
+        if (standing.value.seen.project.active) return refuse("lifecycle_unchanged");
+        return auth.write(standing.value.session.member.member, (tx) => {
+          exec(tx, sql`UPDATE ${PROJECTS} SET active = 1 WHERE project = ${project}`);
+          return accept({ project });
+        });
+      },
+      owner.check,
+    ) ??
+    // canon:9vkpjy — Every act on a project checks the actor's own position
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    // canon:d75pvm — Administrators see a project's sight setting and cannot change it
+    provide(pkg, H.projectStanding, args.projectArg, (ctx, { project }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) {
+        const standing = standingFromSight(auth, ctx, project);
+        return standing === null ? refuse("project_absent") : accept(standing);
+      }
+      const member = session.value.member;
+      const seen = seenBy(auth, member, project);
+      if (seen === null) return refuse("project_absent");
+      const shown = seen.position !== "uninvited" || member.administrator || member.founder;
+      return accept({
+        project,
+        name: seen.project.name,
+        position: seen.position,
+        administrator: ctx.sight.administers,
+        sight: shown ? seen.project.sight : null,
+        active: shown ? seen.project.active : null,
+      });
+    }) ??
+    // canon:zp5kyt — Every participant sees the others' handles and which are owners
+    // canon:7cvd5p — The skeleton excludes the project's own content and participants
+    // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+    provide(pkg, H.participants, args.projectArg, (ctx, { project }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const member = session.value.member;
+      const seen = seenBy(auth, member, project);
+      if (seen === null) return refuse("project_absent");
+      if (seen.position === "invited") return refuse("not_joined");
+      const all = participantsOf(auth, project).map((p) => ({ member: p.member, owner: p.owner, joined: p.joined }));
+      if (inFull(member, seen)) return accept(all);
+      if (member.administrator) return accept(all.filter((p) => p.owner));
+      return refuse("not_a_participant");
+    }) ??
+    // canon:r8gy5z — Only an owner removes a participant
+    // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+    // canon:wpe044 — An administrator may add one owner when every owner is inactive
+    // canon:d75pvm — Administrators see a project's sight setting and cannot change it
+    provide(pkg, H.projectHistory, args.projectArg, (ctx, { project }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const member = session.value.member;
+      const seen: Seen | null = seenBy(auth, member, project);
+      if (seen === null) return refuse("project_absent");
+      if (seen.position !== "uninvited") return accept(historyOf(auth, project, false));
+      if (member.administrator || member.founder) return accept(historyOf(auth, project, true));
+      return refuse("not_a_participant");
+    }) ??
+    // canon:fsnmfh — Existence reaches outsiders only through the directory and two named exceptions
+    // canon:m3nb22 — A count is a disclosure
+    // canon:q57y69 — The directory is paged and says its limit
+    provide(pkg, H.directory, args.directoryArgs, (ctx, { after, limit }) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const member = session.value.member.member;
+      const applied = Math.min(limit, args.DIRECTORY_LIMIT);
+      const from = after ?? "";
+      const rows = auth.rows(
+        sql`SELECT p.project AS project, p.name AS name FROM ${PROJECTS} AS p
+          WHERE p.sight = 'discoverable' AND p.project > ${from}
+          AND NOT EXISTS (SELECT 1 FROM ${PARTICIPANTS} AS t WHERE t.project = p.project AND t.member = ${member})
+          ORDER BY p.project LIMIT ${applied + 1}`,
+      );
+      const page = rows.slice(0, applied);
+      const entries = page.map((row): DirectoryEntry => {
+        const request = auth.one(
+          sql`SELECT state FROM ${REQUESTS} WHERE project = ${String(row.project)} AND member = ${member}
+            ORDER BY at DESC, rowid DESC LIMIT 1`,
+        );
+        return {
+          project: row.project as ProjectId,
+          name: row.name as ProjectName,
+          request: request === null ? null : (request.state as JoinRequest["state"]),
+        };
+      });
+      const last = page.at(-1);
+      return accept({
+        entries,
+        limit: applied,
+        more: rows.length > applied,
+        after: last === undefined ? null : (last.project as ProjectId),
+      });
+    })
+  );
+}

@@ -1,6 +1,6 @@
 # `kernel/authority`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. The implementation is under `src/`, bound to the contract's items there.
 
 ## Keys this package implements
 
@@ -22,4 +22,4 @@ Members (enrollment by one-time invitation, the founder's claim, capabilities, d
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins), to run the cases in workerd (harvest map §6 item 262).
