@@ -133,15 +133,40 @@ async function api(path, body, tries = 0) {
   if (!res.ok) throw new Error(data.error + (data.details ? "\n" + JSON.stringify(data.details, null, 2) : ""));
   return data;
 }
-// A group is shown as a small folder icon rather than a word: groups are most of the tree's rows, and the word took the room the title needs.
-const FOLDER_SVG = '<svg viewBox="0 0 16 13" width="13" height="11" aria-hidden="true"><path fill="currentColor" d="M1 1.5C1 .7 1.6 0 2.4 0h3.5l1.6 1.8h6.1c.8 0 1.4.7 1.4 1.5v8.2c0 .8-.6 1.5-1.4 1.5H2.4C1.6 13 1 12.3 1 11.5z"/></svg>';
+// Every kind is shown as a small icon in its colour rather than a word: the words took the room titles need (Bob,
+// 21 December 2026, after groups became a folder icon). The kind's name is the icon's tooltip and accessible label,
+// and the legend shows each icon beside its name.
+const svg = (body) => '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="0">' + body + "</svg>";
+const line = (d) => '<path d="' + d + '" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+const KIND_ICONS = {
+  group: '<svg viewBox="0 0 16 13" width="13" height="11" aria-hidden="true"><path fill="currentColor" d="M1 1.5C1 .7 1.6 0 2.4 0h3.5l1.6 1.8h6.1c.8 0 1.4.7 1.4 1.5v8.2c0 .8-.6 1.5-1.4 1.5H2.4C1.6 13 1 12.3 1 11.5z"/></svg>',
+  mission: svg('<rect x="2.5" y="1" width="1.6" height="14" rx=".6"/><path d="M4.5 1.5h9l-2.5 3.5 2.5 3.5h-9z"/>'),
+  value: svg('<path d="M8 14.5S1.5 10.4 1.5 5.6A3.4 3.4 0 0 1 8 4a3.4 3.4 0 0 1 6.5 1.6C14.5 10.4 8 14.5 8 14.5z"/>'),
+  principle: svg('<rect x="2" y="1.5" width="12" height="2" rx=".5"/><rect x="3.5" y="4.5" width="2" height="7"/><rect x="7" y="4.5" width="2" height="7"/><rect x="10.5" y="4.5" width="2" height="7"/><rect x="2" y="12.5" width="12" height="2" rx=".5"/>'),
+  standard: svg('<path d="M8 1l6 2.2v4.3c0 3.6-2.6 6.3-6 7.5-3.4-1.2-6-3.9-6-7.5V3.2z"/>'),
+  objective: svg('<circle cx="8" cy="8" r="6.5" fill="none" stroke-width="1.6"/><circle cx="8" cy="8" r="3.6" fill="none" stroke-width="1.6"/><circle cx="8" cy="8" r="1.3"/>'),
+  priority: svg('<rect x="6.6" y="1.5" width="2.8" height="9" rx="1.2"/><circle cx="8" cy="13.4" r="1.6"/>'),
+  requirement: svg('<rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2" fill="none" stroke-width="1.6"/>' + line("M4.8 8.2l2.2 2.3 4.3-4.8")),
+  rule: svg(line("M2 3.5h12M2 8h12M2 12.5h8")),
+  design: svg('<path d="M8 1l7 7-7 7-7-7z"/>'),
+  experience: svg('<path d="M8 3C4.3 3 1.6 5.6.8 8c.8 2.4 3.5 5 7.2 5s6.4-2.6 7.2-5C14.4 5.6 11.7 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4z"/><circle cx="8" cy="8" r="1.6"/>'),
+  audience: svg('<circle cx="5.3" cy="4.6" r="2.4"/><circle cx="11" cy="5.2" r="2"/><path d="M.8 14c0-3 2-5 4.5-5s4.5 2 4.5 5z"/><path d="M10.6 14c0-1.8-.5-3.3-1.5-4.4.6-.3 1.2-.4 1.9-.4 2.2 0 4 1.9 4 4.8z"/>'),
+  "use-case": svg('<rect x="1" y="4.5" width="14" height="9.5" rx="1.6"/><path d="M5.5 4.5V3c0-.8.6-1.5 1.5-1.5h2c.9 0 1.5.7 1.5 1.5v1.5" fill="none" stroke-width="1.5"/>'),
+  journey: svg('<circle cx="3" cy="13" r="2"/><circle cx="13" cy="3" r="2"/>' + line("M3 11c0-4 10-2 10-6")),
+  step: svg('<path d="M1 15v-3.5h4.5V8H10V4.5h5V15z"/>'),
+  screen: svg('<rect x="1" y="2" width="14" height="9.5" rx="1.3" fill="none" stroke-width="1.6"/><rect x="5" y="13" width="6" height="1.6" rx=".6"/>'),
+  wizard: svg('<path d="M10.5 1l1 2.4 2.5.2-1.9 1.7.6 2.5-2.2-1.4-2.2 1.4.6-2.5L7 3.6l2.5-.2z"/>' + line("M8.2 7.8L1.8 14.2")),
+  convention: svg('<path d="M2 2.5C2 1.7 2.7 1 3.5 1H13v11.5H3.6c-.9 0-1.6.7-1.6 1.5zM2 14c0 .6.6 1 1.4 1H13v-1.5H3.4"/>'),
+  platform: svg('<path d="M8 1l7 3.5-7 3.5-7-3.5z"/><path d="M1 8l7 3.5L15 8" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 11.3l7 3.5 7-3.5" fill="none" stroke-width="1.6" stroke-linejoin="round"/>'),
+  package: svg('<path d="M8 .8l6.5 3.4v7.6L8 15.2 1.5 11.8V4.2z" fill="none" stroke-width="1.5" stroke-linejoin="round"/><path d="M1.8 4.4L8 7.7l6.2-3.3M8 7.7v7.2" fill="none" stroke-width="1.4"/>'),
+  property: svg('<path d="M1 2.2C1 1.5 1.5 1 2.2 1h5.2l7.3 7.3c.5.5.5 1.2 0 1.7l-4.7 4.7c-.5.5-1.2.5-1.7 0L1 7.4zm3.6 3.9a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z" fill-rule="evenodd"/>'),
+};
 const kindBadge = (kind, labelled) => {
-  if (kind === "group") {
-    const i = el("span", { class: "gicon", title: "group", role: "img", "aria-label": "group", style: "color:" + (KIND_COLOURS.group || "#777") });
-    i.innerHTML = FOLDER_SVG;
-    return labelled ? el("span", { class: "meta" }, i, " group") : i;
-  }
-  return el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
+  const icon = KIND_ICONS[kind];
+  if (!icon) return el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
+  const i = el("span", { class: "gicon", title: kind, role: "img", "aria-label": kind, style: "color:" + (KIND_COLOURS[kind] || "#777") });
+  i.innerHTML = icon;
+  return labelled ? el("span", { class: "meta" }, i, " " + kind + " ") : i;
 };
 
 // What the right-hand panel shows, so that a refresh can redraw it.
