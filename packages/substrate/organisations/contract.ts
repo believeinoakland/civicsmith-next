@@ -1,7 +1,8 @@
 // The contract of `substrate/organisations`: the organizations and people dimension. It holds the structure of bodies
 // and offices as lines (dated, cited claims between two entities, graded in two parts, from a closed list of kinds),
 // who held each post, a person's ties, and members' own declared ties, which are ordinary lines on the member's handle
-// sourced to their own declaration, with their narrow sight. It holds the people the record is about: one entity per
+// sourced to their own declaration, with their narrow sight, widened only by the member's own disclosure to a project
+// or a case's; the machine matches them against projects for their member and administrators alone. It holds the people the record is about: one entity per
 // person, identity claims that link records and never merge them, person facts, and the protected link from a source
 // to a person; never a conclusion about a person. Interest checks run on their own and reach members only as
 // "Noticed". It reads money for money given and received, and asks obligations, analysis, the inquiry and the sources'
@@ -43,7 +44,7 @@ import type {
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { ContributeReader, LineReader, Money, MoneyKind } from "@civicsmith/substrate-money";
+import type { ContributeReader, LineReader, Money, MoneyFactId, MoneyKind } from "@civicsmith/substrate-money";
 import type { Role, Time } from "@civicsmith/substrate-time";
 
 // ---- ids ----
@@ -84,9 +85,15 @@ export declare const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope>;
  *  which the slots below are filled. */
 export type Organisations = Branded<object, "Organisations">;
 
+/** Takes a member, and answers the cover an administrator gave them, or `null` where none is given. Made by the
+ *  composition root from `kernel/authority`, which organisations imports not; read only to show a tie a member
+ *  disclosed at the attribution "cover". */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export type CoverReader = (member: Actor) => string | null;
+
 /** What organisations is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities, time and money; the jurisdiction reader; the contribute reader; and
- *  the clock. */
+ *  scheduler and work; the handles of entities, time and money; the jurisdiction reader; the contribute reader; the
+ *  cover reader; and the clock. */
 export type OrganisationsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -99,6 +106,7 @@ export type OrganisationsStart = {
   readonly money: Money;
   readonly jurisdiction: JurisdictionReader;
   readonly contribute: ContributeReader;
+  readonly cover: CoverReader;
   readonly clock: Clock;
 };
 
@@ -109,12 +117,15 @@ export type RegistrationRefused = "registration_refused";
  *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
  *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), the
  *  consumer `interest-checks` with `kernel/scheduler` (it evaluates the checks within its budget over what the record
- *  already holds, fetching nothing, and holds their results, idempotently), and its work kinds (a proposed person, line
+ *  already holds, fetching nothing, and holds their results, idempotently), the consumer `tie-matches` (it matches each
+ *  member's standing declared ties against every project's concerns, read through the project reader and money's
+ *  `factOf`, fetching nothing, and holds each match, idempotently, in its own table), and its work kinds (a proposed person, line
  *  or identity match) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
  *  startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export declare function startOrganisations(
   start: OrganisationsStart,
 ): Outcome<
@@ -222,6 +233,32 @@ export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 export declare function registerSourceReader(
   organisations: Organisations,
   reader: SourceReader,
+): Outcome<true, SlotClosed>;
+
+/** What a project concerns, as its holder reads it for the call: the entities it concerns (its subjects), the money
+ *  facts it holds (whose payees are its vendors, read through money's `factOf`), and whether it has published. */
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+export type ProjectConcerns = {
+  readonly entities: readonly EntityId[];
+  readonly moneyFacts: readonly MoneyFactId[];
+  readonly published: boolean;
+};
+
+/** Reads projects for organisations: every project the call may see, and what one concerns, or `null` where no project
+ *  has that id or the call may not see it. */
+export type ProjectConcernsReader = {
+  readonly projects: (ctx: CallContext) => readonly Id<string>[];
+  readonly concerns: (ctx: CallContext, project: Id<string>) => ProjectConcerns | null;
+};
+
+/** Takes the handle and the reader of the package above that holds projects' subjects and money facts, and registers
+ *  it; there is one. Until it is filled, no tie is matched (`tieMatches` refuses `projects_unreadable`) and no tie is
+ *  disclosed to a project (`discloseTie` refuses the same). */
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export declare function registerProjectConcerns(
+  organisations: Organisations,
+  reader: ProjectConcernsReader,
 ): Outcome<true, SlotClosed>;
 
 // ---- what organisations offers the slots of lower packages ----
@@ -350,12 +387,18 @@ export type LineBasis =
 
 /** A line's end: a registered entity; or, for a member's declared tie alone, the member's handle. A declared tie keeps
  *  its own narrowest sight, its member and administrators, and no caller of the assistant's class: it is answered
- *  only by `readLine`, `tiesOf`, `tiesConcerning` and `attestTies`, to that sight, and to any other caller exactly as
- *  if none were held. No other read here (`linesOf`, `structureAt`, `holderAt`, `partiesOf`, `proceedingLinks`,
- *  `careerOf`, `staffingAt`, `personAt`), the line reader, the dimension read or an interest check answers or counts
- *  one, whoever calls. */
+ *  only by `readLine`, `tiesOf`, `tiesConcerning`, `attestTies` and `tieDisclosuresOf`, to that sight, and to any other
+ *  caller exactly as if none were held, filtered on every read. Two disclosures alone widen it, never to the
+ *  assistant: a case concerning the tied entity, through `tiesConcerning` read by the slice that publishes; and the
+ *  member's own disclosure to a project (`discloseTie`), answered by `disclosedTies` to that project's joined
+ *  participants as a `DisclosedTie`, at the attribution the member chose. No other read here (`linesOf`,
+ *  `structureAt`, `holderAt`, `partiesOf`, `proceedingLinks`, `careerOf`, `staffingAt`, `personAt`), the line reader,
+ *  the dimension read or an interest check answers or counts one, whoever calls; the machine reads them only to match
+ *  them (`tieMatches`), whose result is seen by the same narrow sight. None is ever exported (`EXPORT_CLASSES`). */
 // canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
 // canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export type LineEnd = { readonly entity: EntityId } | { readonly member: Actor };
 
@@ -433,6 +476,23 @@ export type LineUnknown = "line_unknown";
 export type LineWithdrawn = "line_withdrawn";
 /** The caller is not a member acting in their own session. */
 export type NotAMember = "not_a_member";
+/** The line is not a declared tie of the caller's own: another member's tie, which only its member may disclose, or a
+ *  line that is no declared tie. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export type NotOwnTie = "not_own_tie";
+/** No project has that id, or the call's sight does not hold it. */
+export type ProjectUnknown = "project_unknown";
+/** The project concerns not the tied entity: it is neither among the project's entities nor the payee of a money fact
+ *  it holds. */
+export type ProjectNotConcerned = "project_not_concerned";
+/** The project has published; a tie is then disclosed by the case (`tiesConcerning`), not by the member's act. */
+export type ProjectPublished = "project_published";
+/** The attribution asked is "cover", and no cover is given to the member. */
+export type CoverAbsent = "cover_absent";
+/** The tie is already disclosed to that project. */
+export type TieDisclosed = "tie_disclosed";
+/** The project reader is not registered (`registerProjectConcerns`). */
+export type ProjectsUnreadable = "projects_unreadable";
 /** The caller does not administer. */
 export type NotAnAdministrator = "not_an_administrator";
 /** The date is not a real date, or its zone is unknown. */
@@ -800,6 +860,125 @@ export declare function tieAttestation(
   member: Actor,
 ): TieAttestation | null;
 
+/** A member's disclosure of a declared tie to a project: the tie, the project, the attribution they chose, who
+ *  disclosed it (always the tie's member) and when. Seen by the tie's own sight (`tieDisclosuresOf`). */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export type TieDisclosure = {
+  readonly tie: LineId;
+  readonly project: Id<string>;
+  readonly attribution: Attribution;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Who a disclosed tie is shown as, by the attribution its member chose: a member of the team, a participant of the
+ *  project, their cover, or their handle. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export type ShownAs =
+  { readonly team: true } | { readonly project: true } | { readonly cover: string } | { readonly member: Actor };
+
+/** A disclosed tie as a project's participants read it: the tie's id, kind, capacity (`holds` alone), the tied entity
+ *  and validity; who it is shown as; the project; when it was disclosed; and when the tie was withdrawn, or `null`. It
+ *  carries no handle but at the attribution "name", and never the tie's basis. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export type DisclosedTie = {
+  readonly tie: LineId;
+  readonly kind: LineKind;
+  readonly capacity: Capacity | null;
+  readonly entity: EntityId;
+  readonly valid: AsJson<Validity>;
+  readonly shownAs: ShownAs;
+  readonly project: Id<string>;
+  readonly at: Instant;
+  readonly withdrawn: Instant | null;
+};
+
+/** Takes one of the caller's standing declared ties, a project whose sight the call holds and that concerns the tied
+ *  entity (among its entities, or the payee of a money fact it holds), and an attribution, and discloses the tie to
+ *  that project's participants at that attribution, as the caller's own act in their own session, before the project
+ *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never
+ *  do. Without this act the tie keeps its narrow sight. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+// canon:0acjgk — Each member declares their own ties; nobody declares another's
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export declare const discloseTie: Op<
+  { readonly tie: string; readonly project: string; readonly attribution: string },
+  TieDisclosure,
+  | ArgumentsMalformed
+  | NotAMember
+  | LineUnknown
+  | NotOwnTie
+  | LineWithdrawn
+  | ProjectsUnreadable
+  | ProjectUnknown
+  | ProjectNotConcerned
+  | ProjectPublished
+  | VocabularyUnknown
+  | CoverAbsent
+  | TieDisclosed,
+  "authored"
+>;
+
+/** Takes a member (or `null` for the caller), and answers their disclosures, oldest first. Seen by that member and by
+ *  administrators, never by a caller of the assistant's class; any other caller is answered exactly as for none. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+export declare const tieDisclosuresOf: Op<
+  { readonly member: string | null },
+  readonly TieDisclosure[],
+  ArgumentsMalformed,
+  "look"
+>;
+
+/** Takes a project, and answers the ties disclosed to it, each as a `DisclosedTie`: to a caller whose sight holds the
+ *  project as joined (never as skeleton) or who administers, and never to a caller of the assistant's class, who is
+ *  answered, as any other caller, exactly as for none. The one read that widens a tie's sight by a member's act. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+export declare const disclosedTies: Op<
+  { readonly project: string },
+  readonly DisclosedTie[],
+  ArgumentsMalformed,
+  "look"
+>;
+
+/** What the machine noticed matching a member's declared tie against a project, reaching that member and
+ *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;
+ *  the entity matched, as the tie's own entity exactly, and how the project names it (among its entities, or as the
+ *  payee of a money fact it holds); the denominator (the member's standing ties, against the project's entities and
+ *  vendors as counted); and when it was noticed. Held in its own table, never on the person, the project or the tie.
+ *  It widens no one's sight of the tie, and does not stand for the attestation before publication. */
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+// canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+// canon:h98657 — A check's results go to their own table, never stored on the person
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+export type TieNoticed = {
+  readonly project: Id<string>;
+  readonly tie: LineId;
+  readonly member: Actor;
+  readonly entity: EntityId;
+  readonly through: { readonly subject: true } | { readonly vendor: MoneyFactId };
+  readonly denominator: string;
+  readonly at: Instant;
+};
+
+/** Takes a member (or `null` for the caller), a position and a limit (at most 500), and answers a page of what the
+ *  machine noticed matching their standing declared ties: seen by that member and by administrators, never by a caller
+ *  of the assistant's class, any other caller answered exactly as for none; only for a project the call's sight holds,
+ *  and only where it may see every money fact cited. No participant switches it off: it reaches no one else. */
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+// canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+export declare const tieMatches: Op<
+  { readonly member: string | null; readonly after: string | null; readonly limit: number },
+  Page<TieNoticed>,
+  ArgumentsMalformed | PositionMalformed | ProjectsUnreadable,
+  "look"
+>;
+
 // ---- identity: one person, one record, never merged ----
 
 /** An identity claim's kind: the same person, not the same person, or unsure. */
@@ -1057,8 +1236,8 @@ export declare const sourceLinksOf: Op<
 
 /** Takes a line, an identity claim, a person fact or a source link (by its source and person), and a ground, and
  *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the act of a named member in
- *  their own session, the authority that releases and redacts; never a machine's. A correction is a withdrawal, not
- *  this. */
+ *  their own session, the authority that releases and redacts; never a machine's. Expunging a member's declared tie
+ *  expunges its disclosures and what the machine noticed of it. A correction is a withdrawal, not this. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export declare const expunge: Op<
@@ -1081,11 +1260,12 @@ export declare const expunge: Op<
 export type ExportClass = "exported" | "administrators_only" | "never";
 
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
- *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties and
- *  source links never; interest checks, switches, gates and results to administrators alone. Read by the slice that
- *  exports or shares a pack. */
+ *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
+ *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
+ *  results to administrators alone. Read by the slice that exports or shares a pack. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
+// canon:ttfbje — A member's ties are seen by that member and by administrators
 export declare const EXPORT_CLASSES: Readonly<
   Record<
     | "line"
@@ -1093,6 +1273,8 @@ export declare const EXPORT_CLASSES: Readonly<
     | "person_fact"
     | "address_or_contact"
     | "member_tie"
+    | "tie_disclosure"
+    | "tie_noticed"
     | "source_link"
     | "interest_check"
     | "check_result",
