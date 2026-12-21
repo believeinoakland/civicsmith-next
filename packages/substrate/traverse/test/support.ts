@@ -176,7 +176,8 @@ const declaration = (name: string, dependsOn: readonly PackageName[] = []): Pack
 export function world(owners: readonly Owner[]) {
   const registry = createDimensions();
   const asked = new Map<string, NeighboursAsk[]>();
-  for (const owner of owners) {
+  /** Registers one fake owner with the registry, at any time. */
+  function register(owner: Owner): void {
     const log: NeighboursAsk[] = [];
     asked.set(owner.name, log);
     const derives = owner.kinds.some((k) => k.class === "derived");
@@ -189,6 +190,7 @@ export function world(owners: readonly Owner[]) {
       }),
     );
   }
+  for (const owner of owners) register(owner);
   const reader: DimensionsReader = dimensionsReader(registry);
   const ops = createOps<never, never>({ now: () => Date.UTC(2026, 11, 21, 9, 30) });
   const held = value(bindOpsPackage(ops, TRAVERSE_PACKAGE));
@@ -227,7 +229,7 @@ export function world(owners: readonly Owner[]) {
     return call(desk, ctx, op, args as A);
   }
 
-  return { reader, traverse, ops, asked, context, act };
+  return { reader, traverse, held, ops, asked, register, context, act };
 }
 
 /** A fake owner's re-derivation: what it holds of the kind between the ends with the derivation, or none. */

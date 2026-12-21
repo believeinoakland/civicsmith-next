@@ -5,6 +5,7 @@
 // exploring. It holds no table.
 
 import type {
+  AnswerNonconforming,
   Derivation,
   DimensionsReader,
   Grade,
@@ -15,7 +16,6 @@ import type {
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
-  DryRunMismatch,
   ForeignCode,
   OffendingItems,
   Op,
@@ -50,10 +50,8 @@ export type Traverse = Branded<object, "Traverse">;
 /** Takes traverse's ops hold and the dimensions' reader the composition root gives it, provides `explore` and
  *  `verifyChain`, and returns the handle, or refuses as `provideOp` does. Called once, at startup. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
-export const startTraverse: (
-  ops: PackageOps,
-  reader: DimensionsReader,
-) => Outcome<Traverse, OpNotOwned | OpNameTaken | DryRunMismatch> = startTraverseImpl;
+export const startTraverse: (ops: PackageOps, reader: DimensionsReader) => Outcome<Traverse, OpNotOwned | OpNameTaken> =
+  startTraverseImpl;
 
 // ---- bounds ----
 
@@ -147,13 +145,19 @@ export type Truncation = {
   readonly cut: readonly { readonly node: Id<string>; readonly kind: RelationshipKindName }[];
 };
 
-/** A walk's answer: the paths found, ordered fewest hops first, then the strongest weakest hop, then the earliest
- *  date the path holds from, then the hops' ids, which is a fact-based order and never a score; for a walk with an
- *  end, whether any path reaches it, and where none does, the level it was looked for at (the record's meaning, as of
- *  the moment, to the depth) and never more; the hubs met; the truncation, or `null`; the nodes at the depth that were
- *  not expanded, of which nothing further is said; how many nodes were visited, as the call's sight allows; and the
- *  moment and depth walked. A hop the call's sight withholds is not walked, and nothing in the answer counts or reveals
- *  it. */
+/** A walk's answer: the paths found, one for each relationship walked into a node at the level that first reaches
+ *  it, extending the best path into the node it leaves (so every connection on a shortest path is listed once, and
+ *  two equal paths through different middle nodes are not both carried beyond them), ordered fewest hops first, then
+ *  the strongest weakest hop, then the earliest date the path holds from, then the hops' ids, which is a fact-based
+ *  order and never a score; for a walk with an end, whether a path reaches it (`true`; an end that is the start is
+ *  reached in no hop, with no path), none does (`false`), or none was found where the look was not complete, a bound
+ *  having truncated it, a hub left a kind unexpanded or no kind being walked, so that its absence is undetermined
+ *  (`null`); where none was found, the level it was looked for at (the record's meaning, as of the moment, to the
+ *  depth) and never more; the hubs met; the truncation, or `null`; the nodes at the depth that were not expanded, of
+ *  which nothing further is said; how many nodes were visited, as the call's sight allows; and the moment and depth
+ *  walked. A hop the call's sight withholds is not walked, and nothing in the answer counts or reveals it: traverse
+ *  passes the call's context to each owner unchanged and adds nothing of its own, so withholding a relationship, the
+ *  content it cites and its share of a hub's set size is each owner's read's duty, as `kernel/dimension` states it. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:b5a5re — The read writes nothing, asserts nothing, ranks nothing, and logs no one's exploring
 // canon:r6qz6p — A statement of absence names the search level it was found at
@@ -173,7 +177,8 @@ export type Walked = {
 export type DepthOver = "depth_over";
 /** A kind asked is not one any owner registered; the detail names it. */
 export type KindUnregistered = "kind_unregistered";
-/** An argument is missing or not of its type, or the moment is not stated. */
+/** An argument is missing or not of its type (for a chain, a derivation not as `Derivation` states it), or the
+ *  moment is not stated. */
 export type ArgumentsMalformed = "arguments_malformed";
 
 /** Takes the handle, the call's context and a walk, walks it breadth first through each owner's read, page by page to
@@ -188,7 +193,11 @@ export const walk: (
   traverse: Traverse,
   ctx: CallContext,
   ask: WalkAsk,
-) => Outcome<Walked, ArgumentsMalformed | DepthOver | KindUnregistered | ForeignCode, OffendingItems> = walkImpl;
+) => Outcome<
+  Walked,
+  ArgumentsMalformed | DepthOver | KindUnregistered | AnswerNonconforming | ForeignCode,
+  OffendingItems
+> = walkImpl;
 
 /** The walk as an op for members and the assistant: takes a walk's fields from outside (`at` an instant) and answers
  *  as `walk` does, refusing with the same codes, an owner's or the registry's carried as `ForeignCode`. It looks and
@@ -203,7 +212,7 @@ export const explore: Op<
     readonly depth: number | null;
   },
   Walked,
-  ArgumentsMalformed | DepthOver | KindUnregistered | ForeignCode,
+  ArgumentsMalformed | DepthOver | KindUnregistered | AnswerNonconforming | ForeignCode,
   "look"
 > = exploreImpl;
 
@@ -245,7 +254,8 @@ export type ChainVerified = {
 
 /** The chain is empty or longer than `DEPTH_MAX`. */
 export type ChainMalformed = "chain_malformed";
-/** Two consecutive hops share no node; the detail names the hop. */
+/** Two consecutive hops whose ends are stated (both derived) share no node; the detail names the second. A hop cited
+ *  by its id states no ends, so the hops on either side of it are not compared. */
 export type ChainBroken = "chain_broken";
 
 /** Takes a chain a leg cites, asks each derived hop's owner to derive it again (`kernel/dimension`'s `rederive`), and

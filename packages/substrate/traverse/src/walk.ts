@@ -1,5 +1,8 @@
-// The one walk: breadth first from a node through each owner's read, as of a stated moment, within the bounds, every
-// shortest path into each node reached found once, and the answer ordered by the one fact-based order.
+// The one walk: breadth first from a node through each owner's read, as of a stated moment, within the bounds, each
+// relationship into a node at its shortest level found once as the last hop of a path, and the answer ordered by the
+// one fact-based order.
+
+import type { AnswerNonconforming } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { PackageName } from "@civicsmith/kernel-store";
@@ -19,7 +22,7 @@ import { accept, refuse } from "./outcome.ts";
 import { comparePaths, type Found, pathOf, type Step, stepOf } from "./paths.ts";
 import { readNode } from "./read.ts";
 
-export type WalkCode = ArgumentsMalformed | DepthOver | KindUnregistered | ForeignCode;
+export type WalkCode = ArgumentsMalformed | DepthOver | KindUnregistered | AnswerNonconforming | ForeignCode;
 
 /** A walk's fields before they are checked: as `WalkAsk` states them, the kinds and the moment as text. */
 export type LooseAsk = {
@@ -93,11 +96,17 @@ export function walk(traverse: Traverse, ctx: CallContext, ask: WalkAsk): Outcom
 
 /** The walk itself. Each level's nodes are read in the order they were reached; a node first reached at a level gets
  *  one path for each relationship into it from the level before, each extending its parent's best path, so every path
- *  answered is a shortest one and whole. A walk with an end stops at the level that reaches it. */
+ *  answered is a shortest one and whole, though of two equal paths through different middle nodes only the better is
+ *  carried beyond them. A walk with an end stops at the level that reaches it; one that does not reach it states the
+ *  absence only where the look was complete, and otherwise leaves it undetermined. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 // canon:r6qz6p — A statement of absence names the search level it was found at
-function run(state: TraverseState, ctx: CallContext, ask: Checked): Outcome<Walked, ForeignCode, OffendingItems> {
+function run(
+  state: TraverseState,
+  ctx: CallContext,
+  ask: Checked,
+): Outcome<Walked, AnswerNonconforming | ForeignCode, OffendingItems> {
   const kinds = state.kinds();
   const level = new Map<string, number>([[ask.from, 0]]);
   const best = new Map<string, readonly Step[]>([[ask.from, []]]);
@@ -164,11 +173,14 @@ function run(state: TraverseState, ctx: CallContext, ask: Checked): Outcome<Walk
     : cut.length > 0
       ? { bound: "fanout", cut }
       : null;
-  const hit = ask.to === null ? null : reached();
+  // An absence is stated only for a look that read every kind asked of every node it expanded: a bound, a hub or a
+  // walk of no kind leaves the end's absence undetermined, never "not reached".
+  const complete = truncated === null && hubs.length === 0 && ask.byOwner.size > 0;
+  const hit = ask.to === null ? null : reached() ? true : complete ? false : null;
   return accept({
     paths: answered.map((path) => path.path),
     reached: hit,
-    level: hit === false ? "meaning" : null,
+    level: ask.to === null || hit === true ? null : "meaning",
     hubs,
     truncated,
     atDepth,

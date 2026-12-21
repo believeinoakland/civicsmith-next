@@ -80,6 +80,11 @@ test("startTraverse refuses a hold of another package, whose ops these are not",
   refusedWith(startTraverse(other, world([LINES]).reader), { code: "op_not_owned" });
 });
 
+test("startTraverse refuses a hold whose ops are already provided, as a second start would", () => {
+  const w = world([LINES]);
+  refusedWith(startTraverse(w.held, w.reader), { code: "op_name_taken" });
+});
+
 // ---- verifying a chain ----
 
 const ON = { method: "named together in one document", asOf: "2026-05-01" };
@@ -149,30 +154,59 @@ test("a derived hop its owner no longer derives does not match; one its owner ca
     matches: false,
     lead: false,
   });
-  const malformed = world([ties()]);
-  const blank = value(
-    await malformed.act(await malformed.context(), verifyChain, {
-      chain: [derivedHop(A, B, { derivation: { method: "", asOf: "2026-05-01" } })],
+});
+
+test("a derived hop whose derivation is not as Derivation states it is the chain's malformed argument, refused before its owner is asked", async () => {
+  let asked = 0;
+  const w = world([
+    ties({
+      rederives: () => {
+        asked++;
+        return { ok: true, value: null };
+      },
     }),
-  );
-  assert.deepEqual(
-    blank.hops,
-    [{ rederived: true, matches: false, undetermined: true }],
-    "the registry refuses the ask",
-  );
+  ]);
+  const ctx = await w.context();
+  for (const derivation of [
+    { method: "", asOf: "2026-05-01" },
+    { method: "   ", asOf: "2026-05-01" },
+    { method: "m".repeat(513), asOf: "2026-05-01" },
+    { method: "named together", asOf: "" },
+    { method: "named together", asOf: "May 2026" },
+    { method: "named together", asOf: "2026-13-01" },
+  ])
+    refusedWith(
+      await w.act(ctx, verifyChain, { chain: [derivedHop(A, B, { derivation })] }),
+      { code: "arguments_malformed" },
+      JSON.stringify(derivation).slice(0, 80),
+    );
+  assert.equal(asked, 0);
+  for (const asOf of ["2026-05-01", "2026-05-01T09:00:00Z"])
+    assert.equal(
+      (await w.act(ctx, verifyChain, { chain: [derivedHop(A, B, { derivation: { method: "m".repeat(512), asOf } })] }))
+        .ok,
+      true,
+      asOf,
+    );
 });
 
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
-test("a chain through a declared hop is a lead", async () => {
-  const w = world([ties()]);
-  const answer = value(
-    await w.act(await w.context(), verifyChain, { chain: [derivedHop(A, B), cited("dec", "member_of")] }),
-  );
-  assert.deepEqual(answer, {
-    hops: [{ rederived: true, matches: true, undetermined: false }, { rederived: false }],
-    matches: true,
-    lead: true,
-  });
+test("a chain through a declared hop or a hunch hop is a lead", async () => {
+  const w = world([
+    ties({ kinds: [...KINDS, { name: "suspected_tie", graded: false, hubBound: 1000, class: "hunch" }] }),
+  ]);
+  for (const other of [cited("dec", "member_of"), cited("hunch", "suspected_tie")]) {
+    const answer = value(await w.act(await w.context(), verifyChain, { chain: [derivedHop(A, B), other] }));
+    assert.deepEqual(
+      answer,
+      {
+        hops: [{ rederived: true, matches: true, undetermined: false }, { rederived: false }],
+        matches: true,
+        lead: true,
+      },
+      other.kind,
+    );
+  }
 });
 
 test("a chain that is empty or longer than 10 is malformed; a hop of neither form, of a kind not registered to the owner named, or of a derived kind cited by id is refused as malformed", async () => {
@@ -208,4 +242,10 @@ test("two consecutive derived hops that share no node break the chain, naming th
   });
   const reversed = value(await w.act(ctx, verifyChain, { chain: [derivedHop(B, C), derivedHop(A, B)] }));
   assert.equal(reversed.matches, true, "hops share a node in either direction");
+  const bridged = await w.act(ctx, verifyChain, { chain: [derivedHop(A, B), cited("h-ab", "part_of"), apart] });
+  assert.equal(
+    bridged.ok,
+    true,
+    "a hop cited by its id states no ends, so the derived hops on either side are not compared",
+  );
 });

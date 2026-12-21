@@ -1,13 +1,7 @@
 // Starting traverse: its two ops provided over the dimensions' reader, and its handle made.
 import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import {
-  type DryRunMismatch,
-  type OpNameTaken,
-  type OpNotOwned,
-  type PackageOps,
-  provideOp,
-} from "@civicsmith/kernel-ops";
+import { type OpNameTaken, type OpNotOwned, type PackageOps, provideOp } from "@civicsmith/kernel-ops";
 import type { Traverse } from "../contract.ts";
 import { verifyChain as verifyChainOf } from "./chain.ts";
 import { explore, parseChain, parseExplore, verifyChain } from "./declare.ts";
@@ -20,10 +14,7 @@ import { walkLoose } from "./walk.ts";
 // package's call is held to the same checks as a request from outside.
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export function startTraverse(
-  ops: PackageOps,
-  reader: DimensionsReader,
-): Outcome<Traverse, OpNotOwned | OpNameTaken | DryRunMismatch> {
+export function startTraverse(ops: PackageOps, reader: DimensionsReader): Outcome<Traverse, OpNotOwned | OpNameTaken> {
   const state = new TraverseState(reader);
   // The handle is the state itself, branded as traverse's: `TraverseState.of` takes it back.
   const held: object = state;
@@ -51,8 +42,10 @@ export function startTraverse(
     ),
   ]) {
     if (provided.ok) continue;
-    // Neither op names a target, so a standing check cannot mismatch; one that does is a defect here.
-    if (provided.code === "standing_check_mismatch") throw new TypeError("traverse: a standing check does not match");
+    // Neither op names a target or has a dry run, and neither is given a standing check or a dry run, so neither can
+    // mismatch; one that does is a defect here.
+    if (provided.code === "standing_check_mismatch" || provided.code === "dry_run_mismatch")
+      throw new TypeError(`traverse: an op's provision does not match its declaration (${provided.code})`);
     return refuse(provided.code);
   }
   return accept(traverse);

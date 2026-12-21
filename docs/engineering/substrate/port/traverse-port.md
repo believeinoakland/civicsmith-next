@@ -43,3 +43,21 @@ None open on `f8dq1n`.
 ## Questions
 
 None for Bob. Technical, following the recommendation: the start tie-break above (contract text against D5's mention of the old order); recommend the contract's reading.
+
+## Fixes
+
+From the blind verifier's findings (`traverse-verify.md`). Checks after the fixes: typecheck and 34 tests pass; biome clean.
+
+- V1 fixed: an end not found by a look that was truncated (nodes or fan-out) or left a hub unexpanded now answers `reached: null` with `level: "meaning"` (undetermined), never `false` (2t9rhc, r6qz6p); `Walked`'s doc states it; test covers all three.
+- V2 fixed by stating the rule (the old code's, walk.mjs:108): one path per relationship into a node at its shortest level, extending the best path into the node it leaves; keeping every shortest path could grow combinatorially within the bounds. `Walked`'s doc, the file comment, `run`'s comment and the test name corrected; a diamond test pins it.
+- V3 fixed: `verifyChain` checks a derived hop's derivation as `kernel/dimension`'s `Derivation` states it (method not blank, at most 512 characters; as-of a calendar date or an instant) and refuses `arguments_malformed` before the owner is asked; the test that expected "undetermined" now expects the refusal.
+- V4 fixed: a walk of no kind (an empty list, or only hunch kinds) with an end answers `reached: null` (undetermined), not an absence; tested.
+- V5 fixed: `Walked`'s doc now states that an end that is the start is reached in no hop, with no path.
+- V6 fixed (contract doc): `Walked` now states that traverse passes the context unchanged and adds nothing, so withholding a relationship, what it cites and its share of a hub's size is each owner's read's duty, as `kernel/dimension`'s `NeighboursPage` states ("as the call's sight allows"). No test: traverse has nothing of its own to test there.
+- V7 fixed: pages that together break the read's promise are refused with `kernel/dimension`'s `AnswerNonconforming`, now listed in `walk`'s and `explore`'s codes, not minted as a `ForeignCode`.
+- V8 fixed: the package-wide f8dq1n citation removed from `TRAVERSE_PACKAGE` (s6cae3).
+- V9 fixed: `DryRunMismatch` removed from `startTraverse`'s codes (a mismatch is a defect and throws, as a standing-check mismatch does); `op_name_taken` on a second start now tested.
+- V10 fixed: tests added for a cycle and a relationship back within a level, an owner registered after `startTraverse`, a node truncation carrying fan-out cuts, an undetermined grade ordered after D, a chain lead through a hunch hop, and derived hops on either side of a hop cited by id (not compared; `ChainBroken`'s doc now says so).
+- V11 fixed: the test that a foreign handle throws removed; it tested private workings, and the brand makes a foreign handle a compile error (2nzkzj).
+
+Contract changes: `walk` and `explore` add `AnswerNonconforming` (from `kernel/dimension`) to their codes; `startTraverse` drops `DryRunMismatch`; doc changes on `Walked`, `ArgumentsMalformed` and `ChainBroken`. Contracts that use these: `substrate/money` (`Walked`, `DepthOver`, `KindUnregistered`, `Traverse`; its `followFlow` lists walk's codes without `ForeignCode` or `AnswerNonconforming`, to settle when money is ported), `substrate/ties` (`Hop`, `Traverse`), `substrate/time` (`Traverse`); none uses `startTraverse`'s codes or `reached`.

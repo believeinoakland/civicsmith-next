@@ -20,7 +20,6 @@ function named(name: string): PackageName {
 
 export const PACKAGE_NAME = named("@civicsmith/substrate-traverse");
 
-// canon:f8dq1n — `substrate/traverse`: the one read across every dimension
 export const TRAVERSE_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",

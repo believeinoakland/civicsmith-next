@@ -1,6 +1,7 @@
 // One node's neighbours across the owners of the kinds walked: each owner read page by page to the end of the node's
 // set, a hub named by its set size, and a kind's set past the fan-out bound left unwalked and named.
 import {
+  type AnswerNonconforming,
   type DimensionsReader,
   NEIGHBOURS_PAGE_MAX,
   type NeighboursCursor,
@@ -24,9 +25,9 @@ export type NodeRead = {
 
 type Pages = { readonly hub: number } | { readonly items: readonly Relationship[] };
 
-/** The registry's code for an answer that breaks the read's promise, which traverse also gives when an owner's pages
- *  together break it. */
-const NONCONFORMING = "answer_nonconforming" as ForeignCode;
+/** The registry's code for an answer that breaks the read's promise, which traverse's contract also lists for an
+ *  owner's pages that together break it. */
+const NONCONFORMING: AnswerNonconforming = "answer_nonconforming";
 
 /** A refusal of the registry or of an owner, carried as a foreign code: traverse cannot name those contracts' codes. */
 const carried = (code: string): Outcome<never, ForeignCode> => refuse(code as ForeignCode);
@@ -42,7 +43,7 @@ function pages(
   node: Id<string>,
   at: Instant,
   kinds: readonly KindEntry[],
-): Outcome<Pages, ForeignCode> {
+): Outcome<Pages, AnswerNonconforming | ForeignCode> {
   const most = kinds.reduce((sum, kind) => sum + kind.hubBound, 0);
   const names = kinds.map((kind) => kind.name);
   const items: Relationship[] = [];
@@ -79,7 +80,7 @@ export function readNode(
   node: Id<string>,
   at: Instant,
   byOwner: ReadonlyMap<PackageName, readonly KindEntry[]>,
-): Outcome<NodeRead, ForeignCode> {
+): Outcome<NodeRead, AnswerNonconforming | ForeignCode> {
   const items: Relationship[] = [];
   const hubs: HubMet[] = [];
   const cut: { node: Id<string>; kind: KindEntry["name"] }[] = [];

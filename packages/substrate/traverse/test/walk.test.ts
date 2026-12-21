@@ -77,7 +77,7 @@ test("the walk is breadth first over every owner of the kinds asked, one node pe
 });
 
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
-test("with an end, only the paths that end there are answered, every shortest one, and the walk stops at the level that reaches it", async () => {
+test("with an end, only the paths that end there are answered, one for each relationship into it at its shortest level, and the walk stops at the level that reaches it", async () => {
   const one = (await walked(owners(), { to: id(E) })).answer;
   assert.deepEqual(value(one).paths.map(ids), ["h-ab>h-be"]);
   assert.equal(value(one).reached, true);
@@ -90,6 +90,60 @@ test("with an end, only the paths that end there are answered, every shortest on
   assert.equal(value(longer).paths.length, 1, "a longer path through a node already reached is not answered");
   const shallow = (await walked(owners(), { depth: 1 })).answer;
   assert.deepEqual(value(shallow).paths.map(ids), ["h-ab", "h-da"]);
+});
+
+// canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+test("each relationship into a node at its shortest level is the last hop of one path, extending the best path into the node it leaves; an equal path through another middle node is not carried beyond it", async () => {
+  const diamond = [
+    {
+      name: "lines",
+      kinds: [graded("part_of")],
+      holds: [
+        held("ab", "part_of", A, B, { letter: "A" }),
+        held("bd", "part_of", B, D, { letter: "A" }),
+        held("ac", "part_of", A, C, { letter: "B" }),
+        held("cd", "part_of", C, D, { letter: "A" }),
+        held("de", "part_of", D, E, { letter: "A" }),
+      ],
+    },
+  ];
+  const toD = value((await walked(diamond, { to: id(D) })).answer);
+  assert.deepEqual(toD.paths.map(ids), ["ab>bd", "ac>cd"], "both relationships into D are listed");
+  const toE = value((await walked(diamond, { to: id(E) })).answer);
+  assert.deepEqual(toE.paths.map(ids), ["ab>bd>de"], "past D, only D's best path is carried");
+});
+
+// canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+test("a cycle and a relationship back to an earlier level are not walked again; each node keeps its shortest paths", async () => {
+  const cycle = [
+    {
+      name: "lines",
+      kinds: [graded("part_of")],
+      holds: [
+        held("ab", "part_of", A, B),
+        held("bc", "part_of", B, C),
+        held("ca", "part_of", C, A),
+        held("cb", "part_of", C, B),
+        held("cd", "part_of", C, D),
+      ],
+    },
+  ];
+  const answer = value((await walked(cycle)).answer);
+  assert.deepEqual(
+    answer.paths.map(ids),
+    ["ab", "ca", "ca>cd"],
+    "B and C are both one hop away, so the ties between them lie on no shortest path",
+  );
+  assert.equal(answer.visited, 4);
+  assert.deepEqual(answer.atDepth, []);
+});
+
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+test("an owner registered after traverse started is walked: traverse keeps no copy of the registry", async () => {
+  const w = world([]);
+  w.register({ name: "lines", kinds: [graded("part_of")], holds: [held("ab", "part_of", A, B)] });
+  const answer = value(walk(w.traverse, await w.context(), ask({ to: id(B) })));
+  assert.deepEqual([answer.paths.map(ids), answer.reached], [["ab"], true]);
 });
 
 // canon:r6qz6p — A statement of absence names the search level it was found at
@@ -107,6 +161,56 @@ test("an end no path reaches is answered unreached at the record's meaning; a wa
     [true, 0, 1],
     "a node reaches itself in no hop",
   );
+});
+
+// canon:r6qz6p — A statement of absence names the search level it was found at
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+test("an end not found by a look that a bound truncated, a hub left unexpanded or that walked no kind is undetermined, never unreached", async () => {
+  const lost = id("ENT-2026-0099");
+  const fanned = Array.from({ length: 1001 }, (_, index) => held(`v${index}`, "voted", A, `EVT-${index}`));
+  const fanout = value(
+    (await walked([{ name: "time", kinds: [graded("voted", 4000)], holds: fanned }], { to: lost })).answer,
+  );
+  assert.equal(fanout.truncated?.bound, "fanout");
+  assert.deepEqual([fanout.reached, fanout.level], [null, "meaning"], "a fan-out cut");
+  const hubbed = value(
+    (
+      await walked(
+        [
+          {
+            name: "orgs",
+            kinds: [graded("employs", 3)],
+            holds: fanned.slice(0, 4).map((h) => ({ ...h, kind: "employs" })),
+          },
+        ],
+        { to: lost },
+      )
+    ).answer,
+  );
+  assert.equal(hubbed.hubs.length, 1);
+  assert.deepEqual([hubbed.reached, hubbed.level], [null, "meaning"], "a hub");
+  const many: Owner["holds"][number][] = [];
+  for (let first = 0; first < 1000; first++)
+    for (let second = 0; second < 6; second++)
+      many.push(held(`b${first}-${second}`, "part_of", `N-${first}`, `M-${first}-${second}`));
+  for (let first = 0; first < 1000; first++) many.push(held(`a${first}`, "part_of", A, `N-${first}`));
+  const stopped = value(
+    (await walked([{ name: "lines", kinds: [graded("part_of")], holds: many }], { to: lost })).answer,
+  );
+  assert.equal(stopped.truncated?.bound, "nodes");
+  assert.deepEqual([stopped.reached, stopped.level], [null, "meaning"], "the node bound");
+  const kinds: RelationshipKind[] = [
+    graded("part_of"),
+    { name: "suspected_tie", graded: false, hubBound: 1000, class: "hunch" },
+  ];
+  const w = world([{ name: "ties", kinds, holds: [held("ab", "part_of", A, B)] }]);
+  for (const asked of [[], [kind("suspected_tie")]]) {
+    const none = value(walk(w.traverse, await w.context(), ask({ to: id(B), kinds: asked })));
+    assert.deepEqual([none.reached, none.level, none.visited], [null, "meaning", 1], `kinds ${asked.join()}`);
+  }
+  const complete = value(walk(w.traverse, await w.context(), ask({ to: lost })));
+  assert.deepEqual([complete.reached, complete.level], [false, "meaning"], "a complete look states the absence");
 });
 
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
@@ -167,6 +271,19 @@ test("paths are ordered by fewest hops, then the strongest weakest hop, then the
   );
   assert.deepEqual(strength.paths.map(ids), ["c", "a", "c>d", "a>b"], "a two-hop path through B before one through C");
   assert.equal(strength.paths[1]?.grade?.letter, "C");
+
+  const undetermined = value(
+    (
+      await walked([
+        {
+          name: "ties",
+          kinds: [graded("part_of"), { name: "member_of", graded: false, hubBound: 1000, class: "declared" }],
+          holds: [held("a", "part_of", A, B, { letter: null }), held("z", "member_of", A, C)],
+        },
+      ])
+    ).answer,
+  );
+  assert.deepEqual(undetermined.paths.map(ids), ["z", "a"], "a declared hop, at D, before an undetermined grade");
 
   // One path holds from 2025 (its later hop's start), the other from 2023: the earlier-holding one goes first, though
   // its id sorts later and its own first hop starts later than the other's.
@@ -362,6 +479,16 @@ test("a walk that reaches 5,000 nodes stops, answering truncated by the node bou
   assert.equal(answer.paths.length, 4999);
   assert.ok(answer.paths.every((path) => path.hops.length <= 2 && path.hops[0]?.leaves === A));
   assert.deepEqual(answer.atDepth, []);
+  const fanned = Array.from({ length: 1001 }, (_, index) => held(`v${index}`, "voted", A, `EVT-${index}`));
+  const both = value(
+    (
+      await walked([
+        { name: "lines", kinds: [graded("part_of")], holds },
+        { name: "time", kinds: [graded("voted", 4000)], holds: fanned },
+      ])
+    ).answer,
+  );
+  assert.deepEqual(both.truncated, { bound: "nodes", cut: [{ node: A, kind: "voted" }] }, "the cuts met on the way");
 });
 
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
@@ -439,10 +566,4 @@ test("pages that repeat a position, repeat a relationship, or together pass the 
     const w = world([{ name: "duties", kinds: [graded("power", 3)], holds: [], answer }]);
     refusedWith(walk(w.traverse, await w.context(), ask()), { code: "answer_nonconforming" }, label);
   }
-});
-
-test("a handle not made by startTraverse is a defect and throws", async () => {
-  const w = world(owners());
-  const ctx = await w.context();
-  assert.throws(() => walk({} as never, ctx, ask()), TypeError);
 });

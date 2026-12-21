@@ -1,7 +1,9 @@
 // Verifying a chain a leg cites: each derived hop's owner is asked to derive it again, each other hop is cited as it
 // stands, and the chain is a lead through a declared or hunch hop.
+
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { type Derivation, type Relationship, type RelationshipId, rederive } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
 import type {
@@ -22,6 +24,19 @@ type Loose = { readonly [key: string]: unknown };
 const isObject = (value: unknown): value is Loose => typeof value === "object" && value !== null;
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
+/** The most characters a derivation's method holds, as `kernel/dimension`'s `Derivation` states it. */
+const METHOD_MAX = 512;
+
+/** A derivation as `kernel/dimension`'s `Derivation` states it: its method not blank and at most `METHOD_MAX`
+ *  characters, its as-of a calendar date or an instant. One that is not is the leg's malformed argument, refused here
+ *  before its owner is asked, never answered as a hop the owner could not derive. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+function isDerivation(value: Loose): value is Loose & Derivation {
+  const { method, asOf } = value;
+  if (typeof method !== "string" || method.trim() === "" || [...method].length > METHOD_MAX) return false;
+  return typeof asOf === "string" && (isCalendarDate(asOf) || parseInstant(asOf).ok);
+}
+
 /** A chain hop read, with its registered kind. */
 type Read = { readonly hop: ChainHop; readonly kind: KindEntry };
 
@@ -36,7 +51,7 @@ function readHop(value: unknown, kinds: ReadonlyMap<string, KindEntry>): Read | 
   if (value.derived === true) {
     const derivation = value.derivation;
     if (kind.class !== "derived" || !isText(value.from) || !isText(value.to) || !isObject(derivation)) return null;
-    if (typeof derivation.method !== "string" || typeof derivation.asOf !== "string") return null;
+    if (!isDerivation(derivation)) return null;
     const asked: Derivation = { method: derivation.method, asOf: derivation.asOf };
     const hop: ChainHop = {
       derived: true,
