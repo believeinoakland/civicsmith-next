@@ -30,7 +30,6 @@ export type ReferentCheck = "name" | "reading";
 // canon:6cfxwe — Identifier space
 // canon:qpehrt — Each space carries its own check that the referent agrees
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
-// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export interface Space {
   readonly space: IdSpace;
   readonly label: string | null;
