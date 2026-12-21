@@ -261,7 +261,7 @@ export const Cases = casesObject({
         cascade(w.notes, tx, w.ctx.scheduler, { cause: "upstream_retraction", source: source.bundle }),
       ),
     );
-    assert.deepEqual(flagged, [citer.bundle, severed.bundle].sort());
+    assert.deepEqual(flagged, { flagged: [citer.bundle, severed.bundle].sort(), unreached: [], projectsRead: [] });
     assert.deepEqual(
       flagsOf(w),
       [

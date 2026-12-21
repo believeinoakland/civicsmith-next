@@ -377,7 +377,7 @@ export const Cases = casesObject({
       const flaggedFor = (ctx: CallContext) =>
         value(
           inTx(terms.store, (tx) => cascade(terms.hold, tx, ctx, { cause: "source_status", source: shared.bundle })),
-        );
+        ).flagged;
       assert.deepEqual(flaggedFor(w.ctx.bo), []);
       assert.deepEqual(flaggedFor(w.ctx.ann), [citer.bundle]);
       w.clock.advance(1000);
