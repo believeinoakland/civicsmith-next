@@ -1,0 +1,359 @@
+// Receipts: the chain the system builds from each route, whether the capture was fetched, the content authority at
+// capture, the feed of undetermined authorities, and the reads of receipts by capture and by address.
+import assert from "node:assert/strict";
+import { canonicalJson, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { transact } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type Observation,
+  receiptsAt,
+  receiptsOf,
+  recordReceipt,
+  registerBytes,
+  undeterminedRaised,
+} from "../../contract.ts";
+import {
+  attribution,
+  type Captured,
+  capture,
+  createDocument,
+  digest,
+  direct,
+  id,
+  inTx,
+  receive,
+  refusedWith,
+  value,
+  type World,
+  world,
+} from "./support.ts";
+
+const AT = "2026-12-21T09:30:00.250Z" as Instant;
+const SYSTEM = "@civicsmith/kernel-provenance";
+const evidence = (kind: string, facts: Readonly<Record<string, string>> = {}) => canonicalJson({ kind, ...facts });
+
+const archived = (address = "https://clerk.example.gov/minutes.pdf"): Observation => ({
+  route: "archive",
+  locator: { locator: "address", address },
+  archive: "web.archive.org",
+  archivedAt: "2024-03-01T12:00:00Z" as Instant,
+});
+const uploaded = (route: "upload" | "doorbell" = "upload"): Observation => ({
+  route,
+  locator: { locator: "in_hand", custody: "handed over at the council meeting" },
+});
+const unpacked = (container: Sha256Hex, innerPath = "minutes/item-4.pdf"): Observation => ({
+  route: "unpacked",
+  container,
+  innerPath,
+});
+
+// A capture cut from the container, in a transaction of its own; the refusal, if any, as it came.
+function cut(w: World, container: Sha256Hex, inner: Sha256Hex) {
+  return inTx(w.intakeStore, (tx) => {
+    const made = createDocument(w, tx, []);
+    value(registerBytes(w.provenance, tx, w.ctx.ann, inner, made.bundle, []));
+    return recordReceipt(w.provenance, tx, w.ctx.ann, inner, made.bundle, "document", unpacked(container));
+  });
+}
+
+export const Cases = casesObject({
+  // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
+  // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+  // canon:pspvfz — Provenance
+  "a direct capture the host alone supplied is one bound hop, fetched, its authority the host, at the real instant":
+    async (s) => {
+      const w = await world(s);
+      const bytes = digest("minutes");
+      const { document, receipt } = capture(w, bytes);
+      assert.deepEqual(receipt, {
+        capture: bytes,
+        document,
+        route: "direct",
+        fetched: true,
+        hops: [
+          {
+            who: "clerk.example.gov",
+            asserts: {
+              sha256: bytes,
+              locator: { locator: "address", address: "https://clerk.example.gov/minutes.pdf" },
+              at: AT,
+            },
+            evidence: evidence("served_response"),
+            binding: "bound",
+          },
+        ],
+        at: AT,
+        by: "ann",
+        class: "interface",
+        evidence: "document",
+        authority: { status: "determined", issuer: "clerk.example.gov", by: SYSTEM, at: AT },
+      });
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [receipt]);
+      assert.deepEqual(undeterminedRaised(w.provenance, null, 10), { raised: [], next: null });
+    },
+
+  // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+  // canon:mfgg9y — Authority follows the data, not the code that rendered it
+  // canon:y0cd3w — An undetermined authority raises a task
+  "a render another origin supplied is undetermined, naming each other origin, and raises a task in the same commit":
+    async (s) => {
+      const w = await world(s);
+      const bytes = digest("rendered agenda");
+      const { document, receipt } = capture(w, bytes, {
+        route: "direct",
+        locator: { locator: "address", address: "http://city.example.gov/agenda" },
+        servedBy: "city.example.gov",
+        hostAlone: false,
+        otherOrigins: ["cdn.vendor.example", "api.vendor.example", "cdn.vendor.example"],
+      });
+      assert.deepEqual(receipt.authority, {
+        status: "undetermined",
+        otherOrigins: ["cdn.vendor.example", "api.vendor.example"],
+        by: SYSTEM,
+        at: AT,
+      });
+      assert.equal(receipt.hops[0]?.binding, "stated", "a response over plain HTTP is only stated");
+      assert.deepEqual(undeterminedRaised(w.provenance, null, 10), {
+        raised: [{ position: 1, capture: bytes, document, project: null, at: AT }],
+        next: 1,
+      });
+    },
+
+  // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
+  // canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  "an archive capture is two hops, the archive's bound and the publisher's only stated, its authority undetermined":
+    async (s) => {
+      const w = await world(s);
+      const bytes = digest("minutes, archived");
+      const { receipt } = capture(w, bytes, archived());
+      assert.equal(receipt.fetched, true);
+      assert.deepEqual(
+        receipt.hops.map((hop) => [hop.who, hop.binding, hop.asserts.at, hop.evidence]),
+        [
+          ["web.archive.org", "bound", AT, evidence("archive_response")],
+          [
+            "clerk.example.gov",
+            "stated",
+            "2024-03-01T12:00:00Z",
+            evidence("archive_claim", { archive: "web.archive.org" }),
+          ],
+        ],
+      );
+      assert.deepEqual(receipt.authority, {
+        status: "undetermined",
+        otherOrigins: ["web.archive.org"],
+        by: SYSTEM,
+        at: AT,
+      });
+    },
+
+  // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+  "an upload and a pulled knock are received, never fetched: one stated hop by the member, the receipt dating them":
+    async (s) => {
+      const w = await world(s);
+      for (const route of ["upload", "doorbell"] as const) {
+        const { receipt } = capture(w, digest(`handed in by ${route}`), uploaded(route), { ctx: w.ctx.bo });
+        assert.equal(receipt.fetched, false);
+        assert.equal(receipt.at, AT, "the receipt proves the bytes existed then");
+        assert.deepEqual(receipt.hops, [
+          {
+            who: "bo",
+            asserts: {
+              sha256: digest(`handed in by ${route}`),
+              locator: { locator: "in_hand", custody: "handed over at the council meeting" },
+              at: null,
+            },
+            evidence: evidence(route),
+            binding: "stated",
+          },
+        ]);
+        assert.equal(receipt.authority.status, "undetermined");
+      }
+    },
+
+  // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+  // canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
+  "a record made in person is custody: the member, when, with what device, and the member's attestation": async (s) => {
+    const w = await world(s);
+    const bytes = digest("recording of the hearing");
+    const { receipt } = capture(
+      w,
+      bytes,
+      {
+        route: "in_person",
+        locator: { locator: "in_hand", custody: "recorded by the member" },
+        madeAt: "2026-12-01T18:00:00Z" as Instant,
+        deviceOrSetting: "a phone, from the public seats",
+        attestation: "I recorded this myself and have not altered it.",
+      },
+      { evidence: "recording" },
+    );
+    assert.equal(receipt.evidence, "recording");
+    assert.equal(receipt.fetched, false);
+    assert.deepEqual(
+      receipt.hops.map((hop) => [hop.who, hop.asserts.at, hop.evidence, hop.binding]),
+      [
+        [
+          "ann",
+          "2026-12-01T18:00:00Z",
+          canonicalJson({
+            kind: "member_attestation",
+            device_or_setting: "a phone, from the public seats",
+            attestation: "I recorded this myself and have not altered it.",
+          }),
+          "stated",
+        ],
+      ],
+    );
+  },
+
+  // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+  "an imported edition names the publishing team as it names itself, and inherits only the fact of publication": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const edition = digest("their edition");
+    const { receipt } = capture(w, edition, {
+      route: "imported",
+      locator: { locator: "address", address: "https://partner.example.org/cases/1" },
+      publisher: "Partner Team",
+      edition,
+    });
+    assert.deepEqual(
+      receipt.hops.map((hop) => [hop.who, hop.binding, hop.evidence]),
+      [["Partner Team", "stated", evidence("published_edition", { edition })]],
+    );
+    assert.equal(receipt.authority.status, "undetermined");
+  },
+
+  // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
+  "a file cut from a fetched container is fetched, its chain the cut and then the container's; from an upload it is not":
+    async (s) => {
+      const w = await world(s);
+      const fetchedZip = digest("fetched zip");
+      const memberZip = digest("member zip");
+      capture(w, fetchedZip, direct("https://clerk.example.gov/packet.zip"));
+      capture(w, memberZip, uploaded());
+      const a = value(cut(w, fetchedZip, digest("file of the fetched zip")));
+      const b = value(cut(w, memberZip, digest("file of the member zip")));
+      assert.equal(a.fetched, true);
+      assert.equal(b.fetched, false);
+      assert.deepEqual(
+        a.hops.map((hop) => [hop.who, hop.binding, hop.asserts.locator]),
+        [
+          [SYSTEM, "bound", { locator: "address", address: "https://clerk.example.gov/packet.zip#minutes/item-4.pdf" }],
+          ["clerk.example.gov", "bound", { locator: "address", address: "https://clerk.example.gov/packet.zip" }],
+        ],
+      );
+      assert.equal(
+        receiptsAt(w.provenance, w.ctx.ann, "https://clerk.example.gov/packet.zip", 0, 10).receipts.length,
+        1,
+        "a file is never a version of its container",
+      );
+    },
+
+  "a file cut from a container the register does not hold is refused, and nothing is written": async (s) => {
+    const w = await world(s);
+    refusedWith(cut(w, digest("never registered"), digest("inner")), "container_unregistered");
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("inner")), []);
+  },
+
+  "a file is cut from at most as many nested containers as the archive depth allows, and no deeper": async (s) => {
+    const w = await world(s);
+    const levels = [digest("outermost")];
+    capture(w, levels[0] as Sha256Hex);
+    for (let k = 1; k <= 3; k++) {
+      levels.push(digest(`nested ${k}`));
+      const receipt = value(cut(w, levels[k - 1] as Sha256Hex, levels[k] as Sha256Hex));
+      assert.equal(receipt.hops.length, k + 1, `${k} container(s) deep`);
+      assert.equal(receipt.fetched, true);
+    }
+    refusedWith(cut(w, levels[3] as Sha256Hex, digest("past the bound")), "container_too_deep");
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("past the bound")), []);
+  },
+
+  "a document the caller may not see, or that is not held, is refused": async (s) => {
+    const w = await world(s);
+    capture(w, digest("minutes"));
+    const refused = receive(w, digest("minutes"), id("DOC-2026-9999"), direct());
+    refusedWith(refused, "document_unknown");
+    assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("minutes")).length, 1);
+  },
+
+  // canon:p832q6 — No transaction spans two scopes
+  "a transaction open in another scope cannot be joined: passing one is a defect and throws": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("minutes"));
+    assert.throws(() =>
+      transact(w.termsStore, attribution(), (tx) =>
+        recordReceipt(w.provenance, tx, w.ctx.ann, digest("minutes"), held.document, "document", direct()),
+      ),
+    );
+    assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("minutes")).length, 1);
+  },
+
+  // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+  "a later fetch of uploaded bytes lands its own receipt beside the upload's, oldest first, nothing regraded": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const bytes = digest("minutes");
+    const first: Captured = capture(w, bytes, uploaded());
+    w.clock.advance(1000);
+    const later = value(receive(w, bytes, first.document, direct()));
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, bytes), [first.receipt, later]);
+    assert.deepEqual(
+      receiptsOf(w.provenance, w.ctx.ann, bytes).map((receipt) => [receipt.route, receipt.fetched]),
+      [
+        ["upload", false],
+        ["direct", true],
+      ],
+    );
+  },
+
+  "the receipts read at an address come oldest first, page by page": async (s) => {
+    const w = await world(s);
+    const address = "https://clerk.example.gov/agenda";
+    const versions = ["v1", "v2", "v3"].map((v) => digest(`agenda ${v}`));
+    for (const version of versions) capture(w, version, direct(address));
+    capture(w, digest("elsewhere"), direct("https://clerk.example.gov/other"));
+    const first = receiptsAt(w.provenance, w.ctx.ann, address, 0, 2);
+    assert.deepEqual(
+      first.receipts.map((receipt) => receipt.capture),
+      versions.slice(0, 2),
+    );
+    const second = receiptsAt(w.provenance, w.ctx.ann, address, first.next, 2);
+    assert.deepEqual(
+      second.receipts.map((receipt) => receipt.capture),
+      versions.slice(2),
+    );
+    assert.deepEqual(receiptsAt(w.provenance, w.ctx.ann, address, second.next, 2), {
+      receipts: [],
+      next: second.next,
+    });
+  },
+
+  // canon:y0cd3w — An undetermined authority raises a task
+  "the queue of raised authorities is read in commit order from a position, and a refused capture raises none": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const a = capture(w, digest("a"), uploaded());
+    capture(w, digest("b"));
+    const c = capture(w, digest("c"), archived());
+    refusedWith(cut(w, digest("unheld zip"), digest("d")), "container_unregistered");
+    const first = undeterminedRaised(w.provenance, null, 1);
+    assert.deepEqual(
+      first.raised.map((raised) => raised.document),
+      [a.document],
+    );
+    const rest = undeterminedRaised(w.provenance, first.next, 10);
+    assert.deepEqual(
+      rest.raised.map((raised) => raised.document),
+      [c.document],
+    );
+    assert.deepEqual(undeterminedRaised(w.provenance, rest.next, 10), { raised: [], next: rest.next });
+  },
+});

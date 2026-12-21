@@ -1,0 +1,189 @@
+// Receipts: each arrival of a capture, with the chain the system builds, written in the caller's transaction beside the
+// promotion of its document; and the reads of them, of what awaits a member, and of the queue the task inbox reads.
+
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { append, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
+import type {
+  AuthorityRaised,
+  ContainerTooDeep,
+  ContainerUnregistered,
+  DocumentUnknown,
+  EvidenceClass,
+  Observation,
+  Provenance,
+  RaisedPosition,
+  Receipt,
+} from "../contract.ts";
+import { buildChain, type ContainerChain } from "./chain.ts";
+import { documentProject, Kernel, must, pageSize, rows, runIn, sightValues, wholeAtLeast } from "./kernel.ts";
+import { accept, refuse } from "./outcome.ts";
+import { type HeldReceipt, projectOf, receiptOf } from "./rows.ts";
+import { DETERMINATIONS, RAISED, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
+
+/** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
+export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
+
+// The chain of the container an unpacked capture was cut from, read from the container's receipts the caller may see:
+// a fetched receipt before one that was not, then the one inside the fewest containers, then the oldest.
+// canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
+function containerChain(kernel: Kernel, ctx: CallContext, container: Sha256Hex): ContainerChain {
+  const { all, seen } = sightValues(ctx.sight);
+  const [row] = rows(
+    kernel,
+    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq LIMIT 1`,
+  );
+  if (row === undefined) return null;
+  const held = receiptOf(row);
+  return { hops: held.receipt.hops, fetched: held.receipt.fetched, depth: held.depth };
+}
+
+// canon:p832q6 — No transaction spans two scopes
+// canon:y0cd3w — An undetermined authority raises a task
+// canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
+// canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
+// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+export function recordReceipt(
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  evidence: EvidenceClass,
+  observed: Observation,
+): Outcome<Receipt, DocumentUnknown | ContainerUnregistered | ContainerTooDeep> {
+  const kernel = Kernel.of(provenance);
+  const own = joinTransaction(tx, kernel.store);
+  const seen = documentProject(kernel, ctx, document);
+  if (seen === null) return refuse("document_unknown");
+  let container: ContainerChain = null;
+  if (observed.route === "unpacked") {
+    const [registered] = runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE capture = ${observed.container}`);
+    if (registered === undefined) return refuse("container_unregistered");
+    container = containerChain(kernel, ctx, observed.container);
+  }
+  const at = kernel.now();
+  const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, container);
+  if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
+  const [last] = runIn(own, sql`SELECT coalesce(max(seq), 0) AS seq FROM ${RECEIPTS}`);
+  const seq = Number(last?.seq ?? 0) + 1;
+  const receipt: Receipt = Object.freeze({
+    capture,
+    document,
+    route: observed.route,
+    fetched: built.fetched,
+    hops: Object.freeze([...built.hops]),
+    at,
+    by: ctx.caller,
+    class: ctx.class,
+    evidence,
+    authority: built.authority,
+  });
+  must(
+    append(own, RECEIPTS, {
+      seq,
+      capture,
+      document,
+      project: seen.project,
+      route: receipt.route,
+      fetched: receipt.fetched ? 1 : 0,
+      hops: canonicalJson(receipt.hops as unknown as JsonValue),
+      at,
+      by_actor: receipt.by,
+      class: receipt.class,
+      evidence,
+      authority: canonicalJson(receipt.authority as unknown as JsonValue),
+      authority_status: receipt.authority.status,
+      address: built.address,
+      depth: built.depth,
+    }),
+    "a receipt's row",
+  );
+  if (receipt.authority.status === "undetermined") {
+    must(append(own, RAISED, { position: seq, capture, document, project: seen.project, at }), "a raised row");
+  }
+  return accept(receipt);
+}
+
+/** Every receipt of the capture the context may see, oldest first, with what its row holds beside it. */
+export function heldReceiptsOf(kernel: Kernel, ctx: CallContext, capture: Sha256Hex): readonly HeldReceipt[] {
+  const { all, seen } = sightValues(ctx.sight);
+  return rows(
+    kernel,
+    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${capture} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq`,
+  ).map(receiptOf);
+}
+
+// canon:pspvfz — Provenance
+export function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sha256Hex): readonly Receipt[] {
+  return heldReceiptsOf(Kernel.of(provenance), ctx, capture).map((held) => held.receipt);
+}
+
+// A page of receipts read by number, and the number to read the next page after: the last read, or where it started.
+function page(
+  found: readonly HeldReceipt[],
+  after: number,
+): { readonly receipts: readonly Receipt[]; readonly next: number } {
+  return { receipts: found.map((held) => held.receipt), next: found.at(-1)?.seq ?? after };
+}
+
+export function receiptsAt(
+  provenance: Provenance,
+  ctx: CallContext,
+  address: string,
+  after: number,
+  limit: number,
+): { readonly receipts: readonly Receipt[]; readonly next: number } {
+  const kernel = Kernel.of(provenance);
+  const from = wholeAtLeast(after, 0);
+  const { all, seen } = sightValues(ctx.sight);
+  const found = rows(
+    kernel,
+    sql`SELECT * FROM ${RECEIPTS} WHERE address = ${address} AND seq > ${from} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq LIMIT ${pageSize(limit)}`,
+  ).map(receiptOf);
+  return page(found, from);
+}
+
+// A receipt awaits a member while its authority was recorded undetermined at capture and no member has determined its
+// document's authority of that capture since.
+// canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+export function awaitingDetermination(
+  provenance: Provenance,
+  ctx: CallContext,
+  after: number,
+  limit: number,
+): { readonly receipts: readonly Receipt[]; readonly next: number } {
+  const kernel = Kernel.of(provenance);
+  const from = wholeAtLeast(after, 0);
+  const { all, seen } = sightValues(ctx.sight);
+  const found = rows(
+    kernel,
+    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.authority_status = 'undetermined' AND r.seq > ${from} AND (r.project IS NULL OR ${all} = 1 OR r.project IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM ${DETERMINATIONS} AS d WHERE d.capture = r.capture AND d.document = r.document AND d.after_receipt >= r.seq) ORDER BY r.seq LIMIT ${pageSize(limit)}`,
+  ).map(receiptOf);
+  return page(found, from);
+}
+
+// canon:y0cd3w — An undetermined authority raises a task
+export function undeterminedRaised(
+  provenance: Provenance,
+  after: RaisedPosition | null,
+  limit: number,
+): { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null } {
+  const kernel = Kernel.of(provenance);
+  const from = wholeAtLeast(after, 0);
+  const raised = rows(
+    kernel,
+    sql`SELECT * FROM ${RAISED} WHERE position > ${from} ORDER BY position LIMIT ${pageSize(limit)}`,
+  ).map(
+    (row): AuthorityRaised =>
+      Object.freeze({
+        position: Number(row.position) as RaisedPosition,
+        capture: String(row.capture) as Sha256Hex,
+        document: String(row.document) as Id<string>,
+        project: projectOf(row),
+        at: String(row.at) as AuthorityRaised["at"],
+      }),
+  );
+  return { raised, next: raised.at(-1)?.position ?? after };
+}
