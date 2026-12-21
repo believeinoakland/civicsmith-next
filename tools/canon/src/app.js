@@ -27,13 +27,23 @@ const noticeFilters = (url) => {
   return f;
 };
 
+// A short, stable version of the viewer page: FNV-1a over its text, computed once per page text.
+let versionOf = { html: null, v: "" };
+function viewerVersion(html) {
+  if (versionOf.html === html) return versionOf.v;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < html.length; i++) { h ^= html.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  versionOf = { html, v: h.toString(36) };
+  return versionOf.v;
+}
 export async function handle(request, env, viewerHtml = "") {
   const url = new URL(request.url);
   const p = url.pathname;
   const q = (n) => url.searchParams.get(n);
   const db = env.DB;
   if (request.method === "GET" && (p === "/" || p === "/index.html")) {
-    return new Response(viewerHtml, { headers: { "content-type": "text/html; charset=utf-8" } });
+    // Never cached, and stamped with its version, so an open viewer can tell it has been redeployed.
+    return new Response(viewerHtml.replace("__VIEWER_VERSION__", viewerVersion(viewerHtml)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   }
   if (!p.startsWith("/api/")) return json({ error: "not found" }, 404);
   const who = caller(request, env);
@@ -52,7 +62,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/from": return json(await core.fromOld(db, q("q"), Number(q("limit")) || 20));
       case "GET /api/sources": return json(await core.sources(db, q("key")));
       case "GET /api/questions": return json(await core.questions(db, q("state") || "open"));
-      case "GET /api/stamp": return json(await core.stamp(db));
+      case "GET /api/stamp": return json({ ...(await core.stamp(db)), viewer: viewerVersion(viewerHtml) });
       case "GET /api/pending": return json(await core.pending(db));
       case "GET /api/implements": return json(await core.implementsOf(db, q("key")));
       case "POST /api/fold": return json(await core.fold(db, body, who));
