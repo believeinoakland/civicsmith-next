@@ -41,7 +41,7 @@ import {
   timelineRun,
   whoWasSentRun,
 } from "./event-reads.ts";
-import { eventHeld, participantHeld } from "./events.ts";
+import { eventSeen, participantSeen } from "./events.ts";
 import { importSourceRowsRun } from "./import.ts";
 import { actOnLocalFactRun, localFactRun } from "./local-facts.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
@@ -80,9 +80,9 @@ export function startTime(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new TimeState(start);
-  const row = registerRowKind(state.record, D.EVENT_ID, (id) => eventHeld(state, id));
+  const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state, ctx, id));
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
-  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id) => participantHeld(state, id));
+  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
   const registered = registerDimension(state.dimension, {
     recordTypes: [],

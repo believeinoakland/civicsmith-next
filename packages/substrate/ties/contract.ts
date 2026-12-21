@@ -246,8 +246,8 @@ export const connectionKinds: (ties: Ties) => Readonly<Record<ConnectionKind, Re
 
 /** Takes the handle, and answers the edge kind `links_to` registered with `kernel/record`: the slice that captures a
  *  document writes, as the source's own links, the edges to the registered documents it links to, never as citations.
- *  Ties reads them through its own hold, so only from documents held in the scope that hold reaches: `kernel/record`
- *  does not promise a hold's reads reach another scope, and until they do, a document held elsewhere shows no link. */
+ *  Ties reads them through its own hold, from documents held in any team-wide scope (the corpus's included) that the
+ *  call may see; a document held in a project's scope shows no link. */
 // canon:xaka4d — The references of every document are held as edges between documents
 export const linksTo: (ties: Ties) => EdgeKind = linksToImpl;
 

@@ -66,4 +66,32 @@ export const Cases = casesObject({
     const again = await fireOnce(w);
     assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:cqpe2q — A cascade flags every direct dependent
+  "an event attested only by a purged document's fact, which no one sees any longer, still flags what rested on it":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const fact = await datedFact(w, doc, "2026-11-01");
+      const held = await wrote(w, holdEvent, {
+        kind: "meeting",
+        status: "scheduled",
+        attestation: { datedFact: fact.id, passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      const citer = finding(w, [held.id]);
+      await w.purgeBundle(doc);
+      const report = await fireOnce(w);
+      assert.ok(report.ran.includes("when-rebuild" as never));
+      assert.deepEqual(flagged(w), [citer], "the moved date is not silent");
+      assert.deepEqual(
+        cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event]),
+        [["date_moved", held.id]],
+      );
+      const again = await fireOnce(w);
+      assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
+    },
 });
