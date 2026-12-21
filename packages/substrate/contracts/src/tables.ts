@@ -14,18 +14,26 @@ const table = (
 ): TableDeclaration =>
   must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
 
-/** One row per contract entity with a record: the bundle that holds it, its kind, and its instrument's key once terms
- *  are held. An instrument is the terms of one contract only. */
+/** One row per contract entity with a record: the bundle that holds it, its kind, and, once terms are held, its
+ *  instrument's key, or (`unpublished` 1, the key `NULL`) the instrument whose key reads unpublished at source, which
+ *  the contract's entity names. An instrument is the terms of one contract only. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
 export const CONTRACT = table(
   "contract",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, bundle TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, instrument TEXT UNIQUE)`,
-    sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, entity)`,
-  ]),
+  [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, bundle TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, instrument TEXT UNIQUE)`,
+        sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, entity)`,
+      ],
+    },
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN unpublished INTEGER NOT NULL DEFAULT 0`] },
+  ],
 );
 
 /** Who held each version of a contract's terms and when, as the record stamped the write that held it. */

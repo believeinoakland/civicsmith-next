@@ -29,7 +29,7 @@ import { readDate } from "./dates.ts";
 import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
 import { limitOk } from "./event-reads.ts";
 import { entityHeld, eventIdOf, eventView, standing } from "./events.ts";
-import { factIn, factReader, localFactOf, partsOf } from "./local-facts.ts";
+import { factIn, factReader, localFactOf, localToday, partsOf, pathOf, yearDueOn } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asJson, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -285,8 +285,10 @@ function pageOf<T>(items: readonly T[], keyOf: (item: T) => string, after: strin
 }
 
 /** The local facts the live deadlines are counted on that are due for confirmation: every holiday entry a count reads,
- *  and the zone the jurisdiction counts in, whose confirmation lapsed or was never made, or which is disputed. */
+ *  from 1 November the same calendar's entry for the coming year, and the zone the jurisdiction counts in, whose
+ *  confirmation lapsed or was never made, or which is disputed. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export async function factsDueRun(
   state: TimeState,
   ctx: CallContext,
@@ -311,11 +313,24 @@ export async function factsDueRun(
     dueDateRun(state, ctx, deadline.ask, (path) => paths.add(path));
     if (zone !== null && typeof zone.profile === "string") paths.add(`${zone.profile}/time_zone` as LocalFactPath);
   }
+  // A calendar a live deadline is counted on is due for this year and, from 1 November, the coming year, whether or
+  // not a count reaches into them yet; a year not yet due is not listed unless disputed. Without a local day neither
+  // is known, so only the years a count reads are listed, none of which can be confirmed without a zone.
+  const today = localToday(state);
+  if (today !== null) {
+    const year = Number(today.slice(0, 4));
+    for (const path of [...paths]) {
+      const parts = partsOf(path);
+      if (parts?.fact === "holidays") for (const y of [year, year + 1]) paths.add(pathOf({ ...parts, year: y }));
+    }
+  }
   const facts = [...paths].flatMap((path) => {
     const parts = partsOf(path);
     if (parts === null || factIn(view, parts) === null) return [];
     const fact = localFactOf(state, path, parts);
-    return fact.status === "unconfirmed" || fact.status === "disputed" ? [fact] : [];
+    if (fact.status === "disputed") return [fact];
+    if (fact.status !== "unconfirmed") return [];
+    return parts.fact === "holidays" && today !== null && !yearDueOn(parts.year, today) ? [] : [fact];
   });
   return accept({ ...pageOf(facts, (fact) => fact.path, args.value.after, args.value.limit), read });
 }

@@ -26,6 +26,7 @@ import { contractOf } from "./acts.ts";
 import { heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
 import { isKind, parseContract, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
+import { isObject } from "./passages.ts";
 import { periodSeen } from "./period.ts";
 import { type ContractsState, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
@@ -118,6 +119,19 @@ export async function contractsOfKindRun(
   return accept({ items, next: rows.length > limit ? (items.at(-1)?.contract ?? null) : null });
 }
 
+/** The index row of the instrument a reference names: by its key, or, for the instrument whose key reads unpublished
+ *  at source, by the contract it names; `undefined` where none is held or the reference is not of either form. */
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+function instrumentRow(state: ContractsState, instrument: unknown) {
+  if (typeof instrument === "string")
+    return state.rows(sql`SELECT entity, bundle FROM ${CONTRACT} WHERE instrument = ${instrument}`)[0];
+  if (!isObject(instrument) || instrument.key !== "unpublished_at_source" || typeof instrument.contract !== "string")
+    return undefined;
+  return state.rows(
+    sql`SELECT entity, bundle FROM ${CONTRACT} WHERE entity = ${instrument.contract} AND unpublished = 1`,
+  )[0];
+}
+
 /** The clause held at the reference, with its contract, where the call may see its passage. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
@@ -127,7 +141,7 @@ export function clauseAtRun(
   ref: ClauseRef,
 ): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
   state.serve();
-  const [row] = state.rows(sql`SELECT entity, bundle FROM ${CONTRACT} WHERE instrument = ${ref.instrument}`);
+  const row = instrumentRow(state, ref.instrument);
   if (row === undefined) return refuse("clause_unknown");
   const contract = text(row.entity) as EntityId;
   const number = Number(ref.version);

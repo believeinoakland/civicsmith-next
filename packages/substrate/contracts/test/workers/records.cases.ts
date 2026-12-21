@@ -1,10 +1,35 @@
 // The contract's own record: its kinds, recording it, correcting its kind, and reading it with its parties.
 import assert from "node:assert/strict";
-import { read, sql } from "@civicsmith/kernel-store";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { promote } from "@civicsmith/kernel-record";
+import { append, declareTable, read, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { CONTRACT_KINDS, type ContractRecord, readContract, recordContract, setKind } from "../../contract.ts";
-import { CONTRACT } from "../../src/tables.ts";
-import { act, contract, entity, refusedWith, value, world } from "./support.ts";
+import {
+  CONTRACT_KINDS,
+  CONTRACTS_PACKAGE,
+  type ContractRecord,
+  holdTerms,
+  readContract,
+  recordContract,
+  setKind,
+} from "../../contract.ts";
+import { CONTRACT_TYPE } from "../../src/declare.ts";
+import { UNSTATED } from "../../src/period.ts";
+import { CONTRACT, SUBCONTRACT, VERSION } from "../../src/tables.ts";
+import {
+  act,
+  actor,
+  bound,
+  captured,
+  contract,
+  contractDocument,
+  entity,
+  refusedWith,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 const unstated = { valid: { from: null, to: null }, basis: [] };
 
@@ -53,6 +78,108 @@ export const Cases = casesObject({
       ...expected,
       parties: { parties: "unread", refused: null },
     });
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "contracts indexed before the unpublished column read on after it, keyed or with no terms": async (s) => {
+    // The index as its first step made it, before an instrument could read unpublished at source.
+    const first = value(
+      declareTable({
+        name: "contract",
+        mode: "mutable",
+        key: [],
+        purge: "clear",
+        bundleColumn: null,
+        migrations: [
+          {
+            step: 1,
+            statements: (t) => [
+              sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, bundle TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, instrument TEXT UNIQUE)`,
+              sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, entity)`,
+            ],
+          },
+        ],
+      }),
+    );
+    const b = bound(s, [first, VERSION, SUBCONTRACT]);
+    const before = { ...b, ctx: await b.admit() } as unknown as World;
+    const [keyed, bare] = [await entity(before), await entity(before)];
+    const doc = captured(before);
+    const KEY = "/eli/xx-port-ellery/port-ellery/contract/2025-031";
+    const text = [whole(doc)];
+    /** Writes a contract's record and its step-1 index row as contracts then did, with version 1 when keyed. */
+    const early = (made: string, kind: string, instrument: string | null) =>
+      value(
+        transact(
+          before.own,
+          { producedBy: { component: CONTRACTS_PACKAGE.name, version: "test" }, actor: actor("ann") },
+          (tx) => {
+            const versions = instrument === null ? [] : [{ version: 1, text, amendedBy: null, clauses: [] }];
+            const held = { contract: made, kind, instrument, period: UNSTATED };
+            const promoted = promote(before.record, tx, before.ctx.ann, {
+              target: { create: CONTRACT_TYPE, year: 2026, slug: null },
+              writer: { writer: "authored" },
+              files: [
+                { held: "inline", path: "bundle.md", text: contractDocument(), sha256: null },
+                { held: "inline", path: "contract.json", text: canonicalJson(held), sha256: null },
+                ...versions.map((one) => ({
+                  held: "inline" as const,
+                  path: `terms/${one.version}.json`,
+                  text: canonicalJson(one),
+                  sha256: null,
+                })),
+              ],
+              resolves: [],
+            });
+            if (!promoted.ok) return promoted;
+            const { bundle, at } = promoted.value;
+            value(
+              run(
+                tx,
+                sql`INSERT INTO ${first} (entity, bundle, kind, instrument) VALUES (${made}, ${bundle}, ${kind}, ${instrument})`,
+              ),
+            );
+            for (const one of versions)
+              value(append(tx, VERSION, { entity: made, version: one.version, author: "ann", made_at: at }));
+            return { ok: true as const, value: null };
+          },
+        ),
+      );
+    early(keyed, "franchise", KEY);
+    early(bare, "grant", null);
+    // The same store opened under this release: step 2 adds the column, every earlier row reading 0.
+    const w = await world(s);
+    assert.deepEqual(value(read(w.own, sql`SELECT entity, instrument, unpublished FROM ${CONTRACT} ORDER BY entity`)), [
+      { entity: keyed, instrument: KEY, unpublished: 0 },
+      { entity: bare, instrument: null, unpublished: 0 },
+    ]);
+    const read1 = value(await act(w, readContract, { contract: keyed }));
+    assert.deepEqual(
+      [read1.kind, read1.terms?.instrument, read1.terms?.versions.map((one) => [one.version, one.text])],
+      ["franchise", KEY, [[1, text]]],
+    );
+    assert.equal(value(await act(w, readContract, { contract: bare })).terms, null);
+    refusedWith(
+      await act(w, holdTerms, {
+        contract: await contract(w),
+        citation: "Port Ellery Contract No. 2025-031",
+        text,
+        amendedBy: null,
+        follows: null,
+      }),
+      "instrument_held",
+      "the key indexed before still names its contract",
+    );
+    const held = value(
+      await act(w, holdTerms, {
+        contract: bare,
+        citation: "the Ellery Water Board agreement for the Harbour Road main",
+        text,
+        amendedBy: null,
+        follows: null,
+      }),
+    ).written;
+    assert.deepEqual(held, { instrument: { key: "unpublished_at_source", contract: bare }, version: 1 });
   },
 
   // canon:ytmtxf — The whole id is the identity; its legible parts are hints
