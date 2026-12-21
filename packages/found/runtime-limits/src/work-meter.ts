@@ -1,5 +1,6 @@
 import type { ProbeOptions, ProbeResult, WorkMeter, WorkReport, WorkSegment } from "../contract.ts";
 
+// canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
 // The Workers runtime freezes the clock during synchronous execution as a timing-attack defence: a reading taken
 // before and after a block of compute is the same, and the clock moves only at an I/O boundary. A Worker therefore
 // cannot time its own compute, so the meter counts the work that drives the cost (calls and bytes per label) and
@@ -53,6 +54,7 @@ function burn(iterations: number): number {
   return x;
 }
 
+// canon:hvkc0q — Past its CPU limit an invocation is ended at once, with no chance to record anything; an ended alarm is retried with a fresh budget
 // Exceeding the CPU limit ends the isolate with no chance to record anything, so the ceiling is found in steps,
 // each followed by an awaited, durable checkpoint: when the isolate is killed, the last checkpoint written survives,
 // and the next probe starts from it. The checkpoint's write is also the I/O that lets the frozen clock move.

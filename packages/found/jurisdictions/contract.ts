@@ -1,9 +1,10 @@
 // The contract of `found/jurisdictions`: the profiles it ships, the validator that judges a profile, and the combiner
 // that reads a team's active profiles as one view.
 
-import { isLocale as isLocaleImpl } from "./src/checks.ts";
+import { isLocale as isLocaleImpl, notYetReread as notYetRereadImpl } from "./src/checks.ts";
 import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
+import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import * as lists from "./src/lists.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -65,7 +66,7 @@ export type ProfileFaultCode =
   | "value_invalid"
   /** A fact names no basis. */
   | "basis_missing"
-  /** A basis is not a measurement or ruling of the form its fact requires, or its status disagrees with it. */
+  /** A basis is not a dated reading or ruling of the form its fact requires, or its status disagrees with it. */
   | "basis_invalid"
   /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`. */
   | "pattern_invalid"
@@ -260,6 +261,21 @@ export type Combination =
   | { readonly ok: true; readonly view: View; readonly conflicts: readonly Conflict[] }
   | { readonly ok: false; readonly errors: readonly CombineFault[] };
 
+/**
+ * A memo of combinations for one request, given by the caller as the clock and randomness are, and dropped when the
+ * request ends. `combine` consults it only for a list of held profile ids, finds an entry by that list (two lists with
+ * the same ids in the same order are one entry), and keeps there a frozen copy of each answer it makes. The reason is
+ * measured: one page open combined the same profiles 598 times from many packages, about a third of its CPU, and
+ * serving repeats from a memo cut that work from 1,936 ms to 206 ms. A module-level memo would outlive the request.
+ */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export interface CombineMemo {
+  /** The combination kept for that list of ids, or undefined when none is kept. */
+  get(ids: readonly ProfileId[]): Combination | undefined;
+  /** Keeps the combination for that list of ids. */
+  set(ids: readonly ProfileId[], combination: Combination): void;
+}
+
 /** Every profile held, sorted by id. Never throws. */
 export const list: () => ProfileSummary[] = listImpl;
 
@@ -276,17 +292,43 @@ export const validate: (profile: unknown) => Validation = validateImpl;
 /**
  * Combines held profiles and validated profile objects, in order, into one view, which is the caller's own copy. Lists
  * are unioned in order; a fact holding one value is kept only when every profile giving it agrees, and is otherwise
- * withheld and reported, never chosen. Never throws.
+ * withheld and reported, never chosen. Given a memo, a list of held ids is answered from it when an answer is kept
+ * there, and otherwise combined and kept; with no memo, every call combines afresh. Throws only what the memo throws.
  */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
-export const combine: (profiles: readonly (ProfileId | Profile)[]) => Combination = combineImpl;
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const combine: (profiles: readonly (ProfileId | Profile)[], memo?: CombineMemo) => Combination = combineImpl;
 
 /**
  * The team's governing time zone: `teamZone` when it is a zone the runtime knows, else the zone of the view the
- * profiles combine into, else null. Never throws.
+ * profiles combine into (through the memo, when given), else null. Throws only what the memo throws.
  */
-export const governingZone: (profileIds: readonly ProfileId[], teamZone: string | null) => string | null =
-  governingZoneImpl;
+export const governingZone: (
+  profileIds: readonly ProfileId[],
+  teamZone: string | null,
+  memo?: CombineMemo,
+) => string | null = governingZoneImpl;
+
+/** When a time rule falls due for re-reading. Past it the rule still applies, marked due for re-reading. */
+export type RereadDue =
+  /** Due from `date` (`YYYY-MM-DD`): 12 months after its source was read, or the earlier date a researcher set. */
+  | { readonly due: "on"; readonly date: string }
+  /** Due at once: no reading of its source is dated, as for a shipped fact not yet re-read. */
+  | { readonly due: "now" }
+  /** Not due: it rests only on rulings, and no date to confirm by is set. */
+  | { readonly due: "none" };
+
+/**
+ * When a time rule of a profile or a view falls due for re-reading: 12 months after the earliest reading its basis
+ * dates, or its `confirm_by` date when earlier; for a view's fact, the earliest over every profile that gave it. Reads
+ * no clock: the caller compares the date with its own. Never refuses and never throws.
+ */
+// canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
+export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
+
+/** The basis a shipped fact carries until its source is actually read again. */
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+export const notYetReread: "NOT_YET_REREAD" = notYetRereadImpl;
 
 /** Whether a value is one well-formed BCP 47 language tag. Never throws. */
 export const isLocale: (value: unknown) => value is string = isLocaleImpl;

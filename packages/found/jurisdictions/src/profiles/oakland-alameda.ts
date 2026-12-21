@@ -1,6 +1,8 @@
-// The first jurisdiction profile: the City of Oakland and Alameda County. Each fact names its basis, the measurement or
-// ruling it was read from; a fact with no primary source is absent rather than guessed. Patterns are `{re, flags?}`
-// with a JavaScript regular-expression source.
+// The first jurisdiction profile: the City of Oakland and Alameda County. Each fact names its basis: a fact resting on a
+// ruling names the entry recording it, a fact read from a source shows that the source is not yet read again since the
+// profile was shipped, and a fact never measured says so. A fact with no primary source is absent rather than guessed.
+// Patterns are `{re, flags?}` with a JavaScript regular-expression source.
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { Profile, ProfileId } from "../../contract.ts";
 
 const R = String.raw;
@@ -22,21 +24,21 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(?:C\.?\s?M\.?\s?S\.?\s*)?(\d{4,5})(?:\s*C\.?\s?M\.?\s?S\b\.?)?$`, flags: "i" },
           normal: [{ group: 1 }],
           clean: { spaces: "collapse" },
-          basis: "M-119, M-132",
+          basis: "NOT_YET_REREAD",
         },
       ],
       kinds: [
         {
           kind: "ordinance",
           prefix: { re: R`ordinance\s+(?:no\.?\s*|number\s+)?`, flags: "i" },
-          floor: { first: 12274, system: "oakland.legistar", basis: "M-132" },
-          basis: "M-119, M-132",
+          floor: { first: 12274, system: "oakland.legistar", basis: "NOT_YET_REREAD" },
+          basis: "NOT_YET_REREAD",
         },
         {
           kind: "resolution",
           prefix: { re: R`resolution\s+(?:no\.?\s*|number\s+)?`, flags: "i" },
-          floor: { first: 75950, system: "oakland.legistar", basis: "M-132" },
-          basis: "M-119, M-132",
+          floor: { first: 75950, system: "oakland.legistar", basis: "NOT_YET_REREAD" },
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -49,28 +51,28 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(C\d{5,6})$` },
           normal: [{ group: 1 }],
           clean: { strip: [{ re: R`#\s*` }], spaces: "remove", upper: true },
-          basis: "M-132",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "P#####",
           pattern: { re: R`^(P\d{5,6})$` },
           normal: [{ group: 1 }],
           clean: { strip: [{ re: R`#\s*` }], spaces: "remove", upper: true },
-          basis: "M-132",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "100xxxx",
           pattern: { re: R`^(100\d{4})$` },
           normal: [{ group: 1 }],
           clean: { strip: [{ re: R`#\s*` }], spaces: "remove", upper: true },
-          basis: "M-132",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "100xxxx+suffix",
           pattern: { re: R`^(100\d{4}[A-Z])$` },
           normal: [{ group: 1 }],
           clean: { strip: [{ re: R`#\s*` }], spaces: "remove", upper: true },
-          basis: "M-157",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -82,7 +84,7 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(\d{4})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "collapse" },
-          basis: "M-119",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -95,7 +97,7 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(\d{1,7})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove" },
-          basis: "2026-10-05 legistar-events",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -108,7 +110,7 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(\d{1,6})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove" },
-          basis: "2026-10-05 legistar-events",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -120,7 +122,7 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(\d{1,7})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove" },
-          basis: "2026-10-05 legistar-events",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -133,35 +135,35 @@ export const oaklandAlameda: Profile = {
           pattern: { re: R`^(\d{2}CV\d{6})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove", upper: true },
-          basis: "2026-10-05 courts-workbooks",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "alameda-legacy",
           pattern: { re: R`^((?:RG|HG)\d{8})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove", upper: true },
-          basis: "2026-10-05 courts-workbooks",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "federal-district",
           pattern: { re: R`^(\d):(\d{2})-(cv|cr|mc|md|mj|bk|ap)-(\d{5})((?:-[A-Z]{2,4})*)$` },
           normal: [{ group: 1 }, ":", { group: 2 }, "-", { group: 3 }, "-", { group: 4 }, { group: 5, default: "" }],
           clean: { spaces: "remove" },
-          basis: "2026-10-05 courts-workbooks",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "docket-core",
           pattern: { re: R`^(\d{7,8})$` },
           normal: [{ group: 1 }],
           clean: { spaces: "remove" },
-          basis: "2026-10-05 courts-workbooks",
+          basis: "NOT_YET_REREAD",
         },
         {
           form: "cpuc",
           pattern: { re: R`^([ARICPK])\.?(\d{2})-?(\d{2})-?(\d{3})$` },
           normal: [{ group: 1 }, { group: 2 }, { group: 3 }, { group: 4 }],
           clean: { spaces: "remove", upper: true },
-          basis: "2026-10-05 courts-workbooks",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -182,7 +184,7 @@ export const oaklandAlameda: Profile = {
             { group: 4, unpad: true, default: "0" },
           ],
           clean: { strip: [{ re: R`APN\s*`, flags: "i" }], spaces: "remove", upper: true },
-          basis: "M-157",
+          basis: "NOT_YET_REREAD",
         },
       ],
     },
@@ -194,7 +196,7 @@ export const oaklandAlameda: Profile = {
       name: "Legistar, the City of Oakland's legislative record",
       hosts: ["webapi.legistar.com"],
       path: { re: R`^\/v1\/oakland(\/|$)`, flags: "i" },
-      basis: "M-119 LEG",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -205,14 +207,14 @@ export const oaklandAlameda: Profile = {
         item: { re: R`^\/gateway\.aspx\?m=l&id=\/matter\.aspx\?key=\d+`, flags: "i" },
         file: { re: R`^\/gateway\.aspx\?m=f&id=[^&#]+`, flags: "i" },
       },
-      basis: "M-119 LEG, M-120",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "oakland.budget",
       name: "the City of Oakland's budget system (its Open Data line items)",
       hosts: ["data.oaklandca.gov"],
       path: { re: R`vmzx-e5fe`, flags: "i" },
-      basis: "M-119 ODP",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "alameda.assessor",
@@ -223,27 +225,27 @@ export const oaklandAlameda: Profile = {
       path: { re: R`c3xp-qcgn`, flags: "i" },
       republishes: true,
       provenance_stated: false,
-      basis: "M-132, M-157",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "alameda.assessor",
       name: "the Alameda County Assessor's own publications (Open Data Hub)",
       hosts: ["services5.arcgis.com", "data.acgov.org"],
       path: { re: R`(ROBnTHSNjoZ2Wm1P\/.*(Parcel|Assessor_Office))`, flags: "i" },
-      basis: "M-157 (4)",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "oakland.permits",
       name: "the City of Oakland's permit system (Accela)",
       hosts: ["aca-prod.accela.com"],
       path: { re: R`\/OAKLAND\/`, flags: "i" },
-      basis: "M-157 (1)",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "oakland.auditor",
       name: "the Office of the City Auditor",
       hosts: ["www.oaklandauditor.com"],
-      basis: "M-119 AUD",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -251,57 +253,57 @@ export const oaklandAlameda: Profile = {
       name: "CourtListener docket pages (Free Law Project)",
       hosts: ["www.courtlistener.com"],
       path: { re: R`^\/docket\/\d+\/` },
-      basis: "2026-10-05 courts-workbooks",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "cpuc_proceeding",
       name: "the California Public Utilities Commission's proceeding cards",
       hosts: ["apps.cpuc.ca.gov"],
       path: { re: R`^\/apex\/f\?p=401:5[67]:` },
-      basis: "2026-10-05 courts-workbooks",
+      basis: "NOT_YET_REREAD",
     },
     {
       origin: "ecourt_roa",
       name: "the Alameda County Superior Court's eCourt public portal",
       hosts: ["eportal.alameda.courts.ca.gov"],
-      basis: "2026-10-05 courts-workbooks",
+      basis: "NOT_YET_REREAD",
     },
   ],
   mixed_hosts: [
     {
       host: "www.oaklandca.gov",
       why: "the City's general website, serving many offices' publications",
-      basis: "M-119 FIN, M-132",
+      basis: "NOT_YET_REREAD",
     },
     {
       host: "cao-94612.s3.us-west-2.amazonaws.com",
       why: "the storage behind the City's general website, serving many offices' publications",
-      basis: "M-119 FIN, M-132",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
   vocabulary: {
     furniture: [
-      { pattern: { re: R`^City of Oakland$`, flags: "i" }, basis: "2026-08-03, M-24" },
-      { pattern: { re: R`^Office of the City Clerk$`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^View Report$`, flags: "i" }, basis: "2026-08-03, M-24" },
-      { pattern: { re: R`^View Legislation$`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^View (Attachment|Supplemental)\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^Attachments:$`, flags: "i" }, basis: "2026-08-03, M-24" },
-      { pattern: { re: R`^Sponsors:$`, flags: "i" }, basis: "2026-08-03, M-24" },
+      { pattern: { re: R`^City of Oakland$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^Office of the City Clerk$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^View Report$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^View Legislation$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^View (Attachment|Supplemental)\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^Attachments:$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^Sponsors:$`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
     bodies: [
-      { pattern: { re: R`(Committee|City Council|Commission|Board|Authority)\s*$` }, basis: "2026-08-03, M-24" },
+      { pattern: { re: R`(Committee|City Council|Commission|Board|Authority)\s*$` }, basis: "NOT_YET_REREAD" },
 
       {
         pattern: {
           re: R`\b(?:CITY\s+COUNCIL|COUNCIL\s+OF\s+THE\s+CITY|BOARD\s+OF\s+[A-Z]+|COMMISSION|AUTHORITY|CITY\s+OF\s+[A-Z]+)\b`,
         },
-        basis: "M-24",
+        basis: "NOT_YET_REREAD",
       },
     ],
-    member_titles: [{ pattern: { re: R`^Councilmember`, flags: "i" }, basis: "2026-08-03, M-24" }],
-    enactment_markers: [{ pattern: { re: R`C\.?\s?M\.?\s?S\.?`, flags: "i" }, basis: "M-24, M-132" }],
+    member_titles: [{ pattern: { re: R`^Councilmember`, flags: "i" }, basis: "NOT_YET_REREAD" }],
+    enactment_markers: [{ pattern: { re: R`C\.?\s?M\.?\s?S\.?`, flags: "i" }, basis: "NOT_YET_REREAD" }],
     codes: [
       {
         key: "omc",
@@ -313,7 +315,7 @@ export const oaklandAlameda: Profile = {
           separators: ".",
           markers: ["letter", "numeral", "letter", "roman", "paren_numeral"],
         },
-        basis: "M-24, 2026-10-05 time-law, 2026-10-05 doctypes",
+        basis: "NOT_YET_REREAD",
       },
 
       {
@@ -326,79 +328,81 @@ export const oaklandAlameda: Profile = {
           separators: "",
           markers: ["paren_letter", "paren_numeral", "paren_letter", "roman"],
         },
-        basis: "2026-10-05 time-law, 2026-10-05 doctypes",
+        basis: "NOT_YET_REREAD",
       },
     ],
-    file_numbers: [{ pattern: { re: R`\d{2}-\d{4}` }, system: "oakland.legistar", basis: "2026-08-03, M-24" }],
+    file_numbers: [{ pattern: { re: R`\d{2}-\d{4}` }, system: "oakland.legistar", basis: "NOT_YET_REREAD" }],
     report_titles: [
-      { pattern: { re: R`^AGENDA\s+REPORT\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^STAFF\s+REPORT\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^INFORMATIONAL\s+REPORT\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^CITY\s+ADMINISTRATOR'?S?\s+REPORT\b`, flags: "i" }, basis: "M-24" },
+      { pattern: { re: R`^AGENDA\s+REPORT\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^STAFF\s+REPORT\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^INFORMATIONAL\s+REPORT\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^CITY\s+ADMINISTRATOR'?S?\s+REPORT\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
     report_sections: [
-      { pattern: { re: R`^RECOMMENDATION\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^EXECUTIVE\s+SUMMARY\b`, flags: "i" }, basis: "M-24" },
+      { pattern: { re: R`^RECOMMENDATION\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^EXECUTIVE\s+SUMMARY\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
       {
         pattern: { re: R`^(BACKGROUND|LEGISLATIVE\s+HISTORY|BACKGROUND\s*\/\s*LEGISLATIVE\s+HISTORY)\b`, flags: "i" },
-        basis: "M-24",
+        basis: "NOT_YET_REREAD",
       },
-      { pattern: { re: R`^ANALYSIS(\s+AND\s+POLICY\s+ALTERNATIVES)?\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^FISCAL\s+IMPACT\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^PUBLIC\s+OUTREACH\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^COORDINATION\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^SUSTAINABLE\s+OPPORTUNITIES\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^ACTION\s+REQUESTED\b`, flags: "i" }, basis: "M-24" },
-      { pattern: { re: R`^REASON\s+FOR\b`, flags: "i" }, basis: "M-24" },
+      { pattern: { re: R`^ANALYSIS(\s+AND\s+POLICY\s+ALTERNATIVES)?\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^FISCAL\s+IMPACT\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^PUBLIC\s+OUTREACH\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^COORDINATION\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^SUSTAINABLE\s+OPPORTUNITIES\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^ACTION\s+REQUESTED\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { pattern: { re: R`^REASON\s+FOR\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
-    recommendation_openers: [{ pattern: { re: R`\bStaff\s+Recommends\s+That\b`, flags: "i" }, basis: "M-24" }],
-    template_blanks: [{ pattern: { re: R`^\s*INTRODUCED\s+BY\b[^\]]*\]`, flags: "i" }, basis: "M-24" }],
+    recommendation_openers: [
+      { pattern: { re: R`\bStaff\s+Recommends\s+That\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+    ],
+    template_blanks: [{ pattern: { re: R`^\s*INTRODUCED\s+BY\b[^\]]*\]`, flags: "i" }, basis: "NOT_YET_REREAD" }],
 
     meeting_markers: [
       {
         marker: "cancelled",
         pattern: { re: R`\s*-\s*CANCELL(?:ED|ATION)\s*$`, flags: "i" },
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
-      { marker: "special", pattern: { re: R`\bSpecial\b`, flags: "i" }, basis: "2026-10-05 legistar-events" },
-      { marker: "concurrent", pattern: { re: R`\bConcurrent\b`, flags: "i" }, basis: "2026-10-05 legistar-events" },
+      { marker: "special", pattern: { re: R`\bSpecial\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { marker: "concurrent", pattern: { re: R`\bConcurrent\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
 
     body_variants: [
       {
         pattern: { re: R`^\W*Meeting of the Oakland City Council\b`, flags: "i" },
         organisation: "city_council",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Rules\s+(?:&|and)\s+Legislation\s+Committee`, flags: "i" },
         organisation: "rules_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Finance\s+(?:&|and)\s+Management\s+Committee`, flags: "i" },
         organisation: "finance_management_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Community\s+(?:&|and)\s+Economic\s+Development\s+Committee`, flags: "i" },
         organisation: "community_economic_development_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Public\s+Safety\s+Committee`, flags: "i" },
         organisation: "public_safety_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Life\s+Enrichment\s+Committee`, flags: "i" },
         organisation: "life_enrichment_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         pattern: { re: R`Public\s+Works\s+(?:(?:&|and)\s+Transportation\s+)?Committee`, flags: "i" },
         organisation: "public_works_committee",
-        basis: "2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
     ],
 
@@ -407,65 +411,65 @@ export const oaklandAlameda: Profile = {
         member_type: "Member",
         organisation: "city_council",
         capacity: "elected",
-        basis: "2026-10-05 legistar-events, 2026-10-05 time-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         member_type: "Chair",
         organisation: "city_council",
         capacity: "elected",
-        basis: "2026-10-05 legistar-events, 2026-10-05 time-law",
+        basis: "NOT_YET_REREAD",
       },
     ],
 
     roster_words: [
-      { pattern: { re: R`\brosters?\b`, flags: "i" }, kind: "roster", basis: "2026-10-05 roster-reader" },
+      { pattern: { re: R`\brosters?\b`, flags: "i" }, kind: "roster", basis: "NOT_YET_REREAD" },
       {
         pattern: { re: R`\borgani[sz]ational\s+chart\b|\borg\s+chart\b`, flags: "i" },
         kind: "chart",
-        basis: "2026-10-05 roster-reader",
+        basis: "NOT_YET_REREAD",
       },
     ],
     staff_titles: [
-      { pattern: { re: R`\b(?:Co-|Vice\s+)?Chair\b`, flags: "i" }, basis: "2026-10-05 roster-reader" },
+      { pattern: { re: R`\b(?:Co-|Vice\s+)?Chair\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
       {
         pattern: { re: R`\b(?:(?:Assistant|Deputy)\s+)?City\s+Administrator\b`, flags: "i" },
-        basis: "2026-10-05 roster-reader",
+        basis: "NOT_YET_REREAD",
       },
-      { pattern: { re: R`\bCity\s+(?:Attorney|Clerk)\b`, flags: "i" }, basis: "2026-10-05 roster-reader" },
+      { pattern: { re: R`\bCity\s+(?:Attorney|Clerk)\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
       {
         pattern: {
           re: R`\b(?:Director|Manager|Chief|Supervisor|Coordinator|Analyst|Inspector|Engineer|Custodian|Leader|Officer|Parliamentarians?|Accountant|Intern)\b`,
           flags: "i",
         },
-        basis: "2026-10-05 roster-reader",
+        basis: "NOT_YET_REREAD",
       },
     ],
     roster_headers: [
-      { role: "name", pattern: { re: R`^(?:Full\s+)?Name$`, flags: "i" }, basis: "2026-10-05 roster-reader" },
+      { role: "name", pattern: { re: R`^(?:Full\s+)?Name$`, flags: "i" }, basis: "NOT_YET_REREAD" },
       {
         role: "title",
         pattern: { re: R`^(?:Title|Position|Job\s+Title)$`, flags: "i" },
-        basis: "2026-10-05 roster-reader",
+        basis: "NOT_YET_REREAD",
       },
       {
         role: "unit",
         pattern: { re: R`^(?:Department|Division|Organization)$`, flags: "i" },
-        basis: "2026-10-05 roster-reader",
+        basis: "NOT_YET_REREAD",
       },
-      { role: "employee_id", pattern: { re: R`^Employee\s+ID$`, flags: "i" }, basis: "2026-10-05 roster-reader" },
-      { role: "contact", pattern: { re: R`^(?:Phone|Email|Address)$`, flags: "i" }, basis: "2026-10-05 roster-reader" },
+      { role: "employee_id", pattern: { re: R`^Employee\s+ID$`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { role: "contact", pattern: { re: R`^(?:Phone|Email|Address)$`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
 
     financial_report_titles: [
       {
         pattern: { re: R`\b(?:Annual\s+Comprehensive|Comprehensive\s+Annual)\s+Financial\s+Report\b`, flags: "i" },
-        basis: "2026-10-05 money-people",
+        basis: "NOT_YET_REREAD",
       },
     ],
     budget_book_titles: [
       {
         pattern: { re: R`\b(?:Adopted|Proposed)\s+(?:Policy\s+)?Budget\b`, flags: "i" },
-        basis: "2026-10-05 money-people",
+        basis: "NOT_YET_REREAD",
       },
     ],
     financial_headings: [
@@ -482,15 +486,15 @@ export const oaklandAlameda: Profile = {
       "Expenditures By Fund",
     ].map((h) => ({
       pattern: { re: h.replace(/ /g, "").split("").join(R`\s*`), flags: "i" },
-      basis: "2026-10-05 money-people",
+      basis: "NOT_YET_REREAD",
     })),
     fiscal_year_forms: [
       {
         pattern: { re: R`\bFY\s?(\d{2}|\d{4})-(\d{2})\b`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
 
-      { pattern: { re: R`\bFY\s?(\d{4})\b(?!-)`, flags: "i" }, basis: "2026-10-05 money-people" },
+      { pattern: { re: R`\bFY\s?(\d{4})\b(?!-)`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
 
     response_statuses: [
@@ -499,118 +503,118 @@ export const oaklandAlameda: Profile = {
         label: "The respondent agrees with the finding",
         citation: "Cal. Penal Code § 933.05(a)(1)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         status: "finding_disputed",
         label: "The respondent disagrees wholly or partially with the finding",
         citation: "Cal. Penal Code § 933.05(a)(2)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         status: "recommendation_implemented",
         label: "The recommendation has been implemented",
         citation: "Cal. Penal Code § 933.05(b)(1)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         status: "recommendation_will_be_implemented",
         label: "The recommendation has not yet been implemented, but will be implemented in the future",
         citation: "Cal. Penal Code § 933.05(b)(2)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         status: "recommendation_requires_analysis",
         label: "The recommendation requires further analysis",
         citation: "Cal. Penal Code § 933.05(b)(3)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       {
         status: "recommendation_not_implemented",
         label: "The recommendation will not be implemented because it is not warranted or is not reasonable",
         citation: "Cal. Penal Code § 933.05(b)(4)",
         applies_to: "grand_jury",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
     ],
     policy_headers: [
-      { field: "type", pattern: { re: R`\bADMINISTRATIVE\s+INSTRUCTION\b` }, basis: "2026-10-07 policies" },
-      { field: "type", pattern: { re: R`\bDEPARTMENTAL\s+GENERAL\s+ORDER\b` }, basis: "2026-10-07 policies" },
-      { field: "type", pattern: { re: R`\bSPECIAL\s+ORDER\s+(?:NO\.\s*)?\d` }, basis: "2026-10-07 policies" },
-      { field: "type", pattern: { re: R`\bTRAINING\s+BULLETIN\b` }, basis: "2026-10-07 policies" },
+      { field: "type", pattern: { re: R`\bADMINISTRATIVE\s+INSTRUCTION\b` }, basis: "NOT_YET_REREAD" },
+      { field: "type", pattern: { re: R`\bDEPARTMENTAL\s+GENERAL\s+ORDER\b` }, basis: "NOT_YET_REREAD" },
+      { field: "type", pattern: { re: R`\bSPECIAL\s+ORDER\s+(?:NO\.\s*)?\d` }, basis: "NOT_YET_REREAD" },
+      { field: "type", pattern: { re: R`\bTRAINING\s+BULLETIN\b` }, basis: "NOT_YET_REREAD" },
       {
         field: "type",
         pattern: { re: R`^\s*(?:Board\s+Policy|Administrative\s+Regulation)\s*$` },
-        basis: "2026-10-07 policies",
+        basis: "NOT_YET_REREAD",
       },
-      { field: "number", pattern: { re: R`\bNUMBER\b|\bIndex\s+Number\b` }, basis: "2026-10-07 policies" },
-      { field: "title", pattern: { re: R`\bSUBJECT(?:\/AGENCY)?\b|\bIndex\s+as\b` }, basis: "2026-10-07 policies" },
+      { field: "number", pattern: { re: R`\bNUMBER\b|\bIndex\s+Number\b` }, basis: "NOT_YET_REREAD" },
+      { field: "title", pattern: { re: R`\bSUBJECT(?:\/AGENCY)?\b|\bIndex\s+as\b` }, basis: "NOT_YET_REREAD" },
       {
         field: "effective",
         pattern: { re: R`\bEFFECTIVE(?:\s+DATE)?\b|\bEffective\s+Date\b|\bDATE\b|\bNew\s+Order\b|\bRev\.` },
-        basis: "2026-10-07 policies",
+        basis: "NOT_YET_REREAD",
       },
-      { field: "supersedes", pattern: { re: R`\bSUPERSEDE\b` }, basis: "2026-10-07 policies" },
-      { field: "reference", pattern: { re: R`\bREFERENCE\b|\bRef\b` }, basis: "2026-10-07 policies" },
-      { field: "coordinator", pattern: { re: R`\b(?:Evaluation\s+)?Coordinator\b` }, basis: "2026-10-07 policies" },
-      { field: "review_due", pattern: { re: R`\bEvaluation\s+(?:Due\s+)?Date\b` }, basis: "2026-10-07 policies" },
-      { field: "revision_cycle", pattern: { re: R`\bAutomatic\s+Revision\s+Cycle\b` }, basis: "2026-10-07 policies" },
+      { field: "supersedes", pattern: { re: R`\bSUPERSEDE\b` }, basis: "NOT_YET_REREAD" },
+      { field: "reference", pattern: { re: R`\bREFERENCE\b|\bRef\b` }, basis: "NOT_YET_REREAD" },
+      { field: "coordinator", pattern: { re: R`\b(?:Evaluation\s+)?Coordinator\b` }, basis: "NOT_YET_REREAD" },
+      { field: "review_due", pattern: { re: R`\bEvaluation\s+(?:Due\s+)?Date\b` }, basis: "NOT_YET_REREAD" },
+      { field: "revision_cycle", pattern: { re: R`\bAutomatic\s+Revision\s+Cycle\b` }, basis: "NOT_YET_REREAD" },
     ],
     budget_headers: [
       {
         column: "fund",
         pattern: { re: R`^fund(?:_code)?$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "org",
         pattern: { re: R`^org(?:_code)?$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "program",
         pattern: { re: R`^(?:program(?:_code)?|prog)$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "account",
         pattern: { re: R`^(?:account(?:_code)?|acct)$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "project",
         pattern: { re: R`^project(?:_code)?$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
-      { column: "department", pattern: { re: R`^department$`, flags: "i" }, basis: "2026-10-05 legistar-events" },
+      { column: "department", pattern: { re: R`^department$`, flags: "i" }, basis: "NOT_YET_REREAD" },
       {
         column: "amount",
         pattern: { re: R`^(?:amount|amt)$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "amount",
         pattern: { re: R`^fy\d{2}_\d{2}_[a-z0-9_]+$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
       {
         column: "period",
         pattern: { re: R`^(?:budget|budget_year_name)$`, flags: "i" },
-        basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+        basis: "NOT_YET_REREAD",
       },
     ],
   },
 
   practice: {
-    minutes_due_days: { value: 10, count: "business", closures: "city", basis: "2026-10-05 time-law" },
+    minutes_due_days: { value: 10, count: "business", closures: "city", basis: "NOT_YET_REREAD" },
   },
   locale: { value: "en-US", basis: "UNMEASURED" },
 
-  time_zone: { value: "America/Los_Angeles", status: "researched", basis: "M-187" },
+  time_zone: { value: "America/Los_Angeles", status: "researched", basis: "NOT_YET_REREAD" },
   search_terms: [
     { term: "oakland", basis: "UNMEASURED" },
     { term: "police", basis: "UNMEASURED" },
@@ -643,10 +647,10 @@ export const oaklandAlameda: Profile = {
         text: "any person, including a corporation, partnership, firm or association; no purpose need be given",
         citation: "Cal. Gov. Code §§ 7920.520, 7921.300, 7922.530(a)",
         status: "researched",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       response: "records_response",
-      basis: "D-149",
+      basis: "entry 70tr0q",
     },
 
     {
@@ -676,10 +680,10 @@ export const oaklandAlameda: Profile = {
         text: "any person; no reason or use need be stated",
         citation: "Oakland Mun. Code §§ 2.20.230(D), 2.20.270(B)(1)",
         status: "researched",
-        basis: "2026-10-11 actions-law",
+        basis: "NOT_YET_REREAD",
       },
       response: "immediate_disclosure",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -708,10 +712,10 @@ export const oaklandAlameda: Profile = {
         text: "any person; an element of the intelligence community does not make records available to a foreign government entity or its representative",
         citation: "5 U.S.C. § 552(a)(3)(A), (E)",
         status: "researched",
-        basis: "2026-10-21 foia-text",
+        basis: "NOT_YET_REREAD",
       },
       response: "foia_response",
-      basis: "2026-10-21 foia-text",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -723,7 +727,7 @@ export const oaklandAlameda: Profile = {
       cite: { re: R`\b(?:O\.?M\.?C\.?|Oakland\s+Municipal\s+Code)\s+(?:Section|Chapter)\s+[\d.]+[\w.]*`, flags: "i" },
       level: "city",
       code: "omc",
-      basis: "M-24",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "Ordinances and resolutions of the Oakland City Council",
@@ -731,7 +735,7 @@ export const oaklandAlameda: Profile = {
       issuer: "Oakland City Council",
       level: "city",
       cite: { re: R`\b(?:Ordinance|Resolution)\s+No\.?\s*\d{3,6}(?:\s*C\.?\s?M\.?\s?S\.?)?`, flags: "i" },
-      basis: "M-24",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "California Government Code",
@@ -742,7 +746,7 @@ export const oaklandAlameda: Profile = {
         re: R`\b(?:Cal(?:ifornia|\.)?\s+)?Gov(?:ernment|\.|t\.?)?\s+Code\s+(?:§+\s*|Section\s+)?\d+(?:\.\d+)?`,
         flags: "i",
       },
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "California Code of Civil Procedure",
@@ -753,7 +757,7 @@ export const oaklandAlameda: Profile = {
         re: R`\b(?:Cal(?:ifornia|\.)?\s+)?(?:Code\s+(?:of\s+)?Civ(?:il|\.)?\s+Proc(?:edure|\.)?|C\.?C\.?P\.?)\s+(?:§+\s*|Section\s+)?\d+[a-z]?`,
         flags: "i",
       },
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "Freedom of Information Act",
@@ -761,7 +765,7 @@ export const oaklandAlameda: Profile = {
       issuer: "United States Congress",
       level: "federal",
       cite: { re: R`\b5\s+U\.?\s?S\.?\s?C\.?\s+§+\s*552\b`, flags: "i" },
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -772,7 +776,7 @@ export const oaklandAlameda: Profile = {
       key: "city-administrator",
       series: { key: "ai", label: "Administrative Instruction" },
       cite: { re: R`\b(?:(?:City\s+)?Administrative\s+Instruction|A\.I\.|AI)\s+(?:No\.\s*)?(?<number>\d{1,4})\b` },
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -786,7 +790,7 @@ export const oaklandAlameda: Profile = {
         re: R`\b(?:DGOs?|Departmental\s+General\s+Orders?(?:\s+\(DGO\))?)\s+(?<number>([A-Z])-(\d{1,2})(\.\d{1,2})?)(?::\s+(?<portion>[IVX]+(?:\s[A-Z])?)\b)?`,
       },
       normal: [{ group: 2 }, "-", { group: 3, unpad: true }, { group: 4, default: "" }],
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "Oakland Police Department Special Orders",
@@ -796,7 +800,7 @@ export const oaklandAlameda: Profile = {
       key: "opd",
       series: { key: "so", label: "Special Order" },
       cite: { re: R`\b(?:Special\s+Orders?|SPECIAL\s+ORDER|SO)\s+(?:NO\.\s*)?(?<number>\d{4})\b` },
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -808,7 +812,7 @@ export const oaklandAlameda: Profile = {
       series: { key: "tb", label: "Training Bulletin" },
       cite: { re: R`\b(?:Training\s+Bulletins?|TB)\s+(?<number>([IVX]+)[ -]([A-Z])(\.\d{1,2})?)\b` },
       normal: [{ group: 2 }, "-", { group: 3 }, { group: 4, default: "" }],
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "Oakland Unified School District Board Policies",
@@ -818,7 +822,7 @@ export const oaklandAlameda: Profile = {
       key: "ousd",
       series: { key: "bp", label: "Board Policy" },
       cite: { re: R`\bBP(?:\/AR)?\s+(?<number>\d{4}(?:\.\d{1,2})?)\b` },
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
     {
       source: "Oakland Unified School District Administrative Regulations",
@@ -828,7 +832,7 @@ export const oaklandAlameda: Profile = {
       key: "ousd",
       series: { key: "ar", label: "Administrative Regulation" },
       cite: { re: R`\b(?:BP\/)?AR\s+(?<number>\d{4}(?:\.\d{1,2})?)\b` },
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -839,7 +843,7 @@ export const oaklandAlameda: Profile = {
       key: "calea",
       series: { key: "standards", label: "CALEA Standard" },
       cite: { re: R`\bCALEA[\s:]+Standards?:?\s+(?<number>\d{1,3}\.\d{1,2}\.\d{1,2})\b` },
-      basis: "2026-10-07 policies",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -851,7 +855,7 @@ export const oaklandAlameda: Profile = {
       elected: false,
       ids: { body: { scheme: "legistar_body_id", id: "171" } },
       within: CITY,
-      basis: "2026-10-05 time-law, 2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       role: "City Council",
@@ -861,7 +865,7 @@ export const oaklandAlameda: Profile = {
       ids: { body: { scheme: "legistar_body_id", id: "1" } },
       within: CITY,
       organisation: "city_council",
-      basis: "2026-10-05 time-law, 2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       role: "Civil Grand Jury",
@@ -869,7 +873,7 @@ export const oaklandAlameda: Profile = {
       level: "county",
       elected: false,
       oversight: true,
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -881,18 +885,18 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "08:30", close: "17:00" })),
         status: "researched",
-        basis: "M-192",
+        basis: "NOT_YET_REREAD",
       },
       ids: { body: { scheme: "legistar_body_id", id: "16" } },
       within: CITY,
-      basis: "2026-10-05 time-law, 2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       role: "State Controller",
       body: "California State Controller's Office",
       level: "state",
       elected: true,
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
   ],
   action_kinds: [
@@ -904,23 +908,23 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "the City's public records request portal (NextRequest)",
         how: "portal",
-        basis: "2026-10-05 time-law",
+        basis: "NOT_YET_REREAD",
         receipt: {
           rule: "next_business_day",
           citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
           status: "researched",
-          basis: "2026-10-05 time-law",
+          basis: "NOT_YET_REREAD",
         },
       },
-      basis: "D-182",
+      basis: "entry 372vkk",
     },
-    { kind: "grand_jury", label: "complaint to the civil grand jury", tier: 1, basis: "D-182" },
-    { kind: "controller_referral", label: "referral to the State Controller", tier: 1, basis: "D-182" },
+    { kind: "grand_jury", label: "complaint to the civil grand jury", tier: 1, basis: "entry 372vkk" },
+    { kind: "controller_referral", label: "referral to the State Controller", tier: 1, basis: "entry 372vkk" },
 
-    { kind: "public_comment", label: "public comment to a body", tier: 1, basis: "K2785" },
-    { kind: "media", label: "media outreach", tier: 1, basis: "D-182" },
+    { kind: "public_comment", label: "public comment to a body", tier: 1, basis: "entry gjhe2c" },
+    { kind: "media", label: "media outreach", tier: 1, basis: "entry 372vkk" },
     { kind: "litigation_support", label: "support for litigation", basis: "UNMEASURED" },
-    { kind: "request_for_comment", label: "request for comment on specific claims", basis: "DEC-13" },
+    { kind: "request_for_comment", label: "request for comment on specific claims", basis: "entry d8jx0s" },
     { kind: "other", label: "other action", basis: "UNMEASURED" },
 
     {
@@ -932,20 +936,20 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "Alameda County Superior Court",
         how: "court",
-        basis: "2026-10-05 time-law",
+        basis: "NOT_YET_REREAD",
         hours: {
           weekly: [
             ...["mon", "tue", "wed", "thu"].map((day) => ({ day, open: "08:30", close: "15:00" })),
             { day: "fri", open: "08:30", close: "14:00" },
           ],
           status: "researched",
-          basis: "M-193",
+          basis: "NOT_YET_REREAD",
         },
       },
       advisory:
         "File with caution: a procedural error can have the petition dismissed, usually without " +
         "prejudice, so refiling is possible but costs time and money. Legal review before filing is recommended.",
-      basis: "D-182",
+      basis: "entry 372vkk",
     },
 
     {
@@ -957,7 +961,7 @@ export const oaklandAlameda: Profile = {
         "File with caution: the demand must be made in writing within the period the law sets, and an action to " +
         "void must follow within 15 days of the body's answer, or be barred (Gov. Code § 54960.1(c)). Legal review before " +
         "filing is recommended.",
-      basis: "K2785",
+      basis: "entry dt313m",
     },
     {
       kind: "party_participation",
@@ -966,21 +970,26 @@ export const oaklandAlameda: Profile = {
       advisory:
         "File with caution: a party's filings are bound by the venue's own rules of practice and deadlines, and a " +
         "procedural error can cost the party its standing. Legal review before filing is recommended.",
-      basis: "K2780",
+      basis: "entry gyxb5n",
     },
     {
       kind: "assessment_challenge",
       label: "challenge to a tax, assessment or fee under Proposition 218",
       tier: 3,
-      basis: "D-182",
+      basis: "entry 372vkk",
     },
-    { kind: "taxpayer_action", label: "taxpayer action (Code of Civil Procedure § 526a)", tier: 3, basis: "D-182" },
-    { kind: "consent_decree_motion", label: "motion under a federal consent decree", tier: 3, basis: "D-182" },
+    {
+      kind: "taxpayer_action",
+      label: "taxpayer action (Code of Civil Procedure § 526a)",
+      tier: 3,
+      basis: "entry 372vkk",
+    },
+    { kind: "consent_decree_motion", label: "motion under a federal consent decree", tier: 3, basis: "entry 372vkk" },
     {
       kind: "constitutional_claim",
       label: "claim involving constitutional interpretation or statutory construction",
       tier: 3,
-      basis: "D-182",
+      basis: "entry 372vkk",
     },
   ],
 
@@ -1002,11 +1011,11 @@ export const oaklandAlameda: Profile = {
         when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
         citation: "Cal. Gov. Code § 7922.535(b)",
       },
-      observed: { closures: "city", status: "researched", basis: "2026-10-05 time-law" },
+      observed: { closures: "city", status: "researched", basis: "NOT_YET_REREAD" },
       owed_by: "body",
       citation: "Cal. Gov. Code § 7922.535(a)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "immediate_disclosure",
@@ -1020,7 +1029,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Oakland Mun. Code § 2.20.230",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1033,7 +1042,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Cal. Gov. Code § 54954.2(a)(1)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "special_meeting_notice",
@@ -1045,7 +1054,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Cal. Gov. Code § 54956(a)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1059,7 +1068,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Oakland Mun. Code § 2.20.070",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1075,7 +1084,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Oakland Mun. Code § 2.20.070(C)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "claim_presentation_injury",
@@ -1089,7 +1098,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (death, personal injury, personal property, growing crops)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "claim_presentation_other",
@@ -1103,7 +1112,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (any other claim)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "claim_suit_after_rejection",
@@ -1117,7 +1126,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "group",
       citation: "Cal. Gov. Code § 945.6(a)(1)",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1153,7 +1162,7 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(i)",
       status: "researched",
-      basis: "2026-10-05 time-law, 2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1174,7 +1183,7 @@ export const oaklandAlameda: Profile = {
       },
       citation: "Cal. Gov. Code § 912.4(a)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "foia_appeal_response",
@@ -1193,7 +1202,7 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(ii)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1210,7 +1219,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "brown_act_demand_agenda",
@@ -1226,7 +1235,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1) (an action in open session in violation of § 54954.2)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "brown_act_cure",
@@ -1246,7 +1255,7 @@ export const oaklandAlameda: Profile = {
       },
       citation: "Cal. Gov. Code § 54960.1(c)(2)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1264,7 +1273,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Cal. Penal Code § 933(c)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "grand_jury_officer_comment",
@@ -1281,7 +1290,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Cal. Penal Code § 933(c) (an elected county officer or agency head)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       rule: "grand_jury_further_analysis",
@@ -1296,7 +1305,7 @@ export const oaklandAlameda: Profile = {
       owed_by: "body",
       citation: "Cal. Penal Code § 933.05(b)(3)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1314,14 +1323,14 @@ export const oaklandAlameda: Profile = {
       defends: true,
       citation: "Cal. Code Civ. Proc. § 425.16(f)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
   ],
   weekend: {
     days: ["sat", "sun"],
     citation: "Cal. Code Civ. Proc. § 12a(a); Cal. Gov. Code § 6700(a); 5 U.S.C. § 552(a)(6)(A)(i)",
     status: "researched",
-    basis: "2026-10-05 time-law",
+    basis: "NOT_YET_REREAD",
   },
   computation: [
     {
@@ -1329,7 +1338,7 @@ export const oaklandAlameda: Profile = {
       rule: "exclude_first_include_last",
       citation: "Cal. Code Civ. Proc. § 12; Cal. Gov. Code § 6800",
       status: "researched",
-      basis: "2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1340,7 +1349,7 @@ export const oaklandAlameda: Profile = {
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
-      basis: "2026-10-25 oakland-charter-s800, 2026-10-22 oaklandca.gov-fy2025-27-budget",
+      basis: "NOT_YET_REREAD",
     },
     ...["Finance Department", "Oakland City Council", "Office Of The City Auditor"].map((body) => ({
       body,
@@ -1348,7 +1357,7 @@ export const oaklandAlameda: Profile = {
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
-      basis: "2026-10-22 oaklandca.gov-fy2025-27-budget",
+      basis: "NOT_YET_REREAD",
     })),
     {
       body: "Alameda County Civil Grand Jury",
@@ -1356,7 +1365,7 @@ export const oaklandAlameda: Profile = {
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
-      basis: "2026-10-22 acgov.org-budget-press-release, 2026-10-22 budget.alamedacountyca.gov-fy2025-26-board-letter",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1368,7 +1377,7 @@ export const oaklandAlameda: Profile = {
       space: "person",
       form: "legistar-person",
       systems: ["oakland.legistar"],
-      basis: "2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "legistar_body_id",
@@ -1377,7 +1386,7 @@ export const oaklandAlameda: Profile = {
       space: "body",
       form: "legistar-body",
       systems: ["oakland.legistar"],
-      basis: "2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "legistar_office_record_id",
@@ -1386,7 +1395,7 @@ export const oaklandAlameda: Profile = {
       space: "office",
       form: "legistar-office-record",
       systems: ["oakland.legistar"],
-      basis: "2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1397,7 +1406,7 @@ export const oaklandAlameda: Profile = {
       kind: "fund",
       forms: [{ re: R`^FD_\d{4}$` }, { re: R`^\d{4}$` }],
       codes: [{ code: "1010", label: "General Purpose Fund" }],
-      basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1405,7 +1414,7 @@ export const oaklandAlameda: Profile = {
       label: "organisation (org)",
       kind: "organisation",
       forms: [{ re: R`^OR_\d{5}$` }, { re: R`^\d{2,5}$` }],
-      basis: "2026-10-05 money-people, 2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "oakland_department",
@@ -1420,28 +1429,28 @@ export const oaklandAlameda: Profile = {
         { code: "DP700", label: "Violence Prevention" },
         { code: "DPCC0", label: "Council" },
       ],
-      basis: "2026-10-05 legistar-events",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "oakland_program",
       label: "program",
       kind: "program",
       forms: [{ re: R`^PG_[A-Z0-9]+$` }],
-      basis: "2026-10-05 money-people",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "oakland_account",
       label: "account",
       kind: "account",
       forms: [{ re: R`^\d{5}$` }],
-      basis: "2026-10-05 money-people",
+      basis: "NOT_YET_REREAD",
     },
     {
       scheme: "oakland_project",
       label: "project",
       kind: "project",
       forms: [{ re: R`^PJ_\d{7}$` }, { re: R`^100\d{4}$` }],
-      basis: "2026-10-05 money-people",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1453,7 +1462,7 @@ export const oaklandAlameda: Profile = {
       within: { amount: 48, units: "hours" },
       citation: "Cal. Gov. Code § 7928.215",
       status: "ruled",
-      basis: "K1493",
+      basis: "entry 9vk4q9",
     },
   ],
 
@@ -1465,7 +1474,7 @@ export const oaklandAlameda: Profile = {
         "Anyone attending an open and public meeting of a local legislative body may record it, unless the body reasonably finds that the recording would persistently disrupt the meeting through noise, light or blocking the view.",
       citation: "Cal. Gov. Code § 54953.5(a)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       key: "recording_consent",
@@ -1474,7 +1483,7 @@ export const oaklandAlameda: Profile = {
         "Recording a confidential communication without the consent of every party to it is a crime in California; a communication in a public gathering or an open public proceeding is not confidential.",
       citation: "Cal. Penal Code § 632(a), (c)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       key: "lobbyist_registration",
@@ -1484,7 +1493,7 @@ export const oaklandAlameda: Profile = {
       citation: "Oakland Mun. Code §§ 3.20.030(D), 3.20.040(A)",
       threshold: { amount: 1000, unit: "USD in a calendar month" },
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       key: "serial_meeting",
@@ -1493,7 +1502,7 @@ export const oaklandAlameda: Profile = {
         "A majority of a legislative body's members may not, outside a noticed meeting, use a series of communications of any kind, directly or through intermediaries, to discuss, deliberate or act on business within the body's jurisdiction.",
       citation: "Cal. Gov. Code § 54952.2(b)(1)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       key: "campaign_spending",
@@ -1503,7 +1512,7 @@ export const oaklandAlameda: Profile = {
       citation: "Cal. Gov. Code §§ 82013(b), 82031",
       threshold: { amount: 1000, unit: "USD in a calendar year" },
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       key: "anti_slapp",
@@ -1512,7 +1521,7 @@ export const oaklandAlameda: Profile = {
         "A lawsuit arising from a statement made before, or about an issue under review by, a legislative, executive or judicial body, or in a public forum on an issue of public interest, may be met by a special motion to strike, filed within 60 days of service of the complaint.",
       citation: "Cal. Code Civ. Proc. § 425.16(b)(1), (e), (f)",
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1528,7 +1537,7 @@ export const oaklandAlameda: Profile = {
       evaluates: ["constitutional_claim"],
       defends: true,
       contacts: [{ how: "web", value: "https://firstamendmentcoalition.org" }],
-      basis: "K303, 2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1544,7 +1553,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.alrp.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1558,11 +1567,11 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu"].map((day) => ({ day, open: "13:00", close: "17:00" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       source: "https://homelessactioncenter.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1575,7 +1584,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.apilegaloutreach.org/contact/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1588,7 +1597,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://baylegal.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1601,7 +1610,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.centrolegal.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1614,7 +1623,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://fvlc.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1628,11 +1637,11 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "09:00", close: "17:00" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       source: "https://www.sfbar.org/jdc/jdc-contact-us/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1645,7 +1654,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.lrcl.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1658,7 +1667,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://lccrsf.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1670,7 +1679,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.legalaccess.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1684,12 +1693,12 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "thu"].map((day) => ({ day, open: "13:30", close: "16:30" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       languages: ["en", "es"],
       source: "https://lsc-sf.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1702,7 +1711,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://asianlawalliance.org/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "legalaid",
@@ -1715,7 +1724,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.socialjusticecollaborative.org/en",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1729,11 +1738,11 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu"].map((day) => ({ day, open: "14:00", close: "16:00" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       source: "https://www.alameda.courts.ca.gov/self-help",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "selfhelp",
@@ -1742,7 +1751,7 @@ export const oaklandAlameda: Profile = {
       contacts: [{ how: "web", value: "https://selfhelp.courts.ca.gov/" }],
       source: "https://selfhelp.courts.ca.gov/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1755,7 +1764,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/My-Household/Report-an-Issue-OAK-311",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1768,7 +1777,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1780,7 +1789,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1792,7 +1801,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1804,7 +1813,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1816,7 +1825,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1828,7 +1837,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1840,7 +1849,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "representative",
@@ -1852,7 +1861,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1867,11 +1876,11 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "09:00", close: "17:00" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       source: "https://www.oaklandca.gov/Public-Safety-Streets/Report-Police-Misconduct",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "agency",
@@ -1885,7 +1894,7 @@ export const oaklandAlameda: Profile = {
       source:
         "https://www.oaklandca.gov/Government/Boards-Commissions/Public-Ethics-Commission/File-a-Complaint-with-the-Public-Ethics-Commission",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "agency",
@@ -1899,12 +1908,12 @@ export const oaklandAlameda: Profile = {
       hours: {
         weekly: ["mon", "tue", "wed", "thu"].map((day) => ({ day, open: "09:30", close: "16:30" })),
         status: "researched",
-        basis: "2026-10-14 pointers",
+        basis: "NOT_YET_REREAD",
       },
       source:
         "https://www.oaklandca.gov/Community/Housing-Programs-Support/Rent-Adjustment-Program-RAP/For-Tenants/File-a-Tenant-Petition",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "agency",
@@ -1916,7 +1925,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.oaklandauditor.com/whistleblower/submit-a-complaint/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -1930,7 +1939,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://projects.sfchronicle.com/newstips/",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "tipline",
@@ -1942,7 +1951,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://www.ktvu.com/about-us",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "tipline",
@@ -1954,7 +1963,7 @@ export const oaklandAlameda: Profile = {
       ],
       source: "https://calmatters.org/about/contact-us/#news-tips",
       status: "researched",
-      basis: "2026-10-14 pointers",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -1963,25 +1972,25 @@ export const oaklandAlameda: Profile = {
       kind: "civil",
       label: "Civil case",
       forum_kind: "court",
-      basis: "2026-10-25 ccp-411-10, 2026-10-25 alameda-superior-court",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "writ",
       label: "Petition for a writ",
       forum_kind: "court",
-      basis: "2026-10-25 ccp-1085, 2026-10-25 ccp-1094-5",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "appeal",
       label: "Appeal",
       forum_kind: "court",
-      basis: "2026-10-25 ccp-904-1, 2026-10-25 first-district-about",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "complaint",
       label: "Administrative complaint",
       forum_kind: "commission",
-      basis: "2026-10-25 oakland-pec-complaint-page",
+      basis: "NOT_YET_REREAD",
     },
   ],
   proceeding_flows: [
@@ -1992,7 +2001,7 @@ export const oaklandAlameda: Profile = {
         { stage: "decided", label: "judgment or order entered", reached_by: ["order"] },
       ],
       citation: "Cal. Code Civ. Proc. §§ 411.10, 904.1(a)",
-      basis: "2026-10-25 ccp-411-10, 2026-10-25 ccp-904-1",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "writ",
@@ -2002,7 +2011,7 @@ export const oaklandAlameda: Profile = {
         { stage: "decided", label: "writ granted or denied", reached_by: ["order"] },
       ],
       citation: "Cal. Code Civ. Proc. §§ 1085(a), 1094.5(a)",
-      basis: "2026-10-25 ccp-1085, 2026-10-25 ccp-1094-5",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "appeal",
@@ -2011,7 +2020,7 @@ export const oaklandAlameda: Profile = {
         { stage: "decided", label: "appeal decided", reached_by: ["order"] },
       ],
       citation: "Cal. Code Civ. Proc. § 904.1(a)",
-      basis: "2026-10-25 ccp-904-1",
+      basis: "NOT_YET_REREAD",
     },
     {
       kind: "complaint",
@@ -2020,30 +2029,30 @@ export const oaklandAlameda: Profile = {
         { stage: "decided", label: "final action taken", reached_by: ["order"] },
       ],
       citation: "Oakland Public Ethics Commission, File a Complaint",
-      basis: "2026-10-25 oakland-pec-complaint-page",
+      basis: "NOT_YET_REREAD",
     },
   ],
   forums: [
     {
       label: "Superior Court of California, County of Alameda",
       forum_kind: "court",
-      basis: "2026-10-25 alameda-superior-court",
+      basis: "NOT_YET_REREAD",
     },
     {
       label: "Court of Appeal of California, First Appellate District",
       forum_kind: "court",
-      basis: "2026-10-25 first-district-about",
+      basis: "NOT_YET_REREAD",
     },
-    { label: "Supreme Court of California", forum_kind: "court", basis: "2026-10-25 supreme-court-home" },
+    { label: "Supreme Court of California", forum_kind: "court", basis: "NOT_YET_REREAD" },
     {
       label: "United States District Court, Northern District of California",
       forum_kind: "court",
-      basis: "2026-10-25 cand-jurisdiction-map",
+      basis: "NOT_YET_REREAD",
     },
     {
       label: "Oakland Public Ethics Commission",
       forum_kind: "commission",
-      basis: "2026-10-25 oakland-pec-complaint-page",
+      basis: "NOT_YET_REREAD",
     },
   ],
 
@@ -2103,7 +2112,7 @@ export const oaklandAlameda: Profile = {
       purpose: "Cal. Gov. Code § 7921.300",
     },
     status: "researched",
-    basis: "2026-10-25 leginfo-bulk-download, 2026-10-25 opd-dgo-m-9-1, 2026-10-11 actions-law",
+    basis: "NOT_YET_REREAD",
   },
 
   holidays: [
@@ -2127,7 +2136,7 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "M-189",
+      basis: "NOT_YET_REREAD",
     },
     {
       year: 2026,
@@ -2146,7 +2155,7 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "M-190",
+      basis: "NOT_YET_REREAD",
     },
     {
       year: 2026,
@@ -2165,7 +2174,7 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "M-191",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -2189,12 +2198,12 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "M-189, 2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       year: 2026,
       list: "city",
-      citation: 'City of Oakland holiday list (M-190); Oakland Mun. Code § 2.20.070 "holidays" (K1504 (5))',
+      citation: 'City of Oakland holiday list; Oakland Mun. Code § 2.20.070 "holidays"',
       days: [
         { date: "2026-01-01", name: "New Year's Day" },
         { date: "2026-01-19", name: "Dr. Martin Luther King, Jr. Day" },
@@ -2209,7 +2218,7 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "M-190, 2026-10-05 time-law",
+      basis: "NOT_YET_REREAD",
     },
     {
       year: 2026,
@@ -2230,7 +2239,7 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "2026-10-05 time-law; 2026-10-05 holidays-extra",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -2255,7 +2264,7 @@ export const oaklandAlameda: Profile = {
         { date: "2027-12-31", name: "New Year's Day 2028 (observed)" },
       ],
       status: "researched",
-      basis: "2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
 
     {
@@ -2278,7 +2287,7 @@ export const oaklandAlameda: Profile = {
         { date: "2018-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "2026-10-05 holidays-extra",
+      basis: "NOT_YET_REREAD",
     },
     {
       year: 2020,
@@ -2300,7 +2309,7 @@ export const oaklandAlameda: Profile = {
         { date: "2020-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "2026-10-05 holidays-extra",
+      basis: "NOT_YET_REREAD",
     },
   ],
 };

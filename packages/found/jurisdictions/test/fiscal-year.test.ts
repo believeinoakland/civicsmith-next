@@ -20,11 +20,11 @@ test("The first profile's city and county bodies keep a July 1 fiscal year named
   }
 });
 
-test("Every entry is researched with a dated basis, and a body with no sourced year (the State Controller) has no entry of its own", () => {
+test("Every entry is researched, not yet re-read since shipped, and a body with no sourced year (the State Controller) has no entry of its own", () => {
   const p: any = get(FIRST);
   for (const f of p.fiscal_year) {
     assert.equal(f.status, "researched");
-    assert.match(f.basis, /^2026-10-2[25] /);
+    assert.equal(f.basis, "NOT_YET_REREAD");
   }
   const view: any = combine([p]).view;
   assert.equal(
@@ -48,7 +48,7 @@ test("The first profile states the fiscal year for body * (the City's: July 1, n
   assert.equal(f.named_by, "start");
   assert.equal(f.label.replace("{start}", "2025").replace("{end2}", "26"), "FY2025-26");
   assert.equal(f.status, "researched");
-  assert.match(f.basis, /^2026-10-25 oakland-charter-s800/);
+  assert.equal(f.basis, "NOT_YET_REREAD");
   for (const body of [...CITY, "Alameda County Civil Grand Jury"] as any[])
     assert.equal(yearFor(view, body).body, body, "a named body keeps its own entry first");
 });

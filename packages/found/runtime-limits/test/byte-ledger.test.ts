@@ -53,6 +53,9 @@ test("a buffer never released shows in held() after its work ends, and every led
 });
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:z6j3h0 — An invocation's CPU limit is about 30 seconds by default, and 300,000 ms when configured
+// canon:9pdsr5 — A storage object lands about 1 MB of rows in tens of milliseconds, and every write holds its other requests until it ends
+// canon:zhq3qn — A request body of at most 100 MiB, framing included, reaches a Worker through its own address, as measured
 test("the platform's figures are frozen and hold the isolate's 128 MB, the idle figure and the platform's other limits", () => {
   assert.ok(Object.isFrozen(platformFigures));
   assert.deepEqual(
@@ -70,6 +73,7 @@ test("the platform's figures are frozen and hold the isolate's 128 MB, the idle 
   }, TypeError);
 });
 
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
 test("capFor is the isolate's memory less the idle figure less the megabytes held, in whole megabytes and never below 0", () => {
   const iso = platformFigures.isolateMemoryBytes / mib;
   const idle = platformFigures.idleBytes / mib;
@@ -80,6 +84,7 @@ test("capFor is the isolate's memory less the idle figure less the megabytes hel
   }
   assert.equal(capFor(24), 54);
   assert.ok(capFor(1) > capFor(2));
+  // Under the documented 128 MB a 100 MiB range leaves no cap, so it is read in the background, not inline.
   assert.equal(capFor(100), 0);
   assert.equal(capFor(10_000), 0);
   assert.throws(() => capFor(-1), TypeError);

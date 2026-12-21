@@ -1,4 +1,4 @@
-import { boundOf } from "@civicsmith/found-runtime-limits";
+import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   ByteInput,
   Container,
@@ -54,8 +54,14 @@ export function normalizePartName(name: unknown): PartName {
 export const officeEntriesMax = boundOf("office", "entries");
 export const archiveDirectoryMax = boundOf("archive", "directory");
 export const archiveNameMax = boundOf("archive", "name");
-export const memberMax = boundOf("archive", "member_bytes");
-export const archiveTotalMax = boundOf("archive", "unpacked_bytes");
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
+// The published limits: only a member or an archive over them is refused.
+export const memberMax = readBounds.archive.member_bytes.standard;
+export const archiveTotalMax = readBounds.archive.unpacked_bytes.standard;
+// The most of one member held whole in a Worker; a member above it and within `memberMax` is not read here, and the
+// caller reads it in the background. Never a refusal.
+export const memberInline = boundOf("archive", "member_bytes");
 // Above deflate's possible 1,032:1, so a larger declared ratio is malformed rather than large.
 export const archiveRatioMax = boundOf("archive", "ratio");
 // The XML parts this package decodes itself are kilobytes in any real package; a huge one is refused unread.
@@ -370,6 +376,15 @@ function* locate(size: number, container: Container, want: PartName, structural:
     return overLimit("limit.archive.ratio", archiveRatioMax, { ...name, declared });
   if (structural && !(declared <= structuralPartMax))
     return overLimit<MemberLimitKey>("limit.office.structural_part_bytes", structuralPartMax, { ...name, declared });
+  if (declared > memberInline)
+    return {
+      ok: false,
+      code: "over-inline-bound",
+      key: "limit.archive.member_bytes",
+      bound: memberInline,
+      ...name,
+      declared,
+    };
 
   const lh = entry.localHeaderOffset;
   if (!(lh + 30 <= size)) return { ok: false, code: "local-header-invalid", name: want };

@@ -16,7 +16,8 @@ export function copy(o: Raw): Raw {
   return o;
 }
 
-const deepFreeze = <T>(o: T): T => {
+/** The value itself, with it and everything it holds frozen. */
+export const deepFreeze = <T>(o: T): T => {
   if (o && typeof o === "object") {
     for (const v of Object.values(o)) deepFreeze(v);
     Object.freeze(o);

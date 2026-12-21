@@ -21,6 +21,7 @@ import {
   localDay as localDayImpl,
   validAt as validAtImpl,
 } from "./src/values.ts";
+import { runtimeVersions as runtimeVersionsImpl } from "./src/zone.ts";
 
 // ---- Values ----
 
@@ -635,13 +636,28 @@ export interface Band {
 
 // ---- Items ----
 
-/** The local day (`YYYY-MM-DD`) on which an instant falls in a zone. */
+/**
+ * The runtime's time-zone data and ICU versions, `unknown` where it does not state them: the versions every trace
+ * carries, offered so that a caller storing a value operation's answer records them beside it.
+ */
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
+export const runtimeVersions: () => Runtime = runtimeVersionsImpl;
+
+/**
+ * The local day (`YYYY-MM-DD`) on which an instant falls in a zone, answered bare. A caller that stores it records
+ * `runtimeVersions()` beside it.
+ */
 // canon:5b1j8k — The local day is taken from an instant and a zone
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const localDay: (instant: string, zone: string) => string | Refusal<"date_invalid" | "zone_invalid"> =
   localDayImpl;
 
-/** The wall clock an instant shows in a zone, hour 0 to 23 and minute 0 to 59. */
+/**
+ * The wall clock an instant shows in a zone, hour 0 to 23 and minute 0 to 59, answered bare. A caller that stores it
+ * records `runtimeVersions()` beside it.
+ */
 // canon:5b1j8k — The local day is taken from an instant and a zone
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const localClock: (
   instant: string,
   zone: string,
@@ -649,9 +665,11 @@ export const localClock: (
 
 /**
  * The instants a date-time covers: from its first instant to the first instant after it (null at an open or unknown
- * end). A day covers its whole local day, never its midnight.
+ * end). A day covers its whole local day, never its midnight. Answered bare; a caller that stores it records
+ * `runtimeVersions()` beside it.
  */
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const bounds: (
   dt: When,
 ) =>
@@ -662,8 +680,12 @@ export const bounds: (
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export const parseEdtf: (s: string) => Band | Refusal<"date_invalid" | "edtf_unsupported"> = parseEdtfImpl;
 
-/** Whether one date-time is wholly before or after another; undetermined where their spans overlap or are open. */
+/**
+ * Whether one date-time is wholly before or after another; undetermined where their spans overlap or are open.
+ * Answered bare; a caller that stores it records `runtimeVersions()` beside it.
+ */
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const compare: (
   a: When,
   b: When,
@@ -676,9 +698,11 @@ export const isCalendarDate: (s: unknown) => boolean = isCalendarDateImpl;
 
 /**
  * Inclusive local days as instants: the first instant of the first day to the first instant after the last, with the
- * instant the query is answered as of (the caller's, written `YYYY-MM-DDTHH:MM:SSZ`).
+ * instant the query is answered as of (the caller's, written `YYYY-MM-DDTHH:MM:SSZ`). Answered bare; a caller that
+ * stores it records `runtimeVersions()` beside it.
  */
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const dayRange: (
   fromDay: string,
   toDay: string,
@@ -690,9 +714,11 @@ export const dayRange: (
 
 /**
  * A zone-less date (`YYYY-MM-DD`, or with `T00:00:00`) and a clock time written `h:mm AM` or `h:mm PM` joined into a
- * minute in the zone; undetermined where the clocks skip the time or meet it twice (with both instants).
+ * minute in the zone; undetermined where the clocks skip the time or meet it twice (with both instants). Answered
+ * bare; a caller that stores it records `runtimeVersions()` beside it.
  */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const joinLocal: (
   date: string,
   time: string,
@@ -704,9 +730,11 @@ export const joinLocal: (
 
 /**
  * Whether a validity covers a date-time: `in` wholly within both bounds, `out` wholly outside one, otherwise
- * undetermined. A bound not stated is never "always"; the zone defaults to the jurisdiction's.
+ * undetermined. A bound not stated is never "always"; the zone defaults to the jurisdiction's. Answered bare; a caller
+ * that stores it records `runtimeVersions()` beside it.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const validAt: (
   validity: Validity,
   date: When,
@@ -724,7 +752,8 @@ export const validAt: (
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 export const evaluateRule: (
   query: RuleQuery,
@@ -732,14 +761,16 @@ export const evaluateRule: (
 
 /** A due date with its basis kind: a rule's count (law sets it), a stated date, or a lead before the event it precedes. */
 // canon:f1g411 — Every due date carries its basis kind from the start
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const due: (query: DueQuery) => DueAnswer = dueImpl;
 
 /**
  * Whether a due date has passed at the caller's instant, on that instant's local day in the due's zone. For an
  * uncertain due, the team's side reads the earliest candidate and the body's only the latest; between them it is
- * possibly overdue.
+ * possibly overdue. Answered bare, since the due it reads already carries its trace; a caller that stores it records
+ * `runtimeVersions()` beside it.
  */
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export const overdueOn: (query: {
@@ -755,7 +786,7 @@ export const overdueOn: (query: {
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const span: (
   a: When,
   b: When,
@@ -774,7 +805,7 @@ export const span: (
  * limit stopped it.
  */
 // canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const expandRecurrence: (query: {
   readonly rrule: string;
   readonly dtstart: When;
@@ -791,7 +822,7 @@ export const expandRecurrence: (query: {
  * undetermined, with both candidates, where the date spans two.
  */
 // canon:8x80j0 — Fiscal period
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const fiscalPeriod: (query: {
   readonly date: When;
   readonly body: string;

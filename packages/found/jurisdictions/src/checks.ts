@@ -19,15 +19,20 @@ const localDtRe = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 /** An IANA zone name, `Area/Location` (possibly deeper) or `UTC`. */
 const tzRe = /^(?:UTC|[A-Z][A-Za-z_-]*(?:\/[A-Za-z0-9_+-]+)+)$/;
 
-// A basis names a measurement (`M-<n>`, or a dated entry `YYYY-MM-DD`) or a ruling (`D-<n>`, `DEC-<n>`, `K<n>`);
-// several are joined by ", " or "; ", each optionally followed by one word saying which part of it. `UNMEASURED`
-// stands alone.
-const basisRef = /^(?:M-\d+|\d{4}-\d{2}-\d{2}|D-\d+|DEC-\d+|K\d+)(?: [^\s,;]+)?$/;
-export const measurementRef = /^(?:M-\d+|\d{4}-\d{2}-\d{2})(?: [^\s,;]+)?$/;
-export const rulingRef = /^(?:D-\d+|DEC-\d+|K\d+)(?: [^\s,;]+)?$/;
-export const kRef = /^K\d+(?: [^\s,;]+)?$/;
-export const datedRef = /^(\d{4}-\d{2}-\d{2})(?: [^\s,;]+)?$/;
-export const basisParts = (b: string): string[] => b.split(/[,;]\s*/).map((x) => x.trim());
+// A basis is a dated reading of its source, `YYYY-MM-DD <citation or address>`, or the canon entry recording the ruling
+// it rests on, `entry <key>`; several are joined by "; ". `UNMEASURED` and `NOT_YET_REREAD` each stand alone.
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+const readingRef = /^(\d{4}-\d{2}-\d{2}) (\S[^;]*)$/;
+export const rulingRef = /^entry [0-9a-hjkmnp-tv-z]{6}$/;
+/** The basis of a shipped fact whose source has not been read again since it was shipped. */
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+export const notYetReread = "NOT_YET_REREAD" as const;
+export const basisParts = (b: string): string[] => b.split(";").map((x) => x.trim());
+/** Whether one part of a basis is a dated reading on a real calendar date. */
+export const isReading = (part: string): boolean => {
+  const m = readingRef.exec(part);
+  return !!m && isDate(m[1]);
+};
 
 export const isObj = (v: unknown): v is Record<string, Raw> => v !== null && typeof v === "object" && !Array.isArray(v);
 export const isStr = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
@@ -105,10 +110,9 @@ export const localeKey = (v: unknown): string => {
 /** Whether `b` is a basis a profile may carry; `TEST` only in a test profile. */
 export function basisValid(b: unknown, test = false): boolean {
   if (typeof b !== "string") return false;
-  if (b === "UNMEASURED") return true;
+  if (b === "UNMEASURED" || b === notYetReread) return true;
   if (b === "TEST") return test;
-  const parts = b.split(/[,;]\s*/);
-  return parts.length > 0 && parts.every((p) => basisRef.test(p.trim()));
+  return basisParts(b).every((p) => isReading(p) || rulingRef.test(p));
 }
 
 /** A pattern `{re, flags?}` compiled, or null when it is not one. */

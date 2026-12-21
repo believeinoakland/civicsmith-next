@@ -11,17 +11,17 @@ interface Ed25519 {
   readonly name: "Ed25519";
 }
 
+// canon:h0xddj — An installed copy only verifies a release's signature and carries no way to sign one
+/** Digest, key import for verifying, and verify: no signing operation is declared, so none can be called. */
 interface Subtle {
   digest(algorithm: "SHA-256" | "SHA-512", data: ArrayBuffer | ArrayBufferView): Promise<ArrayBuffer>;
   importKey(
-    format: "raw" | "pkcs8",
+    format: "raw",
     keyData: Uint8Array,
     algorithm: Ed25519,
     extractable: boolean,
-    usages: readonly ("sign" | "verify")[],
+    usages: readonly "verify"[],
   ): Promise<PlatformKey>;
-  exportKey(format: "jwk", key: PlatformKey): Promise<{ readonly x?: string }>;
-  sign(algorithm: Ed25519, key: PlatformKey, data: Uint8Array): Promise<ArrayBuffer>;
   verify(algorithm: Ed25519, key: PlatformKey, signature: Uint8Array, data: Uint8Array): Promise<boolean>;
 }
 

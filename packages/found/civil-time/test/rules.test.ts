@@ -3,8 +3,9 @@
 // an assumed weekend.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Reason } from "../contract.ts";
+import { type Reason, runtimeVersions } from "../contract.ts";
 import {
+  compare,
   day,
   due,
   edtf,
@@ -13,6 +14,7 @@ import {
   first,
   HFX,
   LA,
+  localDay,
   minute,
   overdueOn,
   port,
@@ -565,7 +567,7 @@ test("a span in days, business days, hours, months or years is counted on local 
   assert.deepEqual([open.code, open.why.code], ["open_end", "span_open_end"]);
 });
 
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 test("a trace names the rule and its citation, the anchor, each skipped and rolled day with why, the cutoff, each entry's status and the runtime's versions", () => {
   const v = first();
   const r = ev(v, "records_response", day("2026-09-04", LA), { factOf: () => ({ status: "unconfirmed" }) });
@@ -591,6 +593,15 @@ test("a trace names the rule and its citation, the anchor, each skipped and roll
   assert.equal(b.trace.cutoff.citation, "Test Stat. § 1.105");
   assert.ok(due({ basis: "window", date: day("2026-11-03", LA) }).trace.runtime);
   assert.ok(span(day("2026-10-05", LA), day("2026-10-15", LA), { unit: "days" }).trace.runtime);
+});
+
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
+test("the value operations answer bare, and the contract offers the runtime's versions a caller storing their answer keeps beside it", () => {
+  assert.deepEqual(runtimeVersions(), { tz: process.versions.tz || "unknown", icu: process.versions.icu || "unknown" });
+  assert.deepEqual(ev(first(), "records_response", day("2026-09-04", LA)).trace.runtime, runtimeVersions());
+  assert.equal(localDay("2026-10-05T06:00:00Z", LA), "2026-10-04");
+  assert.equal(compare(day("2026-10-04", LA), day("2026-10-05", LA)), "before");
+  assert.equal(overdueOn({ due: day("2026-10-04", LA), at: "2026-10-06T00:00:00Z", side: "body" }), "overdue");
 });
 
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why

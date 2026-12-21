@@ -10,9 +10,13 @@ export const validate = (profile: unknown): any => {
   const r = contract.validate(profile);
   return r.ok ? { ok: true, errors: [] } : { ok: false, errors: r.errors };
 };
-export const combine = (profiles: unknown): any => contract.combine(profiles as contract.ProfileId[]);
-export const governingZone = (ids: unknown, zone: unknown): string | null =>
-  contract.governingZone(ids as contract.ProfileId[], zone as string | null);
+export const combine = (profiles: unknown, memo?: contract.CombineMemo): any =>
+  contract.combine(profiles as contract.ProfileId[], memo);
+export const governingZone = (
+  ids: unknown,
+  zone: unknown,
+  memo: contract.CombineMemo | undefined = undefined,
+): string | null => contract.governingZone(ids as contract.ProfileId[], zone as string | null, memo);
 export const isLocale = contract.isLocale;
 
 const rx = (p: any) => new RegExp(p.re, p.flags || "");

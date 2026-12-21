@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as contract from "../contract.ts";
+import { PINNED } from "./fixtures.ts";
 
 const CONTRACT = fileURLToPath(new URL("../contract.ts", import.meta.url));
 
@@ -10,7 +13,7 @@ const CONTRACT = fileURLToPath(new URL("../contract.ts", import.meta.url));
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("every service runs without fetching, a timer, a clock or drawing randomness", () => {
   // In a child process whose network, timers, clocks and randomness throw and record, so nothing of the runner's own
-  // trips them. The test key is made before the traps are set; the package itself draws nothing.
+  // trips them. The signature is one OpenSSH made, pinned; the package itself draws nothing.
   const child = `
     const calls = [];
     const trap = (name) => function () { calls.push(name); throw new Error(name + " called"); };
@@ -20,8 +23,8 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     globalThis.setTimeout = trap("setTimeout");
     globalThis.setInterval = trap("setInterval");
     performance.now = trap("performance.now");
-    const env = "BIOKEY-RAW1.l." + Buffer.alloc(32, 7).toString("base64");
-    const m = new TextEncoder().encode("m");
+    const pinned = ${JSON.stringify(PINNED)};
+    const m = new TextEncoder().encode(pinned.msg);
     crypto.getRandomValues = trap("crypto.getRandomValues");
     crypto.randomUUID = trap("crypto.randomUUID");
     Math.random = trap("Math.random");
@@ -33,18 +36,16 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     });
     const s = await import(${JSON.stringify(CONTRACT)});
     const out = {};
-    const signed = await s.signSshsig(env, m, "bio-release");
-    const line = await s.signerPublicLine(env);
-    out.verify = (await s.verifySshsig(signed.armored, m, "bio-release", [line.line])).ok;
+    out.verify = (await s.verifySshsig(pinned.sig, m, "bio-release", [pinned.pub])).ok;
     out.bad = (await s.verifySshsig("x", new Uint8Array(1), "bio-release", [])).code;
-    s.keyOfSignature(signed.armored); s.normalizeKey(line.line);
+    s.keyOfSignature(pinned.sig); s.normalizeKey(pinned.pub);
     s.sha256Hex("0".repeat(64)); s.ratifyStatement("a", "b"); s.caseRatifyStatement("a", 1, "b"); s.captureAccountStatement("0", "an account");
     s.noticeStatement("NOTE-2026-0001", 1, "0".repeat(64)); s.noticeStatement("bad id", 0, "x");
     s.docketStatement("CASE-2026-0001", 1, "0".repeat(64)); s.docketStatement("bad id", 0, "x");
     const notice = { version: "1.2.3", date: "2028-02-29", manifest: "0".repeat(64), security: true,
       notes: { members: "m", administrators: "a", must_do: "" } };
     s.releaseNoticeStatement(notice); s.releaseNoticeStatement({ ...notice, date: "2027-02-29" });
-    out.notice = (await s.verifyReleaseNotice(notice, signed.armored, "1.2.2")).code;
+    out.notice = (await s.verifyReleaseNotice(notice, pinned.sig, "1.2.2")).code;
     s.fleetStatement({ version: "v", plane: { sha256: "p", bytes: 1, asset: "a" },
       members: [{ member: "m", sha256: "s", bytes: 1, asset: "a", compat: { date: "d", flags: [] } }] });
     const req = s.timestampRequest("0".repeat(64), new Uint8Array(8).fill(3));
@@ -104,4 +105,17 @@ test("no string the package exports, and no statement it builds, names a place",
   strings.push(fleet.text);
   assert.ok(strings.length > 10);
   for (const s of strings) assert.doesNotMatch(s, PLACE);
+});
+
+// canon:h0xddj — An installed copy only verifies a release's signature and carries no way to sign one
+test("the package carries no way to sign: no signing export, and no source that signs or imports a private key", async () => {
+  const exported = Object.keys(contract).filter((k) => /sign/i.test(k) && !/^verify/.test(k) && k !== "keyOfSignature");
+  assert.deepEqual(exported, []);
+  const dir = fileURLToPath(new URL("../src/", import.meta.url));
+  const names = readdirSync(dir).filter((n) => n.endsWith(".ts"));
+  assert.ok(names.includes("sshsig.ts"));
+  for (const name of [...names, "../contract.ts"]) {
+    const src = readFileSync(join(dir, name), "utf8");
+    assert.doesNotMatch(src, /\.sign\(|"sign"|pkcs8|BIOKEY/, name);
+  }
 });

@@ -12,6 +12,7 @@ export type WorkReport = {
   readonly segments: Readonly<Record<string, WorkSegment>>;
 };
 
+// canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
 /** Counts the compute a piece of work does, by label, in calls and bytes. */
 export interface WorkMeter {
   /**
@@ -25,6 +26,7 @@ export interface WorkMeter {
   report(): WorkReport;
 }
 
+// canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
 /** Makes a new work meter with no counts, independent of every other. */
 export const makeMeter: () => WorkMeter = meter.makeMeter;
 
@@ -54,6 +56,7 @@ export type ProbeEnd = "budget_reached" | "max_step_reached";
 /** A probe's outcome: the last step completed (an absolute step number), the elapsed time it checkpointed, and why it stopped. */
 export type ProbeResult = { readonly completed: number; readonly elapsedMs: number; readonly end: ProbeEnd };
 
+// canon:hvkc0q — Past its CPU limit an invocation is ended at once, with no chance to record anything; an ended alarm is retried with a fresh budget
 /**
  * Finds the CPU ceiling in reference iterations: from `startStep`, runs one step of fixed busy-work, reads the
  * clock and awaits the checkpoint, and repeats until the budget is reached or `maxStep` is run. The clock is read
@@ -78,36 +81,57 @@ export const byteLedger: () => ByteLedger = ledger.byteLedger;
 
 /** The platform's figures the accounting rests on, in bytes or milliseconds as named. */
 export type PlatformFigures = {
-  /** The memory one isolate may use. */
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  // canon:bxy03v — An isolate was measured to hold about 248 MiB of buffers before it was ended, more than the documented 128 MB
+  /**
+   * The memory one isolate may use: the documented 128 MB, budgeted against rather than the larger figure measured,
+   * since an isolate is shared by several storage objects and one object's overrun ends its siblings' work.
+   */
   readonly isolateMemoryBytes: number;
-  /** The memory an idle isolate already uses. */
+  /**
+   * The memory an idle isolate already uses: Civicsmith's own measurement of the old bundle's idle, not a platform
+   * figure, to be measured again on the new bundle.
+   */
   readonly idleBytes: number;
-  /** The CPU time one invocation may use. */
+  // canon:z6j3h0 — An invocation's CPU limit is about 30 seconds by default, and 300,000 ms when configured
+  /** The CPU time one invocation may use: 300,000 ms is the configured limit, which the Worker's configuration must set. */
   readonly cpuMs: number;
+  // canon:9pdsr5 — A storage object lands about 1 MB of rows in tens of milliseconds, and every write holds its other requests until it ends
   /** The most bytes written to storage in one batch. */
   readonly landBatchBytes: number;
-  /** The largest request body the platform accepts. */
+  // canon:zhq3qn — A request body of at most 100 MiB, framing included, reaches a Worker through its own address, as measured
+  /** The largest request body the platform accepts, framing included. */
   readonly requestBodyMax: number;
 };
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:bxy03v — An isolate was measured to hold about 248 MiB of buffers before it was ended, more than the documented 128 MB
+// canon:z6j3h0 — An invocation's CPU limit is about 30 seconds by default, and 300,000 ms when configured
+// canon:9pdsr5 — A storage object lands about 1 MB of rows in tens of milliseconds, and every write holds its other requests until it ends
+// canon:zhq3qn — A request body of at most 100 MiB, framing included, reaches a Worker through its own address, as measured
 /** The platform's figures, frozen. */
 export const platformFigures: PlatformFigures = ledger.platformFigures;
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 /**
  * The old-space cap, in whole megabytes and never below 0, for a capped child holding `heldMb` megabytes of backing
- * bytes: the isolate's memory less the idle figure less `heldMb`. A negative or non-finite `heldMb` is a defect and
- * throws.
+ * bytes: the isolate's memory less the idle figure less `heldMb`, so 100 held answers 0 and such a range is read in
+ * the background. A negative or non-finite `heldMb` is a defect and throws.
  */
 export const capFor: (heldMb: number) => number = ledger.capFor;
 
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 /**
- * One reading ceiling: the published `standard`, the `alpha` figure read now, and the `protective` limit against
- * files no ordinary program produces; `key` is the limit's code.
+ * One reading ceiling: the published `standard`, the `alpha` inline figure, and the `protective` limit against files
+ * no ordinary program produces; `key` is the limit's code.
  */
 export type BoundRow<Key extends string = BoundKey> = {
+  /** The published limit: only a file over it is refused, with its size and this limit. */
   readonly standard: number;
+  /**
+   * The most read inline in a Worker now, never a refusal: a file above it and within the standard is read in the
+   * background.
+   */
   readonly alpha: number;
   readonly protective: number;
   readonly key: Key;
@@ -206,7 +230,7 @@ export type BoundRef = { [K in BoundKind]: { [N in BoundName<K>]: [kind: K, name
 /** A ceiling's code: `limit.<kind>.<name>`. */
 export type BoundKey = { [K in BoundKind]: { [N in BoundName<K>]: `limit.${K}.${N}` }[BoundName<K>] }[BoundKind];
 
-/** What a reader says of a size it measured against a ceiling: the size, the active figure and the ceiling's code. */
+/** What a reader says of a size it measured against a ceiling: the size, the inline figure and the ceiling's code. */
 export type BoundStatement = { readonly size: number; readonly bound: number; readonly key: BoundKey };
 
 /** The whole table of reading ceilings: every kind, each ceiling's row under its name. */
@@ -215,21 +239,30 @@ export type ReadBoundsTable = {
 };
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; TAR, GZ and 7z, not RAR
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-/** Every reading ceiling, by kind and name, deeply frozen. */
+// canon:s3h044 — A published size limit counts a megabyte as 1,048,576 bytes, and a file's size is stated in the same unit as its limit
+/**
+ * Every reading ceiling, by kind and name, deeply frozen. Byte figures count a megabyte as 1,048,576 bytes. JSON and
+ * XML are text, at its 100 MB.
+ */
 export const readBounds: ReadBoundsTable = bounds.readBounds;
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 /**
- * A ceiling's active figure, the most a Worker reads inline: for the light kinds (text, csv, tsv, json, xml) the
- * standard up to 50 MB (52,428,800 bytes), for every other kind the alpha.
+ * A ceiling's inline figure, the most a Worker reads inline and never a refusal: a size above it and within the
+ * standard is read in the background. For the light kinds (text, csv, tsv, json, xml) it is the standard up to 50 MB
+ * (52,428,800 bytes), a figure to be set from the byte ledger once measured on the new bundle; for every other kind
+ * the alpha.
  */
 export const boundOf: (...ref: BoundRef) => number = bounds.boundOf;
 
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-/** The statement of `size` against the named ceiling. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+/**
+ * The statement of `size` against the named ceiling's inline figure, which decides reading in the background; never
+ * a refusal, which states the size against the row's standard.
+ */
 export const statement: (...args: [...BoundRef, size: number]) => BoundStatement = bounds.statement;
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read

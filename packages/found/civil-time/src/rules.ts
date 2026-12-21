@@ -517,6 +517,7 @@ function evaluateOn(
 
 // The extension counted from the original due as the rule counts; the sources leave open whether it starts from the
 // last day before its roll or after it, so both readings are kept, and where they agree, one date.
+// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
 function extend(
   zs: Zones,
   r: ReadRule,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LEGAL_AID_LIST, READ, READS, REFUSED } from "./fixtures/pointers.ts";
+import { LEGAL_AID_LIST, READS, REFUSED } from "./fixtures/pointers.ts";
 import { combine, get, pointerKinds, sections, validate, walkFacts } from "./support.ts";
 
 const FIRST: any = "oakland-alameda";
@@ -18,7 +18,7 @@ const pointer: any = (over = {}) => ({
   contacts: [{ how: "phone", value: "555 0100" }],
   source: "https://aid.sample.example/about",
   status: "researched",
-  basis: "2026-10-14",
+  basis: "2026-10-14 sample page",
   ...over,
 });
 const bare: any = (pointers: any, over: any = {}) => ({
@@ -65,7 +65,7 @@ test("Pointers is a known section; a well-formed pointer of every kind and every
       { day: "mon", open: "13:00", close: "17:00" },
     ],
     status: "researched",
-    basis: "2026-10-14",
+    basis: "2026-10-14 sample page",
   };
   assert.deepEqual(validate(bare([pointer({ hours, languages: ["en", "es-MX", "zh-Hant-TW"] })])), {
     ok: true,
@@ -89,9 +89,14 @@ test("Pointers is a known section; a well-formed pointer of every kind and every
 
   const org: any = {
     ...bare([]),
-    action_kinds: [{ kind: "suit", label: "suit", tier: 3, basis: "K1" }],
+    action_kinds: [{ kind: "suit", label: "suit", tier: 3, basis: "entry k00001" }],
     legal_organisations: [
-      { name: "Law Centre", evaluates: ["suit"], contacts: [{ how: "address", value: "1 Main St" }], basis: "K1" },
+      {
+        name: "Law Centre",
+        evaluates: ["suit"],
+        contacts: [{ how: "address", value: "1 Main St" }],
+        basis: "entry k00001",
+      },
     ],
   };
   assert.ok(
@@ -103,12 +108,15 @@ test("Pointers is a known section; a well-formed pointer of every kind and every
 });
 
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-test("A pointer is researched on a dated reading: status researched, basis a dated entry; TEST only in a test profile", () => {
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+test("A pointer is researched on a dated reading, or not yet re-read: status researched; TEST only in a test profile", () => {
   for (const b of [
-    "2026-10-14",
+    "2026-10-14 https://www.calbar.ca.gov/",
     "2026-10-14 pointers",
-    "2026-10-14, 2026-10-15",
-    "2024-02-29; 2026-10-14 calbar",
+    "2026-10-14 a page, with a comma; 2026-10-15 another",
+    "2024-02-29 calbar; 2026-10-14 calbar",
+    "NOT_YET_REREAD",
   ] as any[])
     assert.ok(
       breakP((x: any) => {
@@ -118,13 +126,16 @@ test("A pointer is researched on a dated reading: status researched, basis a dat
     );
   for (const b of [
     "UNMEASURED",
+    "2026-10-14",
     "M-190",
     "K3190",
+    "entry k03190",
     "D-149",
     "DEC-227",
-    "2026-02-30",
-    "2026-10-14, M-1",
-    "K1; 2026-10-14",
+    "2026-02-30 page",
+    "2026-10-14 page; M-1",
+    "entry k00001; 2026-10-14 page",
+    "NOT_YET_REREAD; 2026-10-14 page",
     "TEST",
     "pointers",
   ] as any[])
@@ -268,7 +279,7 @@ test("Validate names a malformed pointer by its field, each code beside its cont
   const h = () => ({
     weekly: [{ day: "mon", open: "09:00", close: "17:00" }],
     status: "researched",
-    basis: "2026-10-14",
+    basis: "2026-10-14 sample page",
   });
   assert.ok(
     breakP((x: any) => {
@@ -375,7 +386,7 @@ test("Validate names a malformed pointer by its field, each code beside its cont
   assert.deepEqual(errs(validate(bare("Town Legal Aid"))), [["pointers", "value_invalid"]]);
 
   const all: any = validate(
-    bare([{ kind: "x", name: "", does: "", contacts: [], languages: [], status: "ruled", basis: "K1" }]),
+    bare([{ kind: "x", name: "", does: "", contacts: [], languages: [], status: "ruled", basis: "entry k00001" }]),
   );
   assert.deepEqual(errs(all).sort(), [
     [`${P0}.basis`, "basis_invalid"],
@@ -429,14 +440,22 @@ test("Combine unions pointers in the order given: an equal pointer is kept once 
 
   const a: any = bare([
     pointer({
-      hours: { weekly: [{ day: "tue", open: "10:00", close: "12:00" }], status: "researched", basis: "2026-10-14" },
+      hours: {
+        weekly: [{ day: "tue", open: "10:00", close: "12:00" }],
+        status: "researched",
+        basis: "2026-10-14 sample page",
+      },
     }),
   ]);
   const b: any = bare(
     [
       pointer({
-        basis: "2026-10-15",
-        hours: { weekly: [{ day: "tue", open: "10:00", close: "12:00" }], status: "researched", basis: "2026-10-15" },
+        basis: "2026-10-15 sample page",
+        hours: {
+          weekly: [{ day: "tue", open: "10:00", close: "12:00" }],
+          status: "researched",
+          basis: "2026-10-15 sample page",
+        },
       }),
     ],
     { id: "sample-two", name: "Two", covers: ["Two"] },
@@ -445,14 +464,14 @@ test("Combine unions pointers in the order given: an equal pointer is kept once 
   assert.deepEqual(ab.conflicts, []);
   assert.equal(ab.view.pointers.length, 1);
   assert.deepEqual(ab.view.pointers[0].bases, [
-    { profile: "sample-town", basis: "2026-10-14" },
-    { profile: "sample-two", basis: "2026-10-15" },
+    { profile: "sample-town", basis: "2026-10-14 sample page" },
+    { profile: "sample-two", basis: "2026-10-15 sample page" },
   ]);
   assert.deepEqual(ab.view.pointers[0].hours.bases, [
-    { profile: "sample-town", basis: "2026-10-14" },
-    { profile: "sample-two", basis: "2026-10-15" },
+    { profile: "sample-town", basis: "2026-10-14 sample page" },
+    { profile: "sample-two", basis: "2026-10-15 sample page" },
   ]);
-  assert.deepEqual([ab.view.pointers[0].profile, ab.view.pointers[0].basis], ["sample-town", "2026-10-14"]);
+  assert.deepEqual([ab.view.pointers[0].profile, ab.view.pointers[0].basis], ["sample-town", "2026-10-14 sample page"]);
 
   assert.deepEqual(
     combine([b, a]).view.pointers[0].bases.map((x: any) => x.profile),
@@ -476,7 +495,11 @@ test("Combine unions pointers in the order given: an equal pointer is kept once 
     const d = bare(
       [
         pointer({
-          hours: { weekly: [{ day: "tue", open: "10:00", close: "12:00" }], status: "researched", basis: "2026-10-14" },
+          hours: {
+            weekly: [{ day: "tue", open: "10:00", close: "12:00" }],
+            status: "researched",
+            basis: "2026-10-14 sample page",
+          },
         }),
       ],
       { id: "sample-two", name: "Two", covers: ["Two"] },
@@ -542,14 +565,14 @@ test("The test profile supplies pointers: each kind, two of one kind, one with h
 const digits: any = (s: any) => String(s).replace(/\D/g, "");
 const ofKind: any = (k: any) => get(FIRST).pointers.filter((x: any) => x.kind === k);
 
-test("The first profile's pointers are researched: each from a page read, its source that page, the day read its basis", () => {
+test("The first profile's pointers are researched: each from a page read, its source that page, not yet re-read since shipped", () => {
   const f: any = get(FIRST);
   assert.deepEqual(validate(f), { ok: true, errors: [] });
   assert.ok(f.pointers.length);
   for (const x of f.pointers) {
     assert.equal(x.status, "researched", x.name);
-    assert.equal(x.basis, `${READ} pointers`, x.name);
-    if (x.hours) assert.deepEqual([x.hours.status, x.hours.basis], ["researched", `${READ} pointers`], x.name);
+    assert.equal(x.basis, "NOT_YET_REREAD", x.name);
+    if (x.hours) assert.deepEqual([x.hours.status, x.hours.basis], ["researched", "NOT_YET_REREAD"], x.name);
 
     const read = READS[x.source];
     assert.ok(read, `${x.name}: ${x.source} was read`);
