@@ -1,0 +1,282 @@
+// The connections ties holds on evidence another package reads or a member brings: a shared identifier judged by
+// `found/id-spaces`, a passage a member attaches to a declared relation, and an agenda item's membership in a file
+// inferred from positional text.
+import {
+  judgePair,
+  type PairEnd,
+  type PairJudgment,
+  type ReferentReading,
+  recognize,
+} from "@civicsmith/found-id-spaces";
+import type { IdSpace } from "@civicsmith/found-jurisdictions";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { append, sql, transact } from "@civicsmith/kernel-store";
+import { type AsJson, type CitedPassage, type DocumentId, relationsOf } from "@civicsmith/substrate-entities";
+import type {
+  ArgumentsMalformed,
+  Connection,
+  ConnectionUnknown,
+  EndNotInSpace,
+  EndUnknown,
+  MembershipJudgment,
+  NotAMember,
+  PassageUnknown,
+  RelationUnknown,
+  SharedEnd,
+  SharedJudged,
+  TextMalformed,
+  VerdictUnknown,
+} from "../contract.ts";
+import { connectionGrade, connectionOf, seen, standingConnection, writeConnection } from "./connections.ts";
+import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { currentRule } from "./rules.ts";
+import { documentId, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
+import { runIn, type TiesState, text } from "./state.ts";
+import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The most memberships one call records. */
+const MEMBERSHIPS_MAX = 500;
+/** The most characters an identifier's value holds as written. */
+const VALUE_MAX = 200;
+
+/** A held connection read back by id in the transaction that wrote it. */
+function readBack(state: TiesState, tx: Parameters<typeof runIn>[0], id: string): Connection {
+  const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);
+  if (row === undefined) throw new TypeError("ties: a connection written was not read back");
+  return connectionOf(state, row);
+}
+
+/** One end of a shared-identifier pair from outside, or `null`. */
+function sharedEnd(value: unknown): SharedEnd | null {
+  if (!isObject(value) || Object.keys(value).some((key) => key !== "document" && key !== "value")) return null;
+  const document = documentId(value.document);
+  if (document === null || typeof value.value !== "string") return null;
+  if (value.value.trim().length === 0 || value.value.length > VALUE_MAX) return null;
+  return { document, value: value.value };
+}
+
+/** Judges a pair with `found/id-spaces`, each end's system read through the origin reader, holds the judgment, and,
+ *  where it is `shared` and the rule asserts, records a connection at B asserted by the system. */
+// canon:r5ex3z — Grade is improvable
+// canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+export async function judgeSharedRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: JudgeSharedArgs,
+): Answer<SharedJudged, ArgumentsMalformed | EndUnknown | EndNotInSpace> {
+  const first = sharedEnd(args.first);
+  const second = sharedEnd(args.second);
+  if (first === null || second === null) return refuse("arguments_malformed");
+  if (args.reading !== null && args.reading !== "agrees" && args.reading !== "disagrees")
+    return refuse("arguments_malformed");
+  const memo = new Map<string, boolean>();
+  const unseen = [first.document, second.document].filter((document) => !state.sees(ctx, document, memo));
+  if (unseen.length > 0) return refuse("end_unknown", { items: unseen as Id<string>[] });
+  const jurisdiction = state.jurisdiction();
+  const space = args.space as IdSpace;
+  const ends: PairEnd[] = [];
+  for (const end of [first, second]) {
+    const recognized = recognize(jurisdiction, space, end.value);
+    if (recognized === null) return refuse("end_not_in_space", { items: [end.document as Id<string>] });
+    ends.push({ recognized, system: state.origin(ctx, end.document) });
+  }
+  const [a, b] = ends;
+  if (a === undefined || b === undefined) throw new TypeError("ties: a pair has two ends");
+  const judged = judgePair(jurisdiction, space, a, b, args.reading as ReferentReading | null);
+  if (!judged.ok)
+    return refuse("end_not_in_space", { items: [(judged.end === "first" ? first : second).document as Id<string>] });
+  const { ok: _ok, ...rest } = judged;
+  const judgment = rest as PairJudgment;
+  const rule = currentRule(state, "shared_identifier");
+  const asserts =
+    judgment.verdict === "shared" && judgment.counts && rule.enabled && first.document !== second.document;
+  const pairKey = [`${first.document}=${a.recognized.normal}`, `${second.document}=${b.recognized.normal}`]
+    .sort()
+    .concat(space)
+    .join("|");
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    let connection: Connection | null = null;
+    if (asserts) {
+      const [held] = runIn(
+        tx,
+        sql`SELECT id FROM ${CONNECTION} WHERE kind = 'shared_identifier' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+      );
+      const id =
+        held === undefined
+          ? writeConnection(tx, {
+              kind: "shared_identifier",
+              from: first.document,
+              to: second.document,
+              assertedBy: { by: "system", rule: "shared_identifier", version: rule.version },
+              grade: connectionGrade("B"),
+              pairKey,
+              at: state.now(),
+            })
+          : text(held.id);
+      connection = readBack(state, tx, id);
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${SHARED} (space, first, second, judgment, connection, author, made_at) VALUES (${space}, ${JSON.stringify(first)}, ${JSON.stringify(second)}, ${JSON.stringify(judgment)}, ${connection?.id ?? null}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept({ space, first, second, judgment: judgment as AsJson<PairJudgment>, connection });
+  });
+}
+
+/** Records a member's source for a declared relation: a passage of a held document that states it, as an evidenced
+ *  connection between the relation's two entities, graded in its own right. The same passage attached to the same
+ *  relation again writes nothing and answers the source held. The relation is read through `entity`, one of its two
+ *  ends. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export async function attachRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: AttachArgs,
+): Answer<Connection, ArgumentsMalformed | NotAMember | RelationUnknown | PassageUnknown> {
+  const cited = passage(args.passage);
+  if (cited === null) return refuse("arguments_malformed");
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const relations = await call(state.ops, ctx, relationsOf, { entity: args.entity });
+  const relation = relations.ok ? relations.value.find((held) => held.id === args.relation) : undefined;
+  if (relation === undefined) return refuse("relation_unknown");
+  if (!state.sees(ctx, cited.document)) return refuse("passage_unknown");
+  const pairKey = `${relation.id}|${keyOf(cited)}`;
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const [held] = runIn(
+      tx,
+      sql`SELECT id FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+    );
+    if (held !== undefined) return accept(readBack(state, tx, text(held.id)));
+    const id = writeConnection(tx, {
+      kind: "step_source",
+      from: relation.from,
+      to: relation.to,
+      assertedBy: { by: "member", member: ctx.caller },
+      grade: connectionGrade("C"),
+      cites: [cited],
+      relation: relation.id,
+      pairKey,
+      at: state.now(),
+    });
+    return accept(readBack(state, tx, id));
+  });
+}
+
+/** The standing sources attached to a declared relation, as the call may see them. */
+export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: string): readonly Connection[] {
+  const memo = new Map<string, boolean>();
+  return state
+    .rows(
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND relation = ${relation} AND withdrawn_at IS NULL ORDER BY seq`,
+    )
+    .map((row) => connectionOf(state, row))
+    .filter((connection) => seen(state, ctx, connection, memo));
+}
+
+/** One membership from outside, or `null`. */
+function membership(
+  value: unknown,
+): { readonly item: DocumentId; readonly file: DocumentId; readonly basis: CitedPassage } | null {
+  if (!isObject(value) || Object.keys(value).some((key) => !["item", "file", "basis"].includes(key))) return null;
+  const item = documentId(value.item);
+  const file = documentId(value.file);
+  const basis = passage(value.basis);
+  if (item === null || file === null || basis === null || item === file) return null;
+  return { item, file, basis };
+}
+
+/** Holds each membership as a connection at C from the item to the file, asserted by the system on the containment
+ *  rule, labeled machine work graded as inferred and citing the passage it was inferred from. A membership recorded
+ *  again (the documents read again) is derived again in place, keeping its id and its judgments. With the rule turned
+ *  off, it holds none. */
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+export async function recordFilesRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: FileMembershipsArgs,
+): Answer<readonly Connection[], ArgumentsMalformed | EndUnknown> {
+  if (args.memberships.length > MEMBERSHIPS_MAX) return refuse("arguments_malformed");
+  const given = args.memberships.map(membership);
+  const memberships = given.filter((held) => held !== null);
+  if (memberships.length !== given.length) return refuse("arguments_malformed");
+  const memo = new Map<string, boolean>();
+  const unseen = [
+    ...new Set(
+      memberships
+        .flatMap((held) => [held.item, held.file, held.basis.document as DocumentId])
+        .filter((document) => !state.sees(ctx, document, memo)),
+    ),
+  ];
+  if (unseen.length > 0) return refuse("end_unknown", { items: unseen as Id<string>[] });
+  const rule = currentRule(state, "file_containment");
+  if (!rule.enabled) return accept([]);
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const at = state.now();
+    const out: Connection[] = [];
+    for (const held of memberships) {
+      const pairKey = `${held.item}|${held.file}|${held.basis.document}`;
+      const [standing] = runIn(
+        tx,
+        sql`SELECT id FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+      );
+      if (standing !== undefined) {
+        runIn(
+          tx,
+          sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, rule_version = ${rule.version}, made_at = ${at} WHERE id = ${text(standing.id)}`,
+        );
+        out.push(readBack(state, tx, text(standing.id)));
+        continue;
+      }
+      const id = writeConnection(tx, {
+        kind: "file_member",
+        from: held.item,
+        to: held.file,
+        assertedBy: { by: "system", rule: "file_containment", version: rule.version },
+        grade: connectionGrade("C"),
+        cites: [held.basis],
+        inferred: true,
+        pairKey,
+        at,
+      });
+      out.push(readBack(state, tx, id));
+    }
+    return accept(out);
+  });
+}
+
+/** Records a member's judgment of an inferred membership; the latest stands, and the grade does not change. */
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+export async function judgeFileRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: JudgeFileArgs,
+): Answer<MembershipJudgment, ArgumentsMalformed | NotAMember | ConnectionUnknown | VerdictUnknown | TextMalformed> {
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const held = standingConnection(state, ctx, args.connection, ["file_member"]);
+  if (held === null) return refuse("connection_unknown");
+  if (args.verdict !== "confirmed" && args.verdict !== "rejected") return refuse("verdict_unknown");
+  const verdict = args.verdict;
+  const reason = memberText(args.reason, PROSE_MAX);
+  if (reason === null) return refuse("text_malformed");
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const [count] = runIn(tx, sql`SELECT count(*) AS n FROM ${FILE_JUDGMENT} WHERE connection = ${held.id}`);
+    const at = state.now();
+    must(
+      append(tx, FILE_JUDGMENT, {
+        connection: held.id,
+        n: Number(count?.n ?? 0) + 1,
+        verdict,
+        author: ctx.caller,
+        made_at: at,
+        reason,
+      }),
+      "a membership's judgment",
+    );
+    return accept({ verdict, by: ctx.caller, at, reason });
+  });
+}

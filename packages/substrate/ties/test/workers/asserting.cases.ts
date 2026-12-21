@@ -1,0 +1,152 @@
+// A member's connections: asserted at D with its author and basis, apart from derived ones, never by a machine,
+// refused for an end the call cannot see, for one end named twice, and for a hypothesis; and withdrawn with the act
+// kept.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { assertConnection, asserted, connectionsOf, withdrawConnection } from "../../contract.ts";
+import { act, actor, capture, entity, refusedWith, value, world } from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+  // canon:rqwfmm — What grade D lacks is a captured document, not a basis
+  // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
+  "a member's connection is graded D as testimony, with its author and basis, and asserted again writes nothing":
+    async (state) => {
+      const w = await world(state);
+      const a = capture(w);
+      const b = capture(w);
+      const made = value(
+        await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: " I was there " }),
+      );
+      const connection = made.written;
+      assert.equal(connection.kind, "asserted_referential");
+      assert.equal(connection.nature, "referential");
+      assert.deepEqual(connection.assertedBy, { by: "member", member: actor("ann") });
+      assert.deepEqual(connection.grade, { scale: "testimony", letter: "D", author: actor("ann") });
+      assert.equal(connection.basis, "I was there");
+      assert.deepEqual(
+        [connection.through, connection.ends, connection.derivation, connection.inferred],
+        [null, null, null, false],
+      );
+      const again = value(await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: "again" }));
+      assert.equal(again.written.id, connection.id);
+      assert.equal(again.written.basis, "I was there");
+      const listed = value(await act(w, asserted, { document: a, limit: 10 }));
+      assert.deepEqual(
+        listed.member.map((c) => c.id),
+        [connection.id],
+      );
+      assert.deepEqual([listed.source, listed.containment], [[], []]);
+    },
+
+  // canon:ekyegk — Referential and temporal connections are never collapsed into one, and are shown apart
+  // canon:5gcabv — A temporal connection is strictly directional
+  "a temporal connection is its own kind, from the earlier, apart from a referential one on the same ends": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const a = capture(w);
+    const b = capture(w);
+    const referential = value(await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: "x" }));
+    const temporal = value(await act(w, assertConnection, { from: a, to: b, nature: "temporal", basis: "after" }));
+    assert.notEqual(referential.written.id, temporal.written.id);
+    assert.deepEqual(
+      [temporal.written.kind, temporal.written.nature, temporal.written.from, temporal.written.to],
+      ["asserted_temporal", "temporal", a, b],
+    );
+  },
+
+  "an end may be an entity, and the assertion is refused, writing nothing, in the contract's order": async (state) => {
+    const w = await world(state);
+    const a = capture(w);
+    const hidden = capture(w, { hidden: true });
+    const person = await entity(w, "Pat Lee");
+    value(await act(w, assertConnection, { from: a, to: person, nature: "referential", basis: "named" }));
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: person, nature: "sideways", basis: "x" }),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, assertConnection, { from: a }), "arguments_malformed");
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: person, nature: "referential", basis: "x" }, w.ctx.operator),
+      "not_a_member",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: person, nature: "referential", basis: "x" }, w.ctx.assistant),
+      "assistant_fenced",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: "DOC-2026-9999", nature: "referential", basis: "x" }),
+      "end_unknown",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: hidden, nature: "referential", basis: "x" }, w.ctx.bo),
+      "end_unknown",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: a, nature: "referential", basis: "x" }),
+      "connection_self",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: person, nature: "temporal", basis: "  " }),
+      "text_malformed",
+    );
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: person, nature: "temporal", basis: "x".repeat(4001) }),
+      "text_malformed",
+    );
+    const listed = value(await act(w, connectionsOf, { of: a, after: null, limit: 10 }));
+    assert.equal(listed.items.length, 1);
+  },
+
+  // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  "an end naming a hypothesis is refused by name, and until the test is filled every assertion is refused": async (
+    state,
+  ) => {
+    const unfilled = await world(state, { hypothesisTest: false });
+    const a = capture(unfilled);
+    const b = capture(unfilled);
+    refusedWith(
+      await act(unfilled, assertConnection, { from: a, to: b, nature: "referential", basis: "x" }),
+      "hypotheses_unreadable",
+    );
+  },
+
+  // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  "an end the test names a hypothesis is refused, naming it": async (state) => {
+    const w = await world(state);
+    const a = capture(w);
+    const b = capture(w);
+    w.hypotheses.add(b);
+    refusedWith(
+      await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: "x" }),
+      "hypothesis_cited",
+      [b],
+    );
+  },
+
+  "a member's connection is withdrawn with a reason, the withdrawal kept, and is no longer read": async (state) => {
+    const w = await world(state);
+    const a = capture(w);
+    const b = capture(w);
+    const hidden = capture(w, { hidden: true });
+    const made = value(await act(w, assertConnection, { from: a, to: b, nature: "referential", basis: "x" })).written;
+    const secret = value(
+      await act(w, assertConnection, { from: a, to: hidden, nature: "referential", basis: "x" }),
+    ).written;
+    refusedWith(await act(w, withdrawConnection, { connection: made.id, reason: "x" }, w.ctx.operator), "not_a_member");
+    refusedWith(await act(w, withdrawConnection, { connection: "tie-99", reason: "x" }), "connection_unknown");
+    refusedWith(
+      await act(w, withdrawConnection, { connection: secret.id, reason: "x" }, w.ctx.bo),
+      "connection_unknown",
+    );
+    refusedWith(await act(w, withdrawConnection, { connection: made.id, reason: " " }), "text_malformed");
+    refusedWith(await act(w, withdrawConnection, { connection: made.id }), "arguments_malformed");
+    assert.deepEqual(value(await act(w, withdrawConnection, { connection: made.id, reason: "mistaken" })).written, {
+      connection: made.id,
+    });
+    refusedWith(await act(w, withdrawConnection, { connection: made.id, reason: "again" }), "connection_unknown");
+    const listed = value(await act(w, connectionsOf, { of: b, after: null, limit: 10 }));
+    assert.deepEqual(listed.items, []);
+  },
+});

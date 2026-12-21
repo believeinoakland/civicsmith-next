@@ -28,7 +28,7 @@ import type {
 import type { EdgeKind, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -42,19 +42,66 @@ import type {
   RelationId,
 } from "@civicsmith/substrate-entities";
 import type { Hop, Traverse } from "@civicsmith/substrate-traverse";
+import {
+  acceptThemeProposal as acceptThemeProposalImpl,
+  assertConnection as assertConnectionImpl,
+  asserted as assertedImpl,
+  attachStepSource as attachStepSourceImpl,
+  chooseMention as chooseMentionImpl,
+  connectionsOf as connectionsOfImpl,
+  declareTheme as declareThemeImpl,
+  deriveThrough as deriveThroughImpl,
+  editSystemRule as editSystemRuleImpl,
+  judgeFileMembership as judgeFileMembershipImpl,
+  judgeSharedIdentifier as judgeSharedIdentifierImpl,
+  overlaps as overlapsImpl,
+  PAIRS_DEFAULT as PAIRS_DEFAULTImpl,
+  PAIRS_MAX as PAIRS_MAXImpl,
+  placeInTheme as placeInThemeImpl,
+  proposeForTheme as proposeForThemeImpl,
+  readTheme as readThemeImpl,
+  recordFileMemberships as recordFileMembershipsImpl,
+  systemRules as systemRulesImpl,
+  THEME_ID as THEME_IDImpl,
+  THEME_PLACEMENT_WORK as THEME_PLACEMENT_WORKImpl,
+  TIES_PACKAGE as TIES_PACKAGEImpl,
+  themes as themesImpl,
+  withdrawConnection as withdrawConnectionImpl,
+  withdrawFromTheme as withdrawFromThemeImpl,
+  withdrawStepSource as withdrawStepSourceImpl,
+} from "./src/declare.ts";
+import {
+  connectionKinds as connectionKindsImpl,
+  linksTo as linksToImpl,
+  registerHypothesisTest as registerHypothesisTestImpl,
+  registerOverlapKinds as registerOverlapKindsImpl,
+  stepSourcesOf as stepSourcesOfImpl,
+} from "./src/handle.ts";
+import { startTies as startTiesImpl } from "./src/start.ts";
 
 // ---- binding ----
 
 /** What ties declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
-export declare const TIES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = TIES_PACKAGEImpl;
 
 /** Ties' handle, held by the composition root, which fills ties' slot through it. */
 export type Ties = Branded<object, "Ties">;
 
+/** Answers the system a captured document belongs to, as `found/id-spaces` judges a pair's ends: a member's attributed
+ *  declaration of the document's origin where one is held, else the system the profiles read its capture's addresses
+ *  as (`systemOf`, where a host names exactly one origin), else `null`. Given by the composition root, which reads the
+ *  declaration and the receipts where they are held (`kernel/provenance`); never kept between calls. */
+// canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
+export type OriginReader = (
+  ctx: CallContext,
+  document: DocumentId,
+) => { readonly origin: string } | { readonly origin: null };
+
 /** What ties is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities and traverse; the jurisdiction reader; and the clock. */
+ *  scheduler and work; the handles of entities and traverse; the jurisdiction reader; the origin reader; and the
+ *  clock. */
 export type TiesStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -65,6 +112,7 @@ export type TiesStart = {
   readonly entities: Entities;
   readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
+  readonly origin: OriginReader;
   readonly clock: Clock;
 };
 
@@ -77,19 +125,21 @@ export type RegistrationRefused = "registration_refused";
 export type ThemeLeg = "theme_leg";
 
 /** Takes what ties is given; registers its connection kinds and its reads with `kernel/dimension`, the edge kind
- *  `links_to` and the check that refuses a leg resting on a theme (`theme_leg`) with `kernel/record`, the consumer
- *  `connection-derive` with `kernel/scheduler` (it derives the connections of entities whose resolutions changed, read
- *  from entities' feed, at most a batch a firing), and its work kind with `kernel/work`; provides every op below; and
- *  returns the handle, or refuses. Called once, at startup. */
+ *  `links_to`, the theme's id kind as a row kind (so an edge naming a theme resolves and is refused by name) and the
+ *  check that refuses a leg resting on a theme or a placement in one (`theme_leg`) with `kernel/record`, and the
+ *  consumer `connection-derive` with `kernel/scheduler` (it derives the connections of entities whose resolutions
+ *  changed, read from entities' feed, at most a batch a firing); provides every op below; and returns the handle, or
+ *  refuses. Its work hold is the one the composition root bound with `THEME_PLACEMENT_WORK`. Called once, at
+ *  startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
-export declare function startTies(
+export const startTies: (
   start: TiesStart,
-): Outcome<
+) => Outcome<
   Ties,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
-  { readonly kernel?: string; readonly code?: string }
->;
+  { readonly kernel?: string; readonly kernelCode?: string }
+> = startTiesImpl;
 
 // ---- kinds of connection ----
 
@@ -190,12 +240,15 @@ export type Connection = {
 };
 
 /** Takes the handle, and answers the names `kernel/dimension` gave each connection kind. */
-export declare function connectionKinds(ties: Ties): Readonly<Record<ConnectionKind, RelationshipKindName>>;
+export const connectionKinds: (ties: Ties) => Readonly<Record<ConnectionKind, RelationshipKindName>> =
+  connectionKindsImpl;
 
 /** Takes the handle, and answers the edge kind `links_to` registered with `kernel/record`: the slice that captures a
- *  document writes, as the source's own links, the edges to the registered documents it links to, never as citations. */
+ *  document writes, as the source's own links, the edges to the registered documents it links to, never as citations.
+ *  Ties reads them through its own hold, so only from documents held in the scope that hold reaches: `kernel/record`
+ *  does not promise a hold's reads reach another scope, and until they do, a document held elsewhere shows no link. */
 // canon:xaka4d — The references of every document are held as edges between documents
-export declare function linksTo(ties: Ties): EdgeKind;
+export const linksTo: (ties: Ties) => EdgeKind = linksToImpl;
 
 // ---- the slots ties declares ----
 
@@ -208,10 +261,8 @@ export type SlotClosed = "slot_closed";
  *  part in an event (the values of `eventKinds(time).roles`), which ties imports from neither. Closed at the first
  *  call ties serves; until filled, `overlaps` walks no kind and answers none. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
-export declare function registerOverlapKinds(
-  ties: Ties,
-  kinds: readonly RelationshipKindName[],
-): Outcome<true, SlotClosed>;
+export const registerOverlapKinds: (ties: Ties, kinds: readonly RelationshipKindName[]) => Outcome<true, SlotClosed> =
+  registerOverlapKindsImpl;
 
 /** Whether an id names a hypothesis: the inquiry's own judgment, which ties holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
@@ -221,7 +272,8 @@ export type HypothesisTest = (id: Id<string>) => boolean;
  *  see, so `assertConnection` refuses an end that names a hypothesis; until the test is filled, it refuses
  *  `hypotheses_unreadable`. Every other act ties takes cites passages of captured documents, which no hypothesis is. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
-export declare function registerHypothesisTest(ties: Ties, test: HypothesisTest): Outcome<true, SlotClosed>;
+export const registerHypothesisTest: (ties: Ties, test: HypothesisTest) => Outcome<true, SlotClosed> =
+  registerHypothesisTestImpl;
 
 // ---- codes ----
 
@@ -250,7 +302,7 @@ export type HypothesesUnreadable = "hypotheses_unreadable";
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:rqwfmm — What grade D lacks is a captured document, not a basis
 // canon:a76azx — Grade is not credibility
-export declare const assertConnection: Op<
+export const assertConnection: Op<
   { readonly from: string; readonly to: string; readonly nature: string; readonly basis: string },
   Connection,
   | ArgumentsMalformed
@@ -261,22 +313,22 @@ export declare const assertConnection: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
->;
+> = assertConnectionImpl;
 
 /** Takes a member's connection and a reason, and withdraws it, the withdrawal kept. */
-export declare const withdrawConnection: Op<
+export const withdrawConnection: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
   ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
   "authored"
->;
+> = withdrawConnectionImpl;
 
 /** The pair bound by default: 500 pairs, the documents of an entity kept to 32. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
-export declare const PAIRS_DEFAULT: 500;
+export const PAIRS_DEFAULT: 500 = PAIRS_DEFAULTImpl;
 /** The most pairs one derivation may be asked for: 5,000, the documents kept to 100. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
-export declare const PAIRS_MAX: 5000;
+export const PAIRS_MAX: 5000 = PAIRS_MAXImpl;
 
 /** What one derivation through an entity wrote: the entity, how many documents and pairs, the bound applied, and
  *  whether the bound cut the set, in which case every connection through it says so and none is shown as complete. */
@@ -299,12 +351,12 @@ export type BoundMalformed = "bound_malformed";
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:0s66kg — Whether pairs stop being materialized above some number of documents is left to measurement
-export declare const deriveThrough: Op<
+export const deriveThrough: Op<
   { readonly entity: string; readonly bound: number | null },
   Derived,
   ArgumentsMalformed | BoundMalformed | ForeignCode,
   "authored"
->;
+> = deriveThroughImpl;
 
 /** The reference named is not one the entity's resolutions hold in that end's document. */
 export type MentionUnknown = "mention_unknown";
@@ -313,12 +365,12 @@ export type MentionUnknown = "mention_unknown";
  *  the member's choice of that mention for the end, superseding any earlier choice there; the connection's own pair is
  *  never rewritten, and its grade on that end becomes the chosen mention's. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
-export declare const chooseMention: Op<
+export const chooseMention: Op<
   { readonly connection: string; readonly end: string; readonly reference: unknown },
   Connection,
   ArgumentsMalformed | NotAMember | ConnectionUnknown | MentionUnknown,
   "authored"
->;
+> = chooseMentionImpl;
 
 /** The rule's key is not one of `SystemRuleKey`. */
 export type RuleUnknown = "rule_unknown";
@@ -327,14 +379,19 @@ export type RuleVersionStale = "rule_version_stale";
 
 /** Answers every system rule as held now. */
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
-export declare const systemRules: Op<Record<string, never>, readonly SystemRule[], ArgumentsMalformed, "look">;
+export const systemRules: Op<
+  Record<string, never>,
+  readonly SystemRule[],
+  ArgumentsMalformed,
+  "look"
+> = systemRulesImpl;
 
 /** Takes a rule's key, whether the system asserts on it, the pair bound (for `pair`; `null` otherwise), the version
  *  it revises and the member's reason, and writes the next version as the member's act. Connections already asserted
  *  keep the version they name; the next derivation uses the new one. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
-export declare const editSystemRule: Op<
+export const editSystemRule: Op<
   {
     readonly rule: string;
     readonly enabled: boolean;
@@ -345,7 +402,7 @@ export declare const editSystemRule: Op<
   SystemRule,
   ArgumentsMalformed | NotAMember | RuleUnknown | BoundMalformed | RuleVersionStale | TextMalformed,
   "authored"
->;
+> = editSystemRuleImpl;
 
 // ---- shared identifiers ----
 
@@ -372,12 +429,12 @@ export type EndNotInSpace = "end_not_in_space";
  *  connection at B, asserted by the system. A caller's referent reading is labeled the caller's. */
 // canon:r5ex3z — Grade is improvable
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
-export declare const judgeSharedIdentifier: Op<
+export const judgeSharedIdentifier: Op<
   { readonly space: string; readonly first: unknown; readonly second: unknown; readonly reading: string | null },
   SharedJudged,
   ArgumentsMalformed | EndUnknown | EndNotInSpace,
   "authored"
->;
+> = judgeSharedIdentifierImpl;
 
 // ---- sources attached to declared relations ----
 
@@ -386,27 +443,29 @@ export type RelationUnknown = "relation_unknown";
 /** The passage does not lie in a document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 
-/** Takes one of entities' declared relations and a passage of a held document that states it, and records the
- *  member's attached source: an evidenced connection between the relation's two entities, graded in its own right,
- *  which a walk takes in the declared hop's place. */
+/** Takes one of entities' declared relations, one of its two entities (through which the relation is read) and a
+ *  passage of a held document that states it, and records the member's attached source: an evidenced connection
+ *  between the relation's two entities, graded in its own right, which a walk takes in the declared hop's place. The
+ *  same passage attached again answers the source held. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
-export declare const attachStepSource: Op<
-  { readonly relation: string; readonly passage: unknown },
+export const attachStepSource: Op<
+  { readonly relation: string; readonly entity: string; readonly passage: unknown },
   Connection,
   ArgumentsMalformed | NotAMember | RelationUnknown | PassageUnknown,
   "authored"
->;
+> = attachStepSourceImpl;
 
 /** Takes an attached source and a reason, and withdraws it; the declared hop is walked as declared again. */
-export declare const withdrawStepSource: Op<
+export const withdrawStepSource: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
   ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
   "authored"
->;
+> = withdrawStepSourceImpl;
 
 /** Takes the handle and a declared relation's id, and answers its standing attached sources the call may see. */
-export declare function stepSourcesOf(ties: Ties, ctx: CallContext, relation: RelationId): readonly Connection[];
+export const stepSourcesOf: (ties: Ties, ctx: CallContext, relation: RelationId) => readonly Connection[] =
+  stepSourcesOfImpl;
 
 // ---- an agenda item's membership in a file ----
 
@@ -418,12 +477,12 @@ export type FileMembership = { readonly item: DocumentId; readonly file: Documen
  *  C, asserted by the system, labeled machine work and graded as inferred, never as the publisher's own link; each is
  *  derived again when either document is read again. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
-export declare const recordFileMemberships: Op<
+export const recordFileMemberships: Op<
   { readonly memberships: readonly unknown[] },
   readonly Connection[],
   ArgumentsMalformed | EndUnknown,
   "authored"
->;
+> = recordFileMembershipsImpl;
 
 /** A member's judgment of an inferred membership: confirmed or rejected, with who, when and why. The latest stands;
  *  the grade does not change. */
@@ -439,19 +498,19 @@ export type VerdictUnknown = "verdict_unknown";
 
 /** Takes an inferred membership, a verdict and a reason, and records the member's judgment. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
-export declare const judgeFileMembership: Op<
+export const judgeFileMembership: Op<
   { readonly connection: string; readonly verdict: string; readonly reason: string },
   MembershipJudgment,
   ArgumentsMalformed | NotAMember | ConnectionUnknown | VerdictUnknown | TextMalformed,
   "authored"
->;
+> = judgeFileMembershipImpl;
 
 // ---- themes ----
 
 /** A theme's id kind: prefix `THEME`, sequential, the old record's form. A theme's id is no bundle, content or
  *  entity id. */
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
-export declare const THEME_ID: IdKind<"THEME">;
+export const THEME_ID: IdKind<"THEME"> = THEME_IDImpl;
 
 /** A theme's id. */
 export type ThemeId = Id<"THEME">;
@@ -496,69 +555,80 @@ export type NotThePlacer = "not_the_placer";
  *  act. No machine declares one, and none is anonymous. */
 // canon:xwvn6w — A theme is declared by a member, never by a machine, and is never anonymous
 // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
-export declare const declareTheme: Op<
+export const declareTheme: Op<
   { readonly name: string; readonly test: string },
   Theme,
   ArgumentsMalformed | NotAMember | TextMalformed,
   "authored"
->;
+> = declareThemeImpl;
 
 /** Takes a theme, a target and a note (or `null`), and places the target in the theme as the member's act; a hunch
  *  standing there becomes membership. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
-export declare const placeInTheme: Op<
+export const placeInTheme: Op<
   { readonly theme: string; readonly target: unknown; readonly note: string | null },
   Placement,
   ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed,
   "authored"
->;
+> = placeInThemeImpl;
 
 /** What the assistant proposes for a theme: a target and a note. */
 export type ThemeProposal = { readonly theme: string; readonly target: CitedPassage; readonly note: string };
 
+/** What a request for theme placements asks: the theme to propose placements for. */
+export type ThemeAsk = { readonly theme: string };
+
+/** The kind of work ties asks for: proposed placements in a theme, received by `proposeForTheme`; accepting one vouches
+ *  for no statement. The composition root binds ties' work hold with it. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
+
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target, apart
  *  from membership, which a proposal never changes. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-export declare const proposeForTheme: Op<
+export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
   ArgumentsMalformed | ThemeUnknown | PassageUnknown,
   "propose"
->;
+> = proposeForThemeImpl;
+
+/** No proposal is held for the request named. */
+export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places it as the member's act, the uptake kept. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-export declare const acceptThemeProposal: Op<
+export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ForeignCode,
+  ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
->;
+> = acceptThemeProposalImpl;
 
 /** Takes a theme, a target and a reason, and withdraws a membership (its placer, or an administrator) or rejects a
  *  hunch (any member), the act kept. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-export declare const withdrawFromTheme: Op<
+export const withdrawFromTheme: Op<
   { readonly theme: string; readonly target: unknown; readonly reason: string },
   { readonly theme: ThemeId },
   ArgumentsMalformed | NotAMember | ThemeUnknown | PlacementAbsent | NotThePlacer | TextMalformed,
   "authored"
->;
+> = withdrawFromThemeImpl;
 
 /** Takes words (or `null`), a position and a limit (at most 2,000), and answers a page of themes whose name or test
  *  holds the words, newest first. */
-export declare const themes: Op<
+export const themes: Op<
   { readonly words: string | null; readonly after: string | null; readonly limit: number },
   Page<Theme>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = themesImpl;
 
 /** Takes a theme and a limit, and answers it with its memberships and its hunches apart, never mixed, each list
  *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-export declare const readTheme: Op<
+export const readTheme: Op<
   { readonly theme: string; readonly limit: number },
   {
     readonly theme: Theme;
@@ -568,23 +638,23 @@ export declare const readTheme: Op<
   },
   ArgumentsMalformed | ThemeUnknown,
   "look"
->;
+> = readThemeImpl;
 
 // ---- reads ----
 
 /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections,
  *  strongest first; derived connections through an entity whose derivation was cut say so. */
-export declare const connectionsOf: Op<
+export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
   Page<Connection> & { readonly truncated: boolean },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
->;
+> = connectionsOfImpl;
 
 /** Takes a document and a limit, and answers the connections asserted apart from derivation, as three lists: by
  *  members, by the source, and by containment. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
-export declare const asserted: Op<
+export const asserted: Op<
   { readonly document: string; readonly limit: number },
   {
     readonly member: readonly Connection[];
@@ -593,7 +663,7 @@ export declare const asserted: Op<
   },
   ArgumentsMalformed | EndUnknown,
   "look"
->;
+> = assertedImpl;
 
 /** An overlap between two people: the node both reach in one hop of the same kind, the two hops, whether the hops'
  *  validities meet at the moment asked (or leave it undetermined), and the size of the shared set: how many others
@@ -613,7 +683,7 @@ export type Overlap = {
  *  stored. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
-export declare const overlaps: Op<
+export const overlaps: Op<
   { readonly a: string; readonly b: string; readonly at: string },
   {
     readonly overlaps: readonly Overlap[];
@@ -625,4 +695,4 @@ export declare const overlaps: Op<
   },
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
->;
+> = overlapsImpl;

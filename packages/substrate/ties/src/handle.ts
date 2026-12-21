@@ -1,0 +1,45 @@
+// What the composition root and the packages above reach through ties' handle: the names its kinds were given, its two
+// slots, and the sources attached to a declared relation.
+import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { EdgeKind } from "@civicsmith/kernel-record";
+import type { RelationId } from "@civicsmith/substrate-entities";
+import type { Connection, ConnectionKind, HypothesisTest, SlotClosed, Ties } from "../contract.ts";
+import { stepSourcesFor } from "./evidenced.ts";
+import { accept, refuse } from "./outcome.ts";
+import { TiesState } from "./state.ts";
+
+export function connectionKinds(ties: Ties): Readonly<Record<ConnectionKind, RelationshipKindName>> {
+  return TiesState.of(ties).names();
+}
+
+export function linksTo(ties: Ties): EdgeKind {
+  const kind = TiesState.of(ties).linksTo;
+  if (kind === null) throw new TypeError("ties: links_to was not registered");
+  return kind;
+}
+
+/** Adds the kinds an overlap may share a node through, until ties serves its first call. */
+// canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
+export function registerOverlapKinds(ties: Ties, kinds: readonly RelationshipKindName[]): Outcome<true, SlotClosed> {
+  const state = TiesState.of(ties);
+  if (state.served) return refuse("slot_closed");
+  for (const kind of kinds) if (!state.overlapKinds.includes(kind)) state.overlapKinds.push(kind);
+  return accept(true);
+}
+
+/** Registers the one hypothesis test, until ties serves its first call. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+export function registerHypothesisTest(ties: Ties, test: HypothesisTest): Outcome<true, SlotClosed> {
+  const state = TiesState.of(ties);
+  if (state.served || state.hypothesis !== null) return refuse("slot_closed");
+  state.hypothesis = test;
+  return accept(true);
+}
+
+export function stepSourcesOf(ties: Ties, ctx: CallContext, relation: RelationId): readonly Connection[] {
+  const state = TiesState.of(ties);
+  state.served = true;
+  return stepSourcesFor(state, ctx, relation);
+}

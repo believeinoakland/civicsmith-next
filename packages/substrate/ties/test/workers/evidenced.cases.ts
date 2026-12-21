@@ -1,0 +1,380 @@
+// The system's rules as data members edit; shared identifiers judged by `found/id-spaces`; sources members attach to
+// declared relations; and an agenda item's inferred membership in a file.
+import assert from "node:assert/strict";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { declareRelation, type RelationId } from "@civicsmith/substrate-entities";
+import { walk } from "@civicsmith/substrate-traverse";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  asserted,
+  attachStepSource,
+  connectionKinds,
+  editSystemRule,
+  judgeFileMembership,
+  judgeSharedIdentifier,
+  recordFileMemberships,
+  stepSourcesOf,
+  systemRules,
+  withdrawStepSource,
+} from "../../contract.ts";
+import { act, actor, capture, entity, onPage, refusedWith, value, type World, world } from "./support.ts";
+
+const B = { scale: "connection", letter: "B" };
+const C = { scale: "connection", letter: "C" };
+
+const shared = (w: World, first: string, second: string, reading: string | null = "agrees") =>
+  act(w, judgeSharedIdentifier, {
+    space: "project",
+    first: { document: first, value: "C12345" },
+    second: { document: second, value: "c 12345" },
+    reading,
+  });
+
+export const Cases = casesObject({
+  // canon:v82hmg — The kinds of connection to look for are data members can view and edit
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+  "the system's rules are shipped at version 1 and each edit is the next version, as the member's act": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const shipped = value(await act(w, systemRules, {}, w.ctx.assistant));
+    assert.deepEqual(shipped, [
+      { key: "pair", enabled: true, pairBound: 500, version: 1, by: null, at: null, reason: null },
+      { key: "shared_identifier", enabled: true, pairBound: null, version: 1, by: null, at: null, reason: null },
+      { key: "file_containment", enabled: true, pairBound: null, version: 1, by: null, at: null, reason: null },
+    ]);
+    const edited = value(
+      await act(w, editSystemRule, { rule: "pair", enabled: true, pairBound: 1000, revises: 1, reason: "wider" }),
+    ).written;
+    assert.deepEqual([edited.version, edited.pairBound, edited.by, edited.reason], [2, 1000, actor("ann"), "wider"]);
+    assert.equal(value(await act(w, systemRules, {}))[0]?.version, 2);
+    refusedWith(
+      await act(w, editSystemRule, { rule: "pair", enabled: true, pairBound: 1000, revises: 1, reason: "x" }),
+      "rule_version_stale",
+    );
+    refusedWith(
+      await act(w, editSystemRule, { rule: "hunch", enabled: true, pairBound: null, revises: 1, reason: "x" }),
+      "rule_unknown",
+    );
+    for (const [rule, pairBound] of [
+      ["pair", null],
+      ["pair", 5001],
+      ["shared_identifier", 10],
+    ] as const)
+      refusedWith(
+        await act(w, editSystemRule, { rule, enabled: true, pairBound, revises: 2, reason: "x" }),
+        "bound_malformed",
+      );
+    refusedWith(
+      await act(w, editSystemRule, { rule: "pair", enabled: true, pairBound: 9, revises: 2, reason: " " }),
+      "text_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        editSystemRule,
+        { rule: "pair", enabled: true, pairBound: 9, revises: 2, reason: "x" },
+        w.ctx.operator,
+      ),
+      "not_a_member",
+    );
+    refusedWith(await act(w, editSystemRule, { rule: "pair" }), "arguments_malformed");
+    refusedWith(await act(w, systemRules, { extra: 1 }), "arguments_malformed");
+  },
+
+  // canon:r5ex3z — Grade is improvable
+  // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
+  "one identifier in two independent systems whose referent agrees is a connection at B, asserted by the system":
+    async (state) => {
+      const w = await world(state);
+      const a = capture(w);
+      const b = capture(w);
+      w.origins.set(a, "city-clerk");
+      w.origins.set(b, "county-assessor");
+      const judged = value(await shared(w, a, b)).written;
+      assert.equal(judged.judgment.verdict, "shared");
+      assert.equal(judged.judgment.counts, true);
+      assert.deepEqual(judged.judgment.referent, { by: "caller_reading", agrees: true });
+      assert.deepEqual(
+        [judged.first, judged.second],
+        [
+          { document: a, value: "C12345" },
+          { document: b, value: "c 12345" },
+        ],
+      );
+      const connection = judged.connection;
+      assert.ok(connection !== null);
+      assert.deepEqual(
+        [connection.kind, connection.from, connection.to, connection.grade],
+        ["shared_identifier", a, b, B],
+      );
+      assert.deepEqual(connection.assertedBy, { by: "system", rule: "shared_identifier", version: 1 });
+      assert.equal(value(await shared(w, b, a)).written.connection?.id, connection.id);
+    },
+
+  // canon:r5ex3z — Grade is improvable
+  "a judgment that does not count is held with its kind of no and makes no connection": async (state) => {
+    const w = await world(state);
+    const a = capture(w);
+    const b = capture(w);
+    const verdict = async (reading: string | null) => {
+      const judged = value(await shared(w, a, b, reading)).written;
+      return [judged.judgment.verdict, judged.connection];
+    };
+    assert.deepEqual(await verdict("agrees"), ["system_undetermined", null]);
+    w.origins.set(a, "city-clerk");
+    w.origins.set(b, "city-clerk");
+    assert.deepEqual(await verdict("agrees"), ["same_system", null]);
+    w.origins.set(b, "county-assessor");
+    assert.deepEqual(await verdict(null), ["referent_unread", null]);
+    assert.deepEqual(await verdict("disagrees"), ["referent_disagrees", null]);
+    value(
+      await act(w, editSystemRule, {
+        rule: "shared_identifier",
+        enabled: false,
+        pairBound: null,
+        revises: 1,
+        reason: "off",
+      }),
+    );
+    assert.deepEqual(await verdict("agrees"), ["shared", null]);
+  },
+
+  "a shared-identifier judgment is refused for a malformed pair, an end unseen, and a value outside the space": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const a = capture(w);
+    const hidden = capture(w, { hidden: true });
+    refusedWith(await shared(w, a, hidden, "maybe"), "arguments_malformed");
+    refusedWith(
+      await act(w, judgeSharedIdentifier, { space: "project", first: { document: a }, second: {}, reading: null }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        judgeSharedIdentifier,
+        {
+          space: "project",
+          first: { document: a, value: "C12345" },
+          second: { document: hidden, value: "c 12345" },
+          reading: null,
+        },
+        w.ctx.bo,
+      ),
+      "end_unknown",
+      [hidden],
+    );
+    refusedWith(await shared(w, a, "CAP-2026-9999", null), "end_unknown", ["CAP-2026-9999"]);
+    refusedWith(
+      await act(w, judgeSharedIdentifier, {
+        space: "project",
+        first: { document: a, value: "C12345" },
+        second: { document: hidden, value: "nothing like it" },
+        reading: null,
+      }),
+      "end_not_in_space",
+      [hidden],
+    );
+  },
+
+  // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+  "a passage a member attaches to a declared relation is an evidenced connection between its entities, walked": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await entity(w, "Pat Lee");
+    const body = await entity(w, "Harbor Council", "body");
+    const relation = value(
+      await act(w, declareRelation, { from: person, to: body, kind: "member_of", justification: "sits", cites: null }),
+    ).written.relation;
+    const document = capture(w, { hidden: true });
+    const source = value(
+      await act(w, attachStepSource, { relation, entity: body, passage: onPage(document, 2) }),
+    ).written;
+    assert.deepEqual(
+      [source.kind, source.from, source.to, source.grade, source.cites],
+      ["step_source", person, body, C, [onPage(document, 2)]],
+    );
+    assert.deepEqual(source.assertedBy, { by: "member", member: actor("ann") });
+    const again = value(await act(w, attachStepSource, { relation, entity: person, passage: onPage(document, 2) }));
+    assert.equal(again.written.id, source.id);
+    assert.deepEqual(
+      stepSourcesOf(w.ties, w.ctx.ann, relation).map((c) => c.id),
+      [source.id],
+    );
+    assert.deepEqual(stepSourcesOf(w.ties, w.ctx.bo, relation), []);
+    const kind = connectionKinds(w.ties).step_source;
+    const walked = value(
+      walk(w.traverse, w.ctx.ann, {
+        from: person,
+        to: body,
+        kinds: [kind],
+        at: "2026-12-21T10:00:00Z" as Instant,
+        depth: 1,
+      }),
+    );
+    assert.equal(walked.reached, true);
+    assert.deepEqual(walked.paths[0]?.hops[0]?.presented, { presented: "graded", grade: C, ends: null });
+  },
+
+  "attaching a source is refused for a malformed passage, a machine, a relation not read through the entity, and an unseen passage":
+    async (state) => {
+      const w = await world(state);
+      const person = await entity(w, "Pat Lee");
+      const other = await entity(w, "Sam Roe");
+      const body = await entity(w, "Harbor Council", "body");
+      const relation = value(
+        await act(w, declareRelation, {
+          from: person,
+          to: body,
+          kind: "member_of",
+          justification: "sits",
+          cites: null,
+        }),
+      ).written.relation;
+      const document = capture(w);
+      const hidden = capture(w, { hidden: true });
+      refusedWith(
+        await act(w, attachStepSource, { relation, entity: person, passage: { document } }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, attachStepSource, { relation, entity: person, passage: onPage(document) }, w.ctx.operator),
+        "not_a_member",
+      );
+      refusedWith(
+        await act(w, attachStepSource, { relation, entity: other, passage: onPage(document) }),
+        "relation_unknown",
+      );
+      refusedWith(
+        await act(w, attachStepSource, { relation: "REL-2026-9999", entity: person, passage: onPage(document) }),
+        "relation_unknown",
+      );
+      refusedWith(
+        await act(w, attachStepSource, { relation, entity: person, passage: onPage(hidden) }, w.ctx.bo),
+        "passage_unknown",
+      );
+      refusedWith(
+        await act(w, attachStepSource, { relation, entity: person, passage: onPage("CAP-2026-9999") }),
+        "passage_unknown",
+      );
+    },
+
+  "an attached source is withdrawn with a reason, and the relation's sources no longer list it": async (state) => {
+    const w = await world(state);
+    const person = await entity(w, "Pat Lee");
+    const body = await entity(w, "Harbor Council", "body");
+    const relation = value(
+      await act(w, declareRelation, { from: person, to: body, kind: "member_of", justification: "sits", cites: null }),
+    ).written.relation as RelationId;
+    const document = capture(w);
+    const source = value(
+      await act(w, attachStepSource, { relation, entity: person, passage: onPage(document) }),
+    ).written;
+    refusedWith(await act(w, withdrawStepSource, { connection: source.id, reason: "" }), "text_malformed");
+    refusedWith(await act(w, withdrawStepSource, { connection: "tie-99", reason: "x" }), "connection_unknown");
+    refusedWith(
+      await act(w, withdrawStepSource, { connection: source.id, reason: "x" }, w.ctx.operator),
+      "not_a_member",
+    );
+    refusedWith(await act(w, withdrawStepSource, { connection: source.id }), "arguments_malformed");
+    value(await act(w, withdrawStepSource, { connection: source.id, reason: "misread" }));
+    assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ann, relation), []);
+  },
+
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "an inferred membership is a connection at C, labeled machine work, apart from the source's links": async (state) => {
+    const w = await world(state);
+    const item = capture(w);
+    const file = capture(w);
+    const agenda = capture(w, { links: [item] });
+    const basis = onPage(agenda, 3);
+    const [held] = value(await act(w, recordFileMemberships, { memberships: [{ item, file, basis }] })).written;
+    assert.ok(held !== undefined);
+    assert.deepEqual(
+      [held.kind, held.from, held.to, held.grade, held.inferred, held.cites],
+      ["file_member", item, file, C, true, [basis]],
+    );
+    assert.deepEqual(held.assertedBy, { by: "system", rule: "file_containment", version: 1 });
+    const [again] = value(await act(w, recordFileMemberships, { memberships: [{ item, file, basis }] })).written;
+    assert.equal(again?.id, held.id);
+    const read = value(await act(w, asserted, { document: item, limit: 10 }));
+    assert.deepEqual(
+      read.containment.map((c) => c.id),
+      [held.id],
+    );
+    assert.deepEqual(
+      read.source.map((c) => [c.kind, c.from, c.to, c.grade]),
+      [["source_link", agenda, item, { scale: "connection", letter: "A" }]],
+    );
+    assert.deepEqual(read.member, []);
+  },
+
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "a member confirms or rejects an inferred membership, the latest standing, the grade unchanged": async (state) => {
+    const w = await world(state);
+    const item = capture(w);
+    const file = capture(w);
+    const hidden = capture(w, { hidden: true });
+    const [held] = value(
+      await act(w, recordFileMemberships, { memberships: [{ item, file, basis: onPage(hidden) }] }),
+    ).written;
+    assert.ok(held !== undefined);
+    const judged = value(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: "printed under it" }),
+    ).written;
+    assert.deepEqual([judged.verdict, judged.by, judged.reason], ["confirmed", actor("ann"), "printed under it"]);
+    value(await act(w, judgeFileMembership, { connection: held.id, verdict: "rejected", reason: "wrong item" }));
+    refusedWith(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "maybe", reason: "x" }),
+      "verdict_unknown",
+    );
+    refusedWith(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: " " }),
+      "text_malformed",
+    );
+    refusedWith(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: "x" }, w.ctx.bo),
+      "connection_unknown",
+    );
+    refusedWith(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: "x" }, w.ctx.operator),
+      "not_a_member",
+    );
+    refusedWith(await act(w, judgeFileMembership, { connection: held.id }), "arguments_malformed");
+  },
+
+  "recording memberships is refused for a malformed one or an end unseen, and holds none with the rule off": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const item = capture(w);
+    const file = capture(w);
+    const hidden = capture(w, { hidden: true });
+    refusedWith(
+      await act(w, recordFileMemberships, { memberships: [{ item, file: item, basis: onPage(item) }] }),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, recordFileMemberships, { memberships: [{ item, file }] }), "arguments_malformed");
+    refusedWith(
+      await act(w, recordFileMemberships, { memberships: [{ item, file: hidden, basis: onPage(file) }] }, w.ctx.bo),
+      "end_unknown",
+      [hidden],
+    );
+    value(
+      await act(w, editSystemRule, {
+        rule: "file_containment",
+        enabled: false,
+        pairBound: null,
+        revises: 1,
+        reason: "x",
+      }),
+    );
+    assert.deepEqual(
+      value(await act(w, recordFileMemberships, { memberships: [{ item, file, basis: onPage(file) }] })).written,
+      [],
+    );
+  },
+});

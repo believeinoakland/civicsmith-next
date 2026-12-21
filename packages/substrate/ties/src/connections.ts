@@ -1,0 +1,261 @@
+// The connections ties holds and those it reads from the record's `links_to` edges, presented as the contract's
+// `Connection`: who asserted each, its earned grade, and for one through an entity each end's grade and determining
+// reference, a member's choice of mention answering on its end.
+import {
+  type Derivation,
+  type EndGrades,
+  type Grade,
+  gradeRank,
+  type KindClass,
+  type RelationshipId,
+  weakerGrade,
+} from "@civicsmith/kernel-dimension";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitedPassage, EntityId, Reference } from "@civicsmith/substrate-entities";
+import type { AssertedBy, Connection, ConnectionKind, Nature, SystemRuleKey } from "../contract.ts";
+import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { CHOICE, CONNECTION, DERIVATION } from "./tables.ts";
+
+/** The hub bound of every kind ties registers: the exploration's fan-out. */
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export const HUB_BOUND = 1000;
+
+/** Ties' kinds in the order registered, each with its class: `mentioned_together` derived, `theme_hunch` a hunch's,
+ *  every other evidenced. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const KINDS: readonly { readonly kind: ConnectionKind; readonly class: KindClass }[] = Object.freeze([
+  { kind: "mentioned_together", class: "derived" },
+  { kind: "source_link", class: "evidenced" },
+  { kind: "shared_identifier", class: "evidenced" },
+  { kind: "asserted_referential", class: "evidenced" },
+  { kind: "asserted_temporal", class: "evidenced" },
+  { kind: "step_source", class: "evidenced" },
+  { kind: "file_member", class: "evidenced" },
+  { kind: "theme_member", class: "evidenced" },
+  { kind: "theme_hunch", class: "hunch" },
+]);
+
+/** A connection's nature: every kind is referential but a member's temporal assertion. */
+// canon:ekyegk — Referential and temporal connections are never collapsed into one, and are shown apart
+export const natureOf = (kind: ConnectionKind): Nature => (kind === "asserted_temporal" ? "temporal" : "referential");
+
+export const connectionGrade = (letter: "A" | "B" | "C" | "D" | null): Grade => ({ scale: "connection", letter });
+export const testimony = (author: Actor): Grade => ({ scale: "testimony", letter: "D", author });
+
+/** The fields a held connection is written with. */
+export type Held = {
+  readonly id?: string;
+  readonly kind: ConnectionKind;
+  readonly from: string;
+  readonly to: string;
+  readonly assertedBy: AssertedBy;
+  readonly grade: Grade;
+  readonly through?: EntityId | null;
+  readonly ends?: EndGrades | null;
+  readonly references?: { readonly from: Reference | null; readonly to: Reference | null };
+  readonly basis?: string | null;
+  readonly cites?: readonly CitedPassage[];
+  readonly inferred?: boolean;
+  readonly derivation?: Derivation | null;
+  readonly relation?: string | null;
+  readonly pairKey?: string | null;
+  readonly at: Instant;
+};
+
+const json = (value: unknown): string | null => (value === null || value === undefined ? null : JSON.stringify(value));
+
+/** Writes a connection in the transaction and returns its id: the id given (a derived connection's), or the next
+ *  `tie-` number. */
+export function writeConnection(tx: Transaction, held: Held): RelationshipId {
+  const [last] = runIn(tx, sql`SELECT coalesce(max(seq), 0) AS n FROM ${CONNECTION}`);
+  const id = held.id ?? `tie-${Number(last?.n ?? 0) + 1}`;
+  const by = held.assertedBy;
+  runIn(
+    tx,
+    sql`INSERT INTO ${CONNECTION} (id, kind, from_id, to_id, author_kind, author, rule, rule_version, grade, rank, through, ends, ref_from, ref_to, basis, cites, inferred, method, as_of, relation, pair_key, made_at) VALUES (${id}, ${held.kind}, ${held.from}, ${held.to}, ${by.by}, ${by.by === "member" ? by.member : null}, ${by.by === "system" ? by.rule : null}, ${by.by === "system" ? by.version : null}, ${JSON.stringify(held.grade)}, ${gradeRank(held.grade)}, ${held.through ?? null}, ${json(held.ends)}, ${json(held.references?.from)}, ${json(held.references?.to)}, ${held.basis ?? null}, ${JSON.stringify(held.cites ?? [])}, ${held.inferred === true ? 1 : 0}, ${held.derivation?.method ?? null}, ${held.derivation?.asOf ?? null}, ${held.relation ?? null}, ${held.pairKey ?? null}, ${held.at})`,
+  );
+  return id as RelationshipId;
+}
+
+/** Who asserted a held connection, as its row records it. */
+function assertedByOf(row: Row): AssertedBy {
+  const kind = text(row.author_kind);
+  if (kind === "member") return { by: "member", member: text(row.author) as Actor };
+  if (kind === "system")
+    return { by: "system", rule: text(row.rule) as SystemRuleKey, version: Number(row.rule_version) };
+  return { by: "source" };
+}
+
+/** A member's standing choice of mention on each end of a derived connection's pair, if any. */
+function choicesOf(
+  state: TiesState,
+  pairKey: string,
+): {
+  readonly from: { reference: Reference; grade: Grade } | null;
+  readonly to: { reference: Reference; grade: Grade } | null;
+} {
+  const out: {
+    from: { reference: Reference; grade: Grade } | null;
+    to: { reference: Reference; grade: Grade } | null;
+  } = { from: null, to: null };
+  for (const row of state.rows(
+    sql`SELECT side, reference, grade FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
+  )) {
+    const chosen = {
+      reference: JSON.parse(text(row.reference)) as Reference,
+      grade: JSON.parse(text(row.grade)) as Grade,
+    };
+    if (row.side === "from") out.from = chosen;
+    else out.to = chosen;
+  }
+  return out;
+}
+
+/** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
+ *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
+ *  then the weaker of the two ends. */
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+export function connectionOf(state: TiesState, row: Row): Connection {
+  const kind = text(row.kind) as ConnectionKind;
+  let grade = JSON.parse(text(row.grade)) as Grade;
+  let ends = jsonOrNull<EndGrades>(row.ends);
+  let references = {
+    from: jsonOrNull<Reference>(row.ref_from),
+    to: jsonOrNull<Reference>(row.ref_to),
+  };
+  if (kind === "mentioned_together" && ends !== null && row.pair_key !== null) {
+    const chosen = choicesOf(state, text(row.pair_key));
+    if (chosen.from !== null || chosen.to !== null) {
+      const from = chosen.from?.grade ?? ends.from;
+      const to = chosen.to?.grade ?? ends.to;
+      const weaker = weakerGrade(from, to);
+      ends = { from, to, weaker };
+      grade = weaker;
+      references = {
+        from: chosen.from?.reference ?? references.from,
+        to: chosen.to?.reference ?? references.to,
+      };
+    }
+  }
+  const method = textOrNull(row.method);
+  const asOf = textOrNull(row.as_of);
+  return {
+    id: text(row.id) as RelationshipId,
+    kind,
+    nature: natureOf(kind),
+    from: text(row.from_id) as Id<string>,
+    to: text(row.to_id) as Id<string>,
+    assertedBy: assertedByOf(row),
+    grade,
+    through: textOrNull(row.through) as EntityId | null,
+    ends,
+    references,
+    basis: textOrNull(row.basis),
+    cites: JSON.parse(text(row.cites)) as CitedPassage[],
+    inferred: Number(row.inferred) === 1,
+    derivation: method === null || asOf === null ? null : { method, asOf },
+    at: text(row.made_at) as Instant,
+  };
+}
+
+/** Whether the call may see a held connection: both its ends and every document it cites. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function seen(state: TiesState, ctx: CallContext, connection: Connection, memo: Map<string, boolean>): boolean {
+  return (
+    state.sees(ctx, connection.from, memo) &&
+    state.sees(ctx, connection.to, memo) &&
+    connection.cites.every((cited) => state.sees(ctx, cited.document, memo))
+  );
+}
+
+/** The standing connection of one of the kinds given with that id, if the call may see it. */
+export function standingConnection(
+  state: TiesState,
+  ctx: CallContext,
+  id: string,
+  kinds: readonly ConnectionKind[],
+): Connection | null {
+  const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
+  if (row === undefined || !kinds.includes(text(row.kind) as ConnectionKind)) return null;
+  const connection = connectionOf(state, row);
+  return seen(state, ctx, connection, new Map()) ? connection : null;
+}
+
+/** The standing held connections with the node at an end, or, for an entity, through it, of the kinds given (all when
+ *  `null`), as the call may see them. */
+export function heldWith(
+  state: TiesState,
+  ctx: CallContext,
+  node: string,
+  kinds: readonly ConnectionKind[] | null,
+  memo: Map<string, boolean>,
+): Connection[] {
+  const kindList = JSON.stringify(kinds ?? KINDS.map((k) => k.kind));
+  return state
+    .rows(
+      sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node}) AND kind IN (SELECT value FROM json_each(${kindList})) ORDER BY id`,
+    )
+    .map((row) => connectionOf(state, row))
+    .filter((connection) => seen(state, ctx, connection, memo));
+}
+
+/** The id of a source's link from one document to another: there is one connection per ordered pair. */
+export const linkId = (from: string, to: string): RelationshipId => `links_to:${from}>${to}` as RelationshipId;
+
+/** A link the source itself made, read from the record's `links_to` edge, as a connection at A asserted by the
+ *  source. */
+// canon:bkqshe — A link the source itself made is recorded as asserted by the source
+// canon:xaka4d — The references of every document are held as edges between documents
+// canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
+function link(from: string, to: string, at: Instant): Connection {
+  return {
+    id: linkId(from, to),
+    kind: "source_link",
+    nature: "referential",
+    from: from as Id<string>,
+    to: to as Id<string>,
+    assertedBy: { by: "source" },
+    grade: connectionGrade("A"),
+    through: null,
+    ends: null,
+    references: { from: null, to: null },
+    basis: null,
+    cites: [],
+    inferred: false,
+    derivation: null,
+    at,
+  };
+}
+
+/** The links the source made from the node and to it, from the standing (not severed) `links_to` edges of the
+ *  documents the call may see. */
+// canon:xaka4d — The references of every document are held as edges between documents
+export function linksWith(state: TiesState, ctx: CallContext, node: string, memo: Map<string, boolean>): Connection[] {
+  const kind = state.linksTo;
+  if (kind === null) return [];
+  const own = readBundle(state.record, ctx, node as Id<string>);
+  if (!own.ok) return [];
+  const out = new Map<string, Connection>();
+  for (const edge of own.value.edges)
+    if (edge.kind === kind && edge.status !== "severed" && edge.target !== node && state.sees(ctx, edge.target, memo))
+      out.set(linkId(node, edge.target), link(node, edge.target, own.value.promotedAt));
+  const into = dependentsOf(state.record, ctx, node as Id<string>);
+  if (into.ok)
+    for (const derived of into.value) {
+      if (derived.edge.kind !== kind || derived.edge.status === "severed" || derived.from === node) continue;
+      const source = readBundle(state.record, ctx, derived.from);
+      if (source.ok) out.set(linkId(derived.from, node), link(derived.from, node, source.value.promotedAt));
+    }
+  return [...out.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** Whether the last derivation through the entity was cut by its bound. */
+export function derivationCut(state: TiesState, entity: string): boolean {
+  const [row] = state.rows(sql`SELECT truncated FROM ${DERIVATION} WHERE entity = ${entity}`);
+  return row !== undefined && Number(row.truncated) === 1;
+}

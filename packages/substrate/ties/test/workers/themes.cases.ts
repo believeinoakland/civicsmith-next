@@ -1,0 +1,341 @@
+// Themes: declared by a member with a test, shown with the declarer's handle; placed by members, graded as any
+// connection is; proposed as hunches apart from membership and taken up by a member; withdrawn or rejected with the act
+// kept; listed and read; and never the basis of a claim.
+import assert from "node:assert/strict";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import { askForWork } from "@civicsmith/kernel-work";
+import { walk } from "@civicsmith/substrate-traverse";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptThemeProposal,
+  connectionKinds,
+  declareTheme,
+  placeInTheme,
+  proposeForTheme,
+  readTheme,
+  THEME_PLACEMENT_WORK,
+  themes,
+  withdrawFromTheme,
+} from "../../contract.ts";
+import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
+
+const D = (who: string) => ({ scale: "testimony", letter: "D", author: actor(who) });
+
+async function declared(w: World, name = "Water deals", test = "The passage concerns a water contract") {
+  return value(await act(w, declareTheme, { name, test })).written;
+}
+
+/** A request for theme placements, as the member's route takes it. */
+async function request(w: World, theme: string) {
+  return value(await askForWork(w.work, w.ctx.ann, THEME_PLACEMENT_WORK, { theme }, null)).request;
+}
+
+export const Cases = casesObject({
+  // canon:xwvn6w — A theme is declared by a member, never by a machine, and is never anonymous
+  // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
+  // canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
+  // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
+  "a theme is declared by a member with its test, and shows the declarer to an administrator alone": async (state) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    assert.match(theme.id, /^THEME-2026-\d{4,}$/);
+    assert.deepEqual(
+      [theme.name, theme.test, theme.declarerHandle, theme.declarer],
+      ["Water deals", "The passage concerns a water contract", "ann", null],
+    );
+    const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }, w.ctx.ada));
+    assert.deepEqual([read.theme.declarerHandle, read.theme.declarer], ["ann", actor("ann")]);
+    refusedWith(await act(w, declareTheme, { name: "Ideas", test: "   " }), "text_malformed");
+    refusedWith(await act(w, declareTheme, { name: "", test: "a test" }), "text_malformed");
+    refusedWith(await act(w, declareTheme, { name: "x".repeat(201), test: "a test" }), "text_malformed");
+    refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, w.ctx.operator), "not_a_member");
+    refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, w.ctx.assistant), "assistant_fenced");
+    refusedWith(await act(w, declareTheme, { name: "Ideas" }), "arguments_malformed");
+  },
+
+  // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+  "a member's placement is membership graded D on the placer's word; placing it again changes nothing": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    const document = capture(w);
+    const target = onPage(document, 1);
+    const placed = value(await act(w, placeInTheme, { theme: theme.id, target, note: "clause 4" })).written;
+    assert.deepEqual(placed, {
+      theme: theme.id,
+      target,
+      standing: "member",
+      grade: D("ann"),
+      byHandle: "ann",
+      note: "clause 4",
+      at: placed.at,
+    });
+    const again = value(await act(w, placeInTheme, { theme: theme.id, target, note: null }, w.ctx.bo)).written;
+    assert.deepEqual(again, placed);
+    refusedWith(await act(w, placeInTheme, { theme: "THEME-2026-9999", target, note: null }), "theme_unknown");
+    refusedWith(
+      await act(w, placeInTheme, { theme: theme.id, target: { document }, note: null }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, placeInTheme, { theme: theme.id, target: onPage("CAP-2026-9999"), note: null }),
+      "passage_unknown",
+    );
+    refusedWith(await act(w, placeInTheme, { theme: theme.id, target, note: "  " }), "text_malformed");
+    refusedWith(await act(w, placeInTheme, { theme: theme.id, target, note: null }, w.ctx.operator), "not_a_member");
+  },
+
+  // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+  "a proposal is a hunch, ungraded and apart, never demoting membership; a member's placement there makes it membership":
+    async (state) => {
+      const w = await world(state);
+      const theme = await declared(w);
+      const document = capture(w);
+      const proposal = (page: number) => ({ theme: theme.id, target: onPage(document, page), note: "mentions water" });
+      const hunch = value(
+        await act(w, proposeForTheme, { request: await request(w, theme.id), proposal: proposal(2) }, w.ctx.assistant),
+      );
+      assert.deepEqual(
+        [hunch.standing, hunch.grade, hunch.byHandle, hunch.note],
+        ["hunch", null, "ai-1", "mentions water"],
+      );
+      let read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
+      assert.deepEqual([read.members.length, read.hunches.length], [0, 1]);
+      value(await act(w, placeInTheme, { theme: theme.id, target: onPage(document, 3), note: null }));
+      const kept = value(
+        await act(w, proposeForTheme, { request: await request(w, theme.id), proposal: proposal(3) }, w.ctx.assistant),
+      );
+      assert.deepEqual([kept.standing, kept.byHandle], ["member", "ann"]);
+      value(await act(w, placeInTheme, { theme: theme.id, target: onPage(document, 2), note: "checked" }, w.ctx.bo));
+      read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
+      assert.deepEqual(
+        read.members.map((p) => [p.target, p.byHandle, p.grade]),
+        [
+          [onPage(document, 2), "bo", D("bo")],
+          [onPage(document, 3), "ann", D("ann")],
+        ].sort((a, b) => JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0]))),
+      );
+      assert.deepEqual(read.hunches, []);
+      refusedWith(
+        await act(
+          w,
+          proposeForTheme,
+          { request: await request(w, theme.id), proposal: { theme: theme.id } },
+          w.ctx.assistant,
+        ),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, proposeForTheme, { request: "not-a-request", proposal: proposal(2) }, w.ctx.assistant),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          proposeForTheme,
+          { request: await request(w, theme.id), proposal: { ...proposal(2), theme: "THEME-2026-9999" } },
+          w.ctx.assistant,
+        ),
+        "theme_unknown",
+      );
+      refusedWith(
+        await act(
+          w,
+          proposeForTheme,
+          { request: await request(w, theme.id), proposal: { ...proposal(2), target: onPage("CAP-2026-9999") } },
+          w.ctx.assistant,
+        ),
+        "passage_unknown",
+      );
+    },
+
+  // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a member takes a proposal up as proposed or as edited, and it is placed as the member's act": async (state) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    const document = capture(w);
+    const first = await request(w, theme.id);
+    value(
+      await act(
+        w,
+        proposeForTheme,
+        { request: first, proposal: { theme: theme.id, target: onPage(document, 1), note: "a" } },
+        w.ctx.assistant,
+      ),
+    );
+    const taken = value(
+      await act(w, acceptThemeProposal, { request: first, taken: { uptake: "as_proposed" } }),
+    ).written;
+    assert.deepEqual([taken.standing, taken.byHandle, taken.grade, taken.note], ["member", "ann", D("ann"), "a"]);
+    const second = await request(w, theme.id);
+    value(
+      await act(
+        w,
+        proposeForTheme,
+        { request: second, proposal: { theme: theme.id, target: onPage(document, 2), note: "b" } },
+        w.ctx.assistant,
+      ),
+    );
+    const edited = value(
+      await act(w, acceptThemeProposal, {
+        request: second,
+        taken: { uptake: "edited", content: { theme: theme.id, target: onPage(document, 4), note: "page 5 instead" } },
+      }),
+    ).written;
+    assert.deepEqual([edited.target, edited.note, edited.standing], [onPage(document, 4), "page 5 instead", "member"]);
+    const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
+    assert.deepEqual(
+      read.hunches.map((p) => p.target),
+      [onPage(document, 2)],
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, { request: await request(w, theme.id), taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, { request: first, taken: { uptake: "shrug" } }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, { request: first, taken: { uptake: "edited", content: {} } }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, { request: first, taken: { uptake: "as_proposed" } }, w.ctx.operator),
+      "not_a_member",
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, {
+        request: second,
+        taken: { uptake: "own_words", content: { theme: "THEME-2026-9999", target: onPage(document, 4), note: "x" } },
+      }),
+      "theme_unknown",
+    );
+    refusedWith(
+      await act(w, acceptThemeProposal, {
+        request: second,
+        taken: { uptake: "own_words", content: { theme: theme.id, target: onPage("CAP-2026-9999"), note: "x" } },
+      }),
+      "passage_unknown",
+    );
+  },
+
+  // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+  // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+  "its placer or an administrator withdraws a membership, any member rejects a hunch, and a later placement is afresh":
+    async (state) => {
+      const w = await world(state);
+      const theme = await declared(w);
+      const document = capture(w);
+      const target = onPage(document, 1);
+      value(await act(w, placeInTheme, { theme: theme.id, target, note: null }));
+      refusedWith(
+        await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "no" }, w.ctx.bo),
+        "not_the_placer",
+      );
+      refusedWith(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "" }), "text_malformed");
+      refusedWith(
+        await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "x" }, w.ctx.operator),
+        "not_a_member",
+      );
+      assert.deepEqual(
+        value(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "fails the test" }, w.ctx.ada))
+          .written,
+        { theme: theme.id },
+      );
+      refusedWith(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "again" }), "placement_absent");
+      refusedWith(await act(w, withdrawFromTheme, { theme: "THEME-2026-9999", target, reason: "x" }), "theme_unknown");
+      refusedWith(await act(w, withdrawFromTheme, { theme: theme.id, target: {}, reason: "x" }), "arguments_malformed");
+      const hunch = onPage(document, 2);
+      value(
+        await act(
+          w,
+          proposeForTheme,
+          { request: await request(w, theme.id), proposal: { theme: theme.id, target: hunch, note: "maybe" } },
+          w.ctx.assistant,
+        ),
+      );
+      value(await act(w, withdrawFromTheme, { theme: theme.id, target: hunch, reason: "not water" }, w.ctx.bo));
+      const placed = value(
+        await act(w, placeInTheme, { theme: theme.id, target, note: "after all" }, w.ctx.bo),
+      ).written;
+      assert.deepEqual([placed.byHandle, placed.note], ["bo", "after all"]);
+      const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
+      assert.deepEqual([read.members.length, read.hunches.length], [1, 0]);
+    },
+
+  "themes are listed newest first, narrowed by words in the name or the test, page by page": async (state) => {
+    const w = await world(state);
+    const water = await declared(w, "Water deals", "Concerns a water contract");
+    const parks = await declared(w, "Parks", "Concerns parkland");
+    const pipes = await declared(w, "Pipes", "Concerns WATER mains");
+    const all = value(await act(w, themes, { words: null, after: null, limit: 2 }, w.ctx.assistant));
+    assert.deepEqual(
+      all.items.map((t) => t.id),
+      [pipes.id, parks.id],
+    );
+    assert.equal(all.next, parks.id);
+    const rest = value(await act(w, themes, { words: null, after: all.next, limit: 2 }));
+    assert.deepEqual([rest.items.map((t) => t.id), rest.next], [[water.id], null]);
+    const narrowed = value(await act(w, themes, { words: "water", after: null, limit: 10 }));
+    assert.deepEqual(
+      narrowed.items.map((t) => t.id),
+      [pipes.id, water.id],
+    );
+    refusedWith(await act(w, themes, { words: null, after: "THEME-2026-9999", limit: 2 }), "position_malformed");
+    refusedWith(await act(w, themes, { words: null, after: null, limit: 2001 }), "arguments_malformed");
+  },
+
+  "a theme read leaves out, uncounted, each placement in a document the call cannot see, and bounds each list": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    const seen = capture(w);
+    const hidden = capture(w, { hidden: true });
+    for (const page of [0, 1, 2])
+      value(await act(w, placeInTheme, { theme: theme.id, target: onPage(seen, page), note: null }));
+    value(await act(w, placeInTheme, { theme: theme.id, target: onPage(hidden), note: null }));
+    const bo = value(await act(w, readTheme, { theme: theme.id, limit: 3 }, w.ctx.bo));
+    assert.deepEqual([bo.members.length, bo.truncated], [3, false]);
+    const ann = value(await act(w, readTheme, { theme: theme.id, limit: 3 }));
+    assert.deepEqual([ann.members.length, ann.truncated], [3, true]);
+    refusedWith(await act(w, readTheme, { theme: "THEME-2026-9999", limit: 3 }), "theme_unknown");
+    refusedWith(await act(w, readTheme, { theme: theme.id, limit: 0 }), "arguments_malformed");
+  },
+
+  // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+  "a membership is walked as theme_member, graded, and a hunch is never walked": async (state) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    const member = capture(w);
+    const proposed = capture(w);
+    value(await act(w, placeInTheme, { theme: theme.id, target: onPage(member), note: null }));
+    value(
+      await act(
+        w,
+        proposeForTheme,
+        { request: await request(w, theme.id), proposal: { theme: theme.id, target: onPage(proposed), note: "x" } },
+        w.ctx.assistant,
+      ),
+    );
+    const kinds = connectionKinds(w.ties);
+    const walked = value(
+      walk(w.traverse, w.ctx.ann, {
+        from: theme.id,
+        to: null,
+        kinds: [kinds.theme_member, kinds.theme_hunch],
+        at: "2026-12-21T10:00:00Z" as Instant,
+        depth: 1,
+      }),
+    );
+    assert.deepEqual(
+      walked.paths.map((path) => [path.hops[0]?.reaches, path.hops[0]?.presented]),
+      [[member, { presented: "graded", grade: D("ann"), ends: null }]],
+    );
+    assert.equal(heldAndVisible(w.captures.hold, w.ctx.ann, theme.id).ok, true);
+  },
+});
