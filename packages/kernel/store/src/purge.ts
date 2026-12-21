@@ -58,31 +58,29 @@ export async function purge(
   if (held) return refuse("hold_in_place");
   const bundle = target.form === "bundle" ? target.bundle : null;
   prepare(state);
-  const counts = state.engine.transactionSync(() =>
-    withPermit(state, () => {
-      const cleared: { owner: PackageName; table: TableName; cleared: number }[] = [];
-      for (const entry of state.bound) {
-        const scopes = entry.scope === "every" ? SCOPES : [entry.scope];
-        for (const declared of entry.tables) {
-          const table = TableDecl.of(declared);
-          let count = 0;
-          const column = whole ? null : table.bundleColumn;
-          if (table.purge === "clear" && (whole || column !== null)) {
-            for (const scope of scopes) {
-              const physical = physicalName(scope, entry.name, table.name);
-              if (!tableExists(state, physical)) continue;
-              const where = column === null ? "" : ` WHERE ${column} IS ?`;
-              const bindings = column === null ? [] : [bundle];
-              const [row] = state.exec(`SELECT count(*) AS n FROM ${physical}${where}`, ...bindings);
-              count += Number(row?.n);
-              state.exec(`DELETE FROM ${physical}${where}`, ...bindings);
-            }
+  const counts = state.engine.transactionSync(() => {
+    const cleared: { owner: PackageName; table: TableName; cleared: number }[] = [];
+    for (const entry of state.bound) {
+      const scopes = entry.scope === "every" ? SCOPES : [entry.scope];
+      for (const declared of entry.tables) {
+        const table = TableDecl.of(declared);
+        let count = 0;
+        const column = whole ? null : table.bundleColumn;
+        if (table.purge === "clear" && (whole || column !== null)) {
+          for (const scope of scopes) {
+            const physical = physicalName(scope, entry.name, table.name);
+            if (!tableExists(state, physical)) continue;
+            const where = column === null ? "" : ` WHERE ${column} IS ?`;
+            const bindings = column === null ? [] : [bundle];
+            const [row] = state.exec(`SELECT count(*) AS n FROM ${physical}${where}`, ...bindings);
+            count += Number(row?.n);
+            withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical}${where}`, ...bindings));
           }
-          cleared.push({ owner: entry.name, table: table.name, cleared: count });
         }
+        cleared.push({ owner: entry.name, table: table.name, cleared: count });
       }
-      return cleared;
-    }),
-  );
+    }
+    return cleared;
+  });
   return accept({ form: target.form, counts });
 }

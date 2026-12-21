@@ -16,7 +16,7 @@ import type {
   TableUnreachable,
   Transaction,
 } from "../contract.ts";
-import { engineValue, isStorable } from "./engine.ts";
+import { engineValue, isStorable, withinValueLimit } from "./engine.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, commitsOf, Handle, RootTransaction, type StoreState, Tx, withPermit } from "./state.ts";
@@ -26,14 +26,20 @@ import { TableDecl } from "./tables.ts";
 // Thrown inside a read to undo a statement that wrote.
 class ReadWrote extends Error {}
 
-// A read that writes is refused, and what it wrote undone, as the engine refuses a write to a read-only database.
+// A read is a statement whose first word reads (`SELECT`, `VALUES` or `WITH`); one that writes all the same, as
+// `WITH … DELETE` may, is refused and what it wrote undone. The store, not the engine, refuses it, so the refusal
+// carries no engine's code.
 export function read(
   store: PackageStore,
   statement: Statement,
 ): Outcome<readonly Row[], TableUnreachable | ColumnUnexposed | StatementRefused, RunDetail> {
   const handle = Handle.of(store);
-  const written = write(statement, { store: handle.store, owner: handle.owner, scope: handle.scope, migrating: null });
-  if (written === null) return refuse("table_unreachable");
+  const written = write(
+    statement,
+    { store: handle.store, owner: handle.owner, scope: handle.scope, migrating: null },
+    "read",
+  );
+  if (typeof written === "string") return refuse(written);
   try {
     const ran = handle.store.engine.transactionSync(() => {
       const outcome = execute(handle.store, written);
@@ -43,7 +49,7 @@ export function read(
     if (ran.ok) return accept(ran.value.rows);
     return ran.code === "column_unexposed" ? refuse("column_unexposed") : refuse("statement_refused", detailOf(ran));
   } catch (error) {
-    if (error instanceof ReadWrote) return refuse("statement_refused", { engineCode: "SQLITE_READONLY" });
+    if (error instanceof ReadWrote) return refuse("statement_refused");
     throw error;
   }
 }
@@ -119,8 +125,12 @@ export function run(
   statement: Statement,
 ): Outcome<readonly Row[], TableUnreachable | RunRefusal, RunDetail> {
   const { root, handle } = Tx.of(tx);
-  const written = write(statement, { store: handle.store, owner: handle.owner, scope: handle.scope, migrating: null });
-  if (written === null) return refuse("table_unreachable");
+  const written = write(
+    statement,
+    { store: handle.store, owner: handle.owner, scope: handle.scope, migrating: null },
+    "write",
+  );
+  if (typeof written === "string") return refuse(written);
   const ran = execute(handle.store, written);
   if (!ran.ok) return ran;
   if (ran.value.rowsWritten > 0) root.wrote = true;
@@ -131,9 +141,13 @@ export function run(
 const rowColumns = (state: StoreState, physical: string): readonly string[] =>
   columnsOf(state, physical).filter((column) => column !== "write_order");
 
-/** Whether a row names only columns of the table, every one holding a value the engine stores exactly. */
+/** Whether a row names only columns of the table, every one holding a value the engine stores exactly, within the
+ *  platform's limit on a value and a row. */
 export function rowFits(row: Row, columns: readonly string[]): boolean {
-  return Object.keys(row).every((column) => columns.includes(column) && isStorable(row[column]));
+  return (
+    Object.keys(row).every((column) => columns.includes(column) && isStorable(row[column])) &&
+    withinValueLimit(Object.values(row))
+  );
 }
 
 // The condition that a row of the table holds each of the values given, compared as SQLite compares them, so a value
@@ -180,7 +194,7 @@ export function append(
   if (Number(keyHeld[0]?.held) > 0) {
     return identicalHeld(state, physical, row) ? accept("already_held") : refuse("key_held");
   }
-  withPermit(state, () =>
+  withPermit(state, physical, "insert", () =>
     state.exec(
       `INSERT INTO ${physical} (${[...given, "write_order"].join(", ")}) VALUES (${given.map(() => "?").join(", ")}${given.length > 0 ? ", " : ""}(SELECT coalesce(max(write_order), 0) + 1 FROM ${physical}))`,
       ...given.map((column) => engineValue(row[column] ?? null)),

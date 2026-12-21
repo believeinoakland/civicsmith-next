@@ -19,11 +19,21 @@ import type {
   StatementRefused,
   TableAppendOnly,
   TableDeclaration,
+  TableUnreachable,
 } from "../contract.ts";
-import { type EngineValue, engineCodeOf, engineValue, isSqlValue, messageOf, rowsOf } from "./engine.ts";
+import {
+  type EngineValue,
+  engineCodeOf,
+  engineValue,
+  isSqlValue,
+  messageOf,
+  rowsOf,
+  withinValueLimit,
+} from "./engine.ts";
 import { accept, refuse } from "./outcome.ts";
 import { APPEND_ONLY_MARK, columnsOf, type PackageEntry, physicalName, type StoreState, tableExists } from "./state.ts";
 import { ExposureState, TableDecl } from "./tables.ts";
+import { judgeText, type StatementUse } from "./text.ts";
 
 type Part = TableDecl | ExposureState | MigratingToken | SqlValue;
 
@@ -114,25 +124,33 @@ function reachExposure(
   return { physical, use: { physical, columns: exposure.columns, view: exposureView(physical, exposure.columns) } };
 }
 
-/** Writes a statement out for a runner, or refuses one that names a table the runner cannot reach. */
+/** Writes a statement out for a runner and a use, or refuses one that names a table the runner cannot reach, by its
+ *  parts or by its text (`table_unreachable`), or that is not one statement of a kind the use allows, or binds a value
+ *  past the platform's limit (`statement_refused`). */
 // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
-export function write(statement: Statement, runner: Runner): Written | null {
+export function write(
+  statement: Statement,
+  runner: Runner,
+  use: StatementUse,
+): Written | TableUnreachable | StatementRefused {
   const held = StatementState.of(statement);
+  const judged = judgeText(held.text, use);
+  if (judged !== null) return judged;
   let text = held.text[0] ?? "";
   const bindings: SqlValue[] = [];
   const exposures: ExposureUse[] = [];
   for (const [i, part] of held.parts.entries()) {
     let written: string;
     if (TableDecl.is(part)) {
-      if (!runner.owner.tables.includes(part as unknown as TableDeclaration)) return null;
+      if (!runner.owner.tables.includes(part as unknown as TableDeclaration)) return "table_unreachable";
       written = physicalName(runner.scope, runner.owner.name, part.name);
     } else if (ExposureState.is(part)) {
       const reached = reachExposure(runner, part);
-      if (reached === null) return null;
+      if (reached === null) return "table_unreachable";
       if (reached.use !== null) exposures.push(reached.use);
       written = reached.use === null ? reached.physical : reached.use.view;
     } else if (MigratingToken.is(part)) {
-      if (part !== runner.migrating || !part.isOpen) return null;
+      if (part !== runner.migrating || !part.isOpen) return "table_unreachable";
       written = part.physical;
     } else {
       bindings.push(part);
@@ -140,6 +158,7 @@ export function write(statement: Statement, runner: Runner): Written | null {
     }
     text += written + (held.text[i + 1] ?? "");
   }
+  if (!withinValueLimit(bindings)) return "statement_refused";
   return { text, bindings, exposures };
 }
 

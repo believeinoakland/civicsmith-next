@@ -36,7 +36,6 @@ import {
   StoreState,
   tableExists,
   Unopened,
-  withPermit,
 } from "./state.ts";
 import { dropExposureViews, execute, MigratingToken, write } from "./statements.ts";
 import { TableDecl } from "./tables.ts";
@@ -88,7 +87,8 @@ function stepsRun(store: StoreState, entry: PackageEntry, scope: Scope, table: s
 }
 
 // Keeps an append-only table as the store promises it: the `write_order` column, an index on it and on the key, and
-// the guards that refuse every insert, update and delete made without the store's permit.
+// the guards that refuse every update, and every insert and delete made without the store's permit for that act on
+// that table.
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:28aawv — The append-only surfaces
 // canon:k297kf — Of two promotions at the same instant, the first written is the earlier
@@ -100,19 +100,73 @@ function guardAppendOnly(store: StoreState, physical: string, key: readonly stri
   store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__write_order ON ${physical} (write_order)`);
   store.exec(`CREATE INDEX IF NOT EXISTS ${physical}__key ON ${physical} (${key.join(", ")})`);
   for (const event of ["INSERT", "UPDATE", "DELETE"]) {
+    const act = event.toLowerCase();
+    const permitted = `SELECT 1 FROM ${PERMIT} WHERE target = '${physical}' AND act = '${act}'`;
+    const when = event === "UPDATE" ? "" : ` WHEN NOT EXISTS (${permitted})`;
     store.exec(
-      `CREATE TRIGGER IF NOT EXISTS ${physical}__append_only_${event.toLowerCase()} BEFORE ${event} ON ${physical} WHEN NOT EXISTS (SELECT 1 FROM ${PERMIT}) BEGIN SELECT RAISE(ABORT, '${APPEND_ONLY_MARK}'); END`,
+      `CREATE TRIGGER IF NOT EXISTS ${physical}__append_only_${act} BEFORE ${event} ON ${physical}${when} BEGIN SELECT RAISE(ABORT, '${APPEND_ONLY_MARK}'); END`,
     );
   }
 }
 
-// Runs a package's outstanding migrations in one scope, in order, each step once, and records them. A table whose data
-// is ahead of the steps declared, or a statement that fails, ends the binding.
+// What the object's schema holds, by name: each object's type, the table it belongs to and its statement.
+type SchemaObject = { readonly type: string; readonly table: string; readonly statement: string };
+
+function schemaOf(store: StoreState): ReadonlyMap<string, SchemaObject> {
+  const rows = store.exec("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name <> 'sqlite_sequence'");
+  return new Map(
+    rows.map((row) => [
+      String(row.name),
+      { type: String(row.type), table: String(row.tbl_name), statement: String(row.sql) },
+    ]),
+  );
+}
+
+const sameObject = (was: SchemaObject | undefined, is: SchemaObject | undefined): boolean =>
+  was?.type === is?.type && was?.table === is?.table && was?.statement === is?.statement;
+
+/** What a migration's statement may not change in an append-only table: the columns it had. */
+type AppendOnlyShape = { readonly before: readonly string[]; readonly after: readonly string[] };
+
+// Whether a migration's statement changed only what belongs to the table it migrates: the table itself, its indexes
+// and triggers, the views of the exposures it read, and a virtual table's own shadow tables. For an append-only table,
+// a statement that drops it or one of its columns, or changes a trigger on it, is refused too.
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
+function changedOnlyItsTable(
+  before: ReadonlyMap<string, SchemaObject>,
+  after: ReadonlyMap<string, SchemaObject>,
+  physical: string,
+  views: readonly string[],
+  appendOnly: AppendOnlyShape | null,
+): boolean {
+  const own = after.get(physical) ?? before.get(physical);
+  const virtual = own !== undefined && /^CREATE VIRTUAL TABLE/i.test(own.statement);
+  const ours = (name: string): boolean => name === physical || (virtual && name.startsWith(`${physical}_`));
+  for (const name of new Set([...before.keys(), ...after.keys()])) {
+    const was = before.get(name);
+    const is = after.get(name);
+    if (sameObject(was, is)) continue;
+    const changed = is ?? was;
+    if (changed === undefined) continue;
+    if (changed.type === "view" && was === undefined && views.includes(name)) continue;
+    if (changed.type === "table" ? !ours(name) : !ours(changed.table)) return false;
+    if (appendOnly !== null && changed.type === "trigger") return false;
+  }
+  return appendOnly === null || appendOnly.before.every((column) => appendOnly.after.includes(column));
+}
+
+// Runs a package's outstanding migrations in one scope, in order, each step once, and records them. A table whose
+// data is ahead of the steps declared, or a statement that is refused, fails or changes what is not its table's, ends
+// the binding. A migration holds no permit: it changes a table's shape, and an append-only table's rows stay as
+// written.
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
   for (const declared of entry.tables) {
     const table = TableDecl.of(declared);
     const physical = physicalName(scope, entry.name, table.name);
+    const appendOnly = table.mode === "append-only";
     const done = stepsRun(store, entry, scope, table.name);
     if (done > table.migrations.length) throw new MigrationRefused();
     if (done < table.migrations.length) dropExposureViews(store, physical);
@@ -120,8 +174,14 @@ function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
       const migrating = new MigratingToken(physical);
       try {
         for (const statement of migration.statements(migrating as unknown as MigratingTable)) {
-          const written = write(statement, { store, owner: entry, scope, migrating });
-          if (written === null || !execute(store, written).ok) throw new MigrationRefused();
+          const written = write(statement, { store, owner: entry, scope, migrating }, "migrate");
+          if (typeof written === "string") throw new MigrationRefused();
+          const before = schemaOf(store);
+          const columns = appendOnly ? columnsOf(store, physical) : [];
+          if (!execute(store, written).ok) throw new MigrationRefused();
+          const shape = appendOnly ? { before: columns, after: columnsOf(store, physical) } : null;
+          const views = written.exposures.map((use) => use.view);
+          if (!changedOnlyItsTable(before, schemaOf(store), physical, views, shape)) throw new MigrationRefused();
         }
       } finally {
         migrating.isOpen = false;
@@ -142,11 +202,9 @@ function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
 function migrateAll(store: StoreState, entry: PackageEntry, scopes: readonly Scope[]): boolean {
   prepare(store);
   try {
-    store.engine.transactionSync(() =>
-      withPermit(store, () => {
-        for (const scope of scopes) migrate(store, entry, scope);
-      }),
-    );
+    store.engine.transactionSync(() => {
+      for (const scope of scopes) migrate(store, entry, scope);
+    });
     return true;
   } catch (error) {
     if (error instanceof MigrationRefused) return false;

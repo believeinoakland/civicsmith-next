@@ -141,10 +141,11 @@ export const Cases = casesObject({
   },
 
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-  "a migration may change an append-only table's rows, as no other statement may": (state) => {
+  // canon:28aawv — The append-only surfaces
+  "a migration changes an append-only table's shape, never its rows, its columns or its guards": (state) => {
     const entries = entriesTable();
-    const declaration = (extra: readonly Migration[]) => {
-      const migrations = [...entries.migrations, ...extra];
+    const declaration = (extra: Migration["statements"] | null) => {
+      const migrations = [...entries.migrations, ...(extra === null ? [] : [{ step: 2, statements: extra }])];
       return {
         name: pkg("app-log"),
         scope: "corpus" as const,
@@ -153,16 +154,65 @@ export const Cases = casesObject({
         dependsOn: [],
       };
     };
-    const first = declaration([]);
+    const first = declaration(null);
     const log = first.tables[0]!;
-    const store = value(bindPackage(storeOver(state), first));
-    value(transact(store, attribution(), (tx) => append(tx, log, { bundle: "B1", entry: "e1", body: "x" })));
-    refusedWith(write(store, sql`UPDATE ${log} SET note = 'edited'`), "table_append_only");
-    const backfill: Migration = { step: 2, statements: (t) => [sql`UPDATE ${t} SET note = 'migrated'`] };
-    const second = declaration([backfill]);
-    const after = value(bindPackage(storeOver(state), second));
-    assert.deepEqual(value(read(after, sql`SELECT note FROM ${second.tables[0]!}`)), [{ note: "migrated" }]);
-    refusedWith(write(after, sql`UPDATE ${second.tables[0]!} SET note = 'edited'`), "table_append_only");
+    value(
+      transact(value(bindPackage(storeOver(state), first)), attribution(), (tx) =>
+        append(tx, log, { bundle: "B1", entry: "e1", body: "x" }),
+      ),
+    );
+    const refused: Migration["statements"][] = [
+      (t) => [sql`UPDATE ${t} SET note = 'migrated'`],
+      (t) => [sql`DELETE FROM ${t}`],
+      (t) => [sql`INSERT INTO ${t} (bundle, entry, body) VALUES ('B1', 'e2', 'sideways')`],
+      (t) => [sql`DROP TABLE ${t}`],
+      (t) => [sql`ALTER TABLE ${t} DROP COLUMN body`],
+      (t) => [sql`ALTER TABLE ${t} RENAME COLUMN body TO text`],
+      (t) => [sql`ALTER TABLE ${t} RENAME TO elsewhere`],
+      (t) => [sql`CREATE TRIGGER ${t}_quiet BEFORE UPDATE ON ${t} BEGIN SELECT 1; END`],
+    ];
+    for (const statements of refused)
+      refusedWith(bindPackage(storeOver(state), declaration(statements)), "migration_failed");
+    const widened = declaration((t) => [sql`ALTER TABLE ${t} ADD COLUMN source TEXT`]);
+    const after = value(bindPackage(storeOver(state), widened));
+    assert.deepEqual(value(read(after, sql`SELECT entry, body, note, source FROM ${widened.tables[0]!}`)), [
+      { entry: "e1", body: "x", note: "none", source: null },
+    ]);
+    refusedWith(write(after, sql`UPDATE ${widened.tables[0]!} SET note = 'edited'`), "table_append_only");
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
+  "a migration changes only its own table, its indexes and its triggers": (state) => {
+    const side = notesTable("side");
+    const declaration = (extra: Migration["statements"] | null) => ({
+      name: pkg("app-items"),
+      scope: "head" as const,
+      tables: [table(extra === null ? [create] : [create, { step: 2, statements: extra }]), side],
+      idKinds: [],
+      dependsOn: [],
+    });
+    value(bindPackage(storeOver(state), declaration(null)));
+    const before = schema(state);
+    const refused: Migration["statements"][] = [
+      (t) => [sql`CREATE TABLE ${t}_extra (x TEXT)`],
+      () => [sql`CREATE TABLE loose (x TEXT)`],
+      () => [sql`CREATE TEMP TABLE scratch (x TEXT)`],
+      () => [sql`DROP TABLE ${side}`],
+      (t) => [sql`CREATE TRIGGER ${t}_spill AFTER INSERT ON ${side} BEGIN DELETE FROM ${t}; END`],
+      () => [sql`CREATE VIEW peek AS SELECT 1`],
+    ];
+    for (const statements of refused) {
+      refusedWith(bindPackage(storeOver(state), declaration(statements)), "migration_failed");
+    }
+    assert.deepEqual(schema(state), before);
+    const stamped = declaration((t) => [
+      sql`CREATE INDEX ${t}_by_body ON ${t} (body)`,
+      sql`CREATE TRIGGER ${t}_stamp AFTER INSERT ON ${t} BEGIN UPDATE ${t} SET body = 'stamped' WHERE id = NEW.id; END`,
+    ]);
+    const store = value(bindPackage(storeOver(state), stamped));
+    value(write(store, sql`INSERT INTO ${stamped.tables[0]!} (id, body) VALUES (${"i1"}, ${"given"})`));
+    assert.deepEqual(value(read(store, sql`SELECT body FROM ${stamped.tables[0]!}`)), [{ body: "stamped" }]);
   },
 
   "a package's name is bound once, its tables' names are its own, and an id prefix is one package's": (state) => {

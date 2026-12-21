@@ -196,7 +196,7 @@ export const Cases = casesObject({
       declareTable({
         name: "blobs",
         mode: "mutable",
-        key: [],
+        key: ["digest", "size"],
         purge: "clear",
         bundleColumn: null,
         migrations: [{ step: 1, statements: (t) => [sql`CREATE TABLE ${t} (digest BLOB, size INTEGER)`] }],
@@ -234,5 +234,55 @@ export const Cases = casesObject({
       tombstones(two, 0, 10).tombstones.map((t) => t.key),
       [{ id: "d2" }],
     );
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:2fvj3r — Expunging
+  "an expunging's key names only the table's key and bundle columns, so no tombstone holds content": (state) => {
+    const { store, handle, notes, entries } = setUp(state);
+    refusedWith(expungeIn(handle, notes, { body: "secret" }), "row_malformed");
+    refusedWith(expungeIn(handle, notes, { id: "n1", body: "secret" }), "row_malformed");
+    refusedWith(expungeIn(handle, entries, { body: "secret" }), "row_malformed");
+    const unkeyed = value(
+      declareTable({
+        name: "loose",
+        mode: "mutable",
+        key: [],
+        purge: "clear",
+        bundleColumn: null,
+        migrations: [{ step: 1, statements: (t) => [sql`CREATE TABLE ${t} (body TEXT)`] }],
+      }),
+    );
+    const other = value(
+      bindPackage(store, { name: pkg("app-loose"), scope: "corpus", tables: [unkeyed], idKinds: [], dependsOn: [] }),
+    );
+    value(transact(other, attribution(), (tx) => run(tx, sql`INSERT INTO ${unkeyed} (body) VALUES (${"secret"})`)));
+    refusedWith(expungeIn(other, unkeyed, { body: "secret" }), "row_malformed");
+    value(expungeIn(handle, notes, { bundle: "B1" }));
+    assert.ok(!JSON.stringify(tombstones(handle, 0, 10)).includes("secret"), "no tombstone holds what was removed");
+    assert.equal(tombstones(handle, 0, 10).tombstones.length, 1);
+  },
+
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "an expunging does not reach the published scope's past editions": (state) => {
+    const store = storeOver(state);
+    const editions = entriesTable("editions");
+    const published = value(
+      bindPackage(store, {
+        name: pkg("app-editions"),
+        scope: "published",
+        tables: [editions],
+        idKinds: [],
+        dependsOn: [],
+      }),
+    );
+    value(
+      transact(published, attribution(), (tx) =>
+        append(tx, editions, { bundle: "B1", entry: "e1", body: "as published" }),
+      ),
+    );
+    refusedWith(expungeIn(published, editions, { bundle: "B1" }), "table_unreachable");
+    assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "as published" }]);
+    assert.deepEqual(tombstones(published, 0, 10).tombstones, []);
   },
 });

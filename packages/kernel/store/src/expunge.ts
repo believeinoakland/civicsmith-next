@@ -21,6 +21,7 @@ import { engineValue } from "./engine.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, Handle, Tx, tombstonesOf, withPermit } from "./state.ts";
+import { TableDecl } from "./tables.ts";
 import { rowFits } from "./transactions.ts";
 
 // A key's value as JSON: a bigint as its digits and bytes as hexadecimal, each under a tag naming what it was.
@@ -72,9 +73,17 @@ function groundOnly(ground: ExpungeGround): ExpungeGround {
   }
 }
 
+// The columns an expunging's key may name: the table's declared key and the column naming its bundle, which identify
+// rows and never hold their content. A table that declares neither cannot be expunged.
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const keyColumns = (table: TableDecl): readonly string[] =>
+  table.bundleColumn === null ? table.key : [...table.key, table.bundleColumn];
+
+// The published scope holds past editions, which no expunging reaches; a later edition states the correction.
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export function expunge(
   tx: Transaction,
@@ -85,11 +94,12 @@ export function expunge(
 ): Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> {
   const { root, handle } = Tx.of(tx);
   if (!isActor(by)) throw new TypeError("an expunging is a named member's act");
-  if (!handle.owner.tables.includes(table)) return refuse("table_unreachable");
+  if (!handle.owner.tables.includes(table) || handle.scope === "published") return refuse("table_unreachable");
   const state = handle.store;
   const physical = handle.physical(table);
   const columns = Object.keys(key);
-  if (columns.length === 0 || !rowFits(key, columnsOf(state, physical))) return refuse("row_malformed");
+  const allowed = keyColumns(TableDecl.of(table)).filter((column) => columnsOf(state, physical).includes(column));
+  if (columns.length === 0 || !rowFits(key, allowed)) return refuse("row_malformed");
   if (!groundComplete(ground)) return refuse("ground_incomplete");
   const where = columns.map((column) => `${column} IS ?`).join(" AND ");
   const values = columns.map((column) => engineValue(key[column] ?? null));
@@ -104,7 +114,7 @@ export function expunge(
     by,
     at: instantAt(state.clock.now(), "millisecond"),
   };
-  withPermit(state, () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
+  withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
   state.exec(
     `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
     handle.project,

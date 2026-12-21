@@ -60,6 +60,40 @@ export function isStorable(value: unknown): value is SqlValue {
   return true;
 }
 
+/** The most bytes one string or blob a statement binds may hold, and all it binds together: the platform's SQLite
+ *  refuses a larger value with SQLITE_TOOBIG, at a limit of about 2 MB that a local workerd does not keep. The value is
+ *  the largest the old suite measured passing on the platform (2,098,176 B passed, 2,252,800 B failed). */
+export const VALUE_LIMIT = 2_098_176;
+
+// The bytes a string holds in UTF-8: one to four for each code point, three for a lone surrogate, which the engine
+// stores as the replacement character.
+function utf8Bytes(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const point = char.codePointAt(0) ?? 0;
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+const bytesOf = (value: SqlValue): number => {
+  if (typeof value === "string") return utf8Bytes(value);
+  return value instanceof Uint8Array ? value.byteLength : 0;
+};
+
+/** Whether the values fit the platform's limit: each string or blob, and all of them together, at most `VALUE_LIMIT`
+ *  bytes, as a row of them must. A number, a bigint and null are not counted. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export function withinValueLimit(values: readonly SqlValue[]): boolean {
+  let total = 0;
+  for (const value of values) {
+    const bytes = bytesOf(value);
+    if (bytes > VALUE_LIMIT) return false;
+    total += bytes;
+  }
+  return total <= VALUE_LIMIT;
+}
+
 /** Takes the rows the engine returned and returns them as rows, blobs as bytes. */
 export function rowsOf(cursorRows: readonly Record<string, unknown>[]): readonly Row[] {
   return cursorRows.map((raw) => {

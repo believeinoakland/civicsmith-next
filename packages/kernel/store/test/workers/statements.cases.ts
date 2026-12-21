@@ -40,6 +40,18 @@ function exposed(store: Store) {
   return { notes, ownerStore, exposure, reader, stranger, elsewhere };
 }
 
+// The owner, reader and stranger of `exposed`, and in the corpus a package with one row of history.
+function withHistory(state: DurableObjectState) {
+  const store = storeOver(state);
+  const found = exposed(store);
+  const history = entriesTable();
+  const log = value(
+    bindPackage(store, { name: pkg("app-log"), scope: "corpus", tables: [history], idKinds: [], dependsOn: [] }),
+  );
+  value(transact(log, attribution(), (tx) => append(tx, history, { bundle: "B1", entry: "e1", body: "kept" })));
+  return { ...found, log, history };
+}
+
 export const Cases = casesObject({
   // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
   "every interpolated value is bound, never spliced into the text": (state) => {
@@ -206,7 +218,7 @@ export const Cases = casesObject({
   },
 
   // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
-  "a read that would write is refused, and writes nothing": (state) => {
+  "a read that would write is refused by the store, and writes nothing": (state) => {
     const notes = notesTable();
     const store = value(
       bindPackage(storeOver(state), {
@@ -217,9 +229,15 @@ export const Cases = casesObject({
         dependsOn: [],
       }),
     );
-    const refused = read(store, sql`INSERT INTO ${notes} (id) VALUES (${"n1"}) RETURNING id`);
-    refusedWith(refused, "statement_refused");
-    assert.equal(refused.ok ? null : refused.engineCode, "SQLITE_READONLY");
+    const statements = [
+      sql`INSERT INTO ${notes} (id) VALUES (${"n1"}) RETURNING id`,
+      sql`WITH given (id) AS (VALUES (${"n1"})) INSERT INTO ${notes} (id) SELECT id FROM given RETURNING id`,
+    ];
+    for (const statement of statements) {
+      const refused = read(store, statement);
+      refusedWith(refused, "statement_refused");
+      assert.equal(refused.ok ? null : refused.engineCode, undefined, "the engine gave no code, and none is made up");
+    }
     assert.deepEqual(value(read(store, sql`SELECT id FROM ${notes}`)), []);
   },
 
@@ -234,7 +252,7 @@ export const Cases = casesObject({
         dependsOn: [],
       }),
     );
-    const syntax = read(store, sql`SELEC id FROM ${notes}`);
+    const syntax = read(store, sql`SELECT id FROM ${notes} WHERE`);
     refusedWith(syntax, "statement_refused");
     assert.equal(syntax.ok ? null : syntax.engineCode, "SQLITE_ERROR");
     value(write(store, sql`INSERT INTO ${notes} (id) VALUES (${"n1"})`));
@@ -290,5 +308,118 @@ export const Cases = casesObject({
     });
     value(done);
     assert.deepEqual(value(read(store, sql`SELECT id FROM ${notes} ORDER BY id`)), [{ id: "n1" }, { id: "n2" }]);
+  },
+
+  // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
+  // canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
+  // canon:rzqj80 — Every use of another package names an item of its contract
+  "a table named by text is refused, however it is written, and nothing runs": (state) => {
+    const { stranger, ownerStore, notes, log, history } = withHistory(state);
+    const reads = [
+      sql`SELECT * FROM head__app_owner__notes`,
+      sql`SELECT * FROM HEAD__APP_OWNER__NOTES`,
+      sql`SELECT * FROM "head__app_owner__notes"`,
+      sql`SELECT * FROM 'head__app_owner__notes'`,
+      sql`SELECT * FROM [head__app_owner__notes]`,
+      sql`SELECT * FROM \`head__app_owner__notes\``,
+      sql`SELECT * FROM main.head__app_owner__notes`,
+      sql`SELECT name FROM sqlite_master`,
+      sql`SELECT name FROM SQLITE_SCHEMA`,
+      sql`SELECT name FROM pragma_table_list`,
+      sql`SELECT * FROM store__permit`,
+    ];
+    for (const statement of reads) refusedWith(read(stranger, statement), "table_unreachable");
+    const writes = [
+      sql`DELETE FROM head__app_owner__notes`,
+      sql`INSERT INTO store__permit (target, act) VALUES ('corpus__app_owner__entries', 'delete')`,
+      sql`DELETE FROM sqlite_sequence`,
+    ];
+    for (const statement of writes) {
+      refusedWith(write(stranger, statement), "table_unreachable");
+      refusedWith(write(ownerStore, statement), "table_unreachable");
+    }
+    assert.deepEqual(value(read(ownerStore, sql`SELECT id, body FROM ${notes}`)), [{ id: "n1", body: "first" }]);
+    assert.deepEqual(value(read(log, sql`SELECT body FROM ${history}`)), [{ body: "kept" }]);
+  },
+
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  // canon:28aawv — The append-only surfaces
+  "no statement lifts an append-only table's guard": (state) => {
+    const { log, history } = withHistory(state);
+    const done = transact(log, attribution(), (tx) => {
+      refusedWith(
+        run(tx, sql`INSERT INTO store__permit (target, act) VALUES ('corpus__app_log__entries', 'update')`),
+        "table_unreachable",
+      );
+      return run(tx, sql`UPDATE ${history} SET body = ${"rewritten"}`);
+    });
+    refusedWith(done, "table_append_only");
+    assert.deepEqual(value(read(log, sql`SELECT body FROM ${history}`)), [{ body: "kept" }]);
+  },
+
+  // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
+  "a statement is one statement: text after its end is refused, and nothing of it runs": (state) => {
+    const { ownerStore, notes } = withHistory(state);
+    refusedWith(write(ownerStore, sql`SELECT 1; DELETE FROM ${notes}`), "statement_refused");
+    refusedWith(read(ownerStore, sql`SELECT 1; DELETE FROM ${notes}`), "statement_refused");
+    refusedWith(write(ownerStore, sql`SELECT 1 /* ; */; -- ;\n DELETE FROM ${notes}`), "statement_refused");
+    assert.deepEqual(value(read(ownerStore, sql`SELECT id FROM ${notes}`)), [{ id: "n1" }]);
+    assert.deepEqual(value(read(ownerStore, sql`SELECT ';' AS mark FROM ${notes};`)), [{ mark: ";" }]);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "a schema statement runs only in a migration: a read or a transaction refuses it, and the schema stands": (state) => {
+    const { ownerStore, notes, log, history } = withHistory(state);
+    const schema = () => state.storage.sql.exec("SELECT name, sql FROM sqlite_master ORDER BY name").toArray();
+    const before = schema();
+    refusedWith(read(ownerStore, sql`DROP TABLE ${notes}`), "statement_refused");
+    for (const statement of [
+      sql`DROP TABLE ${history}`,
+      sql`ALTER TABLE ${history} DROP COLUMN body`,
+      sql`ALTER TABLE ${history} RENAME TO elsewhere`,
+      sql`CREATE TABLE free_table (x TEXT)`,
+      sql`CREATE INDEX ${history}_by_body ON ${history} (body)`,
+      sql`PRAGMA writable_schema = 1`,
+      sql`ATTACH DATABASE 'other' AS other`,
+    ]) {
+      refusedWith(write(log, statement), "statement_refused");
+    }
+    assert.deepEqual(schema(), before);
+    assert.deepEqual(value(read(log, sql`SELECT body FROM ${history}`)), [{ body: "kept" }]);
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a value past the platform's limit is refused before it reaches the engine": (state) => {
+    const { ownerStore, notes, log, history } = withHistory(state);
+    // The platform's limit on one value and on a row, as the old suite measured it: 2,098,176 bytes passed.
+    const limit = 2_098_176;
+    value(write(ownerStore, sql`INSERT INTO ${notes} (id, body) VALUES (${"at"}, ${"a".repeat(limit - 2)})`));
+    refusedWith(
+      write(ownerStore, sql`INSERT INTO ${notes} (id, body) VALUES (${"past"}, ${"a".repeat(limit + 1)})`),
+      "statement_refused",
+    );
+    refusedWith(
+      write(ownerStore, sql`INSERT INTO ${notes} (id, body) VALUES (${"wide"}, ${"é".repeat(limit / 2 + 1)})`),
+      "statement_refused",
+    );
+    refusedWith(
+      write(ownerStore, sql`INSERT INTO ${notes} (id, body) VALUES (${"blob"}, ${new Uint8Array(limit + 1)})`),
+      "statement_refused",
+    );
+    const half = "a".repeat(limit / 2 + 1);
+    refusedWith(
+      write(ownerStore, sql`INSERT INTO ${notes} (id, body, bundle) VALUES (${"row"}, ${half}, ${half})`),
+      "statement_refused",
+    );
+    refusedWith(
+      read(ownerStore, sql`SELECT id FROM ${notes} WHERE body = ${"a".repeat(limit + 1)}`),
+      "statement_refused",
+    );
+    const appended = transact(log, attribution(), (tx) =>
+      append(tx, history, { bundle: "B2", entry: "e1", body: "a".repeat(limit + 1) }),
+    );
+    refusedWith(appended, "row_malformed");
+    assert.deepEqual(value(read(ownerStore, sql`SELECT id FROM ${notes} ORDER BY id`)), [{ id: "at" }, { id: "n1" }]);
   },
 });

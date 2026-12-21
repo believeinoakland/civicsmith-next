@@ -1,6 +1,12 @@
 // Id allocation and recording. The ledger is the store's own, kept in the head: every id allocated or recorded is held
 // there, so none is issued twice, purge or not. An id's stem (its prefix, year and core, without its slug) is what is
 // kept unique, so two ids never differ by their slug alone.
+//
+// The ledger's tables are named for the head, and are written in the storage object and the commit of the caller's
+// transaction, whatever its scope: that is the head only while every scope shares one storage object, as it does
+// until the scopes are split (harvest map §6 item 205). A split serves allocation from a block reserved from the head
+// ahead of time, so these writes move there and the contract's signatures stand (contracts/g1-grammar-store.md).
+// canon:pxc401 — No package, the store included, assumes the whole record is in one database
 import {
   composeId,
   type Id,

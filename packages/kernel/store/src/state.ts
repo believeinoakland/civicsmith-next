@@ -165,8 +165,8 @@ export const shortName = (pkg: string): string => pkg.slice(pkg.indexOf("/") + 1
 export const physicalName = (scope: Scope, pkg: string, table: string): string =>
   `${scope}__${shortName(pkg)}__${table}`;
 
-/** The store's own tables: the migrations run, the permit that lets the store remove from append-only tables, the id
- *  ledger and its counters in the head, and in each scope the leases, the tombstones and the commits. */
+/** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
+ *  table, the id ledger and its counters in the head, and in each scope the leases, the tombstones and the commits. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
 export const IDS = "store__head__ids";
@@ -184,7 +184,7 @@ export function prepare(store: StoreState): void {
   store.exec(
     `CREATE TABLE IF NOT EXISTS ${MIGRATIONS} (package TEXT NOT NULL, scope TEXT NOT NULL, table_name TEXT NOT NULL, step INTEGER NOT NULL, PRIMARY KEY (package, scope, table_name))`,
   );
-  store.exec(`CREATE TABLE IF NOT EXISTS ${PERMIT} (held INTEGER NOT NULL)`);
+  store.exec(`CREATE TABLE IF NOT EXISTS ${PERMIT} (target TEXT NOT NULL, act TEXT NOT NULL)`);
   store.exec(
     `CREATE TABLE IF NOT EXISTS ${IDS} (id TEXT PRIMARY KEY, stem TEXT NOT NULL, at TEXT NOT NULL, source TEXT NOT NULL)`,
   );
@@ -220,11 +220,20 @@ export function columnsOf(store: StoreState, physical: string): readonly string[
 export const tableExists = (store: StoreState, physical: string): boolean =>
   store.exec("SELECT 1 AS here FROM sqlite_master WHERE type = 'table' AND name = ?", physical).length > 0;
 
-/** Runs the work with the permit held, so the store itself may remove from an append-only table, and lets it go
- *  however the work ends. Called inside a transaction, which takes the permit back with everything else on a throw. */
+/** What the store's permit lets it do to an append-only table: add a row (`append`) or remove rows (purge and
+ *  expunging). Nothing updates a row of one. */
+export type PermittedAct = "insert" | "delete";
+
+/** Runs the work with the permit held for one act on one table, so the store itself may add to or remove from that
+ *  append-only table and no other, and lets it go however the work ends. Called inside a transaction, which takes the
+ *  permit back with everything else on a throw. No statement a package gives can name the permit's table. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export function withPermit<T>(store: StoreState, work: () => T): T {
-  const [permit] = store.exec(`INSERT INTO ${PERMIT} (held) VALUES (1) RETURNING rowid AS permit`);
+export function withPermit<T>(store: StoreState, physical: string, act: PermittedAct, work: () => T): T {
+  const [permit] = store.exec(
+    `INSERT INTO ${PERMIT} (target, act) VALUES (?, ?) RETURNING rowid AS permit`,
+    physical,
+    act,
+  );
   try {
     return work();
   } finally {

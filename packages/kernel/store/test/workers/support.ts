@@ -81,13 +81,14 @@ export function attribution(component = "kernel-test", who = "member-a"): Attrib
 export const kind = <P extends string>(prefix: P, form: "sequential" | "opaque", slugged = false): IdKind<P> =>
   value(declareIdKind(prefix, form, null, slugged));
 
-/** A mutable table `notes (id TEXT PRIMARY KEY, body TEXT, bundle TEXT)`, cleared by purge, keyed to a bundle. */
+/** A mutable table `notes (id TEXT PRIMARY KEY, body TEXT, bundle TEXT)`, keyed by id, cleared by purge, keyed to a
+ *  bundle. */
 export function notesTable(name = "notes"): TableDeclaration {
   return value(
     declareTable({
       name,
       mode: "mutable",
-      key: [],
+      key: ["id"],
       purge: "clear",
       bundleColumn: "bundle",
       migrations: [

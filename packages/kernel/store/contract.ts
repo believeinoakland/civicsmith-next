@@ -196,7 +196,9 @@ export type PurgeExempt = "exempt";
 export type MigratingTable = Branded<object, "MigratingTable">;
 
 /** A forward-only change to a table's shape, numbered from 1 in the order it runs, and run once. Its statements are
- *  made from the table being changed, which the store gives. */
+ *  made from the table being changed, which the store gives, and change only that table, its indexes and its
+ *  triggers; an append-only table's rows, columns and guards stay as they are. A migration whose statement does more
+ *  fails. */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 export type Migration = {
   readonly step: number;
@@ -373,7 +375,8 @@ export const sql: (
 ) => Statement = sqlImpl;
 
 /** The statement or the table given names a table the handle cannot reach: not the package's own, and not an exposure
- *  of a package it depends on in its scope. */
+ *  of a package it depends on in its scope. A statement whose text could name a table (a name holding two underscores
+ *  together, or beginning `sqlite_`, `pragma_` or `_cf_`) is refused so too. */
 // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
 // canon:rzqj80 — Every use of another package names an item of its contract
 export type TableUnreachable = "table_unreachable";
@@ -384,10 +387,13 @@ export type ExposureReadOnly = "exposure_read_only";
 /** The statement updates or deletes rows of an append-only table, or adds a row to one, which only `append` does. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type TableAppendOnly = "table_append_only";
-/** The engine refused the statement; the detail carries the engine's code. */
+/** The engine refused the statement, or the store did before the engine saw it: the statement is not one statement, or
+ *  not of a kind its use allows (a read only reads, and a schema statement runs only in a migration), or binds a value
+ *  past the platform's limit on one value or on all it binds. Where the engine refused, the detail carries its code. */
 export type StatementRefused = "statement_refused";
 
-/** Takes a package's handle and a statement that only reads, and returns the rows it reads, or refuses. */
+/** Takes a package's handle and a statement that only reads (one beginning `SELECT`, `VALUES` or `WITH` that writes
+ *  nothing), and returns the rows it reads, or refuses. */
 export const read: (
   store: PackageStore,
   statement: Statement,
@@ -440,8 +446,9 @@ export const transact: <T, C extends string>(
 // canon:p832q6 — No transaction spans two scopes
 export const joinTransaction: (open: Transaction, store: PackageStore) => Transaction = joinTransactionImpl;
 
-/** Takes a transaction and a statement, runs it, and returns the rows it returns, or refuses; a refusal ends nothing
- *  by itself, and the work decides whether to return it. */
+/** Takes a transaction and a statement that reads or writes rows (one beginning `SELECT`, `VALUES`, `WITH`, `INSERT`,
+ *  `REPLACE`, `UPDATE` or `DELETE`), runs it, and returns the rows it returns, or refuses; a refusal ends nothing by
+ *  itself, and the work decides whether to return it. */
 export const run: (
   tx: Transaction,
   statement: Statement,
@@ -461,7 +468,8 @@ export type NotAppendOnly = "not_append_only";
 /** A different row already holds the key; nothing was written. */
 // canon:cwtj5p — The write path refuses a history key the bundle already holds
 export type KeyHeld = "key_held";
-/** The row lacks a key column, or names a column the table does not have. */
+/** The row lacks a key column, names a column the table does not have, or holds a value past the platform's limit on
+ *  one value or on a row; or an expunging's key names a column that is not one of the table's key or bundle columns. */
 export type RowMalformed = "row_malformed";
 
 /** Takes a transaction, one of the package's append-only tables and a row, and adds the row, or answers that an
@@ -596,11 +604,15 @@ export type GroundIncomplete = "ground_incomplete";
 export type NothingToExpunge = "nothing_to_expunge";
 
 /** Takes a transaction, one of the package's own tables, the key of the rows to remove, the ground and the member, and
- *  removes those rows, append-only or not, leaving a tombstone in their place; or refuses. The tombstone is append-only
- *  and outlives every purge and every later expunging. The act is admitted as a member's before it reaches here. */
+ *  removes those rows, append-only or not, leaving a tombstone in their place; or refuses. The key names some of the
+ *  table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table that
+ *  declares neither cannot be expunged. The published scope's past editions are beyond expunging: there every table is
+ *  unreachable. The tombstone is append-only and outlives every purge and every later expunging. The act is admitted as
+ *  a member's before it reaches here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export const expunge: (
   tx: Transaction,
   table: TableDeclaration,
