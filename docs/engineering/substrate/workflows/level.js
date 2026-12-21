@@ -24,7 +24,7 @@ The package: ${p.wt}/${p.dir} (contract.ts is the interface and the only export;
 ${p.workers ? `It runs in Workers: test what touches storage or Workers APIs in workerd with tools/workers-test (read its README.md; harvest map §6 item 262), cases under test/workers/ run from node:test files; pure helpers may be tested in plain Node. Extend tools/workers-test only if the harness truly lacks something, minimally, with its own cases, and say so in the report.` : 'It is pure: tests run in plain Node.'}
 The canon: \`${CANON} <command>\` (show <key>, ls <key>, keys, notices <package-key>, ask). Never print or commit a secret. The standards are canon groups 8d8r8x (coding), t0er24 (commenting and citation), sb2bzx (tests), emxdxn (words as codes): read them with ls and show.
 The old code (read-only): ${p.old}. Harvest map mode: ${p.mode}. ${p.notes || ''}
-Checks: \`pnpm turbo run typecheck test --filter=${p.npm}...\` (the package and everything that depends on it) and \`pnpm exec biome check ${p.dir}\` from ${p.wt}.
+Checks: \`pnpm turbo run typecheck test --filter=...${p.npm}\` (the package and everything that depends on it) and \`pnpm exec biome check ${p.dir}\` from ${p.wt}.
 `
 
 const port = (p) => `${common(p)}
