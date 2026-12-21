@@ -61,7 +61,9 @@ export function figureFault(f: unknown): FigureFault | null {
     if (f.approximate !== undefined && typeof f.approximate !== "boolean") return "fields_invalid";
     const lo = parseDecimal(f.low) as Decimal;
     const hi = parseDecimal(f.high) as Decimal;
-    return compareDecimals(lo, hi) > 0 ? "range_inverted" : null;
+    if (compareDecimals(lo, hi) > 0) return "range_inverted";
+    // A range's sign is its low bound's.
+    return f.sign === (lo.n < 0n ? "-" : "+") ? null : "fields_invalid";
   }
   if (typeof f.value !== "string" || !UNSIGNED.test(f.value)) return "fields_invalid";
   return null;
@@ -107,7 +109,8 @@ function halfUnit(d: Decimal): Decimal {
     m /= 10n;
     k += 1;
   }
-  return mk(5n * pow10(k), 1);
+  // Written to no more places than it needs: half of 10^5 is 50000, half of 1 is 0.5.
+  return k > 0 ? mk(5n * pow10(k - 1), 0) : mk(5n, 1);
 }
 
 /** The interval a valid figure may stand for: a rounded one widened by half its unit. */
@@ -175,52 +178,87 @@ export function makeFigure(r: {
 const dimensioned = (r: Read) => r.unit !== undefined || r.currency !== undefined;
 const sameDims = (a: Read, b: Read) => a.unit === b.unit && a.currency === b.currency;
 
-function operands(list: readonly Figure[]): Read[] | FigureInvalid {
-  const rs: Read[] = [];
+/** Valid operands, each as stated and as the interval it may stand for (a rounded one widened by half its unit). */
+function operands(list: readonly Figure[]): { stated: Read[]; wide: Read[] } | FigureInvalid {
+  const stated: Read[] = [];
+  const wide: Read[] = [];
   for (const f of list) {
     const fault = figureFault(f);
     if (fault) return figureInvalid(fault);
-    rs.push(readFigure(f));
+    stated.push(readFigure(f));
+    wide.push(readingOf(f));
   }
-  return rs;
+  return { stated, wide };
 }
+
+type Dims = { readonly unit?: string | undefined; readonly currency?: string | undefined };
+
+// A result written so that it bounds every reading of its operands: a range operand gives the range of its bounds and
+// an approximate one an approximate figure at its stated value (canon egakhh). An exact result of exact operands is
+// exact. Any other result, made inexact by a rounded operand or by rounding, is rounded at its stated value only where
+// half its unit either side still holds every reading (`holds`), and is otherwise the range of its bounds: the half
+// unit of a sum of rounded figures, or of a rounding up or down, would settle comparisons the operands leave open.
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+function written(
+  precision: Precision,
+  approximate: boolean,
+  stated: Decimal,
+  exact: boolean,
+  bounds: { readonly lo: Decimal; readonly hi: Decimal },
+  holds: (r: Read) => boolean,
+  d: Dims,
+): Figure {
+  if (precision === "range") return makeFigure({ ...bounds, precision, approximate, ...d });
+  if (precision === "approximate") return makeFigure({ lo: stated, hi: stated, precision, approximate, ...d });
+  if (precision === "exact" && exact) return makeFigure({ lo: stated, hi: stated, precision, approximate, ...d });
+  const rounded = makeFigure({ lo: stated, hi: stated, precision: "rounded", approximate: false, ...d });
+  if (holds(readingOf(rounded))) return rounded;
+  return makeFigure({ ...bounds, precision: "range", approximate: false, ...d });
+}
+
+// Whether a reading holds the closed interval of decimals [lo, hi].
+const holdsDecimals = (lo: Decimal, hi: Decimal) => (r: Read) =>
+  compareDecimals(r.lo, lo) <= 0 && compareDecimals(hi, r.hi) <= 0;
 
 function additive(a: Figure, b: Figure, sign: 1 | -1): Figure | FigureInvalid | UnitMismatch {
   const rs = operands([a, b]);
-  if (!Array.isArray(rs)) return rs;
-  const [x, y] = rs as [Read, Read];
+  if (!("stated" in rs)) return rs;
+  const [x, y] = rs.stated as [Read, Read];
+  const [wx, wy] = rs.wide as [Read, Read];
   // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
   if (!sameDims(x, y)) return unitMismatch;
-  const lo = sign > 0 ? addDecimals(x.lo, y.lo) : subDecimals(x.lo, y.hi);
-  const hi = sign > 0 ? addDecimals(x.hi, y.hi) : subDecimals(x.hi, y.lo);
-  return makeFigure({
-    lo,
-    hi,
-    precision: combinePrecision(rs),
-    approximate: rs.some((r) => r.approximate),
-    unit: x.unit,
-    currency: x.currency,
-  });
+  const lo = sign > 0 ? addDecimals(wx.lo, wy.lo) : subDecimals(wx.lo, wy.hi);
+  const hi = sign > 0 ? addDecimals(wx.hi, wy.hi) : subDecimals(wx.hi, wy.lo);
+  const stated = sign > 0 ? addDecimals(x.lo, y.lo) : subDecimals(x.lo, y.lo);
+  const approximate = rs.stated.some((r) => r.approximate);
+  const d = { unit: x.unit, currency: x.currency };
+  return written(combinePrecision(rs.stated), approximate, stated, true, { lo, hi }, holdsDecimals(lo, hi), d);
 }
 
 export const add = (a: Figure, b: Figure) => additive(a, b, 1);
 export const subtract = (a: Figure, b: Figure) => additive(a, b, -1);
 
+const products = (x: Read, y: Read) => [
+  mulDecimals(x.lo, y.lo),
+  mulDecimals(x.lo, y.hi),
+  mulDecimals(x.hi, y.lo),
+  mulDecimals(x.hi, y.hi),
+];
+
 export function multiply(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch {
   const rs = operands([a, b]);
-  if (!Array.isArray(rs)) return rs;
-  const [x, y] = rs as [Read, Read];
+  if (!("stated" in rs)) return rs;
+  const [x, y] = rs.stated as [Read, Read];
+  const [wx, wy] = rs.wide as [Read, Read];
   if (dimensioned(x) && dimensioned(y)) return unitMismatch;
-  const ps = [mulDecimals(x.lo, y.lo), mulDecimals(x.lo, y.hi), mulDecimals(x.hi, y.lo), mulDecimals(x.hi, y.hi)];
-  const d = dimensioned(x) ? x : y;
-  return makeFigure({
-    lo: minDecimal(ps),
-    hi: maxDecimal(ps),
-    precision: combinePrecision(rs),
-    approximate: rs.some((r) => r.approximate),
-    unit: d.unit,
-    currency: d.currency,
-  });
+  const ps = products(wx, wy);
+  const lo = minDecimal(ps);
+  const hi = maxDecimal(ps);
+  const keep = dimensioned(x) ? x : y;
+  const approximate = rs.stated.some((r) => r.approximate);
+  const d = { unit: keep.unit, currency: keep.currency };
+  const stated = mulDecimals(x.lo, y.lo);
+  return written(combinePrecision(rs.stated), approximate, stated, true, { lo, hi }, holdsDecimals(lo, hi), d);
 }
 
 /** The rounding as stated, or `null` when no places or mode is stated or one is outside its list. */
@@ -237,9 +275,8 @@ export const isPlaces = (v: unknown): boolean =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= MAX_PLACES;
 export const isMode = (v: unknown): boolean => MODES.includes(v as Rounding["mode"]);
 
-// A result that rounding made inexact is rounded, unless it already said less.
-const afterRounding = (precision: Precision, exact: boolean): Precision =>
-  exact || precision !== "exact" ? precision : "rounded";
+// The places a reading's bounds are written to, so a quotient floored or ceiled to them is compared exactly.
+const placesOf = (r: Read) => Math.max(r.lo.s, r.hi.s);
 
 export function divide(
   a: Figure,
@@ -247,47 +284,49 @@ export function divide(
   rounding: Rounding,
 ): Figure | Undetermined | FigureInvalid | UnitMismatch | RoundingUnstated {
   const rs = operands([a, b]);
-  if (!Array.isArray(rs)) return rs;
+  if (!("stated" in rs)) return rs;
   const r = statedRounding(rounding);
   if (!r) return roundingUnstated;
-  const [x, y] = rs as [Read, Read];
+  const [x, y] = rs.stated as [Read, Read];
+  const [wx, wy] = rs.wide as [Read, Read];
   if (dimensioned(y) && !sameDims(x, y)) return unitMismatch;
-  if (y.lo.n <= 0n && y.hi.n >= 0n)
-    return undetermined(y.lo.n === 0n && y.hi.n === 0n ? "division_by_zero" : "divisor_spans_zero");
+  if (wy.lo.n <= 0n && wy.hi.n >= 0n)
+    return undetermined(wy.lo.n === 0n && wy.hi.n === 0n ? "division_by_zero" : "divisor_spans_zero");
   // A quotient of like dimensions is a bare number; otherwise it keeps the dividend's.
   const keep = sameDims(x, y) ? {} : { unit: x.unit, currency: x.currency };
-  const approximate = rs.some((q) => q.approximate);
-  const precision = combinePrecision(rs);
-  if (precision === "range") {
-    const qs: [typeof x.lo, typeof x.lo][] = [
-      [x.lo, y.lo],
-      [x.lo, y.hi],
-      [x.hi, y.lo],
-      [x.hi, y.hi],
-    ];
-    const lo = minDecimal(qs.map(([p, q]) => divDecimals(p, q, r.places, "floor")[0]));
-    const hi = maxDecimal(qs.map(([p, q]) => divDecimals(p, q, r.places, "ceiling")[0]));
-    return makeFigure({ lo, hi, precision, approximate, ...keep });
-  }
-  const [q, exact] = divDecimals(x.lo, y.lo, r.places, r.mode);
-  return makeFigure({ lo: q, hi: q, precision: afterRounding(precision, exact), approximate, ...keep });
+  const approximate = rs.stated.some((q) => q.approximate);
+  const precision = combinePrecision(rs.stated);
+  const pairs: [Decimal, Decimal][] = [
+    [wx.lo, wy.lo],
+    [wx.lo, wy.hi],
+    [wx.hi, wy.lo],
+    [wx.hi, wy.hi],
+  ];
+  // Every reading's quotient, floored and ceiled to `places`: the bounds of the result.
+  const floor = (places: number) => minDecimal(pairs.map(([p, q]) => divDecimals(p, q, places, "floor")[0]));
+  const ceiling = (places: number) => maxDecimal(pairs.map(([p, q]) => divDecimals(p, q, places, "ceiling")[0]));
+  const [q, exact] = precision === "range" ? [floor(r.places), false] : divDecimals(x.lo, y.lo, r.places, r.mode);
+  // A reading holds every quotient when, floored and ceiled to its own places, they fall within it.
+  const holds = (h: Read) => {
+    const s = placesOf(h);
+    return compareDecimals(h.lo, floor(s)) <= 0 && compareDecimals(ceiling(s), h.hi) <= 0;
+  };
+  const bounds = { lo: floor(r.places), hi: ceiling(r.places) };
+  return written(precision, approximate, q, exact, bounds, holds, keep);
 }
 
 /** A figure to the stated places under the stated mode; a range's bounds outward. */
 export function round(a: Figure, rounding: Rounding): Figure | FigureInvalid | RoundingUnstated {
   const rs = operands([a]);
-  if (!Array.isArray(rs)) return rs;
+  if (!("stated" in rs)) return rs;
   const r = statedRounding(rounding);
   if (!r) return roundingUnstated;
-  const x = rs[0] as Read;
-  if (x.precision === "range")
-    return makeFigure({
-      ...x,
-      lo: roundDecimal(x.lo, r.places, "floor")[0],
-      hi: roundDecimal(x.hi, r.places, "ceiling")[0],
-    });
-  const [v, exact] = roundDecimal(x.lo, r.places, r.mode);
-  return makeFigure({ ...x, lo: v, hi: v, precision: afterRounding(x.precision, exact) });
+  const x = rs.stated[0] as Read;
+  const w = rs.wide[0] as Read;
+  const bounds = { lo: roundDecimal(w.lo, r.places, "floor")[0], hi: roundDecimal(w.hi, r.places, "ceiling")[0] };
+  const [v, exact] = x.precision === "range" ? [bounds.lo, false] : roundDecimal(x.lo, r.places, r.mode);
+  const d = { unit: x.unit, currency: x.currency };
+  return written(x.precision, x.approximate, v, exact, bounds, holdsDecimals(w.lo, w.hi), d);
 }
 
 export function relate(
@@ -307,6 +346,3 @@ export function relate(
   if (x.precision === "exact" && y.precision === "exact") return "equal";
   return undetermined("readings_overlap");
 }
-
-/** A valid figure's stated value, for ordering; `null` for a range. */
-export const statedValue = (f: Figure): Decimal | null => (f.precision === "range" ? null : readFigure(f).lo);

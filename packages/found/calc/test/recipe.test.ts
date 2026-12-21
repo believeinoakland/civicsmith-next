@@ -9,8 +9,10 @@ import {
   evaluate,
   fig,
   methodVersion,
+  parseFigure,
   range,
   recipe as recipeOf,
+  relate,
   signed,
   sumRule,
 } from "./support.ts";
@@ -268,12 +270,13 @@ test("count counts rows; sum totals exactly; difference subtracts; ratio and sha
   assert.deepEqual(r.result.value, { undetermined: true, why: "division_by_zero" });
   assert.deepEqual(r.result.denominator, fig("0"));
   const sel = { op: "select", as: "s", from: "t", where: [{ field: "name", test: "eq", value: "a" }] };
-  r = run([sel, { op: "share", as: "sh", part: "s", whole: "t" }]);
+  const clean = { fields: T.fields, rows: T.rows.filter((row) => row.name !== "") };
+  r = run([sel, { op: "share", as: "sh", part: "s", whole: "t" }], { t: clean });
   assert.deepEqual(
     [r.result.numerator.value, r.result.denominator.value, r.result.value.value],
-    ["2", "6", "0.333333333333"],
+    ["2", "5", "0.400000000000"],
   );
-  assert.equal(r.trace[1].inputRows, 6);
+  assert.equal(r.trace[1].inputRows, 5);
   r = run([sel, { op: "share", as: "sh", part: "s", whole: "t" }], { t: { fields: T.fields, rows: [] } });
   assert.deepEqual(r.result.value, { undetermined: true, why: "division_by_zero" });
   assert.equal(r.result.denominator.value, "0");
@@ -767,4 +770,217 @@ test("cells are read as their field's type: a whole number, a figure, a date-tim
     hours.trace[0].setAside.map((u: any) => u.why),
     ["cell_mistyped", "cell_mistyped"],
   );
+});
+
+// canon:36ne80 — A sort orders by one numeric or date field, or by a combined measure only for things other than people
+test("a sort orders only rows every pair of which it can settle: a value that may stand on either side of another is set aside, never ordered by its stated value; equal values tie in input order", () => {
+  // "2020" may be before or after either day of it: it is set aside, and the days ordered.
+  const dates = {
+    fields: [{ name: "d", type: "date" }],
+    rows: [{ d: "2020-06-01" }, { d: "2020" }, { d: "2020-01-01" }],
+  };
+  for (const order of ["asc", "desc"]) {
+    const r = run([{ op: "sort", as: "o", from: "t", by: "d", order }], { t: dates });
+    assert.deepEqual(
+      r.result.rows.map((x: any) => x.d),
+      order === "asc" ? ["2020-01-01", "2020-06-01"] : ["2020-06-01", "2020-01-01"],
+    );
+    assert.deepEqual(r.trace[0].setAside, [{ row: 1, why: "time_undetermined" }]);
+  }
+  const nums = {
+    fields: [{ name: "v", type: "number" }],
+    rows: [
+      { v: "4.2 million" },
+      { v: "9" },
+      { v: "4,210,000" },
+      { v: "about 5" },
+      { v: "4.2 million" },
+      { v: "1" },
+      { v: "9" },
+      { v: "1-2" },
+    ],
+  };
+  const r = run([{ op: "sort", as: "o", from: "t", by: "v", order: "asc" }], { t: nums });
+  assert.deepEqual(
+    r.result.rows.map((x: any) => x.v),
+    ["1", "9", "9", "4,210,000"],
+  );
+  // Rounded 4.2 million may stand either side of the exact 4,210,000: the vaguer is set aside, the exact kept.
+  assert.deepEqual(r.trace[0].setAside, [
+    { row: 0, why: "readings_overlap" },
+    { row: 3, why: "approximate_unsettled" },
+    { row: 4, why: "readings_overlap" },
+    { row: 7, why: "range_unordered" },
+  ]);
+  // Two rounded figures of one value, beside nothing they overlap, tie in input order.
+  const tie = {
+    fields: [{ name: "v", type: "number" }],
+    rows: [{ v: "4.2 million", k: 1 }, { v: "1" }, { v: "4.2 million", k: 2 }],
+  };
+  const t2 = run([{ op: "sort", as: "o", from: "t", by: "v", order: "desc" }], { t: tie });
+  assert.deepEqual(t2.result.rows, [tie.rows[0], tie.rows[2], tie.rows[1]]);
+  assert.deepEqual(t2.trace[0].setAside, []);
+  // Over a grid of mixed precisions, every pair the sort orders is a pair the comparison settles the same way.
+  const grid = ["1", "1.04", "1.1", "1.2", "2", "10", "12", "1.5", "0.95", "1.25", "1100", "1200", "1250", "2000"];
+  const cells = grid.flatMap((v) => [{ v }, { v: `${v} thousand` }]);
+  const g = run([{ op: "sort", as: "o", from: "t", by: "v", order: "asc" }], {
+    t: { fields: nums.fields, rows: cells },
+  });
+  assert.ok(g.result.rows.length > 10 && g.trace[0].setAside.length > 0);
+  const figs = g.result.rows.map((x: any) => parseFigure(x.v));
+  for (let a = 0; a < figs.length; a++)
+    for (let b = a + 1; b < figs.length; b++)
+      assert.ok(
+        ["lower", "equal"].includes(relate(figs[a], figs[b])) || figs[a].asRead === figs[b].asRead,
+        `${figs[a].asRead} before ${figs[b].asRead}`,
+      );
+});
+
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+test("a ratio or share with an undetermined part still carries its numerator and denominator; a share's part rows its select could not decide make its numerator undetermined, never left out", () => {
+  const v = { fields: [{ name: "v", type: "number" }], rows: [{ v: "1" }, { v: "" }, { v: "2" }, { v: "3" }] };
+  let r = run(
+    [
+      { op: "sum", as: "s", from: "t", field: "v" },
+      { op: "ratio", as: "q", numerator: "s", denominator: "x" },
+    ],
+    { t: v },
+  );
+  assert.deepEqual(r.result, {
+    numerator: { undetermined: true, why: "total_undetermined" },
+    denominator: fig("1"),
+    value: { undetermined: true, why: "input_undetermined" },
+  });
+  // A whole undetermined (a join with no resolver): every part of the share is.
+  r = run(
+    [
+      { op: "join", as: "j", left: "t", right: "u", on: { left: "name", right: "who" }, space: "person" },
+      { op: "select", as: "s", from: "j", where: [{ field: "name", test: "eq", value: "a" }] },
+      { op: "share", as: "sh", part: "s", whole: "j" },
+    ],
+    {},
+    {},
+  );
+  const u = { undetermined: true, why: "input_undetermined" };
+  assert.deepEqual(r.result, { numerator: u, denominator: u, value: u });
+  // Four rows of which the select cannot decide two: the share is not 1/4, nor (by v) 1/6.
+  const w = {
+    fields: [
+      { name: "k", type: "string" },
+      { name: "v", type: "number" },
+    ],
+    rows: [
+      { k: "a", v: "1" },
+      { k: "", v: "2" },
+      { k: "b", v: "3" },
+      { k: "", v: "" },
+    ],
+  };
+  const sel = { op: "select", as: "s", from: "t", where: [{ field: "k", test: "eq", value: "a" }] };
+  for (const field of [undefined, "v"]) {
+    r = run([sel, { op: "share", as: "sh", part: "s", whole: "t", ...(field && { field }) }], { t: w });
+    assert.deepEqual(r.result.numerator, { undetermined: true, why: "total_undetermined" }, String(field));
+    assert.deepEqual(r.result.value, { undetermined: true, why: "total_undetermined" }, String(field));
+    assert.deepEqual(
+      r.trace[1].setAside.map((x: any) => x.row),
+      [1, 3],
+      String(field),
+    );
+  }
+  assert.deepEqual(r.result.denominator, { undetermined: true, why: "total_undetermined" });
+  r = run([sel, { op: "share", as: "sh", part: "s", whole: "t" }], { t: w });
+  assert.deepEqual(r.result.denominator, fig("4"));
+});
+
+test("a join whose right fields, renamed, clash with a left field is refused, never overwriting a cell; a field named __proto__ or toString is read as its own cells", () => {
+  const L = {
+    fields: [
+      { name: "id", type: "string" },
+      { name: "u.id", type: "string" },
+    ],
+    rows: [{ id: "1", "u.id": "L" }],
+  };
+  const R = { fields: [{ name: "id", type: "string" }], rows: [{ id: "1" }] };
+  const r = evaluate(
+    recipe([{ op: "join", as: "j", left: "t", right: "u", on: { left: "id", right: "id" }, space: "row" }]),
+    { t: L, u: R, x: fig("1"), y: fig("1") },
+    { resolveId: (_: string, v: string) => v },
+  );
+  assert.deepEqual([r.ok, r.code, r.step], [false, "recipe_invalid", "j"]);
+  const P = {
+    fields: [
+      { name: "__proto__", type: "string" },
+      { name: "toString", type: "string" },
+    ],
+    rows: JSON.parse('[{"__proto__":"a","toString":"x"},{"__proto__":"a"},{"__proto__":"b","toString":"y"}]'),
+  };
+  const g = run([{ op: "group", as: "g", from: "t", by: ["__proto__"], measure: { op: "count" } }], { t: P });
+  assert.deepEqual(
+    g.result.rows.map((x: any) => [Object.hasOwn(x, "__proto__"), x.__proto__, x.count]),
+    [
+      [true, "a", "2"],
+      [true, "b", "1"],
+    ],
+  );
+  const s = run([{ op: "select", as: "s", from: "t", where: [{ field: "toString", test: "eq", value: "x" }] }], {
+    t: P,
+  });
+  assert.deepEqual(s.trace[0].setAside, [{ row: 1, why: "cell_empty" }]);
+});
+
+test("a date field reads a date-time cell as mistyped, never as a date; a percentage summed with an amount is unit_mismatch, not a mixed currency", () => {
+  const D = {
+    fields: [
+      { name: "a", type: "date" },
+      { name: "b", type: "date" },
+    ],
+    rows: [
+      { a: "2024-01-01T10:00", b: "2024-01-01T13:00" },
+      { a: "2024-01-01", b: "2024-01-03" },
+      { a: { value: "2024-01-01T10:00:00", precision: "second", zone: "UTC" }, b: "2024-01-02" },
+    ],
+  };
+  const r = run([{ op: "span", as: "sp", from: "t", start: "a", end: "b", unit: "days" }], { t: D });
+  assert.deepEqual(r.trace[0].setAside, [
+    { row: 0, why: "cell_mistyped" },
+    { row: 2, why: "cell_mistyped" },
+  ]);
+  const M = { fields: [{ name: "v", type: "number", currency: "USD" }], rows: [{ v: "5" }, { v: "3%" }] };
+  assert.equal(run([{ op: "sum", as: "z", from: "t", field: "v" }], { t: M }).code, "unit_mismatch");
+  const C = { fields: [{ name: "v", type: "number", currency: "USD" }], rows: [{ v: "5" }, { v: "€3" }] };
+  assert.equal(run([{ op: "sum", as: "z", from: "t", field: "v" }], { t: C }).code, "sum_mixed_currency");
+});
+
+// canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
+test("a recipe with an accessor property is not data: refused, and its getter never decides what is evaluated", () => {
+  let reads = 0;
+  const step: any = { as: "c", from: "t" };
+  Object.defineProperty(step, "op", {
+    enumerable: true,
+    get: () => (reads++ === 0 ? "count" : "nonsense"),
+  });
+  const rec = recipe([step]);
+  assert.equal(checkRecipe(rec).ok, false);
+  const r = evaluate(rec, { t: T, u: T, x: fig("1"), y: fig("1") });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "recipe_invalid");
+  // A proxy is read once, into a copy: what it answers afterwards changes nothing.
+  let flips = 0;
+  const proxied = new Proxy(
+    { op: "count", as: "c", from: "t" },
+    { get: (o: any, k) => (k === "op" && flips++ > 2 ? "nonsense" : o[k]) },
+  );
+  const p = evaluate(recipe([proxied]), { t: T, u: T, x: fig("1"), y: fig("1") });
+  assert.equal(p.ok, true);
+  assert.deepEqual(p.result, fig("6"));
+  const throwing = new Proxy(
+    {},
+    {
+      ownKeys: () => {
+        throw new Error("trap");
+      },
+    },
+  );
+  assert.deepEqual(codes(checkRecipe(throwing)), ["recipe_invalid@null.null"]);
 });

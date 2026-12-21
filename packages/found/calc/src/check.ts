@@ -132,12 +132,40 @@ function checkShape(kind: string, v: unknown, bad: Bad, field: string): void {
   }
 }
 
+/** Not data: in a copy, where a value's reading would run code or failed. */
+const NOT_DATA: unique symbol = Symbol("not data");
+
+// A copy of a value made only of its own data: plain objects and arrays copied, every property read once through its
+// descriptor, anything else kept as it is for the checks to refuse. An accessor, a cycle, or a proxy whose trap
+// throws is copied as `NOT_DATA`, which no check accepts. A recipe is checked and evaluated as this copy, so nothing in
+// it runs when it is read again.
+function dataOf(v: unknown, seen: Set<object> = new Set()): unknown {
+  if (v === null || typeof v !== "object") return v;
+  if (seen.has(v)) return NOT_DATA;
+  try {
+    const isArray = Array.isArray(v);
+    if (!isArray && !plain(v)) return v;
+    seen.add(v);
+    const out: { [k: string]: unknown } | unknown[] = isArray ? [] : {};
+    for (const k of Object.keys(v)) {
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      const x = d && "value" in d ? dataOf(d.value, seen) : NOT_DATA;
+      Object.defineProperty(out, k, { value: x, enumerable: true, writable: true, configurable: true });
+    }
+    seen.delete(v);
+    return out;
+  } catch {
+    return NOT_DATA;
+  }
+}
+
 // canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
 export function checkRecipe(
-  recipe: unknown,
+  given: unknown,
 ): { readonly ok: true; readonly recipe: Recipe } | { readonly ok: false; readonly errors: readonly RecipeFault[] } {
+  const recipe = dataOf(given);
   const errors: RecipeFault[] = [];
   const err = (code: RecipeFaultCode, step: string | number | null, field: string | null) =>
     errors.push({ code, step, field });

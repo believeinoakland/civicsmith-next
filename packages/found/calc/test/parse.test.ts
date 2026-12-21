@@ -155,7 +155,7 @@ test("precision: approximate when qualified, a range for two figures joined by a
   assert.equal(signed(parseFigure("\u2212$1,000\u00a0million")), "-1000000000");
 });
 
-const CSV = readFileSync(new URL("./fixtures/m-m1-figures.csv", import.meta.url), "utf8")
+const CSV = readFileSync(new URL("./fixtures/figures.csv", import.meta.url), "utf8")
   .trim()
   .split("\n")
   .slice(1);
@@ -197,4 +197,23 @@ test("200 figures printed in a city's financial report and budget: each read exa
     assert.equal(norm(signed(v)), norm(expected), id);
     assert.equal(v.sign, expected === "0" ? "+" : sign, id);
   }
+});
+
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+test("three capital letters are a currency only when ISO 4217 lists them: any other word is not read as one", () => {
+  for (const [text, currency] of [
+    ["5 USD", "USD"],
+    ["USD 5", "USD"],
+    ["12.50 CHF", "CHF"],
+    ["5 million EUR", "EUR"],
+  ] as const)
+    assert.equal(parseFigure(text).currency, currency, text);
+  for (const [text, fault] of [
+    ["5 FTE", "scale_word_unknown"],
+    ["5 PCT", "scale_word_unknown"],
+    ["FTE 5", "not_a_figure"],
+    ["5 million FTE", "not_a_figure"],
+    ["5 XXX", "scale_word_unknown"],
+  ] as const)
+    assert.deepEqual(parseFigure(text), { ok: false, code: "figure_invalid", fault }, text);
 });

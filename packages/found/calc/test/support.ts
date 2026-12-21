@@ -94,7 +94,10 @@ const isTable = (v: Loose) => v !== null && typeof v === "object" && Array.isArr
 /** The same table, streamed: `rows()` answers a new iterator over arrays of cells in field order. */
 export const streamed = (t: Loose): Loose => ({
   fields: t.fields,
-  rows: () => t.rows.map((r: Loose) => t.fields.map((f: Loose) => r[f.name]))[Symbol.iterator](),
+  rows: () =>
+    t.rows
+      .map((r: Loose) => t.fields.map((f: Loose) => (Object.hasOwn(r, f.name) ? r[f.name] : undefined)))
+      [Symbol.iterator](),
 });
 
 // A row object from a streamed row; a cell the object table did not hold stays absent.

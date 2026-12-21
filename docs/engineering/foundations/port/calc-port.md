@@ -49,3 +49,44 @@ No signature changed; every dependent (`...@civicsmith/found-calc`, 29 tasks) ty
 ## Known cost
 
 Civil time's `span` takes about 0.19 ms a call without its dropped memo (question `q7x7ndywz`), so a span over 100,000 rows takes about 20 s; the package's suite runs in about 2 minutes, most of it the heap test's 1,000,000-cell recipes.
+
+## Fixes (from the blind verification, `calc-verify.md`)
+
+20 fixed, 2 rejected. Every fix has a test that fails on the code before it (checked by running the new tests over the old `src/`).
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | Fixed | Arithmetic works on each rounded operand's reading; a result stays rounded only where half its unit either side still holds every reading, otherwise it is the range of its bounds (`5jqvyt`, `egakhh`). Rounded 4.2M + 1 is 4,150,001 to 4,250,001. |
+| V2 | Fixed | The same rule for rounding: a quotient or round step rounded up or down more than half a unit from the truth is the range of the values either side of it (1/3 up to 2 places is 0.33 to 0.34); to the nearest it stays rounded. |
+| V3 | Fixed | A sort reads each value as an interval (a figure's reading; the instants a date covers, from civil time's `bounds`) and sets aside each value that may stand either side of another no vaguer than it (`readings_overlap`, `time_undetermined`); approximate values are set aside `approximate_unsettled`. What is kept is ordered by a relation every pair settles. |
+| V4 | Fixed | A ratio with an undetermined part carries both parts and an undetermined value (`input_undetermined`); so does a share whose part or whole is undetermined (`resv46`). |
+| V5 | Fixed | A share whose part's select set rows aside has an undetermined numerator and value (`total_undetermined`), those rows named in its trace, never left out of the count (`s0qr67`). |
+| V6 | Fixed | A streamed pass reads each step a source answers inside the guard, and closes an iterator left early inside it: a non-object step, a throwing getter or a throwing `return()` is `input_invalid`. |
+| V7 | Fixed | A join whose renamed right fields clash with a left field is refused `recipe_invalid` at the step, as a span's clashing `into` is. |
+| V8 | Fixed | Row objects are read by their own properties only, and group rows are built with own properties: `__proto__` is kept and an absent `toString` cell is `cell_empty`. |
+| V9 | Fixed | A `date` field reads a cell with a time of day as `cell_mistyped`. |
+| V10 | Fixed | A sum refuses `sum_mixed_currency` only for two currencies of one unit; a percentage beside an amount is `unit_mismatch` (`xt1he5`), as the decision above already said. |
+| V11 | Fixed | A three-letter code is a currency only when ISO 4217 lists it (test code XTS and XXX left out): "5 FTE" is `scale_word_unknown`, "FTE 5" `not_a_figure`. |
+| V12 | Rejected | `RangeFigure` keeps its bounds as printed (`tgmwsy`) and carries no per-bound precision; the contract reads a range by its stated bounds. Widening a scaled range's bounds needs a contract change; question for the coordinator below. |
+| V13 | Fixed | A range whose sign is not its low bound's is `fields_invalid`. |
+| V14 | Fixed | `checkRecipe` copies the recipe once through property descriptors; an accessor or a cycle is refused, a proxy is read once, and evaluation runs on the copy (`fynbp4`). |
+| V15 | Fixed | Measured: cost grows with the square of the sample; a frame past 2^31 never finished (the binary search's `>>` truncated to 32 bits, a defect found here and fixed). A sample above 2,000 is now `interval_invalid` (worst case about 2 s at any safe frame size) (`kr2j97`). |
+| V16 | Fixed | Tests added for every case listed. |
+| V17 | Fixed | `draw` and `interval` return method codes (`bio-draw/1`, `bio-interval/1`); the contract states what each code does (`19f91f`, `6dcx6m`). |
+| V18 | Fixed | An answered streamed table has no refusal channel but its iterator; it now throws an error whose message is the code `input_invalid`, no words, and the contract states the case. |
+| V19 | Fixed | The division-by-zero test cites `resv46`. |
+| V20 | Fixed | The heap test compares each recipe's growth with the growth of holding the same 1,000,000 cells as row objects, measured in the same run, not a fixed 35 MB. |
+| V21 | Fixed | The fixture is `test/fixtures/figures.csv`. |
+| V22 | Rejected | The code and contract are right (`group`); `0fw818`'s "team" is for the coordinator to fold (already in the questions above). |
+
+### Contract changes (documentation and values; no type changed)
+
+- `add` and `divide`: a result bounds every reading of its operands, rounded only where half its unit holds them, else a range (V1, V2). No other contract imports them; every user of `Figure` (`substrate/analysis`, `contracts`, `money`, `norms`, `policies`) may now receive a range where it had a rounded figure.
+- `TableInput`: rows are read by own properties; an answered streamed table that reads another table on a later pass throws `input_invalid` (V8, V18). `evaluate`: the sort's set-aside rule and the join clash (V3, V7). No other contract imports them; `substrate/analysis` evaluates recipes.
+- `Draw.method`, `interval`: method codes; `IntervalInvalid`: a sample of at most 2,000 (V15, V17). No other contract imports them; `substrate/analysis` records draws (its `DrawKey` hashes the method).
+
+### Questions for the coordinator
+
+- V12: should a range printed with a scale word ("$4-5 million") be read with each bound widened by half its printed unit, as a single rounded figure is? It needs a per-bound precision on `RangeFigure`. Technical (`tgmwsy`).
+- V15: the 2,000 cap on an interval's sample changes what a member can compute. Is 2,000 enough for the samples analysis draws? Technical unless a member needs larger.
+- V2/V1: a recipe that asks for rounding up or down now gets a range where the rounding moved more than half a unit; the alternative is labeling it approximate (which settles nothing). Recorded as decided here, for §6 if the coordinator agrees.

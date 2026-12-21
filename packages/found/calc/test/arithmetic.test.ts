@@ -31,6 +31,21 @@ function oracle(p0: bigint, q0: bigint, places: number, mode: string): [bigint, 
   else r = mode === "half_up" ? away : fl % 2n === 0n ? fl : ce;
   return [r, false];
 }
+// What a rounding of p/q answers: exact when nothing was lost; rounded at the mode's value when half its unit either side
+// still holds p/q; otherwise the range of the values below and above p/q, so no reading is narrower than the truth.
+function rounded(p0: bigint, q0: bigint, places: number, mode: string): string[] {
+  const [want, exact] = oracle(p0, q0, places, mode);
+  if (exact) return [asDecimal(want, places), "exact"];
+  const [p, q] = q0 < 0n ? [-p0, -q0] : [p0, q0];
+  const scaled = p * 10n ** BigInt(places);
+  const off = scaled - want * q;
+  if (2n * (off < 0n ? -off : off) <= q) return [asDecimal(want, places), "rounded"];
+  const [fl] = oracle(p, q, places, "half_even");
+  const lo = fl * q > scaled ? fl - 1n : fl;
+  return [asDecimal(lo, places), asDecimal(lo + 1n, places), "range"];
+}
+const written = (r: any) => (r.precision === "range" ? [r.low, r.high, "range"] : [signed(r), r.precision]);
+const neg = (s: string) => (s.startsWith("-") ? s.slice(1) : `-${s}`);
 const asDecimal = (n: bigint, places: number) => {
   const neg = n < 0n;
   let d = (neg ? -n : n).toString().padStart(places + 1, "0");
@@ -89,19 +104,15 @@ test("divide and round give the stated places under each mode, exactly by the mo
       for (const d of divisors)
         for (const places of [0, 1, 2]) {
           const a = asDecimal(n, 1);
-          const [want, exact] = oracle(n, d * 10n, places, mode);
           const r = divide(fig(a), fig(String(d)), { places, mode });
-          assert.equal(signed(r), asDecimal(want, places), `${a}/${d} ${mode} ${places}`);
-          assert.equal(r.precision, exact ? "exact" : "rounded", `${a}/${d} ${mode} ${places}`);
+          assert.deepEqual(written(r), rounded(n, d * 10n, places, mode), `${a}/${d} ${mode} ${places}`);
         }
   for (const mode of MODES)
     for (let n = -999n; n <= 999n; n += 7n)
       for (const places of [0, 1, 2]) {
         const a = asDecimal(n, 3);
-        const [want, exact] = oracle(n, 1000n, places, mode);
         const r = round(fig(a), { places, mode });
-        assert.equal(signed(r), asDecimal(want, places), `round ${a} ${mode} ${places}`);
-        assert.equal(r.precision, exact ? "exact" : "rounded");
+        assert.deepEqual(written(r), rounded(n, 1000n, places, mode), `round ${a} ${mode} ${places}`);
       }
   for (const r of [
     undefined,
@@ -120,6 +131,7 @@ test("divide and round give the stated places under each mode, exactly by the mo
   );
 });
 
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 test("division by zero is undetermined, never zero or infinity; so is a divisor range that includes zero", () => {
   for (const z of ["0", "0.00", "-0"]) {
     const r = divide(fig("5"), fig(z), { places: 2, mode: "half_even" });
@@ -260,8 +272,8 @@ test("a figure's reading: exact as stated, rounded widened by half its printed u
   assert.deepEqual(text(figureReading(fig("-2.50", { currency: "USD" }))), ["-2.50", "-2.50", "exact", false]);
   assert.equal(figureReading(fig("1", { currency: "USD" })).currency, "USD");
   assert.deepEqual(text(figureReading({ ...fig("4200000"), precision: "rounded" })), [
-    "4150000.0",
-    "4250000.0",
+    "4150000",
+    "4250000",
     "rounded",
     false,
   ]);
@@ -274,4 +286,65 @@ test("a figure's reading: exact as stated, rounded widened by half its printed u
     true,
   ]);
   assert.equal(figureReading(range("1", "3", { unit: "percent" })).unit, "percent");
+});
+
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+// canon:egakhh — An approximate operand makes the result approximate, and a range operand makes it a range
+test("a result a rounded operand or a rounding leaves inexact reads no narrower than its operands allow, so no comparison it cannot settle is settled", () => {
+  const r42 = { ...fig("4200000"), precision: "rounded" };
+  // Rounded 4.2 million stands for 4.15 to 4.25 million: plus one, it is a range, and 4.21 million may be either side.
+  assert.deepEqual(add(r42, fig("1")), range("4150001", "4250001"));
+  assert.deepEqual(relate(add(r42, fig("1")), fig("4210000")), { undetermined: true, why: "readings_overlap" });
+  assert.deepEqual(relate(add(r42, r42), fig("8490000")), { undetermined: true, why: "readings_overlap" });
+  assert.deepEqual(relate(multiply(r42, fig("3")), fig("12700000")), { undetermined: true, why: "readings_overlap" });
+  assert.equal(relate(add(r42, fig("1")), fig("4300000")), "lower");
+  // Plus nothing, or times one, it still stands for what it stood for: rounded.
+  assert.deepEqual(add(r42, fig("0")), r42);
+  assert.deepEqual(multiply(r42, fig("1")), r42);
+  // Rounded up or down, a quotient may be a whole unit from the truth: 1/3 up to 0.34 is 0.33 to 0.34.
+  assert.deepEqual(divide(fig("1"), fig("3"), { places: 2, mode: "up" }), range("0.33", "0.34"));
+  assert.deepEqual(relate(divide(fig("1"), fig("3"), { places: 2, mode: "up" }), fig("0.334")), {
+    undetermined: true,
+    why: "readings_overlap",
+  });
+  assert.deepEqual(relate(divide(fig("2"), fig("3"), { places: 2, mode: "down" }), fig("0.6662")), {
+    undetermined: true,
+    why: "readings_overlap",
+  });
+  // Rounded to the nearest, half a unit holds the truth: rounded.
+  assert.deepEqual(divide(fig("1"), fig("3"), { places: 2, mode: "half_up" }), {
+    ...fig("0.33"),
+    precision: "rounded",
+  });
+  // Over a grid, every result's reading holds the result of every pair of its operands' readings' bounds.
+  const grid = ["0", "0.5", "-1.2", "40", "4200000", "-0.05", "7"];
+  const operandsOf = (s: string) => [fig(s), { ...fig(s), precision: "rounded" }];
+  for (const a of grid.flatMap(operandsOf))
+    for (const b of grid.flatMap(operandsOf)) {
+      const ra = figureReading(a);
+      const rb = figureReading(b);
+      const ends = (f: (x: Decimal, y: Decimal) => Decimal) =>
+        [ra.lo, ra.hi].flatMap((x) => [rb.lo, rb.hi].map((y) => f(x, y)));
+      const checks: [string, any, (x: Decimal, y: Decimal) => Decimal][] = [
+        ["add", add(a, b), (x, y) => addDecimals(x, y)],
+        ["subtract", subtract(a, b), (x, y) => addDecimals(x, parseDecimal(neg(decimalText(y))) as Decimal)],
+        ["multiply", multiply(a, b), (x, y) => parseDecimal(asDecimal(x.n * y.n, x.s + y.s)) as Decimal],
+      ];
+      for (const [name, r, f] of checks) {
+        const rr = figureReading(r);
+        for (const v of ends(f))
+          assert.ok(
+            compareDecimals(rr.lo, v) <= 0 && compareDecimals(v, rr.hi) <= 0,
+            `${name} ${JSON.stringify(a)} ${JSON.stringify(b)}`,
+          );
+      }
+    }
+});
+
+test("a range's sign is its low bound's: a range signed otherwise is not a figure", () => {
+  for (const f of [range("-1", "2", { sign: "+" }), range("1", "2", { sign: "-" }), range("0", "2", { sign: "-" })]) {
+    assert.deepEqual(figureReading(f), { ok: false, code: "figure_invalid", fault: "fields_invalid" });
+    assert.deepEqual(add(f, fig("1")), { ok: false, code: "figure_invalid", fault: "fields_invalid" });
+  }
+  assert.equal(figureReading(range("-1", "2")).ok, true);
 });

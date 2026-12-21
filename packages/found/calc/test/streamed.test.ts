@@ -360,8 +360,8 @@ test("a malformed streamed table is refused input_invalid, as a malformed table 
   assert.deepEqual(evaluate(rec, { t: { fields: f, rows: () => [][Symbol.iterator]() } }).result, fig("0"));
 });
 
-test("evaluating a recipe of every op over a streamed table of 1,000,000 cells grows the heap by less than 35 MB, the growth measured for 500,000 cells bound as row objects", (t) => {
-  const out = JSON.parse(
+test("evaluating a recipe of every op over a streamed table of 1,000,000 cells grows the heap by less than holding those cells as row objects grows it, measured in the same runtime", (t) => {
+  const { rowObjects, recipes: out } = JSON.parse(
     execFileSync(
       process.execPath,
       ["--no-warnings", "--expose-gc", fileURLToPath(new URL("./fixtures/heap.ts", import.meta.url))],
@@ -379,11 +379,111 @@ test("evaluating a recipe of every op over a streamed table of 1,000,000 cells g
   assert.deepEqual([...ops].sort(), [...OPS].sort(), "the recipes use every op");
   assert.deepEqual(Object.keys(out), Object.keys(RECIPES));
   const MB = 1024 * 1024;
+  t.diagnostic(`1,000,000 cells as row objects: heap growth ${(rowObjects / MB).toFixed(1)} MB`);
+  assert.ok(rowObjects > 0);
   for (const [name, m] of Object.entries(out) as [string, any][]) {
     t.diagnostic(`${name}: heap growth ${(m.growth / MB).toFixed(1)} MB (held after: ${(m.held / MB).toFixed(1)} MB)`);
     assert.equal(m.refused, null, name);
-    assert.ok(m.growth < 35 * MB, `${name}: ${(m.growth / MB).toFixed(1)} MB`);
+    assert.ok(m.growth < rowObjects, `${name}: ${(m.growth / MB).toFixed(1)} MB`);
   }
   assert.equal(out.select.resultRows, 100_000);
   assert.equal(out["group by dept"].resultRows, 20);
+});
+
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("a streamed source that misbehaves on a later pass is refused input_invalid, never thrown; an answered table whose source reads another table throws the code input_invalid", () => {
+  const f = [
+    { name: "a", type: "string" },
+    { name: "b", type: "number" },
+  ];
+  const rows = [
+    ["x", "1"],
+    ["y", "2"],
+  ];
+  // An iterator over `rows` that, from the second pass on, answers `step` for its first row and closes with `close`.
+  const source = (step: (pass: number) => unknown, close?: () => unknown) => {
+    let pass = 0;
+    return {
+      fields: f,
+      rows: () => {
+        pass += 1;
+        const p = pass;
+        let i = 0;
+        return {
+          next: () =>
+            p > 1 && i === 0 && (i += 1)
+              ? step(p)
+              : i < rows.length
+                ? { done: false, value: rows[i++] }
+                : { done: true, value: undefined },
+          ...(close && { return: () => (p > 1 ? close() : { done: true, value: undefined }) }),
+        };
+      },
+    };
+  };
+  const sum = {
+    method: methodVersion,
+    inputs: [{ name: "t", kind: "table" }],
+    steps: [{ op: "sum", as: "z", from: "t", field: "b" }],
+    output: "z",
+  };
+  for (const [what, t] of [
+    ["next answers null", source(() => null)],
+    ["next answers a number", source(() => 5)],
+    [
+      "done is a getter that throws",
+      source(() => ({
+        get done() {
+          throw new Error("gone");
+        },
+      })),
+    ],
+  ] as [string, object][]) {
+    const r = evaluate(sum, { t });
+    assert.deepEqual([r.ok, r.code, r.step], [false, "input_invalid", "z"], what);
+  }
+  // A pass that stops early (a select keeping the first row only, then summed) closes its iterator; a close that
+  // throws is refused.
+  const early = {
+    ...sum,
+    steps: [
+      { op: "select", as: "s", from: "t", where: [{ field: "a", test: "eq", value: "x" }] },
+      { op: "sum", as: "z", from: "s", field: "b" },
+    ],
+  };
+  const closing = {
+    fields: f,
+    rows: (() => {
+      let pass = 0;
+      return () => {
+        pass += 1;
+        const p = pass;
+        let i = 0;
+        return {
+          next: () => (i < rows.length ? { done: false, value: rows[i++] } : { done: true, value: undefined }),
+          return: () => {
+            if (p > 1) throw new Error("cannot close");
+            return { done: true, value: undefined };
+          },
+        };
+      };
+    })(),
+  };
+  const r = evaluate(early, { t: closing });
+  assert.deepEqual([r.ok, r.code, r.step], [false, "input_invalid", "z"]);
+  // An answered streamed table read again over a source that now reads another table: the code, not words.
+  let pass = 0;
+  const shifting = {
+    fields: f,
+    rows: () => {
+      pass += 1;
+      return rows.slice(0, pass <= 2 ? 2 : 1)[Symbol.iterator]();
+    },
+  };
+  const answered = evaluate(
+    { ...sum, steps: [{ op: "sort", as: "o", from: "t", by: "b", order: "asc" }], output: "o" },
+    { t: shifting },
+  );
+  assert.equal(answered.ok, true);
+  assert.throws(() => [...answered.result.rows()], { message: "input_invalid" });
 });

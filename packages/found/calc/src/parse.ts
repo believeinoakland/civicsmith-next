@@ -25,6 +25,23 @@ const QUALIFIER = /^(?:(?:about|approximately|approx\.|nearly|over)\s+|~\s*)/i;
 const FIGURE =
   /^(-|\()?\s*(?:([$€£¥])|([A-Z]{3})\s)?\s*(-|\()?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)\s*([A-Za-z]+)?\s*(%)?\s*(?:([$€£¥])|([A-Z]{3}))?\s*(\))?$/;
 const CODE = /^[A-Z]{3}$/;
+// The codes of ISO 4217 a figure's currency may be (its list of current codes, the funds and metals with them; the
+// test code XTS and "no currency" XXX left out): three capital letters that are none of these are a word, not a
+// currency.
+const ISO_4217: ReadonlySet<string> = new Set(
+  [
+    "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BOV BRL BSD BTN BWP BYN BZD CAD CDF CHE",
+    "CHF CHW CLF CLP CNY COP COU CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ",
+    "GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD",
+    "MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG",
+    "QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD",
+    "TZS UAH UGX USD USN UYI UYU UYW UZS VED VES VND VUV WST XAF XAG XAU XBA XBB XBC XBD XCD XCG XDR XOF XPD XPF XPT XSU",
+    "XUA YER ZAR ZMW ZWG ZWL",
+  ]
+    .join(" ")
+    .split(/\s+/),
+);
+const isCurrency = (w: string | undefined): boolean => w !== undefined && ISO_4217.has(w);
 
 // Every kind of space as one space, and every dash as a minus.
 const fold = (s: string) =>
@@ -53,11 +70,13 @@ function single(t: string): Part | FigureFault {
   if (lead && minus) return "two_signs";
   let word = word0;
   let codeAfter = codeAfter0;
-  // A three-letter code after the digits is a currency, unless it is a scale word.
-  if (word && CODE.test(word) && !hasScale(word) && !codeAfter && !pct) {
+  // A three-letter code after the digits is a currency, unless it is a scale word or no currency's code.
+  if (word && CODE.test(word) && isCurrency(word) && !hasScale(word) && !codeAfter && !pct) {
     codeAfter = word;
     word = undefined;
   }
+  // A code before the digits, or after a scale word, names a currency or the text is not a figure.
+  if ((codeBefore && !isCurrency(codeBefore)) || (codeAfter && !isCurrency(codeAfter))) return "not_a_figure";
   let exp = 0;
   if (word) {
     if (!hasScale(word)) return "scale_word_unknown";

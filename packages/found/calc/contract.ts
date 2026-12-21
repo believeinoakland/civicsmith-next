@@ -188,7 +188,9 @@ export interface Rounding {
 /** The rounding a ratio is taken to when the recipe states none: 12 places, half to even. */
 export const ratioDefault: { readonly places: 12; readonly mode: "half_even" } = ratioDefaultImpl;
 
-/** Takes two figures of one unit and currency and returns their exact sum, or refuses. */
+/** Takes two figures of one unit and currency and returns their exact sum, or refuses. A result bounds every reading
+ *  of its operands: one a rounded operand leaves inexact is rounded only where half its unit either side still holds
+ *  every reading, and is otherwise a range (so with `subtract`, `multiply` and `divide`). */
 export const add: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMismatch = addImpl;
 
 /** Takes two figures of one unit and currency and returns their exact difference, the first less the second. */
@@ -199,7 +201,9 @@ export const subtract: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMi
 export const multiply: (a: Figure, b: Figure) => Figure | FigureInvalid | UnitMismatch = multiplyImpl;
 
 /** Takes two figures and a stated rounding, and returns the quotient to those places under that mode; a range's
- *  bounds are rounded outward so the result still bounds every reading. Division by zero is undetermined. */
+ *  bounds are rounded outward so the result still bounds every reading. A quotient the rounding left more than half a
+ *  unit from the truth (rounded up or down) is the range of the values either side of it. Division by zero is
+ *  undetermined. */
 // canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
 export const divide: (
   a: Figure,
@@ -346,8 +350,10 @@ export const checkRecipe: (
 ) => { readonly ok: true; readonly recipe: Recipe } | { readonly ok: false; readonly errors: readonly RecipeFault[] } =
   checkRecipeImpl;
 
-/** A table bound to an input: its fields, and its rows as row objects keyed by field name, or as a function that
- *  returns a new iterator over arrays of cells in field order on each pass, so a large table is streamed. */
+/** A table bound to an input: its fields, and its rows as row objects keyed by field name (a row's own properties), or
+ *  as a function that returns a new iterator over arrays of cells in field order on each pass, so a large table is
+ *  streamed. A streamed table an evaluation answers is read again from its source: a later pass over a source that
+ *  then reads another table, or misbehaves, throws an error whose message is the code `input_invalid`. */
 export interface TableInput {
   readonly fields: readonly TableField[];
   readonly rows: readonly { readonly [field: string]: JsonValue }[] | (() => Iterator<readonly JsonValue[]>);
@@ -435,7 +441,9 @@ export interface Evaluation {
 /** Takes a recipe, its bindings and the options, checks the recipe, and evaluates each step in order over the bound
  *  inputs. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
  *  it cannot decide is set aside and named, never coerced and never read as zero. A sort orders by one numeric or
- *  date field, ties kept in input order. Never throws for a refusal. */
+ *  date field, ties kept in input order; a value that may stand either side of another no vaguer than it is set
+ *  aside. A join whose right fields, named `<right>.<field>`, would clash with a left field is refused. Never throws
+ *  for a refusal. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
@@ -491,8 +499,9 @@ export interface DrawTooLarge {
   readonly frameSize: number;
 }
 
-/** A draw: the keys drawn, in rank order; the hash of the frame's sorted keys; the seed; and the method, so anyone
- *  with the frame, the seed and any SHA-256 tool can reproduce it. */
+/** A draw: the keys drawn, in rank order; the hash of the frame's sorted keys; the seed; and the method's code,
+ *  `bio-draw/1` (each key ranked by the SHA-256 of the seed, a newline and the key, lowest first, ties by key, and the
+ *  first `n` taken), so anyone with the frame, the seed and any SHA-256 tool can reproduce it. */
 export interface Draw {
   readonly ok: true;
   readonly sample: readonly string[];
@@ -512,7 +521,7 @@ export const draw: (
 ) => Draw | FrameInvalid | SeedInvalid | DrawTooLarge = drawImpl;
 
 /** The counts given for an interval are not whole numbers with 0 ≤ successes ≤ sample ≤ frame and a sample of at
- *  least one, or the confidence is not a decimal strictly between 0 and 1. */
+ *  least one and at most 2,000, or the confidence is not a decimal strictly between 0 and 1. */
 export interface IntervalInvalid {
   readonly ok: false;
   readonly code: "interval_invalid";
@@ -520,7 +529,7 @@ export interface IntervalInvalid {
 
 /** Takes a frame's size, a sample's size, the successes found in the sample and a confidence (a decimal such as
  *  `0.95`), and returns the counts in the frame bounding the proportion at that confidence: the exact hypergeometric
- *  interval with equal tails, computed in whole numbers. */
+ *  interval with equal tails, computed in whole numbers, with its method's code, `bio-interval/1`. */
 export const interval: (
   frameSize: number,
   sampleSize: number,

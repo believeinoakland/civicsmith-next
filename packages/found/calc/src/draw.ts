@@ -7,9 +7,14 @@ import type { Draw, DrawTooLarge, FrameInvalid, Hashing, IntervalInvalid, Recipe
 import { methodVersion } from "./check.ts";
 import { parseDecimal, pow10 } from "./decimal.ts";
 
-const DRAW_METHOD =
-  'bio-draw/1: rank each key by sha256(seed + "\\n" + key), lowest first (ties by key), take the first n';
-const INTERVAL_METHOD = "bio-interval/1: exact hypergeometric, equal tails, counts in the frame";
+// The methods by code; the contract states what each code does, and the edge binds its words.
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+const DRAW_METHOD = "bio-draw/1";
+const INTERVAL_METHOD = "bio-interval/1";
+// The largest sample an interval is computed for: its cost grows with the square of the sample, and at this size it
+// stays within a few seconds of a Worker's CPU for any frame.
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+const MAX_SAMPLE = 2000;
 
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
 export function resultKey(
@@ -158,7 +163,7 @@ export function interval(
   const n = sampleSize;
   const x = successes;
   if (![N, n, x].every(Number.isSafeInteger)) return invalid;
-  if (!(N >= 1 && n >= 1 && n <= N && x >= 0 && x <= n)) return invalid;
+  if (!(N >= 1 && n >= 1 && n <= N && x >= 0 && x <= n && n <= MAX_SAMPLE)) return invalid;
   const d = typeof confidence === "string" ? parseDecimal(confidence) : null;
   // The confidence as an exact fraction p/q strictly between 0 and 1.
   if (!d || d.n <= 0n) return invalid;
@@ -172,7 +177,7 @@ export function interval(
   let lo = x;
   let hi = N - (n - x);
   while (lo < hi) {
-    const m = (lo + hi) >> 1;
+    const m = lo + Math.floor((hi - lo) / 2);
     if (atLeast(tail(N, n, m, x, true))) hi = m;
     else lo = m + 1;
   }
@@ -180,7 +185,7 @@ export function interval(
   lo = x;
   hi = N - (n - x);
   while (lo < hi) {
-    const m = (lo + hi + 1) >> 1;
+    const m = hi - Math.floor((hi - lo) / 2);
     if (atLeast(tail(N, n, m, x, false))) lo = m;
     else hi = m - 1;
   }

@@ -7,9 +7,11 @@ import {
   localDay,
   parseEdtf,
   span as spanTimes,
+  bounds as timeBounds,
 } from "@civicsmith/found-civil-time";
 import type {
   Bindings,
+  Decimal,
   EvaluateOptions,
   Evaluation,
   EvaluationRefusalCode,
@@ -28,7 +30,7 @@ import type {
   UndeterminedCode,
 } from "../contract.ts";
 import { checkRecipe, isFieldName, type Kind, methodVersion, PRODUCES, plain } from "./check.ts";
-import { compareDecimals } from "./decimal.ts";
+import { compareDecimals, subDecimals } from "./decimal.ts";
 import {
   add,
   divide,
@@ -36,9 +38,9 @@ import {
   isRefusal,
   isUndetermined,
   ratioDefault,
+  readingOf,
   relate,
   round,
-  statedValue,
   subtract,
   undetermined,
 } from "./figures.ts";
@@ -160,6 +162,9 @@ function readCell(field: TableField, raw: unknown): Cell {
       else return undetermined("cell_mistyped");
       if (!["day", "minute", "second", "edtf"].includes(d.precision) || !realDateTime(d))
         return undetermined("cell_mistyped");
+      // A date field holds dates: a cell with a time of day is a date-time, never read as a date.
+      if (field.type === "date" && (d.precision === "minute" || d.precision === "second" || d.value.includes("T")))
+        return undetermined("cell_mistyped");
       return { v: d };
     }
   }
@@ -246,6 +251,8 @@ interface Entry {
   readonly value: Table | Figure | Ratio | Undetermined | Relation;
   /** Whether the table's rows are people, or derive from rows that are. */
   readonly people: boolean;
+  /** The rows the step set aside. */
+  readonly setAside: readonly SetAside[];
 }
 
 interface Ran {
@@ -261,6 +268,11 @@ class InputUndetermined {}
 interface Env {
   table(name: string): Table;
   value(name: string): Figure;
+  /** A table or a value, or undetermined, where a step answers an undetermined input with its parts. */
+  tableOrNot(name: string): Table | Undetermined;
+  valueOrNot(name: string): Figure | Undetermined;
+  /** The rows a step set aside. */
+  setAside(name: string): readonly SetAside[];
   people(...names: string[]): boolean;
 }
 
@@ -349,10 +361,14 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
         else if (!s.length) {
           const prev = acc[g];
           const next = prev === undefined ? (c.v as Figure) : add(prev, c.v as Figure);
-          if (isRefusal(next))
-            refused[g] =
-              (prev as Figure).currency !== (c.v as Figure).currency ? "sum_mixed_currency" : "unit_mismatch";
-          else acc[g] = next;
+          if (isRefusal(next)) {
+            // Two currencies of one unit are a mixed sum; a percentage beside an amount is no currency at all.
+            // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
+            const p = prev as Figure;
+            const n = c.v as Figure;
+            const mixed = p.currency !== undefined && n.currency !== undefined && p.unit === n.unit;
+            refused[g] = mixed && p.currency !== n.currency ? "sum_mixed_currency" : "unit_mismatch";
+          } else acc[g] = next;
         }
       }
       i += 1;
@@ -391,7 +407,68 @@ function matches(index: Map<string, number[]>, keys: readonly string[]): readonl
   return [...js].sort((a, b) => a - b);
 }
 
-// A stable merge sort: ties keep their input order whatever the comparator leaves undecided.
+/** A row's value as an interval: its index, and its low and high bounds. */
+interface Span<B> {
+  readonly i: number;
+  readonly lo: B;
+  readonly hi: B;
+}
+
+// The instants a date-time covers, in milliseconds, or `null` when an end is open or unknown or civil time cannot read it.
+function boundsOf(d: DateTime): { readonly lo: number; readonly hi: number } | null {
+  const b = timeBounds(d);
+  if ("refused" in b || b.earliest === null || b.latest === null) return null;
+  const lo = instantMs(b.earliest);
+  const hi = instantMs(b.latest);
+  return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
+}
+
+// An instant as civil time writes it (`[-]YYYY-MM-DDTHH:MM:SSZ`, a year of four digits or more) in milliseconds since
+// 1970, set field by field so a year before 100 is not read as one of the 1900s.
+function instantMs(s: string): number {
+  const m = /^(-?\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/.exec(s);
+  if (!m) return Number.NaN;
+  const d = new Date(0);
+  d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setUTCHours(Number(m[4]), Number(m[5]), Number(m[6]), 0);
+  return d.getTime();
+}
+
+// The rows a sort sets aside: each whose interval meets another row's, not identical to it, that is no wider (closed
+// intervals for figures, half-open ones, `open`, for instants). Of two values that may stand either side of each other,
+// the vaguer is set aside and the more precise kept ("2020" beside 2020-06-01, a rounded figure beside an exact one);
+// two as vague as each other both are. What is kept is then a set of values every pair of which is settled or
+// identical. Pairs are found by scanning, in order of low bound, from each interval to those starting within it.
+function undecidedSpans<B>(
+  xs: readonly Span<B>[],
+  by: (a: B, b: B) => number,
+  wider: (a: Span<B>, b: Span<B>) => number,
+  open: boolean,
+): Set<number> {
+  const sorted = [...xs].sort((a, b) => by(a.lo, b.lo) || by(a.hi, b.hi));
+  const distinct: { span: Span<B>; rows: number[]; aside: boolean }[] = [];
+  for (const x of sorted) {
+    const last = distinct[distinct.length - 1];
+    if (last && by(last.span.lo, x.lo) === 0 && by(last.span.hi, x.hi) === 0) last.rows.push(x.i);
+    else distinct.push({ span: x, rows: [x.i], aside: false });
+  }
+  const reaches = (hi: B, lo: B) => (open ? by(hi, lo) > 0 : by(hi, lo) >= 0);
+  for (let j = 0; j < distinct.length; j++) {
+    const a = distinct[j] as (typeof distinct)[number];
+    for (let k = j + 1; k < distinct.length; k++) {
+      const b = distinct[k] as (typeof distinct)[number];
+      if (!reaches(a.span.hi, b.span.lo)) break;
+      const w = wider(a.span, b.span);
+      if (w >= 0) a.aside = true;
+      if (w <= 0) b.aside = true;
+    }
+  }
+  const out = new Set<number>();
+  for (const d of distinct) if (d.aside) for (const r of d.rows) out.add(r);
+  return out;
+}
+
+// A stable merge sort: ties keep their input order.
 function mergeSort<T>(xs: readonly T[], cmp: (a: T, b: T) => number): T[] {
   if (xs.length < 2) return xs.slice();
   const mid = xs.length >> 1;
@@ -474,22 +551,36 @@ const RUN: Ops = {
     if (isRefusal(r)) return stop("unit_mismatch", st.as);
     return { kind: "figure", value: r, inputRows: null, setAside: [] };
   },
+  // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
   ratio(st, env) {
-    const value = ratioOf(
-      env.value(st.numerator),
-      env.value(st.denominator),
-      st.places ?? ratioDefault.places,
-      st.mode ?? ratioDefault.mode,
-      st.as,
-    );
+    const num = env.valueOrNot(st.numerator);
+    const den = env.valueOrNot(st.denominator);
+    const value =
+      isUndetermined(num) || isUndetermined(den)
+        ? { numerator: num, denominator: den, value: undetermined("input_undetermined") }
+        : ratioOf(num, den, st.places ?? ratioDefault.places, st.mode ?? ratioDefault.mode, st.as);
     return { kind: "ratio", value, inputRows: null, setAside: [] };
   },
+  // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+  // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
   share(st, env) {
-    const part = env.table(st.part);
-    const whole = env.table(st.whole);
+    const part = env.tableOrNot(st.part);
+    const whole = env.tableOrNot(st.whole);
+    if (isUndetermined(part) || isUndetermined(whole)) {
+      const u = undetermined("input_undetermined");
+      return {
+        kind: "ratio",
+        value: { numerator: u, denominator: u, value: u },
+        inputRows: isUndetermined(whole) ? null : whole.size,
+        setAside: [],
+      };
+    }
     let num: Figure | Undetermined;
     let den: Figure | Undetermined;
     const set: SetAside[] = [];
+    // The rows of the whole the part's select could not decide may be in the part or not: its total is undetermined,
+    // never the total of the rows it kept.
+    const undecided = env.setAside(st.part);
     if (st.field === undefined) {
       num = countFigure(part.size);
       den = countFigure(whole.size);
@@ -500,6 +591,12 @@ const RUN: Ops = {
       set.push(...b.rows);
       num = (a.u ?? a.v) as Figure | Undetermined;
       den = (b.u ?? b.v) as Figure | Undetermined;
+    }
+    if (undecided.length) {
+      num = undetermined("total_undetermined");
+      const named = new Set(set.map((x) => x.row));
+      for (const x of undecided) if (!named.has(x.row)) set.push(x);
+      set.sort((x, y) => x.row - y.row);
     }
     if (isUndetermined(num) || isUndetermined(den))
       return {
@@ -564,12 +661,8 @@ const RUN: Ops = {
         } else m = s.v;
       }
       if (t.streamed) return [...cells, m];
-      const out: { [k: string]: unknown } = {};
-      by.forEach((f, k) => {
-        out[f.name] = cells[k];
-      });
-      out[measure.name] = m;
-      return out;
+      // Each cell an own property, whatever its field is named (`__proto__` included).
+      return Object.fromEntries([...by.map((f, k) => [f.name, cells[k]] as const), [measure.name, m]]);
     });
     const fields = [...by, measure];
     return {
@@ -710,6 +803,8 @@ const RUN: Ops = {
       j += 1;
     }
     const fields = [...L.fields, ...R.fields.map((f) => ({ ...f, name: `${st.right}.${f.name}` }))];
+    // A right field named as a left one already is would overwrite its cells: the join is refused, never coerced.
+    if (new Set(fields.map((f) => f.name)).size !== fields.length) stop("recipe_invalid", st.as);
     const streamed = L.streamed || R.streamed;
     const li: number[] = [];
     const rj: number[] = [];
@@ -726,10 +821,14 @@ const RUN: Ops = {
             rj.push(m);
             continue;
           }
-          const out: { [k: string]: unknown } = { ...(lrow as ObjectRow) };
           const rrow = (R.list as readonly ObjectRow[])[m] as ObjectRow;
-          for (const f of R.fields) out[`${st.right}.${f.name}`] = rrow[f.name];
-          rows.push(out);
+          const readR = R.reader;
+          rows.push(
+            Object.fromEntries([
+              ...Object.entries(lrow as ObjectRow),
+              ...R.fields.map((f) => [`${st.right}.${f.name}`, readR(f.name)(rrow)] as const),
+            ]),
+          );
         }
       i += 1;
     }
@@ -750,34 +849,49 @@ const RUN: Ops = {
     const numeric = f.type === "number" || f.type === "integer";
     const read = t.reader(f.name);
     const set: SetAside[] = [];
-    const keyed: { i: number; v: unknown }[] = [];
+    // Each row's value as the interval it may stand for: a figure's reading (closed), or the instants a date covers
+    // (from its first to the first after it).
+    const spans: Span<Decimal | number>[] = [];
+    const units: Figure[] = [];
     let i = 0;
     for (const row of t.scan()) {
       const c = readCell(f, read(row));
       if (isUndetermined(c)) set.push({ row: i, why: c.why });
-      else if (numeric && (c.v as Figure).precision === "range") set.push({ row: i, why: "range_unordered" });
-      else keyed.push({ i, v: c.v });
+      else if (numeric) {
+        const g = c.v as Figure;
+        if (g.precision === "range") set.push({ row: i, why: "range_unordered" });
+        else if (g.precision === "approximate") set.push({ row: i, why: "approximate_unsettled" });
+        else {
+          const r = readingOf(g);
+          spans.push({ i, lo: r.lo, hi: r.hi });
+          units.push(g);
+        }
+      } else {
+        const b = boundsOf(c.v as DateTime);
+        if (b === null) set.push({ row: i, why: "time_undetermined" });
+        else spans.push({ i, ...b });
+      }
       i += 1;
     }
     // Rows of one sort are of one unit and currency, or the sort is refused.
-    if (numeric && keyed.length) {
-      const first = keyed[0]?.v as Figure;
-      for (const k of keyed) {
-        const g = k.v as Figure;
-        if (g.unit !== first.unit || g.currency !== first.currency) stop("unit_mismatch", st.as);
-      }
-    }
+    const first = units[0];
+    if (first && units.some((g) => g.unit !== first.unit || g.currency !== first.currency))
+      stop("unit_mismatch", st.as);
+    // A row whose value may stand on either side of another's is set aside, so the rows ordered are ordered by a
+    // relation every pair of them settles: two rows of one value are a tie, kept in input order.
+    type B = Decimal | number;
+    const by = (numeric ? compareDecimals : (a: number, b: number) => a - b) as (a: B, b: B) => number;
+    const width = (x: Span<B>): B =>
+      numeric ? subDecimals(x.hi as Decimal, x.lo as Decimal) : (x.hi as number) - (x.lo as number);
+    const open = undecidedSpans(spans, by, (a, b) => by(width(a), width(b)), !numeric);
+    const keyed = spans.filter((x) => {
+      if (!open.has(x.i)) return true;
+      set.push({ row: x.i, why: numeric ? "readings_overlap" : "time_undetermined" });
+      return false;
+    });
+    set.sort((a, b) => a.row - b.row);
     const sign = st.order === "desc" ? -1 : 1;
-    const cmp = (a: { v: unknown }, b: { v: unknown }) => {
-      if (numeric) {
-        const x = statedValue(a.v as Figure);
-        const y = statedValue(b.v as Figure);
-        return x && y ? sign * compareDecimals(x, y) : 0;
-      }
-      const o = order(f.type, a.v, b.v, st.as);
-      // An undecided pair keeps its input order.
-      return typeof o === "number" ? sign * o : 0;
-    };
+    const cmp = (a: Span<B>, b: Span<B>) => sign * by(a.lo, b.lo);
     const perm = mergeSort(keyed, cmp).map((x) => x.i);
     return {
       kind: "table",
@@ -848,12 +962,17 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
     const v = bound[inp.name];
     if (inp.kind === "figure") {
       if (figureFault(v)) return refused("input_invalid", null, []);
-      env.set(inp.name, { kind: "figure", value: cleanFigure(v as { [k: string]: unknown }), people: false });
+      env.set(inp.name, {
+        kind: "figure",
+        value: cleanFigure(v as { [k: string]: unknown }),
+        people: false,
+        setAside: [],
+      });
       continue;
     }
     const t = bindTable(v);
     if (!t) return refused("input_invalid", null, []);
-    env.set(inp.name, { kind: "table", value: t, people: people.has(inp.name) });
+    env.set(inp.name, { kind: "table", value: t, people: people.has(inp.name), setAside: [] });
   }
   const access: Env = {
     table: (n) => {
@@ -868,6 +987,14 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
       if (isUndetermined(v)) throw new InputUndetermined();
       return v as Figure;
     },
+    tableOrNot: (n) => (env.get(n) as Entry).value as Table | Undetermined,
+    valueOrNot: (n) => {
+      const x = env.get(n) as Entry;
+      return (x.kind === "ratio" && !isUndetermined(x.value) ? (x.value as Ratio).value : x.value) as
+        | Figure
+        | Undetermined;
+    },
+    setAside: (n) => (env.get(n) as Entry).setAside,
     people: (...names) => names.some((n) => env.get(n)?.people === true),
   };
   const runOpts: Options = {
@@ -894,7 +1021,7 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
       "right" in st ? st.right : undefined,
       "whole" in st ? st.whole : undefined,
     ].filter((x): x is string => typeof x === "string");
-    env.set(st.as, { kind: r.kind, value: r.value, people: access.people(...sources) });
+    env.set(st.as, { kind: r.kind, value: r.value, people: access.people(...sources), setAside: r.setAside });
     undeterminedRows += r.setAside.length;
     const output: TraceStep["output"] =
       r.kind === "table" && !isUndetermined(r.value)

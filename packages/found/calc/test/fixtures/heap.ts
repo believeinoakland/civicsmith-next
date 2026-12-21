@@ -1,7 +1,9 @@
 // Run with `--expose-gc`: evaluates recipes of every op over a streamed table of 100,000 rows of 10 fields
 // (1,000,000 cells), whose rows are made afresh on each pass as a caller streaming a file makes them, and prints, per
 // recipe, the heap's growth over the baseline in bytes: the most live heap seen while evaluating and reading the
-// answer (collected and read every 5,000 rows a pass yields), and what the answer holds after.
+// answer (collected and read every 5,000 rows a pass yields), and what the answer holds after. It prints beside them
+// the growth of the same heap holding the table's 100,000 rows (1,000,000 cells) as row objects, the bound the growth
+// is held to, so the comparison is made in one runtime and does not depend on the one it runs in.
 import { evaluate, methodVersion } from "../../contract.ts";
 
 export const ROWS = 100_000;
@@ -103,6 +105,15 @@ if (process.argv[1]?.endsWith("heap.ts")) {
   const gc = (globalThis as any).gc;
   if (typeof gc !== "function") throw new Error("run with --expose-gc");
   const out: { [name: string]: object } = {};
+  gc();
+  gc();
+  const before = process.memoryUsage().heapUsed;
+  const held = Array.from({ length: ROWS }, (_, i) => Object.fromEntries(FIELDS.map((f, k) => [f.name, rowAt(i)[k]])));
+  gc();
+  gc();
+  const rowObjects = process.memoryUsage().heapUsed - before;
+  if (held.length !== ROWS) throw new Error("rows not held");
+  held.length = 0;
   for (const [name, steps] of Object.entries(RECIPES)) {
     const t = table();
     gc();
@@ -130,5 +141,5 @@ if (process.argv[1]?.endsWith("heap.ts")) {
       resultRows: rows,
     };
   }
-  process.stdout.write(JSON.stringify(out));
+  process.stdout.write(JSON.stringify({ rowObjects, recipes: out }));
 }

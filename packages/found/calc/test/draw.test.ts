@@ -53,7 +53,7 @@ test("a draw ranks every key by SHA-256 of the seed, a newline and the key, and 
     assert.deepEqual(r.sample, [...frame].sort(rank(seed)).slice(0, n));
     assert.equal(r.seed, seed);
     assert.equal(r.frameHash, sha(JSON.stringify([...frame].sort())));
-    assert.match(r.method, /sha256\(seed \+ "\\n" \+ key\)/);
+    assert.equal(r.method, "bio-draw/1");
     assert.deepEqual(draw([...frame].reverse(), n, seed, hashing), r, "the frame's order does not change the draw");
   }
   // A frame larger than one part of the frame's hash, with keys that need escaping in JSON.
@@ -127,7 +127,7 @@ test("the exact hypergeometric interval: low and high are the extreme frame coun
           assert.ok(r.low <= x + (N - n) && r.low >= x && r.high <= N - (n - x));
         }
   const big = interval(5000, 400, 40, "0.95");
-  assert.match(big.method, /hypergeometric/);
+  assert.equal(big.method, "bio-interval/1");
   assert.ok(big.low < 500 && big.high > 500 && big.low > 300 && big.high < 750, JSON.stringify(big));
   assert.deepEqual(interval(10, 10, 4, "0.95"), { ok: true, low: 4, high: 4, method: big.method });
   for (const bad of [
@@ -151,7 +151,9 @@ test("the exact hypergeometric interval: low and high are the extreme frame coun
     );
 });
 
-test("the interval over a frame of 100,000 is the extreme counts the tail rule names", () => {
+// The tail rule an interval's bounds meet at 0.95, by sums of binomial products straight from the definition: the
+// low bound is the least count whose upper tail is not below 2.5%, the high bound the greatest whose lower tail is not.
+function meetsTailRule(N: number, n: number, x: number, r: { low: number; high: number }): void {
   const C = (m: number, k0: number) => {
     if (k0 < 0 || k0 > m) return 0n;
     const k = Math.min(k0, m - k0);
@@ -159,10 +161,6 @@ test("the interval over a frame of 100,000 is the extreme counts the tail rule n
     for (let i = 1; i <= k; i++) r = (r * BigInt(m - k + i)) / BigInt(i);
     return r;
   };
-  const N = 100_000;
-  const n = 400;
-  const x = 40;
-  const r = interval(N, n, x, "0.95");
   const total = C(N, n);
   const ok = (t: bigint) => 2n * 100n * t >= 5n * total;
   const up = (M: number) => {
@@ -180,5 +178,19 @@ test("the interval over a frame of 100,000 is the extreme counts the tail rule n
     ok(down(r.high)) && !ok(down(r.high + 1)),
     "high is the greatest count whose lower tail is not below the rule",
   );
-  assert.match(r.method, /hypergeometric/);
+}
+
+test("the interval over a frame of 100,000 is the extreme counts the tail rule names", () => {
+  const r = interval(100_000, 400, 40, "0.95");
+  meetsTailRule(100_000, 400, 40, r);
+  assert.equal(r.method, "bio-interval/1");
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("an interval's cost is bounded: a sample above 2,000 is interval_invalid, and a frame past 2^31 is searched as whole numbers", () => {
+  assert.deepEqual(interval(1_000_000, 2001, 100, "0.95"), { ok: false, code: "interval_invalid" });
+  assert.equal(interval(1_000_000, 2000, 100, "0.95").ok, true);
+  // A frame past 2^31 rows: its bounds are still the ones the tail rule names.
+  const large = interval(10_000_000_000, 100, 10, "0.95");
+  meetsTailRule(10_000_000_000, 100, 10, large);
 });

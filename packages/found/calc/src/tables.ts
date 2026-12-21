@@ -54,10 +54,12 @@ export function objectTable(fields: readonly TableField[], list: readonly Object
     streamed: false,
     size: list.length,
     list,
-    reader: (name) => (row) => (row as ObjectRow)[name],
+    // Only a row's own cells: a field named as an inherited property (`toString`) that a row lacks is empty.
+    reader: (name) => (row) => (Object.hasOwn(row as object, name) ? (row as ObjectRow)[name] : undefined),
     scan: () => list[Symbol.iterator](),
     pick: (idx) => idx.map((i) => list[i] as ObjectRow)[Symbol.iterator](),
-    asArray: (row) => fields.map((f) => (row as ObjectRow)[f.name]),
+    asArray: (row) =>
+      fields.map((f) => (Object.hasOwn(row as object, f.name) ? (row as ObjectRow)[f.name] : undefined)),
   };
 }
 
@@ -103,6 +105,15 @@ export function streamSize(rows: () => unknown, width: number): number | null {
   return size;
 }
 
+// A pass left early closes its iterator; a source whose close throws is refused.
+function closeSource(it: Iterator<unknown>): void {
+  try {
+    if (typeof it.return === "function") it.return();
+  } catch {
+    stop("input_invalid");
+  }
+}
+
 /** A streamed input: read again on each pass; a pass that fails, or reads another table, is refused. */
 export function streamTable(fields: readonly TableField[], rows: () => unknown, size: number): Table {
   const width = fields.length;
@@ -119,20 +130,23 @@ export function streamTable(fields: readonly TableField[], rows: () => unknown, 
     let done = false;
     try {
       for (;;) {
-        let s: IteratorResult<unknown>;
+        // A step a source answers is read once, inside the guard: whatever it does, a misbehaving source is refused.
+        let row: unknown;
         try {
-          s = it.next();
+          const s: unknown = it.next();
+          if (s === null || typeof s !== "object") return bad();
+          if ((s as IteratorResult<unknown>).done) break;
+          row = (s as IteratorResult<unknown>).value;
         } catch {
           return bad();
         }
-        if (s.done) break;
-        if (!Array.isArray(s.value) || s.value.length !== width) bad();
+        if (!Array.isArray(row) || row.length !== width) bad();
         n += 1;
-        yield s.value;
+        yield row;
       }
       done = true;
     } finally {
-      if (!done && typeof it.return === "function") it.return();
+      if (!done) closeSource(it);
     }
     if (n !== size) bad();
   }
@@ -266,7 +280,8 @@ export function joinView(
 }
 
 /** A table as an evaluation answers it: row objects as the caller bound them, or a streamed table read again. A later
- *  pass over a streamed source that reads another table throws, since the answer was already given. */
+ *  pass over a streamed source that reads another table, or misbehaves, throws an error whose message is the code
+ *  `input_invalid`: the answer was already given, and the caller's source, not the recipe, is at fault. */
 export function answerOf(t: Table): { fields: readonly TableField[]; rows: unknown } {
   if (!t.streamed) return { fields: t.fields, rows: t.list };
   return {
@@ -275,7 +290,7 @@ export function answerOf(t: Table): { fields: readonly TableField[]; rows: unkno
       try {
         yield* t.scan();
       } catch (e) {
-        if (e instanceof Refused) throw new Error(`the streamed source read differently on a later pass (${e.code})`);
+        if (e instanceof Refused) throw new Error(e.code);
         throw e;
       }
     },
