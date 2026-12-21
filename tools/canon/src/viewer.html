@@ -532,6 +532,9 @@ const nv = (() => {
   try { saved = JSON.parse(localStorage.getItem("canon-notices") || "{}") || {}; } catch {}
   return { by: NOTICE_BY[saved.by] ? saved.by : "state", pkg: saved.pkg || "", order: saved.order === "oldest" ? "oldest" : "newest", gorder: saved.gorder === "count" ? "count" : "listed", open: saved.open && typeof saved.open === "object" ? saved.open : { state: ["open"] } };
 })();
+// The panel shows open notices only, by the package that owes them (Bob, 21 December 2026: "Open notices only");
+// the full history, taken and done included, stays with the canon command.
+Object.assign(nv, { by: "receiver", pkg: "", order: "newest", gorder: "listed" });
 const saveNv = () => { try { localStorage.setItem("canon-notices", JSON.stringify(nv)); } catch {} };
 const openGroups = () => new Set(nv.open[nv.by + "|" + nv.pkg] ?? nv.open[nv.by] ?? (nv.by === "state" ? ["open"] : []));
 const setOpenGroups = (set) => { nv.open[nv.by + "|" + nv.pkg] = [...set]; saveNv(); };
@@ -586,7 +589,7 @@ function noticeCard(n) {
 // The groups on screen, by value: their header, count, the notices loaded and the cursor to the next page.
 const noticeGroupEls = new Map();
 let noticeGen = 0;
-const groupQuery = (value) => "/api/notices?" + new URLSearchParams({ [NOTICE_PARAM[nv.by]]: value, ...(nv.pkg ? { involving: nv.pkg } : {}) });
+const groupQuery = (value) => "/api/notices?" + new URLSearchParams({ [NOTICE_PARAM[nv.by]]: value, state: "open" });
 function groupLabel(g) {
   if (nv.by === "state") return STATE_WORD[g.value] || g.value;
   if (nv.by === "kind") return KIND_HEAD[g.value] || g.value;
@@ -625,24 +628,9 @@ function groupSection(g) {
 }
 let noticePackages = [];
 const pkgOption = (p) => pkgName(p.title, p.key) + (p.tier ? " · tier " + p.tier : "") + " · " + p.count;
-function noticeControls() {
-  const by = el("select", { id: "nby", "aria-label": "Group notices by" }, Object.entries(NOTICE_BY).map(([v, t]) => { const o = el("option", { value: v }, t); if (v === nv.by) o.selected = true; return o; }));
-  by.addEventListener("change", () => { nv.by = by.value; saveNv(); showNotices().catch((e) => alert(e.message)); });
-  const pk = el("select", { id: "npkg", "aria-label": "Only notices sent or received by a package" }, el("option", { value: "" }, "Every package"),
-    noticePackages.map((p) => { const o = el("option", { value: p.key }, pkgOption(p)); if (p.key === nv.pkg) o.selected = true; return o; }));
-  pk.addEventListener("change", () => { nv.pkg = pk.value; saveNv(); showNotices().catch((e) => alert(e.message)); });
-  const sel = (id, label, opts, key) => {
-    const x = el("select", { id, "aria-label": label }, Object.entries(opts).map(([v, t]) => { const o = el("option", { value: v }, t); if (v === nv[key]) o.selected = true; return o; }));
-    x.addEventListener("change", () => { nv[key] = x.value; saveNv(); showNotices().catch((e) => alert(e.message)); });
-    return x;
-  };
-  const groups = sel("ngorder", "Order of the groups", { listed: "in their own order", count: "most notices first" }, "gorder");
-  const order = sel("norder", "Order of the notices in a group", { newest: "newest first", oldest: "oldest first" }, "order");
-  return el("div", { class: "nctl" }, el("label", null, "Group by ", by), el("label", null, "Package ", pk), el("label", null, "Groups ", groups), el("label", null, "Notices ", order));
-}
-const noticeTotal = (data) => data.total + (data.total === 1 ? " notice" : " notices") + (nv.pkg ? " sent or received by " + pkgName(noticePackages.find((p) => p.key === nv.pkg)?.title, nv.pkg) : "");
+const noticeTotal = (data) => data.total + (data.total === 1 ? " open notice" : " open notices");
 async function fetchGroups() {
-  return api("/api/notices/groups?" + new URLSearchParams({ by: nv.by, ...(nv.pkg ? { involving: nv.pkg } : {}) }));
+  return api("/api/notices/groups?" + new URLSearchParams({ by: nv.by, state: "open" }));
 }
 async function showNotices() {
   panel = "notices";
@@ -656,8 +644,8 @@ async function showNotices() {
   const groups = nv.gorder === "count" ? [...data.groups].sort((a, b) => b.count - a.count) : data.groups;
   for (const g of groups) { const st = groupSection(g); noticeGroupEls.set(g.value, st); list.append(st.sec); }
   $("detail").replaceChildren(el("div", null, el("h2", null, "Update notices"),
-    el("p", { class: "meta" }, "What each package's builder owes because the canon or a contract changed. Open a group to see its notices; each shows what happened, who raised it and for whom. Builders take and close them; nothing here needs your action."),
-    noticeControls(), el("p", { class: "meta", id: "ntotal" }, noticeTotal(data)),
+    el("p", { class: "meta" }, "What each package's builder still owes because the canon or a contract changed, by package. Open a package to see its notices, newest first. Builders take and close them; nothing here needs your action, and the full history is kept by the canon command."),
+    el("p", { class: "meta", id: "ntotal" }, noticeTotal(data)),
     data.groups.length ? list : el("p", { class: "meta" }, "None.")));
 }
 // The refresh: counts only; a group whose count changed is reloaded if open, and the groups redrawn if any came or went.
@@ -669,7 +657,6 @@ async function refreshNotices() {
   const vals = ordered.map((g) => g.value);
   if (vals.length !== noticeGroupEls.size || vals.some((v, i) => [...noticeGroupEls.keys()][i] !== v)
     || data.packages.map((p) => p.key).join() !== noticePackages.map((p) => p.key).join()) return showNotices();
-  for (const p of data.packages) { const o = document.querySelector('#npkg option[value="' + p.key + '"]'); if (o) o.textContent = pkgOption(p); }
   noticePackages = data.packages;
   $("ntotal").textContent = noticeTotal(data);
   for (const g of data.groups) {
