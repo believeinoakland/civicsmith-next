@@ -26,7 +26,7 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "No base to compare with: run every suite."; echo "canon=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "No base to compare with: run every suite."; echo "canon=true" >> "$GITHUB_OUTPUT"; echo "packages=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$BASE" HEAD)
           printf '%s\n' "$files"
@@ -35,11 +35,33 @@ jobs:
           else
             echo "canon=false" >> "$GITHUB_OUTPUT"
           fi
+          if printf '%s\n' "$files" | grep -qE '^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.github/workflows/ci\.yml$)'; then
+            echo "packages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "packages=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.changed.outputs.packages == 'true'
       - uses: actions/setup-node@v4
-        if: steps.changed.outputs.canon == 'true'
+        if: steps.changed.outputs.canon == 'true' || steps.changed.outputs.packages == 'true'
         with:
           node-version: "22"
       - name: The canon tool's tests
         if: steps.changed.outputs.canon == 'true'
         working-directory: tools/canon
         run: npm test
+      # The packages: Turborepo runs a package's type check and tests only when their inputs changed (canon 6arkxn).
+      - name: The packages
+        if: steps.changed.outputs.packages == 'true'
+        env:
+          TURBO_TELEMETRY_DISABLED: "1"
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run typecheck test
+          base="${{ steps.changed.outputs.base }}"
+          if git cat-file -e "$base^{commit}" 2>/dev/null; then
+            pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
+          else
+            pnpm exec biome ci --no-errors-on-unmatched
+          fi

@@ -1,0 +1,3 @@
+# Every package is one folder under packages/<tier>/<name> (canon pg6v0z).
+packages:
+  - "packages/*/*"
