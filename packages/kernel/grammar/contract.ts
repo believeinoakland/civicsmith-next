@@ -307,7 +307,6 @@ export type TeamSlugMalformed = "team_slug_malformed";
 
 /** Takes a value from outside and returns it as a team slug, or refuses it. There is no default team: where a value is
  *  absent, the caller has none. */
-// canon:vp9bes — A write that must name its producing team is never given a default
 export const parseTeamSlug: (value: unknown) => Outcome<TeamSlug, TeamSlugMalformed> = parseTeamSlugImpl;
 
 // ---- front matter ----
