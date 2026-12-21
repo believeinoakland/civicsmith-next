@@ -32,7 +32,7 @@ None open (`canon notices found/court-citations`: no open notices).
 1. Data generated at build time and committed, not generated at run time: the contract needs no build step, and the generated file is reviewable. Tradeoff: 118 KB committed, kept fresh by a test.
 2. Only reporters-db's `reporters.json` and `LICENSE` are vendored: courts-db and `regexes.json` serve nothing the contract offers. Tradeoff: courts and patterns come back as files and an additive contract item when judgments needs a court named.
 3. The lookups are built at module evaluation and frozen, instead of the old lazy parse: no mutable module state. Tradeoff: a few milliseconds at import in every isolate that imports the package.
-4. The recognizer looks a spelling up as written, then with white space folded only (as the old recognizer did), not with periods folded as `reporterFor` does: "5 A 10" must not read as Atlantic Reporter. Tradeoff: "5 F 3d 6" is listed as unrecognized rather than read.
+4. The recognizer looks a spelling up as written, then with white space folded only (as the old recognizer did), not with periods folded as `reporterFor` does: "5 A 10" must not read as Atlantic Reporter. Tradeoff: a spelling differing from every held one by a period alone is not read (the data itself holds many period-less variants, such as "F 3d" and "F Supp").
 5. Ambiguity is by distinct reporter: a spelling standing for several editions of one reporter is read as that reporter (the citation names the reporter, not the edition).
 6. `undetermined.why` lists `unrecognized` before `ambiguous`; both lists are always present when `undetermined` is.
 7. Non-string input (from untyped callers) gives `{ citations: [] }` and `null`, never a throw.
