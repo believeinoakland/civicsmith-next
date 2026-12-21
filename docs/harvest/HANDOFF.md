@@ -1,6 +1,29 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 21 December 2026, with the kernel complete (levels 0-4 merged); the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date at the end of 21 December 2026, with the kernel complete and the substrate's contracts written and approved (by delegation, §6 item 280); the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+
+## Now (21 December 2026, end of session): the substrate's contracts, and what comes next
+
+**State.**
+- The kernel is complete (levels 0-4). The substrate's fourteen contracts (`../engineering/substrate/CONTRACTS.md`) were surveyed, written in three rounds by level, verified blind (70 findings), fixed and fitted together; Bob delegated their approval (§6 item 280). Pull request #73 (branch `claude/substrate-contracts`, worktree `/home/user/wt/substrate-contracts`) merges them once Bob's ruling of item 279 (members' declared ties: `ttfbje`, new `g14nxg` matching and `g8h2z0` disclosure) is in `substrate/organisations`' contract and `ci` passes. **If #73 is still open, finish it first:** check the organisations change (commit "Item 279" in the notes `../engineering/substrate/contracts/l23a-money-organisations.md`), merge `origin/main` in (keep §6 items in number order: 277, 278, 279, 280), run typecheck, tests and Biome, turn on auto-merge.
+- Decisions: §6 items 270-280 (270-273 survey; 274, 275, 277, 279 Bob's rulings through the discussion session; 276 kernel limits; 278 contract choices; 280 the delegation). §6's next free item is 281; **the discussion session (title "Civicsmith re-architecture discussion") also takes numbers: tell it before taking one** (send_message).
+- Merged today besides: the kernel changes the substrate needs (#65: `kernel/dimension` additions; `kernel/record`'s restricted bundles and their release, for confidential policies); the foundation contracts `found/passages` (new), `id-spaces`, `calc`, `court-citations` (#62, contracts only, no code); the canon folded to items 270-277.
+- Open notices: about ten packages (kernel and foundations) have open notices raised by CI's merge step after today's changes. Each must be taken by its package's builder (read it, change or confirm, `canon notices-done <ids> --by <pr>`) before the substrate level that rests on it is ported (items 200, 202).
+- The viewer (Bob's interface): kind icons and legend notes; Notices shows open notices only, by package (Bob chose this over a full history); the page is never cached and offers "Updated: reload" after a redeploy; the notices API reads in parallel (a page of 20 went from 9.8 s to 0.5 s). Redeploy after any merged change to `tools/canon/` (README "Deploying"; apply a new migration first).
+
+**Next, in parallel where the gates allow** (each workstream in its own worktree, every agent on Opus at medium effort):
+1. **Foundations first (item 271):** port `found/id-spaces` (needed by level 0's entities), `found/calc` (level 2) and `found/court-citations` (level 4), LIFT, to their merged contracts, with `kernel-level.js`'s port, verify, fix pattern.
+2. **Follow-ups (`../engineering/substrate/contracts/FOLLOW-UPS.md`, 22 items):** the kernel changes (the record's cascade causes for a moved date and a corrected participant, row-held facts as sources, one passage-sight reader, rows as citation targets; `kernel/instance` fiscal year; `kernel/authority` capability read), the foundation ones (`found/id-spaces` "unpublished at source"; Oakland's contracts citation source, which needs research into how Oakland numbers contracts; the `found/formats` contract), and the canon folds (architecture role). Each is made, with tests and notices, before the level that relies on it.
+3. **The substrate's code**, level by level from level 0 (`entities`, `traverse`), with `../engineering/kernel/workflows/kernel-level.js` (args: the level's packages). `traverse` needs nothing more; `entities` waits for `found/id-spaces`.
+4. **Open notices**, taken by their packages' builders.
+5. **The next tier's survey** (intake and the slices) can start beside the substrate's code: its contracts rest on the substrate's, which are now fixed.
+
+**Lessons from this session.**
+- Contracts that import each other are written in level order (three rounds here), each round's packages in parallel worktrees; the root `tsconfig.json` references and `pnpm-lock.yaml` conflict on every merge: rebuild the references from both sides and regenerate the lockfile with `pnpm install`.
+- Parallel fixers must each edit only their own packages and list "cross-level changes needed"; one integration pass then makes the set fit and checks every slot's filler.
+- A blind verifier finds what writers miss: here, fences (declared ties, confidential policies) stated in one read but not every read.
+- Two sessions number §6 items: agree the number before writing it.
+- Measure before guessing: the slow notices were serial database round trips, not the design.
 
 ## Now (21 December 2026, last): the kernel is complete
 
