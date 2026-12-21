@@ -1,0 +1,387 @@
+// The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
+// and an entity's page; sectors and seeded offices.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  importSourceLines,
+  type Line,
+  linesOf,
+  readLine,
+  recordLine,
+  type SectorHeld,
+  sectorsOf,
+  seededOffice,
+  seedOffices,
+  setSector,
+  withdrawLine,
+} from "../../contract.ts";
+import {
+  act,
+  days,
+  document,
+  entity,
+  event,
+  legistar,
+  line,
+  lineArgs,
+  looked,
+  onPage,
+  refusedWith,
+  world,
+  wrote,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
+  // canon:xw2sj3 — Two-part grade
+  "a member's line on their testimony is graded D in both parts, kept apart, and read back with every field": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, person, office, { title: "Clerk of the Town" });
+    const read = await looked<unknown, Line, string>(w, readLine, { line: id });
+    assert.equal(read.kind, "holds");
+    assert.deepEqual(read.from, { entity: person });
+    assert.equal(read.capacity, "employee");
+    assert.equal(read.title, "Clerk of the Town");
+    assert.deepEqual(read.assertion, { scale: "testimony", letter: "D", author: "ann" });
+    assert.equal(read.ends?.weaker.letter, "D");
+    assert.equal(read.machineWritten, false);
+    assert.equal(read.withdrawn, null);
+    assert.equal(read.attribution, null);
+    assert.match(read.id, /^LIN-2026-/);
+  },
+
+  // canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
+  "a line from a passage is asserted at C, and an end the document resolves nothing to is the recorder's word": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, person, office, { basis: { passage: onPage(doc) } });
+    const read = await looked<unknown, Line, string>(w, readLine, { line: id });
+    assert.deepEqual(read.assertion, { scale: "connection", letter: "C" });
+    assert.deepEqual(read.ends?.from, { scale: "testimony", letter: "D", author: "ann" });
+  },
+
+  // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
+  // canon:nb5m8x — Any line from a name match is a member's decision
+  "recordLine refuses each field as its code says": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const hidden = document(w, true);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const body = await entity(w, "body", "Town Council");
+    const proceeding = await entity(w, "proceeding", "Case 1");
+    const meeting = await event(w, "meeting", "2024-01-01");
+    const ok = (fields: Record<string, unknown>) => act(w, recordLine, lineArgs(person, office, fields));
+    refusedWith(await ok({ kind: "knows" }), "vocabulary_unknown", "kind");
+    refusedWith(await ok({ capacity: null }), "vocabulary_unknown", "capacity missing on holds");
+    refusedWith(await ok({ capacity: "boss" }), "vocabulary_unknown", "capacity off the list");
+    refusedWith(await ok({ kind: "part_of", capacity: "employee" }), "vocabulary_unknown", "capacity on part_of");
+    refusedWith(await ok({ kind: "reports_to", capacity: null, role: "spiritual" }), "vocabulary_unknown", "role");
+    refusedWith(await ok({ kind: "part_of", capacity: null, title: "x" }), "vocabulary_unknown", "title");
+    refusedWith(await ok({ title: "   " }), "text_malformed", "blank title");
+    refusedWith(await ok({ from: "ENT-2026-9999" }), "entity_refused", "unknown end");
+    refusedWith(await act(w, recordLine, lineArgs(office, office)), "entity_refused", "holder not a person");
+    refusedWith(await act(w, recordLine, lineArgs(person, person)), "line_self");
+    refusedWith(
+      await act(w, recordLine, lineArgs(person, body, { kind: "seat_on", capacity: null })),
+      "entity_refused",
+      "seat on from a person",
+    );
+    refusedWith(
+      await act(w, recordLine, lineArgs(person, office, { kind: "party_to", capacity: null })),
+      "entity_refused",
+      "party to a non-proceeding",
+    );
+    refusedWith(await ok({ valid: { from: "2020-01-01" } }), "validity_malformed", "not the common form");
+    refusedWith(await ok({ valid: days("2021-01-01", "2020-01-01") }), "validity_malformed", "end before start");
+    refusedWith(
+      await ok({ valid: { valid: { from: { value: "2020-01-01", event: meeting.id }, to: null } } }),
+      "validity_malformed",
+      "both",
+    );
+    refusedWith(
+      await ok({ valid: { valid: { from: { event: meeting.id, edge: "start" }, to: null } } }),
+      "event_unknown",
+      "a meeting bounds nothing",
+    );
+    refusedWith(
+      await ok({ valid: { valid: { from: { event: "EVT-2026-zzzz", edge: "start" }, to: null } } }),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, recordLine, lineArgs(person, office, { basis: { passage: onPage(hidden) } }), w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(await ok({ basis: null }), "basis_refused", "no basis");
+    refusedWith(
+      await ok({ basis: { rule: { profile: "p", entry: "e" } } }),
+      "basis_refused",
+      "a rule is the machine's",
+    );
+    refusedWith(
+      await ok({ basis: { testimony: { author: "bo", statement: "x" } } }),
+      "basis_refused",
+      "another's testimony",
+    );
+    refusedWith(await ok({ basis: { testimony: { author: "ann", statement: " " } } }), "text_malformed", "statement");
+    refusedWith(await ok({ amount: "$5" }), "amount_refused");
+    refusedWith(await ok({ basis: { passage: onPage(doc), amount: "$5" } }), "amount_refused", "an amount nested");
+    w.hypotheses.add("HYP-2026-0001");
+    refusedWith(await ok({ basis: { testimony: { author: "ann", statement: "HYP-2026-0001" } } }), "hypothesis_cited");
+    refusedWith(await ok({ extra: 1 }), "arguments_malformed");
+    refusedWith(await act(w, recordLine, lineArgs(person, office), w.ctx.sessionless), "not_a_member");
+    void proceeding;
+  },
+
+  // canon:az72de — An appointment or a departure is an event, and may bound a "holds" line
+  "an appointment bounds a holds line, read with the event's when": async (s) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const appointed = await event(w, "appointment", "2021-03-01");
+    const id = await line(w, person, office, {
+      valid: { valid: { from: { event: appointed.id, edge: "start" }, to: null, precision: "day" } },
+    });
+    const read = await looked<unknown, Line, string>(w, readLine, { line: id });
+    const from = read.valid.valid.from as { readonly event: string; readonly at: { readonly value: string } };
+    assert.equal(from.event, appointed.id);
+    assert.equal(from.at.value, "2021-03-01");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a line from a restricted document is seen only by those who see the document": async (s) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, person, office, { basis: { passage: onPage(hidden) } });
+    refusedWith(await act(w, readLine, { line: id }, w.ctx.bo), "line_unknown");
+    const page = await looked<unknown, { items: readonly Line[] }, string>(
+      w,
+      linesOf,
+      { entity: person, kinds: null, direction: "both", withdrawn: false, after: null, limit: 10 },
+      w.ctx.bo,
+    );
+    assert.equal(page.items.length, 0);
+  },
+
+  "withdrawing a line keeps it, shown withdrawn with who, when and why; a repeat is line_withdrawn": async (s) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, person, office);
+    refusedWith(await act(w, withdrawLine, { line: id, reason: "" }), "text_malformed");
+    refusedWith(await act(w, withdrawLine, { line: "LIN-2026-none", reason: "Wrong." }), "line_unknown");
+    refusedWith(await act(w, withdrawLine, { line: id, reason: "Wrong." }, w.ctx.sessionless), "not_a_member");
+    await wrote(w, withdrawLine, { line: id, reason: "The wrong clerk." });
+    const read = await looked<unknown, Line, string>(w, readLine, { line: id });
+    assert.equal(read.withdrawn?.reason, "The wrong clerk.");
+    assert.equal(read.withdrawn?.by, "ann");
+    refusedWith(await act(w, withdrawLine, { line: id, reason: "Again." }), "line_withdrawn");
+  },
+
+  // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
+  "linesOf pages an entity's lines by kind and direction, withdrawn ones only when asked": async (s) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const school = await entity(w, "institution", "Harbor College");
+    const a = await line(w, person, office);
+    const b = await line(w, person, school, { kind: "educated_at", capacity: null });
+    const c = await line(w, person, office, { valid: days("2010-01-01", "2011-01-01") });
+    await wrote(w, withdrawLine, { line: c, reason: "Duplicate." });
+    const ask = { entity: person, kinds: null, direction: "from", withdrawn: false, after: null, limit: 1 };
+    const first = await looked<unknown, { items: readonly Line[]; next: string | null }, string>(w, linesOf, ask);
+    assert.deepEqual(
+      first.items.map((one) => one.id),
+      [a],
+    );
+    const second = await looked<unknown, { items: readonly Line[]; next: string | null }, string>(w, linesOf, {
+      ...ask,
+      after: first.next,
+    });
+    assert.deepEqual(
+      second.items.map((one) => one.id),
+      [b],
+    );
+    assert.equal(second.next, null);
+    const all = await looked<unknown, { items: readonly Line[] }, string>(w, linesOf, {
+      ...ask,
+      withdrawn: true,
+      limit: 10,
+    });
+    assert.equal(all.items.length, 3);
+    const to = await looked<unknown, { items: readonly Line[] }, string>(w, linesOf, {
+      ...ask,
+      direction: "to",
+      limit: 10,
+    });
+    assert.equal(to.items.length, 0);
+    refusedWith(await act(w, linesOf, { ...ask, kinds: ["knows"] }), "vocabulary_unknown");
+    refusedWith(await act(w, linesOf, { ...ask, entity: "ENT-2026-9999" }), "entity_refused");
+    refusedWith(await act(w, linesOf, { ...ask, after: "x" }), "position_malformed");
+    refusedWith(await act(w, linesOf, { ...ask, limit: 501 }), "arguments_malformed");
+  },
+
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  "a source system's row backed by an identifier is written machine-written, once; any other row is refused": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const seat = await entity(w, "office", "Seat 3");
+    const body = await entity(w, "body", "Town Council");
+    await legistar(w, person, "P-12");
+    const row = (fields: Record<string, unknown>) => ({
+      kind: "holds",
+      from: person,
+      to: seat,
+      role: null,
+      capacity: "elected",
+      valid: days("2022-01-01", null),
+      system: "person",
+      key: "row-1",
+      identifier: "P-12",
+      ...fields,
+    });
+    const answers = await wrote(
+      w,
+      importSourceLines,
+      {
+        rows: [
+          row({}),
+          row({ key: "row-2", identifier: "P-99" }),
+          row({ key: "row-3", kind: "seat_on", from: seat, to: body, capacity: null }),
+          row({ key: "row-4", capacity: "boss" }),
+        ],
+      },
+      w.ctx.scheduler,
+    );
+    const [written, unbacked, seatRow, vocabulary] = answers as readonly Record<string, unknown>[];
+    assert.ok(written !== undefined && "written" in written);
+    assert.equal(unbacked?.refused, "basis_refused");
+    assert.equal(seatRow?.refused, "basis_refused", "neither end holds the identifier");
+    assert.equal(vocabulary?.refused, "vocabulary_unknown");
+    const read = await looked<unknown, Line, string>(w, readLine, { line: (written as { written: string }).written });
+    assert.equal(read.machineWritten, true);
+    assert.deepEqual(read.assertion, { scale: "connection", letter: "B" });
+    assert.equal(read.ends?.from.letter, "A");
+    assert.equal(read.ends?.to.letter, "C");
+    const again = await wrote(w, importSourceLines, { rows: [row({})] }, w.ctx.scheduler);
+    assert.deepEqual(again, [{ key: "row-1", held: (written as { written: string }).written }]);
+    refusedWith(
+      await act(w, importSourceLines, { rows: Array.from({ length: 501 }, () => row({})) }, w.ctx.scheduler),
+      "rows_over",
+    );
+    refusedWith(await act(w, importSourceLines, { rows: [{ kind: "holds" }] }, w.ctx.scheduler), "arguments_malformed");
+  },
+
+  "until the hypothesis test is registered a source row is refused hypotheses_unreadable": async (s) => {
+    const w = await world(s, { hypothesisTest: false });
+    const person = await entity(w, "person", "Pat Lee");
+    const seat = await entity(w, "office", "Seat 3");
+    await legistar(w, person, "P-12");
+    const [one] = (await wrote(
+      w,
+      importSourceLines,
+      {
+        rows: [
+          {
+            kind: "holds",
+            from: person,
+            to: seat,
+            role: null,
+            capacity: "elected",
+            valid: days(null, null),
+            system: "person",
+            key: "k",
+            identifier: "P-12",
+          },
+        ],
+      },
+      w.ctx.scheduler,
+    )) as readonly Record<string, unknown>[];
+    assert.equal(one?.refused, "hypotheses_unreadable");
+  },
+
+  // canon:kk7x03 — Every organization carries a sector from a closed list
+  // canon:prmc39 — Organization
+  "a sector is set on an organisation, with its passage or on the member's word": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const hidden = document(w, true);
+    const firm = await entity(w, "institution", "Paving Co");
+    const person = await entity(w, "person", "Pat Lee");
+    const held = await wrote(w, setSector, { entity: firm, sector: "company", basis: onPage(doc) });
+    assert.equal(held.sector, "company");
+    assert.equal(held.by, "ann");
+    assert.deepEqual((await wrote(w, setSector, { entity: firm, sector: "nonprofit", basis: null })).basis, null);
+    refusedWith(await act(w, setSector, { entity: person, sector: "company", basis: null }), "entity_refused");
+    refusedWith(await act(w, setSector, { entity: firm, sector: "church", basis: null }), "vocabulary_unknown");
+    refusedWith(
+      await act(w, setSector, { entity: firm, sector: "company", basis: onPage(hidden) }, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(await act(w, setSector, { entity: firm, sector: "company", basis: 3 }), "arguments_malformed");
+    await wrote(w, setSector, { entity: firm, sector: "political", basis: onPage(hidden) });
+    const sectors = async (ctx = w.ctx.ann) =>
+      (await looked<unknown, readonly SectorHeld[], string>(w, sectorsOf, { entity: firm }, ctx)).map((one) => [
+        one.sector,
+        one.basis === null ? null : one.basis.document,
+      ]);
+    assert.deepEqual(await sectors(), [
+      ["political", hidden],
+      ["nonprofit", null],
+      ["company", doc],
+    ]);
+    assert.deepEqual(
+      await sectors(w.ctx.bo),
+      [
+        ["nonprofit", null],
+        ["company", doc],
+      ],
+      "an act from a document Bo may not see is not his, and the next governs for him",
+    );
+    refusedWith(await act(w, sectorsOf, { entity: person }), "entity_refused");
+    refusedWith(
+      await act(w, setSector, { entity: firm, sector: "company", basis: null }, w.ctx.sessionless),
+      "not_a_member",
+    );
+  },
+
+  // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+  // canon:r4ymb1 — An office is an entity distinct from its holder
+  "seeding creates an office per profile entry, once, machine-written; only an administrator seeds": async (s) => {
+    const w = await world(s);
+    refusedWith(await act(w, seedOffices, {}), "not_an_administrator");
+    const first = await wrote(w, seedOffices, {}, w.ctx.admin);
+    assert.equal(first.created.length, 2);
+    assert.equal(first.held, 0);
+    const [clerk] = first.created;
+    assert.equal(clerk?.machineWritten, true);
+    assert.equal(clerk?.rule.profile, "test-harbor");
+    const again = await wrote(w, seedOffices, {}, w.ctx.admin);
+    assert.deepEqual(again, { created: [], held: 2 });
+    assert.deepEqual(seededOffice(w.organisations, w.ctx.ann, clerk?.office as never), clerk);
+    const own = await entity(w, "office", "Deputy Clerk");
+    assert.equal(seededOffice(w.organisations, w.ctx.ann, own), null);
+  },
+
+  // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+  "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {
+    const w = await world(s);
+    const both = await Promise.all([wrote(w, seedOffices, {}, w.ctx.admin), wrote(w, seedOffices, {}, w.ctx.admin)]);
+    const created = both.flatMap((one) => one.created);
+    assert.equal(created.length, 2, "each office once");
+    assert.equal(new Set(created.map((one) => one.rule.entry)).size, 2);
+    assert.deepEqual(await wrote(w, seedOffices, {}, w.ctx.admin), { created: [], held: 2 });
+  },
+});

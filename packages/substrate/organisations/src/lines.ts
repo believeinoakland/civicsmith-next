@@ -1,0 +1,343 @@
+// A line as judged, held and read: its kind and ends against the closed lists, its basis and the two parts of its grade,
+// earned and never given, its one write site, its withdrawal, and its sight. A member's declared tie is a line whose
+// `from` is the member's handle; every read but the tie reads leaves it out.
+import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
+import type { Attribution, Capacity, Line, LineBasis, LineId, LineKind } from "../contract.ts";
+import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
+import { must } from "./outcome.ts";
+import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
+import { type OrgState, runIn } from "./state.ts";
+import { LINE, LINE_WITHDRAWAL, RUN } from "./tables.ts";
+import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
+
+/** Why a line's fields are refused, as `recordLine` refuses them. */
+export type LineCode =
+  | "text_malformed"
+  | "vocabulary_unknown"
+  | "entity_refused"
+  | "line_self"
+  | "validity_malformed"
+  | "event_unknown"
+  | "passage_unknown"
+  | "basis_refused";
+
+/** A refusal of a line's fields, with the field or end it names. */
+export type LineRefusal = { readonly code: LineCode; readonly detail: string | null };
+
+/** A line's fields as judged, ready to hold. */
+export type JudgedLine = {
+  readonly kind: LineKind;
+  readonly from: EntityId;
+  readonly to: EntityId;
+  readonly role: string | null;
+  readonly capacity: Capacity | null;
+  readonly title: string | null;
+  readonly valid: HeldValidity;
+  readonly events: readonly string[];
+  readonly basis: LineBasis;
+  readonly assertion: Grade;
+  readonly ends: EndGrades;
+};
+
+/** The kinds each end of a kind must be, where the kind fixes them. */
+// canon:z996tq — "Seat on" is only for a seat's place within a body; a person's post is a "holds" line
+// canon:dq4rvd — A holder is one person entity across every role, never text on an office
+// canon:r4ymb1 — An office is an entity distinct from its holder
+const END_KINDS: Partial<Record<LineKind, { readonly from?: readonly string[]; readonly to?: readonly string[] }>> = {
+  holds: { from: ["person"] },
+  post_in: { from: ["office"] },
+  seat_on: { from: ["office"], to: ["body"] },
+  party_to: { to: ["proceeding"] },
+  ...Object.fromEntries(PROCEEDING_LINKS.map((kind) => [kind, { from: ["proceeding"], to: ["proceeding"] }])),
+};
+
+/** A grade on the connection scale. */
+export const connection = (letter: "A" | "B" | "C" | "D"): Grade => ({ scale: "connection", letter });
+/** A member's testimony. */
+export const testimony = (author: Actor): Grade => ({ scale: "testimony", letter: "D", author });
+
+/** The entity an id from outside names, as the call reads it, or `null`. */
+export function entityAt(state: OrgState, ctx: CallContext, id: unknown): Entity | null {
+  const found = entityOf(state.entities, ctx, id);
+  return found.ok ? found.value : null;
+}
+
+/** A basis from outside, read into its form, or `null` where it is none of the four. */
+export function readBasis(value: unknown): LineBasis | null {
+  if (!isObject(value) || Object.keys(value).length !== 1) return null;
+  if ("passage" in value) {
+    const at = passage(value.passage);
+    return at === null ? null : { passage: at };
+  }
+  if (isObject(value.rule) && keysAre(value.rule, ["profile", "entry"])) {
+    const { profile, entry } = value.rule;
+    return typeof profile === "string" && typeof entry === "string" ? { rule: { profile, entry } } : null;
+  }
+  if (isObject(value.sourceRow) && keysAre(value.sourceRow, ["system", "key", "identifier"])) {
+    const { system, key, identifier } = value.sourceRow;
+    return typeof system === "string" && typeof key === "string" && typeof identifier === "string"
+      ? { sourceRow: { system, key, identifier } }
+      : null;
+  }
+  if (isObject(value.testimony) && keysAre(value.testimony, ["author", "statement"])) {
+    const { author, statement } = value.testimony;
+    return typeof author === "string" && typeof statement === "string"
+      ? { testimony: { author: author as Actor, statement } }
+      : null;
+  }
+  return null;
+}
+
+/** Each end's grade where the line cites a passage: the end's strongest resolution in that document, or the
+ *  recorder's own word where the document resolves no reference to it. */
+// canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
+function resolvedIn(state: OrgState, ctx: CallContext, entity: EntityId, document: string, by: Actor): Grade {
+  const read = strongestByDocument(state.entities, ctx, entity, 500);
+  const found = read.ok ? read.value.documents.find((one) => one.document === document) : undefined;
+  if (found === undefined) return testimony(by);
+  const grade = found.strongest.grade;
+  return grade.scale === "capture" ? connection(grade.letter ?? "D") : grade;
+}
+
+/** Whether an entity holds an identifier in a space, as entities holds it. */
+const holdsIn = (entity: Entity, space: string, value: string | null): boolean =>
+  entity.identifiers.some((one) => one.space === space && (value === null || one.value === value));
+
+/** Takes a line's fields from outside, and judges them, or names why they are refused: the kind, capacity, role and
+ *  title against the closed lists; the ends against what the kind takes; the validity in the common form; and the
+ *  basis, with the call's sight of its passage. The grade is earned here: who asserts it (a passage or a profile's
+ *  rule at C, a source system's own row at B, a member's testimony at D) and how each end resolved, never combined. */
+// canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
+// canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
+// canon:xw2sj3 — Two-part grade
+// canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+export function judgeLine(
+  state: OrgState,
+  ctx: CallContext,
+  given: {
+    readonly kind: unknown;
+    readonly from: unknown;
+    readonly to: unknown;
+    readonly role: unknown;
+    readonly capacity: unknown;
+    readonly title: unknown;
+    readonly valid: unknown;
+  },
+  basis: LineBasis,
+  by: Actor,
+): JudgedLine | LineRefusal {
+  const no = (code: LineCode, detail: string | null = null): LineRefusal => ({ code, detail });
+  if (!oneOf(LINE_KINDS, given.kind)) return no("vocabulary_unknown", "kind");
+  const kind = given.kind;
+  const capacity = given.capacity ?? null;
+  if (kind === "holds" ? !oneOf(CAPACITIES, capacity) : capacity !== null) return no("vocabulary_unknown", "capacity");
+  const role = given.role ?? null;
+  if (role !== null && !oneOf(LINE_ROLES[kind] ?? [], role)) return no("vocabulary_unknown", "role");
+  let title: string | null = null;
+  if (given.title !== null && given.title !== undefined) {
+    // A post's title, or a relationship as written, kept exactly as the basis words it.
+    if (kind !== "holds" && kind !== "related_to") return no("vocabulary_unknown", "title");
+    title = memberText(given.title, NAME_MAX);
+    if (title === null) return no("text_malformed", "title");
+  }
+  const from = entityAt(state, ctx, given.from);
+  if (from === null) return no("entity_refused", "from");
+  const to = entityAt(state, ctx, given.to);
+  if (to === null) return no("entity_refused", "to");
+  const ends = END_KINDS[kind];
+  if (ends?.from !== undefined && !ends.from.includes(from.kind)) return no("entity_refused", "from");
+  if (ends?.to !== undefined && !ends.to.includes(to.kind)) return no("entity_refused", "to");
+  if (from.id === to.id) return no("line_self");
+  const valid = judgeValidity(state, ctx, given.valid);
+  if (typeof valid === "string") return no(valid);
+  let assertion: Grade;
+  let fromGrade: Grade;
+  let toGrade: Grade;
+  if ("passage" in basis) {
+    if (!state.sees(ctx, basis.passage.document)) return no("passage_unknown");
+    assertion = connection("C");
+    fromGrade = resolvedIn(state, ctx, from.id, basis.passage.document, by);
+    toGrade = resolvedIn(state, ctx, to.id, basis.passage.document, by);
+  } else if ("testimony" in basis) {
+    const statement = memberText(basis.testimony.statement);
+    if (statement === null) return no("text_malformed", "statement");
+    if (basis.testimony.author !== by) return no("basis_refused");
+    basis = { testimony: { author: by, statement } };
+    assertion = testimony(by);
+    fromGrade = testimony(by);
+    toGrade = testimony(by);
+  } else if ("rule" in basis) {
+    assertion = connection("C");
+    fromGrade = connection("C");
+    toGrade = connection("C");
+  } else {
+    // A source system's own row: the end holding the identifier resolved at A, and the other at A where it holds an
+    // identifier in the same system, else at C, a correspondence.
+    const { system, identifier } = basis.sourceRow;
+    const value = identifier.trim();
+    const backs = (entity: Entity) => holdsIn(entity, system, value);
+    if (value.length === 0 || !(backs(from) || backs(to))) return no("basis_refused");
+    assertion = connection("B");
+    fromGrade = connection(backs(from) || holdsIn(from, system, null) ? "A" : "C");
+    toGrade = connection(backs(to) || holdsIn(to, system, null) ? "A" : "C");
+  }
+  return {
+    kind,
+    from: from.id,
+    to: to.id,
+    role: role as string | null,
+    capacity: kind === "holds" ? (capacity as Capacity) : null,
+    title,
+    valid: valid.held,
+    events: valid.events,
+    basis,
+    assertion,
+    ends: { from: fromGrade, to: toGrade, weaker: weakerGrade(fromGrade, toGrade) },
+  };
+}
+
+/** Marks the machine's runs over lines due at once: the interest checks and the matching of ties. */
+export function markDue(tx: Transaction, at: number, names: readonly string[]): void {
+  for (const name of names)
+    runIn(
+      tx,
+      sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES (${name}, ${at}, 1) ON CONFLICT (name) DO UPDATE SET due = 1`,
+    );
+}
+
+/** What a line's holding writes beside its fields. */
+export type Holding = {
+  readonly kind: LineKind;
+  readonly from: { readonly entity: EntityId } | { readonly member: Actor };
+  readonly to: EntityId;
+  readonly role: string | null;
+  readonly capacity: Capacity | null;
+  readonly title: string | null;
+  readonly valid: HeldValidity;
+  readonly basis: LineBasis;
+  readonly assertion: Grade;
+  readonly ends: EndGrades | null;
+  readonly attribution: Attribution | null;
+  readonly machine: boolean;
+};
+
+/** Holds a line, in the transaction given, and answers its id; the machine's runs over lines are marked due. */
+// canon:8wq35e — A line holds no amount; money given is a money fact
+export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Actor): LineId {
+  const id = must(allocateId(tx, LINE_ID, state.year(), null), "a line's id") as LineId;
+  const bound = (side: HeldValidity["valid"]["from"]) => (isObject(side) ? side.event : null);
+  const document = "passage" in line.basis ? line.basis.passage.document : null;
+  const sourceKey =
+    "sourceRow" in line.basis ? `${line.basis.sourceRow.system}\u0000${line.basis.sourceRow.key}` : null;
+  const form = Object.keys(line.basis)[0] ?? "testimony";
+  const fromEntity = "entity" in line.from ? line.from.entity : null;
+  const fromMember = "member" in line.from ? line.from.member : null;
+  runIn(
+    tx,
+    sql`INSERT INTO ${LINE} (id, kind, from_entity, from_member, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, attribution, machine, author, made_at) VALUES (${id}, ${line.kind}, ${fromEntity}, ${fromMember}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.attribution}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
+  );
+  markDue(tx, state.nowMs(), fromMember === null ? ["interest-checks"] : ["tie-matches"]);
+  return id;
+}
+
+/** A line's row by its id from outside, whoever may see it, or `null`. */
+export function lineRow(state: OrgState, id: unknown): Row | null {
+  if (typeof id !== "string") return null;
+  return state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${id}`)[0] ?? null;
+}
+
+/** A line's withdrawal, or `null`. */
+export function withdrawalOf(
+  state: OrgState,
+  line: string,
+): { readonly by: Actor; readonly at: Instant; readonly reason: string } | null {
+  const [row] = state.rows(sql`SELECT * FROM ${LINE_WITHDRAWAL} WHERE line = ${line}`);
+  return row === undefined
+    ? null
+    : { by: text(row.author) as Actor, at: text(row.made_at) as Instant, reason: text(row.reason) };
+}
+
+/** Whether a row is a member's declared tie. */
+export const isTie = (row: Row): boolean => row.from_member !== null;
+
+/** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
+ *  administrators; any other line only where the call sees the document its passage lies in and every event bounding
+ *  it. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "ties" | "no ties"): Line | null {
+  if (isTie(row)) {
+    if (ties === "no ties") return null;
+    const member = text(row.from_member);
+    if (!(ctx.class === "interface" && ctx.session !== null && (ctx.caller === member || ctx.sight.administers)))
+      return null;
+  } else if (row.document !== null && !state.sees(ctx, text(row.document))) return null;
+  const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
+  if (valid === null) return null;
+  const id = text(row.id);
+  return {
+    id: id as LineId,
+    kind: text(row.kind) as LineKind,
+    from: isTie(row) ? { member: text(row.from_member) as Actor } : { entity: text(row.from_entity) as EntityId },
+    to: { entity: text(row.to_entity) as EntityId },
+    role: textOrNull(row.role),
+    capacity: textOrNull(row.capacity) as Capacity | null,
+    title: textOrNull(row.title),
+    valid,
+    basis: json<LineBasis>(row.basis),
+    assertion: json<Grade>(row.assertion),
+    ends: row.ends === null ? null : json<EndGrades>(row.ends),
+    attribution: textOrNull(row.attribution) as Attribution | null,
+    machineWritten: Number(row.machine) === 1,
+    by: text(row.author) as Actor,
+    at: text(row.made_at) as Instant,
+    withdrawn: withdrawalOf(state, id),
+  } as Line;
+}
+
+/** The lines at an entity of the kinds given (never a declared tie), standing or every one, in the order recorded, as
+ *  the call sees them: at most `limit`, with whether more were held. */
+export function linesAt(
+  state: OrgState,
+  ctx: CallContext,
+  entity: string,
+  kinds: readonly LineKind[],
+  direction: "from" | "to" | "both",
+  withdrawn: boolean,
+  limit: number,
+  afterSeq = 0,
+): { readonly lines: readonly (Line & { readonly seq: number })[]; readonly more: boolean } {
+  const rows =
+    direction === "from"
+      ? state.rows(sql`SELECT * FROM ${LINE} WHERE from_entity = ${entity} AND seq > ${afterSeq} ORDER BY seq`)
+      : direction === "to"
+        ? state.rows(sql`SELECT * FROM ${LINE} WHERE to_entity = ${entity} AND seq > ${afterSeq} ORDER BY seq`)
+        : state.rows(
+            sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND seq > ${afterSeq} ORDER BY seq`,
+          );
+  const out: (Line & { readonly seq: number })[] = [];
+  for (const row of rows) {
+    if (isTie(row) || !(kinds as readonly string[]).includes(text(row.kind))) continue;
+    const line = lineView(state, ctx, row, "no ties");
+    if (line === null || (!withdrawn && line.withdrawn !== null)) continue;
+    if (out.length === limit) return { lines: out, more: true };
+    out.push({ ...line, seq: Number(row.seq) });
+  }
+  return { lines: out, more: false };
+}
+
+/** A line without the position a page reads after. */
+export const bare = ({ seq: _seq, ...line }: Line & { readonly seq: number }): Line => line;
+
+/** Withdraws a line, the withdrawal kept with its author, in one transaction; the machine's runs are marked due. */
+export function holdWithdrawal(state: OrgState, tx: Transaction, row: Row, reason: string, by: Actor): void {
+  must(
+    append(tx, LINE_WITHDRAWAL, { line: text(row.id), reason, author: by, made_at: state.now() }),
+    "a line's withdrawal",
+  );
+  markDue(tx, state.nowMs(), isTie(row) ? ["tie-matches"] : ["interest-checks"]);
+}
