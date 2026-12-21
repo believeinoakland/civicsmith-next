@@ -1,0 +1,396 @@
+// Resolution: the recognizer that resolves a reading's references to entities and states how, a member's testimony at
+// D, a report that a resolution is wrong, and resolutions read back with the latest report on each.
+import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import type { Grade, GradeRank } from "@civicsmith/kernel-dimension";
+import { canonicalJson, compareInstants, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import {
+  type Actor,
+  append,
+  type Row,
+  type Statement,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
+import type {
+  ArgumentsMalformed,
+  Disputed,
+  DocumentId,
+  DocumentUnknown,
+  EntityId,
+  EntityUnknown,
+  Reference,
+  ReferencesOver,
+  Resolution,
+  ResolutionMethod,
+  ResolutionUnknown,
+  TextMalformed,
+  Unresolved,
+} from "../contract.ts";
+import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.ts";
+import { heldSpaces, identifierHolders } from "./identifiers.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { entityIdOf, heldEntity } from "./registry.ts";
+import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
+import { type EntitiesState, runIn, text } from "./state.ts";
+import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The most references one call resolves. */
+export const REFERENCES_MAX = 500;
+
+/** Each method's rank in the one grade order: the method is the grade. */
+// canon:v3sqap — A resolution is a judgment with a method, and the method is the grade
+const RANK: Readonly<Record<ResolutionMethod, GradeRank>> = {
+  source_identifier: 4,
+  exact_identifier: 3,
+  correspondence: 2,
+  testimony: 1,
+};
+
+const LETTER: Readonly<Record<ResolutionMethod, "A" | "B" | "C" | "D">> = {
+  source_identifier: "A",
+  exact_identifier: "B",
+  correspondence: "C",
+  testimony: "D",
+};
+
+/** The grade a method earns: the connection scale's letter, or a testimony at D naming its author. */
+// canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+export function gradeOf(method: ResolutionMethod, author: Actor | null): Grade {
+  if (method === "testimony") {
+    if (author === null) throw new TypeError("entities: a testimony names no author");
+    return { scale: "testimony", letter: "D", author };
+  }
+  return { scale: "connection", letter: LETTER[method] };
+}
+
+/** What the recognizer found for one reference: its method, and each entity it found with the text that matched. */
+type Recognition = { readonly method: ResolutionMethod; readonly hits: ReadonlyMap<EntityId, string> };
+
+/** What the recognizer reads once per call: the jurisdiction and the spaces an identifier is held in. */
+type RecognizerContext = { readonly jurisdiction: Jurisdiction; readonly spaces: readonly string[] };
+
+function byAlias(tx: Transaction, folded: string): readonly EntityId[] {
+  if (folded.length === 0) return [];
+  return runIn(
+    tx,
+    sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${folded} AND withdrawn_at IS NULL ORDER BY entity`,
+  ).map((row) => text(row.entity) as EntityId);
+}
+
+/** The entities holding a standing alias written exactly as the text is, after trimming. */
+function byAliasExactly(tx: Transaction, written: string): readonly EntityId[] {
+  const trimmed = written.trim();
+  if (fold(trimmed).length === 0) return [];
+  return runIn(
+    tx,
+    sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${fold(trimmed)} AND alias = ${trimmed} AND withdrawn_at IS NULL ORDER BY entity`,
+  ).map((row) => text(row.entity) as EntityId);
+}
+
+/** The recognizer, in its fixed order, stopping at the first tier any entity matches at. A scheme identifier,
+ *  recognized in the reference's text or key and held by one entity alone, is the source's own identifier (A); where
+ *  several entities hold it over different periods, the identifier alone cannot say which the reference names, and it
+ *  earns nothing. The key the source gives the reference, written exactly as a standing alias, is an identifier the
+ *  source uses matched exactly (B). The text, key or name folding as a standing alias is a correspondence (C): an alias
+ *  is a name, and a name never earns more. It never reaches through a declared relation and never mints D. */
+// canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+// canon:phsvyt — Alias
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export function recognizeReference(context: RecognizerContext, tx: Transaction, ref: Reference): Recognition | null {
+  const source = new Map<EntityId, string>();
+  for (const value of [...new Set([ref.text, ref.key].filter((v): v is string => v !== null))]) {
+    for (const entity of identifierHolders(context.jurisdiction, tx, context.spaces, value)) {
+      if (!source.has(entity)) source.set(entity, value);
+    }
+  }
+  if (source.size > 0) return { method: "source_identifier", hits: source };
+  if (ref.key !== null) {
+    const exact = byAliasExactly(tx, ref.key);
+    if (exact.length > 0) return { method: "exact_identifier", hits: new Map(exact.map((e) => [e, ref.key ?? ""])) };
+  }
+  const named = new Map<EntityId, string>();
+  for (const written of [ref.text, ref.key, ref.name]) {
+    if (written === null) continue;
+    for (const entity of byAlias(tx, fold(written))) if (!named.has(entity)) named.set(entity, written);
+  }
+  return named.size > 0 ? { method: "correspondence", hits: named } : null;
+}
+
+/** Keeps the reference as read in the document, once. */
+function keepReference(tx: Transaction, document: DocumentId, ref: Reference): string {
+  const key = referenceKey(ref);
+  must(
+    append(tx, REFERENCE, {
+      document,
+      ref_key: key,
+      body: canonicalJson(ref as unknown as JsonValue),
+      text_fold: fold(ref.text),
+      key_fold: ref.key === null ? null : fold(ref.key),
+      name_fold: ref.name === null ? null : fold(ref.name),
+    }),
+    "a reference's row",
+  );
+  return key;
+}
+
+/** Adds an entity to the feed of changed resolutions. */
+function changed(tx: Transaction, entity: EntityId): void {
+  const [last] = runIn(tx, sql`SELECT coalesce(max(position), 0) AS position FROM ${CHANGE}`);
+  must(append(tx, CHANGE, { position: Number(last?.position ?? 0) + 1, entity }), "a change's row");
+}
+
+/** Holds one resolution. The recognizer's raises what is held for the reference and entity in place only where its
+ *  method is stronger, and an equal or weaker one is not kept, so a grade never falls. A member's testimony is held
+ *  beside each other member's, one each, unless a stronger resolution is held. */
+// canon:r5ex3z — Grade is improvable
+// canon:v3sqap — A resolution is a judgment with a method, and the method is the grade
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+function hold(
+  state: EntitiesState,
+  tx: Transaction,
+  made: {
+    readonly document: DocumentId;
+    readonly refKey: string;
+    readonly entity: EntityId;
+    readonly method: ResolutionMethod;
+    readonly author: Actor | null;
+    readonly matched: string;
+    readonly basis: string | null;
+  },
+): void {
+  const rank = RANK[made.method];
+  const held = runIn(
+    tx,
+    sql`SELECT rank, testifier FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
+  );
+  const testifier = made.method === "testimony" ? (made.author ?? "") : "";
+  const strongest = Math.max(0, ...held.map((row) => Number(row.rank)));
+  if (
+    strongest > rank ||
+    (strongest === rank && (rank !== RANK.testimony || held.some((row) => text(row.testifier) === testifier)))
+  )
+    return;
+  if (rank !== RANK.testimony && held.length > 0)
+    runIn(
+      tx,
+      sql`DELETE FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
+    );
+  runIn(
+    tx,
+    sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${state.now()}, ${testifier})`,
+  );
+  changed(tx, made.entity);
+}
+
+/** The resolutions of the rows given (each a resolution row with its reference's `body`), with the latest report on
+ *  each: a report stands until the resolution is made again by a stronger method, or a member testifies after it
+ *  that the reference names another entity. */
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+export function resolutionsOfRows(
+  read: (statement: Statement) => readonly Row[],
+  rows: readonly Row[],
+): readonly Resolution[] {
+  if (rows.length === 0) return [];
+  const pairs = canonicalJson([...new Set(rows.map((row) => `${text(row.document)} ${text(row.ref_key)}`))]);
+  const reports = new Map<string, Row>();
+  for (const report of read(
+    sql`SELECT * FROM ${DISPUTE} WHERE (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs})) ORDER BY n`,
+  )) {
+    reports.set(`${text(report.document)} ${text(report.ref_key)} ${text(report.entity)}`, report);
+  }
+  const testimonies = read(
+    sql`SELECT document, ref_key, entity, made_at FROM ${RESOLUTION} WHERE method = 'testimony' AND (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs}))`,
+  );
+  return rows.map((row) => {
+    const method = text(row.method) as ResolutionMethod;
+    const madeAt = text(row.made_at) as Instant;
+    const report = reports.get(`${text(row.document)} ${text(row.ref_key)} ${text(row.entity)}`);
+    const reportAt = report === undefined ? null : (text(report.made_at) as Instant);
+    const superseded =
+      reportAt === null ||
+      compareInstants(reportAt, madeAt) < 0 ||
+      testimonies.some(
+        (t) =>
+          text(t.document) === text(row.document) &&
+          text(t.ref_key) === text(row.ref_key) &&
+          text(t.entity) !== text(row.entity) &&
+          compareInstants(text(t.made_at) as Instant, reportAt) >= 0,
+      );
+    const disputed: Disputed | null =
+      superseded || report === undefined
+        ? null
+        : { by: text(report.author) as Actor, at: reportAt as Instant, reason: text(report.reason) };
+    return {
+      reference: JSON.parse(text(row.body)) as Reference,
+      entity: text(row.entity) as EntityId,
+      method,
+      grade: gradeOf(method, row.author === null ? null : (text(row.author) as Actor)),
+      matched: text(row.matched),
+      at: madeAt,
+      basis: row.basis === null ? null : text(row.basis),
+      disputed,
+    };
+  });
+}
+
+/** Every resolution and unresolved reference held for the document, in the order its references were first pushed;
+ *  a reference's resolutions strongest first, then by entity. */
+function heldFor(
+  read: (statement: Statement) => readonly Row[],
+  document: DocumentId,
+  only: ReadonlySet<string> | null,
+): readonly (Resolution | Unresolved)[] {
+  const references = read(
+    sql`SELECT ref_key, body FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
+  );
+  const rows = read(
+    sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
+  );
+  const resolutions = resolutionsOfRows(read, rows);
+  return references.flatMap((ref): readonly (Resolution | Unresolved)[] => {
+    const key = text(ref.ref_key);
+    if (only !== null && !only.has(key)) return [];
+    const mine = resolutions.filter((_, i) => text(rows[i]?.ref_key) === key);
+    return mine.length > 0 ? mine : [{ reference: JSON.parse(text(ref.body)) as Reference, unresolved: true }];
+  });
+}
+
+/** Resolves each reference with the recognizer and holds what it finds, in one transaction; answers, reference by
+ *  reference, every resolution held for it, or that it is unresolved, each reference once however often it was
+ *  pushed. */
+// canon:9h9mg8 — From readings to entities
+// canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+export async function resolveRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly (Resolution | Unresolved)[], ArgumentsMalformed | DocumentUnknown | ReferencesOver> {
+  const args = parseResolve(given);
+  if (!args.ok) return args;
+  const document = documentId(args.value.document);
+  if (document === null) return refuse("arguments_malformed");
+  const references: Reference[] = [];
+  for (const item of args.value.references) {
+    const ref = reference(item, document);
+    if (ref === null) return refuse("arguments_malformed");
+    references.push(ref);
+  }
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  if (references.length > REFERENCES_MAX) return refuse("references_over");
+  const jurisdiction = state.jurisdiction();
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(state, tx) };
+    const keys: string[] = [];
+    for (const ref of references) {
+      const refKey = keepReference(tx, document, ref);
+      keys.push(refKey);
+      const found = recognizeReference(context, tx, ref);
+      if (found === null) continue;
+      for (const [entity, matched] of found.hits) {
+        hold(state, tx, { document, refKey, entity, method: found.method, author: null, matched, basis: null });
+      }
+    }
+    const held = heldFor((statement) => runIn(tx, statement), document, new Set(keys));
+    const byKey = new Map<string, (Resolution | Unresolved)[]>();
+    for (const item of held) {
+      const key = referenceKey(item.reference);
+      byKey.set(key, [...(byKey.get(key) ?? []), item]);
+    }
+    return accept([...new Set(keys)].flatMap((key) => byKey.get(key) ?? []));
+  });
+}
+
+/** Holds a member's testimony that the reference names the entity, at D, with the member as its author and the basis
+ *  they stated, beside any other member's; a stronger resolution held is kept. Answers the member's own testimony, or
+ *  the stronger resolution kept in its place. */
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+export async function testifyRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Resolution, ArgumentsMalformed | DocumentUnknown | EntityUnknown | TextMalformed> {
+  const args = parseTestify(given);
+  if (!args.ok) return args;
+  const document = documentId(args.value.document);
+  const ref = document === null ? null : reference(args.value.reference, document);
+  if (document === null || ref === null) return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const entity = heldEntity(state, args.value.entity, tx);
+    if (entity === null) return refuse("entity_unknown");
+    const basis = memberText(args.value.basis, PROSE_MAX, false);
+    if (basis === null) return refuse("text_malformed");
+    const refKey = keepReference(tx, document, ref);
+    hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
+    const read = (statement: Statement) => runIn(tx, statement);
+    const rows = read(
+      sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.ref_key = ${refKey} AND r.entity = ${entity} ORDER BY r.testifier = ${ctx.caller} DESC, r.rank DESC LIMIT 1`,
+    );
+    const [held] = resolutionsOfRows(read, rows);
+    if (held === undefined) throw new TypeError("entities: a testimony was not held");
+    return accept(held);
+  });
+}
+
+/** Records, as the caller's act, that a held resolution is wrong. The resolution stays, with its grade, read with the
+ *  report beside it. */
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+export async function reportRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<{ readonly reported: true }, ArgumentsMalformed | DocumentUnknown | ResolutionUnknown | TextMalformed> {
+  const args = parseReport(given);
+  if (!args.ok) return args;
+  const document = documentId(args.value.document);
+  const ref = document === null ? null : reference(args.value.reference, document);
+  if (document === null || ref === null) return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  const entity = entityIdOf(args.value.entity);
+  if (entity === null) return refuse("resolution_unknown");
+  const refKey = referenceKey(ref);
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const held = runIn(
+      tx,
+      sql`SELECT 1 AS held FROM ${RESOLUTION} WHERE document = ${document} AND ref_key = ${refKey} AND entity = ${entity}`,
+    );
+    if (held.length === 0) return refuse("resolution_unknown");
+    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    if (reason === null) return refuse("text_malformed");
+    const [count] = runIn(
+      tx,
+      sql`SELECT count(*) AS n FROM ${DISPUTE} WHERE document = ${document} AND ref_key = ${refKey} AND entity = ${entity}`,
+    );
+    must(
+      append(tx, DISPUTE, {
+        document,
+        ref_key: refKey,
+        entity,
+        n: Number(count?.n ?? 0) + 1,
+        author: ctx.caller,
+        made_at: state.now(),
+        reason,
+      }),
+      "a report's row",
+    );
+    return accept({ reported: true as const });
+  });
+}
+
+/** Every resolution and unresolved reference held for a document the call may see. */
+export async function resolutionsForRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  raw: string,
+): Answer<readonly (Resolution | Unresolved)[], ArgumentsMalformed | DocumentUnknown> {
+  const document = documentId(raw);
+  if (document === null) return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  return accept(heldFor((statement) => state.rows(statement), document, null));
+}

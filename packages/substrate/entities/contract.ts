@@ -13,6 +13,40 @@ import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/ker
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import {
+  addAlias as addAliasImpl,
+  addIdentifier as addIdentifierImpl,
+  concerns as concernsImpl,
+  createEntity as createEntityImpl,
+  declaredReach as declaredReachImpl,
+  declareRelation as declareRelationImpl,
+  ENTITIES_PACKAGE as ENTITIES_PACKAGEImpl,
+  ENTITY_ID as ENTITY_IDImpl,
+  ENTITY_KINDS as ENTITY_KINDSImpl,
+  entitiesByAlias as entitiesByAliasImpl,
+  entityByIdentifier as entityByIdentifierImpl,
+  labelsOf as labelsOfImpl,
+  namingDocuments as namingDocumentsImpl,
+  RELATION_ID as RELATION_IDImpl,
+  RELATION_KINDS as RELATION_KINDSImpl,
+  readEntity as readEntityImpl,
+  relationsOf as relationsOfImpl,
+  reportWrongResolution as reportWrongResolutionImpl,
+  resolutionsFor as resolutionsForImpl,
+  resolve as resolveImpl,
+  subjectsNamed as subjectsNamedImpl,
+  testify as testifyImpl,
+  withdrawAlias as withdrawAliasImpl,
+  withdrawIdentifier as withdrawIdentifierImpl,
+  withdrawRelation as withdrawRelationImpl,
+} from "./src/declare.ts";
+import {
+  entityKinds as entityKindsImpl,
+  entityOf as entityOfImpl,
+  resolutionsChangedAfter as resolutionsChangedAfterImpl,
+  strongestByDocument as strongestByDocumentImpl,
+} from "./src/handle-reads.ts";
+import { startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
 
@@ -28,13 +62,13 @@ export type AsJson<T> = T extends string | number | boolean | null
 
 /** An entity's id kind: prefix `ENT`, sequential, the old record's form, so every id already written stays valid. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
-export declare const ENTITY_ID: IdKind<"ENT">;
+export const ENTITY_ID: IdKind<"ENT"> = ENTITY_IDImpl;
 
 /** An entity's id. The whole id is the identity. */
 export type EntityId = Id<"ENT">;
 
 /** A declared relation's id kind: prefix `REL`, sequential, the old record's form. */
-export declare const RELATION_ID: IdKind<"REL">;
+export const RELATION_ID: IdKind<"REL"> = RELATION_IDImpl;
 
 /** A declared relation's id. */
 export type RelationId = Id<"REL">;
@@ -50,12 +84,17 @@ export type CitedPassage = AsJson<Passage<DocumentId>>;
 /** What entities declares to the store and to ops: its name, the meaning scope, its tables, its two id kinds and its
  *  dependencies. The composition root binds it once to each. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
-export declare const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = ENTITIES_PACKAGEImpl;
 
 /** The jurisdiction the active profiles read as, at the moment asked: given by the composition root, which reads the
  *  chosen profiles from `kernel/instance` and combines them with `found/jurisdictions`. Never kept between calls. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export type JurisdictionReader = () => Jurisdiction;
+
+/** Answers whether the record holds the document and the call's sight may see it: given by the composition root,
+ *  which makes it from `kernel/record`'s `heldAndVisible`. Every op that takes a document asks it, and every read
+ *  that answers documents leaves out those it answers `false` for. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export type DocumentSight = (ctx: CallContext, document: DocumentId) => boolean;
 
 /** Entities' handle: given by the composition root to the packages that depend on entities, which read through the
  *  functions below that take it. */
@@ -64,29 +103,30 @@ export type Entities = Branded<object, "Entities">;
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
 
-/** Takes entities' store handle, its ops hold, its dimension hold, the jurisdiction reader and the clock; registers
+/** Takes entities' store handle, its ops hold, its dimension hold, the jurisdiction reader, the document sight and the
+ *  clock; registers
  *  its relationship kinds (`RELATION_KINDS` as declared kinds and `resolves_to` as an evidenced kind, each with a hub
  *  bound of 1,000) and its read for traversal; provides every op below; and returns the handle, or refuses. Called
  *  once, at startup. */
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
-export declare function startEntities(
+export const startEntities: (
   store: PackageStore,
   ops: PackageOps,
   dimension: DimensionHold,
   jurisdiction: JurisdictionReader,
+  documents: DocumentSight,
   clock: Clock,
-): Outcome<
+) => Outcome<
   Entities,
   KindsUnregistered | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly dimensionCode?: string }
->;
+> = startEntitiesImpl;
 
 // ---- the registry ----
 
 /** The kinds of entity, a closed list: every kind the registry carries is a legal subject, and no narrower list is
  *  applied when a statement is written. `proceeding` is the matter a forum hears, whose facet `substrate/norms`'
- *  judgments layer holds; `dnkf6v`'s list does not yet name it, and the fold that adds it is raised for the
- *  architecture role. A theme is never an entity. */
+ *  judgments layer holds. A theme is never an entity. */
 // canon:dnkf6v — Every kind the registry carries is a legal subject
 // canon:scf38y — Entity
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
@@ -104,12 +144,11 @@ export type EntityKind =
   | "proceeding";
 
 /** The kinds, in the order above. */
-export declare const ENTITY_KINDS: readonly EntityKind[];
+export const ENTITY_KINDS: readonly EntityKind[] = ENTITY_KINDSImpl;
 
 /** One scheme identifier an entity holds: its space, its value in the space's normal form, the period it holds over
  *  (a person's may carry one; `null` for none stated), and the passage it was read from, or `null` for a member's
- *  entry with no document. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+ *  entry with no document or where the call's sight may not see its document. */
 export type SchemeIdentifier = {
   readonly space: IdSpace;
   readonly value: string;
@@ -133,7 +172,7 @@ export type Entity = {
 export type ArgumentsMalformed = "arguments_malformed";
 /** The kind named is not one of `ENTITY_KINDS`. */
 export type KindUnknown = "kind_unknown";
-/** A label, an alias, a reason or a justification is blank, or longer than its limit; the detail names it. */
+/** A label, an alias, a reason, a justification or a stated basis is blank, or longer than its limit. */
 export type TextMalformed = "text_malformed";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";
@@ -145,31 +184,31 @@ export type AliasAbsent = "alias_absent";
 /** Takes a kind, a label and its first aliases, and registers the entity, as the caller's act. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:ftqxt0 — A contract is registered as an entity, with aliases and scheme identifiers
-export declare const createEntity: Op<
+export const createEntity: Op<
   { readonly kind: string; readonly label: string; readonly aliases: readonly string[] },
   { readonly entity: EntityId },
   ArgumentsMalformed | KindUnknown | TextMalformed,
   "authored"
->;
+> = createEntityImpl;
 
 /** Takes an entity and an alias, and adds the alias, as the caller's act. */
 // canon:phsvyt — Alias
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
-export declare const addAlias: Op<
+export const addAlias: Op<
   { readonly entity: string; readonly alias: string },
   { readonly entity: EntityId; readonly alias: string },
   ArgumentsMalformed | EntityUnknown | TextMalformed | AliasHeld,
   "authored"
->;
+> = addAliasImpl;
 
 /** Takes an entity, a standing alias and a reason, and withdraws the alias, the withdrawal kept with its author. */
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
-export declare const withdrawAlias: Op<
+export const withdrawAlias: Op<
   { readonly entity: string; readonly alias: string; readonly reason: string },
   { readonly entity: EntityId; readonly alias: string },
   ArgumentsMalformed | EntityUnknown | TextMalformed | AliasAbsent,
   "authored"
->;
+> = withdrawAliasImpl;
 
 // ---- declared relations ----
 
@@ -181,10 +220,11 @@ export declare const withdrawAlias: Op<
 export type RelationKind = "proxy_for" | "member_of" | "overlaps";
 
 /** The kinds, in the order above. */
-export declare const RELATION_KINDS: readonly RelationKind[];
+export const RELATION_KINDS: readonly RelationKind[] = RELATION_KINDSImpl;
 
 /** A declared relation: its id, its two entities, its kind, its author, when it was declared, its justification, and
- *  the passage it cites, or `null`. It carries no grade: a citation does not make it evidence. */
+ *  the passage it cites, or `null` for none or where the call's sight may not see its document. It carries no grade:
+ *  a citation does not make it evidence. */
 // canon:ydnysg — Constitutive relation
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:rzgax3 — The registry holds relations no source identifier could derive
@@ -210,7 +250,7 @@ export type RelationUnknown = "relation_unknown";
  *  caller's act, editable by members. */
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
-export declare const declareRelation: Op<
+export const declareRelation: Op<
   {
     readonly from: string;
     readonly to: string;
@@ -219,18 +259,18 @@ export declare const declareRelation: Op<
     readonly cites: unknown;
   },
   { readonly relation: RelationId },
-  ArgumentsMalformed | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
   "authored"
->;
+> = declareRelationImpl;
 
 /** Takes a declared relation and a reason, and withdraws it, the withdrawal kept with its author. */
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
-export declare const withdrawRelation: Op<
+export const withdrawRelation: Op<
   { readonly relation: string; readonly reason: string },
   { readonly relation: RelationId },
   ArgumentsMalformed | RelationUnknown | TextMalformed,
   "authored"
->;
+> = withdrawRelationImpl;
 
 // ---- scheme identifiers ----
 
@@ -246,8 +286,7 @@ export type IdentifierAbsent = "identifier_absent";
 /** Takes an entity, a space, a value as written, the period it holds over (or `null`) and the passage it was read
  *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. A later
  *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
-export declare const addIdentifier: Op<
+export const addIdentifier: Op<
   {
     readonly entity: string;
     readonly space: string;
@@ -256,19 +295,18 @@ export declare const addIdentifier: Op<
     readonly basis: unknown;
   },
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
   "authored"
->;
+> = addIdentifierImpl;
 
 /** Takes an entity, a space, a value and a reason, and withdraws the identifier, the withdrawal kept with its
  *  author. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
-export declare const withdrawIdentifier: Op<
+export const withdrawIdentifier: Op<
   { readonly entity: string; readonly space: string; readonly value: string; readonly reason: string },
   { readonly entity: EntityId },
   ArgumentsMalformed | EntityUnknown | SpaceUnknown | IdentifierAbsent | TextMalformed,
   "authored"
->;
+> = withdrawIdentifierImpl;
 
 // ---- resolution ----
 
@@ -295,8 +333,8 @@ export type Disputed = { readonly by: Actor; readonly at: Instant; readonly reas
 /** A resolution: the reference, the entity, the method, the grade it earns (the connection scale's A, B or C, or a
  *  testimony at D naming its author), the text that matched, when it was made, the basis the member stated (a
  *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade
- *  only rises: a stronger method raises it in place, and a weaker one is not kept. A disputed resolution keeps its
- *  grade and is read with its report. */
+ *  only rises: a stronger method raises it in place, and an equal or weaker one is not kept, except that each member's
+ *  testimony is held beside every other member's. A disputed resolution keeps its grade and is read with its report. */
 // canon:xb8dz7 — Resolution
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:r5ex3z — Grade is improvable
@@ -328,23 +366,23 @@ export type ReferencesOver = "references_over";
 // canon:9h9mg8 — From readings to entities
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
-export declare const resolve: Op<
+export const resolve: Op<
   { readonly document: string; readonly references: readonly unknown[] },
   readonly (Resolution | Unresolved)[],
   ArgumentsMalformed | DocumentUnknown | ReferencesOver,
   "authored"
->;
+> = resolveImpl;
 
 /** Takes a document, a reference in it, an entity and the member's stated basis, and holds the member's testimony
- *  that the reference names the entity, at D, with its author and date. */
+ *  that the reference names the entity, at D, with its author and date; answers it, or the stronger resolution held,
+ *  which is kept in its place. */
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
-export declare const testify: Op<
+export const testify: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly basis: string },
   Resolution,
   ArgumentsMalformed | DocumentUnknown | EntityUnknown | TextMalformed,
   "authored"
->;
+> = testifyImpl;
 
 /** No resolution of that reference to that entity is held. */
 export type ResolutionUnknown = "resolution_unknown";
@@ -353,12 +391,12 @@ export type ResolutionUnknown = "resolution_unknown";
  *  wrong, as the caller's act. The resolution stays, marked disputed, until the recognizer is improved or a member
  *  testifies otherwise. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
-export declare const reportWrongResolution: Op<
+export const reportWrongResolution: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly reason: string },
   { readonly reported: true },
-  ArgumentsMalformed | ResolutionUnknown | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | ResolutionUnknown | TextMalformed,
   "authored"
->;
+> = reportWrongResolutionImpl;
 
 // ---- reads ----
 
@@ -369,10 +407,12 @@ export type Page<T> = { readonly items: readonly T[]; readonly next: string | nu
 export type PositionMalformed = "position_malformed";
 
 /** Takes an entity, and answers it as the registry holds it. */
-export declare const readEntity: Op<{ readonly entity: string }, Entity, ArgumentsMalformed | EntityUnknown, "look">;
+export const readEntity: Op<{ readonly entity: string }, Entity, ArgumentsMalformed | EntityUnknown, "look"> =
+  readEntityImpl;
 
 /** Takes an alias, and answers the entities holding it, compared folded (case, spacing and punctuation). */
-export declare const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], ArgumentsMalformed, "look">;
+export const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], ArgumentsMalformed, "look"> =
+  entitiesByAliasImpl;
 
 /** What an identifier read finds: the entity holding it on the date; none held; undetermined, where a period
  *  neither includes nor excludes the date; or unpublished at source, where the jurisdiction does not publish
@@ -385,25 +425,25 @@ export type IdentifierFound =
   | { readonly found: "undetermined" }
   | { readonly found: "unpublished_at_source" };
 
-/** Takes a space, a value and a date, and answers what holds that identifier on that date. A space is unpublished at
- *  source only where the active profiles mark it so; until `found/id-spaces`' `Space` carries that mark, no space is
- *  read as unpublished, and a value held nowhere answers `none`. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+/** Takes a space, a value and a date (a calendar date, read in the jurisdiction's zone, or an instant), and answers
+ *  what holds that identifier on that date. A space is unpublished at source only where the active profiles mark it
+ *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
+ *  `unpublished_at_source`, never `none` or `undetermined`. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
-export declare const entityByIdentifier: Op<
+export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
   IdentifierFound,
   ArgumentsMalformed | SpaceUnknown,
   "look"
->;
+> = entityByIdentifierImpl;
 
 /** Takes a document, and answers every resolution and unresolved reference held for it. */
-export declare const resolutionsFor: Op<
+export const resolutionsFor: Op<
   { readonly document: string },
   readonly (Resolution | Unresolved)[],
   ArgumentsMalformed | DocumentUnknown,
   "look"
->;
+> = resolutionsForImpl;
 
 /** A document as a reverse read answers it: the document, and its strongest resolution to the entity. */
 export type ConcernedDocument = { readonly document: DocumentId; readonly strongest: Resolution };
@@ -411,27 +451,27 @@ export type ConcernedDocument = { readonly document: DocumentId; readonly strong
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
  *  holding a reference resolved to it, each with its strongest resolution, strongest first. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
-export declare const concerns: Op<
+export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
   Page<ConcernedDocument>,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
->;
+> = concernsImpl;
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that name it: those
  *  holding a reference whose text or name is one of its aliases, resolved or not. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
-export declare const namingDocuments: Op<
+export const namingDocuments: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
   Page<DocumentId>,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
->;
+> = namingDocumentsImpl;
 
 /** Takes words, the kinds to look in (or `null` for all), a position and a limit (at most 200), and answers a page of
  *  the entities whose label or an alias contains the words, folded. */
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
-export declare const subjectsNamed: Op<
+export const subjectsNamed: Op<
   {
     readonly words: string;
     readonly kinds: readonly string[] | null;
@@ -441,20 +481,20 @@ export declare const subjectsNamed: Op<
   Page<Entity>,
   ArgumentsMalformed | KindUnknown | PositionMalformed,
   "look"
->;
+> = subjectsNamedImpl;
 
 /** Takes an entity, and answers its standing declared relations, both directions. */
-export declare const relationsOf: Op<
+export const relationsOf: Op<
   { readonly entity: string },
   readonly DeclaredRelation[],
   ArgumentsMalformed | EntityUnknown,
   "look"
->;
+> = relationsOfImpl;
 
 /** Takes an entity, and answers the entities a statement about it reaches: itself and those the standing declared
  *  relations join to it, exactly as far as declared, and no further. */
 // canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares
-export declare const declaredReach: Op<
+export const declaredReach: Op<
   { readonly entity: string },
   {
     readonly entity: EntityId;
@@ -462,42 +502,42 @@ export declare const declaredReach: Op<
   },
   ArgumentsMalformed | EntityUnknown,
   "look"
->;
+> = declaredReachImpl;
 
 /** More ids than one call takes (500). */
 export type IdsOver = "ids_over";
 
 /** Takes up to 500 ids of any kind, and answers each entity's label and kind, or `null` for an id that names no
  *  entity: the record holds no name for it. A label is never an id. */
-export declare const labelsOf: Op<
+export const labelsOf: Op<
   { readonly ids: readonly string[] },
   readonly { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null }[],
   ArgumentsMalformed | IdsOver,
   "look"
->;
+> = labelsOfImpl;
 
 // ---- reads for the packages above ----
 
 /** Takes the handle, the call's context and an id from outside, and answers the entity, or refuses. */
-export declare function entityOf(
+export const entityOf: (
   entities: Entities,
   ctx: CallContext,
   id: unknown,
-): Outcome<Entity, ArgumentsMalformed | EntityUnknown>;
+) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
 
 /** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
  *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether
  *  more were held: the ends a connection through the entity is graded by. */
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
-export declare function strongestByDocument(
+export const strongestByDocument: (
   entities: Entities,
   ctx: CallContext,
   entity: EntityId,
   limit: number,
-): Outcome<
+) => Outcome<
   { readonly documents: readonly ConcernedDocument[]; readonly more: boolean },
   ArgumentsMalformed | EntityUnknown
->;
+> = strongestByDocumentImpl;
 
 /** A position in the feed of entities whose resolutions changed. Made only by `resolutionsChangedAfter`. */
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
@@ -505,15 +545,16 @@ export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
  *  were added, raised or withdrawn after it, each once, oldest change first, with the position to read after. Read by
  *  a package that derives from resolutions on its own schedule, never inside the resolving act. */
-export declare function resolutionsChangedAfter(
+export const resolutionsChangedAfter: (
   entities: Entities,
   after: ResolutionFeedPosition | null,
   limit: number,
-): { readonly entities: readonly EntityId[]; readonly next: ResolutionFeedPosition | null };
+) => { readonly entities: readonly EntityId[]; readonly next: ResolutionFeedPosition | null } =
+  resolutionsChangedAfterImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave entities' kinds: the declared relations' and
  *  `resolves_to`, from a document to the entity a reference in it resolves to. */
-export declare function entityKinds(entities: Entities): {
+export const entityKinds: (entities: Entities) => {
   readonly declared: Readonly<Record<RelationKind, RelationshipKindName>>;
   readonly resolvesTo: RelationshipKindName;
-};
+} = entityKindsImpl;

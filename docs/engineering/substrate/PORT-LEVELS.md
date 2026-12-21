@@ -8,11 +8,11 @@ Each level runs `workflows/level.js` (generalized from `../kernel/workflows/kern
 
 | Workstream | What | Branch | State |
 |---|---|---|---|
-| Foundations (item 271) | `found/id-spaces` (with follow-ups 9 and 11), `found/calc`, `found/court-citations`, LIFT | `claude/found-*` | running |
-| Kernel follow-ups | `FOLLOW-UPS.md` 1-4 (`kernel/record`), 5-6 (`kernel/instance`, `kernel/authority`) | `claude/kernel-record`, `claude/kernel-inst-auth` | running |
-| Open notices | `kernel/credentials`, `dimension`, `provenance`, `scheduler`, `work`, `found/passages` | `claude/notices` | running |
-| Canon folds | `FOLLOW-UPS.md` 13-21 (item 283) | `claude/canon-folds` | running |
-| Oakland's contracts source | `FOLLOW-UPS.md` 10 | `claude/oakland-contracts` | running |
+| Foundations (item 271) | `found/id-spaces` (with follow-ups 9 and 11), `found/calc`, `found/court-citations`, LIFT | `claude/found-*` | merged #83; §6 item 284 |
+| Kernel follow-ups | `FOLLOW-UPS.md` 1-4 (`kernel/record`), 5-6 (`kernel/instance`, `kernel/authority`) | `claude/kernel-record`, `claude/kernel-inst-auth` | merged #76; §6 item 282 |
+| Open notices | `kernel/credentials`, `dimension`, `provenance`, `scheduler`, `work`, `found/passages` | `claude/notices` | merged #76 |
+| Canon folds | `FOLLOW-UPS.md` 13-21 (item 283) | `claude/canon-folds` | merged #80 |
+| Oakland's contracts source | `FOLLOW-UPS.md` 10 | `claude/oakland-contracts` | merged #75, #77, #79 |
 
 Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `EXPORT_CLASSES` stays). Follow-up 12 (`found/formats`) is due before level 5. Follow-up 22 is recorded in §6 item 283.
 
@@ -20,7 +20,7 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 
 | Level | Packages | Pull request | State |
 |---|---|---|---|
-| 0 | `traverse`, `entities` | | `traverse` running; `entities` waits for `found/id-spaces` |
+| 0 | `traverse`, `entities` | #78, this | merged (traverse 34 tests; entities 52); §6 item 286 |
 | 1 | `ties`, `time`, `contracts` | | |
 | 2 | `money`, `norms` | | |
 | 3 | `organisations`, `law`, `standards`, `policies` | | |

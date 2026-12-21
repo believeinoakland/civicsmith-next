@@ -1,0 +1,172 @@
+// The reverse reads and the reads of names: which documents concern an entity and which name it, the entities a
+// member's words name, and the labels of ids.
+import assert from "node:assert/strict";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addIdentifier,
+  concerns,
+  labelsOf,
+  namingDocuments,
+  resolve,
+  subjectsNamed,
+  testify,
+  withdrawAlias,
+} from "../../contract.ts";
+import { act, entity, ref, refusedWith, value, world } from "./support.ts";
+
+const doc = (n: number) => `DOC-2026-000${n}`;
+
+export const Cases = casesObject({
+  // canon:n8eedk — The record answers which documents concern an entity and which name it
+  "the documents that concern an entity, each with its strongest resolution, strongest first and then by document, page by page":
+    async (s) => {
+      const w = await world(s);
+      const fund = await entity(w, "fund", "Sewer Fund", ["fund:2310"]);
+      value(await act(w, addIdentifier, { entity: fund, space: "fund", value: "2310", valid: null, basis: null }));
+      value(await act(w, resolve, { document: doc(3), references: [ref(doc(3), "x", null, "Sewer Fund")] }));
+      value(await act(w, resolve, { document: doc(1), references: [ref(doc(1), "y", null, "sewer fund")] }));
+      value(
+        await act(w, resolve, {
+          document: doc(2),
+          references: [ref(doc(2), "a", null, "Sewer Fund"), ref(doc(2), "fund:2310", "2310", null)],
+        }),
+      );
+      value(await act(w, testify, { document: doc(4), reference: ref(doc(4), "z"), entity: fund, basis: "seen" }));
+      const first = value(await act(w, concerns, { entity: fund, after: null, limit: 2 }));
+      assert.deepEqual(
+        first.items.map((c) => [c.document, c.strongest.grade.letter, c.strongest.reference.text]),
+        [
+          [doc(2), "A", "fund:2310"],
+          [doc(1), "C", "y"],
+        ],
+      );
+      assert.equal(typeof first.next, "string");
+      const rest = value(await act(w, concerns, { entity: fund, after: first.next, limit: 2 }));
+      assert.deepEqual(
+        rest.items.map((c) => [c.document, c.strongest.grade.letter]),
+        [
+          [doc(3), "C"],
+          [doc(4), "D"],
+        ],
+      );
+      assert.equal(rest.next, null);
+      w.hidden.add(doc(2));
+      assert.deepEqual(
+        value(await act(w, concerns, { entity: fund, after: null, limit: 500 }, w.ctx.bo)).items.map((c) => c.document),
+        [doc(1), doc(3), doc(4)],
+        "a document the call may not see is left out",
+      );
+    },
+
+  "the reverse reads refuse an unknown entity, a limit outside 1 to 500 and a position they did not make": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const e = await entity(w, "fund", "F");
+    const reads: readonly ((args: object) => Promise<Outcome<unknown, string>>)[] = [
+      (args) => act(w, concerns, args),
+      (args) => act(w, namingDocuments, args),
+    ];
+    for (const read of reads) {
+      refusedWith(await read({ entity: "ENT-2026-0404", after: null, limit: 10 }), "entity_unknown");
+      refusedWith(await read({ entity: e, after: null, limit: 0 }), "arguments_malformed");
+      refusedWith(await read({ entity: e, after: null, limit: 501 }), "arguments_malformed");
+      refusedWith(await read({ entity: e, after: null, limit: 1.5 }), "arguments_malformed");
+      refusedWith(await read({ entity: e, after: "somewhere", limit: 10 }), "position_malformed");
+      for (const forged of ["c:3:anything at all", "c:3:", "n:anything at all", "n:"])
+        refusedWith(await read({ entity: e, after: forged, limit: 10 }), "position_malformed", undefined, forged);
+      assert.deepEqual(value(await read({ entity: e, limit: 500 })), { items: [], next: null });
+    }
+  },
+
+  // canon:n8eedk — The record answers which documents concern an entity and which name it
+  "the documents that name an entity: a reference whose text or name is one of its standing aliases, resolved or not":
+    async (s) => {
+      const w = await world(s);
+      const office = await entity(w, "office", "Harbor Clerk", ["The Clerk"]);
+      value(await act(w, resolve, { document: doc(5), references: [ref(doc(5), "q", null, "THE clerk")] }));
+      value(await act(w, resolve, { document: doc(2), references: [ref(doc(2), "Harbor  Clerk")] }));
+      value(await act(w, resolve, { document: doc(3), references: [ref(doc(3), "q", "harbor clerk", null)] }));
+      value(await act(w, resolve, { document: doc(1), references: [ref(doc(1), "Clerk's office")] }));
+      const page = value(await act(w, namingDocuments, { entity: office, after: null, limit: 1 }));
+      assert.deepEqual(page.items, [doc(2)]);
+      const rest = value(await act(w, namingDocuments, { entity: office, after: page.next, limit: 10 }));
+      assert.deepEqual([rest.items, rest.next], [[doc(5)], null], "a key is neither text nor name");
+      w.hidden.add(doc(2));
+      assert.deepEqual(
+        value(await act(w, namingDocuments, { entity: office, after: null, limit: 10 }, w.ctx.bo)).items,
+        [doc(5)],
+        "a document the call may not see is left out",
+      );
+      w.hidden.clear();
+      value(await act(w, withdrawAlias, { entity: office, alias: "The Clerk", reason: "ambiguous" }));
+      assert.deepEqual(value(await act(w, namingDocuments, { entity: office, after: null, limit: 10 })).items, [
+        doc(2),
+      ]);
+    },
+
+  // canon:8fbmdz — A statement's subject is a registry entry, never free text
+  "subjects named: every word folded in the label or one standing alias, of the kinds asked, in id order, page by page":
+    async (s) => {
+      const w = await world(s);
+      const fund = await entity(w, "fund", "Sewer Service Fund");
+      const ordinance = await entity(w, "ordinance", "Rate Ordinance", ["Sewer Fund rate"]);
+      await entity(w, "fund", "Sewerage Fund");
+      const withdrawn = await entity(w, "fund", "Parks", ["Sewer fund parks"]);
+      value(await act(w, withdrawAlias, { entity: withdrawn, alias: "Sewer fund parks", reason: "wrong" }));
+      const found = value(await act(w, subjectsNamed, { words: "sewer, FUND", kinds: null, after: null, limit: 200 }));
+      assert.deepEqual([found.items.map((e) => e.id), found.next], [[fund, ordinance], null]);
+      const funds = value(
+        await act(w, subjectsNamed, { words: "sewer fund", kinds: ["fund"], after: null, limit: 200 }),
+      );
+      assert.deepEqual(
+        funds.items.map((e) => e.id),
+        [fund],
+      );
+      const one = value(await act(w, subjectsNamed, { words: "sewer fund", kinds: null, after: null, limit: 1 }));
+      assert.deepEqual(
+        one.items.map((e) => e.id),
+        [fund],
+      );
+      const two = value(await act(w, subjectsNamed, { words: "sewer fund", kinds: null, after: one.next, limit: 1 }));
+      assert.deepEqual([two.items.map((e) => e.id), two.next], [[ordinance], null]);
+      refusedWith(
+        await act(w, subjectsNamed, { words: " ,. ", kinds: null, after: null, limit: 10 }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, subjectsNamed, { words: "x", kinds: null, after: null, limit: 201 }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, subjectsNamed, { words: "x", kinds: ["theme"], after: null, limit: 10 }),
+        "kind_unknown",
+      );
+      refusedWith(
+        await act(w, subjectsNamed, { words: "x", kinds: null, after: "ENT-1", limit: 10 }),
+        "position_malformed",
+      );
+      for (const forged of ["s:anything at all", "s:", "s:ENT-1"])
+        refusedWith(
+          await act(w, subjectsNamed, { words: "x", kinds: null, after: forged, limit: 10 }),
+          "position_malformed",
+          undefined,
+          forged,
+        );
+    },
+
+  "labels of up to 500 ids of any kind, null for an id that names no entity, in the order asked": async (s) => {
+    const w = await world(s);
+    const a = await entity(w, "person", "Pat Lee");
+    const answer = value(await act(w, labelsOf, { ids: ["DOC-2026-0001", a, a] }));
+    assert.deepEqual(answer, [
+      { id: "DOC-2026-0001", label: null, kind: null },
+      { id: a, label: "Pat Lee", kind: "person" },
+      { id: a, label: "Pat Lee", kind: "person" },
+    ]);
+    assert.equal(value(await act(w, labelsOf, { ids: Array.from({ length: 500 }, () => a) })).length, 500);
+    refusedWith(await act(w, labelsOf, { ids: Array.from({ length: 501 }, () => a) }), "ids_over");
+    refusedWith(await act(w, labelsOf, { ids: [3] }), "arguments_malformed");
+  },
+});
