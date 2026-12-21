@@ -6,8 +6,9 @@
 // or a contract's clause, cited by instrument key, version and section path. Occurrences are derived on read, as of a
 // date the caller names; each change of an occurrence's state is recorded, append-only, in this package's own scope.
 // It reads organisations for the obligor, the norms core for authority, contracts for clauses, time for events and
-// due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence and the
-// team's own triggers reach it only through the slots below. Team-wide, in the meaning scope.
+// due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence, the
+// proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
+// Team-wide, in the meaning scope.
 
 import type { DateTime, DueAnswer, Lead } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
@@ -25,7 +26,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkRequestIdMalformed } from "@civicsmith/kernel-work";
 import type { ClauseRef, Period as ContractPeriod, Contracts } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -52,8 +53,11 @@ export declare const OBLIGATION_ID: IdKind<"DUT">;
 /** An obligation's id. */
 export type ObligationId = Id<"DUT">;
 
-/** An occurrence's key: `OCC-` and 32 lower-case hexadecimal digits, derived from the obligation, its version and the
- *  trigger instance, so the same occurrence keeps its key on every read. Made only by this package. */
+/** An occurrence's key: `OCC-` and 32 lower-case hexadecimal digits, derived from the obligation and the trigger
+ *  instance (its kind and reference), never from the obligation's version, so the same occurrence keeps its key on
+ *  every read and across every revision, and its matches and transitions stay attached to it. A revision whose
+ *  trigger no longer gives an instance derives no occurrence for it; what was recorded against that key is kept and
+ *  read by `transitionsOf`. Made only by this package. */
 export type OccurrenceKey = Branded<string, "OccurrenceKey">;
 
 // ---- binding ----
@@ -200,6 +204,20 @@ export declare function registerTriggerSource(
   source: TriggerSource,
 ): Outcome<true, SlotClosed | SourceNameTaken>;
 
+/** Whether a proceeding is registered with its facet and the call's sight may see it: `substrate/judgments`'
+ *  judgment, which obligations holds no table of. `false` for an entity that is no registered proceeding. */
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+export type ProceedingReader = (ctx: CallContext, proceeding: EntityId) => boolean;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
+ *  with a reader over `substrate/judgments`' `proceedingOf`; obligations imports not judgments, which sits beside it
+ *  at level 4. Until it is filled, an obligation or a read naming a proceeding as its matter is refused
+ *  `proceedings_unreadable`; one naming a document is not. */
+export declare function registerProceedingReader(
+  obligations: Obligations,
+  reader: ProceedingReader,
+): Outcome<true, SlotClosed>;
+
 /** Whether an id names a hypothesis: the inquiry's own judgment, which obligations holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
@@ -239,7 +257,7 @@ export type Modality = "duty" | "prohibition" | "power";
 export declare const MODALITIES: readonly Modality[];
 
 /** The kind of an obligation's source: a held norm at its version; a court's source, either a paragraph of a court's
- *  or an agency's order, decision or ruling held as a judgment (`court`), or a grand jury's or an audit's
+ *  or an agency's order, decision or ruling held as a judgment, a norm of kind `court` or `agency` (`court`), or a grand jury's or an audit's
  *  recommendation cited from its report, which is evidence and not a norm (`recommendation`); measured practice; a
  *  dependency; or a contract's clause. */
 // canon:cenxbq — An obligation's source is a held norm, a court source, measured practice, a dependency or a contract's clause
@@ -249,7 +267,7 @@ export type SourceKind = "norm" | "court" | "recommendation" | "practice" | "dep
 export declare const SOURCE_KINDS: readonly SourceKind[];
 
 /** The authority an obligation rests on, at its version: a held norm, or a court's or agency's order held as a
- *  judgment, by the norm's id (one version of its instrument) and the portion's path, or `null` for the whole; a
+ *  judgment (a norm of kind `court` or `agency`), by the norm's id (one version of its instrument) and the portion's path, or `null` for the whole; a
  *  recommendation, by the passage of the report that makes it and the body that made it; practice, by what was
  *  measured and the passages it rests on, labeled practice and never law; a dependency, with why it must precede its
  *  event; or a contract's clause, by its instrument key, version and section path, with the contract it belongs to. A
@@ -426,7 +444,8 @@ export type ObligorRefused = "obligor_refused";
 /** An obligation owed by an organisation outside government names no enforcer. */
 // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
 export type EnforcerMissing = "enforcer_missing";
-/** A norm named is not held, the call's sight may not see it, or a court's source names a norm not of kind `court`. */
+/** A norm named is not held, the call's sight may not see it, or a court's source names a norm of a kind other than
+ *  `court` or `agency`. */
 export type NormUnknown = "norm_unknown";
 /** No portion is held at the path named. */
 export type PortionUnknown = "portion_unknown";
@@ -449,13 +468,15 @@ export type RecurrenceMalformed = "recurrence_malformed";
 export type RuleUnknown = "rule_unknown";
 /** A reported status is not in the jurisdiction's response vocabulary. */
 export type StatusUnknown = "status_unknown";
-/** The matter named is neither a registered proceeding nor a held document. */
+/** The matter named is neither a proceeding the proceeding reader finds nor a held document. */
 export type MatterUnknown = "matter_unknown";
+/** A proceeding is named as a matter and the proceeding reader is not registered yet. */
+export type ProceedingsUnreadable = "proceedings_unreadable";
 /** The act names a hypothesis; the detail names it. */
 export type HypothesisCited = "hypothesis_cited";
 /** The hypothesis test is not registered yet. */
 export type HypothesesUnreadable = "hypotheses_unreadable";
-/** The caller is not a member acting in their own session. */
+/** The caller is not a member acting in their own session; a machine is refused here. */
 export type NotAMember = "not_a_member";
 /** No obligation has that id, or the call's sight may not see it. */
 export type ObligationUnknown = "obligation_unknown";
@@ -480,6 +501,7 @@ export declare const declareObligation: Op<
   { readonly obligation: ObligationId; readonly version: 1 },
   | ArgumentsMalformed
   | TextMalformed
+  | NotAMember
   | VocabularyUnknown
   | DateMalformed
   | EntityUnknown
@@ -496,6 +518,7 @@ export declare const declareObligation: Op<
   | RuleUnknown
   | StatusUnknown
   | MatterUnknown
+  | ProceedingsUnreadable
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -508,6 +531,7 @@ export declare const reviseObligation: Op<
   { readonly obligation: ObligationId; readonly version: number },
   | ArgumentsMalformed
   | TextMalformed
+  | NotAMember
   | ObligationUnknown
   | ObligationWithdrawn
   | VocabularyUnknown
@@ -526,6 +550,7 @@ export declare const reviseObligation: Op<
   | RuleUnknown
   | StatusUnknown
   | MatterUnknown
+  | ProceedingsUnreadable
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -536,7 +561,7 @@ export declare const reviseObligation: Op<
 export declare const withdrawObligation: Op<
   { readonly obligation: string; readonly reason: string },
   { readonly obligation: ObligationId; readonly withdrawn: Withdrawal },
-  ArgumentsMalformed | TextMalformed | ObligationUnknown | ObligationWithdrawn,
+  ArgumentsMalformed | TextMalformed | NotAMember | ObligationUnknown | ObligationWithdrawn,
   "authored"
 >;
 
@@ -634,33 +659,49 @@ export type UndeterminedReason =
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
 export type DueRead = AsJson<DueAnswer>;
 
-/** A member's match of an occurrence: to the event that discharges or misses it, or to a held exception (by its index
- *  among the obligation's exceptions); with the reason, who and when. A later match corrects an earlier one, which is
- *  kept. */
+/** A member's match of an occurrence, one of three: to the event that discharges or misses it; to a held exception,
+ *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
+ *  obligation, to the money facts that discharge it, which records the discharge and dates it by the facts' own
+ *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
+ *  earlier one, which is kept. */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+// canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
 export type Match = {
   readonly occurrence: OccurrenceKey;
+  readonly version: number;
   readonly event: EventId | null;
   readonly exception: number | null;
+  readonly payment: readonly MoneyFactId[] | null;
   readonly reason: string;
   readonly by: Actor;
   readonly at: Instant;
 };
 
+/** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
+ *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
+ *  answer or its obligation's version changed what is derived. */
+export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
+
+/** The causes, in the order above. */
+export declare const TRANSITION_CAUSES: readonly TransitionCause[];
+
 /** A recorded change of an occurrence's state: the obligation and occurrence, the state, the instant it was derived as
- *  of, when it was recorded, its cause in words, the derivation it was recorded with, and who recorded it (the
- *  scheduler's consumer, or a member). Never rewritten by a later capture, correction or rule change. */
+ *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
+ *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
+ *  Never rewritten by a later capture, correction or rule change. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+// canon:843ch5 — Who does what with obligations: the member, the system and the assistant
 export type Transition = {
   readonly obligation: ObligationId;
   readonly occurrence: OccurrenceKey;
   readonly state: OccurrenceState;
   readonly asOf: Instant;
   readonly at: Instant;
-  readonly cause: string;
-  readonly derivation: Derivation | null;
+  readonly cause: TransitionCause;
+  readonly derivation: Derivation;
   readonly by: Actor;
 };
 
@@ -733,11 +774,14 @@ export declare const occurrencesOf: Op<
 
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";
-/** The exception named is not one the obligation holds. */
+/** The exception named is not one the obligation's current version holds. */
 export type ExceptionUnknown = "exception_unknown";
+/** Money facts are matched to an occurrence of an obligation whose performance cites none. */
+export type NotAPayObligation = "not_a_pay_obligation";
 
-/** Takes an obligation, an occurrence's key, an event or a held exception (one of the two) and a reason, and records
- *  the caller's match; a later match governs, the earlier kept. Only a member matches; the machine proposes no match. */
+/** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
+ *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
+ *  match governs, the earlier kept. Only a member matches; the machine proposes no match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:y4pe10 — From a clause to a question
 export declare const matchOccurrence: Op<
@@ -746,6 +790,7 @@ export declare const matchOccurrence: Op<
     readonly occurrence: string;
     readonly event: string | null;
     readonly exception: number | null;
+    readonly payment: readonly string[] | null;
     readonly reason: string;
   },
   Match,
@@ -756,31 +801,8 @@ export declare const matchOccurrence: Op<
   | OccurrenceUnknown
   | EventUnknown
   | ExceptionUnknown
-  | HypothesisCited
-  | HypothesesUnreadable,
-  "authored"
->;
-
-/** Takes an obligation, an occurrence's key, a state, the instant it is recorded as of and the cause in the member's
- *  words, and appends the member's own recording of the occurrence's state, in obligations' own scope. */
-// canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
-// canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
-export declare const recordTransition: Op<
-  {
-    readonly obligation: string;
-    readonly occurrence: string;
-    readonly state: string;
-    readonly asOf: string;
-    readonly cause: string;
-  },
-  Transition,
-  | ArgumentsMalformed
-  | TextMalformed
-  | VocabularyUnknown
-  | DateMalformed
-  | NotAMember
-  | ObligationUnknown
-  | OccurrenceUnknown
+  | FactUnknown
+  | NotAPayObligation
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -819,16 +841,20 @@ export declare function stateKnownOn(
 /** A position in the feed of overdue occurrences. Made only by `overdueNoticed`. */
 export type OverduePosition = Branded<number, "OverduePosition">;
 
-/** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers the
+/** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
- *  position to read after. Read by the slice that shows "Noticed". */
+ *  position to read after. A position this package did not make is refused `position_malformed`, a limit out of range
+ *  `arguments_malformed`. Read by the slice that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export declare function overdueNoticed(
   obligations: Obligations,
   ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
-): { readonly items: readonly Transition[]; readonly next: OverduePosition | null };
+): Outcome<
+  { readonly items: readonly Transition[]; readonly next: OverduePosition | null },
+  ArgumentsMalformed | PositionMalformed
+>;
 
 /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant. */
 export type Arising = {
@@ -854,7 +880,7 @@ export type MattersOver = "matters_over";
 export declare const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
   { readonly obligations: readonly Arising[]; readonly allMet: boolean; readonly partial: boolean },
-  ArgumentsMalformed | DateMalformed | MattersOver | MatterUnknown,
+  ArgumentsMalformed | DateMalformed | MattersOver | MatterUnknown | ProceedingsUnreadable,
   "look"
 >;
 
@@ -1016,22 +1042,41 @@ export declare const proposeToObligations: Op<
   "propose"
 >;
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as the member's own,
- *  checked as `declareObligation` checks it, the proposal kept beside it. Adoption is never routed to the machine. */
+/** No proposal is held for the request, or it is already decided. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation
+ *  as the member's own, checked as `declareObligation` checks it and refused with its codes, the proposal kept beside
+ *  it; the uptake is judged by `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export declare const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
   { readonly obligation: ObligationId },
   | ArgumentsMalformed
+  | WorkRequestIdMalformed
+  | OwnWordsRequired
+  | ProposalUnknown
+  | TextMalformed
   | NotAMember
+  | VocabularyUnknown
+  | DateMalformed
+  | EntityUnknown
   | ObligorRefused
   | EnforcerMissing
   | NormUnknown
+  | PortionUnknown
   | ClauseUnknown
+  | CommitmentRefused
   | PassageUnknown
+  | FactUnknown
   | AmountHeld
+  | RecurrenceMalformed
+  | RuleUnknown
+  | StatusUnknown
+  | MatterUnknown
+  | ProceedingsUnreadable
   | HypothesisCited
-  | ForeignCode,
+  | HypothesesUnreadable,
   "authored"
 >;

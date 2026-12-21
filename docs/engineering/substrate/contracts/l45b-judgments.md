@@ -38,7 +38,7 @@ Not shipped: a contracts source for `oakland-alameda`. Its pattern must come fro
 
 **Slots.** None declared. It fills the core's layer registration.
 
-**Not here.** An outside citation lookup (`mwdx5d`) is a slice's, switched on with the team's key; the machine's limits on court material (`8sc16e`, `0cbpfe`) and the procedural layout (`vgbege`) are the assistant's and the slices'; a register (`xpkmpa`, `0tsxa5`) is read by intake through `found/readers-civic` and never stored; duties from orders and decrees are obligations (`hyr2sg`), reading the proceeding through `proceedingOf`; an AG opinion is law's persuasive reading (`4z9qqd`); audits and grand jury reports are evidence (`xwg9nm`); the ladder `bm0tqb` and `872zka` place work, not code.
+**Not here.** An outside citation lookup (`mwdx5d`) is a slice's, switched on with the team's key; the machine's limits on court material (`8sc16e`, `0cbpfe`) and the procedural layout (`vgbege`) are the assistant's and the slices'; a register (`xpkmpa`, `0tsxa5`) is read by intake through `found/readers-civic` and never stored; duties from orders and decrees are obligations (`hyr2sg`), which read the proceeding through obligations' `registerProceedingReader`, filled by the composition root over `proceedingOf`; an AG opinion is law's persuasive reading (`4z9qqd`); audits and grand jury reports are evidence (`xwg9nm`); the ladder `bm0tqb` and `872zka` place work, not code.
 
 ## Changes to earlier contracts in this branch
 
@@ -80,3 +80,20 @@ None. Each choice follows an entry or a ruling (item 243): the kinds and treatme
 ## What was checked
 
 `pnpm turbo run typecheck test` passes (66 tasks) and `npx biome check packages` is clean. `canon stale --local` finds no stale citation in `substrate/judgments`, `found/jurisdictions` or `substrate/organisations`; for `substrate/norms` it stopped with an internal error (its citations were not changed here). Every key cited in judgments' contract was read with `canon show` on 21 December; none is a group. Not checked: that each op's argument shape parses exactly as typed (that comes with the code), and a blind verification of the contract.
+
+## Verification fixes
+
+Blind verification `../verify/l45.md`, fixed 21 December 2026 against the canon and harvest map §6 items 270-277. The obligations and analysis findings are in `l45a-obligations-analysis.md`.
+
+| Id | Outcome | Why |
+|---|---|---|
+| C1 | fixed (in obligations) | An agency's judgment keeps its own kind `agency` (D1); obligations' `court` source now accepts a judgment of either kind, so the notes no longer contradict each other. |
+| C2 | fixed | Obligations declares a proceeding slot and the composition root fills it over `proceedingOf`; judgments' handle and `proceedingOf` docs say so. Judgments stays at level 4 and imports nothing new. |
+| C8 | fixed | `found/jurisdictions`' validator adds a `standard_sources` entry's source to the names an action kind's `laws` may cite only when its kind is not `contract`, restoring `law_unknown`'s meaning (`dmshf0`, `008vds`); `contract.ts` says so; a test in `test/standard-sources.test.ts` fails without the fix and passes with it, with an agency source as control. |
+| C14 | rejected, question raised | `xh46j3` names stayed among the treatments "for an agency's decision" only; `b8a7g7` reads a stay for any decision. The contract follows the entry that says what may be recorded (D3), and the tension goes to architecture: should `xh46j3` let a court's decision be stayed pending appeal? Recommend yes; until then a court's stay is not recordable. |
+| C16 | fixed | The facet's `label` is composed on each read from the forum's current label, the number and the description, never stored (`3ztqd4`). |
+| C20 | fixed | The `4dtcrr` citation on `registerProceeding` is removed: a facet is not a norm; `p3dmzw` remains. |
+
+### Cross-level changes needed
+
+None from judgments or `found/jurisdictions`.

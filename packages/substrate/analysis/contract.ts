@@ -5,9 +5,8 @@
 // visits to what was drawn; and the machine's shipped patterns, whose results reach members only as "Noticed". Only
 // the evaluator computes: no stored number comes from a caller or a model. It writes money facts only through money's
 // own act, at a member's request, from a binding a member adopted. It fills three slots below it: money's binding
-// resolver, organisations' roster source and obligations' measured evidence. What it needs from foundations not yet
-// written (`found/formats`) and from the fleet (`fleet/sheet-worker`) reaches it through ports the composition root
-// binds. Team-wide, in the meaning scope, each record naming the project it was made in as its focus; patterns'
+// resolver, organisations' roster source and obligations' measured evidence. What it needs of file formats and of the
+// spreadsheet engine reaches it through ports the composition root binds. Team-wide, in the meaning scope, each record naming the project it was made in as its focus; patterns'
 // switches are rows keyed by project.
 
 import type {
@@ -19,6 +18,7 @@ import type {
   TraceStep,
 } from "@civicsmith/found-calc";
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -33,7 +33,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkRequestIdMalformed } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -45,7 +45,7 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { BindingResolver, ContributeReader, Money, MoneyFactId, RowWritten } from "@civicsmith/substrate-money";
-import type { NormId, Norms } from "@civicsmith/substrate-norms";
+import type { BindingUndetermined, NormId, Norms } from "@civicsmith/substrate-norms";
 import type { ObligationId, Obligations, OccurrenceEvidence, OccurrenceKey } from "@civicsmith/substrate-obligations";
 import type { Organisations, RosterSource } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
@@ -122,11 +122,10 @@ export type SheetTable = {
   readonly rows: readonly (readonly string[])[];
 };
 
-/** The readers of file formats analysis needs, which `found/formats` will offer and is not written yet: a reader of a
- *  delimited file, a portal's export or a sheet's range into cells as written, refusing a source it cannot read to
+/** The readers of file formats analysis needs: a reader of a delimited file, a portal's export or a sheet's range into cells as written, refusing a source it cannot read to
  *  its end; a reader of a workbook's cells and formulas; and a writer of a recipe calculation's tables and steps as a
- *  spreadsheet that opens anywhere. Each refuses with the foundation's own code. Given by the composition root, bound
- *  to `found/formats` once it is written; pure, reading only their arguments. */
+ *  spreadsheet that opens anywhere. Each refuses with its own code. Given by the composition root; pure, reading only
+ *  their arguments. */
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export type FormatsPort = {
@@ -146,16 +145,16 @@ export type EngineIdentity = {
   readonly agreement: { readonly cells: string; readonly workbooks: string; readonly measuredOn: string } | null;
 };
 
-/** One formula cell as the engine computed it: its sheet and address, and its value, or why it could not compute
- *  it. */
+/** One formula cell as the engine computed it: its sheet and address, and its value, or the engine's code for why it
+ *  could not compute it. */
 export type EngineCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string | null;
-  readonly cannotCompute: string | null;
+  readonly cannotCompute: ForeignCode | null;
 };
 
-/** The spreadsheet worker, which `fleet/sheet-worker` offers and whose tier is not settled: takes a workbook's bytes
+/** The spreadsheet worker: takes a workbook's bytes
  *  and the bound inputs' values by cell, and recomputes its formulas with its own pinned engine, or refuses with its
  *  own code. Given by the composition root, which binds it to the worker; `null` while the worker is absent or an
  *  administrator has not enabled it, and then every workbook is answered "not recomputed here", with why. */
@@ -220,7 +219,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what analysis is given; registers with `kernel/dimension` how a calculation is cited and graded (on the
  *  capture scale, with no relationship kind of its own); registers with `kernel/record` the checks at its gate (only
- *  the evaluator's result is stored, a table's raw file is never changed, no input or threshold names a hypothesis);
+ *  the evaluator's result is stored, a table's raw file is never changed, no input or threshold names a hypothesis,
+ *  nothing cites a pattern's result);
  *  registers three consumers with `kernel/scheduler`, `analysis-patterns` (it runs the shipped patterns within its
  *  budget into their own results, idempotently), `analysis-money-ingest` (it writes the rows of members' requested
  *  ingests within its budget, each row once) and `analysis-staleness` (it marks stale each calculation whose
@@ -257,7 +257,9 @@ export declare function registerHypothesisTest(analysis: Analysis, test: Hypothe
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. */
+ *  call may see. It relies on money's slot naming a table and a binding by analysis's own keys (`TableKey`,
+ *  `BindingKey`), which are their only identity, and on a row crossing to money as the decimal form of the row number
+ *  its sheet gave it. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export declare function bindingResolver(analysis: Analysis): BindingResolver;
 
@@ -357,10 +359,14 @@ export type Column = {
 // canon:f3zmz5 — Vintage, of a table
 export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> };
 
+/** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type,
+ *  or two locales would read its figure differently and no locale is stated. */
+export type CellWhy = "type_mismatch" | "locale_ambiguous";
+
 /** A cell that did not parse as its column's declared type: its row (as its sheet numbered it), its column and why. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
-export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: string };
+export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
 
 /** A table as held: its key; the capture and extent it was declared from; its columns and declared header; its counts
  *  of rows and bytes; the cells left undetermined (their count, and the first 200); its vintage and the table that
@@ -584,13 +590,14 @@ export type Input = { readonly name: string; readonly ref: InputRef; readonly fi
 // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
 export type Threshold =
   | { readonly value: AsJson<Figure>; readonly cites: CitedPassage }
-  | { readonly norm: NormId; readonly path: string | null };
+  | { readonly norm: NormId; readonly path: PortionPath | null };
 
-/** A calculation's terms, pinned down first: what counts, in the member's words; for a measure set beside a norm, the
- *  population counted and the measure's own definition (each `null` otherwise); and the date it measures, for a
+/** A calculation's terms, pinned down first: what counts, in the member's words; for a measure set beside a norm or a
+ *  measure over uses of powers, the population counted and the measure's own definition (each `null` otherwise); and the date it measures, for a
  *  calculation that is evidence of an occurrence (`null` otherwise). */
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
+// canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 export type Terms = {
   readonly counts: string;
   readonly population: string | null;
@@ -628,7 +635,7 @@ export type Results = {
 
 /** Whether a target was met, for a calculation of kind target: where the target binds the body measured, met, not met
  *  or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding
- *  is undetermined, the comparison with the reason. Whether the measure's definition differs from the target's own is
+ *  is undetermined, the comparison with the norms core's reason. Whether the measure's definition differs from the target's own is
  *  said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
@@ -647,14 +654,18 @@ export type TargetReading = {
     | {
         readonly binds: "undetermined";
         readonly comparison: "at_or_above" | "below" | "undetermined";
-        readonly why: string;
+        readonly why: BindingUndetermined;
       };
   readonly definition: "differs" | "same_words" | "no_definition_stated";
 };
 
+/** Why an input has its grade, a closed list the interface words: its capture's grade; capped by how it was derived;
+ *  bound to no source, so testimony at D; or a third-party engine's value, undetermined until the engine's agreement
+ *  is measured. */
+export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured";
+
 /** A calculation's grade on the capture scale, which it adds no scale to: each input's grade capped by how it was
- *  derived (an input bound to no source is testimony, at D; a third-party engine's value undetermined until measured),
- *  with why; and the calculation's, its weakest input's. The method is disclosed, not graded. */
+ *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. */
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 // canon:q19h04 — Recipe arithmetic is not a weakening step: the method is disclosed, not graded
@@ -662,7 +673,7 @@ export type TargetReading = {
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
 export type GradeFacts = {
   readonly grade: Grade;
-  readonly inputs: readonly { readonly name: string; readonly grade: Grade; readonly why: string }[];
+  readonly inputs: readonly { readonly name: string; readonly grade: Grade; readonly why: InputGradeWhy }[];
   readonly method: MethodVersion;
 };
 
@@ -726,8 +737,10 @@ export type RecipeRefused = "recipe_refused";
 // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
 // canon:wsgf7m — A norm whose text is not held is not a measure, and a threshold or a policy comparison resting on it is refused
 export type ThresholdRefused = "threshold_refused";
-/** A measure set beside a norm states no denominator or no population. */
+/** A measure set beside a norm, or a measure over uses of powers (the kinds `outcome_share` to `waiver_share`), states
+ *  no denominator or no population; its derivation is its trace. */
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
+// canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 export type PopulationMissing = "population_missing";
 /** A ranking orders people by a combined measure, or names no quantity or formula, scope and period; or a combined
  *  measure has no stated formula, an uncited input, or crosses different kinds of link. */
@@ -764,6 +777,7 @@ export declare const createCalculation: Op<
   Calculation,
   | ArgumentsMalformed
   | TextMalformed
+  | NotAMember
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown
@@ -885,16 +899,20 @@ export type StalePosition = Branded<number, "StalePosition">;
 /** One staling: the calculation, the input whose fingerprint changed, and when it was marked. */
 export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
 
-/** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers each staling
- *  of a calculation the call may see whole recorded after it, once, with the position to read after. Read by the
- *  slices that re-evaluate what cites a calculation; stored results do not change. */
+/** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers
+ *  each staling of a calculation the call may see whole recorded after it, once, with the position to read after. A
+ *  position this package did not make is refused `position_malformed`, a limit out of range `arguments_malformed`.
+ *  Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export declare function staleSince(
   analysis: Analysis,
   ctx: CallContext,
   after: StalePosition | null,
   limit: number,
-): { readonly items: readonly Staled[]; readonly next: StalePosition | null };
+): Outcome<
+  { readonly items: readonly Staled[]; readonly next: StalePosition | null },
+  ArgumentsMalformed | PositionMalformed
+>;
 
 // ---- frozen sets, draws and visits ----
 
@@ -1102,11 +1120,13 @@ export declare const freezeUses: Op<
 
 // ---- the machine's patterns ----
 
-/** A shipped pattern: its id and version, its label, the population it gathers, its denominator and its cited
- *  derivation, its recipe in the closed grammar, and its gate (the false-alarm rate an administrator recorded on a
+/** A shipped pattern: its id and version, its label, the population it gathers, its denominator (for a pattern about
+ *  an office, defined by the registry: the office's held items it counts out of) and its cited derivation, its recipe
+ *  in the closed grammar, and its gate (the false-alarm rate an administrator recorded on a
  *  named gold set), or `null` while unmeasured. Data-defined; its results are signals, never facts. */
 // canon:kr6s0g — Pattern, the machine's
 // canon:tm2vfh — A pattern the machine runs on its own is data-defined, with a denominator and a cited derivation
+// canon:r6raqx — A pattern about an office carries a denominator defined by the registry
 export type Pattern = {
   readonly id: PatternId;
   readonly version: number;
@@ -1121,13 +1141,17 @@ export type Pattern = {
 /** One result of a pattern: the pattern and version; what it attaches to, a pattern over facts (`null`) or a
  *  transaction (an event, a money fact or an occurrence), never a person or an organisation; its value; its
  *  denominator, which says it is a sample when gathering stopped at its bound and gives the whole where the whole was
- *  counted; its derivation; and the ids it rests on. Labeled the machine's and held in the hypothesis layer; it reaches
- *  members as "Noticed". */
+ *  counted; its derivation; and the ids it rests on. Labeled the machine's and held apart from every fact, in
+ *  analysis's own pattern rows: the hypothesis layer is `slice/inquiry`'s, which reads results through
+ *  `patternResults` and places them there, since no substrate package imports a slice. The record's gate refuses any
+ *  fact, claim or leg citing a result. It reaches members as "Noticed", a question with its derivation shown, never a
+ *  violation. */
 // canon:bxa6qk — Signal, a machine's judgment-like output
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
 // canon:qeqmja — When a pattern's gathering stops at its bound, its denominator says it is a sample
 // canon:ged3aq — A pattern's result is never a fact, never cited by a claim, and never moves a grade or a finding
+// canon:30kbnz — A pattern is raised as a question with its derivation shown, never as a violation
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
 export type PatternResult = {
   readonly pattern: PatternId;
@@ -1224,9 +1248,14 @@ export type BindingComparison = {
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy
 export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recomputed_here";
 
+/** Why a workbook is not recomputed here, a closed list the interface words: no spreadsheet worker is bound or
+ *  enabled; the worker refused it (its code beside); or it is over the worker's bound. */
+export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
+
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, and stale caches, an error cached where the engine gives a value); the
- *  cells it could not compute, each with its cause; why, when not recomputed here; the engine and its measured
+ *  cells it could not compute, each with the engine's code; why, when not recomputed here, with the worker's code
+ *  when it refused; the engine and its measured
  *  agreement (`null` when no engine ran); who asked and when. Every statement of it carries the disclosure the
  *  interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
@@ -1243,8 +1272,8 @@ export type Recompute = {
     readonly volatile: number;
     readonly staleCache: number;
   };
-  readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: string }[];
-  readonly why: string | null;
+  readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: ForeignCode }[];
+  readonly why: { readonly why: NotRecomputedWhy; readonly code: ForeignCode | null } | null;
   readonly engine: EngineIdentity | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -1472,14 +1501,42 @@ export declare const proposeToAnalysis: Op<
   "propose"
 >;
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own (creating the
- *  calculation, declaring the table, or recording the note), the uptake kept. The assistant never accepts. */
+/** No proposal is held for the request, or it is already decided. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
+ *  `createCalculation`, a table's types or structure by `declareTable`, an explanation of lint by `noteLint`),
+ *  refused with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The assistant never
+ *  accepts. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 export declare const acceptAnalysisProposal: Op<
   Acceptance<AnalysisProposal>,
   { readonly made: CalculationId | TableKey | null },
-  ArgumentsMalformed | NotAMember | RecipeRefused | SchemaRefused | ForeignCode,
+  | ArgumentsMalformed
+  | WorkRequestIdMalformed
+  | OwnWordsRequired
+  | ProposalUnknown
+  | NotAMember
+  | TextMalformed
+  | VocabularyUnknown
+  | DateMalformed
+  | InputUnknown
+  | PassageUnknown
+  | RecipeRefused
+  | ThresholdRefused
+  | PopulationMissing
+  | RankingRefused
+  | EvidenceRefused
+  | CaptureUnknown
+  | SchemaRefused
+  | TableOver
+  | PortRefused
+  | WorkbookUnknown
+  | FindingUnknown
+  | FocusRefused
+  | HypothesisCited
+  | HypothesesUnreadable,
   "authored"
 >;
 

@@ -921,6 +921,16 @@ test("A contracts source is a standard_sources entry of kind contract: never a k
     ),
     "a contract has no rank among the law",
   );
+  const asLaw: any = (source: any) =>
+    breakT((p: any) => {
+      p.action_kinds[0].laws = [source];
+    });
+  assert.ok(
+    hasError(asLaw(c.source), "law_unknown", "action_kinds[0].laws[0]"),
+    "a kind's law never names a contracts source",
+  );
+  const agency: any = t.standard_sources.find((s: any) => s.kind === "agency");
+  assert.equal(asLaw(agency.source).ok, true, "control: a kind's law may name a standard source of a kind of norm");
   const v: any = combine([TEST]).view.standard_sources;
   assert.deepEqual(
     v.filter((s: any) => s.kind === "contract").map((s: any) => [s.source, s.key, s.series.key]),

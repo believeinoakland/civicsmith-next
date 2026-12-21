@@ -108,7 +108,7 @@ export type ProfileFaultCode =
   | "duplicate_kind"
   /** A tier that is not 1, 2 or 3. */
   | "tier_invalid"
-  /** A kind's law names no records law or standard source of this profile. */
+  /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
   | "law_unknown"
   /** A template lacks a field of its attribution. */
   | "template_unattributed"
