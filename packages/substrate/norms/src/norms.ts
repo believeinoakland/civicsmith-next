@@ -10,6 +10,7 @@ import { heldAndVisible, readBundle, readPassage, type VersionKey } from "@civic
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { normDetailSeen } from "./named.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { fullySees, isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
@@ -150,7 +151,14 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
-    detail: json(row.detail),
+    detail: normDetailSeen(
+      state,
+      ctx,
+      id,
+      json(row.detail),
+      heldText(row),
+      textReadable(state, ctx, text(row.kind), json(row.detail)),
+    ),
     passages: standings(state, ctx, held),
   };
 }

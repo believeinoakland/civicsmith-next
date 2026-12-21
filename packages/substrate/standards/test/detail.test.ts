@@ -31,6 +31,7 @@ const declared = (detail: unknown, text: readonly CitedPassage[] = TEXT): Declar
     citation: "MHS 101",
     held: text.length === 0 ? "cited" : "text",
     text,
+    citedBy: null,
     issuer: { name: "MHSI" },
     detail,
   }) as DeclarationJudged;
@@ -91,7 +92,7 @@ test("a standard's text is kept inside the team when its access is reading room 
 // canon:9qgwr6 — A clause's force is requires, recommends or allows, read from the text and cited
 test("a clause's force is requires, recommends or allows, and carries no detail", () => {
   const judged = (force: string, detail: unknown = null) =>
-    codeOf(judgeForce(ctx, { kind: "standard", force: force as never, detail: detail as never }));
+    codeOf(judgeForce(ctx, { kind: "standard", force: force as never, provision: ON, detail: detail as never }));
   assert.deepEqual(
     ["requires", "recommends", "allows", "mandatory", "discretionary"].map((force) => judged(force)),
     ["held", "held", "held", "force_not_a_clause_force", "force_not_a_clause_force"],

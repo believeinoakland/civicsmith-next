@@ -6,7 +6,7 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import type { PositionMalformed } from "@civicsmith/substrate-entities";
-import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import {
   type ArgumentsMalformed,
   type EntityUnknown,
@@ -184,7 +184,8 @@ export function policyDetail(
 }
 
 /** A provision's discretion, read from its standing confirmed force through the core's `readNorm`, the one read that
- *  answers a norm's forces; a call the core's read does not admit is answered as a norm it may not see. */
+ *  answers a norm's forces, with its detail as the core withholds it from the context; a call the core's read does
+ *  not admit is answered as a norm it may not see. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
 export async function discretionOf(
@@ -201,12 +202,6 @@ export async function discretionOf(
   if (!isPolicyKind(read.value.norm.kind)) return accept(null);
   const force = read.value.forces.find((one) => one.path === portion.value.path && one.withdrawn === null);
   if (force === undefined || force.force !== "discretionary") return accept(null);
-  const held = force.detail as unknown as C.DiscretionDetail;
-  // A criterion in a document the context may not see is left out, as the core leaves out such passages.
-  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  if (Array.isArray(held.criteria)) {
-    const criteria = (held.criteria as readonly CitedPassage[]).filter((one) => state.sight(ctx, one.document));
-    return accept({ holder: held.holder, criteria });
-  }
-  return accept(held);
+  // The core answers the detail with each criterion the context may not see left out, as policies named them.
+  return accept(force.detail as unknown as C.DiscretionDetail);
 }

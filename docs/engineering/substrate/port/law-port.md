@@ -39,6 +39,7 @@ Open on `bvq9y4` and taken: ntevqrv3h (`3k3wbp` moved to Questions and findings;
 
 - Q1 (technical, `z7mmxa`): "a term the provision uses has no held definition" cannot be judged, since the record does not hold a provision's terms. Followed meanwhile: `no_definition_linked` whenever no definition is linked. Recommend keeping that reading and stating it in the contract's doc.
 - Q2 (technical, `z7mmxa`, `jppjc8`): `exception_unseen` cannot arise today: an exception runs from a law, and a law is never restricted nor its text kept in the team, while an exception in a norm the viewer may not see is, by norms' rule, counted nowhere. Implemented as: an exception whose excepting provision or text the viewer cannot read. Recommend keeping the limit for imported or shared law (`veg4v9`), untested until it can arise.
+- Decided with the core (§6 item 298), no question of this report's: law's force validator is now shown the provision's passage (`ForceJudged`) and needs none of it, since a law's force takes no detail; law's code is unchanged.
 
 ## Fixes (from the blind verification, `law-verify.md`)
 

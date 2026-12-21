@@ -7,7 +7,16 @@ import { instrumentKey, type Passage, passageWithin } from "@civicsmith/found-pa
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type CitedPassage, type DocumentId, type EntityKind, entityOf } from "@civicsmith/substrate-entities";
-import type { Comparator, DeclarationJudged, Force, Issuer, NormKind, Target } from "@civicsmith/substrate-norms";
+import {
+  type Comparator,
+  type DeclarationJudged,
+  type DetailPart,
+  type DetailValidators,
+  type ForceJudged,
+  type Issuer,
+  namedDetail,
+  type Target,
+} from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -233,15 +242,14 @@ function originOf(state: PoliciesState, ctx: CallContext, document: DocumentId):
 
 /** A commitment's text judged against the two checks: refused where every passage lies in a member's account or the
  *  team's own sending (`heard_only` where every one is a member's account, `own_sending_only` otherwise), and every
- *  commitment refused while either check is unregistered. A commitment held cited is refused too, since the core does
- *  not show its citing passage, which may be a member's account; one not found has no text to judge. */
+ *  commitment refused while either check is unregistered. A commitment held cited is judged by the passage that cites
+ *  it, its only text; one not found has no text to judge. */
 // canon:fdzy70 — An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 function commitmentText(state: PoliciesState, ctx: CallContext, judged: DeclarationJudged): Judged<true> {
   if (!state.checks.has("team_sending") || !state.checks.has("member_account")) return refuse("text_origin_unreadable");
-  if (judged.held === "cited") return refuse("text_origin_unreadable");
-  const text = textOf(judged);
+  const text = judged.held === "cited" ? (judged.citedBy === null ? [] : [judged.citedBy]) : textOf(judged);
   if (text.length === 0) return accept(true);
   const origins = [...new Set(text.map((one) => one.document))].map((document) => originOf(state, ctx, document));
   if (origins.every((one) => one === "member_account")) return refuse("heard_only");
@@ -286,12 +294,13 @@ export function judgeDeclaration(
 const HOLDER_KINDS: readonly EntityKind[] = ["office", "body", "institution"];
 
 /** Judges a provision's force: mandatory, holding no detail, or discretionary, naming the office, body or institution
- *  that holds the discretion and its criteria as passages the caller may see, or "no criteria stated". */
+ *  that holds the discretion and its criteria as passages of the provision's own words the caller may see, or "no
+ *  criteria stated". */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export function judgeProvision(
   state: PoliciesState,
   ctx: CallContext,
-  judged: { readonly kind: string; readonly force: Force; readonly detail: JsonValue },
+  judged: ForceJudged,
 ): Judged<C.DiscretionDetail | null> {
   state.serve();
   if (judged.force === "mandatory") return judged.detail === null ? accept(null) : refuse("detail_malformed");
@@ -306,7 +315,7 @@ export function judgeProvision(
   else if (Array.isArray(criteria) && criteria.length > 0 && criteria.length <= CRITERIA_MAX) {
     const read: CitedPassage[] = [];
     for (const one of criteria) {
-      const seen = seenPassage(state, ctx, one);
+      const seen = textPassage(state, ctx, one, [judged.provision]);
       if (seen === null) return refuse("detail_malformed");
       read.push(seen);
     }
@@ -315,18 +324,37 @@ export function judgeProvision(
   return accept({ holder: holder.id, criteria: held });
 }
 
-/** The validators the core is given: each judgment, its refusal in the form the core carries a layer's code. */
-export const validators = (state: PoliciesState) => ({
-  norm: (ctx: CallContext, judged: DeclarationJudged): Outcome<JsonValue, ForeignCode> => {
+/** The parts of a policy's detail that name passages: its force source, and its target as one part, which is held
+ *  or withheld whole. */
+function policyNames(detail: C.PolicyDetail): DetailPart[] {
+  const names: DetailPart[] = [];
+  if (detail.forceSource !== null) names.push({ at: ["forceSource"], rests: [detail.forceSource.cites] });
+  const aim = detail.target;
+  if (aim !== null) {
+    const rests = [aim.metric.cites, aim.threshold.cites, aim.period.cites];
+    if ("cites" in aim.definition) rests.push(aim.definition.cites);
+    names.push({ at: ["target"], rests });
+  }
+  return names;
+}
+
+/** The parts of a discretion's detail that name passages: each criterion. */
+const discretionNames = (detail: C.DiscretionDetail | null): DetailPart[] =>
+  detail === null || !Array.isArray(detail.criteria)
+    ? []
+    : (detail.criteria as readonly CitedPassage[]).map((one, n) => ({ at: ["criteria", n], rests: [one] }));
+
+/** The validators the core is given: each judgment, naming the passages its detail holds so the core keeps them to
+ *  the norm's sight, its refusal in the form the core carries a layer's code. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const validators = (state: PoliciesState): DetailValidators => ({
+  norm: (ctx, judged) => {
     const out = judgeDeclaration(state, ctx, judged);
-    return out.ok ? accept(out.value as unknown as JsonValue) : foreign(out);
+    return out.ok ? accept(namedDetail(out.value as unknown as JsonValue, policyNames(out.value))) : foreign(out);
   },
-  force: (
-    ctx: CallContext,
-    judged: { readonly kind: NormKind; readonly force: Force; readonly detail: JsonValue },
-  ): Outcome<JsonValue, ForeignCode> => {
+  force: (ctx, judged) => {
     const out = judgeProvision(state, ctx, judged);
-    return out.ok ? accept(out.value as unknown as JsonValue) : foreign(out);
+    return out.ok ? accept(namedDetail(out.value as unknown as JsonValue, discretionNames(out.value))) : foreign(out);
   },
 });
 
@@ -342,7 +370,7 @@ export function judgeDetail(
 export function judgeForce(
   policies: C.Policies,
   ctx: CallContext,
-  judged: { readonly kind: NormKind; readonly force: Force; readonly detail: JsonValue },
+  judged: ForceJudged,
 ): Outcome<C.DiscretionDetail | null, C.PoliciesDetailCode | C.NotAPolicy> {
   if (!isPolicyKind(judged.kind)) return refuse("not_a_policy");
   return judgeProvision(PoliciesState.of(policies), ctx, judged);

@@ -20,6 +20,7 @@ import {
   parseWithdrawFact,
 } from "./declare.ts";
 import { bodyOf, eventSeen, normRestriction, restrictionCovers } from "./declare-norm.ts";
+import { answered, forceDetailSeen, holdNames, namedPassages } from "./named.ts";
 import {
   factIndex,
   heldText,
@@ -87,13 +88,13 @@ const reasonOf = (value: unknown) => memberText(value, REASON_MAX);
 
 /** The judgment of a fact's detail by the layer of the norm's kind: what to hold, or the refusal. A layer that gives
  *  no validator takes no detail. */
-export function judgedDetail<J>(
-  validator: ((ctx: CallContext, judged: J) => Outcome<JsonValue, string>) | undefined,
+export function judgedDetail<J, V extends JsonValue | C.NamedDetail>(
+  validator: ((ctx: CallContext, judged: J) => Outcome<V, string>) | undefined,
   ctx: CallContext,
   judged: J,
   detail: JsonValue,
 ): Outcome<
-  JsonValue,
+  V | null,
   C.DetailRefused | C.DetailNotTaken,
   { readonly end?: "from" | "to"; readonly layerCode?: string }
 > {
@@ -160,15 +161,15 @@ export async function holdPortionRun(
 
 // ---- forces ----
 
-/** A force as held, with its withdrawal. */
-export function forceFrom(state: NormsState, row: Row): C.ProvisionForce {
+/** A force as the call may read it, with its withdrawal. */
+export function forceFrom(state: NormsState, ctx: CallContext, row: Row): C.ProvisionForce {
   const id = text(row.id);
   return {
     id: id as C.FactId,
     path: text(row.path) as PortionPath,
     force: text(row.force) as C.Force,
     cites: json(row.cites),
-    detail: json(row.detail),
+    detail: forceDetailSeen(state, ctx, id, json(row.detail)),
     proposal: textOrNull(row.proposal) as C.ProposalId | null,
     by: text(row.by) as C.ProvisionForce["by"],
     at: text(row.at) as C.ProvisionForce["at"],
@@ -227,13 +228,20 @@ export async function recordForceRun(
   const force = args.value.force;
   if (!(FORCES as readonly string[]).includes(force)) return refuse("force_unknown");
   const layer = state.kinds.get(kindOf(row))?.layer;
-  const detail = judgedDetail(
+  const judged = judgedDetail(
     layer?.registration.detail.force,
     ctx,
-    { kind: kindOf(row), force: force as C.Force, detail: args.value.detail },
+    { kind: kindOf(row), force: force as C.Force, provision: own, detail: args.value.detail },
     args.value.detail,
   );
-  if (!detail.ok) return refuse(detail.code);
+  if (!judged.ok) return refuse(judged.code);
+  const detail = answered(judged.value);
+  // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  const named = namedPassages(detail.names);
+  if (!named.every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
+  if (!restrictionCovers(state, ctx, named, normRestriction(state, ctx, args.value.norm)))
+    return refuse("restriction_refused");
   return state.transact(ctx, (tx) => {
     const standing = state.rowsIn(
       tx,
@@ -249,18 +257,19 @@ export async function recordForceRun(
       path: path.path,
       force,
       cites: canonical(cites),
-      detail: canonical(detail.value),
+      detail: canonical(detail.detail),
       proposal: taking?.id ?? null,
       by: ctx.caller,
       at,
       reason,
     });
+    holdNames(tx, id, detail.names);
     return accept({
       id,
       path: path.path,
       force: force as C.Force,
       cites,
-      detail: detail.value,
+      detail: detail.detail,
       proposal: (taking?.id ?? null) as C.ProposalId | null,
       by: ctx.caller,
       at,

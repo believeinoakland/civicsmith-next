@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { recordForce, withdrawFact } from "@civicsmith/substrate-norms";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import { declareNorm, holdPortion, recordForce, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { discretionOf, judgeForce } from "../../contract.ts";
 import {
@@ -15,6 +16,7 @@ import {
   PROJECT_A,
   page,
   policy,
+  policyDeclaration,
   portion,
   refusedWith,
   value,
@@ -26,9 +28,15 @@ import {
 
 const path = (p: string) => p as PortionPath;
 
-/** Judges a policy provision's force as the core would. */
-const judge = (w: World, force: string, detail: JsonValue, ctx: CallContext = w.ctx.ann) =>
-  judgeForce(w.policies, ctx, { kind: "policy", force: force as never, detail });
+/** Judges a policy provision's force as the core would, the provision's own passage the one given (by default a
+ *  fresh document's whole). */
+const judge = (
+  w: World,
+  force: string,
+  detail: JsonValue,
+  ctx: CallContext = w.ctx.ann,
+  provision: CitedPassage = whole(captured(w)),
+) => judgeForce(w.policies, ctx, { kind: "policy", force: force as never, provision, detail });
 
 export const Cases = casesObject({
   // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
@@ -100,7 +108,7 @@ export const Cases = casesObject({
     ])
       refusedWith(judge(w, "discretionary", detail as JsonValue), "detail_malformed", JSON.stringify(detail));
     refusedWith(
-      judge(w, "discretionary", { holder: master, criteria: [whole(hidden)] }, w.ctx.bo),
+      judge(w, "discretionary", { holder: master, criteria: [whole(hidden)] }, w.ctx.bo, whole(hidden)),
       "detail_malformed",
       "criteria the caller may not see",
     );
@@ -128,7 +136,7 @@ export const Cases = casesObject({
       "a contract holds no discretion",
     );
     refusedWith(
-      judgeForce(w.policies, w.ctx.ann, { kind: "ordinance", force: "requires", detail: null }),
+      judgeForce(w.policies, w.ctx.ann, { kind: "ordinance", force: "requires", provision: whole(doc), detail: null }),
       "not_a_policy",
     );
   },
@@ -143,30 +151,32 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "discretionOf leaves out a criterion in a document the viewer may not see": async (s) => {
+  // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+  "a discretion's criteria lie within the provision's own words": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const master = await entity(w, "office", "Harbour Master");
-    const p = await policy(w, {}, doc);
-    await portion(w, p, "3");
-    await wrote(w, recordForce, {
-      norm: p.id,
-      path: "3",
-      force: "discretionary",
-      cites: whole(doc),
-      detail: { holder: master, criteria: [page(doc, 2), whole(hidden)] },
-      reason: "It says may.",
-    });
-    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))), {
-      holder: master,
-      criteria: [page(doc, 2), whole(hidden)],
-    });
-    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.bo, p.id, path("3"))), {
-      holder: master,
-      criteria: [page(doc, 2)],
-    });
+    const criteria = (...one: CitedPassage[]) => ({ holder: master, criteria: one });
+    assert.deepEqual(
+      value(judge(w, "discretionary", criteria(page(doc, 1)), w.ctx.ann, page(doc, 1))),
+      criteria(page(doc, 1)),
+    );
+    refusedWith(
+      judge(w, "discretionary", criteria(page(doc, 1), page(doc, 2)), w.ctx.ann, page(doc, 1)),
+      "detail_malformed",
+      "another page of the policy",
+    );
+    refusedWith(
+      judge(w, "discretionary", criteria(whole(captured(w))), w.ctx.ann, page(doc, 1)),
+      "detail_malformed",
+      "another document",
+    );
+    const p = await wrote(w, declareNorm, policyDeclaration([page(doc, 1), page(doc, 2)]));
+    await wrote(w, holdPortion, { norm: p.id, path: "3", passage: page(doc, 1), requires: [] });
+    const args = { norm: p.id, path: "3", force: "discretionary", cites: page(doc, 1), reason: "It says may." };
+    refusedWith(await act(w, recordForce, { ...args, detail: criteria(page(doc, 2)) }), "detail_refused");
+    await wrote(w, recordForce, { ...args, detail: criteria(page(doc, 1)) });
+    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.bo, p.id, path("3"))), criteria(page(doc, 1)));
   },
 
   "discretionOf answers null for another kind's provision, and refuses an unknown norm or portion": async (s) => {

@@ -38,6 +38,7 @@ function judge(
     citation: "HSO 4/21",
     held: "text",
     text,
+    citedBy: null,
     issuer: { name: "Harbour Master" },
     detail,
     ...over,

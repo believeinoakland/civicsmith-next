@@ -25,6 +25,7 @@ const judge = (w: World, text: readonly CitedPassage[]) =>
     citation: "Harbour Master's letter of 3 May",
     held: "text",
     text,
+    citedBy: null,
     issuer: { name: "Harbour Master" },
     detail: null,
   });
@@ -90,31 +91,34 @@ export const Cases = casesObject({
   },
 
   // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
-  // canon:fdzy70 — An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly
-  "a commitment held cited is refused, since its citing passage, maybe a member's account, cannot be judged": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const heard = captured(w);
-    w.origins.set(heard, "member_account");
-    const cited = { state: "cited", citedBy: whole(heard) };
-    refusedWith(
-      await act(w, declareNorm, policyDeclaration([], { kind: "commitment", held: cited })),
-      "detail_refused",
-    );
-    refusedWith(
-      judgeDetail(w.policies, w.ctx.ann, {
-        kind: "commitment",
-        citation: "Harbour Master's remarks of 3 May",
-        held: "cited",
-        text: [],
-        issuer: { name: "Harbour Master" },
-        detail: null,
-      }),
-      "text_origin_unreadable",
-    );
-    assert.equal((await act(w, declareNorm, policyDeclaration([], { held: cited }))).ok, true, "a policy held cited");
-  },
+  // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
+  "a commitment held cited is judged by the passage that cites it: refused on a member's account or the team's sending, held on the body's own":
+    async (s) => {
+      const w = await world(s);
+      const [heard, sent, letter] = [captured(w), captured(w), captured(w)];
+      w.origins.set(heard, "member_account");
+      w.origins.set(sent, "team_sending");
+      const citedBy = (document: string) => ({ state: "cited", citedBy: whole(document) });
+      const judgeCited = (document: string) =>
+        judgeDetail(w.policies, w.ctx.ann, {
+          kind: "commitment",
+          citation: "Harbour Master's remarks of 3 May",
+          held: "cited",
+          text: [],
+          citedBy: whole(document),
+          issuer: { name: "Harbour Master" },
+          detail: null,
+        });
+      const declare = (document: string, kind = "commitment") =>
+        act(w, declareNorm, policyDeclaration([], { kind, held: citedBy(document) }));
+      refusedWith(await declare(heard), "detail_refused");
+      refusedWith(judgeCited(heard), "heard_only");
+      refusedWith(await declare(sent), "detail_refused");
+      refusedWith(judgeCited(sent), "own_sending_only");
+      assert.equal(value(await declare(letter)).written.kind, "commitment", "cited by the body's own letter");
+      assert.equal(judgeCited(letter).ok, true);
+      assert.equal((await declare(heard, "policy")).ok, true, "a policy held cited is not judged so");
+    },
 
   // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
   "a proposed commitment resting on a member's account cannot be taken up": async (s) => {

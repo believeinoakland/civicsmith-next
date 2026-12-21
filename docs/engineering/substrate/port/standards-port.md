@@ -42,6 +42,7 @@ Ported 21 December 2026 on `claude/sub-l3-standards`, mode REDESIGN, from the `s
 - Q1 (technical, `2xchg0`): the member's-own-capture check for a reading-room or paywalled text is in no substrate contract; recommend intake's capture gate own it, as the survey's T5 proposed.
 - Q2 (technical, `qseccr`): the canon does not say whether an adoption by an act no longer in force still decides the edition; recommend yes (adoption is read as recorded; whether it binds is `binds`'s answer).
 - Package `CLAUDE.md` not edited: its dependency line should add `found/calc`; for the coordinator.
+- Decided with the core (§6 item 298): standards' validator names the passages of an edition's date and a target (`namedDetail`), and the core withholds them; `standardRead` no longer withholds them itself (V2's behaviour kept). Its force validator is shown the provision's passage and needs none of it.
 
 ## Fixes (from the blind verifier, `standards-verify.md`)
 

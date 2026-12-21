@@ -82,6 +82,7 @@ import {
   withdrawFact as withdrawFactImpl,
 } from "./src/declare.ts";
 import { inForce as inForceImpl, inForceResolver as inForceResolverImpl } from "./src/inforce.ts";
+import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { normOf as normOfImpl, normsOfKinds as normsOfKindsImpl, portionOf as portionOfImpl } from "./src/reads.ts";
 import {
   openNorms as openNormsImpl,
@@ -256,15 +257,50 @@ export type OwnKind = {
 };
 
 /** What a layer's detail validator is shown of a declaration it judges: the kind, the citation, the held state, the
- *  text's passages (none unless held as text), the issuer and the detail given (`null` for none). */
+ *  text's passages (none unless held as text), the passage that cites a norm held cited (`null` unless held cited),
+ *  the issuer and the detail given (`null` for none). */
+// canon:2eqym1 — A cited entry records the passage that cites it, and a not-found entry records the search made
 export type DeclarationJudged = {
   readonly kind: NormKind;
   readonly citation: string;
   readonly held: HeldState;
   readonly text: readonly CitedPassage[];
+  readonly citedBy: CitedPassage | null;
   readonly issuer: Issuer;
   readonly detail: JsonValue;
 };
+
+/** What a layer's force validator is shown of a force it judges: the norm's kind, the force, the provision's own
+ *  passage (its portion's, within which the force's citation lies) and the detail given (`null` for none). */
+// canon:efsctg — Force, of a provision
+export type ForceJudged = {
+  readonly kind: NormKind;
+  readonly force: Force;
+  readonly provision: CitedPassage;
+  readonly detail: JsonValue;
+};
+
+/** Where in a detail one part lies: its keys and list positions from the detail's top, never empty. */
+export type DetailPath = readonly (string | number)[];
+
+/** One part of a detail that names passages: where it lies, and every passage it rests on. */
+export type DetailPart = { readonly at: DetailPath; readonly rests: readonly CitedPassage[] };
+
+/** A detail with the parts of it that name passages, as a norm's or a force's validator may answer it in place of the
+ *  bare detail (made only by `namedDetail`). The core holds which parts name which passages, and treats each passage
+ *  as the norm's own: when the detail is written, a passage the caller may not see is refused `passage_unknown`, and
+ *  one of material a hidden project holds, which the norm's restriction does not cover, `restriction_refused`; when
+ *  it is read, a part resting on a passage the call may not see (or, for a norm's detail, on a passage within the
+ *  norm's held text where that text is kept from the caller) is withheld: left out where it is a list's member,
+ *  `null` where it is an object's field. A layer names every passage its detail holds, at a part whose type admits
+ *  its withholding, and never withholds one itself. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: readonly DetailPart[] }, "NamedDetail">;
+
+/** Takes a detail and the parts of it that name passages, and answers it as a validator answers a named detail. A
+ *  part whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on it. */
+export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = namedDetailImpl;
 
 /** What a validator is shown of an adoption: the adopted norm's kind and detail, and the adopting act, with the
  *  event's kind and the kinds of the entities it concerns when the act is an event. */
@@ -278,15 +314,13 @@ export type AdoptionJudged = {
 
 /** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
  *  relation's with its two ends' kinds and details, so a detail that repeats an end's can be refused where it
- *  differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A validator not
+ *  differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A
+ *  norm's and a force's validator may answer it as a `NamedDetail`, naming the passages it holds. A validator not
  *  given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what the validator
- *  answers, as one value, and never reads into it. */
+ *  answers, as one value, and never reads into it but to withhold the parts it was told name passages. */
 export type DetailValidators = {
-  readonly norm?: (ctx: CallContext, judged: DeclarationJudged) => Outcome<JsonValue, ForeignCode>;
-  readonly force?: (
-    ctx: CallContext,
-    judged: { readonly kind: NormKind; readonly force: Force; readonly detail: JsonValue },
-  ) => Outcome<JsonValue, ForeignCode>;
+  readonly norm?: (ctx: CallContext, judged: DeclarationJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
+  readonly force?: (ctx: CallContext, judged: ForceJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
   readonly relation?: (
     ctx: CallContext,
     judged: {
@@ -555,7 +589,8 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
  *  government to it, in their words; the proposal it was adopted from (`null` to a viewer who may not fully see the
  *  project it was made for); the inquiry it was declared from (`null`, and
  *  withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its
- *  layer validated it; and its text's passages as read now. What rests on a passage or an event the call may not see is
+ *  layer validated it, each part naming a passage the call may not see withheld (`NamedDetail`); and its text's
+ *  passages as read now. What rests on a passage or an event the call may not see is
  *  answered as if not held: such a passage of the copy is left out, a current-through date or a basis resting on one is
  *  `null`, and a period's bound resting on one is not stated; the in-force read reads the period, copy and basis so. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
@@ -597,8 +632,8 @@ export type PeriodInverted = "period_inverted";
 /** The inquiry named is unknown, or the declaring member may not see it. */
 export type InquiryUnseen = "inquiry_unseen";
 /** A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text,
- *  citing passage, copy, period bounds or basis; a portion's passage or requirements; a force's citation; a
- *  known-through source) lies in a document held in, or restricted to, a hidden project that the norm's restriction
+ *  citing passage, copy, period bounds, basis or detail; a portion's passage or requirements; a force's citation or
+ *  detail; a known-through source) lies in a document held in, or restricted to, a hidden project that the norm's restriction
  *  (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential material
  *  team-wide by declaring or attaching it; or the record refused the restriction. An op's refusal carries no
  *  detail. */
@@ -708,7 +743,7 @@ export type Force = "requires" | "recommends" | "allows" | "mandatory" | "discre
 
 /** A confirmed force on one provision: its id, the portion's path, the force, the passage of the provision's own
  *  words it cites, its kind's detail (for a discretionary policy provision, who holds the discretion and its
- *  criteria), the proposal it confirms or `null`, the member, the instant, the reason, and its withdrawal or `null`. */
+ *  criteria; each part naming a passage the call may not see withheld, `NamedDetail`), the proposal it confirms or `null`, the member, the instant, the reason, and its withdrawal or `null`. */
 // canon:kmy17w — Force is held per provision, never as one flag for a whole document
 // canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
 export type ProvisionForce = {
@@ -731,7 +766,8 @@ export type ForceHeld = "force_held";
 export type ForceUnknown = "force_unknown";
 
 /** Takes a norm, a portion's path, a force, the passage of the provision's own words it rests on (within the
- *  portion's own passage), the kind's detail and a reason, and confirms the force, as the caller's act. A machine's force label is a proposal until a member
+ *  portion's own passage), the kind's detail (judged by the kind's layer, shown the portion's passage) and a reason,
+ *  and confirms the force, as the caller's act. A machine's force label is a proposal until a member
  *  confirms it here. */
 // canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
 // canon:j5zbxx — A member confirms each force, and a machine's force label is a proposal until then

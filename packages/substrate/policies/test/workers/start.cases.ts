@@ -125,6 +125,7 @@ export const Cases = casesObject({
           citation: "HSO 4/21",
           held: "text",
           text: [whole(doc)],
+          citedBy: null,
           issuer: { name: "Harbour Master" },
           detail: null,
         });

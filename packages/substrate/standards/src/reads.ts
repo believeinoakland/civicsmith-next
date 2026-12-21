@@ -3,7 +3,7 @@
 // nothing of its own.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
 import {
   type Adoption,
@@ -25,7 +25,7 @@ import {
   parseStandardsByDesignation,
 } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { dayNumber, passageIn, trimmedText } from "./shapes.ts";
+import { dayNumber, trimmedText } from "./shapes.ts";
 import { StandardsState } from "./state.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -34,27 +34,10 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 const KINDS_PAGE = 500;
 
 /** A standard as standards reads it; the norm must be a standard, whose detail standards validated. The core answers
- *  the norm's text as the call may read it, so an edition's date or a target resting on a passage not within that
- *  text is answered as not held: a target is the standard's own words, kept with its text. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-// canon:p80hn5 — A fact from a public document follows that document's visibility
+ *  its detail with its edition's date or its target withheld (`null`) where the call may not read a passage it rests
+ *  on, as standards named them, a text kept inside the team included. */
 function standardRead(norm: Norm): C.StandardRead {
-  const held = norm.detail as unknown as C.StandardDetail;
-  const text = norm.held.state === "text" ? norm.held.text : [];
-  const readable = (cites: CitedPassage) => passageIn(cites, text) !== null;
-  const dated = held.editionDate;
-  const target = held.target;
-  const detail: C.StandardDetail = {
-    ...held,
-    editionDate: dated !== null && readable(dated.cites) ? dated : null,
-    target:
-      target !== null &&
-      [target.metric.cites, target.threshold.cites, target.period.cites].every(readable) &&
-      ("cites" in target.definition ? readable(target.definition.cites) : true)
-        ? target
-        : null,
-  };
-  return { norm, detail };
+  return { norm, detail: norm.detail as unknown as C.StandardDetail };
 }
 
 /** The standard a norm's id names, as the call may see it. */

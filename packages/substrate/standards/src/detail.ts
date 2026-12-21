@@ -9,9 +9,12 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import {
   type AdoptionJudged,
   type DeclarationJudged,
+  type DetailPart,
   type DetailValidators,
   type Force,
-  type NormKind,
+  type ForceJudged,
+  type NamedDetail,
+  namedDetail,
   portionOf,
   type Target,
 } from "@civicsmith/substrate-norms";
@@ -109,7 +112,10 @@ function targetOf(value: unknown, text: readonly CitedPassage[]): Target | null 
 // canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
 // canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
 // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-export function judgeStandard(_ctx: CallContext, judged: DeclarationJudged): Judged {
+export function judgeStandard(
+  _ctx: CallContext,
+  judged: DeclarationJudged,
+): Outcome<JsonValue | NamedDetail, ForeignCode> {
   const given = fields(judged.detail, ["designation", "edition", "editionDate", "access", "target"]);
   if (given === null) return refused("detail_malformed");
   const designation = trimmedText(given.designation, DESIGNATION_MAX);
@@ -133,15 +139,28 @@ export function judgeStandard(_ctx: CallContext, judged: DeclarationJudged): Jud
     if (target === null) return refused("target_malformed");
   }
   const detail: C.StandardDetail = { designation, edition, editionDate, access, target };
-  return held(detail);
+  return accept(namedDetail(detail as unknown as JsonValue, standardNames(detail)));
+}
+
+/** The parts of a standard's detail that name passages, each held or withheld whole: its edition's date, and its
+ *  target. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function standardNames(detail: C.StandardDetail): DetailPart[] {
+  const names: DetailPart[] = [];
+  if (detail.editionDate !== null) names.push({ at: ["editionDate"], rests: [detail.editionDate.cites] });
+  const aim = detail.target;
+  if (aim !== null) {
+    const rests = [aim.metric.cites, aim.threshold.cites, aim.period.cites];
+    if ("cites" in aim.definition) rests.push(aim.definition.cites);
+    names.push({ at: ["target"], rests });
+  }
+  return names;
 }
 
 /** A clause's force: requires, recommends or allows; a standard's force carries no detail of its own. */
 // canon:9qgwr6 — A clause's force is requires, recommends or allows, read from the text and cited
-export function judgeForce(
-  _ctx: CallContext,
-  judged: { readonly kind: NormKind; readonly force: Force; readonly detail: JsonValue },
-): Judged {
+export function judgeForce(_ctx: CallContext, judged: ForceJudged): Judged {
   if (!CLAUSE_FORCES.includes(judged.force)) return refused("force_not_a_clause_force");
   if (judged.detail !== null) return refused("detail_malformed");
   return held(null);

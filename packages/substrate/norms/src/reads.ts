@@ -45,7 +45,7 @@ export async function readNormRun(
   const forces = state
     .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${id} ORDER BY write_order`)
     .filter((one) => forceSeen(state, ctx, row, one))
-    .map((one) => forceFrom(state, one));
+    .map((one) => forceFrom(state, ctx, one));
   return accept({ norm, portions: portionsOf(state, ctx, row), forces, whom: whomOf(state, ctx, row) });
 }
 

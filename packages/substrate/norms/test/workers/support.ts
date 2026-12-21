@@ -102,17 +102,20 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
+  type DetailPart,
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
+  type NamedDetail,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   NORMS_WORK_KIND,
   type Norm,
   type Norms,
   type NormsStart,
+  namedDetail,
   openNorms,
   registerLayer,
   releaseNorm,
@@ -221,8 +224,23 @@ export const LAW: LayerRegistration = {
   detail: {},
 };
 
-/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused; a force's
- *  detail any. Claims `implements`, from a policy to a law. */
+/** A test layer's detail with the parts that name passages: a passage at `lone`, and each of a list at `list`. */
+export function named(detail: JsonValue): JsonValue | NamedDetail {
+  if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
+  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue };
+  const names: DetailPart[] = [];
+  if (given.lone !== undefined && given.lone !== null)
+    names.push({ at: ["lone"], rests: [given.lone as unknown as CitedPassage] });
+  if (Array.isArray(given.list))
+    given.list.forEach((one, n) => {
+      names.push({ at: ["list", n], rests: [one as unknown as CitedPassage] });
+    });
+  return names.length === 0 ? detail : namedDetail(detail, names);
+}
+
+/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
+ *  any, each naming the passages at `lone` and in `list`; a detail `{ echo: true }` is held as what the validator is
+ *  shown of the norm held cited, or of the provision. Claims `implements`, from a policy to a law. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -232,16 +250,26 @@ export const POLICIES: LayerRegistration = {
   roles: [{ role: "implements", from: ["policy"], to: ["statute", "ordinance", "regulation"] }],
   own: [],
   detail: {
-    norm: (_ctx, judged) =>
-      judged.detail !== null && typeof judged.detail === "object" && (judged.detail as { bad?: unknown }).bad === true
-        ? { ok: false, code: "policy_detail_bad" as ForeignCode }
-        : { ok: true, value: judged.detail },
-    force: (_ctx, judged) => ({ ok: true, value: judged.detail }),
+    norm: (_ctx, judged) => {
+      const given = judged.detail as { readonly bad?: unknown; readonly echo?: unknown } | null;
+      if (given !== null && typeof given === "object" && given.bad === true)
+        return { ok: false, code: "policy_detail_bad" as ForeignCode };
+      if (given !== null && typeof given === "object" && given.echo === true)
+        return { ok: true, value: { citedBy: judged.citedBy as unknown as JsonValue } };
+      return { ok: true, value: named(judged.detail) };
+    },
+    force: (_ctx, judged) => {
+      const given = judged.detail as { readonly echo?: unknown } | null;
+      if (given !== null && typeof given === "object" && given.echo === true)
+        return { ok: true, value: { provision: judged.provision as unknown as JsonValue } };
+      return { ok: true, value: named(judged.detail) };
+    },
   },
 };
 
-/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; an
- *  adoption's and an incorporation's detail any. */
+/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; a
+ *  standard's detail any, naming the passages at `lone` and in `list`; an adoption's and an incorporation's detail
+ *  any. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
@@ -254,7 +282,7 @@ export const STANDARDS: LayerRegistration = {
   roles: [{ role: "incorporates", from: null, to: ["standard"] }],
   own: [],
   detail: {
-    norm: (_ctx, judged) => ({ ok: true, value: judged.detail }),
+    norm: (_ctx, judged) => ({ ok: true, value: named(judged.detail) }),
     relation: (_ctx, judged) =>
       judged.detail === null
         ? { ok: false, code: "edition_missing" as ForeignCode }

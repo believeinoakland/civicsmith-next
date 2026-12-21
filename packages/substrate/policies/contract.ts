@@ -10,7 +10,7 @@
 import type { Figure } from "@civicsmith/found-calc";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Branded, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { ProjectsUnreadable, ReleaseNotOwner, ReleaseUnrestricted } from "@civicsmith/kernel-record";
 import type { Actor, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
@@ -31,12 +31,11 @@ import type {
   DeclarationJudged,
   EntityUnknown,
   EventUnknown,
-  Force,
+  ForceJudged,
   Issuer,
   KindsClosed,
   Norm,
   NormId,
-  NormKind,
   Norms,
   NormUnknown,
   NotAMember,
@@ -174,7 +173,8 @@ export type PolicyDetail = {
 };
 
 /** A discretionary provision's detail on its force: the office, body or institution that holds the discretion, and
- *  its stated criteria as cited passages, or "no criteria stated". A mandatory provision carries `null`. */
+ *  its stated criteria as cited passages of the provision's own words, or "no criteria stated"; a read leaves out a
+ *  criterion the caller may not see. A mandatory provision carries `null`. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export type DiscretionDetail = {
   readonly holder: EntityId;
@@ -210,22 +210,22 @@ export type ForceNotAPolicyForce = "force_not_a_policy_force";
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export type HolderMissing = "holder_missing";
 
-/** A commitment whose every text passage lies in a member's own account of what they heard. */
+/** A commitment whose every text passage, or, held cited, whose citing passage, lies in a member's own account of what
+ *  they heard. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 export type HeardOnly = "heard_only";
 
-/** A commitment whose every text passage lies in a member's account or the team's own sending, one at least in the
- *  latter. */
+/** A commitment whose every text passage, or, held cited, whose citing passage, lies in a member's account or the
+ *  team's own sending, one at least in the latter. */
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 export type OwnSendingOnly = "own_sending_only";
 
-/** Where a commitment's text came from cannot be read: the two origin checks are not both registered yet, or the
- *  commitment is held cited, whose citing passage the core does not show policies. */
+/** Where a commitment's text came from cannot be read: the two origin checks are not both registered yet. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 export type TextOriginUnreadable = "text_origin_unreadable";
 
 /** A detail of another shape: a policy's not of its four fields, a mandatory force's not `null`, or a discretion's
- *  criteria neither passages the caller may see nor "no criteria stated". */
+ *  criteria neither passages of the provision's own words the caller may see nor "no criteria stated". */
 export type DetailMalformed = "detail_malformed";
 
 /** The codes policies' validators refuse with, which the core carries as `detail_refused`'s detail, and which
@@ -253,14 +253,14 @@ export const judgeDetail: (
 ) => Outcome<PolicyDetail, PoliciesDetailCode | NotAPolicy> = judgeDetailImpl;
 
 /** Takes the handle, the call's context and a provision's force as the core shows it to policies' validator (the
- *  norm's kind, the force and the detail given), and answers the detail the core would hold (`null` for a mandatory
+ *  norm's kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold (`null` for a mandatory
  *  force), or the code the validator refuses with, which the core's `recordForce` carries only as `detail_refused`.
  *  Writes nothing. A kind not policies' is refused `not_a_policy`. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export const judgeForce: (
   policies: Policies,
   ctx: CallContext,
-  judged: { readonly kind: NormKind; readonly force: Force; readonly detail: JsonValue },
+  judged: ForceJudged,
 ) => Outcome<DiscretionDetail | null, PoliciesDetailCode | NotAPolicy> = judgeForceImpl;
 
 // ---- implementing a norm ----
@@ -412,7 +412,7 @@ export const policyDetail: (
 ) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
- *  holder and criteria (leaving out a criterion in a document the context may not see), or `null` when its confirmed force is mandatory or none is confirmed, or the norm is not a
+ *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its confirmed force is mandatory or none is confirmed, or the norm is not a
  *  policy or a commitment. It reads the forces through the core's `readNorm` op, called as the context, so it is
  *  asynchronous, and a context that op does not admit is answered `norm_unknown`. An exercise of it is an event in
  *  time, read there over the policy. */
