@@ -82,6 +82,8 @@
 <header>
   <h1>The Civicsmith canon</h1>
   <a id="reload" href="" hidden onclick="location.reload(); return false;" title="The viewer was updated after this page loaded">Updated: reload</a>
+  <button id="back" title="Back (also the browser's Back)" aria-label="Back" disabled>&larr;</button>
+  <button id="fwd" title="Forward (also the browser's Forward)" aria-label="Forward" disabled>&rarr;</button>
   <input id="q" type="search" placeholder="Search every entry: title, reason, text">
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
@@ -198,6 +200,39 @@ const kindBadge = (kind, labelled) => {
 
 // What the right-hand panel shows, so that a refresh can redraw it.
 let panel = null;
+// Navigation: each view the panel shows (an entry, the changes waiting, questions, notices) is a step in the browser's
+// history, so the browser's back and forward and the header's buttons retrace a walk through links, and a view's address
+// reopens it. A refresh of the same view adds no step; showing a view while stepping back or forward adds none either.
+let restoring = false, navAt = 0, navTop = 0;
+function navButtons() { $("back").disabled = navAt <= 0; $("fwd").disabled = navAt >= navTop; }
+function setPanel(p) {
+  if (panel === p) return;
+  panel = p;
+  if (restoring) return;
+  const url = "#" + p;
+  if (history.state && typeof history.state.at === "number") {
+    navAt = history.state.at + 1; navTop = navAt;
+    history.pushState({ panel: p, at: navAt }, "", url);
+  } else {
+    navAt = 0; navTop = 0;
+    history.replaceState({ panel: p, at: 0 }, "", url);
+  }
+  navButtons();
+}
+function showPanel(p) {
+  restoring = true;
+  try {
+    if (p.startsWith("entry:")) { const key = p.slice(6); const row = expandTo(key); if (row) row.scrollIntoView({ block: "center" }); select(key); }
+    else if (p === "pending") $("bp").click();
+    else if (p.startsWith("questions:")) showQuestions(p.slice(10));
+    else if (p === "notices") showNotices().catch((e) => alert(e.message));
+  } finally { restoring = false; }
+}
+addEventListener("popstate", (ev) => {
+  if (!ev.state || typeof ev.state.panel !== "string") return;
+  navAt = ev.state.at; navButtons();
+  showPanel(ev.state.panel);
+});
 async function load() {
   const open = new Set([...document.querySelectorAll("#roots li > ul:not([hidden])")].map((u) => u.parentElement.querySelector(":scope > .n")?.dataset.key).filter(Boolean));
   const rows = await api("/api/tree");
@@ -336,7 +371,7 @@ function recordOf(hist) {
     el("ul", null, c.rows.map((h) => { const n = noteFor(c, h); return el("li", null, what(h), n ? el("div", { class: "meta", style: "font-style:italic" }, "Why: " + n) : null); }))));
 }
 async function select(key) {
-  selected = key; panel = "entry:" + key;
+  selected = key; setPanel("entry:" + key);
   document.querySelectorAll(".n.sel").forEach((n) => n.classList.remove("sel"));
   document.querySelector('.n[data-key="' + key + '"]')?.classList.add("sel");
   const [s, hist, srcs] = await Promise.all([getShow(key), api("/api/history?key=" + key), api("/api/sources?key=" + key)]);
@@ -454,7 +489,7 @@ async function explainChange(c) {
   ];
 }
 $("bp").addEventListener("click", async () => {
-  panel = "pending";
+  setPanel("pending");
   const list = await api("/api/pending");
   const explained = await Promise.all(list.map((c) => explainChange(c)));
   $("detail").replaceChildren(el("div", null, el("h2", null, "Changes waiting for your approval"),
@@ -507,7 +542,7 @@ async function questionCard(x, state) {
   return card;
 }
 async function showQuestions(state) {
-  panel = "questions:" + state;
+  setPanel("questions:" + state);
   const list = await api("/api/questions?state=" + state);
   const cards = await Promise.all(list.map((x) => questionCard(x, state)));
   const tab = (s, label) => el("button", { "aria-pressed": String(s === state), onclick: () => showQuestions(s) }, label);
@@ -633,7 +668,7 @@ async function fetchGroups() {
   return api("/api/notices/groups?" + new URLSearchParams({ by: nv.by, state: "open" }));
 }
 async function showNotices() {
-  panel = "notices";
+  setPanel("notices");
   const gen = ++noticeGen;
   const data = await fetchGroups();
   if (panel !== "notices" || gen !== noticeGen) return;
@@ -691,7 +726,16 @@ $("tree").addEventListener("mouseleave", hideTip);
     sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
   });
 }
-const start = () => load().catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
+$("back").addEventListener("click", () => history.back());
+$("fwd").addEventListener("click", () => history.forward());
+// A view's address reopens it once the tree is loaded.
+const opening = () => {
+  const p = decodeURIComponent(location.hash.slice(1));
+  if (!/^(entry:[a-z0-9]+|pending|questions:[a-z]+|notices)$/.test(p)) return;
+  navAt = 0; navTop = 0; history.replaceState({ panel: p, at: 0 }, "", location.hash); navButtons();
+  showPanel(p);
+};
+const start = () => load().then(opening).catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
 $("bk").onclick = async () => { try { await signIn(false); showCache.clear(); $("detail").replaceChildren(el("p", { class: "meta" }, "Choose an entry, or search. Hover over an entry for its reason.")); await start(); } catch (e) { $("detail").replaceChildren(el("p", null, e.message)); } };
 start();
 </script>
