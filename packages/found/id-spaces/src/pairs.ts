@@ -71,7 +71,7 @@ const verdict = (v: PairVerdict, extra: Omit<PairJudgment, "verdict" | "counts">
 });
 
 // canon:cnh003 — A match counts only when the referent agrees in two independent systems
-// canon:s08k24 — The judgment runs in a fixed order: value, form, independence of the systems, referent
+// canon:s08k24 — The judgment runs in a fixed order: form, value, independence of the systems, referent
 // canon:wwwc20 — A "no" always says which kind it is
 export function judgePair(
   j: Jurisdiction,
