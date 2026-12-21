@@ -11,9 +11,12 @@ export type CasesEnv = { readonly CASES: DurableObjectNamespace };
 /** One test case: it runs inside the object and throws, or rejects, to fail. */
 export type Case = (state: DurableObjectState, env: CasesEnv) => void | Promise<void>;
 
-/** Takes the cases by name and returns the object class a cases module exports as `Cases`. */
+/** Takes the cases by name, and what the object does when its alarm fires (nothing, when not given), and returns the
+ *  object class a cases module exports as `Cases`. The runtime lets an object set an alarm only when its class has an
+ *  alarm handler, so the class always has one. */
 export function casesObject(
   cases: Readonly<Record<string, Case>>,
+  onAlarm?: Case,
 ): new (
   state: DurableObjectState,
   env: CasesEnv,
@@ -29,6 +32,11 @@ export function casesObject(
       const found = Object.hasOwn(cases, name) ? cases[name] : undefined;
       if (found === undefined) throw new Error(`no case named ${name}`);
       await found(this.ctx, this.env);
+    }
+
+    /** Runs when the object's alarm fires. */
+    override async alarm(): Promise<void> {
+      await onAlarm?.(this.ctx, this.env);
     }
   };
 }
