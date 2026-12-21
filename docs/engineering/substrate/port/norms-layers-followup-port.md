@@ -37,3 +37,21 @@ None open on norms, law or standards. Policies' four (n80dhtvxx, nf6zw9eyn, nnmh
 ## Questions
 
 None new.
+
+## Fixes
+
+From the blind verification (`norms-layers-followup-verify.md`), 21 December 2026.
+
+- V1 fixed. The norm bundle's `norm.json` no longer holds `detail` or `detailNames`; the detail is held in the norm's row and its parts in `detail_names`, read only through `normDetailSeen` (`mbtpr6` names the bundle's content: words, citation, kind, issuer, origin, period, not the detail). `NORM_BUNDLE`'s doc says so. Test: "the norm's bundle holds no detail, ..." (Bo's `readFile` of a released norm's `norm.json` names no hidden document; fails without the fix).
+- V2 fixed. The relation and adoption validators are shown each norm's detail through one new function, `normDetail` (`src/norms.ts`, also what `normFrom` answers), so a layer never sees a part its caller may not. Docs of `AdoptionJudged` and `DetailValidators.relation` say so. Test: "a relation's and an adoption's validator are shown each norm's detail as the caller may read it" (the test policies layer echoes what it is shown; fails without the fix).
+- V3 fixed (test only). "a part a layer names that its detail does not hold, or a passage that is not one, is the layer's defect and throws": empty path, a key or index leading nowhere, a negative and a fractional index, a rest that is not a passage, rests not a list; a well-formed part is taken.
+- V4 fixed for policies, rejected for standards. Policies: "a released policy's target and force source are answered to a viewer who may not see its project's document as none, in every read" (`readPolicy`, `policyDetail`, `policiesInFamily`, `targetsOf` leaving it out; Ann reads it whole). Standards: a standard is not restrictable (`hkb7fs`: the one exception to team-wide sight is a policy), so a passage it names in a hidden project's material is refused at write (`restriction_refused`, tested in the core); no project-sight withholding of a standard's read is reachable.
+- V5 fixed (test only). "a proposed norm or force taken up with a detail naming an unseen or a hidden project's passage is refused": `acceptNormsProposal` answers `passage_unknown` to Bo and `restriction_refused` on a team-wide norm or force, and takes a seen passage.
+- V6 fixed. Policies' `PolicyDetail` doc states that a read answers `forceSource` and `target` as `null` to a caller who may not see a passage they rest on, as it answers none held.
+- V7 fixed. The read case asserts the policy's instrument key composes (`assert.fail` otherwise) and then asserts `versionsOf` unconditionally.
+
+Contract changes: docs only. Norms `NORM_BUNDLE` (no contract names it but norms), `AdoptionJudged` and `DetailValidators` (judgments' contract names `DetailValidators.relation`; standards, policies use them in `src`); policies `PolicyDetail` (no other contract names it). No type changed.
+
+Question for the coordinator: the bundle still holds the held text, copy, period and basis whole (`mbtpr6` requires the norm's own words and period in the record), while the core's reads withhold passages of them from a caller who may not see them; `kernel/record`'s `readFile` answers those to anyone who may see a released norm. Closing that needs a record-level rule (per-file or per-passage sight) or a reading of `mbtpr6`; not changed here.
+
+Tests: norms 121, policies 55, standards 40, law 52 (268).

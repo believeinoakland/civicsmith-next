@@ -527,8 +527,6 @@ export function writeNorm(
       reason: d.reason,
       proposal,
       inquiry: d.inquiry,
-      detail: d.detail,
-      detailNames: d.names,
     };
     const made = promote(state.record, tx, ctx, {
       target: {

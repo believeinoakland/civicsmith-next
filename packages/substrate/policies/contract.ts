@@ -159,8 +159,9 @@ export type ForceSource =
 /** A policy's detail, which the core holds as its one value: its family (`null` when the profiles recognize none, or
  *  for a commitment outside a series), the source of its force (`null` when not recorded), its owner (`null` when its
  *  issuer is its owner), and its target (`null` for none). A detail given holds all four fields; a detail of `null`
- *  holds the family read and nothing else. Every passage it names lies within the policy's held text, so the core's
- *  rule on confidential material, which it applies to that text, covers the detail too. */
+ *  holds the family read and nothing else. Every passage it names lies within the policy's held text, and the core
+ *  holds each to that text's sight: a read answers `forceSource` and `target` as `null` to a caller who may not see a
+ *  passage they rest on, as it answers none held. */
 // canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
 // canon:2kvt3h — A policy is always shown with its owner
 // canon:vnbvjn — A body's own measurable target is a policy, a commitment, carrying its metric, threshold and period

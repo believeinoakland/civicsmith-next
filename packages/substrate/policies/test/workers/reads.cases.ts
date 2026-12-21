@@ -2,8 +2,21 @@
 // policies and commitments for a body; each answers only what the call may see, and counts nothing else.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { policiesInFamily, readPolicy, SCAN_MAX, targetsOf } from "../../contract.ts";
-import { act, captured, entity, fields, norm, PROJECT_A, page, policy, refusedWith, value, world } from "./support.ts";
+import { policiesInFamily, policyDetail, readPolicy, releasePolicy, SCAN_MAX, targetsOf } from "../../contract.ts";
+import {
+  act,
+  captured,
+  entity,
+  fields,
+  norm,
+  PROJECT_A,
+  page,
+  policy,
+  refusedWith,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
 
 /** A target over the document's pages, the threshold's figure as given. */
 const target = (doc: string, value_ = "48") => ({
@@ -129,6 +142,41 @@ export const Cases = casesObject({
     assert.equal(Object.keys(held ?? {}).includes("met"), false);
     refusedWith(targetsOf(w.policies, w.ctx.ann, "ENT-2026-9999" as never, null, 200), "entity_unknown");
   },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+  "a released policy's target and force source are answered to a viewer who may not see its project's document as none, in every read":
+    async (s) => {
+      const w = await world(s);
+      const port = await entity(w, "body", "Port Ellery Selectboard");
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const forceSource = { source: "court_order", cites: page(hidden, 1) };
+      const detail = fields({ forceSource, target: target(hidden, "12") });
+      const p = await policy(w, { issuer: { entity: port }, restrictedTo: [PROJECT_A], detail }, hidden);
+      await wrote(w, releasePolicy, { policy: p.id, reason: "The order was published." }, w.ctx.ada);
+      const held = p.detail as Record<string, unknown>;
+      assert.deepEqual([held.forceSource, held.target], [forceSource, target(hidden, "12")]);
+      const withheld = { ...held, forceSource: null, target: null };
+      assert.deepEqual(value(await act(w, readPolicy, { policy: p.id }, w.ctx.bo)).detail, withheld, "readPolicy");
+      assert.deepEqual(value(policyDetail(w.policies, w.ctx.bo, p.id as never)), withheld, "policyDetail");
+      const listed = value(await act(w, policiesInFamily, family(), w.ctx.bo)).items;
+      assert.deepEqual(
+        listed.map((one) => [one.norm.id, one.detail.forceSource, one.detail.target]),
+        [[p.id, null, null]],
+        "policiesInFamily",
+      );
+      assert.deepEqual(value(targetsOf(w.policies, w.ctx.bo, port, null, 200)).items, [], "targetsOf leaves it out");
+      assert.deepEqual(
+        value(await act(w, readPolicy, { policy: p.id })).detail,
+        held,
+        "Ann sees the project's document",
+      );
+      assert.deepEqual(value(policyDetail(w.policies, w.ctx.ann, p.id as never)), held);
+      assert.deepEqual(
+        value(targetsOf(w.policies, w.ctx.ann, port, null, 200)).items.map((one) => [one.norm, one.target]),
+        [[p.id, target(hidden, "12")]],
+      );
+    },
 
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "targetsOf answers page by page, never past its limit, and refuses a limit or a position out of bounds": async (

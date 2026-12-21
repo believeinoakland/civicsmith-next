@@ -131,7 +131,9 @@ export type FactId = Id<"NRF">;
 export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = NORMS_PACKAGEImpl;
 
 /** The norm's record bundle type, `norm`, named by `NORM_ID`: given by the composition root to `kernel/record`'s
- *  `bindRecordPackage` when it binds the core. A norm bundle holds its declaration and is never revised. */
+ *  `bindRecordPackage` when it binds the core. A norm bundle holds its declaration, but for the kind's detail, which
+ *  the core holds beside it so that a part naming a passage is answered only to a caller who may see it; it is never
+ *  revised. */
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_BUNDLE: BundleType = NORM_BUNDLEImpl;
 
@@ -302,8 +304,9 @@ export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: 
  *  part whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on it. */
 export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = namedDetailImpl;
 
-/** What a validator is shown of an adoption: the adopted norm's kind and detail, and the adopting act, with the
- *  event's kind and the kinds of the entities it concerns when the act is an event. */
+/** What a validator is shown of an adoption: the adopted norm's kind and detail (as the call may read it, each part
+ *  naming a passage the call may not see withheld), and the adopting act, with the event's kind and the kinds of the
+ *  entities it concerns when the act is an event. */
 export type AdoptionJudged = {
   readonly adopted: { readonly kind: NormKind; readonly detail: JsonValue };
   readonly act:
@@ -313,8 +316,8 @@ export type AdoptionJudged = {
 };
 
 /** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
- *  relation's with its two ends' kinds and details, so a detail that repeats an end's can be refused where it
- *  differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A
+ *  relation's with its two ends' kinds and details, each as the call may read it, so a detail that repeats an end's
+ *  can be refused where it differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A
  *  norm's and a force's validator may answer it as a `NamedDetail`, naming the passages it holds. A validator not
  *  given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what the validator
  *  answers, as one value, and never reads into it but to withhold the parts it was told name passages. */

@@ -25,6 +25,7 @@ import {
   factIndex,
   heldText,
   kindOf,
+  normDetail,
   portionFrom,
   portionRow,
   portionSeen,
@@ -377,7 +378,7 @@ export async function recordAdoptionRun(
   const detail = judgedDetail(
     layer?.registration.detail.adoption,
     ctx,
-    { adopted: { kind: kindOf(row), detail: json<JsonValue>(row.detail) }, act: judgedAct, detail: a.detail },
+    { adopted: { kind: kindOf(row), detail: normDetail(state, ctx, row) }, act: judgedAct, detail: a.detail },
     a.detail,
   );
   if (!detail.ok) return refuse(detail.code);

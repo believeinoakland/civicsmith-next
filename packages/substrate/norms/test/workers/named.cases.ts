@@ -2,26 +2,35 @@
 // a force is written, and withheld from every read whose caller may not see them; and what a norm's and a force's
 // validator are shown of a norm held cited and of the provision.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptNormsProposal,
   declareNorm,
   holdPortion,
   normOf,
   normsIn,
   normsOfKinds,
+  proposeToNorms,
   readNorm,
+  recordAdoption,
   recordForce,
+  roleKinds,
   versionsOf,
+  writeRelation,
 } from "../../contract.ts";
 import {
   act,
   captured,
   declaration,
+  entity,
   norm,
   PROJECT_A,
   page,
   refusedWith,
   released,
+  requestId,
   value,
   type World,
   whole,
@@ -129,14 +138,13 @@ export const Cases = casesObject({
       [withheld],
       "normsIn",
     );
-    if ("key" in n.instrument) {
-      const versions = value(await act(w, versionsOf, { instrument: n.instrument.key }, w.ctx.bo));
-      assert.deepEqual(
-        versions.map((one) => one.detail),
-        [withheld],
-        "versionsOf",
-      );
-    }
+    if (!("key" in n.instrument)) assert.fail("the policy's instrument key composes");
+    const versions = value(await act(w, versionsOf, { instrument: n.instrument.key }, w.ctx.bo));
+    assert.deepEqual(
+      versions.map((one) => one.detail),
+      [withheld],
+      "versionsOf",
+    );
     const whole_ = value(await act(w, readNorm, { norm: n.id }));
     assert.deepEqual(whole_.norm.detail, detail, "Ann sees every passage");
     assert.deepEqual(
@@ -191,4 +199,147 @@ export const Cases = casesObject({
     const force = await wrote(w, recordForce, { ...forceArgs(n.id, page(doc, 1), { echo: true }), path: "2" });
     assert.deepEqual(force.detail, { provision: page(doc, 1) });
   },
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "the norm's bundle holds no detail, so the record answers none of the passages the core withholds": async (s) => {
+    const w = await world(s);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const doc = captured(w);
+    const n = await released(w, whole(doc), { detail: { lone: whole(hidden) } });
+    assert.deepEqual(value(normOf(w.norms, w.ctx.bo, n.id)).detail, { lone: null });
+    const held = value(readFile(w.start.record, w.ctx.bo, n.id as Id<string>, "norm.json")).text;
+    const body = JSON.parse(held) as Record<string, unknown>;
+    assert.equal(held.includes(hidden), false, "the hidden document is named nowhere in the bundle");
+    assert.equal("detail" in body, false);
+    assert.equal("detailNames" in body, false);
+    assert.deepEqual(value(normOf(w.norms, w.ctx.ann, n.id)).detail, { lone: whole(hidden) }, "the row still holds it");
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a relation's and an adoption's validator are shown each norm's detail as the caller may read it": async (s) => {
+    const w = await world(s);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const doc = captured(w);
+    const n = await released(w, whole(doc), { detail: { lone: whole(hidden), words: "kept" } });
+    const law = await norm(w, { kind: "ordinance", citation: "P.E.B.L. § 12" });
+    const kinds = roleKinds(w.norms) as Record<string, string>;
+    const relation = (ctx = w.ctx.bo) =>
+      value(
+        writeRelation(w.layers.policies, ctx, {
+          kind: kinds.implements as never,
+          from: { norm: n.id, path: null },
+          to: { norm: law.id, path: null },
+          cites: whole(doc) as never,
+          effective: null,
+          detail: { echo: true },
+          reason: "The policy says it carries out the ordinance.",
+          proposal: null,
+        }),
+      );
+    assert.deepEqual(relation().detail, { from: { lone: null, words: "kept" }, to: law.detail });
+    const board = await entity(w);
+    const actDoc = captured(w);
+    const resolution = await norm(w, { issuer: { entity: board }, citation: "Res. 7" }, actDoc);
+    const adoption = (ctx = w.ctx.bo) =>
+      wrote(
+        w,
+        recordAdoption,
+        {
+          norm: n.id,
+          body: null,
+          act: { norm: resolution.id },
+          cites: whole(actDoc),
+          from: { date: "2025-01-01" },
+          detail: { echo: true },
+          reason: "The board adopted it by resolution.",
+        },
+        ctx,
+      );
+    assert.deepEqual((await adoption()).detail, { adopted: { lone: null, words: "kept" } });
+    assert.deepEqual((await adoption(w.ctx.ann)).detail, { adopted: { lone: whole(hidden), words: "kept" } });
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a proposed norm or force taken up with a detail naming an unseen or a hidden project's passage is refused": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const doc = captured(w);
+    const why = "The minutes cite it.";
+    const taken = (n: number, detail: unknown, ctx = w.ctx.ann) =>
+      act(
+        w,
+        acceptNormsProposal,
+        {
+          request: requestId(n),
+          taken: { uptake: "as_proposed" },
+          declaration: { detail },
+          reason: "We hold them to it.",
+        },
+        ctx,
+      );
+    value(
+      await act(
+        w,
+        proposeToNorms,
+        {
+          request: requestId(1),
+          proposal: {
+            norm: {
+              citation: "HSO 4/21",
+              kind: "policy",
+              issuer: { name: "Harbour Master" },
+              text: [whole(doc)],
+              why,
+              project: null,
+            },
+          },
+        },
+        w.ctx.assistant,
+      ),
+    );
+    refusedWith(await taken(1, { lone: whole(hidden) }, w.ctx.bo), "passage_unknown");
+    refusedWith(await taken(1, { lone: whole(hidden) }), "restriction_refused");
+    const { n, doc: text } = await policy(w);
+    value(
+      await act(
+        w,
+        proposeToNorms,
+        {
+          request: requestId(2),
+          proposal: { force: { norm: n.id, path: "1", force: "discretionary", cites: whole(text), why } },
+        },
+        w.ctx.assistant,
+      ),
+    );
+    refusedWith(await taken(2, { list: [whole(hidden)] }, w.ctx.bo), "passage_unknown");
+    refusedWith(await taken(2, { list: [whole(hidden)] }), "restriction_refused");
+    value(await taken(2, { list: [whole(text)] }));
+    assert.deepEqual(value(await act(w, readNorm, { norm: n.id })).forces[0]?.detail, { list: [whole(text)] });
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a part a layer names that its detail does not hold, or a passage that is not one, is the layer's defect and throws":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const declare = (parts: unknown) =>
+        act(
+          w,
+          declareNorm,
+          declaration(whole(doc), { kind: "policy", citation: "HSO 4/21", detail: { parts, list: [1] } }),
+        );
+      const bad: readonly unknown[] = [
+        [{ at: [], rests: [whole(doc)] }],
+        [{ at: ["nowhere"], rests: [whole(doc)] }],
+        [{ at: ["list", 3], rests: [whole(doc)] }],
+        [{ at: ["list", -1], rests: [whole(doc)] }],
+        [{ at: ["list", 0.5], rests: [whole(doc)] }],
+        [{ at: ["list", 0], rests: ["not a passage"] }],
+        [{ at: ["list", 0], rests: whole(doc) }],
+      ];
+      for (const parts of bad) await assert.rejects(async () => declare(parts), TypeError, JSON.stringify(parts));
+      value(await declare([{ at: ["list", 0], rests: [whole(doc)] }]));
+    },
 });

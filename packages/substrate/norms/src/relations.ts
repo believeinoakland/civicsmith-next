@@ -14,7 +14,7 @@ import {
   type RelationshipKindName,
   registerDimension,
 } from "@civicsmith/kernel-dimension";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { releaseRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { NORM_TYPE, PACKAGE_NAME, parseRelationsOf, RELATION_ROLES, TEMPORAL_ROLES } from "./declare.ts";
 import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
-import { heldText, kindOf, portionRow, portionSeen, withdrawalOf } from "./norms.ts";
+import { heldText, kindOf, normDetail, portionRow, portionSeen, withdrawalOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   calendarDate,
@@ -306,8 +306,8 @@ export function writeRelationAs(
     ctx,
     {
       kind: relation.kind,
-      from: { kind: kindOf(from), detail: json<JsonValue>(from.detail) },
-      to: { kind: kindOf(to), detail: json<JsonValue>(to.detail) },
+      from: { kind: kindOf(from), detail: normDetail(state, ctx, from) },
+      to: { kind: kindOf(to), detail: normDetail(state, ctx, to) },
       detail: relation.detail,
     },
     relation.detail,

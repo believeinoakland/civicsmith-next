@@ -224,6 +224,10 @@ export const LAW: LayerRegistration = {
   detail: {},
 };
 
+/** Whether a detail asks the test layer to echo what its validator is shown. */
+const echoes = (detail: JsonValue) =>
+  detail !== null && typeof detail === "object" && (detail as { readonly echo?: unknown }).echo === true;
+
 /** A test layer's detail with the parts that name passages: a passage at `lone`, and each of a list at `list`. */
 export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
@@ -240,7 +244,9 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
 
 /** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
  *  any, each naming the passages at `lone` and in `list`; a detail `{ echo: true }` is held as what the validator is
- *  shown of the norm held cited, or of the provision. Claims `implements`, from a policy to a law. */
+ *  shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
+ *  given as they are. Claims `implements`, from a policy to a law; a relation's and an adoption's detail any, and
+ *  `{ echo: true }` held as the norms' details the validator is shown. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -256,6 +262,8 @@ export const POLICIES: LayerRegistration = {
         return { ok: false, code: "policy_detail_bad" as ForeignCode };
       if (given !== null && typeof given === "object" && given.echo === true)
         return { ok: true, value: { citedBy: judged.citedBy as unknown as JsonValue } };
+      const parts = (given as { readonly parts?: unknown } | null)?.parts;
+      if (Array.isArray(parts)) return { ok: true, value: namedDetail(judged.detail, parts as DetailPart[]) };
       return { ok: true, value: named(judged.detail) };
     },
     force: (_ctx, judged) => {
@@ -264,6 +272,14 @@ export const POLICIES: LayerRegistration = {
         return { ok: true, value: { provision: judged.provision as unknown as JsonValue } };
       return { ok: true, value: named(judged.detail) };
     },
+    relation: (_ctx, judged) =>
+      echoes(judged.detail)
+        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail } }
+        : { ok: true, value: judged.detail },
+    adoption: (_ctx, judged) =>
+      echoes(judged.detail)
+        ? { ok: true, value: { adopted: judged.adopted.detail } }
+        : { ok: true, value: judged.detail },
   },
 };
 
