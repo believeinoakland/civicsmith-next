@@ -269,7 +269,7 @@ export declare const MODALITIES: readonly Modality[];
  *  or an agency's order, decision or ruling held as a judgment, a norm of kind `court` or `agency` (`court`), or a grand jury's or an audit's
  *  recommendation cited from its report, which is evidence and not a norm (`recommendation`); measured practice; a
  *  dependency; or a contract's clause. */
-// canon:cenxbq — An obligation's source is a held norm, a court source, measured practice, a dependency or a contract's clause
+// canon:cenxbq — An obligation's source is a held norm, a court's or agency's order, a recommendation, measured practice, a dependency or a contract's clause
 export type SourceKind = "norm" | "court" | "recommendation" | "practice" | "dependency" | "clause";
 
 /** The source kinds, in the order above. */
@@ -282,7 +282,7 @@ export declare const SOURCE_KINDS: readonly SourceKind[];
  *  event; or a contract's clause, by its instrument key, version and section path, with the contract it belongs to. A
  *  debt instrument's covenants are obligations under its clauses, as any contract's. */
 // canon:h6gqt9 — Source, of an obligation
-// canon:cenxbq — An obligation's source is a held norm, a court source, measured practice, a dependency or a contract's clause
+// canon:cenxbq — An obligation's source is a held norm, a court's or agency's order, a recommendation, measured practice, a dependency or a contract's clause
 // canon:0r5d1h — An obligation from practice or a dependency is always labeled as such
 // canon:1gj7km — A contract an obligation arises under is held in the contracts dimension, and the obligation cites it
 // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
@@ -403,7 +403,7 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  source's in-force answer on the date, with its reason; for practice or a dependency, held as such and never a law's
  *  answer; for a recommendation, held as a recommendation; for a contract's clause, held under the contract, with the
  *  contract's period beside it, which a reader takes as of the date only through its `term` and `extended`. */
-// canon:shee42 — "In force" is the held norm's or court order's answer on the date; practice and a dependency are "held as practice" or "held as a dependency"
+// canon:shee42 — "In force" is the held norm's or order's answer on the date; practice, a dependency and a recommendation are held as what they are
 // canon:6jqt37 — Whether an obligation is in force is derived, never stored
 export type InForceRead =
   | { readonly source: "norm" | "court"; readonly answer: InForceAnswer }
