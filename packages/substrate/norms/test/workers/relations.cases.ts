@@ -125,16 +125,42 @@ export const Cases = casesObject({
     const refers = value(relate(w, w.layers.law, "refers_to", a, c));
     const back = value(relate(w, w.layers.law, "refers_to", c, a));
     const page = (over: Record<string, unknown> = {}) =>
-      act(w, relationsOf, { norm: a.id, set: "referential", side: "both", withdrawn: false, after: null, limit: 10, ...over });
-    assert.deepEqual(value(await page()).items.map((one) => one.id), [refers.id, back.id]);
-    assert.deepEqual(value(await page({ set: "temporal" })).items.map((one) => one.id), [amends.id]);
-    assert.deepEqual(value(await page({ side: "from" })).items.map((one) => one.id), [refers.id]);
-    assert.deepEqual(value(await page({ side: "to" })).items.map((one) => one.id), [back.id]);
+      act(w, relationsOf, {
+        norm: a.id,
+        set: "referential",
+        side: "both",
+        withdrawn: false,
+        after: null,
+        limit: 10,
+        ...over,
+      });
+    assert.deepEqual(
+      value(await page()).items.map((one) => one.id),
+      [refers.id, back.id],
+    );
+    assert.deepEqual(
+      value(await page({ set: "temporal" })).items.map((one) => one.id),
+      [amends.id],
+    );
+    assert.deepEqual(
+      value(await page({ side: "from" })).items.map((one) => one.id),
+      [refers.id],
+    );
+    assert.deepEqual(
+      value(await page({ side: "to" })).items.map((one) => one.id),
+      [back.id],
+    );
     const first = value(await page({ limit: 1 }));
     assert.deepEqual([first.items.length, first.next], [1, refers.id]);
-    assert.deepEqual(value(await page({ after: first.next })).items.map((one) => one.id), [back.id]);
+    assert.deepEqual(
+      value(await page({ after: first.next })).items.map((one) => one.id),
+      [back.id],
+    );
     await wrote(w, withdrawFact, { fact: back.id, reason: "Misread the cross-reference." });
-    assert.deepEqual(value(await page()).items.map((one) => one.id), [refers.id]);
+    assert.deepEqual(
+      value(await page()).items.map((one) => one.id),
+      [refers.id],
+    );
     const all = value(await page({ withdrawn: true })).items;
     assert.equal(all.find((one) => one.id === back.id)?.withdrawn?.reason, "Misread the cross-reference.");
     refusedWith(await page({ set: "court" }), "set_unknown");
@@ -161,66 +187,85 @@ export const Cases = casesObject({
     value(relate(w, w.layers.policies, "implements", policy, law));
     value(relate(w, w.layers.law, "refers_to", a, law));
     const read = (ctx = w.ctx.ann) =>
-      act(w, relationsOf, { norm: law.id, set: "referential", side: "both", withdrawn: false, after: null, limit: 10 }, ctx);
+      act(
+        w,
+        relationsOf,
+        { norm: law.id, set: "referential", side: "both", withdrawn: false, after: null, limit: 10 },
+        ctx,
+      );
     assert.equal(value(await read()).items.length, 2);
     assert.equal(value(await read(w.ctx.bo)).items.length, 1);
     assert.equal(value(relationsAt(w.norms, w.ctx.bo, law.id, "referential")).length, 1);
   },
 
   // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
-  "the neighbours read answers the relations at a node, each set apart by kind, and a node past its hub bound by size": async (s) => {
-    const w = await world(s);
-    const a = await norm(w, { kind: "agency", citation: "MHC Decision 21-01" });
-    const targets: Norm[] = [];
-    for (const n of [13, 14, 15]) targets.push(await norm(w, { citation: `P.E.B.L. § ${n}` }));
-    const [first] = targets;
-    assert.ok(first);
-    const law = value(relate(w, w.layers.law, "refers_to", first, a));
-    const ask = { node: a.id as Id<string>, kinds: null, at: null, after: null, limit: 10 };
-    const page = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
-    assert.deepEqual(
-      page.items.map((one) => [one.id, one.kind, one.from, one.to, one.grounds.grade]),
-      [[law.id, "law_refers_to", first.id, a.id, { scale: "connection", letter: "B" }]],
-    );
-    for (const target of targets) value(relate(w, w.layers.judgments, "court_interprets", a, target));
-    const hub = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
-    assert.deepEqual(hub, { items: [], next: null, hub: { setSize: 3 } });
-    const onlyLaw = value(
-      neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, { ...ask, kinds: ["law_refers_to" as never], limit: 1 }),
-    );
-    assert.deepEqual(onlyLaw.items.map((one) => one.id), [law.id]);
-  },
+  "the neighbours read answers the relations at a node, each set apart by kind, and a node past its hub bound by size":
+    async (s) => {
+      const w = await world(s);
+      const a = await norm(w, { kind: "agency", citation: "MHC Decision 21-01" });
+      const targets: Norm[] = [];
+      for (const n of [13, 14, 15]) targets.push(await norm(w, { citation: `P.E.B.L. § ${n}` }));
+      const [first] = targets;
+      assert.ok(first);
+      const law = value(relate(w, w.layers.law, "refers_to", first, a));
+      const ask = { node: a.id as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+      const page = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
+      assert.deepEqual(
+        page.items.map((one) => [one.id, one.kind, one.from, one.to, one.grounds.grade]),
+        [[law.id, "law_refers_to", first.id, a.id, { scale: "connection", letter: "B" }]],
+      );
+      for (const target of targets) value(relate(w, w.layers.judgments, "court_interprets", a, target));
+      const hub = value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask));
+      assert.deepEqual(hub, { items: [], next: null, hub: { setSize: 3 } });
+      const onlyLaw = value(
+        neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, { ...ask, kinds: ["law_refers_to" as never], limit: 1 }),
+      );
+      assert.deepEqual(
+        onlyLaw.items.map((one) => one.id),
+        [law.id],
+      );
+    },
 
-  "an override is written only by the layer whose kind the overriding norm is, and refused on each of its grounds": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const policyDoc = captured(w);
-    const target = await norm(w, {}, doc);
-    await portion(w, target, "2");
-    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, policyDoc);
-    await portion(w, policy, "1");
-    const ends = await event(w, "2027-01-01");
-    const base = {
-      by: { norm: policy.id, path: "1" as never },
-      target: { norm: target.id, path: "2" as never },
-      until: { event: ends.id },
-      cites: whole(policyDoc),
-      reason: "Displaced.",
-    };
-    const held = value(writeOverride(w.layers.policies, w.ctx.ann, base));
-    assert.deepEqual([held.by, held.target, held.author, held.withdrawn], [base.by, base.target, "ann", null]);
-    refusedWith(writeOverride(w.layers.law, w.ctx.ann, base), "kind_not_the_layers");
-    refusedWith(writeOverride(w.layers.policies, w.ctx.sessionless, base), "not_a_member");
-    refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, reason: "" }), "text_malformed");
-    refusedWith(
-      writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: { norm: "STD-2026-9999" as never, path: "2" as never } }),
-      "norm_unknown",
-    );
-    refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: { norm: target.id, path: "9" as never } }), "portion_unknown");
-    refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: base.by }), "relation_self");
-    refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, cites: whole(doc) }), "relation_uncited");
-    refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, until: { event: "EVT-2026-9999" as never } }), "event_unknown");
-  },
+  "an override is written only by the layer whose kind the overriding norm is, and refused on each of its grounds":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const policyDoc = captured(w);
+      const target = await norm(w, {}, doc);
+      await portion(w, target, "2");
+      const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, policyDoc);
+      await portion(w, policy, "1");
+      const ends = await event(w, "2027-01-01");
+      const base = {
+        by: { norm: policy.id, path: "1" as never },
+        target: { norm: target.id, path: "2" as never },
+        until: { event: ends.id },
+        cites: whole(policyDoc),
+        reason: "Displaced.",
+      };
+      const held = value(writeOverride(w.layers.policies, w.ctx.ann, base));
+      assert.deepEqual([held.by, held.target, held.author, held.withdrawn], [base.by, base.target, "ann", null]);
+      refusedWith(writeOverride(w.layers.law, w.ctx.ann, base), "kind_not_the_layers");
+      refusedWith(writeOverride(w.layers.policies, w.ctx.sessionless, base), "not_a_member");
+      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, reason: "" }), "text_malformed");
+      refusedWith(
+        writeOverride(w.layers.policies, w.ctx.ann, {
+          ...base,
+          target: { norm: "STD-2026-9999" as never, path: "2" as never },
+        }),
+        "norm_unknown",
+      );
+      refusedWith(
+        writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: { norm: target.id, path: "9" as never } }),
+        "portion_unknown",
+      );
+      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, target: base.by }), "relation_self");
+      refusedWith(writeOverride(w.layers.policies, w.ctx.ann, { ...base, cites: whole(doc) }), "relation_uncited");
+      refusedWith(
+        writeOverride(w.layers.policies, w.ctx.ann, { ...base, until: { event: "EVT-2026-9999" as never } }),
+        "event_unknown",
+      );
+    },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   // canon:dcpr8s — Members' words for such a policy are "Not public", with whose it is to release, never "confidential"

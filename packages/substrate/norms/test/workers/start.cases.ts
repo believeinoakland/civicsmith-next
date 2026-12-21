@@ -25,14 +25,10 @@ import { act, JUDGMENTS, LAW, norm, POLICIES, pkg, refusedWith, STANDARDS, value
 
 export const Cases = casesObject({
   "the core declares its three id kinds, its bundle type, its work kind, the roles and its limit": async () => {
-    assert.deepEqual([NORM_ID.prefix, NORM_ID.form, PROPOSAL_ID.prefix, PROPOSAL_ID.form, FACT_ID.prefix, FACT_ID.form], [
-      "STD",
-      "sequential",
-      "STDP",
-      "sequential",
-      "NRF",
-      "opaque",
-    ]);
+    assert.deepEqual(
+      [NORM_ID.prefix, NORM_ID.form, PROPOSAL_ID.prefix, PROPOSAL_ID.form, FACT_ID.prefix, FACT_ID.form],
+      ["STD", "sequential", "STDP", "sequential", "NRF", "opaque"],
+    );
     assert.equal(NORMS_PACKAGE.scope, "meaning");
     assert.deepEqual(NORMS_PACKAGE.idKinds, [NORM_ID, PROPOSAL_ID, FACT_ID]);
     assert.equal(NORM_BUNDLE.name, "norm");
@@ -71,7 +67,9 @@ export const Cases = casesObject({
   },
 
   // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
-  "openNorms registers the norm type, each claimed role as law_<role> and each layer's own kinds, graded": async (s) => {
+  "openNorms registers the norm type, each claimed role as law_<role> and each layer's own kinds, graded": async (
+    s,
+  ) => {
     const w = await world(s);
     const entry = dimensions(w.reader).find((one) => one.owner === NORMS_PACKAGE.name);
     assert.ok(entry);
@@ -112,10 +110,7 @@ export const Cases = casesObject({
     assert.equal(!kind.ok && kind.name, "statute");
     refusedWith(registerLayer(w.norms, { ...STANDARDS, roles: [{ role: "amends", from: null, to: null }] }), "claimed");
     value(registerLayer(w.norms, JUDGMENTS));
-    refusedWith(
-      registerLayer(w.norms, { ...STANDARDS, own: JUDGMENTS.own }),
-      "claimed",
-    );
+    refusedWith(registerLayer(w.norms, { ...STANDARDS, own: JUDGMENTS.own }), "claimed");
     refusedWith(
       registerLayer(w.norms, {
         ...STANDARDS,
@@ -143,7 +138,9 @@ export const Cases = casesObject({
     }
   },
 
-  "openNorms answers registration_refused with the registry's code when the dimension cannot be registered": async (s) => {
+  "openNorms answers registration_refused with the registry's code when the dimension cannot be registered": async (
+    s,
+  ) => {
     let held: Norms | null = null;
     const w = await world(s, {
       unopened: true,
@@ -169,13 +166,19 @@ export const Cases = casesObject({
   "the commitments slot takes one reader, and closes at the first call served": async (s) => {
     const first = await world(s);
     value(registerCommitmentsReader(first.norms, () => ({ ok: true, value: [] })));
-    refusedWith(registerCommitmentsReader(first.norms, () => ({ ok: true, value: [] })), "slot_closed");
+    refusedWith(
+      registerCommitmentsReader(first.norms, () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
   },
 
   "a call served closes the commitments slot": async (s) => {
     const w = await world(s);
     const n = await norm(w);
     value(await act(w, readNorm, { norm: n.id }));
-    refusedWith(registerCommitmentsReader(w.norms, () => ({ ok: true, value: [] })), "slot_closed");
+    refusedWith(
+      registerCommitmentsReader(w.norms, () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
   },
 });

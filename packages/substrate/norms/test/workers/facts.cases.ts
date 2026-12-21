@@ -51,8 +51,14 @@ export const Cases = casesObject({
     assert.match(held.id, /^NRF-/);
     assert.equal(held.path, "12(a)");
     assert.deepEqual(held.requires, [page(doc, 1)]);
-    refusedWith(await act(w, holdPortion, { norm: n.id, path: "12(a)", passage: page(doc, 0), requires: [] }), "portion_held");
-    refusedWith(await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 5), requires: [] }), "portion_not_in_text");
+    refusedWith(
+      await act(w, holdPortion, { norm: n.id, path: "12(a)", passage: page(doc, 0), requires: [] }),
+      "portion_held",
+    );
+    refusedWith(
+      await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 5), requires: [] }),
+      "portion_not_in_text",
+    );
     refusedWith(
       await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 0), requires: [page(doc, 7)] }),
       "portion_not_in_text",
@@ -61,20 +67,21 @@ export const Cases = casesObject({
     assert.deepEqual(read.portions, [held]);
   },
 
-  "holding a portion is refused for a member who is not one, an unknown norm, an unseen passage, an entry with no text": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await norm(w, {}, doc);
-    const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
-    const args = { norm: n.id, path: "1", passage: whole(doc), requires: [] };
-    refusedWith(await act(w, holdPortion, args, w.ctx.sessionless), "not_a_member");
-    refusedWith(await act(w, holdPortion, { ...args, norm: "STD-2026-9999" }), "norm_unknown");
-    refusedWith(await act(w, holdPortion, { ...args, passage: whole(hidden) }, w.ctx.bo), "passage_unknown");
-    refusedWith(await act(w, holdPortion, { ...args, norm: cited.id }), "text_not_held");
-    refusedWith(await act(w, holdPortion, { ...args, path: "   " }), "arguments_malformed");
-    refusedWith(await act(w, holdPortion, { ...args, passage: { document: doc } }), "arguments_malformed");
-  },
+  "holding a portion is refused for a member who is not one, an unknown norm, an unseen passage, an entry with no text":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const n = await norm(w, {}, doc);
+      const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
+      const args = { norm: n.id, path: "1", passage: whole(doc), requires: [] };
+      refusedWith(await act(w, holdPortion, args, w.ctx.sessionless), "not_a_member");
+      refusedWith(await act(w, holdPortion, { ...args, norm: "STD-2026-9999" }), "norm_unknown");
+      refusedWith(await act(w, holdPortion, { ...args, passage: whole(hidden) }, w.ctx.bo), "passage_unknown");
+      refusedWith(await act(w, holdPortion, { ...args, norm: cited.id }), "text_not_held");
+      refusedWith(await act(w, holdPortion, { ...args, path: "   " }), "arguments_malformed");
+      refusedWith(await act(w, holdPortion, { ...args, passage: { document: doc } }), "arguments_malformed");
+    },
 
   // canon:kmy17w — Force is held per provision, never as one flag for a whole document
   // canon:knmvac — A force is recorded only on a norm whose text is held, citing a passage of that text
@@ -85,7 +92,14 @@ export const Cases = casesObject({
     const doc = captured(w);
     const n = await norm(w, {}, doc);
     await portion(w, n, "12(a)");
-    const args = { norm: n.id, path: "12(a)", force: "requires", cites: whole(doc), detail: null, reason: "Its words say shall." };
+    const args = {
+      norm: n.id,
+      path: "12(a)",
+      force: "requires",
+      cites: whole(doc),
+      detail: null,
+      reason: "Its words say shall.",
+    };
     const force = await wrote(w, recordForce, args);
     assert.equal(force.force, "requires");
     assert.equal(force.withdrawn, null);
@@ -202,17 +216,23 @@ export const Cases = casesObject({
       [{ act: { event: undated.id }, body: board }, "adopting_act_refused"],
       [{ act: { event: undated.id } }, "adopting_act_refused"],
     ];
-    for (const [over, code0] of cases) refusedWith(await act(w, recordAdoption, { ...base, ...over }), code0, JSON.stringify(over));
+    for (const [over, code0] of cases)
+      refusedWith(await act(w, recordAdoption, { ...base, ...over }), code0, JSON.stringify(over));
     const dated = await event(w, "2025-02-01", "vote");
     refusedWith(await act(w, recordAdoption, { ...base, act: { event: dated.id } }), "arguments_malformed");
-    refusedWith(await act(w, recordAdoption, { ...base, act: { event: dated.id }, body: "ENT-2026-9999" }), "entity_unknown");
+    refusedWith(
+      await act(w, recordAdoption, { ...base, act: { event: dated.id }, body: "ENT-2026-9999" }),
+      "entity_unknown",
+    );
     refusedWith(await act(w, recordAdoption, base, w.ctx.sessionless), "not_a_member");
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     refusedWith(await act(w, recordAdoption, { ...base, cites: whole(hidden) }, w.ctx.bo), "passage_unknown");
   },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
-  "a held law imposes a norm on a body, citing its own passage; a policy or a law with no text imposes nothing": async (s) => {
+  "a held law imposes a norm on a body, citing its own passage; a policy or a law with no text imposes nothing": async (
+    s,
+  ) => {
     const w = await world(s);
     const board = await entity(w);
     const doc = captured(w);
@@ -232,7 +252,11 @@ export const Cases = casesObject({
     assert.equal(held.author, "ann");
     const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, lawDoc);
     refusedWith(await act(w, recordImposition, { ...args, by: { norm: policy.id, path: null } }), "not_an_imposer");
-    const cited = await wrote(w, declareNorm, declaration([], { kind: "statute", held: { state: "cited", citedBy: whole(doc) } }));
+    const cited = await wrote(
+      w,
+      declareNorm,
+      declaration([], { kind: "statute", held: { state: "cited", citedBy: whole(doc) } }),
+    );
     refusedWith(await act(w, recordImposition, { ...args, by: { norm: cited.id, path: null } }), "not_an_imposer");
     refusedWith(await act(w, recordImposition, { ...args, by: { norm: law.id, path: "9" } }), "portion_unknown");
     refusedWith(await act(w, recordImposition, { ...args, body: "ENT-2026-9999" }), "entity_unknown");
@@ -253,17 +277,27 @@ export const Cases = casesObject({
     refusedWith(await act(w, declareBenchmark, { norm: n.id, body: "ENT-2026-9999", reason: "x" }), "entity_unknown");
     refusedWith(await act(w, declareBenchmark, { norm: "STD-2026-9999", body: board, reason: "x" }), "norm_unknown");
     refusedWith(await act(w, declareBenchmark, { norm: n.id, body: board, reason: "" }), "text_malformed");
-    refusedWith(await act(w, declareBenchmark, { norm: n.id, body: board, reason: "x" }, w.ctx.sessionless), "not_a_member");
+    refusedWith(
+      await act(w, declareBenchmark, { norm: n.id, body: board, reason: "x" }, w.ctx.sessionless),
+      "not_a_member",
+    );
     refusedWith(await act(w, declareBenchmark, { norm: n.id, body: board }), "arguments_malformed");
   },
 
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:p49erd — A known-through date is no later than its source's latest retrieval day, except a member's upload, answered as stated
-  "a known-through date is no later than the source's latest retrieval day; an upload's is answered as stated": async (s) => {
+  "a known-through date is no later than the source's latest retrieval day; an upload's is answered as stated": async (
+    s,
+  ) => {
     const w = await world(s);
     const n = await norm(w);
     const fetched = captured(w, { receivedAt: Date.UTC(2026, 5, 10, 15) });
-    const args = { norm: n.id, through: "2026-06-10", source: whole(fetched), reason: "Checked the codifier that day." };
+    const args = {
+      norm: n.id,
+      through: "2026-06-10",
+      source: whole(fetched),
+      reason: "Checked the codifier that day.",
+    };
     const known = await wrote(w, recordKnownThrough, args);
     assert.equal(known.as, "retrieved");
     refusedWith(await act(w, recordKnownThrough, { ...args, through: "2026-06-11" }), "through_past_retrieval");
@@ -282,7 +316,9 @@ export const Cases = casesObject({
     void DAY;
   },
 
-  "a withdrawal is refused for a fact unknown or unseen, a portion, a blank reason, and a caller not a member": async (s) => {
+  "a withdrawal is refused for a fact unknown or unseen, a portion, a blank reason, and a caller not a member": async (
+    s,
+  ) => {
     const w = await world(s);
     const board = await entity(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });

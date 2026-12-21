@@ -35,7 +35,9 @@ export const Cases = casesObject({
   // canon:rf0twj — Every read of a norm carries who declared it and when
   // canon:9wvs0a — A norm's citation is matched against the sources of norms in the team's active profiles
   // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
-  "a member declares a norm from its captured text; every read carries the declaration, its source and its key": async (s) => {
+  "a member declares a norm from its captured text; every read carries the declaration, its source and its key": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const n = await wrote(w, declareNorm, declaration(whole(doc)));
@@ -64,7 +66,9 @@ export const Cases = casesObject({
   },
 
   // canon:wxcd3j — A declared kind or issuer that differs from the matched source's is kept as declared, with the difference stated
-  "a declared kind or issuer that differs from the matched source's is kept as declared, the difference named": async (s) => {
+  "a declared kind or issuer that differs from the matched source's is kept as declared, the difference named": async (
+    s,
+  ) => {
     const w = await world(s);
     const n = await norm(w, { kind: "statute", issuer: { name: "Harbour Master" } });
     assert.equal(n.kind, "statute");
@@ -99,21 +103,25 @@ export const Cases = casesObject({
     assert.deepEqual(n.issuer, { entity: board });
     const parcel = await entity(w, "parcel", "Lot 4");
     refusedWith(await act(w, declareNorm, declaration(whole(doc), { issuer: { entity: parcel } })), "entity_unknown");
-    refusedWith(await act(w, declareNorm, declaration(whole(doc), { issuer: { entity: "ENT-2026-9999" } })), "entity_unknown");
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(doc), { issuer: { entity: "ENT-2026-9999" } })),
+      "entity_unknown",
+    );
   },
 
   // canon:4jshcw — A norm is held in one of three states: its text held, cited, or not found
   // canon:2eqym1 — A cited entry records the passage that cites it, and a not-found entry records the search made
-  "a norm the team knows of is entered cited, with the passage that cites it; one looked for, not found, with the search": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: page(doc, 2) } }));
-    assert.deepEqual(cited.held, { state: "cited", citedBy: page(doc, 2) });
-    assert.deepEqual(cited.passages, []);
-    const search = { places: ["the clerk's website", page(doc, 0)], request: "PRR-14", answer: page(doc, 1) };
-    const absent = await wrote(w, declareNorm, declaration([], { held: { state: "not_found", search } }));
-    assert.deepEqual(absent.held, { state: "not_found", search });
-  },
+  "a norm the team knows of is entered cited, with the passage that cites it; one looked for, not found, with the search":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: page(doc, 2) } }));
+      assert.deepEqual(cited.held, { state: "cited", citedBy: page(doc, 2) });
+      assert.deepEqual(cited.passages, []);
+      const search = { places: ["the clerk's website", page(doc, 0)], request: "PRR-14", answer: page(doc, 1) };
+      const absent = await wrote(w, declareNorm, declaration([], { held: { state: "not_found", search } }));
+      assert.deepEqual(absent.held, { state: "not_found", search });
+    },
 
   "a held state and what it rests on that disagree are refused held_malformed": async (s) => {
     const w = await world(s);
@@ -127,7 +135,11 @@ export const Cases = casesObject({
       { state: "not_found", text: [whole(doc)], search: { places: ["x"], request: null, answer: null } },
     ];
     for (const held of malformed)
-      refusedWith(await act(w, declareNorm, declaration([], { held })), "held_malformed", JSON.stringify(held).slice(0, 60));
+      refusedWith(
+        await act(w, declareNorm, declaration([], { held })),
+        "held_malformed",
+        JSON.stringify(held).slice(0, 60),
+      );
   },
 
   // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
@@ -165,7 +177,10 @@ export const Cases = casesObject({
     const old = value(await act(w, readNorm, { norm: cited.id }));
     assert.equal(old.norm.supersededBy, found.id);
     refusedWith(await act(w, declareNorm, declaration(whole(doc), { supersedes: cited.id })), "supersession_refused");
-    refusedWith(await act(w, declareNorm, declaration(whole(doc), { supersedes: "STD-2026-9999" })), "supersession_refused");
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(doc), { supersedes: "STD-2026-9999" })),
+      "supersession_refused",
+    );
     const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, doc);
     refusedWith(await act(w, declareNorm, declaration(whole(doc), { supersedes: policy.id })), "supersession_refused");
   },
@@ -199,22 +214,26 @@ export const Cases = casesObject({
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
-  "a policy captured from a hidden project's material keeps its sight; a law, or projects short of the text's, are refused": async (s) => {
-    const w = await world(s);
-    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
-    assert.deepEqual(policy.notPublic, { releaseBy: [PROJECT_A] });
-    refusedWith(await act(w, readNorm, { norm: policy.id }, w.ctx.bo), "norm_unknown");
-    refusedWith(
-      await act(w, declareNorm, declaration(whole(hidden), { restrictedTo: [PROJECT_A] })),
-      "restriction_refused",
-    );
-    refusedWith(
-      await act(w, declareNorm, declaration(whole(hidden), { kind: "policy", restrictedTo: ["PRJ-2026-0002"] })),
-      "restriction_refused",
-    );
-    refusedWith(await act(w, declareNorm, declaration(whole(hidden), { kind: "policy", restrictedTo: [] })), "restriction_refused");
-  },
+  "a policy captured from a hidden project's material keeps its sight; a law, or projects short of the text's, are refused":
+    async (s) => {
+      const w = await world(s);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
+      assert.deepEqual(policy.notPublic, { releaseBy: [PROJECT_A] });
+      refusedWith(await act(w, readNorm, { norm: policy.id }, w.ctx.bo), "norm_unknown");
+      refusedWith(
+        await act(w, declareNorm, declaration(whole(hidden), { restrictedTo: [PROJECT_A] })),
+        "restriction_refused",
+      );
+      refusedWith(
+        await act(w, declareNorm, declaration(whole(hidden), { kind: "policy", restrictedTo: ["PRJ-2026-0002"] })),
+        "restriction_refused",
+      );
+      refusedWith(
+        await act(w, declareNorm, declaration(whole(hidden), { kind: "policy", restrictedTo: [] })),
+        "restriction_refused",
+      );
+    },
 
   // canon:atkneg — A declaration may name the inquiry it was declared from, answered only to a viewer who may see that inquiry
   "a declaration names the inquiry it was declared from, withheld from a viewer who may not see it": async (s) => {
@@ -223,17 +242,31 @@ export const Cases = casesObject({
     const n = await norm(w, { inquiry: from });
     assert.equal(n.inquiry, from);
     assert.equal(value(await act(w, readNorm, { norm: n.id }, w.ctx.bo)).norm.inquiry, null);
-    refusedWith(await act(w, declareNorm, declaration(whole(captured(w)), { inquiry: from }), w.ctx.bo), "inquiry_unseen");
-    refusedWith(await act(w, declareNorm, declaration(whole(captured(w)), { inquiry: "PRJ-2026-0099" })), "inquiry_unseen");
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(captured(w)), { inquiry: from }), w.ctx.bo),
+      "inquiry_unseen",
+    );
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(captured(w)), { inquiry: "PRJ-2026-0099" })),
+      "inquiry_unseen",
+    );
   },
 
-  "the kind's layer judges the detail: held as it answers, refused with its code, refused where it takes none": async (s) => {
+  "the kind's layer judges the detail: held as it answers, refused with its code, refused where it takes none": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const kept = await norm(w, { kind: "policy", citation: "HSO 4/21", detail: { family: "harbour" } }, doc);
     assert.deepEqual(kept.detail, { family: "harbour" });
-    refusedWith(await act(w, declareNorm, declaration(whole(doc), { kind: "policy", detail: { bad: true } })), "detail_refused");
-    refusedWith(await act(w, declareNorm, declaration(whole(doc), { detail: { edition: "2024" } })), "detail_not_taken");
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(doc), { kind: "policy", detail: { bad: true } })),
+      "detail_refused",
+    );
+    refusedWith(
+      await act(w, declareNorm, declaration(whole(doc), { detail: { edition: "2024" } })),
+      "detail_not_taken",
+    );
   },
 
   // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
@@ -258,15 +291,31 @@ export const Cases = casesObject({
       [{ reason: "" }, "text_malformed"],
       [{ reason: "x".repeat(2001) }, "text_malformed"],
       [{ issuer: { name: " " } }, "text_malformed"],
-      [{ period: { start: { stated: true, date: { value: "2026-02-30", precision: "day", zone: "UTC" }, cites: whole(doc) }, end: UNSTATED } }, "date_malformed"],
-      [{ copy: { declared: "official", saysOfItself: [], currentThrough: { date: "soon", cites: whole(doc) } } }, "date_malformed"],
+      [
+        {
+          period: {
+            start: { stated: true, date: { value: "2026-02-30", precision: "day", zone: "UTC" }, cites: whole(doc) },
+            end: UNSTATED,
+          },
+        },
+        "date_malformed",
+      ],
+      [
+        { copy: { declared: "official", saysOfItself: [], currentThrough: { date: "soon", cites: whole(doc) } } },
+        "date_malformed",
+      ],
       [{ kind: "contract" }, "kind_unregistered"],
       [{ kind: "nonsense" }, "kind_unregistered"],
       [{ period: { start: { stated: true, event: "EVT-2026-9999" }, end: UNSTATED } }, "event_unknown"],
       [{ held: { state: "text", text: [whole(hidden)] } }, "passage_unknown"],
       [{ period: { start: on("2026-01-01", whole(doc)), end: on("2025-01-01", whole(doc)) } }, "period_inverted"],
     ];
-    for (const [over, code] of cases) refusedWith(await act(w, declareNorm, declaration(whole(doc), over), w.ctx.bo), code, JSON.stringify(over).slice(0, 80));
+    for (const [over, code] of cases)
+      refusedWith(
+        await act(w, declareNorm, declaration(whole(doc), over), w.ctx.bo),
+        code,
+        JSON.stringify(over).slice(0, 80),
+      );
     const ok = await norm(w, { period: { start: { stated: true, event: undated.id }, end: UNSTATED } }, doc);
     assert.deepEqual(ok.period.start, { stated: true, event: undated.id });
   },

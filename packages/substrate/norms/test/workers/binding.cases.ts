@@ -66,7 +66,11 @@ export const Cases = casesObject({
       why: "not_recorded",
       restsOn: [{ issued: true }, { kindDefault: "undetermined" }],
     });
-    const open = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 1", period: period(doc, "2020-01-01", null) }, doc);
+    const open = await norm(
+      w,
+      { issuer: { entity: board }, citation: "Harbour notice 1", period: period(doc, "2020-01-01", null) },
+      doc,
+    );
     assert.deepEqual(bound(w, open, board, "2022-01-01"), {
       answer: "undetermined",
       why: "in_force_undetermined",
@@ -76,58 +80,74 @@ export const Cases = casesObject({
 
   // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
   // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
-  "unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind": async (s) => {
-    const w = await world(s);
-    const board = await entity(w);
-    const doc = captured(w);
-    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", period: period(doc, "2020-01-01", "2030-12-31") }, doc);
-    assert.deepEqual(bound(w, policy, board, "2022-01-01"), { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }] });
-    const law = await norm(w, { period: period(doc, "2020-01-01", "2030-12-31") }, doc);
-    const declared = await wrote(w, declareBenchmark, { norm: law.id, body: board, reason: "Compared against it." });
-    assert.deepEqual(bound(w, law, board, "2022-01-01"), { answer: "benchmark", restsOn: [{ benchmark: declared.id }] });
-    await wrote(w, withdrawFact, { fact: declared.id, reason: "No longer compared." });
-    assert.equal(bound(w, law, board, "2022-01-01").answer, "undetermined");
-  },
+  "unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const doc = captured(w);
+      const policy = await norm(
+        w,
+        { kind: "policy", citation: "HSO 4/21", period: period(doc, "2020-01-01", "2030-12-31") },
+        doc,
+      );
+      assert.deepEqual(bound(w, policy, board, "2022-01-01"), {
+        answer: "benchmark",
+        restsOn: [{ kindDefault: "benchmark" }],
+      });
+      const law = await norm(w, { period: period(doc, "2020-01-01", "2030-12-31") }, doc);
+      const declared = await wrote(w, declareBenchmark, { norm: law.id, body: board, reason: "Compared against it." });
+      assert.deepEqual(bound(w, law, board, "2022-01-01"), {
+        answer: "benchmark",
+        restsOn: [{ benchmark: declared.id }],
+      });
+      await wrote(w, withdrawFact, { fact: declared.id, reason: "No longer compared." });
+      assert.equal(bound(w, law, board, "2022-01-01").answer, "undetermined");
+    },
 
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-  "an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined": async (s) => {
-    const w = await world(s);
-    const board = await entity(w);
-    const doc = captured(w);
-    const actDoc = captured(w);
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") }, doc);
-    const resolution = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" }, actDoc);
-    const adoption = await wrote(w, recordAdoption, {
-      norm: code.id,
-      body: null,
-      act: { norm: resolution.id },
-      cites: whole(actDoc),
-      from: { date: "2025-01-01" },
-      detail: null,
-      reason: "Adopted by resolution.",
-    });
-    assert.deepEqual(bound(w, code, board, "2025-01-01"), { answer: "binds", restsOn: [{ adoption: adoption.id }] });
-    assert.deepEqual(bound(w, code, board, "2024-12-31"), {
-      answer: "benchmark",
-      restsOn: [{ adoption: adoption.id }, { kindDefault: "benchmark" }],
-    });
-    assert.equal(bound(w, code, board, "2031-01-01").answer, "benchmark");
-    const undated = await event(w, null, "vote");
-    const second = await wrote(w, recordAdoption, {
-      norm: code.id,
-      body: null,
-      act: { norm: resolution.id },
-      cites: whole(actDoc),
-      from: { event: undated.id },
-      detail: null,
-      reason: "Adopted again at a meeting not yet dated.",
-    });
-    assert.deepEqual(bound(w, code, board, "2024-12-31"), {
-      answer: "undetermined",
-      why: "date_undetermined",
-      restsOn: [{ adoption: adoption.id }, { adoption: second.id }],
-    });
-  },
+  "an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const doc = captured(w);
+      const actDoc = captured(w);
+      const code = await norm(
+        w,
+        { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") },
+        doc,
+      );
+      const resolution = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" }, actDoc);
+      const adoption = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: null,
+        act: { norm: resolution.id },
+        cites: whole(actDoc),
+        from: { date: "2025-01-01" },
+        detail: null,
+        reason: "Adopted by resolution.",
+      });
+      assert.deepEqual(bound(w, code, board, "2025-01-01"), { answer: "binds", restsOn: [{ adoption: adoption.id }] });
+      assert.deepEqual(bound(w, code, board, "2024-12-31"), {
+        answer: "benchmark",
+        restsOn: [{ adoption: adoption.id }, { kindDefault: "benchmark" }],
+      });
+      assert.equal(bound(w, code, board, "2031-01-01").answer, "benchmark");
+      const undated = await event(w, null, "vote");
+      const second = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: null,
+        act: { norm: resolution.id },
+        cites: whole(actDoc),
+        from: { event: undated.id },
+        detail: null,
+        reason: "Adopted again at a meeting not yet dated.",
+      });
+      assert.deepEqual(bound(w, code, board, "2024-12-31"), {
+        answer: "undetermined",
+        why: "date_undetermined",
+        restsOn: [{ adoption: adoption.id }, { adoption: second.id }],
+      });
+    },
 
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
   "an imposition binds while both the imposing law and the norm are in force": async (s) => {
@@ -135,8 +155,16 @@ export const Cases = casesObject({
     const board = await entity(w);
     const doc = captured(w);
     const lawDoc = captured(w);
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") }, doc);
-    const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4", period: period(lawDoc, "2022-01-01", "2030-12-31") }, lawDoc);
+    const code = await norm(
+      w,
+      { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") },
+      doc,
+    );
+    const law = await norm(
+      w,
+      { kind: "statute", citation: "Harbour Act s. 4", period: period(lawDoc, "2022-01-01", "2030-12-31") },
+      lawDoc,
+    );
     const imposed = await wrote(w, recordImposition, {
       norm: code.id,
       body: board,
@@ -153,8 +181,16 @@ export const Cases = casesObject({
     const board = await entity(w);
     const doc = captured(w);
     const lawDoc = captured(w);
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") }, doc);
-    const bylaw = await norm(w, { issuer: { entity: board }, period: period(lawDoc, "2020-01-01", "2030-12-31") }, lawDoc);
+    const code = await norm(
+      w,
+      { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") },
+      doc,
+    );
+    const bylaw = await norm(
+      w,
+      { issuer: { entity: board }, period: period(lawDoc, "2020-01-01", "2030-12-31") },
+      lawDoc,
+    );
     const relation = value(
       writeRelation(w.layers.standards, w.ctx.ann, {
         kind: roleKinds(w.norms).incorporates as never,
@@ -178,8 +214,14 @@ export const Cases = casesObject({
     const w = await world(s);
     const board = await entity(w);
     const n = await norm(w);
-    refusedWith(binds(w.norms, w.ctx.ann, { norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }), "norm_unknown");
-    refusedWith(binds(w.norms, w.ctx.ann, { norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }), "entity_unknown");
+    refusedWith(
+      binds(w.norms, w.ctx.ann, { norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }),
+      "norm_unknown",
+    );
+    refusedWith(
+      binds(w.norms, w.ctx.ann, { norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }),
+      "entity_unknown",
+    );
     refusedWith(binds(w.norms, w.ctx.ann, { norm: n.id, body: board, date: "soon" }), "date_malformed");
     const answered = value(await act(w, bindsAt, { norm: n.id, body: board, date: "2025-01-01" }, w.ctx.assistant));
     assert.equal(answered.answer, "undetermined");
@@ -189,38 +231,52 @@ export const Cases = casesObject({
 
   // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
   // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-  "whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled": async (s) => {
-    const w = await world(s);
-    const board = await entity(w);
-    const doc = captured(w);
-    const actDoc = captured(w);
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} }, doc);
-    const resolution = await norm(w, { issuer: { entity: board }, kind: "statute", citation: "Harbour Act s. 5" }, actDoc);
-    const adoption = await wrote(w, recordAdoption, {
-      norm: code.id,
-      body: null,
-      act: { norm: resolution.id },
-      cites: whole(actDoc),
-      from: { date: "2025-01-01" },
-      detail: null,
-      reason: "Adopted.",
-    });
-    const imposition = await wrote(w, recordImposition, {
-      norm: code.id,
-      body: board,
-      by: { norm: resolution.id, path: null },
-      cites: whole(actDoc),
-      reason: "Imposed.",
-    });
-    const benchmark = await wrote(w, declareBenchmark, { norm: code.id, body: board, reason: "Compared." });
-    const whom = value(await act(w, whomItBinds, { norm: code.id }));
-    assert.deepEqual(whom.adoptions.map((one) => one.id), [adoption.id]);
-    assert.deepEqual(whom.impositions.map((one) => one.id), [imposition.id]);
-    assert.deepEqual(whom.benchmarks.map((one) => one.id), [benchmark.id]);
-    assert.deepEqual(whom.commitments, { unread: true });
-    refusedWith(await act(w, whomItBinds, { norm: "STD-2026-9999" }), "norm_unknown");
-    refusedWith(await act(w, whomItBinds, {}), "arguments_malformed");
-  },
+  "whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const doc = captured(w);
+      const actDoc = captured(w);
+      const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} }, doc);
+      const resolution = await norm(
+        w,
+        { issuer: { entity: board }, kind: "statute", citation: "Harbour Act s. 5" },
+        actDoc,
+      );
+      const adoption = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: null,
+        act: { norm: resolution.id },
+        cites: whole(actDoc),
+        from: { date: "2025-01-01" },
+        detail: null,
+        reason: "Adopted.",
+      });
+      const imposition = await wrote(w, recordImposition, {
+        norm: code.id,
+        body: board,
+        by: { norm: resolution.id, path: null },
+        cites: whole(actDoc),
+        reason: "Imposed.",
+      });
+      const benchmark = await wrote(w, declareBenchmark, { norm: code.id, body: board, reason: "Compared." });
+      const whom = value(await act(w, whomItBinds, { norm: code.id }));
+      assert.deepEqual(
+        whom.adoptions.map((one) => one.id),
+        [adoption.id],
+      );
+      assert.deepEqual(
+        whom.impositions.map((one) => one.id),
+        [imposition.id],
+      );
+      assert.deepEqual(
+        whom.benchmarks.map((one) => one.id),
+        [benchmark.id],
+      );
+      assert.deepEqual(whom.commitments, { unread: true });
+      refusedWith(await act(w, whomItBinds, { norm: "STD-2026-9999" }), "norm_unknown");
+      refusedWith(await act(w, whomItBinds, {}), "arguments_malformed");
+    },
 
   "commitments are read through the registered reader, its refusal answered as refused": async (s) => {
     const w = await world(s, {
@@ -246,7 +302,11 @@ export const Cases = casesObject({
     const board = await entity(w);
     const doc = captured(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") }, doc);
+    const code = await norm(
+      w,
+      { kind: "standard", citation: "MHS 101", detail: {}, period: period(doc, "2010-01-01", "2030-12-31") },
+      doc,
+    );
     const policy = await norm(
       w,
       { kind: "policy", citation: "HSO 4/21", issuer: { entity: board }, restrictedTo: [PROJECT_A] },

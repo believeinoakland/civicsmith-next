@@ -82,7 +82,11 @@ export function judgedDetail<J>(
   ctx: CallContext,
   judged: J,
   detail: JsonValue,
-): Outcome<JsonValue, C.DetailRefused | C.DetailNotTaken, { readonly end?: "from" | "to"; readonly layerCode?: string }> {
+): Outcome<
+  JsonValue,
+  C.DetailRefused | C.DetailNotTaken,
+  { readonly end?: "from" | "to"; readonly layerCode?: string }
+> {
   if (validator === undefined) return detail === null ? accept(null) : refuse("detail_not_taken");
   const answer = validator(ctx, judged);
   return answer.ok ? accept(answer.value) : refuse("detail_refused", { layerCode: answer.code });

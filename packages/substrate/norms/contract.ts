@@ -529,8 +529,9 @@ export type VersionBasis =
   | { readonly captures: readonly [CitedPassage, CitedPassage] };
 
 /** A passage of the norm's text as read now: the passage, its document's standing in the record, and whether a newer
- *  capture of that document holds the passage (`null` while none is newer), so a changed text is seen and nothing is
- *  moved. A newer capture is a later revision of the document's bundle (`kernel/record`'s history); whether it holds
+ *  capture of that document holds the passage (`null` while none is newer or the passage reader cannot tell, and in the
+ *  synchronous reads for the layers, `normOf`, `normsOfKinds` and the ops' pages of norms, which cannot ask the reader;
+ *  `readNorm` asks it), so a changed text is seen and nothing is moved. A newer capture is a later revision of the document's bundle (`kernel/record`'s history); whether it holds
  *  the passage is the passage reader's judgment, the one that answers a passage's sight. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type PassageStanding = {

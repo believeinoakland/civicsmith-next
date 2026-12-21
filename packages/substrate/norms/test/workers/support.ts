@@ -89,7 +89,15 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { type Event, holdEvent, registerHypothesisTest, startTime, TIME_PACKAGE, TIME_WORK_KIND, type Time } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  holdEvent,
+  registerHypothesisTest,
+  startTime,
+  TIME_PACKAGE,
+  TIME_WORK_KIND,
+  type Time,
+} from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
   declareNorm,

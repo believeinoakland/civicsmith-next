@@ -70,55 +70,80 @@ export const Cases = casesObject({
     assert.deepEqual(at(w, open, "2022-01-01").reason, { boundNotStated: "start" });
     assert.equal(at(w, open, "2025-01-01").answer, "not_in_force");
     const ended = await norm(w, { citation: "Harbour notice 3", period: period(doc, "2020-01-01", null) }, doc);
-    assert.deepEqual(at(w, ended, "2022-01-01"), { answer: "undetermined", reason: { boundNotStated: "end" }, version: null });
+    assert.deepEqual(at(w, ended, "2022-01-01"), {
+      answer: "undetermined",
+      reason: { boundNotStated: "end" },
+      version: null,
+    });
     assert.equal(at(w, ended, "2019-01-01").answer, "not_in_force");
   },
 
   // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
   // canon:84kats — An imprecise date is held as a band, graded, and never guessed
-  "a bound resting on an event reads the event's date; an event with no date, or a band holding the date, is undetermined": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const enacted = await event(w, "2021-03-01");
-    const undated = await event(w, null);
-    const n = await norm(
-      w,
-      { citation: "Harbour notice 4", period: { start: { stated: true, event: enacted.id }, end: on("2030-01-01", whole(doc)) } },
-      doc,
-    );
-    assert.equal(at(w, n, "2021-02-28").answer, "not_in_force");
-    assert.equal(at(w, n, "2021-03-01").answer, "in_force");
-    const blind = await norm(
-      w,
-      { citation: "Harbour notice 5", period: { start: { stated: true, event: undated.id }, end: on("2030-01-01", whole(doc)) } },
-      doc,
-    );
-    assert.deepEqual(at(w, blind, "2025-01-01").reason, { eventUndated: undated.id });
-    const band = await norm(
-      w,
-      {
-        citation: "Harbour notice 6",
-        period: {
-          start: { stated: true, date: { value: "2021-03", precision: "edtf", zone: "America/Halifax" }, cites: whole(doc) },
-          end: UNSTATED,
+  "a bound resting on an event reads the event's date; an event with no date, or a band holding the date, is undetermined":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const enacted = await event(w, "2021-03-01");
+      const undated = await event(w, null);
+      const n = await norm(
+        w,
+        {
+          citation: "Harbour notice 4",
+          period: { start: { stated: true, event: enacted.id }, end: on("2030-01-01", whole(doc)) },
         },
-      },
-      doc,
-    );
-    assert.equal(at(w, band, "2021-02-28").answer, "not_in_force");
-    assert.deepEqual(at(w, band, "2021-03-15").reason, { boundNotStated: "start" });
-  },
+        doc,
+      );
+      assert.equal(at(w, n, "2021-02-28").answer, "not_in_force");
+      assert.equal(at(w, n, "2021-03-01").answer, "in_force");
+      const blind = await norm(
+        w,
+        {
+          citation: "Harbour notice 5",
+          period: { start: { stated: true, event: undated.id }, end: on("2030-01-01", whole(doc)) },
+        },
+        doc,
+      );
+      assert.deepEqual(at(w, blind, "2025-01-01").reason, { eventUndated: undated.id });
+      const band = await norm(
+        w,
+        {
+          citation: "Harbour notice 6",
+          period: {
+            start: {
+              stated: true,
+              date: { value: "2021-03", precision: "edtf", zone: "America/Halifax" },
+              cites: whole(doc),
+            },
+            end: UNSTATED,
+          },
+        },
+        doc,
+      );
+      assert.equal(at(w, band, "2021-02-28").answer, "not_in_force");
+      assert.deepEqual(at(w, band, "2021-03-15").reason, { boundNotStated: "start" });
+    },
 
   // canon:7fzqj5 — A cited or not-found entry is never a measure, and its in-force answer is undetermined
   "a cited or not-found entry is undetermined, its text not held": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    const cited = await wrote(w, declareNorm, declaration([], { citation: "Harbour notice 7", held: { state: "cited", citedBy: whole(doc) } }));
-    assert.deepEqual(at(w, cited, "2025-01-01"), { answer: "undetermined", reason: { textNotHeld: "cited" }, version: null });
+    const cited = await wrote(
+      w,
+      declareNorm,
+      declaration([], { citation: "Harbour notice 7", held: { state: "cited", citedBy: whole(doc) } }),
+    );
+    assert.deepEqual(at(w, cited, "2025-01-01"), {
+      answer: "undetermined",
+      reason: { textNotHeld: "cited" },
+      version: null,
+    });
   },
 
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
-  "a version with no stated end, known in force through a date, is in force through it and undetermined after": async (s) => {
+  "a version with no stated end, known in force through a date, is in force through it and undetermined after": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const n = await norm(w, { citation: "Harbour notice 8", period: period(doc, "2020-01-01", null) }, doc);
@@ -137,47 +162,48 @@ export const Cases = casesObject({
 
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
-  "a temporal relation ends the version it acts on the day before its effective date; withdrawn, it bounds nothing": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const amendingDoc = captured(w);
-    const n = await norm(w, { citation: "Harbour notice 9", period: period(doc, "2020-01-01", null) }, doc);
-    const repealer = await norm(w, { citation: "Harbour notice 10" }, amendingDoc);
-    const repeal = value(
-      writeRelation(w.layers.law, w.ctx.ann, {
-        kind: roleKinds(w.norms).repeals as never,
-        from: { norm: repealer.id, path: null },
-        to: { norm: n.id, path: null },
-        cites: whole(amendingDoc),
-        effective: { date: "2024-07-01" },
-        detail: null,
-        reason: "Repealed by the later notice.",
-        proposal: null,
-      }),
-    );
-    assert.deepEqual(at(w, n, "2024-07-01"), {
-      answer: "not_in_force",
-      reason: { excludedBy: "end", boundBy: repeal.id },
-      version: null,
-    });
-    assert.equal(at(w, n, "2024-06-30").answer, "in_force");
-    await wrote(w, withdrawFact, { fact: repeal.id, reason: "Repeal was struck down." });
-    assert.deepEqual(at(w, n, "2024-07-01").reason, { boundNotStated: "end" });
-    const later = await event(w, null);
-    value(
-      writeRelation(w.layers.law, w.ctx.ann, {
-        kind: roleKinds(w.norms).amends as never,
-        from: { norm: repealer.id, path: null },
-        to: { norm: n.id, path: null },
-        cites: whole(amendingDoc),
-        effective: { event: later.id },
-        detail: null,
-        reason: "Amended on a day not yet known.",
-        proposal: null,
-      }),
-    );
-    assert.deepEqual(at(w, n, "2022-01-01").reason, { eventUndated: later.id });
-  },
+  "a temporal relation ends the version it acts on the day before its effective date; withdrawn, it bounds nothing":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const amendingDoc = captured(w);
+      const n = await norm(w, { citation: "Harbour notice 9", period: period(doc, "2020-01-01", null) }, doc);
+      const repealer = await norm(w, { citation: "Harbour notice 10" }, amendingDoc);
+      const repeal = value(
+        writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).repeals as never,
+          from: { norm: repealer.id, path: null },
+          to: { norm: n.id, path: null },
+          cites: whole(amendingDoc),
+          effective: { date: "2024-07-01" },
+          detail: null,
+          reason: "Repealed by the later notice.",
+          proposal: null,
+        }),
+      );
+      assert.deepEqual(at(w, n, "2024-07-01"), {
+        answer: "not_in_force",
+        reason: { excludedBy: "end", boundBy: repeal.id },
+        version: null,
+      });
+      assert.equal(at(w, n, "2024-06-30").answer, "in_force");
+      await wrote(w, withdrawFact, { fact: repeal.id, reason: "Repeal was struck down." });
+      assert.deepEqual(at(w, n, "2024-07-01").reason, { boundNotStated: "end" });
+      const later = await event(w, null);
+      value(
+        writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).amends as never,
+          from: { norm: repealer.id, path: null },
+          to: { norm: n.id, path: null },
+          cites: whole(amendingDoc),
+          effective: { event: later.id },
+          detail: null,
+          reason: "Amended on a day not yet known.",
+          proposal: null,
+        }),
+      );
+      assert.deepEqual(at(w, n, "2022-01-01").reason, { eventUndated: later.id });
+    },
 
   // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
   "a date past a codifier copy's current-through date is undetermined while no later version is held": async (s) => {
@@ -186,7 +212,11 @@ export const Cases = casesObject({
     const copy = { declared: "codifier", saysOfItself: [], currentThrough: { date: "2025-06-30", cites: whole(doc) } };
     const n = await norm(w, { copy, period: period(doc, "2020-01-01", "2030-12-31") }, doc);
     assert.equal(at(w, n, "2025-06-30").answer, "in_force");
-    assert.deepEqual(at(w, n, "2025-07-01"), { answer: "undetermined", reason: { pastCurrentThrough: "2025-06-30" }, version: null });
+    assert.deepEqual(at(w, n, "2025-07-01"), {
+      answer: "undetermined",
+      reason: { pastCurrentThrough: "2025-06-30" },
+      version: null,
+    });
     await norm(w, { period: period(doc, "2026-01-01", null) }, doc);
     const after = value(inForce(w.norms, w.ctx.ann, { norm: n.id, path: null, date: "2025-07-01" }));
     assert.equal(after.answer, "in_force");
@@ -194,7 +224,9 @@ export const Cases = casesObject({
 
   // canon:3nfd2b — Norms that share an instrument key are its versions
   // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
-  "an instrument's versions: the one covering the date answers; two covering it are undetermined, naming both": async (s) => {
+  "an instrument's versions: the one covering the date answers; two covering it are undetermined, naming both": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const first = await norm(w, { period: period(doc, "2010-01-01", "2019-12-31") }, doc);
@@ -207,7 +239,11 @@ export const Cases = casesObject({
     assert.equal(at(w, first, "2025-01-01").version, second.id);
     assert.equal(byKey("2005-01-01").answer, "not_in_force");
     const third = await norm(w, { period: period(doc, "2024-01-01", "2026-12-31") }, doc);
-    assert.deepEqual(byKey("2025-01-01"), { answer: "undetermined", reason: { versionsCover: [second.id, third.id] }, version: null });
+    assert.deepEqual(byKey("2025-01-01"), {
+      answer: "undetermined",
+      reason: { versionsCover: [second.id, third.id] },
+      version: null,
+    });
     await norm(w, { period: period(doc, null, null) }, doc);
     assert.equal(byKey("2015-01-01").answer, "undetermined");
     assert.ok("noVersionDecides" in byKey("2015-01-01").reason);
@@ -228,7 +264,11 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const policyDoc = captured(w);
-    const target = await norm(w, { citation: "Harbour notice 11", period: period(doc, "2020-01-01", "2030-12-31") }, doc);
+    const target = await norm(
+      w,
+      { citation: "Harbour notice 11", period: period(doc, "2020-01-01", "2030-12-31") },
+      doc,
+    );
     await portion(w, target, "2");
     const policy = await norm(
       w,
@@ -255,7 +295,11 @@ export const Cases = casesObject({
     assert.equal(at(w, target, "2023-01-01", "2").answer, "in_force");
     assert.equal(at(w, target, "2020-06-01", "2").answer, "in_force");
     assert.equal(at(w, target, "2022-01-01").answer, "in_force");
-    const unsure = await norm(w, { kind: "policy", citation: "HSO 5/21", period: period(policyDoc, "2021-01-01", null) }, policyDoc);
+    const unsure = await norm(
+      w,
+      { kind: "policy", citation: "HSO 5/21", period: period(policyDoc, "2021-01-01", null) },
+      policyDoc,
+    );
     await portion(w, unsure, "1");
     await portion(w, target, "3");
     value(
@@ -274,28 +318,41 @@ export const Cases = casesObject({
     });
   },
 
-  "an override until its own key's next revision lasts until that revision starts; an undated end is undetermined": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const policyDoc = captured(w);
-    const target = await norm(w, { citation: "Harbour notice 12", period: period(doc, "2020-01-01", "2030-12-31") }, doc);
-    await portion(w, target, "2");
-    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", period: period(policyDoc, "2021-01-01", "2030-12-31") }, policyDoc);
-    await portion(w, policy, "1");
-    value(
-      writeOverride(w.layers.policies, w.ctx.ann, {
-        by: { norm: policy.id, path: "1" as never },
-        target: { norm: target.id, path: "2" as never },
-        until: { revision: true },
-        cites: whole(policyDoc),
-        reason: "Displaced until the order is revised.",
-      }),
-    );
-    assert.equal(at(w, target, "2027-01-01", "2").answer, "overridden");
-    await norm(w, { kind: "policy", citation: "HSO 4/21", supersedes: policy.id, period: period(policyDoc, "2026-01-01", null) }, policyDoc);
-    assert.equal(at(w, target, "2027-01-01", "2").answer, "in_force");
-    assert.equal(at(w, target, "2025-01-01", "2").answer, "overridden");
-  },
+  "an override until its own key's next revision lasts until that revision starts; an undated end is undetermined":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const policyDoc = captured(w);
+      const target = await norm(
+        w,
+        { citation: "Harbour notice 12", period: period(doc, "2020-01-01", "2030-12-31") },
+        doc,
+      );
+      await portion(w, target, "2");
+      const policy = await norm(
+        w,
+        { kind: "policy", citation: "HSO 4/21", period: period(policyDoc, "2021-01-01", "2030-12-31") },
+        policyDoc,
+      );
+      await portion(w, policy, "1");
+      value(
+        writeOverride(w.layers.policies, w.ctx.ann, {
+          by: { norm: policy.id, path: "1" as never },
+          target: { norm: target.id, path: "2" as never },
+          until: { revision: true },
+          cites: whole(policyDoc),
+          reason: "Displaced until the order is revised.",
+        }),
+      );
+      assert.equal(at(w, target, "2027-01-01", "2").answer, "overridden");
+      await norm(
+        w,
+        { kind: "policy", citation: "HSO 4/21", supersedes: policy.id, period: period(policyDoc, "2026-01-01", null) },
+        policyDoc,
+      );
+      assert.equal(at(w, target, "2027-01-01", "2").answer, "in_force");
+      assert.equal(at(w, target, "2025-01-01", "2").answer, "overridden");
+    },
 
   // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
   // canon:qtcrnm — Every version seen is kept, resting on an enactment or on two differing captures of one address
@@ -305,7 +362,11 @@ export const Cases = casesObject({
     const after = captured(w, { receivedAt: Date.UTC(2025, 2, 10, 15) });
     const n = await norm(
       w,
-      { citation: "Harbour notice 13", basis: { captures: [whole(before), whole(after)] }, period: period(after, null, null) },
+      {
+        citation: "Harbour notice 13",
+        basis: { captures: [whole(before), whole(after)] },
+        period: period(after, null, null),
+      },
       after,
     );
     assert.equal(at(w, n, "2025-01-10").answer, "not_in_force");
@@ -333,18 +394,19 @@ export const Cases = casesObject({
   },
 
   // canon:7twzkr — The in-force read writes nothing
-  "the read registered with time answers in, out or undetermined, with the version, and null for a norm not seen": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const n = await norm(w, { period: period(doc, "2020-01-01", "2024-12-31") }, doc);
-    const read = inForceResolver(w.norms);
-    const day = (value: string) => ({ value, precision: "day" as const, zone: "America/Halifax" });
-    assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id });
-    assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null });
-    assert.deepEqual(value(read(w.ctx.ann, n.id, { value: "2024", precision: "edtf", zone: "UTC" })), {
-      inForce: "undetermined",
-      version: null,
-    });
-    assert.equal(value(read(w.ctx.ann, "STD-2026-9999" as Id<string>, day("2022-01-01"))), null);
-  },
+  "the read registered with time answers in, out or undetermined, with the version, and null for a norm not seen":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const n = await norm(w, { period: period(doc, "2020-01-01", "2024-12-31") }, doc);
+      const read = inForceResolver(w.norms);
+      const day = (value: string) => ({ value, precision: "day" as const, zone: "America/Halifax" });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, { value: "2024", precision: "edtf", zone: "UTC" })), {
+        inForce: "undetermined",
+        version: null,
+      });
+      assert.equal(value(read(w.ctx.ann, "STD-2026-9999" as Id<string>, day("2022-01-01"))), null);
+    },
 });
