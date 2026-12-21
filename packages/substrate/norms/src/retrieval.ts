@@ -23,7 +23,7 @@ export function retrievalDays(
   for (const file of view.value.files)
     for (const receipt of receiptsOf(state.given.provenance, ctx, file.sha256)) {
       if (receipt.document !== document) continue;
-      const day = localDay(receipt.at, zone);
+      const day = localDay(String(receipt.at).replace(/\.\d+Z$/, "Z"), zone);
       if (typeof day === "string") days.push(day);
     }
   if (days.length === 0) return null;

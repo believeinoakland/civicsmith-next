@@ -89,7 +89,7 @@ import {
   type EntityId,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { type Event, holdEvent, startTime, TIME_PACKAGE, TIME_WORK_KIND, type Time } from "@civicsmith/substrate-time";
+import { type Event, holdEvent, registerHypothesisTest, startTime, TIME_PACKAGE, TIME_WORK_KIND, type Time } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
   declareNorm,
@@ -309,6 +309,8 @@ export type World = {
   /** Whether the passage reader answers that a newer capture holds a passage. */
   readonly passages: { holds: boolean | null };
   readonly start: NormsStart;
+  /** Replaces the jurisdiction the reader gives. */
+  setJurisdiction(j: Jurisdiction): void;
 };
 
 export type Options = {
@@ -399,6 +401,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
+  value(registerHypothesisTest(time, () => false));
   const start: NormsStart = {
     store: value(bindPackage(store, NORMS_PACKAGE)),
     ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
@@ -454,6 +457,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     passages,
     start,
+    setJurisdiction(j) {
+      current = j;
+    },
   };
 }
 
