@@ -2,8 +2,8 @@
 // and the alarm the firing leaves.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { arm, fire, start } from "../../contract.ts";
-import { consumer, HOUR, MINUTE, ms, NOW, register, SECOND, world } from "./support.ts";
+import { arm, fire, health, start, watch } from "../../contract.ts";
+import { consumer, HOUR, MINUTE, memoryOver, ms, NOW, register, SECOND, settle, world } from "./support.ts";
 
 const PAST = NOW - MINUTE;
 
@@ -409,28 +409,187 @@ export const Cases = casesObject({
     assert.deepEqual(seen, [["scheduler", "scheduler", "all", null]]);
   },
 
-  // canon:dvbx9r — A firing is idempotent on re-entry
-  "a firing run again over the same storage asks each due consumer afresh and leaves the same alarm": async (state) => {
+  // canon:06a5jy — Firing
+  // canon:18xbfb — An idle instance holds no alarm and spends nothing
+  // canon:hkxjfr — Whether the scheduler is healthy is a signal for operating the instance, never shown to anyone; a stall recovers with no person acting
+  "a refused firing over owed work sets no alarm at now and does not count as completed; the watchdog re-arms it":
+    async (state) => {
+      const w = world(state, { admits: false });
+      const owed = consumer("drain", { due: () => PAST, wake: () => PAST });
+      register(w.hold("intake-capture"), owed);
+      register(w.hold("slice-assistant"), consumer("reap", { due: () => null, wake: () => NOW + HOUR }));
+      const nexts: (number | null)[] = [];
+      for (let i = 0; i < 4; i++) {
+        w.clock.set(NOW + 10 * i);
+        nexts.push(ms((await fire(w.scheduler)).next));
+      }
+      assert.deepEqual(nexts, [NOW + HOUR, NOW + HOUR, NOW + HOUR, NOW + HOUR], "only the wake still to come");
+      assert.equal(await state.storage.getAlarm(), NOW + HOUR);
+      assert.equal((await health(w.scheduler)).lastCompleted, null, "no refused firing completed");
+      await state.storage.deleteAlarm();
+      assert.equal((await watch(w.scheduler)).rearmed, true, "the watchdog brings the owed work back");
+      assert.equal(await state.storage.getAlarm(), NOW + 30);
+      assert.equal(owed.runs.length, 0);
+    },
+
+  // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+  // canon:18xbfb — An idle instance holds no alarm and spends nothing
+  "a past wake whose consumer is not due, or whose due throws, keeps no alarm; one due later wants its due": async (
+    state,
+  ) => {
     const w = world(state);
-    const rows = new Set<string>();
     const hold = w.hold("slice-operations");
-    for (const name of ["one", "two", "three"]) {
-      register(
-        hold,
-        consumer(name, {
-          due: () => NOW,
-          wake: () => NOW + HOUR,
-          run: () => {
-            rows.add(`${name}@${NOW}`);
-            return { endedRows: false };
-          },
-        }),
-      );
+    const idle = consumer("idle", { due: () => null, wake: () => PAST });
+    const broken = consumer("broken", {
+      due: () => {
+        throw new Error("no due");
+      },
+      wake: () => PAST,
+    });
+    register(hold, idle);
+    register(hold, broken);
+    const nexts: (number | null)[] = [];
+    for (let i = 0; i < 4; i++) {
+      w.clock.set(NOW + 10 * i);
+      nexts.push(ms((await fire(w.scheduler)).next));
     }
-    const first = await fire(w.scheduler);
-    const again = await fire(w.scheduler);
-    assert.deepEqual(again.ran, first.ran);
-    assert.deepEqual([...rows].sort(), [`one@${NOW}`, `three@${NOW}`, `two@${NOW}`], "one run's rows");
+    assert.deepEqual(nexts, [null, null, null, null]);
+    assert.deepEqual([idle.runs, broken.runs], [[], []]);
+    assert.equal(await state.storage.getAlarm(), null);
+    const later = world(state);
+    register(later.hold("slice-operations"), consumer("later", { due: () => NOW + MINUTE, wake: () => PAST }));
+    assert.equal(ms(await start(later.scheduler)), NOW + MINUTE, "a past wake waits for the due it can run at");
+  },
+
+  // canon:3sp61h — The scheduler tells each consumer the instant its own work began, and records it
+  "the instant each consumer's work began is recorded in the scheduler's memory": async (state) => {
+    const w = world(state);
+    const hold = w.hold("slice-assistant");
+    register(
+      hold,
+      consumer("first", {
+        phase: 1,
+        due: () => NOW,
+        run: () => {
+          w.clock.advance(6000);
+          return { endedRows: false };
+        },
+      }),
+    );
+    register(hold, consumer("second", { phase: 2, due: () => NOW }));
+    await fire(w.scheduler);
+    const kept = (await memoryOver(state).read()) as { began?: unknown };
+    assert.deepEqual(kept.began, { first: NOW, second: NOW + 6000 });
+  },
+
+  // canon:8eyzpk — What the scheduler remembers between firings is re-derived from storage at every run
+  "a damaged or older-shaped memory is read as nothing remembered, and the run proceeds": async (state) => {
+    for (const stored of [
+      "damaged",
+      [1, 2, 3],
+      {
+        held: { drain: "yesterday" },
+        inFlight: { drain: "now" },
+        next: 7,
+        began: null,
+        lastCompleted: "x",
+        watchdog: 3,
+      },
+      { heldConsumers: ["drain"], version: 1 },
+    ]) {
+      await memoryOver(state).write(stored);
+      const w = world(state);
+      const drain = consumer("drain", { due: () => NOW, wake: () => NOW + HOUR });
+      register(w.hold("intake-capture"), drain);
+      assert.equal(ms(await start(w.scheduler)), NOW + HOUR);
+      const report = await fire(w.scheduler);
+      assert.deepEqual([report.ran, report.threw, drain.runs], [["drain"], [], [NOW]], JSON.stringify(stored));
+      assert.equal(ms((await health(w.scheduler)).lastCompleted), NOW);
+      await state.storage.deleteAll();
+    }
+  },
+
+  // canon:dvbx9r — A firing is idempotent on re-entry
+  "a firing run again asks each consumer afresh, so work done is not done again, and leaves the same alarm and memory":
+    async (state) => {
+      const w = world(state);
+      const rows = new Map<string, number>();
+      const hold = w.hold("slice-operations");
+      for (const name of ["one", "two", "three"]) {
+        register(
+          hold,
+          consumer(name, {
+            due: () => (rows.has(name) ? null : NOW),
+            wake: () => NOW + HOUR,
+            run: () => {
+              rows.set(name, (rows.get(name) ?? 0) + 1);
+              return { endedRows: true };
+            },
+          }),
+        );
+      }
+      const first = await fire(w.scheduler);
+      const memory = await memoryOver(state).read();
+      const again = await fire(w.scheduler);
+      assert.deepEqual([first.ran, again.ran], [["one", "three", "two"], []]);
+      assert.deepEqual(
+        [...rows],
+        [
+          ["one", 1],
+          ["three", 1],
+          ["two", 1],
+        ],
+        "each row's work done once",
+      );
+      assert.deepEqual(await memoryOver(state).read(), memory);
+      assert.equal(await state.storage.getAlarm(), NOW + HOUR);
+    },
+
+  // canon:dvbx9r — A firing is idempotent on re-entry
+  "a firing cut before its end and run again by the next start leaves the result of one that ran once": async (
+    state,
+  ) => {
+    const rows = new Map<string, number>();
+    const plan = (name: string) =>
+      consumer(name, {
+        due: () => (rows.has(name) ? null : NOW),
+        wake: () => (rows.has(name) ? NOW + HOUR : NOW),
+        run: () => {
+          rows.set(name, (rows.get(name) ?? 0) + 1);
+          return { endedRows: true };
+        },
+      });
+    const cut = world(state);
+    const hold = cut.hold("slice-operations");
+    for (const name of ["one", "two"]) register(hold, plan(name));
+    // The deploy cuts the firing at its reconcile: its consumers ran, and nothing was kept or set.
+    const never = new Promise<void>(() => {});
+    cut.alarm.set = () => never;
+    cut.alarm.remove = () => never;
+    void fire(cut.scheduler);
+    await settle();
+    assert.deepEqual(
+      [...rows],
+      [
+        ["one", 1],
+        ["two", 1],
+      ],
+    );
+    assert.equal(await memoryOver(state).read(), null, "nothing was kept");
+    const restarted = world(state);
+    const again = restarted.hold("slice-operations");
+    for (const name of ["one", "two"]) register(again, plan(name));
+    assert.equal(ms(await start(restarted.scheduler)), NOW + HOUR);
+    const report = await fire(restarted.scheduler);
+    assert.deepEqual([report.ran, ms(report.next)], [[], NOW + HOUR]);
+    assert.deepEqual(
+      [...rows],
+      [
+        ["one", 1],
+        ["two", 1],
+      ],
+      "each row's work done once",
+    );
     assert.equal(await state.storage.getAlarm(), NOW + HOUR);
   },
 });

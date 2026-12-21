@@ -19,8 +19,10 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  type SchedulerMemory,
   type Scope,
   type Store,
+  schedulerMemory,
 } from "@civicsmith/kernel-store";
 import {
   type AlarmHost,
@@ -136,6 +138,13 @@ export function storeOver(state: DurableObjectState, clock: Clock): Store {
   return value(
     openStore(state.storage, value(parseStoreName("oakland-team")), clock, { fill: (b) => crypto.getRandomValues(b) }),
   );
+}
+
+/** The scheduler's memory in the case's own object, reached as at another start of the instance, so a case reads what
+ *  the scheduler kept or writes what a later start finds. */
+export function memoryOver(state: DurableObjectState): SchedulerMemory {
+  const handle = value(bindPackage(storeOver(state, testClock()), SCHEDULER_PACKAGE)) as PackageStore;
+  return value(schedulerMemory(handle));
 }
 
 export type World = {

@@ -3,7 +3,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { Health, Scheduler, SchedulerHold, WatchReport } from "../contract.ts";
 import { Recollection, type Remembered } from "./memory.ts";
 import { type Consumer, Hold, SchedulerState, wakeOf } from "./state.ts";
-import { instantOf } from "./time.ts";
+import { epochOf, instantOf } from "./time.ts";
 
 /** An alarm whose instant is further past than this is spent: the platform stops running an alarm whose runs it
  *  killed too often and goes on reporting its instant, so only setting it afresh starts it again. A live alarm that
@@ -20,9 +20,25 @@ export const spent = (at: number, now: number): boolean => at < now - SPENT_AFTE
 /** What a weighing of wakes found: the earliest wake wanted, or `null`, and the consumers whose wake threw. */
 export type Weighed = { readonly earliest: number | null; readonly threw: readonly Consumer[] };
 
+/** What a past wake wants of the alarm, read from the consumer's due asked now: nothing when the consumer is not due at
+ *  all, or its due throws, since the consumer is idle; its due when that is later, since it can do no work before;
+ *  otherwise the wake itself. So a past wake whose consumer will not run cannot keep the alarm firing. */
+// canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+function pastWants(consumer: Consumer, wake: number, now: Instant): number | null {
+  try {
+    const due = consumer.spec.due(now);
+    if (due === null) return null;
+    return due === "every_firing" ? wake : Math.max(wake, epochOf(due));
+  } catch {
+    return null;
+  }
+}
+
 /** Asks each consumer's wake afresh and returns the earliest. A consumer whose call is still running wants nothing:
  *  the firing that takes its result weighs it. A held consumer wants nothing until its wake changes, which releases
- *  it in the state given. */
+ *  it in the state given. A wake already past wants what `pastWants` reads, or nothing when only wakes still to come
+ *  are weighed. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:2nt1gv — A reconcile weighs every consumer's wake, not only those that just ran
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
@@ -32,9 +48,11 @@ export function weigh(
   remembered: Remembered,
   consumers: Iterable<Consumer>,
   now: Instant,
+  only: "every_wake" | "wakes_to_come" = "every_wake",
 ): Weighed {
   let earliest: number | null = null;
   const threw: Consumer[] = [];
+  const moment = epochOf(now);
   for (const consumer of consumers) {
     if (state.running(consumer.name)) continue;
     const wake = wakeOf(consumer, now);
@@ -43,7 +61,9 @@ export function weigh(
       if (remembered.held[consumer.name] === wake.at) continue;
       delete remembered.held[consumer.name];
     }
-    if (wake.at !== null && (earliest === null || wake.at < earliest)) earliest = wake.at;
+    let wants = wake.at;
+    if (wants !== null && wants <= moment) wants = only === "wakes_to_come" ? null : pastWants(consumer, wants, now);
+    if (wants !== null && (earliest === null || wants < earliest)) earliest = wants;
   }
   return { earliest, threw };
 }
@@ -95,14 +115,18 @@ export async function start(scheduler: Scheduler): Promise<Instant | null> {
   return instantOrNull(at);
 }
 
-/** Pulls the alarm to the instant given when that is earlier than the alarm set, or when none is set; never later.
- *  Returns the instant the alarm is set for, or `null`. */
+/** Pulls the alarm to the instant given when that is earlier than the alarm set, or when none is set or the one set is
+ *  spent: a spent alarm is one the platform no longer runs, so it holds nothing to move later. Returns the instant the
+ *  alarm is set for, or `null`. */
 // canon:wmgaph — Arming only schedules: it may pull the alarm earlier, never later, and runs and writes nothing
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+// canon:8v5qqb — The watchdog, and healing the alarm on a request
 async function pullEarlier(state: SchedulerState, want: number | null): Promise<number | null> {
   const current = await state.alarm.get();
   if (want === null) return current;
-  const at = Math.max(want, state.now());
-  if (current !== null && current <= at) return current;
+  const now = state.now();
+  const at = Math.max(want, now);
+  if (current !== null && current <= at && !spent(current, now)) return current;
   await state.alarm.set(at);
   return at;
 }
@@ -126,11 +150,10 @@ export async function arm(hold: SchedulerHold): Promise<Instant | null> {
   return instantOrNull(at);
 }
 
-/** Arms the alarm for a consumer whose late call has just settled, so the firing that takes its result comes; made
- *  inside a firing, it changes nothing, as that firing's reconcile weighs every wake. */
+/** Arms the alarm for a consumer whose late call has settled, so the firing that takes its result comes. Made outside
+ *  a firing only: a call that settles while a firing runs is taken by that firing, or armed for when it ends. */
 // canon:rbd7r8 — A consumer's call that outlasts the budget is neither abandoned nor started twice
 export async function armSettled(state: SchedulerState, consumer: Consumer): Promise<void> {
-  if (state.firing !== null) return;
   const wake = wakeOf(consumer, instantOf(state.now()));
   await pullEarlier(state, wake.at ?? state.now());
 }

@@ -113,6 +113,22 @@ export const Cases = casesObject({
     assert.equal(ms(report.next), NOW + 5000, "the work made during the firing is the next alarm");
   },
 
+  // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+  // canon:wmgaph — Arming only schedules: it may pull the alarm earlier, never later, and runs and writes nothing
+  "an arming over a spent alarm sets the alarm at the wake, so the instance wakes for the work": async (state) => {
+    const w = world(state);
+    const hold = w.hold("slice-operations");
+    const ledger = consumer("ledger", { due: () => NOW + SECOND, wake: () => NOW + SECOND });
+    register(hold, ledger);
+    await start(w.scheduler);
+    await state.storage.setAlarm(NOW - 7 * HOUR);
+    assert.equal(ms(await arm(hold)), NOW + SECOND);
+    assert.equal(await state.storage.getAlarm(), NOW + SECOND);
+    assert.deepEqual(ledger.runs, []);
+    await state.storage.setAlarm(NOW - 30 * SECOND);
+    assert.equal(ms(await arm(hold)), NOW - 30 * SECOND, "an alarm just past is live, and never moved later");
+  },
+
   // canon:446hnh — At a start the instance reconciles the alarm from durable state
   // canon:ah7f0t — Reconcile
   "a start sets the alarm to the earliest wake of every consumer": async (state) => {

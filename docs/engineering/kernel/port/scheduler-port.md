@@ -24,12 +24,12 @@ Old: 185 tests. The 9 files whose tests prove behaviour through the scheduler's 
 
 ## Contract changes
 
-None.
+None at the port. Two doc comments changed with the verification fixes; see Fixes.
 
 ## Decisions (technical, left open by the canon)
 
 1. **The watchdog's cycle** (`8v5qqb`, "two cycles"): read from the watchdog's own runs, the longest interval between the last three; unknown, and so never stalled, until it has run twice. Holds no cadence of its own; one doubled call cannot shrink it. Tradeoff: a late run lengthens it, so a stall is seen later, never sooner.
-2. **Spent**: an alarm more than 60 s past (the old module's measure of the platform's behaviour). `arm` leaves a spent alarm (never later); `heal` and `watch` replace it.
+2. **Spent**: an alarm more than 60 s past (the old module's measure of the platform's behaviour). `heal` and `watch` replace it, and since the verification fixes (V4) `arm` treats it as none set.
 3. **Never set in the past**: every set is `max(wake, now)`, outside firings too, so the reported instant is the one set.
 4. **Release points**: held consumers are released at `start`, by their own package's `arm`, and when their wake changes. `watch` and `heal` release none, so a stuck consumer cannot be retried every few seconds by requests.
 5. **"Inside a firing"** is this instance's running firing; `arm`, `heal` and `watch` made then read and set no alarm and return `null` (`watch` records its run).
@@ -47,3 +47,19 @@ None.
 ## Notice
 
 `nq7ffjm60` (the store's enforced rules) read: the scheduler issues no statement and declares no table, and uses only `schedulerMemory`, so nothing in it changes; it can be closed with this merge.
+
+## Fixes
+
+From the blind verification (`scheduler-verify.md`). 73 cases pass (72 in workerd, 1 in Node); the 8 new ones that test a defect fail on the code before the fixes.
+
+- V1 fixed: a firing refused admission weighs only wakes still to come and does not set `lastCompleted`, so it cannot set the alarm at now again and again, health sees the stall, and the watchdog re-arms the owed work (18xbfb, hkxjfr). Case in `firing.cases.ts`.
+- V2 fixed: in every reconcile a past wake wants what its consumer's due allows: nothing when the due is `null` or throws (idle, hbms06), the due when that is later, else the wake. Cases in `firing.cases.ts` (firing and start).
+- V3 fixed: a firing takes settled late calls again before its reconcile, and a call that settles after that is armed for when the firing ends (`armUntaken`; the report's `next` is the alarm then set). Two cases in `budget.cases.ts`.
+- V4 fixed: `arm` treats a spent alarm as none set (9pt351: an act leaves the alarm armed at the wake); a live alarm is still never moved later (wmgaph). Case in `arming.cases.ts`.
+- V5 fixed: the re-entry case now counts each row's work and compares the alarm and the kept memory after a second firing; a new case cuts a firing at its reconcile (nothing kept or set) and shows the next start and firing leave one run's result.
+- V6 fixed: a case reads the instant each consumer's work began from the kept memory (3sp61h); a case writes damaged and older-shaped values to the memory and shows the start and firing proceed (8eyzpk).
+- V7 rejected: rbd7r8 requires a call outlasting the budget to be neither abandoned nor awaited by the firing; the scheduler keeps the promise (`state.late`), chains its settling to an arming, and the next firing takes it. The contract gives the scheduler no `waitUntil`, and a storage object stays alive with its pending work. Already an open question on kr2j97 (port report Questions 1).
+- V8 rejected: the store's `Clock` (the interface given) offers only `now()`; every instant the scheduler reads comes from it. The wait is a timer bounding a real call, which the platform limits in real time, so it cannot run on a clock a test moves by hand; the budget cases do not depend on load, since calls that outlast it wait on gates.
+- V9 fixed: the case asserting the literal constant is removed; the grace is proved by behaviour (`firing.cases.ts`, due at +250 runs, +251 does not).
+
+Contract changes (doc comments only, no signature): `arm` now says a spent alarm is treated as none set (V4); `fire` says a firing refused admission sets the alarm only to a wake still to come and does not count as completed (V1). No other package's contract uses `arm` or `fire`.

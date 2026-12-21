@@ -163,6 +163,56 @@ export const Cases = casesObject({
     assert.deepEqual(names(next), { ran: [], threw: ["a-scan"], inFlight: [], budgetSpent: false });
   },
 
+  // canon:rbd7r8 — A consumer's call that outlasts the budget is neither abandoned nor started twice
+  // canon:e30e18 — A consumer that throws is reported under its own name, and every other consumer still runs
+  "a late call that settles while a later firing runs its consumers is taken and reported by that firing": async (
+    state,
+  ) => {
+    const w = world(state, { budget: BUDGET });
+    const hold = w.hold("intake-capture");
+    const held = gate();
+    untilDone(hold, "a-slow", { wait: held.promise, fail: true });
+    let second = false;
+    let done = false;
+    register(
+      hold,
+      consumer("b-other", {
+        due: () => (second && !done ? NOW : null),
+        run: async () => {
+          held.open();
+          await settle();
+          done = true;
+          return { endedRows: true };
+        },
+      }),
+    );
+    assert.deepEqual((await fire(w.scheduler)).inFlight, ["a-slow"]);
+    second = true;
+    const report = await fire(w.scheduler);
+    assert.deepEqual(names(report), { ran: ["b-other"], threw: ["a-slow"], inFlight: [], budgetSpent: false });
+    assert.equal(report.next, null, "both are done");
+  },
+
+  // canon:rbd7r8 — A consumer's call that outlasts the budget is neither abandoned nor started twice
+  "a late call that settles as a later firing sets the alarm arms the alarm when that firing ends": async (state) => {
+    const w = world(state, { budget: BUDGET });
+    const held = gate();
+    untilDone(w.hold("intake-capture"), "a-slow", { wait: held.promise, fail: true });
+    await fire(w.scheduler);
+    const remove = w.alarm.remove;
+    w.alarm.remove = async () => {
+      held.open();
+      await settle();
+      await remove();
+    };
+    const report = await fire(w.scheduler);
+    assert.deepEqual(names(report), { ran: [], threw: [], inFlight: [], budgetSpent: false });
+    assert.equal(ms(report.next), NOW, "the settled call armed the alarm");
+    assert.equal(await state.storage.getAlarm(), NOW);
+    const taken = await fire(w.scheduler);
+    assert.deepEqual(names(taken), { ran: [], threw: ["a-slow"], inFlight: [], budgetSpent: false });
+  },
+
   // canon:8eyzpk — What the scheduler remembers between firings is re-derived from storage at every run
   // canon:dvbx9r — A firing is idempotent on re-entry
   "after a restart, a call that was in flight died with its instance: its consumer is asked afresh and runs again":

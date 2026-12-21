@@ -7,7 +7,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindSchedulerPackage,
   createScheduler,
-  DUE_GRACE_MILLISECONDS,
   registerConsumer,
   registry,
   SCHEDULER_PACKAGE,
@@ -144,10 +143,5 @@ export const Cases = casesObject({
         ["publish-at-time", pkg("slice-publication"), "published"],
       ],
     );
-  },
-
-  // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
-  "the grace is 250 milliseconds": () => {
-    assert.equal(DUE_GRACE_MILLISECONDS, 250);
   },
 });

@@ -193,8 +193,9 @@ export const registry: (scheduler: Scheduler) => readonly ConsumerDescription[] 
 export const start: (scheduler: Scheduler) => Promise<Instant | null> = startImpl;
 
 /** Takes a package's hold, asks the wakes of that package's consumers afresh, releases those of them that are held,
- *  and sets the alarm to the earliest of them when it is earlier than the alarm set, or when none is set; it never
- *  moves the alarm later, and runs and writes no consumer's work. Called by an owner after an act that created work
+ *  and sets the alarm to the earliest of them when it is earlier than the alarm set, or when none is set or the one set
+ *  is spent (one the platform no longer runs); it never moves a live alarm later, and runs and writes no consumer's
+ *  work. Called by an owner after an act that created work
  *  for its consumer. Made inside a firing, it weighs no wake and changes nothing: the firing's own reconcile weighs
  *  every wake. Returns the instant the alarm is set for, or `null`. */
 // canon:h8yhzs — Arming the alarm
@@ -231,7 +232,9 @@ export type FiringReport = {
  *  already past, unless it ended rows or holds itself; and then sets the alarm outright to the earliest wake any
  *  consumer not held wants, or deletes it. A held consumer's wake is left out of every reconcile, so it cannot keep the
  *  alarm firing; it is released when its wake changes, at an arming made outside a firing, and at a start. A firing
- *  run again, or cut and restarted, leaves the same result. Called by the composition root when the alarm fires. */
+ *  whose own admission is refused runs no consumer, sets the alarm only to a wake still to come, and does not count as
+ *  completed, so the refusal cannot keep the alarm firing and the watchdog sees the stall. A firing run again, or cut
+ *  and restarted, leaves the same result. Called by the composition root when the alarm fires. */
 // canon:06a5jy — Firing
 // canon:mgrwrm — Due
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright

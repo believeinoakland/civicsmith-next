@@ -72,7 +72,10 @@ function call(state: SchedulerState, ctx: CallContext, consumer: Consumer, began
   const entry: LateCall = { began, wakeBefore, running, settled: null, armed: null };
   const settle = (settled: LateCall["settled"]) => {
     entry.settled = settled;
-    if (state.late.get(consumer.name) === entry) entry.armed = armSettled(state, consumer).catch(() => undefined);
+    // Settled while a firing runs, it is taken by that firing or armed for when it ends (`armUntaken`).
+    if (state.late.get(consumer.name) === entry && state.firing === null) {
+      entry.armed = armSettled(state, consumer).catch(() => undefined);
+    }
   };
   void running.then(
     (ran) => settle({ ran }),
@@ -123,11 +126,30 @@ export async function fire(scheduler: Scheduler): Promise<FiringReport> {
   while (state.firing !== null) await state.firing.catch(() => undefined);
   const running = once(state);
   state.firing = running;
+  let report: FiringReport;
   try {
-    return await running;
+    report = await running;
   } finally {
     state.firing = null;
   }
+  const next = await armUntaken(state);
+  return next === undefined ? report : { ...report, next: next === null ? null : instantOf(next) };
+}
+
+/** Arms the alarm for the late calls that settled while the firing ran, after it last took settled calls, so the
+ *  firing that takes their results comes. Returns the instant the alarm is set for when any was armed. */
+// canon:rbd7r8 — A consumer's call that outlasts the budget is neither abandoned nor started twice
+async function armUntaken(state: SchedulerState): Promise<number | null | undefined> {
+  const arming: Promise<void>[] = [];
+  for (const [name, entry] of state.late) {
+    const consumer = state.consumers.get(name);
+    if (entry.settled === null || entry.armed !== null || consumer === undefined) continue;
+    entry.armed = armSettled(state, consumer).catch(() => undefined);
+    arming.push(entry.armed);
+  }
+  if (arming.length === 0) return undefined;
+  await Promise.all(arming);
+  return await state.alarm.get();
 }
 
 async function once(state: SchedulerState): Promise<FiringReport> {
@@ -181,14 +203,22 @@ async function once(state: SchedulerState): Promise<FiringReport> {
       else tally.ran.push(consumer.name);
       judgeHold(state, remembered, tally, consumer, entry.wakeBefore, outcome?.ran ?? null);
     }
+    // A late call that settled while this firing ran is taken here, before the reconcile weighs its wake.
+    await takeSettled(state, remembered, tally);
   }
-  // The alarm fired and is spent, so the next is set outright, over every consumer's wake.
-  const { earliest, threw } = weigh(state, remembered, state.ordered(), instantOf(state.now()));
+  // The alarm fired and is spent, so the next is set outright, over every consumer's wake. A firing refused admission
+  // ran nothing, so a wake already past would only set the alarm at now again: it weighs the wakes still to come, and
+  // the owed work waits for the watchdog or a request to heal the alarm.
+  // canon:18xbfb — An idle instance holds no alarm and spends nothing
+  // canon:hkxjfr — Whether the scheduler is healthy is a signal for operating the instance, never shown to anyone; a stall recovers with no person acting
+  const only = admitted.ok ? "every_wake" : "wakes_to_come";
+  const { earliest, threw } = weigh(state, remembered, state.ordered(), instantOf(state.now()), only);
   for (const consumer of threw) if (!tally.threw.includes(consumer.name)) tally.threw.push(consumer.name);
   const next = earliest === null ? null : Math.max(earliest, state.now());
   if (next === null) await state.alarm.remove();
   else await state.alarm.set(next);
-  remembered.lastCompleted = state.now();
+  // A firing refused admission did not complete, so health counts it as none.
+  if (admitted.ok) remembered.lastCompleted = state.now();
   for (const name of Object.keys(remembered.began)) if (!state.consumers.has(name)) delete remembered.began[name];
   await recollection.keep();
   return {
