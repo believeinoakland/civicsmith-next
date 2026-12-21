@@ -58,8 +58,8 @@ import type { EventId, Time } from "@civicsmith/substrate-time";
  *  dependencies. */
 export declare const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope>;
 
-/** Judgments' handle: given by the composition root to the packages that read its own reads (`substrate/obligations`
- *  reads the proceeding a duty arises in). */
+/** Judgments' handle: given by the composition root to the packages above that read its own reads, and to the
+ *  composition root's reader that fills `substrate/obligations`' proceeding slot from `proceedingOf`. */
 export type Judgments = Branded<object, "Judgments">;
 
 /** What judgments is given at startup: its store handle and ops hold; the handles of the norms core, entities,
@@ -174,10 +174,11 @@ export declare function judgmentDetail(
 
 // ---- proceedings ----
 
-/** A proceeding's facet as judgments holds it: the proceeding's entity; its forum, an organisation; its number as the
- *  forum writes it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a
- *  citable passage, or `null`; its label, the forum's label, the number and the description; and who recorded it and
- *  when. A caption may also be added as the entity's alias. */
+/** A proceeding's facet as read: the proceeding's entity; its forum, an organisation; its number as the forum writes
+ *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
+ *  passage, or `null`; its label, composed on each read from the forum's current label (organisations'), the number
+ *  and the description, and never stored; and who recorded it and when. A caption may also be added as the entity's
+ *  alias. */
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
@@ -214,7 +215,6 @@ export type ProceedingAbsent = "proceeding_absent";
 /** Takes a proceeding entity, its forum, number, kind, neutral description and caption (or `null`), and records its
  *  facet, as the caller's act. Its parties are recorded as organisations' `party_to` lines, never here. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
-// canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export declare const registerProceeding: Op<
   {
     readonly proceeding: string;
@@ -280,8 +280,10 @@ export declare const readProceeding: Op<
   "look"
 >;
 
-/** Takes the handle, the call's context and a proceeding, and answers its facet, for the packages above: obligations
- *  holds a duty with the proceeding it arises in. */
+/** Takes the handle, the call's context and a proceeding, and answers its facet, or refuses one not registered or not
+ *  visible. The composition root fills `substrate/obligations`' `registerProceedingReader` with a reader over it
+ *  (found and visible, or not), since obligations, beside judgments at level 4, imports it not: obligations holds a
+ *  duty with the proceeding it arises in. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export declare function proceedingOf(
   judgments: Judgments,

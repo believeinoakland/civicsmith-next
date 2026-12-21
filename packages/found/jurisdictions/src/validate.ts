@@ -711,7 +711,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(s, "key") && (typeof s.key !== "string" || !idRe.test(s.key))) err(`${at}.key`, "value_invalid");
       str(`${at}.source`, s.source);
       str(`${at}.issuer`, s.issuer);
-      if (isStr(s.source)) lawNames.add(s.source);
+      // A contracts source is never a norm (`dmshf0`), so an action kind's law may not name one.
+      if (isStr(s.source) && s.kind !== "contract") lawNames.add(s.source);
       if (!oneOf(citationSourceKinds, s.kind)) err(`${at}.kind`, "source_kind_unknown");
 
       const levelled = !["policy", "commitment", "standard", "contract"].includes(s.kind);
