@@ -1,0 +1,525 @@
+// Instance in workerd, over a real store and ops kernel: the team written once, the profiles chosen at install and
+// kept by an update, the team's zone, and the report asked of the runtime at every call.
+import assert from "node:assert/strict";
+import { governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import {
+  admitCaller,
+  bindOpsPackage,
+  type CallContext,
+  call,
+  createOps,
+  type DoorRequest,
+  type PackageOps,
+  type ResolvedCaller,
+  registerClassResolver,
+  registerSightProducer,
+  type SessionId,
+  type Sight,
+  serve,
+} from "@civicsmith/kernel-ops";
+import {
+  bindPackage,
+  openStore,
+  type PackageStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  purge,
+  registerHoldCheck,
+  type Store,
+} from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  chooseProfiles,
+  INSTANCE_PACKAGE,
+  type InstanceRoot,
+  installInstance,
+  type PartReport,
+  type PartsProbe,
+  profiles,
+  recordTeam,
+  setTeamZone,
+  startInstance,
+  teamReader,
+} from "../../contract.ts";
+
+function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
+  return outcome.value;
+}
+
+const NOW = Date.UTC(2026, 11, 21, 9, 30);
+const AT = "2026-12-21T09:30:00.000Z";
+const STORE_NAME = value(parseStoreName("river-town"));
+const actor = (name: string) => value(parseActor(name));
+
+const HELD = heldProfiles().map((p) => p.id);
+const [FIRST, SECOND] = HELD as [ProfileId, ProfileId];
+
+// Each credential a case presents, as the resolver names it, and whether its sight administers.
+const CALLERS: Readonly<Record<string, { readonly resolved: ResolvedCaller; readonly administers: boolean }>> = {
+  "session-ann": {
+    resolved: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-ann" as SessionId },
+    administers: true,
+  },
+  "session-bob": {
+    resolved: { caller: actor("bob"), class: "interface", actsFor: actor("bob"), session: "s-bob" as SessionId },
+    administers: false,
+  },
+  assistant: {
+    resolved: { caller: actor("assistant"), class: "assistant", actsFor: actor("ann"), session: null },
+    administers: true,
+  },
+  scheduler: {
+    resolved: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
+    administers: false,
+  },
+  operator: {
+    resolved: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
+    administers: false,
+  },
+};
+const STRANGER: ResolvedCaller = { caller: actor("stranger"), class: "stranger", actsFor: null, session: null };
+
+const PROBED: readonly PartReport[] = [
+  { part: "main", build: "b-7", binding: "healthy" },
+  { part: "store", build: null, binding: "unknown" },
+  { part: "fleet_member", name: "file-scanner", build: "f-2", binding: "unhealthy" },
+];
+
+type World = {
+  readonly store: Store;
+  readonly root: InstanceRoot;
+  readonly ops: ReturnType<typeof createOps<"credential_unknown", never>>;
+  readonly desk: PackageOps;
+  readonly probes: () => number;
+};
+
+/** A store over the case's own object, with instance bound to it and to a fresh ops kernel and started, and `desk`, a
+ *  package that depends on instance. Called again on the same state, it is the instance after a restart or update. */
+function world(state: DurableObjectState, report: readonly PartReport[] = PROBED): World {
+  const store = value(
+    openStore(state.storage, STORE_NAME, { now: () => NOW }, { fill: (b) => crypto.getRandomValues(b) }),
+  );
+  const own: PackageStore = value(bindPackage(store, INSTANCE_PACKAGE));
+  const ops = createOps<"credential_unknown", never>({ now: () => NOW });
+  value(
+    registerClassResolver(ops, async (presented) => {
+      if (presented === undefined) return { ok: true, value: STRANGER };
+      const known = typeof presented === "string" && Object.hasOwn(CALLERS, presented) ? CALLERS[presented] : undefined;
+      return known ? { ok: true, value: known.resolved } : { ok: false, code: "credential_unknown" };
+    }),
+  );
+  value(
+    registerSightProducer(ops, (resolved) => {
+      const administers = Object.values(CALLERS).some((c) => c.resolved.caller === resolved.caller && c.administers);
+      const sight: Sight = { projects: [], skeleton: [], administers };
+      return { ok: true, value: sight };
+    }),
+  );
+  const hold = value(bindOpsPackage(ops, INSTANCE_PACKAGE));
+  const desk = value(
+    bindOpsPackage(ops, {
+      name: value(parsePackageName("@civicsmith/desk")),
+      scope: "head",
+      tables: [],
+      idKinds: [],
+      dependsOn: [INSTANCE_PACKAGE.name],
+    }),
+  );
+  let probes = 0;
+  const probe: PartsProbe = async () => {
+    probes += 1;
+    return report;
+  };
+  const root = value(startInstance(own, hold, probe));
+  return { store, root, ops, desk, probes: () => probes };
+}
+
+const request = (parts: Partial<DoorRequest>): DoorRequest => ({
+  op: undefined,
+  args: undefined,
+  credential: undefined,
+  dryRun: undefined,
+  target: undefined,
+  ...parts,
+});
+
+/** Asks an op through the door as the credential given (none for a stranger). */
+const ask = (w: World, op: string, credential?: string, args: unknown = {}) =>
+  serve(w.ops, request({ op, args, credential }));
+
+const context = async (w: World, credential: string): Promise<CallContext> =>
+  value(await admitCaller(w.ops, credential));
+
+export const Cases = casesObject({
+  // canon:xvg0vd — The store's recorded producing team governs
+  // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+  "the producing team is none until an administrator records it, and every class may read it": async (state) => {
+    const w = world(state);
+    for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(await ask(w, "producing_team", credential), { ok: true, value: { team: null } }, credential);
+    assert.deepEqual(await ask(w, "record_team", "session-ann", { team: "river-town" }), {
+      ok: true,
+      value: { written: { team: "river-town" }, by: "ann", at: AT },
+    });
+    for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(await ask(w, "producing_team", credential), { ok: true, value: { team: "river-town" } });
+  },
+
+  // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+  "the team is written once: a second recording is refused, whatever slug it names, and changes nothing": async (
+    state,
+  ) => {
+    const w = world(state);
+    assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
+    for (const team of ["late-town", "river-town"])
+      assert.deepEqual(await ask(w, "record_team", "session-ann", { team }), { ok: false, code: "team_recorded" });
+    assert.deepEqual(await call(w.desk, await context(w, "session-ann"), recordTeam, { team: "late-town" }), {
+      ok: false,
+      code: "team_recorded",
+    });
+    // A restart reads the store, never anything the install bound.
+    const again = world(state);
+    assert.deepEqual(await ask(again, "producing_team"), { ok: true, value: { team: "river-town" } });
+  },
+
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "only an administrator's own session records the team; every other caller is refused and nothing is written": async (
+    state,
+  ) => {
+    const w = world(state);
+    assert.deepEqual(await ask(w, "record_team", "session-bob", { team: "river-town" }), {
+      ok: false,
+      code: "not_an_administrator",
+    });
+    assert.deepEqual(await call(w.desk, await context(w, "session-bob"), recordTeam, { team: "river-town" }), {
+      ok: false,
+      code: "not_an_administrator",
+    });
+    assert.deepEqual(await ask(w, "record_team", "assistant", { team: "river-town" }), {
+      ok: false,
+      code: "assistant_fenced",
+      refusedClass: "assistant",
+    });
+    for (const [credential, refusedClass] of [
+      [undefined, "stranger"],
+      ["scheduler", "scheduler"],
+      ["operator", "operator"],
+    ] as const)
+      assert.deepEqual(await ask(w, "record_team", credential, { team: "river-town" }), {
+        ok: false,
+        code: "class_refused",
+        refusedClass,
+      });
+    assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: null } });
+  },
+
+  "a team not given as a slug is refused before anything is written": async (state) => {
+    const w = world(state);
+    for (const args of [{}, { team: 7 }, null, "river-town"])
+      assert.deepEqual(await ask(w, "record_team", "session-ann", args), { ok: false, code: "arguments_malformed" });
+    for (const team of ["River Town", "river_town", "", "-river"])
+      assert.deepEqual(await ask(w, "record_team", "session-ann", { team }), {
+        ok: false,
+        code: "team_slug_malformed",
+      });
+    // A package's `call` reaches the handler without the door's parser, and is held to the same check.
+    const ann = await context(w, "session-ann");
+    for (const team of ["River Town!", ""])
+      assert.deepEqual(await call(w.desk, ann, recordTeam, { team }), { ok: false, code: "team_slug_malformed" }, team);
+    assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: null } });
+  },
+
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "a caller who does not administer is refused as such before anything they sent is checked, in every authored op":
+    async (state) => {
+      const w = world(state);
+      const sent = [
+        ["record_team", { team: "River Town!" }],
+        ["choose_profiles", { profiles: ["nowhere-profile", "nowhere-profile"] }],
+        ["set_team_zone", { zone: "Mars/Olympus_Mons" }],
+      ] as const;
+      for (const [op, args] of sent)
+        assert.deepEqual(await ask(w, op, "session-bob", args), { ok: false, code: "not_an_administrator" }, op);
+      const bob = await context(w, "session-bob");
+      assert.deepEqual(await call(w.desk, bob, recordTeam, { team: "River Town!" }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await call(w.desk, bob, chooseProfiles, { profiles: ["nowhere-profile"] }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await call(w.desk, bob, setTeamZone, { zone: "Nowhere/Town" }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+    },
+
+  // canon:xvg0vd — The store's recorded producing team governs
+  "the team reader reads the store afresh at every call, so a team recorded after start is read from the next call on":
+    async (state) => {
+      const w = world(state);
+      const reader = teamReader(w.root);
+      assert.equal(reader(), null);
+      assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
+      assert.equal(reader(), "river-town");
+      assert.equal(teamReader(world(state).root)(), "river-town");
+    },
+
+  // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+  "the install records the profiles chosen, and every later install keeps the recorded choice": async (state) => {
+    const w = world(state);
+    assert.deepEqual(await ask(w, "team_profiles", "session-bob"), { ok: true, value: { profiles: [] } });
+    assert.deepEqual(installInstance(w.root, [SECOND, FIRST]), { ok: true, value: [SECOND, FIRST] });
+    const updated = world(state);
+    assert.deepEqual(installInstance(updated.root, [FIRST]), { ok: true, value: [SECOND, FIRST] });
+    assert.deepEqual(await ask(updated, "team_profiles", "scheduler"), {
+      ok: true,
+      value: { profiles: [SECOND, FIRST] },
+    });
+  },
+
+  // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+  "choosing none at install is a choice, which an update keeps": async (state) => {
+    assert.deepEqual(installInstance(world(state).root, []), { ok: true, value: [] });
+    assert.deepEqual(installInstance(world(state).root, [FIRST]), { ok: true, value: [] });
+    assert.deepEqual(await ask(world(state), "team_profiles", "operator"), { ok: true, value: { profiles: [] } });
+  },
+
+  "an install naming a profile not held, or one twice, is refused and records nothing": async (state) => {
+    const w = world(state);
+    assert.deepEqual(installInstance(w.root, [FIRST, "nowhere-profile" as ProfileId]), {
+      ok: false,
+      code: "profile_unknown",
+    });
+    assert.deepEqual(installInstance(w.root, [FIRST, FIRST]), { ok: false, code: "profile_repeated" });
+    assert.deepEqual(await ask(w, "team_profiles", "session-bob"), { ok: true, value: { profiles: [] } });
+    assert.deepEqual(installInstance(w.root, [FIRST]), { ok: true, value: [FIRST] });
+  },
+
+  // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+  "neither the install nor an update records the producing team": async (state) => {
+    installInstance(world(state).root, [FIRST]);
+    installInstance(world(state).root, [FIRST]);
+    assert.deepEqual(await ask(world(state), "producing_team"), { ok: true, value: { team: null } });
+  },
+
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "an administrator chooses the profiles in order, none allowed, and the newest choice stands, an update keeping it":
+    async (state) => {
+      const w = world(state);
+      installInstance(w.root, [FIRST]);
+      assert.deepEqual(await ask(w, "choose_profiles", "session-ann", { profiles: [SECOND, FIRST] }), {
+        ok: true,
+        value: { written: { profiles: [SECOND, FIRST] }, by: "ann", at: AT },
+      });
+      assert.deepEqual(await ask(w, "team_profiles", "assistant"), { ok: true, value: { profiles: [SECOND, FIRST] } });
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: [] })).ok, true);
+      assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [] } });
+      const updated = world(state);
+      assert.deepEqual(installInstance(updated.root, [SECOND]), { ok: true, value: [] });
+      assert.deepEqual(await ask(updated, "team_profiles", "session-ann"), { ok: true, value: { profiles: [] } });
+    },
+
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "a choice of profiles from anyone but an administrator's session is refused and changes nothing": async (state) => {
+    const w = world(state);
+    installInstance(w.root, [FIRST]);
+    assert.deepEqual(await ask(w, "choose_profiles", "session-bob", { profiles: [SECOND] }), {
+      ok: false,
+      code: "not_an_administrator",
+    });
+    assert.deepEqual(await ask(w, "choose_profiles", "assistant", { profiles: [SECOND] }), {
+      ok: false,
+      code: "assistant_fenced",
+      refusedClass: "assistant",
+    });
+    assert.deepEqual(await ask(w, "choose_profiles", "operator", { profiles: [SECOND] }), {
+      ok: false,
+      code: "class_refused",
+      refusedClass: "operator",
+    });
+    assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
+  },
+
+  "a choice not a list of profile ids, or naming one not held or one twice, is refused and changes nothing": async (
+    state,
+  ) => {
+    const w = world(state);
+    for (const args of [{}, { profiles: FIRST }, { profiles: [7] }, null])
+      assert.deepEqual(await ask(w, "choose_profiles", "session-ann", args), {
+        ok: false,
+        code: "arguments_malformed",
+      });
+    assert.deepEqual(await ask(w, "choose_profiles", "session-ann", { profiles: [FIRST, "nowhere-profile"] }), {
+      ok: false,
+      code: "profile_unknown",
+    });
+    assert.deepEqual(await ask(w, "choose_profiles", "session-ann", { profiles: [FIRST, FIRST] }), {
+      ok: false,
+      code: "profile_repeated",
+    });
+    // A package's call reaches the handler without the door's parser, and is held to the same checks.
+    const ann = await context(w, "session-ann");
+    assert.deepEqual(await call(w.desk, ann, chooseProfiles, { profiles: [SECOND, SECOND] }), {
+      ok: false,
+      code: "profile_repeated",
+    });
+    assert.deepEqual(await call(w.desk, ann, chooseProfiles, { profiles: ["nowhere-profile"] }), {
+      ok: false,
+      code: "profile_unknown",
+    });
+    assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [] } });
+  },
+
+  "a stranger is not told the profiles or the report": async (state) => {
+    const w = world(state);
+    for (const op of ["team_profiles", "instance_report"])
+      assert.deepEqual(await ask(w, op), { ok: false, code: "class_refused", refusedClass: "stranger" }, op);
+    assert.deepEqual(await call(w.desk, await context(w, "session-bob"), profiles, {}), {
+      ok: true,
+      value: { profiles: [] },
+    });
+    assert.equal(w.probes(), 0);
+  },
+
+  // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+  "the team's zone is none until stated, and every class may read it": async (state) => {
+    const w = world(state);
+    for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(await ask(w, "team_zone", credential), { ok: true, value: { zone: null } }, credential);
+  },
+
+  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  "an administrator sets the team's zone and corrects it, as their own act, and the newest stands": async (state) => {
+    const w = world(state);
+    assert.deepEqual(await ask(w, "set_team_zone", "session-ann", { zone: "America/Los_Angeles" }), {
+      ok: true,
+      value: { written: { zone: "America/Los_Angeles" }, by: "ann", at: AT },
+    });
+    assert.deepEqual(await call(w.desk, await context(w, "session-ann"), setTeamZone, { zone: "UTC" }), {
+      ok: true,
+      value: { written: { zone: "UTC" }, by: "ann", at: AT },
+    });
+    assert.deepEqual(await ask(world(state), "team_zone", "scheduler"), { ok: true, value: { zone: "UTC" } });
+  },
+
+  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  "a member who is not an administrator, or any other caller, cannot set the zone, and nothing changes": async (
+    state,
+  ) => {
+    const w = world(state);
+    assert.deepEqual(await ask(w, "set_team_zone", "session-bob", { zone: "UTC" }), {
+      ok: false,
+      code: "not_an_administrator",
+    });
+    assert.deepEqual(await ask(w, "set_team_zone", "assistant", { zone: "UTC" }), {
+      ok: false,
+      code: "assistant_fenced",
+      refusedClass: "assistant",
+    });
+    for (const [credential, refusedClass] of [
+      [undefined, "stranger"],
+      ["scheduler", "scheduler"],
+      ["operator", "operator"],
+    ] as const)
+      assert.deepEqual(await ask(w, "set_team_zone", credential, { zone: "UTC" }), {
+        ok: false,
+        code: "class_refused",
+        refusedClass,
+      });
+    assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: null } });
+  },
+
+  "a zone the runtime does not know, or one not given as a name, is refused and changes nothing": async (state) => {
+    const w = world(state);
+    for (const args of [{}, { zone: 7 }, null])
+      assert.deepEqual(await ask(w, "set_team_zone", "session-ann", args), { ok: false, code: "arguments_malformed" });
+    for (const zone of ["Mars/Olympus_Mons", "", "utc"])
+      assert.deepEqual(
+        await ask(w, "set_team_zone", "session-ann", { zone }),
+        { ok: false, code: "zone_unknown" },
+        zone,
+      );
+    assert.deepEqual(await call(w.desk, await context(w, "session-ann"), setTeamZone, { zone: "Nowhere/Town" }), {
+      ok: false,
+      code: "zone_unknown",
+    });
+    assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: null } });
+  },
+
+  "a zone the team states is the one the profiles' governing zone takes": async (state) => {
+    const w = world(state);
+    installInstance(w.root, [FIRST]);
+    assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "Europe/Berlin" })).ok, true);
+    const chosen = await ask(w, "team_profiles", "session-ann");
+    const zone = await ask(w, "team_zone");
+    assert.ok(chosen.ok && zone.ok);
+    const ids = (chosen.value as { profiles: ProfileId[] }).profiles;
+    assert.equal(governingZone(ids, (zone.value as { zone: string }).zone), "Europe/Berlin");
+  },
+
+  // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+  // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
+  "the report is each part's as the probe gives it, asked afresh at every call": async (state) => {
+    const w = world(state);
+    for (const credential of ["session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(await ask(w, "instance_report", credential), { ok: true, value: PROBED }, credential);
+    assert.equal(w.probes(), 4);
+  },
+
+  // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+  "the report answers only each part, its name, its build and its binding, whatever else the probe gives": async (
+    state,
+  ) => {
+    const carrying = [
+      { part: "main", build: "b-7", binding: "healthy", token: "SECRET" },
+      { part: "fleet_member", name: "file-scanner", build: "f-2", binding: "unhealthy", url: "https://secret" },
+    ] as unknown as readonly PartReport[];
+    assert.deepEqual(await ask(world(state, carrying), "instance_report", "session-bob"), {
+      ok: true,
+      value: [
+        { part: "main", build: "b-7", binding: "healthy" },
+        { part: "fleet_member", name: "file-scanner", build: "f-2", binding: "unhealthy" },
+      ],
+    });
+  },
+
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  "a purge of the whole store clears neither the team, nor the profiles, nor the zone": async (state) => {
+    const w = world(state);
+    installInstance(w.root, [FIRST]);
+    assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
+    assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "UTC" })).ok, true);
+    value(registerHoldCheck(w.store, async () => false));
+    value(await purge(w.store, STORE_NAME, { form: "whole" }));
+    assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
+    assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
+    assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "UTC" } });
+  },
+
+  "starting twice on one ops hold is refused, as is starting on another package's hold": (state) => {
+    const store = value(
+      openStore(state.storage, STORE_NAME, { now: () => NOW }, { fill: (b) => crypto.getRandomValues(b) }),
+    );
+    const own = value(bindPackage(store, INSTANCE_PACKAGE));
+    const ops = createOps<never, never>({ now: () => NOW });
+    const other = value(
+      bindOpsPackage(ops, {
+        name: value(parsePackageName("@civicsmith/other")),
+        scope: "head",
+        tables: [],
+        idKinds: [],
+        dependsOn: [],
+      }),
+    );
+    const probe: PartsProbe = async () => [];
+    assert.deepEqual(startInstance(own, other, probe), { ok: false, code: "op_not_owned" });
+    const hold = value(bindOpsPackage(ops, INSTANCE_PACKAGE));
+    value(startInstance(own, hold, probe));
+    assert.deepEqual(startInstance(own, hold, probe), { ok: false, code: "op_name_taken" });
+  },
+});
