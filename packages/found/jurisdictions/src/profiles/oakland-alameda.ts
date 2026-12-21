@@ -845,6 +845,21 @@ export const oaklandAlameda: Profile = {
       cite: { re: R`\bCALEA[\s:]+Standards?:?\s+(?<number>\d{1,3}\.\d{1,2}\.\d{1,2})\b` },
       basis: "NOT_YET_REREAD",
     },
+
+    // The city's purchase orders, a term contract's among them, as its own Contract Authority Reports print them:
+    // "CPO 2018004930", "PO 2019006168", "SPO# 2020002152", the number a four-digit year and a six-digit sequence.
+    // Its requisitions ("REQ# 202002482") and other bodies' contract numbers ("Contract Number AR627") are not these.
+    {
+      source: "City of Oakland purchase orders",
+      kind: "contract",
+      issuer: "City of Oakland",
+      level: "city",
+      key: "city-of-oakland",
+      series: { key: "po", label: "Purchase order" },
+      cite: { re: R`\b[CS]?PO(?:\s*#)?\s+(?<number>(?:19|20)\d{8})\b` },
+      basis:
+        "2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-2020-21-CAO-Contract-Authority-Report.pdf; 2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-19-20-CAO-Contract-Authority-Report-with-Attachment.pdf",
+    },
   ],
 
   counterparties: [
