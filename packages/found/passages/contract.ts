@@ -7,6 +7,27 @@
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Conflict, View } from "@civicsmith/found-jurisdictions";
+import { checkExtentBounds as checkExtentBoundsImpl } from "./src/bounds.ts";
+import {
+  canonicalExtent as canonicalExtentImpl,
+  citedAs as citedAsImpl,
+  readExtent as readExtentImpl,
+} from "./src/extent.ts";
+import {
+  instrumentKey as instrumentKeyImpl,
+  referencedInstrument as referencedInstrumentImpl,
+  sameInstrument as sameInstrumentImpl,
+} from "./src/instrument.ts";
+import {
+  checkPortion as checkPortionImpl,
+  parsePortionPath as parsePortionPathImpl,
+  portionPathMax as portionPathMaxImpl,
+} from "./src/portion.ts";
+import {
+  extentCovers as extentCoversImpl,
+  extentRelation as extentRelationImpl,
+  passageWithin as passageWithinImpl,
+} from "./src/relation.ts";
 
 // ---- the extent ----
 
@@ -206,15 +227,15 @@ export interface ExtentRefMissing {
 /** Takes a value from outside (a stored row, a request, a reader's output) and returns it as an extent of the grammar,
  *  its kind judged before its fields, or refuses it. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-export declare function readExtent(
+export const readExtent: (
   value: unknown,
-):
+) =>
   | { readonly ok: true; readonly extent: Extent }
   | ExtentUnreadable
   | ExtentUnproduced
   | ExtentFieldInvalid
   | ExtentNotUserSpace
-  | ExtentRefMissing;
+  | ExtentRefMissing = readExtentImpl;
 
 declare const canonicalBrand: unique symbol;
 
@@ -226,11 +247,11 @@ export type CanonicalExtent = string & { readonly [canonicalBrand]: true };
  *  the sheet name as the container spelled it, and the human form left out. Two extents that mean one passage give
  *  one form. For every kind it is byte for byte the old canonical form (a part's element reference written `ref`), so
  *  no imported content address moves. */
-export declare function canonicalExtent(extent: Extent): CanonicalExtent;
+export const canonicalExtent: (extent: Extent) => CanonicalExtent = canonicalExtentImpl;
 
 /** What `citedAs` an extent is: `bytes` for an image unless stated as text, `envelope` for an envelope item, and `text`
  *  for every other kind. */
-export declare function citedAs(extent: Extent): CitedAs;
+export const citedAs: (extent: Extent) => CitedAs = citedAsImpl;
 
 /** How two extents of one document stand: the same part; the second strictly inside the first (`narrower`); the
  *  first inside the second (`wider`); neither inside the other; or `unreadable`, when either names what the grammar
@@ -243,11 +264,11 @@ export type ExtentRelation = "same" | "narrower" | "wider" | "disjoint" | "unrea
  *  Every case the grammar cannot place is something other than `narrower`. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
-export declare function extentRelation(outer: Extent, inner: Extent): ExtentRelation;
+export const extentRelation: (outer: Extent, inner: Extent) => ExtentRelation = extentRelationImpl;
 
 /** Takes two extents of one document and returns whether the first covers the second: `same` or `narrower`. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-export declare function extentCovers(outer: Extent, inner: Extent): boolean;
+export const extentCovers: (outer: Extent, inner: Extent) => boolean = extentCoversImpl;
 
 // ---- an extent against its document ----
 
@@ -295,9 +316,11 @@ export type BoundLevel =
   | "slide_count"
   | "shape_list"
   | "table_count"
+  | "table_grid"
   | "sheet_list"
   | "sheet_grid"
   | "part_list"
+  | "envelope_items"
   | "page_images";
 
 /** Why a bound could not be checked. */
@@ -362,7 +385,7 @@ export type ExtentBounds =
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:xcb82e — A count the record does not hold is undetermined, never zero and never an error
-export declare function checkExtentBounds(extent: Extent, facts: DocumentFacts): ExtentBounds;
+export const checkExtentBounds: (extent: Extent, facts: DocumentFacts) => ExtentBounds = checkExtentBoundsImpl;
 
 // ---- passages ----
 
@@ -376,7 +399,8 @@ export interface Passage<D extends string = string> {
 /** Takes a passage and the passages a text is held as, and returns whether the passage lies within one of them: the
  *  same document, and an extent that one of them covers. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
-export declare function passageWithin<D extends string>(passage: Passage<D>, held: readonly Passage<D>[]): boolean;
+export const passageWithin: <D extends string>(passage: Passage<D>, held: readonly Passage<D>[]) => boolean =
+  passageWithinImpl;
 
 // ---- the instrument ----
 
@@ -416,10 +440,12 @@ export interface InstrumentKeyComposed {
   readonly basis: readonly string[];
 }
 
-/** An instrument's key that cannot be composed, with why. */
+/** An instrument's key that cannot be composed, with why, and the source the citation matched (its `source` as the
+ *  profile names it), or `null` where it matched none. */
 export interface InstrumentKeyNotComposed {
   readonly ok: false;
   readonly code: InstrumentKeyUndetermined;
+  readonly source: string | null;
 }
 
 /** Takes the jurisdiction and a citation as written, and returns the instrument's key composed from profile data and
@@ -428,10 +454,10 @@ export interface InstrumentKeyNotComposed {
  *  names a portion. No place is named in code. Never throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 // canon:sqnf2v — No jurisdiction in the product's code
-export declare function instrumentKey(
+export const instrumentKey: (
   jurisdiction: Jurisdiction,
   citation: string,
-): InstrumentKeyComposed | InstrumentKeyNotComposed;
+) => InstrumentKeyComposed | InstrumentKeyNotComposed = instrumentKeyImpl;
 
 /** A reference a reading of a document makes to an instrument: a code and a section of it, or a citation's text
  *  (tried over its label, then its key, then the reference itself). */
@@ -442,10 +468,10 @@ export type InstrumentReference =
 /** Takes the jurisdiction and a reference, and returns the key of the instrument it names, with how it was read, or
  *  null when none can be composed. A code and section names the source whose `code` is that code. Never throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
-export declare function referencedInstrument(
+export const referencedInstrument: (
   jurisdiction: Jurisdiction,
   reference: InstrumentReference,
-): { readonly key: InstrumentKey; readonly how: "code_section" | "citation" } | null;
+) => { readonly key: InstrumentKey; readonly how: "code_section" | "citation" } | null = referencedInstrumentImpl;
 
 /** One version of an instrument: its key, and the period its text stood over, in the common validity form. Two
  *  holdings that share a key are versions of one instrument. */
@@ -458,12 +484,12 @@ export interface Version {
 
 /** Takes two versions and returns whether they are versions of one instrument: whether their keys are one. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
-export declare function sameInstrument(a: Version, b: Version): boolean;
+export const sameInstrument: (a: Version, b: Version) => boolean = sameInstrumentImpl;
 
 // ---- portions and requirements ----
 
 /** The most characters a portion path holds. */
-export declare const portionPathMax: 200;
+export const portionPathMax: 200 = portionPathMaxImpl;
 
 declare const portionPathBrand: unique symbol;
 
@@ -475,9 +501,10 @@ export type PortionPath = string & { readonly [portionPathBrand]: true };
 export type PortionPathInvalid = "portion_path_invalid";
 
 /** Takes a value from outside and returns it as a portion path, or refuses it. */
-export declare function parsePortionPath(
+export const parsePortionPath: (
   value: unknown,
-): { readonly ok: true; readonly path: PortionPath } | { readonly ok: false; readonly code: PortionPathInvalid };
+) => { readonly ok: true; readonly path: PortionPath } | { readonly ok: false; readonly code: PortionPathInvalid } =
+  parsePortionPathImpl;
 
 /** One thing a portion requires, held as a quoted passage of its text, never as a paraphrase. */
 // canon:z0gcss — Requirement, of a norm
@@ -507,7 +534,7 @@ export interface PortionNotInText {
  *  every requirement's quoted passage lie within that text, or refuses it naming the first that does not. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
-export declare function checkPortion<D extends string>(
+export const checkPortion: <D extends string>(
   portion: Portion<D>,
   heldText: readonly Passage<D>[],
-): { readonly ok: true; readonly portion: Portion<D> } | PortionNotInText;
+) => { readonly ok: true; readonly portion: Portion<D> } | PortionNotInText = checkPortionImpl;

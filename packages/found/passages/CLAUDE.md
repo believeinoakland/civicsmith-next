@@ -1,6 +1,6 @@
 # `found/passages`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 271). The tier is the foundations: pure, with no storage, no clock and no words (canon `6dcx6m`).
+The contract is `contract.ts`; it is this package's only export, binding the implementation in `src/` (`extent.ts` the grammar and canonical form, `relation.ts` the test of coverage, `bounds.ts` the check against a document's facts, `instrument.ts` the key, `portion.ts` the portion path and check). Tests are in `test/`, in plain Node; `test/fixtures/old-canonical.json` holds canonical forms the old code wrote, which every kind's form must equal byte for byte. The tier is the foundations: pure, with no storage, no clock and no words (canon `6dcx6m`).
 
 ## Keys this package implements
 

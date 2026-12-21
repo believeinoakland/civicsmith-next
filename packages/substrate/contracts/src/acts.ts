@@ -2,7 +2,7 @@
 // terms and each clause, and setting its period. Each runs in one transaction on contracts' handle, which the record's
 // write joins, so the index and the bundle land together or not at all.
 
-import type { InstrumentKey } from "@civicsmith/found-passages";
+import { type InstrumentKey, instrumentKey, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, transact } from "@civicsmith/kernel-store";
@@ -43,16 +43,7 @@ import {
 } from "./bundle.ts";
 import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import {
-  documentId,
-  instrumentKey,
-  passage,
-  passages,
-  passageWithin,
-  portionPath,
-  requirements,
-  unpublishedAtSource,
-} from "./passages.ts";
+import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
@@ -159,9 +150,12 @@ export async function holdTermsRun(
     if (amendedBy !== null && !state.sees(ctx, amendedBy)) return refuse("passage_unknown");
     let instrument = index.instrument;
     if (instrument === null) {
-      const composed = instrumentKey(state.jurisdiction(), citation);
+      const jurisdiction = state.jurisdiction();
+      const composed = instrumentKey(jurisdiction, citation);
       if (!composed.ok)
-        return refuse(unpublishedAtSource(composed) ? "unpublished_at_source" : "instrument_key_unresolved");
+        return refuse(
+          unpublishedAtSource(jurisdiction, composed) ? "unpublished_at_source" : "instrument_key_unresolved",
+        );
       const [taken] = runIn(tx, sql`SELECT entity FROM ${CONTRACT} WHERE instrument = ${composed.key}`);
       if (taken !== undefined && text(taken.entity) !== contract) return refuse("instrument_held");
       instrument = composed.key;
@@ -191,7 +185,8 @@ export async function holdClauseRun(
 > {
   const args = parseClause(given);
   if (!args.ok) return args;
-  const path = portionPath(args.value.path);
+  const parsed = parsePortionPath(args.value.path);
+  const path = parsed.ok ? parsed.path : null;
   const at = passage(args.value.passage);
   const requires = requirements(args.value.requires);
   if (path === null || at === null || requires === null || requires.length > PASSAGES_MAX)
@@ -208,7 +203,7 @@ export async function holdClauseRun(
     if (index.instrument === null || number < 1 || number > versionCount(state, contract, tx))
       return refuse("version_unknown");
     const version = heldVersion(state, ctx, index.bundle, number);
-    if (!quoted.every((one) => passageWithin(one, version.text))) return refuse("clause_not_in_text");
+    if (!quoted.every((one) => heldWithin(one, version.text))) return refuse("clause_not_in_text");
     if (version.clauses.some((clause) => clause.path === path)) return refuse("clause_held");
     const revised: HeldVersion = { ...version, clauses: [...version.clauses, { path, passage: at, requires }] };
     reviseRecord(state, tx, ctx, index.bundle, heldRecord(state, ctx, index.bundle), [revised]);
