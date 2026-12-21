@@ -177,7 +177,8 @@ export declare function walk(
 ): Outcome<Walked, ArgumentsMalformed | DepthOver | KindUnregistered | ForeignCode>;
 
 /** The walk as an op for members and the assistant: takes a walk's fields from outside (`at` an instant) and answers
- *  as `walk` does. It looks and writes nothing. */
+ *  as `walk` does, refusing with the same codes, an owner's or the registry's carried as `ForeignCode`. It looks and
+ *  writes nothing. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 export declare const explore: Op<
   {
@@ -188,7 +189,7 @@ export declare const explore: Op<
     readonly depth: number | null;
   },
   Walked,
-  ArgumentsMalformed | DepthOver | KindUnregistered,
+  ArgumentsMalformed | DepthOver | KindUnregistered | ForeignCode,
   "look"
 >;
 

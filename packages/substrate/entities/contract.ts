@@ -85,7 +85,8 @@ export declare function startEntities(
 
 /** The kinds of entity, a closed list: every kind the registry carries is a legal subject, and no narrower list is
  *  applied when a statement is written. `proceeding` is the matter a forum hears, whose facet `substrate/norms`'
- *  judgments layer holds. A theme is never an entity. */
+ *  judgments layer holds; `dnkf6v`'s list does not yet name it, and the fold that adds it is raised for the
+ *  architecture role. A theme is never an entity. */
 // canon:dnkf6v — Every kind the registry carries is a legal subject
 // canon:scf38y — Entity
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
@@ -288,12 +289,19 @@ export type Reference = {
   readonly name: string | null;
 };
 
+/** A report that a resolution is wrong: who made it, when, and why. */
+export type Disputed = { readonly by: Actor; readonly at: Instant; readonly reason: string };
+
 /** A resolution: the reference, the entity, the method, the grade it earns (the connection scale's A, B or C, or a
- *  testimony at D naming its author), the text that matched, and when it was made. A grade only rises: a stronger
- *  method raises it in place, and a weaker one is not kept. */
+ *  testimony at D naming its author), the text that matched, when it was made, the basis the member stated (a
+ *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade
+ *  only rises: a stronger method raises it in place, and a weaker one is not kept. A disputed resolution keeps its
+ *  grade and is read with its report. */
 // canon:xb8dz7 — Resolution
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:r5ex3z — Grade is improvable
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export type Resolution = {
   readonly reference: Reference;
   readonly entity: EntityId;
@@ -301,6 +309,8 @@ export type Resolution = {
   readonly grade: Grade;
   readonly matched: string;
   readonly at: Instant;
+  readonly basis: string | null;
+  readonly disputed: Disputed | null;
 };
 
 /** A reference the recognizer could not resolve, kept so a member may testify to it and later imports may match. */
@@ -364,12 +374,25 @@ export declare const readEntity: Op<{ readonly entity: string }, Entity, Argumen
 /** Takes an alias, and answers the entities holding it, compared folded (case, spacing and punctuation). */
 export declare const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], ArgumentsMalformed, "look">;
 
-/** Takes a space, a value and a date, and answers the entity holding that identifier on that date, or `null`; a
- *  period that neither includes nor excludes the date answers with `undetermined` true. */
+/** What an identifier read finds: the entity holding it on the date; none held; undetermined, where a period
+ *  neither includes nor excludes the date; or unpublished at source, where the jurisdiction does not publish
+ *  identifiers in that space, which is never read as undetermined. Every "no" says which it is. */
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+// canon:wwwc20 — A "no" always says which kind it is
+export type IdentifierFound =
+  | { readonly found: "entity"; readonly entity: EntityId }
+  | { readonly found: "none" }
+  | { readonly found: "undetermined" }
+  | { readonly found: "unpublished_at_source" };
+
+/** Takes a space, a value and a date, and answers what holds that identifier on that date. A space is unpublished at
+ *  source only where the active profiles mark it so; until `found/id-spaces`' `Space` carries that mark, no space is
+ *  read as unpublished, and a value held nowhere answers `none`. */
 // canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export declare const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
-  { readonly entity: EntityId | null; readonly undetermined: boolean },
+  IdentifierFound,
   ArgumentsMalformed | SpaceUnknown,
   "look"
 >;

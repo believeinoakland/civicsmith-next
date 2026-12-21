@@ -2,18 +2,26 @@
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; holds declared flows (progressions, connection rules among
 // them as two-stage progressions in one table) and the stages real documents and events are placed in, deriving
-// missing and overdue stages on read; holds members' confirmation of the local calendar and offices; and supplies the
-// due date and calendar other dimensions' duties are counted on. Every day computation is `found/civil-time`'s. It
-// walks organisations' lines through `substrate/traverse`, and reads what higher packages know only through the slots
-// below. Everything it holds is team-wide, in the meaning scope.
+// missing and overdue stages on read; holds members' confirmation of the local calendar and offices, and bodies'
+// recurrences; and supplies the due date and calendar other dimensions' duties are counted on. Every day computation
+// is `found/civil-time`'s. It walks organisations' lines through `substrate/traverse`, and reads what higher packages
+// and slices know only through the slots below. Everything it holds is team-wide, in the meaning scope.
 
-import type { DateTime, DueAnswer, FactStatus, Lead, When } from "@civicsmith/found-civil-time";
+import type {
+  DateTime,
+  DueAnswer,
+  FactStatus,
+  Lead,
+  Instance as RecurrenceInstance,
+  When,
+} from "@civicsmith/found-civil-time";
 import type {
   DimensionHold,
   EndGrades,
   Grade,
   RelationshipId,
   RelationshipKindName,
+  SearchLevel,
 } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -170,6 +178,42 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export declare function registerHypothesisTest(time: Time, test: HypothesisTest): Outcome<true, SlotClosed>;
 
+/** Whether a member follows a body over a period: takes the call's context, the body and the period's inclusive local
+ *  days, and answers true where some member follows that body for every day of it, or refuses with its owner's
+ *  code. */
+export type FollowReader = (
+  ctx: CallContext,
+  body: EntityId,
+  from: string,
+  to: string,
+) => Outcome<boolean, ForeignCode>;
+
+/** Takes the handle and the follow reader, and registers it; there is one. Filled once at startup by the composition
+ *  root with the read of members' following that "Standing intent and monitoring" keeps (a slice, which time does not
+ *  import). `importSourceRows` asks it before writing; until it is filled, every import is refused
+ *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
+// canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+export declare function registerFollowReader(time: Time, reader: FollowReader): Outcome<true, SlotClosed>;
+
+/** One live deadline as its owner holds it: its id (the owner's, held opaque) and what its due date is counted from. */
+export type LiveDeadline = { readonly deadline: Id<string>; readonly ask: DueAsk };
+
+/** A source of live deadlines: takes the call's context, and answers the live deadlines its owner holds that the call
+ *  may see, or refuses with its owner's code. */
+export type LiveDeadlineSource = (ctx: CallContext) => Outcome<readonly LiveDeadline[], ForeignCode>;
+
+/** Takes the handle, a source's name and the source, and adds it to what `factsDue` and `rulesDue` read; one per name.
+ *  Filled at startup by the composition root with each owner that adopts a deadline (`substrate/obligations`' duties
+ *  and the slices' clocks), since time stores no deadline. Until one is registered, no deadline is live to time, and
+ *  both reads say so. */
+// canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
+export declare function registerLiveDeadlines(
+  time: Time,
+  name: string,
+  source: LiveDeadlineSource,
+): Outcome<true, SlotClosed | SourceNameTaken>;
+
 // ---- codes ----
 
 /** An argument is missing or not of its type. */
@@ -190,6 +234,8 @@ export type HypothesisCited = "hypothesis_cited";
 export type HypothesesUnreadable = "hypotheses_unreadable";
 /** The caller is not a member acting in their own session: a machine never confirms, decides or holds an event. */
 export type NotAMember = "not_a_member";
+/** The caller is not an administrator of the team. */
+export type NotAnAdministrator = "not_an_administrator";
 
 // ---- dated facts ----
 
@@ -294,12 +340,14 @@ export type EventStatus = "scheduled" | "canceled" | "postponed" | "rescheduled"
 /** An attestation's id. Made only by time. */
 export type AttestationId = Branded<string, "AttestationId">;
 
-/** What an attestation rests on: a document's dated fact (cited, its date never copied), a passage, a source's own
- *  row with the source's identifier, or a member's testimony with its stated basis. */
+/** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
+ *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage
+ *  does), which never gives the when; a source's own row with the source's identifier; or a member's testimony with
+ *  its stated basis. A captured document attests only through a dated fact, drawn first by `recordDatedFacts`. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export type AttestedBy =
-  | { readonly datedFact: DatedFactId }
-  | { readonly passage: CitedPassage }
+  | { readonly datedFact: DatedFactId; readonly passage: CitedPassage | null }
   | { readonly sourceRow: { readonly system: string; readonly key: string } }
   | { readonly testimony: { readonly author: Actor; readonly basis: string } };
 
@@ -386,7 +434,7 @@ export type Event = {
   readonly kind: EventKind;
   readonly status: EventStatus;
   readonly when: AsJson<DateTime> | null;
-  readonly where: { readonly entity: EntityId } | { readonly stated: string } | null;
+  readonly where: Where;
   readonly participants: readonly Participant[];
   readonly concerns: readonly Id<string>[];
   readonly within: EventId | null;
@@ -396,7 +444,7 @@ export type Event = {
 
 /** The kind, status, role or relation kind is not one of its list. */
 export type VocabularyUnknown = "vocabulary_unknown";
-/** No attestation, participant or relation of that id belongs to the event. */
+/** No attestation, participant or relation of that id belongs to the event, or no dated fact has that id. */
 export type PartUnknown = "part_unknown";
 /** The event's when could not be rebuilt in the same transaction; nothing is served stale. */
 export type WhenStale = "when_stale";
@@ -405,9 +453,14 @@ export type OrderSettled = "order_settled";
 /** No event would remain with an attestation. */
 export type SplitEmpty = "split_empty";
 
-/** Takes a kind, a status, the first attestation (a dated fact or a passage, or a member's testimony), what the event
- *  concerns and the event it is within (or `null`), and holds the event as the member's act. No event is created only
- *  to join two readings or to stand for an aggregate. */
+/** Where an event took place, as given: an entity (a place or a body's chamber), or the words a document states, or
+ *  `null` where not known. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
+
+/** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it
+ *  took place (or `null`), what the event concerns and the event it is within (or `null`), and holds the event as the
+ *  member's act. No event is created only to join two readings or to stand for an aggregate. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export declare const holdEvent: Op<
@@ -415,6 +468,7 @@ export declare const holdEvent: Op<
     readonly kind: string;
     readonly status: string;
     readonly attestation: unknown;
+    readonly where: unknown;
     readonly concerns: readonly string[];
     readonly within: string | null;
   },
@@ -423,6 +477,9 @@ export declare const holdEvent: Op<
   | NotAMember
   | VocabularyUnknown
   | PassageUnknown
+  | PartUnknown
+  | EntityUnknown
+  | TextMalformed
   | EventUnknown
   | HypothesisCited
   | HypothesesUnreadable
@@ -439,13 +496,50 @@ export declare const attest: Op<
   "authored"
 >;
 
-/** Takes an event, one of its attestations and a reason, and makes it the governing one, rebuilding the when; every
- *  direct dependent of an event whose date moves is flagged by `kernel/record`'s cascade, never rewritten. */
+/** Why a moved date's or a corrected participant's dependents were not all flagged: `cascade_unsupported`,
+ *  `kernel/record`'s cascade cannot yet be set off by it (it has no cause for a moved date or a corrected participant,
+ *  and takes only a bundle as its source, where events and participants are time's rows); `other_scope`, a dependent
+ *  is held in a scope this commit cannot flag. */
+export type CascadeLimit = "cascade_unsupported" | "other_scope";
+
+/** What an act that moves an event's when, or corrects a participant, reached through `kernel/record`'s cascade: the
+ *  dependents it flagged that the call may see, and each moved event or corrected participant whose dependents it
+ *  could not all reach, with why. A fact it could not reach is always answered here, never dropped. Until the record's
+ *  cascade takes such a cause and a row-held source, every moved event and corrected participant is answered
+ *  `cascade_unsupported`, and `flagged` is empty. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+// canon:tnxf4b — The removal of cited material is never silent
+export type CascadeReach = {
+  readonly flagged: readonly Id<string>[];
+  readonly unreached: readonly { readonly fact: EventId | ParticipantId; readonly why: CascadeLimit }[];
+};
+
+/** Takes an event, where it took place (or `null` for not known) and the attestation that states it, and records it. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export declare const setWhere: Op<
+  { readonly event: string; readonly where: unknown; readonly attestation: unknown },
+  Event,
+  | ArgumentsMalformed
+  | NotAMember
+  | EventUnknown
+  | EntityUnknown
+  | PassageUnknown
+  | PartUnknown
+  | TextMalformed
+  | HypothesisCited
+  | HypothesesUnreadable,
+  "authored"
+>;
+
+/** Takes an event, one of its attestations and a reason, and makes it the governing one, rebuilding the when; where
+ *  the date moves, the cascade is set off over the event's direct dependents, which are flagged, never rewritten, and
+ *  what it could not reach is answered. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export declare const chooseGoverning: Op<
   { readonly event: string; readonly attestation: string; readonly reason: string },
-  Event,
+  { readonly event: Event; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | EventUnknown | PartUnknown | TextMalformed | WhenStale,
   "authored"
 >;
@@ -481,27 +575,32 @@ export declare const addParticipant: Op<
 >;
 
 /** Takes a participant, the entity it now resolves to and a reason, and corrects it forward; what depended on it is
- *  noticed through the cascade. */
+ *  noticed through the cascade, and what the cascade could not reach is answered. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export declare const correctParticipant: Op<
   { readonly participant: string; readonly entity: string; readonly reason: string },
-  Participant,
+  { readonly participant: Participant; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | PartUnknown | EntityUnknown | TextMalformed,
   "authored"
 >;
 
-/** Takes the event kept, the event absorbed and a reason, and merges them; the absorbed id becomes an alias. */
+/** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
+ *  transaction; the absorbed id becomes an alias. Where the kept event's date moves, the cascade is set off as for
+ *  `chooseGoverning`. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export declare const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },
-  Event,
+  { readonly event: Event; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | EventUnknown | TextMalformed | WhenStale,
   "authored"
 >;
 
-/** Takes an event, the attestations that move to a new event and a reason, and splits it. */
+/** Takes an event, the attestations that move to a new event and a reason, and splits it, rebuilding both whens in
+ *  the same transaction. Where the kept event's date moves, the cascade is set off as for `chooseGoverning`. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export declare const splitEvent: Op<
   { readonly event: string; readonly attestations: readonly string[]; readonly reason: string },
-  { readonly kept: Event; readonly split: Event },
+  { readonly kept: Event; readonly split: Event; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | EventUnknown | PartUnknown | SplitEmpty | TextMalformed | WhenStale,
   "authored"
 >;
@@ -544,19 +643,21 @@ export declare const aliasAct: Op<
   "authored"
 >;
 
-/** The body is not one a member follows for that period. */
+/** The body is not one a member follows for that period, as the follow reader answers. */
 export type BodyNotFollowed = "body_not_followed";
+/** No follow reader is registered, or it refused; the detail carries its code. */
+export type FollowsUnreadable = "follows_unreadable";
 
 /** Takes a followed body, a period and the rows the source itself publishes, each with the source's own identifier,
  *  and writes the events they state, attested by those rows; a row already imported is matched by its identifier, and
- *  where its date moved, every direct dependent of the event is flagged by the cascade. The only way the machine writes
- *  an event by itself. */
+ *  where its date moved, the cascade is set off over the event's direct dependents, and what it could not reach is
+ *  answered. The only way the machine writes an event by itself. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export declare const importSourceRows: Op<
   { readonly body: string; readonly from: string; readonly to: string; readonly rows: readonly unknown[] },
-  { readonly written: readonly EventId[]; readonly moved: readonly EventId[]; readonly flagged: readonly Id<string>[] },
-  ArgumentsMalformed | EntityUnknown | DateMalformed | BodyNotFollowed,
+  { readonly written: readonly EventId[]; readonly moved: readonly EventId[]; readonly cascade: CascadeReach },
+  ArgumentsMalformed | EntityUnknown | DateMalformed | BodyNotFollowed | FollowsUnreadable,
   "authored"
 >;
 
@@ -571,7 +672,9 @@ export declare const readEvent: Op<
 >;
 
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
- *  limit (at most 500), and answers a page of the events it took part in or that concern it. */
+ *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
+ *  the record time the answer is as of. */
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export declare const eventsFor: Op<
   {
     readonly entity: string;
@@ -581,7 +684,7 @@ export declare const eventsFor: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Event>,
+  Page<Event> & { readonly from: string | null; readonly to: string | null; readonly asOf: Instant },
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | DateMalformed | PositionMalformed,
   "look"
 >;
@@ -607,10 +710,18 @@ export declare const whoWasSent: Op<
   "look"
 >;
 
-/** Takes an entity and inclusive local days, and answers its statements and communications in order. */
+/** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
+ *  the days read and the record time the answer is as of. */
+// canon:aat24v — How far events reach: six rungs
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export declare const statementsOf: Op<
   { readonly entity: string; readonly from: string | null; readonly to: string | null; readonly limit: number },
-  readonly Event[],
+  {
+    readonly items: readonly Event[];
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly asOf: Instant;
+  },
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
 >;
@@ -630,6 +741,9 @@ export type Sequence = {
 };
 
 /** Takes two events, and answers whether the first came before the second. */
+// canon:89d5wc — Sequence is never stored; it is computed from the events' dates each time
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+// canon:tfvt4k — Where dates leave a pair undetermined, a standing "precedes" joining the two directly answers the order as cited
 export declare const sequence: Op<
   { readonly a: string; readonly b: string },
   Sequence,
@@ -637,16 +751,18 @@ export declare const sequence: Op<
   "look"
 >;
 
-/** A timeline: the set it was read over, its days, and the two lanes, never interleaved as one, each in order (bands
- *  shown as bands, undated items last as "placed nowhere"), with the items of every registered source in their lanes
- *  and the sources that refused named with their codes. */
+/** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, never interleaved
+ *  as one, each in order (bands shown as bands, undated items last as "placed nowhere"), with the items of every
+ *  registered source in their lanes and the sources that refused named with their codes. */
 // canon:7zfqcd — Timeline
 // canon:v6yft8 — The two lanes are never interleaved as one
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export type Timeline = {
   readonly over: readonly Id<string>[];
   readonly from: string | null;
   readonly to: string | null;
+  readonly asOf: Instant;
   readonly whatTheyDid: readonly TimelineItem[];
   readonly whatWeDid: readonly TimelineItem[];
   readonly refused: readonly { readonly source: string; readonly code: ForeignCode }[];
@@ -678,8 +794,9 @@ export declare function eventOf(
 ): Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale>;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
- *  (`event_<role>`, `event_voted` with a hub bound of 4,000, the rest 1,000), `event_concerns`, one per event relation
- *  (`event_<kind>`), and `placed_in_stage`. */
+ *  (`event_<role>`), `event_concerns`, one per event relation (`event_<kind>`), and `placed_in_stage`, each with a hub
+ *  bound of 1,000, the exploration's fan-out: a vote with more voters is named a hub, never walked in part. */
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 export declare function eventKinds(time: Time): {
   readonly roles: Readonly<Record<Role, RelationshipKindName>>;
   readonly concerns: RelationshipKindName;
@@ -698,19 +815,38 @@ export type StageHolds = "one" | "at_most_one" | "any";
 /** Whether a stage is required: always, usually, sometimes, never, or unless an exception applies. */
 export type StageRequired = "always" | "usually" | "sometimes" | "never" | "unless_exception";
 
-/** A stage: its key and name, the stages it presupposes, how many it may hold, the interval after which its absence
- *  is overdue (`null` for none), whether it is required, and an obligation's id the flow may hold as data and never
- *  reads (`null` for none). */
+/** When a stage's absence comes due, counted on the local calendar from the own date of the item placed in the stage
+ *  it presupposes: `after`, within an interval after that date (minutes after a meeting, a contract after its award);
+ *  `before`, on that date itself (an agenda before its meeting: an upcoming meeting with no agenda is due on the
+ *  meeting date). A stage due by a date its predecessor states (responses by a solicitation's due date) is not
+ *  expressible yet: it is declared with no timing, so its absence reads missing only once a later stage is present,
+ *  and is never overdue. */
+// canon:t5kder — The connection table
+// canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
+// canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+export type StageTiming =
+  | { readonly due: "after"; readonly amount: number; readonly unit: "days" | "business_days" | "months" }
+  | { readonly due: "before" };
+
+/** A stage: its key and name, the stages it presupposes, how many it may hold, when its absence comes due (`null` for
+ *  never overdue), whether it is required, and an obligation's id the flow may hold as data and never reads (`null`
+ *  for none); and, as a connection rule's row states it, the relation the stage stands in to the stage it presupposes
+ *  (`has agenda`, `held by`; `null` for none stated) and whether that connection is referential or temporal, never
+ *  collapsed into one. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:sedmw9 — A declared flow may hold an obligation's id as data, and never reads the obligation
+// canon:t5kder — The connection table
+// canon:ekyegk — Referential and temporal connections are never collapsed into one, and are shown apart
 export type Stage = {
   readonly key: string;
   readonly name: string;
   readonly after: readonly string[];
   readonly holds: StageHolds;
-  readonly overdueAfter: { readonly amount: number; readonly unit: "days" | "business_days" | "months" } | null;
+  readonly timing: StageTiming | null;
   readonly required: StageRequired;
   readonly obligation: Id<string> | null;
+  readonly relation: string | null;
+  readonly nature: "referential" | "temporal";
 };
 
 /** A definition's basis: the member's statement of where the declared flow comes from, and a citation; `null` as not
@@ -724,11 +860,14 @@ export type DefinitionBasis =
 
 /** One version of a progression's definition: the team's authored claim of the declared flow. Its key, name, the
  *  entity kinds an instance follows, its stages (two for a connection rule), its version number, its basis, who wrote
- *  it and when. Append-only: an earlier version stands and reads back. */
+ *  it and when. Append-only: an earlier version stands and reads back. Junction checks, rules over an instance held as
+ *  data that raise questions, are not held here yet: no definition carries one and no instance reads one, until they
+ *  are added to this shape additively. */
 // canon:xppv05 — Progression
 // canon:hbf6m5 — A progression definition is the team's authored claim of the declared flow; its instances are the observed flow
 // canon:585v47 — A connection rule is a progression of two stages, in one table
 // canon:22af3b — A rule a member edits is the team's claim about how its institutions ought to behave
+// canon:5hs7qf — Junction checks are rules over an instance, held as data, and raise questions, never violations
 export type Definition = {
   readonly key: ProgressionKey;
   readonly name: string;
@@ -777,10 +916,21 @@ export declare const readProgression: Op<
   "look"
 >;
 
-/** What a stage of an instance reads, derived on every read and never stored: its placed items; and its state, which
- *  is present, not yet due, overdue (on the local day, from the event's own date, a question and never a violation),
+/** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `calendar_undetermined`, the count on the
+ *  calendar is undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined.
+ *  Codes, whose words are bound at the edge. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+// canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+export type StageUndetermined =
+  "order_undetermined" | "anchor_undated" | "calendar_undetermined" | "basis_undetermined";
+
+/** What a stage of an instance reads, derived on every read and never stored: its placed items; its state, which is
+ *  present, not yet due, overdue (on the local day, from the event's own date, a question and never a violation),
  *  missing while a later stage is present, skipped with its exception document, owed nothing because the event it
- *  follows did not happen, or undetermined (with why) where no date settles it. */
+ *  follows did not happen, or undetermined (with why, a code) where no date settles it; its due date; and, for a state
+ *  that is an absence (missing, overdue, skipped without exception), the search level it was found at, which is the
+ *  record's meaning: placements the team made, never a search of content or documents (`null` for any other state). */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
@@ -789,6 +939,8 @@ export declare const readProgression: Op<
 // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
 // canon:wd6bzt — A time limit on an expected document raises a question, never asserts a violation
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+// canon:1c53r8 — Absence is never an event
+// canon:r6qz6p — A statement of absence names the search level it was found at
 export type StageReading = {
   readonly stage: string;
   readonly placed: readonly Id<string>[];
@@ -802,7 +954,8 @@ export type StageReading = {
     | "owes_nothing"
     | "undetermined";
   readonly due: AsJson<DateTime> | null;
-  readonly why: string | null;
+  readonly why: StageUndetermined | null;
+  readonly level: SearchLevel | null;
 };
 
 /** A member's decision on a derived question, about the version the member saw; a decision never hides a finding. */
@@ -1002,22 +1155,139 @@ export declare const actOnLocalFact: Op<
 /** Takes a local fact's path, and answers it. */
 export declare const localFact: Op<{ readonly path: string }, LocalFact, ArgumentsMalformed | FactUnknown, "look">;
 
+/** What a read over live deadlines read them from: how many sources are registered, and each that refused with its
+ *  code. With none registered, no deadline is live to time, which the read says rather than answering "none due". */
+export type DeadlinesRead = {
+  readonly sources: number;
+  readonly refused: readonly { readonly source: string; readonly code: ForeignCode }[];
+};
+
 /** Takes a position and a limit, and answers a page of the local facts a live deadline reads that are due for
- *  confirmation, their confirmation lapsed or never made. */
+ *  confirmation, their confirmation lapsed or never made: the facts each registered source's live deadlines are
+ *  counted on (its rule's calendar, through the governing lines), with what the sources answered. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export declare const factsDue: Op<
   { readonly after: string | null; readonly limit: number },
-  Page<LocalFact>,
+  Page<LocalFact> & { readonly read: DeadlinesRead },
   ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+
+/** A time rule due for re-reading that live deadlines use: its key in the jurisdiction's deadlines, the day it came
+ *  due for re-reading, and the live deadlines resting on it that the call may see. It still applies, marked so. */
+// canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
+export type RuleDue = { readonly rule: string; readonly dueSince: string; readonly deadlines: readonly Id<string>[] };
+
+/** Takes a position and a limit, and answers an administrator a page of the time rules due for re-reading that the
+ *  registered sources' live deadlines use, with what the sources answered. */
+// canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
+export declare const rulesDue: Op<
+  { readonly after: string | null; readonly limit: number },
+  Page<RuleDue> & { readonly read: DeadlinesRead },
+  ArgumentsMalformed | NotAnAdministrator | PositionMalformed,
+  "look"
+>;
+
+// ---- a body's recurrence ----
+
+/** A recurrence's id. Made only by time. */
+export type RecurrenceId = Branded<string, "RecurrenceId">;
+
+/** A body's recurrence on this copy, such as a committee's meeting days: its id; the body's entity on this copy; the
+ *  rule (`found/civil-time`'s subset of RFC 5545), its first local date-time and zone; where it comes from, a
+ *  profile's entry by its path (the profile names the body by its own name, and a member resolves it to this copy's
+ *  entity) or observed on this copy from a cited passage; and who held it and when. */
+// canon:9z0z3r — Recurrence
+// canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
+export type Recurrence = {
+  readonly id: RecurrenceId;
+  readonly body: EntityId;
+  readonly rule: string;
+  readonly start: string;
+  readonly zone: string;
+  readonly from: { readonly profile: LocalFactPath } | { readonly observed: CitedPassage };
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** The rule, start or zone is outside what `found/civil-time` expands; the detail carries its code. */
+export type RecurrenceMalformed = "recurrence_malformed";
+/** No standing recurrence has that id. */
+export type RecurrenceUnknown = "recurrence_unknown";
+
+/** Takes a body, a rule, its start and zone, and where it comes from (a profile's path or a cited passage), and holds
+ *  the body's recurrence as the member's act. */
+// canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
+export declare const holdRecurrence: Op<
+  {
+    readonly body: string;
+    readonly rule: string;
+    readonly start: string;
+    readonly zone: string;
+    readonly from: unknown;
+  },
+  Recurrence,
+  | ArgumentsMalformed
+  | NotAMember
+  | EntityUnknown
+  | RecurrenceMalformed
+  | FactUnknown
+  | PassageUnknown
+  | HypothesisCited
+  | HypothesesUnreadable,
+  "authored"
+>;
+
+/** Takes a recurrence and a reason, and withdraws it, the withdrawal kept. */
+export declare const withdrawRecurrence: Op<
+  { readonly recurrence: string; readonly reason: string },
+  { readonly recurrence: RecurrenceId },
+  ArgumentsMalformed | NotAMember | RecurrenceUnknown | TextMalformed,
+  "authored"
+>;
+
+/** A body's expected meetings against its observed ones over inclusive local days: each instance its standing
+ *  recurrences expand to, with the meeting event held on that local day (or `null`, an absence found at the search
+ *  level named, never an event); the meetings held on no expected day; whether the expansion stopped at its bound; the
+ *  days; and the record time it is as of. */
+// canon:aat24v — How far events reach: six rungs
+// canon:1c53r8 — Absence is never an event
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+export type ExpectedMeetings = {
+  readonly body: EntityId;
+  readonly recurrences: readonly RecurrenceId[];
+  readonly expected: readonly { readonly instance: AsJson<RecurrenceInstance>; readonly meeting: EventId | null }[];
+  readonly unexpected: readonly EventId[];
+  readonly level: SearchLevel;
+  readonly truncated: boolean;
+  readonly from: string;
+  readonly to: string;
+  readonly asOf: Instant;
+};
+
+/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held,
+ *  expanded by `found/civil-time` within its bounds. Derived on read; never stored. */
+// canon:r87r8y — How far time reaches: six rungs
+export declare const expectedMeetings: Op<
+  { readonly body: string; readonly from: string; readonly to: string },
+  ExpectedMeetings,
+  ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
 >;
 
 // ---- what the assistant proposes ----
 
-/** What the assistant proposes in time, labeled as its own until a member keeps it: an event from a passage, a
- *  participant, a relation between events, or a deadline from a rule. */
+/** What the assistant proposes in time, labeled as its own until a member keeps it: a dated fact a document states,
+ *  an event from a passage, a participant, a relation between events, or a deadline from a rule. */
 // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
 export type TimeProposal =
+  | {
+      readonly datedFact: {
+        readonly passage: CitedPassage;
+        readonly kind: DatedFactKind;
+        readonly value: AsJson<DateTime>;
+      };
+    }
   | {
       readonly event: {
         readonly kind: EventKind;
@@ -1057,8 +1327,15 @@ export declare const proposeToTime: Op<
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export declare const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,
-  { readonly made: Id<string> | RelationshipId | ParticipantId | null },
-  ArgumentsMalformed | NotAMember | EventUnknown | EntityUnknown | PassageUnknown | HypothesisCited | ForeignCode,
+  { readonly made: Id<string> | RelationshipId | ParticipantId | DatedFactId | null },
+  | ArgumentsMalformed
+  | NotAMember
+  | EventUnknown
+  | EntityUnknown
+  | PassageUnknown
+  | DateMalformed
+  | HypothesisCited
+  | ForeignCode,
   "authored"
 >;
 
@@ -1066,6 +1343,16 @@ export declare const acceptTimeProposal: Op<
 
 /** A position in the feed of what came overdue. Made only by `overdueRaised`. */
 export type OverduePosition = Branded<number, "OverduePosition">;
+
+/** How an overdue stage was derived, as data the edge puts in words: the item it was timed from, that item's own
+ *  when, the stage's timing, and the due date counted. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type OverdueDerivation = {
+  readonly from: Id<string>;
+  readonly fromWhen: AsJson<DateTime>;
+  readonly timing: StageTiming;
+  readonly due: AsJson<DateTime>;
+};
 
 /** One stage or expected document that came overdue on the local day: the instance's progression and entity, the
  *  stage, the day, and the derivation it is shown with, as "Noticed", never a violation. */
@@ -1077,7 +1364,7 @@ export type OverdueRaised = {
   readonly entity: EntityId;
   readonly stage: string;
   readonly day: string;
-  readonly derivation: string;
+  readonly derivation: OverdueDerivation;
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan

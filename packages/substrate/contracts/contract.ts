@@ -4,10 +4,11 @@
 // below both this package and the norms, so a clause is never a norm), and its period. Every other fact about a
 // contract stays with its owner: parties are lines, the award and signing are events, amounts are money facts. Its
 // value and a debt instrument's debt-service schedule are reads over money facts, answered through the slot
-// `substrate/money` fills. Its records are team-wide, in the meaning scope.
+// `substrate/money` fills, and whether any party is recorded is read through the slot `substrate/organisations`
+// fills. Its records are team-wide, in the meaning scope.
 
 import type { Figure } from "@civicsmith/found-calc";
-import type { DateTime } from "@civicsmith/found-civil-time";
+import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -38,7 +39,7 @@ import type {
 export declare const CONTRACTS_PACKAGE: PackageDeclaration<MeaningScope>;
 
 /** Contracts' handle: given by the composition root to the packages that cite clauses (`substrate/obligations`) and
- *  through which `substrate/money` fills the slot below. */
+ *  through which `substrate/money` and `substrate/organisations` fill the slots below. */
 export type Contracts = Branded<object, "Contracts">;
 
 /** A registration with a kernel package was refused; the detail names the package and carries its code. */
@@ -111,17 +112,30 @@ export type TermsVersion = {
   readonly clauses: readonly Clause[];
 };
 
-/** A bound of a contract's period: a dated value citing the clause's passage that states it, or not stated, which
- *  never reads as "always" or "current". */
+/** A bound of a contract's period: a dated value with its precision and zone, citing the passage of the held terms
+ *  that states it (a passage of a version's held text, never another document), or not stated, which never reads as
+ *  "always" or "current". */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 export type PeriodBound =
   | { readonly stated: true; readonly value: AsJson<DateTime>; readonly cites: CitedPassage }
   | { readonly stated: false };
 
-/** A contract's period: its start, its end and its longest extension. Renewal and termination are events in time,
- *  read beside it, never written into it. */
+/** A contract's period: its start, its end and its longest extension, each a bound as above; and the same bounds in
+ *  the common validity form, made from them on every write and never set apart from them, which is what any "as of a
+ *  date" read of the contract takes, through `found/civil-time`'s `validAt` alone: `term` from the start to the end,
+ *  `extended` from the start to the longest extension, each with its precision and zone, its basis the passages its
+ *  bounds cite, and a bound not stated held as not stated. Renewal and termination are events in time, read beside it,
+ *  never written into it. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
-export type Period = { readonly start: PeriodBound; readonly end: PeriodBound; readonly longestExtension: PeriodBound };
+// canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
+// canon:zxbwkb — Validity is read only through the engine's one "valid at" read
+export type Period = {
+  readonly start: PeriodBound;
+  readonly end: PeriodBound;
+  readonly longestExtension: PeriodBound;
+  readonly term: AsJson<Validity>;
+  readonly extended: AsJson<Validity>;
+};
 
 /** A contract's own record: the contract entity it is keyed by, its kind, its terms (the instrument's key and its
  *  versions, oldest first; `null` while no text is held) and its period. It holds no value and no party. */
@@ -147,8 +161,12 @@ export type RecordHeld = "record_held";
 export type RecordAbsent = "record_absent";
 /** The kind is not one of `CONTRACT_KINDS`. */
 export type KindUnknown = "kind_unknown";
-/** A passage lies in no document the call's sight may see. */
+/** A passage lies in no captured document the call's sight may see. Every passage contracts holds lies in a captured
+ *  document, so none names a hypothesis, which no world fact may reference (`chgaaz`). */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
+/** A reason is blank or longer than its limit. */
+export type TextMalformed = "text_malformed";
 /** The instrument's key cannot be composed from the profiles and the citation; the detail carries why, as
  *  `found/passages`' `InstrumentKeyUndetermined` names it. */
 export type InstrumentKeyUnresolved = "instrument_key_unresolved";
@@ -225,17 +243,21 @@ export declare const holdClause: Op<
   "authored"
 >;
 
-/** Takes a contract and its start, end and longest extension, each a value at its precision with the passage that
- *  states it, or `null` for not stated, and records the period, as the caller's act. */
+/** Takes a contract and its start, end and longest extension, each a value at its precision with the passage of its
+ *  held terms that states it, or `null` for not stated, and records the period with its validity form, as the
+ *  caller's act. A stated bound needs held terms: a passage outside every held version's text is refused. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+// canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export declare const setPeriod: Op<
   { readonly contract: string; readonly start: unknown; readonly end: unknown; readonly longestExtension: unknown },
   Period,
-  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | PeriodInverted,
+  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | ClauseNotInText | PeriodInverted,
   "authored"
 >;
 
-/** Both contracts are one, or the subcontract is already joined to that contract. */
+/** The subcontract and the contract are one entity. */
+export type SubcontractSelf = "subcontract_self";
+/** The subcontract is already joined to that contract. */
 export type SubcontractHeld = "subcontract_held";
 /** No standing `subcontract_of` joins the two. */
 export type SubcontractAbsent = "subcontract_absent";
@@ -247,7 +269,7 @@ export type SubcontractAbsent = "subcontract_absent";
 export declare const joinSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly cites: unknown },
   { readonly subcontract: EntityId; readonly contract: EntityId },
-  ArgumentsMalformed | NotAContract | PassageUnknown | SubcontractHeld,
+  ArgumentsMalformed | NotAContract | PassageUnknown | SubcontractSelf | SubcontractHeld,
   "authored"
 >;
 
@@ -255,7 +277,7 @@ export declare const joinSubcontract: Op<
 export declare const withdrawSubcontract: Op<
   { readonly subcontract: string; readonly contract: string; readonly reason: string },
   { readonly subcontract: EntityId },
-  ArgumentsMalformed | NotAContract | SubcontractAbsent,
+  ArgumentsMalformed | NotAContract | SubcontractAbsent | TextMalformed,
   "authored"
 >;
 
@@ -264,11 +286,23 @@ export declare function subcontractKind(contracts: Contracts): RelationshipKindN
 
 // ---- reads ----
 
-/** Takes a contract, and answers its record. A read of a contract with no party recorded says so through the lines'
- *  owner, never here. */
+/** Whether a contract's parties are recorded, as the read answers it: some party is recorded; no party is recorded,
+ *  which is said and never an error; or unread, while no party reader is registered or it refused (with its code). */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export type PartiesRecorded =
+  | { readonly parties: "recorded" }
+  | { readonly parties: "none_recorded" }
+  | { readonly parties: "unread"; readonly refused: ForeignCode | null };
+
+/** A contract as read: its record, and whether any party is recorded. */
+export type ContractRead = ContractRecord & { readonly parties: PartiesRecorded };
+
+/** Takes a contract, and answers its record with whether any party is recorded, read through the registered party
+ *  reader with the call's sight; where none is recorded, the read says so. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export declare const readContract: Op<
   { readonly contract: string },
-  ContractRecord,
+  ContractRead,
   ArgumentsMalformed | NotAContract | RecordAbsent,
   "look"
 >;
@@ -293,7 +327,25 @@ export declare const contractsOfKind: Op<
   "look"
 >;
 
-// ---- the slot contracts declares: money read over a contract ----
+// ---- the slots contracts declares ----
+
+/** A party reader is already registered, or contracts has served its first call. */
+export type PartyReaderClosed = "party_reader_closed";
+
+/** Whether any party of a contract is recorded, as the owner of the "contracts with" lines and the signing events
+ *  reads it with the call's sight: true, false, or that owner's refusal. */
+export type PartyReader = (ctx: CallContext, contract: EntityId) => Outcome<boolean, ForeignCode>;
+
+/** Takes the handle and the party reader, and registers it; there is one. Filled once at startup by the composition
+ *  root with `substrate/organisations`' read of a contract's "contracts with" lines; closed at the first call
+ *  contracts serves. Until filled, `readContract` answers parties as unread, never as none recorded. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export declare function registerPartyReader(
+  contracts: Contracts,
+  reader: PartyReader,
+): Outcome<true, PartyReaderClosed>;
+
+// ---- money read over a contract ----
 
 /** One side of what a contract's money facts sum to: the sum under the summation rule with the facts it was summed
  *  from, or the rule's refusal, answered as the refusal and never as a figure. Never stored. */
