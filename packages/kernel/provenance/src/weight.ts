@@ -12,7 +12,7 @@ import type {
   Provenance,
   Weight,
 } from "../contract.ts";
-import { Kernel, rows, sightValues } from "./kernel.ts";
+import { Kernel, rows, seenBy, sightValues } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldReceiptsOf } from "./receipts.ts";
 import { determinationOf } from "./rows.ts";
@@ -21,15 +21,16 @@ import { DETERMINATIONS, REGISTER } from "./tables.ts";
 /** The capture's content authority as last recorded, among the receipts and determinations the context may see: the
  *  latest member's determination made after the latest receipt, else that receipt's; `null` with no receipt. */
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function authorityOf(kernel: Kernel, ctx: CallContext, capture: Sha256Hex): ContentAuthority | null {
   const receipts = heldReceiptsOf(kernel, ctx, capture);
   const latest = receipts.at(-1);
   if (latest === undefined) return null;
   const { all, seen } = sightValues(ctx.sight);
-  const [row] = rows(
+  const row = rows(
     kernel,
-    sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture} AND after_receipt >= ${latest.seq} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq DESC LIMIT 1`,
-  );
+    sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture} AND after_receipt >= ${latest.seq} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq DESC`,
+  ).find(seenBy(kernel, ctx));
   return row === undefined ? latest.receipt.authority : determinationOf(row).authority;
 }
 
@@ -41,10 +42,10 @@ function heldBy(
   record: Id<string>,
 ): { readonly content: Sha256Hex | null; readonly issuer: string | null } {
   const { all, seen } = sightValues(ctx.sight);
-  const [row] = rows(
+  const row = rows(
     kernel,
-    sql`SELECT capture FROM ${REGISTER} WHERE document = ${record} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY write_order DESC LIMIT 1`,
-  );
+    sql`SELECT capture, document, restricted_to FROM ${REGISTER} WHERE document = ${record} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY write_order DESC`,
+  ).find(seenBy(kernel, ctx));
   if (row === undefined || typeof row.capture !== "string") return { content: null, issuer: null };
   const content = row.capture as Sha256Hex;
   const authority = authorityOf(kernel, ctx, content);

@@ -20,16 +20,18 @@ import { DOCUMENT, edgesIn } from "./rows.ts";
 import { isOneSentence } from "./words.ts";
 
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
- *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged
- *  (a replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves, the
- *  other bundles whose live edges cite the subject, and how many citations the project's other bundles hold (`null`
- *  for a bundle recorded under no project). */
+ *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
+ *  replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves to a
+ *  bundle, whether it names a row of a registered row kind its owner answers held and seen, the other bundles whose
+ *  live edges cite the subject, and how many citations the project's other bundles hold (`null` for a bundle recorded
+ *  under no project). */
 export type OwnContext = {
   readonly kernel: Kernel;
   readonly at: Instant | null;
   readonly legacyReadable: boolean;
   readonly creating: boolean;
   readonly resolves: (target: string) => boolean;
+  readonly row: (target: string) => boolean;
   readonly citers: () => readonly string[];
   readonly citationsElsewhere: () => number | null;
 };
@@ -237,7 +239,8 @@ const edgeKindsRegistered = (): CatalogEntry =>
   });
 
 // A bundle removed by gated deletion still resolves for the edges held before it, which its history keeps; it is never
-// newly cited, being neither live nor a preserved retired one.
+// newly cited, being neither live nor a preserved retired one. A row its owner answers held resolves, and is never
+// retired or deleted by the record.
 // canon:aj9ta0 — Every edge's target resolves
 // canon:1zq178 — A retired object is not citable by any path
 const edgeTargetsResolve = (): CatalogEntry =>
@@ -251,7 +254,7 @@ const edgeTargetsResolve = (): CatalogEntry =>
         (subject.replaces?.edges ?? []).filter((edge) => edge.status !== "severed").map((edge) => edge.target),
       );
       for (const edge of subject.edges) {
-        if (edge.target === subject.id) continue;
+        if (edge.target === subject.id || context.row(edge.target)) continue;
         if (!context.resolves(edge.target)) {
           found.push(error("edge_target_unresolved"));
           continue;

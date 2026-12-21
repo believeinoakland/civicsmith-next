@@ -6,6 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   BaseStale,
   BundleUnknown,
+  Cascaded,
   CascadeEvent,
   ChecksFailed,
   Finding,
@@ -22,6 +23,7 @@ import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PAGE_LIMIT } from "./reads.ts";
+import { rowSeen } from "./row-kinds.ts";
 import { bundleRow, bundleRows, inSight, query, type Reach, restrictionOf, statement, visible } from "./rows.ts";
 import { BUNDLES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
@@ -94,18 +96,28 @@ export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext,
 }
 
 // canon:aef3q8 — What sets off a cascade
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:b6n2zv — Distributed copies are immutable
 export function cascade(
   given: RecordHold,
   tx: Transaction,
   ctx: CallContext,
   event: CascadeEvent,
-): Outcome<readonly Id<string>[], BundleUnknown> {
+): Outcome<Cascaded, BundleUnknown> {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx);
-  if (liveOf(hold, reach, ctx, event.source) === null) return refuse("bundle_unknown");
+  // The source is a bundle where the hold is, or a row its owner answers held and seen; the record holds no row.
+  // canon:aj9ta0 — Every edge's target resolves
+  const source = typeof event.source === "string" ? event.source : "";
+  const held =
+    liveOf(hold, reach, ctx, source) !== null ||
+    (visible(ctx.sight, reach.project) && rowSeen(hold.kernel, source, ctx.sight) !== null);
+  if (!held) return refuse("bundle_unknown");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
-  return accept(flagDependents(hold.kernel, reach, ctx, event, at).flagged);
+  const { flagged, unreached } = flagDependents(hold.kernel, reach, ctx, event, at);
+  const projectsRead = reach.project === null ? [] : [reach.project as Id<string>];
+  return accept(Object.freeze({ flagged, unreached, projectsRead: Object.freeze(projectsRead) }));
 }
 
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation

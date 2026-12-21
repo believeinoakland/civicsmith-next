@@ -86,6 +86,7 @@ import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey } from "./positions.ts";
+import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
   bundleRow,
@@ -179,8 +180,8 @@ export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: st
   return { row, version, view: viewOf(reach, row, version, sight) };
 }
 
-// The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there.
-function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
+/** The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there. */
+export function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
   const store = kernel.handleOn(scope, null);
   return store === null ? null : { store, scope, project: null, tx: null };
 }
@@ -223,9 +224,9 @@ export function readerFor(kernel: Kernel, reach: Reach, sight: Sight | null): Sc
 const deletedInSight = (reach: Reach, id: string, sight: Sight | null): boolean =>
   deleted(reach, id) && (sight === null || visible(sight, reach.project, restrictionOf(reach, id)));
 
-/** What the record's own checks are given for a subject written or held where the reach is, as the sight given sees
- *  the record (`null` for the record's own read): an edge to a bundle out of it does not resolve, as one to an id not
- *  held, and a citer out of it is not counted. */
+/** What the record's own checks are given for a subject written or held where the reach is, as the sight given (the
+ *  writer's, or the auditor's) sees the record: an edge to a bundle or a row out of it does not resolve, as one to an
+ *  id not held, and a citer out of it is not counted. */
 export function ownContext(
   kernel: Kernel,
   reach: Reach,
@@ -233,7 +234,7 @@ export function ownContext(
   at: Instant | null,
   legacyReadable: boolean,
   creating: boolean,
-  sight: Sight | null,
+  sight: Sight,
 ): OwnContext {
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
   return {
@@ -252,6 +253,9 @@ export function ownContext(
         const elsewhere = scope === reach.scope ? null : teamWideReach(kernel, scope);
         return elsewhere !== null && deletedInSight(elsewhere, target, sight);
       }),
+    // A row of a registered row kind resolves when its owner answers it held and seen by the sight.
+    // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
+    row: (target) => rowSeen(kernel, target, sight) !== null,
     // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     citers: () =>
       edgesTo(kernel, reach, subject, sight)

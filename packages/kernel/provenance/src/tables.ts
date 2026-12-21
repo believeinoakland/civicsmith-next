@@ -1,6 +1,7 @@
 // Provenance's tables in the corpus, the declaration the composition root binds, and the name its writes are produced
 // under. Every table is append-only, names the document each row concerns as its bundle column, so a purge of that
-// document takes its rows, and names the project the document is recorded under, so each read applies sight.
+// document takes its rows, and names the project the document is recorded under, so each read applies sight; the
+// register, the receipts and the determinations also name the projects a team-wide document is restricted to.
 import {
   type Actor,
   type CorpusScope,
@@ -15,6 +16,13 @@ import {
 import { must } from "./kernel.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+// The second step: the projects a team-wide document's sight is restricted to, as JSON, or `null` when it is not.
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+const restricted = (first: readonly Migration[]): readonly Migration[] => [
+  ...first,
+  { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN restricted_to TEXT`] },
+];
 
 const table = (name: string, key: readonly string[], migrations: readonly Migration[]): TableDeclaration =>
   must(
@@ -39,10 +47,12 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name")
 export const REGISTER = table(
   "register",
   ["capture"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
-  ]),
+  restricted(
+    created((t) => [
+      sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
+    ]),
+  ),
 );
 
 /** Each list of parts a capture's home stated, numbered in the order stated, the list as canonical JSON (empty for
@@ -64,12 +74,14 @@ export const PARTS = table(
 export const RECEIPTS = table(
   "receipts",
   ["seq"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
-    sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
-    sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
-  ]),
+  restricted(
+    created((t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
+      sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
+      sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
+    ]),
+  ),
 );
 
 /** Each member's determination of a captured document's content authority, numbered in the order made, with the
@@ -78,10 +90,12 @@ export const RECEIPTS = table(
 export const DETERMINATIONS = table(
   "determinations",
   ["seq"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, status TEXT NOT NULL, issuer TEXT, other_origins TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, after_receipt INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, document, after_receipt)`,
-  ]),
+  restricted(
+    created((t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, status TEXT NOT NULL, issuer TEXT, other_origins TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, after_receipt INTEGER NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, document, after_receipt)`,
+    ]),
+  ),
 );
 
 /** The feed of undetermined authorities raised at capture, one row per receipt that raised one, at the receipt's

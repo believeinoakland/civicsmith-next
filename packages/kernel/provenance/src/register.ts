@@ -29,7 +29,7 @@ import type {
   SameHome,
   Unregistered,
 } from "../contract.ts";
-import { documentProject, Kernel, must, rows, runIn, visible } from "./kernel.ts";
+import { documentProject, Kernel, must, rows, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf } from "./rows.ts";
 import { PARTS, REGISTER } from "./tables.ts";
@@ -95,7 +95,10 @@ export function registerBytes(
   if (held !== undefined && held.document !== document) return homeHeld(kernel, ctx, held);
   const at = kernel.now();
   if (held === undefined) {
-    must(append(own, REGISTER, { capture, document, project: seen.project, at }), "a register row");
+    must(
+      append(own, REGISTER, { capture, document, project: seen.project, restricted_to: seen.restrictedTo, at }),
+      "a register row",
+    );
   }
   const previous = lastParts(runIn(own, lastListing(capture)));
   if (listed(previous.parts) !== listed(parts)) {
@@ -122,6 +125,7 @@ function homeHeld(
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function homeOf(
   provenance: Provenance,
   ctx: CallContext,
@@ -136,7 +140,7 @@ export function homeOf(
   if (typeof document !== "string" || document === "" || (project !== null && typeof project !== "string")) {
     return { home: "undetermined", reason: "row_unreadable" };
   }
-  if (!visible(ctx.sight, project)) return { home: "held", document: null };
+  if (!visible(ctx.sight, project) || !seenBy(kernel, ctx)(row)) return { home: "held", document: null };
   return documentProject(kernel, ctx, document as Id<string>) === null
     ? { home: "undetermined", reason: "home_unresolved" }
     : { home: "held", document: document as Id<string> };

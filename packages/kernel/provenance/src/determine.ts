@@ -96,7 +96,7 @@ export function handler(kernel: Kernel): Handler<DetermineAuthorityArgs, Answer,
     return transact(kernel.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
       const refused = refusal(kernel, ctx, args, tx);
       if (refused !== null) return refuse(refused);
-      const project = documentProject(kernel, ctx, args.document)?.project ?? null;
+      const sight = documentProject(kernel, ctx, args.document);
       const [counted] = runIn(
         tx,
         sql`SELECT (SELECT coalesce(max(seq), 0) FROM ${DETERMINATIONS}) AS seq, (SELECT coalesce(max(seq), 0) FROM ${RECEIPTS}) AS receipt`,
@@ -108,7 +108,8 @@ export function handler(kernel: Kernel): Handler<DetermineAuthorityArgs, Answer,
           seq: Number(counted?.seq ?? 0) + 1,
           capture: args.capture,
           document: args.document,
-          project,
+          project: sight?.project ?? null,
+          restricted_to: sight?.restrictedTo ?? null,
           status: outcome.status,
           issuer: outcome.status === "determined" ? outcome.issuer : null,
           other_origins: canonicalJson(outcome.status === "undetermined" ? [...new Set(outcome.otherOrigins)] : []),

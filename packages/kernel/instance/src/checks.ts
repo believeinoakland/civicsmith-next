@@ -1,8 +1,15 @@
-// The checks on what a caller or the install gives: a list of profile ids, and a zone name. Pure: they read only the
-// profiles `found/jurisdictions` holds and the runtime's zone database.
+// The checks on what a caller or the install gives: a list of profile ids, a zone name and a fiscal year. Pure: they
+// read only the profiles `found/jurisdictions` holds and the runtime's zone database.
 import { governingZone, type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { ProfileChoice, ProfileRepeated, ProfileUnknown, ZoneUnknown } from "../contract.ts";
+import type {
+  FiscalYearMalformed,
+  ProfileChoice,
+  ProfileRepeated,
+  ProfileUnknown,
+  StatedFiscalYear,
+  ZoneUnknown,
+} from "../contract.ts";
 
 /** Takes a value from outside and returns it as a list of strings, or `null` when it is not one. */
 export function listOfStrings(value: unknown): readonly string[] | null {
@@ -29,4 +36,23 @@ export function checkChoice(ids: readonly string[]): Outcome<ProfileChoice, Prof
  *  `governingZone` would take it as the team's, so no zone is recorded that the places reading it would pass over. */
 export function checkZone(zone: string): Outcome<string, ZoneUnknown> {
   return governingZone([], zone) === zone ? { ok: true, value: zone } : { ok: false, code: "zone_unknown" };
+}
+
+/** Takes a fiscal year as sent and returns it as stated, or refuses a first day that is not a day of the year as
+ *  `MM-DD`, or a naming that is neither `start` nor `end`. A day is judged in a leap year, as the profiles judge a
+ *  body's fiscal year, so the team's statement and a profile's are of one form. */
+export function checkFiscalYear(sent: {
+  readonly start: string;
+  readonly namedBy: string;
+}): Outcome<StatedFiscalYear, FiscalYearMalformed> {
+  const { start, namedBy } = sent;
+  if (namedBy !== "start" && namedBy !== "end") return { ok: false, code: "fiscal_year_malformed" };
+  const day = /^(\d{2})-(\d{2})$/.exec(start);
+  if (day === null) return { ok: false, code: "fiscal_year_malformed" };
+  const [month, date] = [Number(day[1]), Number(day[2])];
+  // 2000 is a leap year, so `02-29` is a day and `02-30` is not.
+  const held = new Date(Date.UTC(2000, month - 1, date));
+  return held.getUTCMonth() === month - 1 && held.getUTCDate() === date
+    ? { ok: true, value: Object.freeze({ start, namedBy }) }
+    : { ok: false, code: "fiscal_year_malformed" };
 }
