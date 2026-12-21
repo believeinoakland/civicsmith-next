@@ -2,9 +2,17 @@
 // the home as a caller may see it; and whether a capture held in parts has every part.
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { type Id, type Outcome, parseSha256, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Outcome, parseSha256, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, joinTransaction, type Row, read, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  append,
+  joinTransaction,
+  type Row,
+  read,
+  type Statement,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type {
   DocumentUnknown,
   Homed,
@@ -23,6 +31,7 @@ import type {
 } from "../contract.ts";
 import { documentProject, Kernel, must, rows, runIn, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { listingOf } from "./rows.ts";
 import { PARTS, REGISTER } from "./tables.ts";
 
 /** The most bytes read to verify one part: the platform's bound for verifying a part. */
@@ -43,10 +52,27 @@ function partsWellFormed(parts: readonly Part[]): boolean {
 const homeRow = (own: Transaction, capture: Sha256Hex): Row | undefined =>
   runIn(own, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture}`)[0];
 
-// A home is fixed by the first registration: the same document answers a revision, and a parts list is recorded the
-// first time one is given and never replaced. A row naming any other document refuses, whether that document is held
-// or cannot be resolved, so a home is never repaired by guess; a purge of the home takes its row, and the bytes then
-// register afresh.
+/** The statement reading the last list of parts a capture's home stated. */
+export const lastListing = (capture: Sha256Hex): Statement =>
+  sql`SELECT * FROM ${PARTS} WHERE capture = ${capture} ORDER BY listing DESC LIMIT 1`;
+
+/** The last list of parts, from what `lastListing` read, and its number (0 when none was stated): no parts for bytes
+ *  held whole. */
+export function lastParts(found: readonly Row[]): { readonly listing: number; readonly parts: readonly Part[] } {
+  const [last] = found;
+  return last === undefined ? { listing: 0, parts: [] } : listingOf(last);
+}
+
+// A list of parts in order, as its row holds it.
+const listed = (parts: readonly Part[]): string =>
+  canonicalJson(
+    [...parts]
+      .sort((a, b) => a.index - b.index)
+      .map((part) => ({ sha256: part.sha256, bytes: part.bytes, index: part.index })),
+  );
+
+// A row naming any other document refuses, whether or not that document still resolves. The home's own registration
+// appends its parts as a new listing when they differ from the last, so the parts read are always the last stated.
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
@@ -69,19 +95,14 @@ export function registerBytes(
   if (held !== undefined && held.document !== document) return homeHeld(kernel, ctx, held);
   const at = kernel.now();
   if (held === undefined) {
-    must(
-      append(own, REGISTER, { capture, document, project: seen.project, parts: parts.length, at }),
-      "a register row",
-    );
+    must(append(own, REGISTER, { capture, document, project: seen.project, at }), "a register row");
   }
-  const [named] = runIn(own, sql`SELECT count(*) AS named FROM ${PARTS} WHERE capture = ${capture}`);
-  if (Number(named?.named ?? 0) === 0) {
-    for (const part of parts) {
-      must(
-        append(own, PARTS, { capture, position: part.index, sha256: part.sha256, bytes: part.bytes, document }),
-        "a part's row",
-      );
-    }
+  const previous = lastParts(runIn(own, lastListing(capture)));
+  if (listed(previous.parts) !== listed(parts)) {
+    must(
+      append(own, PARTS, { capture, listing: previous.listing + 1, parts: listed(parts), document }),
+      "a list of parts",
+    );
   }
   return accept(held === undefined ? { registered: "home" } : { registered: "revision" });
 }
@@ -139,10 +160,7 @@ export async function partsHeld(
   capture: Sha256Hex,
 ): Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered> {
   const kernel = Kernel.of(provenance);
-  const parts = rows(kernel, sql`SELECT * FROM ${PARTS} WHERE capture = ${capture} ORDER BY position`).map(
-    (row): Part =>
-      Object.freeze({ sha256: String(row.sha256) as Sha256Hex, bytes: Number(row.bytes), index: Number(row.position) }),
-  );
+  const { parts } = lastParts(rows(kernel, lastListing(capture)));
   if (parts.length === 0) return { home: "unregistered" };
   const missing: Part[] = [];
   let undetermined = 0;

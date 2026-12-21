@@ -51,21 +51,38 @@ function heldBy(
   return { content, issuer: authority?.status === "determined" ? authority.issuer : null };
 }
 
+/** What the weighed capture is itself, which corroborates nothing: its content, the documents its receipts belong to,
+ *  and its issuer when determined. */
+type Subject = {
+  readonly content: Sha256Hex;
+  readonly documents: ReadonlySet<string>;
+  readonly issuer: string | null;
+};
+
 // Only confirmed edges are counted; each record at their other end is counted once, by its content and by its
-// determined issuer, and a record for which either cannot be read is counted apart.
+// determined issuer, and a record for which either cannot be read is counted apart. A record that is the capture's
+// own document or holds its content is not independent of it and is not counted, and its own issuer is no other
+// authority.
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:djefh7 — A count of corroboration is over distinct content and distinct authorities
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
 // canon:75741y — Severing an edge discharges support, never connection
-function corroborationOf(kernel: Kernel, ctx: CallContext, given: readonly CorroboratingEdge[]): Corroboration {
+function corroborationOf(
+  kernel: Kernel,
+  ctx: CallContext,
+  subject: Subject,
+  given: readonly CorroboratingEdge[],
+): Corroboration {
   const edges = given.filter((one) => one.edge.status === "confirmed");
   const contents = new Set<string>();
   const issuers = new Set<string>();
   let unresolved = 0;
   for (const record of new Set(edges.map((one) => one.record))) {
+    if (subject.documents.has(record)) continue;
     const held = heldBy(kernel, ctx, record);
+    if (held.content === subject.content) continue;
     if (held.content !== null) contents.add(held.content);
-    if (held.issuer !== null) issuers.add(held.issuer);
+    if (held.issuer !== null && held.issuer !== subject.issuer) issuers.add(held.issuer);
     if (held.content === null || held.issuer === null) unresolved++;
   }
   return Object.freeze({
@@ -103,7 +120,16 @@ export function weightOf(
     Object.freeze({
       sourceAuthority,
       chainIntegrity: Object.freeze(chainIntegrity),
-      corroboration: corroborationOf(kernel, ctx, corroborating),
+      corroboration: corroborationOf(
+        kernel,
+        ctx,
+        {
+          content: capture,
+          documents: new Set(receipts.map(({ receipt }) => receipt.document)),
+          issuer: sourceAuthority.status === "determined" ? sourceAuthority.issuer : null,
+        },
+        corroborating,
+      ),
     }),
   );
 }

@@ -209,18 +209,25 @@ export type Receipt = {
   readonly authority: ContentAuthority;
 };
 
-/** The unpacked capture's container is not registered. */
+/** The unpacked capture's container is not registered, or has no receipt the caller may see to build the chain from. */
 export type ContainerUnregistered = "container_unregistered";
 /** The unpacked capture lies deeper in nested containers than the read depth allows. */
 export type ContainerTooDeep = "container_too_deep";
 /** The document is not one the caller may see, or not held. */
 export type DocumentUnknown = "document_unknown";
+/** The register does not home the capture at the document: it is unregistered, or its home is another document. */
+export type CaptureUnhomed = "capture_unhomed";
+/** An address, or a name the observation gives (who served or archived the bytes, another origin, the publishing team,
+ *  an inner path), is empty or only spaces. */
+export type ObservationMalformed = "observation_malformed";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
- *  context, the capture's digest, the document it belongs to, its evidence class and what the capturing component
- *  observed; builds the chain of hops from the observation; assigns the content authority where it can be determined
- *  mechanically (the host, when the host alone supplied a direct capture) and otherwise records it undetermined with
- *  its dated basis, marked for a member to determine, writing in the same transaction the row that raises its task (see
+ *  context, the capture's digest, the document it belongs to (the capture's home, registered by `registerBytes` before
+ *  it), its evidence class and what the capturing component observed; builds the chain of hops from the observation;
+ *  assigns the content authority where it can be determined mechanically (the host the address names, when that host
+ *  alone served and supplied a direct capture) and otherwise records it undetermined with its dated basis, naming
+ *  every other origin that served or supplied it, marked for a member to determine, writing in the same transaction
+ *  the row that raises its task (see
  *  `undeterminedRaised`); and records the receipt with the real instant, returning it; or refuses. An unpacked
  *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction
  *  is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
@@ -230,6 +237,8 @@ export type DocumentUnknown = "document_unknown";
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+// canon:1ar7x7 — Provenance authority and content authority
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
 export const recordReceipt: (
   provenance: Provenance,
   tx: Transaction,
@@ -238,7 +247,10 @@ export const recordReceipt: (
   document: Id<string>,
   evidence: EvidenceClass,
   observed: Observation,
-) => Outcome<Receipt, DocumentUnknown | ContainerUnregistered | ContainerTooDeep> = recordReceiptImpl;
+) => Outcome<
+  Receipt,
+  ObservationMalformed | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
+> = recordReceiptImpl;
 
 /** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
  *  may see, oldest first. */
@@ -275,7 +287,8 @@ export type PartsMalformed = "parts_malformed";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
  *  context, a capture's digest, the document registering it and its parts (none for bytes held whole), and registers
- *  the document as the bytes' one home, or answers that it already is; or refuses a second home. Bytes whose home was
+ *  the document as the bytes' one home, or answers that it already is; or refuses a second home. The parts given at
+ *  each registration by the home, when they differ from those last given, are the parts read. Bytes whose home was
  *  purged register afresh. A grade upgrade is an add: the new capture lands beside the old in the register, which is
  *  never replaced or regraded. It works only when the caller's transaction is open in provenance's scope: a
  *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
@@ -436,7 +449,8 @@ export type CorroboratingEdge = { readonly record: Id<string>; readonly edge: Ed
 
 /** The corroboration read from the edges given: the confirmed edges, each as what it is; the distinct content and the
  *  distinct determined authorities of the records at their other ends; and how many of those records provenance could
- *  not read a capture or a determined authority for, counted apart. Proposed and severed edges are not counted. */
+ *  not read a capture or a determined authority for, counted apart. Proposed and severed edges are not counted, nor a
+ *  record that is the capture's own document or holds its content, nor the capture's own issuer as an authority. */
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:djefh7 — A count of corroboration is over distinct content and distinct authorities
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection

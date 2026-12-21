@@ -4,11 +4,12 @@ import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { deleteBundle, promote } from "@civicsmith/kernel-record";
 import { parseStoreName, purge, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { homeOf, type Part, registerBytes } from "../../contract.ts";
+import { homeOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
 import {
   attribution,
   capture,
   createDocument,
+  damaged,
   digest,
   documentOf,
   id,
@@ -164,17 +165,33 @@ export const Cases = casesObject({
   "a register row that cannot be read is undetermined, never new or missing": async (s) => {
     const w = await world(s);
     const bytes = digest("damaged");
-    // Simulates a damaged row, written past the store as nothing in the product can write it.
-    const [table] = s.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'corpus%provenance%register'")
-      .toArray();
-    const physical = String(table?.name);
-    s.storage.sql.exec("INSERT INTO store__permit (target, act) VALUES (?, 'insert')", physical);
-    s.storage.sql.exec(
-      `INSERT INTO ${physical} (capture, document, project, parts, at, write_order) VALUES (?, '', NULL, 0, 'x', 1)`,
-      bytes,
-    );
+    damaged(w, "register", { capture: bytes, document: "", project: null, at: "x" });
     assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+  },
+
+  // canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  "a revision stating other parts is answered as a revision, and the parts it states are the parts read": async (s) => {
+    const w = await world(s);
+    const bytes = digest("minutes");
+    const held = capture(w, bytes);
+    const revise = (parts: readonly Part[]) =>
+      value(inTx(w.intakeStore, (tx) => registerBytes(w.provenance, tx, w.ctx.ann, bytes, held.document, parts)));
+    const real = (text: string, index: number): Part => ({ sha256: digest(text), bytes: text.length, index });
+    const reader = async (address: string) =>
+      address === digest("first half")
+        ? { read: "held" as const, bytes: new TextEncoder().encode("first half") }
+        : { read: "absent" as const };
+    assert.deepEqual(revise([real("first half", 0)]), { registered: "revision" });
+    assert.deepEqual(await partsHeld(w.provenance, reader, bytes), { parts: "sound" });
+    assert.deepEqual(revise([real("second half", 1), real("first half", 0)]), { registered: "revision" });
+    assert.deepEqual(
+      await partsHeld(w.provenance, reader, bytes),
+      { parts: "missing", missing: [real("second half", 1)], undetermined: 0 },
+      "the parts the last revision stated are the parts read",
+    );
+    assert.deepEqual(revise([]), { registered: "revision" });
+    assert.deepEqual(await partsHeld(w.provenance, reader, bytes), { home: "unregistered" }, "held whole again");
   },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name

@@ -120,6 +120,113 @@ export const Cases = casesObject({
       });
     },
 
+  // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+  "a host said to supply alone while other origins are named is undetermined, naming them": async (s) => {
+    const w = await world(s);
+    const { receipt } = capture(w, digest("agenda"), {
+      route: "direct",
+      locator: { locator: "address", address: "https://city.example.gov/agenda" },
+      servedBy: "city.example.gov",
+      hostAlone: true,
+      otherOrigins: ["api.vendor.example"],
+    });
+    assert.deepEqual(receipt.authority, {
+      status: "undetermined",
+      otherOrigins: ["api.vendor.example"],
+      by: SYSTEM,
+      at: AT,
+    });
+  },
+
+  // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+  // canon:1ar7x7 — Provenance authority and content authority
+  "a capture another server served is undetermined, naming that server, while the host is the issuer in any case":
+    async (s) => {
+      const w = await world(s);
+      const viaCdn = capture(w, digest("via a cdn"), direct("https://clerk.example.gov/x", "edge.cdn.example.net"));
+      assert.equal(viaCdn.receipt.hops[0]?.who, "edge.cdn.example.net", "who served the bytes is the hop's");
+      assert.deepEqual(viaCdn.receipt.authority, {
+        status: "undetermined",
+        otherOrigins: ["edge.cdn.example.net"],
+        by: SYSTEM,
+        at: AT,
+      });
+      const named = capture(w, digest("named in capitals"), direct("https://Clerk.Example.gov/y", "CLERK.example.GOV"));
+      assert.deepEqual(named.receipt.authority, {
+        status: "determined",
+        issuer: "clerk.example.gov",
+        by: SYSTEM,
+        at: AT,
+      });
+    },
+
+  // canon:z4kz1j — Product packages are written in strict TypeScript
+  "an observation with an empty address or name is refused, and nothing is written": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("container"));
+    const address = (text: string) => ({ locator: "address" as const, address: text });
+    const blanks: readonly Observation[] = [
+      { route: "direct", locator: address(" "), servedBy: "clerk.example.gov", hostAlone: true, otherOrigins: [] },
+      {
+        route: "direct",
+        locator: address("https://clerk.example.gov/x"),
+        servedBy: " ",
+        hostAlone: true,
+        otherOrigins: [],
+      },
+      {
+        route: "direct",
+        locator: address("https://clerk.example.gov/x"),
+        servedBy: "clerk.example.gov",
+        hostAlone: false,
+        otherOrigins: [""],
+      },
+      { route: "archive", locator: address("https://clerk.example.gov/x"), archive: "", archivedAt: AT },
+      { route: "imported", locator: address("https://partner.example.org/1"), publisher: "  ", edition: digest("e") },
+      { route: "upload", locator: address("") },
+      unpacked(digest("container"), " "),
+    ];
+    for (const observed of blanks) {
+      refusedWith(
+        receive(w, digest("container"), held.document, observed),
+        "observation_malformed",
+        JSON.stringify(observed),
+      );
+    }
+    assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("container")).length, 1);
+    assert.deepEqual(undeterminedRaised(w.provenance, null, 10).raised, []);
+  },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
+  // canon:pspvfz — Provenance
+  "a receipt is recorded only under the capture's home: bytes homed elsewhere, or not registered, are refused": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const a = capture(w, digest("home a"));
+    const b = capture(w, digest("home b"));
+    refusedWith(receive(w, digest("home a"), b.document, direct()), "capture_unhomed");
+    refusedWith(receive(w, digest("never registered"), b.document, direct()), "capture_unhomed");
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("home a")), [a.receipt]);
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("never registered")), []);
+  },
+
+  // canon:y0cd3w — An undetermined authority raises a task
+  "a receipt and the task it raised are undone with the caller's transaction when that is refused afterwards": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const refused = inTx(w.intakeStore, (tx) => {
+      const made = createDocument(w, tx, []);
+      value(registerBytes(w.provenance, tx, w.ctx.ann, digest("letter"), made.bundle, []));
+      value(recordReceipt(w.provenance, tx, w.ctx.ann, digest("letter"), made.bundle, "document", uploaded()));
+      return { ok: false as const, code: "owner_refused" };
+    });
+    refusedWith(refused, "owner_refused");
+    assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), []);
+    assert.deepEqual(undeterminedRaised(w.provenance, null, 10), { raised: [], next: null });
+  },
+
   // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
   // canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
@@ -259,6 +366,27 @@ export const Cases = casesObject({
     refusedWith(cut(w, digest("never registered"), digest("inner")), "container_unregistered");
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("inner")), []);
   },
+
+  // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
+  // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+  "a file cut from a container registered with no receipt is refused, so neither its route nor its depth is lost":
+    async (s) => {
+      const w = await world(s);
+      const levels = [digest("outermost")];
+      capture(w, levels[0] as Sha256Hex);
+      for (let k = 1; k <= 3; k++) {
+        levels.push(digest(`nested ${k}`));
+        value(cut(w, levels[k - 1] as Sha256Hex, levels[k] as Sha256Hex));
+      }
+      const unreceived = digest("registered, never received");
+      value(
+        inTx(w.intakeStore, (tx) =>
+          registerBytes(w.provenance, tx, w.ctx.ann, unreceived, createDocument(w, tx, []).bundle, []),
+        ),
+      );
+      refusedWith(cut(w, unreceived, digest("cut from it")), "container_unregistered");
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("cut from it")), []);
+    },
 
   "a file is cut from at most as many nested containers as the archive depth allows, and no deeper": async (s) => {
     const w = await world(s);

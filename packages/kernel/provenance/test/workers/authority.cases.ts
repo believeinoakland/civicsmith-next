@@ -200,7 +200,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const bytes = digest("minutes");
-      capture(w, bytes);
+      const own = capture(w, bytes);
       const sameHost = capture(w, digest("agenda"), direct("https://clerk.example.gov/agenda"));
       const otherHost = capture(
         w,
@@ -218,11 +218,12 @@ export const Cases = casesObject({
         edge(otherHost.document),
         edge(sameHost.document, "proposed"),
         edge(sameHost.document, "severed"),
+        edge(own.document),
       ];
       const { corroboration } = value(weightOf(w.provenance, w.ctx.ann, bytes, edges));
-      assert.deepEqual(corroboration.edges, edges.slice(0, 6));
-      assert.equal(corroboration.distinctContent, 4);
-      assert.equal(corroboration.distinctAuthorities, 2);
+      assert.deepEqual(corroboration.edges, [...edges.slice(0, 6), edge(own.document)]);
+      assert.equal(corroboration.distinctContent, 4, "the capture's own document is not independent of it");
+      assert.equal(corroboration.distinctAuthorities, 1, "only the mayor: the clerk issued the capture itself");
       assert.equal(corroboration.unresolved, 2, "the undetermined record and the unheld one, counted apart");
     },
 

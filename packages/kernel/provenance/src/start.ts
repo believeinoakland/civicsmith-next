@@ -1,4 +1,4 @@
-// Starting provenance: its checks added to the record's catalog, the member's determination provided to ops, and the
+// Starting provenance: the member's determination provided to ops, its checks added to the record's catalog, and the
 // handle returned.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type OpNameTaken, type OpNotOwned, type PackageOps, provideOp } from "@civicsmith/kernel-ops";
@@ -23,19 +23,22 @@ export function startProvenance(
   { readonly recordCode?: string; readonly heldBy?: PackageName }
 > {
   const kernel = new Kernel(store, record, clock);
-  for (const added of [
-    registerCheck(record, theRegisterCheck(kernel)),
-    registerAuditCheck(record, bytesCheck(kernel)),
-    registerCheck(record, publishedCheck(kernel)),
-  ]) {
-    if (!added.ok) return refuse("check_unregistered", { recordCode: added.code });
-  }
+  // The op is provided first: its refusals are the ones a corrected start can follow, and a check, once added to the
+  // catalog, is never taken out, so the checks are added only once nothing else can refuse.
   const provided = provideOp(ops, determineAuthority, handler(kernel), dryRun(kernel), null);
   if (!provided.ok) {
     if (provided.code !== "op_not_owned" && provided.code !== "op_name_taken") {
       throw new Error(`provenance: its op's provision is malformed (${provided.code})`);
     }
     return provided.heldBy === undefined ? refuse(provided.code) : refuse(provided.code, { heldBy: provided.heldBy });
+  }
+  for (const add of [
+    () => registerCheck(record, theRegisterCheck(kernel)),
+    () => registerAuditCheck(record, bytesCheck(kernel)),
+    () => registerCheck(record, publishedCheck(kernel)),
+  ]) {
+    const added = add();
+    if (!added.ok) return refuse("check_unregistered", { recordCode: added.code });
   }
   return accept(kernel as unknown as Provenance);
 }

@@ -7,31 +7,35 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRaised,
+  CaptureUnhomed,
   ContainerTooDeep,
   ContainerUnregistered,
   DocumentUnknown,
   EvidenceClass,
   Observation,
+  ObservationMalformed,
   Provenance,
   RaisedPosition,
   Receipt,
 } from "../contract.ts";
-import { buildChain, type ContainerChain } from "./chain.ts";
+import { buildChain, type ContainerChain, observationNamed } from "./chain.ts";
 import { documentProject, Kernel, must, pageSize, rows, runIn, sightValues, wholeAtLeast } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type HeldReceipt, projectOf, receiptOf } from "./rows.ts";
+import { type HeldReceipt, raisedOf, receiptOf } from "./rows.ts";
 import { DETERMINATIONS, RAISED, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
 export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
 
-// The chain of the container an unpacked capture was cut from, read from the container's receipts the caller may see:
-// a fetched receipt before one that was not, then the one inside the fewest containers, then the oldest.
+// The chain of the container an unpacked capture was cut from, read in the transaction from the container's receipts
+// the caller may see: a fetched receipt before one that was not, then the one inside the fewest containers, then the
+// oldest; `null` when the caller may see none, so the depth and the route are never read from nothing.
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
-function containerChain(kernel: Kernel, ctx: CallContext, container: Sha256Hex): ContainerChain {
+// canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+function containerChain(own: Transaction, ctx: CallContext, container: Sha256Hex): ContainerChain | null {
   const { all, seen } = sightValues(ctx.sight);
-  const [row] = rows(
-    kernel,
+  const [row] = runIn(
+    own,
     sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq LIMIT 1`,
   );
   if (row === undefined) return null;
@@ -44,6 +48,7 @@ function containerChain(kernel: Kernel, ctx: CallContext, container: Sha256Hex):
 // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
 export function recordReceipt(
   provenance: Provenance,
   tx: Transaction,
@@ -52,16 +57,22 @@ export function recordReceipt(
   document: Id<string>,
   evidence: EvidenceClass,
   observed: Observation,
-): Outcome<Receipt, DocumentUnknown | ContainerUnregistered | ContainerTooDeep> {
+): Outcome<
+  Receipt,
+  ObservationMalformed | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
+> {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
+  if (!observationNamed(observed)) return refuse("observation_malformed");
   const seen = documentProject(kernel, ctx, document);
   if (seen === null) return refuse("document_unknown");
-  let container: ContainerChain = null;
+  const [home] = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture}`);
+  if (home === undefined || home.document !== document) return refuse("capture_unhomed");
+  let container: ContainerChain | null = null;
   if (observed.route === "unpacked") {
     const [registered] = runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE capture = ${observed.container}`);
-    if (registered === undefined) return refuse("container_unregistered");
-    container = containerChain(kernel, ctx, observed.container);
+    container = registered === undefined ? null : containerChain(own, ctx, observed.container);
+    if (container === null) return refuse("container_unregistered");
   }
   const at = kernel.now();
   const built = buildChain(capture, observed, at, ctx.caller, SYSTEM, container);
@@ -175,15 +186,6 @@ export function undeterminedRaised(
   const raised = rows(
     kernel,
     sql`SELECT * FROM ${RAISED} WHERE position > ${from} ORDER BY position LIMIT ${pageSize(limit)}`,
-  ).map(
-    (row): AuthorityRaised =>
-      Object.freeze({
-        position: Number(row.position) as RaisedPosition,
-        capture: String(row.capture) as Sha256Hex,
-        document: String(row.document) as Id<string>,
-        project: projectOf(row),
-        at: String(row.at) as AuthorityRaised["at"],
-      }),
-  );
+  ).map(raisedOf);
   return { raised, next: raised.at(-1)?.position ?? after };
 }

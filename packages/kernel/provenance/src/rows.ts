@@ -3,7 +3,16 @@
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import type { Actor, Row } from "@civicsmith/kernel-store";
-import type { ContentAuthority, EvidenceClass, Hop, Observation, Receipt } from "../contract.ts";
+import type {
+  AuthorityRaised,
+  ContentAuthority,
+  EvidenceClass,
+  Hop,
+  Observation,
+  Part,
+  RaisedPosition,
+  Receipt,
+} from "../contract.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
  *  containers it lies inside. */
@@ -14,7 +23,8 @@ export type HeldReceipt = {
   readonly receipt: Receipt;
 };
 
-const text = (row: Row, column: string): string => {
+/** A text column of a row, or a defect. */
+export const text = (row: Row, column: string): string => {
   const value = row[column];
   if (typeof value !== "string") throw new Error(`provenance: a row's ${column} is not text`);
   return value;
@@ -71,4 +81,22 @@ export function determinationOf(row: Row): { readonly afterReceipt: number; read
       ? { status: "determined", issuer: text(row, "issuer"), by, at }
       : { status: "undetermined", otherOrigins: JSON.parse(text(row, "other_origins")) as string[], by, at };
   return { afterReceipt: whole(row, "after_receipt"), authority: frozen(authority) };
+}
+
+/** A raised determination as its row holds it. */
+export function raisedOf(row: Row): AuthorityRaised {
+  return Object.freeze({
+    position: whole(row, "position") as RaisedPosition,
+    capture: text(row, "capture") as Sha256Hex,
+    document: text(row, "document") as Id<string>,
+    project: projectOf(row),
+    at: text(row, "at") as Instant,
+  });
+}
+
+/** A list of parts as its row holds it: its number and the parts in order. */
+export function listingOf(row: Row): { readonly listing: number; readonly parts: readonly Part[] } {
+  const listed: unknown = JSON.parse(text(row, "parts"));
+  if (!Array.isArray(listed)) throw new Error("provenance: a row's parts is not a list");
+  return { listing: whole(row, "listing"), parts: frozen(listed as Part[]) };
 }

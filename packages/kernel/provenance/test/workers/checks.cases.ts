@@ -1,7 +1,7 @@
 // Whether a capture held in parts is whole; provenance's checks in the audit and on publication; and starting.
 import assert from "node:assert/strict";
-import { type Id, type ObjectTypeName, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { declareOp, provideOp } from "@civicsmith/kernel-ops";
+import { canonicalJson, type Id, type ObjectTypeName, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { bindOpsPackage, createOps, declareOp, provideOp } from "@civicsmith/kernel-ops";
 import { auditPage, type BytesProbe, promote } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,6 +11,7 @@ import {
   type BytesUnresolved,
   type Part,
   type PartReader,
+  PROVENANCE_PACKAGE,
   partsHeld,
   registerBytes,
   startProvenance,
@@ -19,6 +20,7 @@ import {
   bound,
   capture,
   createDocument,
+  damaged,
   digest,
   documentOf,
   inline,
@@ -186,27 +188,41 @@ export const Cases = casesObject({
       assert.deepEqual(codesOf(publish(w, [large("evidence/a.pdf", digest("registered, never received"))])), [
         ["route_unrecorded", "evidence/a.pdf"],
       ]);
-      capture(w, digest("served by nobody"), {
-        route: "direct",
-        locator: { locator: "address", address: "https://clerk.example.gov/x" },
-        servedBy: " ",
-        hostAlone: false,
-        otherOrigins: [],
-      });
-      assert.deepEqual(codesOf(publish(w, [large("evidence/b.pdf", digest("served by nobody"))])), [
-        ["hop_unattested", "evidence/b.pdf"],
+      const blank = digest("served by nobody");
+      damaged(w, "receipts", receiptRow(blank, { hops: "[]" }));
+      damaged(w, "receipts", receiptRow(digest("no attestor"), { hops: canonicalJson([{ who: " " }]) }));
+      damaged(
+        w,
+        "receipts",
+        receiptRow(digest("no basis"), { authority: canonicalJson({ status: "determined", issuer: "x" }) }),
+      );
+      damaged(w, "receipts", receiptRow(digest("unreadable"), { hops: "not json", authority: "not json" }));
+      assert.deepEqual(codesOf(publish(w, [large("evidence/b.pdf", blank)])), [["route_unrecorded", "evidence/b.pdf"]]);
+      assert.deepEqual(codesOf(publish(w, [large("evidence/c.pdf", digest("no attestor"))])), [
+        ["hop_unattested", "evidence/c.pdf"],
+      ]);
+      assert.deepEqual(codesOf(publish(w, [large("evidence/d.pdf", digest("no basis"))])), [
+        ["authority_unstated", "evidence/d.pdf"],
+      ]);
+      assert.deepEqual(codesOf(publish(w, [large("evidence/e.pdf", digest("unreadable"))])), [
+        ["route_unrecorded", "evidence/e.pdf"],
+        ["authority_unstated", "evidence/e.pdf"],
       ]);
     },
 
   "starting twice is refused, the record's code carried": async (s) => {
-    const w = await world(s);
-    const again = startProvenance(w.provenanceStore, w.provenanceHold, w.provenanceOps, w.clock);
+    const b = bound(s);
+    value(startProvenance(b.provenanceStore, b.provenanceHold, b.provenanceOps, b.clock));
+    const otherOps = value(bindOpsPackage(createOps(b.clock), PROVENANCE_PACKAGE));
+    const again = startProvenance(b.provenanceStore, b.provenanceHold, otherOps, b.clock);
     assert.deepEqual(again, { ok: false, code: "check_unregistered", recordCode: "check_taken" });
   },
 
-  "the op is refused through another package's ops hold": async (s) => {
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a start refused for the op leaves nothing behind, so a corrected start succeeds": async (s) => {
     const b = bound(s);
     refusedWith(startProvenance(b.provenanceStore, b.provenanceHold, b.intakeOps, b.clock), "op_not_owned");
+    assert.equal(startProvenance(b.provenanceStore, b.provenanceHold, b.provenanceOps, b.clock).ok, true);
   },
 
   "the op is refused while another package holds its name, the holder named": async (s) => {
@@ -234,6 +250,28 @@ export const Cases = casesObject({
 
 function registerInline(w: World, tx: Transaction, document: Id<string>) {
   return registerBytes(w.provenance, tx, w.ctx.ann, sha256("<p>held inline</p>"), document, []);
+}
+
+// A receipt's row as provenance writes it for the bytes, with the columns given in place of its own.
+function receiptRow(bytes: Sha256Hex, columns: Readonly<Record<string, string>>) {
+  return {
+    seq: 1000 + Number.parseInt(bytes.slice(0, 6), 16),
+    capture: bytes,
+    document: "DOC-2026-0999",
+    project: null,
+    route: "direct",
+    fetched: 1,
+    hops: canonicalJson([{ who: "clerk.example.gov" }]),
+    at: "2026-12-21T09:30:00.250Z",
+    by_actor: "ann",
+    class: "interface",
+    evidence: "document",
+    authority: canonicalJson({ status: "undetermined", otherOrigins: [], by: "ann", at: "2026-12-21T09:30:00.250Z" }),
+    authority_status: "undetermined",
+    address: null,
+    depth: 0,
+    ...columns,
+  };
 }
 
 function registerBytesOnly(w: World, tx: Transaction, document: Id<string>, bytes: Sha256Hex) {

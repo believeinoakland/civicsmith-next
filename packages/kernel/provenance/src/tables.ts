@@ -1,7 +1,6 @@
 // Provenance's tables in the corpus, the declaration the composition root binds, and the name its writes are produced
 // under. Every table is append-only, names the document each row concerns as its bundle column, so a purge of that
 // document takes its rows, and names the project the document is recorded under, so each read applies sight.
-import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
   type CorpusScope,
@@ -13,11 +12,7 @@ import {
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
-
-function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
-  if (!outcome.ok) throw new TypeError(`provenance: ${what} refused (${outcome.code})`);
-  return outcome.value;
-}
+import { must } from "./kernel.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
@@ -38,26 +33,26 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name");
 
-/** The register: one row per byte sequence, keyed by its digest, naming its one home. A row is never replaced, so a
- *  home is fixed by the first registration and a grade upgrade, being new bytes, lands as a row of its own. */
+/** The register: one row per byte sequence, keyed by its digest, naming the document that is its home. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 export const REGISTER = table(
   "register",
   ["capture"],
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, parts INTEGER NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
   ]),
 );
 
-/** The parts of a capture held in parts, by the whole's digest and the part's place in order. A part is no home: two
- *  wholes may name a byte-equal part. */
+/** Each list of parts a capture's home stated, numbered in the order stated, the list as canonical JSON (empty for
+ *  bytes held whole): the last is the list read. A list is appended only when it differs from the last, and a part
+ *  is no home: two wholes may name a byte-equal part. */
 export const PARTS = table(
   "parts",
-  ["capture", "position"],
+  ["capture", "listing"],
   created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, position INTEGER NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, document TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, listing INTEGER NOT NULL, parts TEXT NOT NULL, document TEXT NOT NULL)`,
   ]),
 );
 

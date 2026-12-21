@@ -5,7 +5,9 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AuditCheckSpec, CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { type Kernel, rows } from "./kernel.ts";
-import { PARTS, RECEIPTS, REGISTER } from "./tables.ts";
+import { lastListing, lastParts } from "./register.ts";
+import { text } from "./rows.ts";
+import { RECEIPTS, REGISTER } from "./tables.ts";
 
 type Judged<C extends string> = {
   readonly code: C;
@@ -16,7 +18,7 @@ type Judged<C extends string> = {
 // The home the register names for the digest, or `null` when it names none.
 function homeNamed(kernel: Kernel, capture: Sha256Hex): string | null {
   const [row] = rows(kernel, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture}`);
-  return row === undefined ? null : String(row.document);
+  return row === undefined ? null : text(row, "document");
 }
 
 /** The register check: a file whose bytes the register homes at another document is a second home of them, an error
@@ -66,14 +68,12 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
       const found: Judged<"capture_absent" | "capture_undetermined">[] = [];
       const homed = rows(kernel, sql`SELECT capture FROM ${REGISTER} WHERE document = ${subject.id} ORDER BY capture`);
       for (const row of homed) {
-        const capture = String(row.capture) as Sha256Hex;
+        const capture = text(row, "capture") as Sha256Hex;
         const file = subject.files.find((one) => one.sha256 === capture);
         if (file?.held === "inline") continue;
-        const parts = rows(kernel, sql`SELECT sha256 FROM ${PARTS} WHERE capture = ${capture} ORDER BY position`);
+        const { parts } = lastParts(rows(kernel, lastListing(capture)));
         const answers =
-          parts.length === 0
-            ? [await probe(capture)]
-            : await Promise.all(parts.map((part) => probe(String(part.sha256) as Sha256Hex)));
+          parts.length === 0 ? [await probe(capture)] : await Promise.all(parts.map((part) => probe(part.sha256)));
         const path = file?.path ?? null;
         if (answers.includes(false)) found.push({ code: "capture_absent", severity: "error", path });
         else if (answers.includes(null)) found.push({ code: "capture_undetermined", severity: "warning", path });
@@ -83,9 +83,8 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
   };
 }
 
-/** The check of a published bundle: each file whose bytes provenance holds as a capture (registered, or with a
- *  receipt) must have its route recorded in at least one receipt, every hop of every receipt names who attests it, and
- *  each receipt's content authority is stated with its dated basis. */
+/** The check of a published bundle, over each file whose bytes provenance holds as a capture (registered, or with a
+ *  receipt): it reads provenance's receipts and register, which are in the corpus. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 export function publishedCheck(
   kernel: Kernel,
@@ -95,7 +94,7 @@ export function publishedCheck(
     invariant: 18,
     appliesTo: "every",
     scopes: ["published"],
-    readsAcross: [],
+    readsAcross: ["corpus"],
     codes: ["route_unrecorded", "hop_unattested", "authority_unstated"],
     judge: (subject) => {
       const found: Judged<"route_unrecorded" | "hop_unattested" | "authority_unstated">[] = [];
@@ -126,8 +125,7 @@ const isMap = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 const named = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
-// What one receipt's stored chain and authority state: a route of at least one hop, every hop naming who attests it,
-// and an authority, determined or not, with who recorded it and when. A value that cannot be read states nothing.
+// A stored value that cannot be read states nothing.
 function stated(
   hops: unknown,
   authority: unknown,

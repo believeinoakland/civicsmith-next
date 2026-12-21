@@ -42,6 +42,7 @@ import {
 } from "@civicsmith/kernel-record";
 import {
   type Attribution,
+  append,
   bindEveryScope,
   bindPackage,
   type Clock,
@@ -52,6 +53,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  type Row,
   registerHoldCheck,
   type Store,
   type Transaction,
@@ -369,3 +371,11 @@ export function receive(
 }
 
 export const digest = (text: string): Sha256Hex => sha256(text);
+
+/** Simulates a damaged row of one of provenance's tables, as no item of its contract writes it: appended through
+ *  provenance's own store handle to the table its declaration names. */
+export function damaged(w: World, table: string, row: Row): void {
+  const declared = PROVENANCE_PACKAGE.tables.find((one) => one.name === table);
+  if (declared === undefined) throw new Error(`provenance declares no table ${table}`);
+  value(transact(w.provenanceStore, attribution(), (tx) => append(tx, declared, row)));
+}

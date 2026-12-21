@@ -1,6 +1,6 @@
 // A member's determination of a captured document's content authority: the op's declaration, its parser, and the
 // handler and dry run provided at startup, which run the same checks.
-import { type Id, type Instant, type Outcome, parseSha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Outcome, parseSha256 } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
   type CallContext,
@@ -111,7 +111,7 @@ export function handler(kernel: Kernel): Handler<DetermineAuthorityArgs, Answer,
           project,
           status: outcome.status,
           issuer: outcome.status === "determined" ? outcome.issuer : null,
-          other_origins: JSON.stringify(outcome.status === "undetermined" ? [...new Set(outcome.otherOrigins)] : []),
+          other_origins: canonicalJson(outcome.status === "undetermined" ? [...new Set(outcome.otherOrigins)] : []),
           by_actor: ctx.caller,
           at,
           after_receipt: Number(counted?.receipt ?? 0),
