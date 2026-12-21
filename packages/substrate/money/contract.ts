@@ -23,7 +23,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold } from "@civicsmith/kernel-work";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -35,6 +35,7 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
+import type { DepthOver, KindUnregistered, Traverse, Walked } from "@civicsmith/substrate-traverse";
 
 // ---- ids ----
 
@@ -73,8 +74,8 @@ export type TeamFiscalYearReader = () => { readonly start: string; readonly name
 export type ContributeReader = (ctx: CallContext) => boolean;
 
 /** What money is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of entities and time; the jurisdiction reader; the team's fiscal-year reader; the
- *  contribute reader; and the clock. */
+ *  scheduler and work; the handles of entities, time and traverse (through which `authorityChain` and `followFlow`
+ *  walk); the jurisdiction reader; the team's fiscal-year reader; the contribute reader; and the clock. */
 export type MoneyStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -84,6 +85,7 @@ export type MoneyStart = {
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly time: Time;
+  readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
   readonly fiscalYear: TeamFiscalYearReader;
   readonly contribute: ContributeReader;
@@ -93,8 +95,9 @@ export type MoneyStart = {
 /** A registration with a kernel package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what money is given; registers the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000) and its
- *  read with `kernel/dimension`, the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on
+/** Takes what money is given; registers the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each
+ *  flow holding over its fact's accounting period, and never one from a withdrawn fact or one the call's sight may not
+ *  see) and its read with `kernel/dimension`, the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on
  *  detectors within its budget and holds their results, idempotently), and its work kinds (a proposed fact, a proposed
  *  trail inclusion) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
  *  startup. */
@@ -164,7 +167,9 @@ export declare function registerHypothesisTest(money: Money, test: HypothesisTes
  *  (the encumbered actual facts concerning the contract's award events and the change-order events that amend them)
  *  and paid (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under
  *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
- *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. */
+ *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
+ *  schedule row's part holds a figure or nothing, so a date whose principal or interest the summation rule refuses
+ *  makes the whole schedule refuse `sum_refused`, naming the date and the rule's code in the detail, never a figure. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
@@ -398,6 +403,13 @@ export type NotAMember = "not_a_member";
 export type FactWithdrawn = "fact_withdrawn";
 /** The member attesting is the one who typed the figure, or has already attested it; or the fact was not typed. */
 export type AttestationRefused = "attestation_refused";
+/** The inquiry named is unknown, or the recording member may not see it. */
+// canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
+export type InquiryUnseen = "inquiry_unseen";
+/** The summation rule refused a sum a read must give (a debt schedule's part on one date); the detail names the date
+ *  and the rule's code. */
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+export type SumRefused = "sum_refused";
 
 // ---- acts on facts ----
 
@@ -433,6 +445,7 @@ export declare const recordFact: Op<
   },
   { readonly fact: MoneyFactId },
   | ArgumentsMalformed
+  | NotAMember
   | TextMalformed
   | FigureMalformed
   | VocabularyUnknown
@@ -449,6 +462,7 @@ export declare const recordFact: Op<
   | LineUnknown
   | LinesUnreadable
   | ConcernsObligation
+  | InquiryUnseen
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -460,7 +474,7 @@ export declare const recordFact: Op<
 export declare const withdrawFact: Op<
   { readonly fact: string; readonly reason: string },
   { readonly fact: MoneyFactId; readonly withdrawn: Withdrawal },
-  ArgumentsMalformed | TextMalformed | FactUnknown | FactWithdrawn,
+  ArgumentsMalformed | NotAMember | TextMalformed | FactUnknown | FactWithdrawn,
   "authored"
 >;
 
@@ -478,13 +492,27 @@ export declare const attestFigure: Op<
  *  roles give, each as written in the row. */
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
+/** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give
+ *  is refused as `recordFact` refuses it. */
+export type RowRefusal =
+  | BindingRefused
+  | FigureMalformed
+  | TextMalformed
+  | VocabularyUnknown
+  | StageMismatch
+  | PeriodMalformed
+  | BalanceClassRefused
+  | EntityUnknown
+  | EventUnknown
+  | HypothesisCited;
+
 /** One row's outcome: the fact written, or the live fact already held for that row (a withdrawn one does not block
- *  it), or the row's refusal. */
+ *  it), or the row's refusal with its detail. */
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
 export type RowWritten =
   | { readonly row: string; readonly written: MoneyFactId }
   | { readonly row: string; readonly alreadyWritten: MoneyFactId }
-  | { readonly row: string; readonly refused: string };
+  | { readonly row: string; readonly refused: RowRefusal; readonly detail: string | null };
 
 /** More rows than one call takes (500). */
 export type RowsOver = "rows_over";
@@ -680,7 +708,7 @@ export type ActStanding = "act_standing";
 export declare const createSet: Op<
   { readonly purpose: string; readonly label: string; readonly concerns: string | null; readonly focus: string | null },
   { readonly set: MoneySetId },
-  ArgumentsMalformed | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown,
   "authored"
 >;
 
@@ -747,12 +775,24 @@ export type AuthorityChain = {
 };
 
 /** Takes a fact, and answers its chain of authority, walking upward the `authorizes` relations `substrate/time` holds
- *  on each event the fact concerns, within traverse's bounds. */
+ *  on each event the fact concerns, through traverse's `walk` within its bounds. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 export declare const authorityChain: Op<
   { readonly fact: string },
   AuthorityChain,
   ArgumentsMalformed | FactUnknown,
+  "look"
+>;
+
+/** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
+ *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers
+ *  traverse's `walk` over the flow kind alone, as of that moment: money's preset of the one exploration, each hop a
+ *  money fact cited and graded. It holds no walk of its own. */
+// canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
+export declare const followFlow: Op<
+  { readonly from: string; readonly to: string | null; readonly at: string; readonly depth: number | null },
+  Walked,
+  ArgumentsMalformed | EntityUnknown | DepthOver | KindUnregistered,
   "look"
 >;
 
@@ -768,7 +808,7 @@ export type FundTypeAbsent = "fund_type_absent";
 export declare const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: unknown },
   { readonly fund: EntityId; readonly type: FundType },
-  ArgumentsMalformed | EntityUnknown | VocabularyUnknown | PassageUnknown,
+  ArgumentsMalformed | NotAMember | EntityUnknown | VocabularyUnknown | PassageUnknown,
   "authored"
 >;
 
@@ -847,6 +887,7 @@ export declare const stateCheckParameter: Op<
   },
   CheckParameter,
   | ArgumentsMalformed
+  | NotAMember
   | VocabularyUnknown
   | ParameterUnknown
   | FigureMalformed
@@ -857,8 +898,10 @@ export declare const stateCheckParameter: Op<
   "authored"
 >;
 
-/** Takes a contract, and answers its amount checks, derived on every read and never stored. */
+/** Takes a contract, and answers its amount checks, derived on every read and never stored. A check that read a fact
+ *  the call's sight may not see is withheld from the answer and not counted. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export declare const contractChecks: Op<
   { readonly contract: string },
   readonly AmountCheck[],
@@ -870,8 +913,10 @@ export declare const contractChecks: Op<
 export type InstanceUnknown = "instance_unknown";
 
 /** Takes a declared flow's key and the entity of its instance, and answers its amount checks, read over the instance
- *  `substrate/time` derives, never stored. */
+ *  `substrate/time` derives, never stored. A check that read a fact or an event the call's sight may not see is
+ *  withheld from the answer and not counted. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export declare const flowChecks: Op<
   { readonly progression: string; readonly entity: string },
   readonly AmountCheck[],
@@ -945,6 +990,7 @@ export declare const defineDetector: Op<
   },
   { readonly detector: DetectorId; readonly version: number },
   | ArgumentsMalformed
+  | NotAMember
   | TextMalformed
   | DetectorUnknown
   | PopulationRefused
@@ -1023,11 +1069,37 @@ export declare const proposeToMoney: Op<
   "propose"
 >;
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. */
+/** No proposal is held for the request, or it is already decided. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
+ *  through `recordFact`, an inclusion through `actInSet`, each refusing as that act does, after `kernel/work`'s
+ *  `judgeUptake`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export declare const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal>,
   { readonly made: MoneyFactId | null },
-  ArgumentsMalformed | NotAMember | PassageUnknown | SetUnknown | FactUnknown | HypothesisCited | ForeignCode,
+  | ArgumentsMalformed
+  | NotAMember
+  | ProposalUnknown
+  | OwnWordsRequired
+  | TextMalformed
+  | FigureMalformed
+  | VocabularyUnknown
+  | StageMismatch
+  | PeriodMalformed
+  | BalanceClassRefused
+  | SourceNotOne
+  | PassageUnknown
+  | FactUnknown
+  | EntityUnknown
+  | EventUnknown
+  | LineUnknown
+  | LinesUnreadable
+  | ConcernsObligation
+  | HypothesisCited
+  | HypothesesUnreadable
+  | SetUnknown
+  | ActStanding,
   "authored"
 >;

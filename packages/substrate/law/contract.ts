@@ -3,8 +3,7 @@
 // recodifies) and the referential refers to, defines and excepts, and writes them through the core as `law_*`
 // relationship kinds. Its own reads follow a provision across recodification, give the ranks the profiles state, and
 // read a provision with its exceptions and definitions. Charters, codes, resolutions and budgets are law; an agency's
-// rules of general application are law or standards (harvest map §6 item 274). It owns no table: everything it writes
-// is the core's.
+// rules of general application are law or standards. It owns no table: everything it writes is the core's.
 
 import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -75,7 +74,6 @@ export type RegistrationRefused = "registration_refused";
  *  and its detail validators (a law's force is requires, recommends or allows; a law takes no norm, relation or
  *  adoption detail); provides every op below; and returns the handle, or refuses. Called once, at startup, after
  *  `startNorms` and before `openNorms`. */
-// canon:bvq9y4 — `substrate/law`: laws and regulations
 export declare function startLaw(
   ops: PackageOps,
   norms: Norms,

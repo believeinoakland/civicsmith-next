@@ -11,20 +11,14 @@ import type { Figure } from "@civicsmith/found-calc";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type {
-  CallContext,
-  DryRunMismatch,
-  ForeignCode,
-  Op,
-  OpNameTaken,
-  OpNotOwned,
-  PackageOps,
-} from "@civicsmith/kernel-ops";
+import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { ProjectsUnreadable, ReleaseNotOwner, ReleaseUnrestricted } from "@civicsmith/kernel-record";
 import type { Actor, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type {
   AsJson,
   CitedPassage,
   DocumentId,
+  Entities,
   EntityId,
   JurisdictionReader,
   Page,
@@ -66,12 +60,13 @@ export type Policies = Branded<object, "Policies">;
 /** The registration with the core was refused; the detail carries the core's code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes policies' ops hold, the core's handle and the jurisdiction reader; registers with the core the kinds `policy`
+/** Takes policies' ops hold, the core's handle, the jurisdiction reader, and entities' handle (through which its
+ *  validators and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a
+ *  discretion's holder, a body); registers with the core the kinds `policy`
  *  and `commitment` (each binds its issuer and is otherwise a benchmark for a body; never imposing; restrictable to
  *  the sight of the confidential material its text was captured from), the role `implements` from a policy or a
  *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
  *  handle, or refuses. Called once, at startup, after `startNorms` and before `openNorms`. */
-// canon:w2ct9n — `substrate/policies`: policies: principles an administration must follow
 // canon:nyrt0k — A policy binds the body that issued it
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
@@ -79,6 +74,7 @@ export declare function startPolicies(
   ops: PackageOps,
   norms: Norms,
   jurisdiction: JurisdictionReader,
+  entities: Entities,
 ): Outcome<
   Policies,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
@@ -96,19 +92,22 @@ export type TextOrigin = "body" | "team_sending" | "member_account" | null;
 /** A check of where a document came from: takes the call's context and a document, and answers its origin. */
 export type TextOriginCheck = (ctx: CallContext, document: DocumentId) => TextOrigin;
 
+/** The two origin checks a commitment needs: the team's own sending, and members' own accounts of what they heard. */
+export type TextOriginCheckName = "team_sending" | "member_account";
+
 /** A check of that name is already registered, or policies has served its first call. */
 export type SlotClosed = "slot_closed";
 
 /** Takes the handle, a check's name and the check, and registers it; one per name. Filled at startup by the
- *  composition root with `slice/action`'s check of the team's own sending and with the check of members' own accounts
- *  kept by the slice that holds observations; policies imports neither. A commitment whose every text passage lies in
- *  a document a check answers `team_sending` or `member_account` is refused; until a check is registered, every
- *  commitment is refused `text_origin_unreadable`. */
+ *  composition root with `slice/action`'s check of the team's own sending (`team_sending`) and with the check of
+ *  members' own accounts kept by the slice that holds observations (`member_account`); policies imports neither. A
+ *  commitment whose every text passage lies in a document a check answers `team_sending` or `member_account` is
+ *  refused; until both checks are registered, every commitment is refused `text_origin_unreadable`. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 export declare function registerTextOriginCheck(
   policies: Policies,
-  name: string,
+  name: TextOriginCheckName,
   check: TextOriginCheck,
 ): Outcome<true, SlotClosed>;
 
@@ -155,7 +154,7 @@ export type DiscretionDetail = {
  *  citation's series does not read as; a force source unknown or uncited, or a contract not of kind contract; an
  *  owner unknown; a target malformed or with a figure that is not one; a force other than mandatory or discretionary;
  *  a discretionary force with no holder; a commitment whose only text is a member's account or the team's own sending;
- *  or the origin checks not yet registered. */
+ *  or the two origin checks not both registered yet. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 export type PoliciesDetailCode =
@@ -235,7 +234,14 @@ export declare const recordOverride: Op<
 export declare const releasePolicy: Op<
   { readonly policy: string; readonly reason: string },
   { readonly norm: NormId; readonly by: Actor; readonly at: Instant },
-  ArgumentsMalformed | TextMalformed | NotAMember | NormUnknown | NotAPolicy | ForeignCode,
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | NormUnknown
+  | NotAPolicy
+  | ReleaseUnrestricted
+  | ReleaseNotOwner
+  | ProjectsUnreadable,
   "authored"
 >;
 
@@ -259,7 +265,8 @@ export declare const readPolicy: Op<
 >;
 
 /** Takes a series and an issuer (or `null`), a number (or `null`), a position and a limit (at most 200), and answers
- *  a page of the policies held in that family, every version its own norm. */
+ *  a page of the policies held in that family the viewer may see, every version its own norm; a restricted one the
+ *  viewer may not see is neither listed nor counted. */
 // canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
 export declare const policiesInFamily: Op<
   {

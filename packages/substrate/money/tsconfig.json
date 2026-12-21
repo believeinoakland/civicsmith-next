@@ -41,6 +41,9 @@
     },
     {
       "path": "../time"
+    },
+    {
+      "path": "../traverse"
     }
   ]
 }
