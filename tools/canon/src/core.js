@@ -679,18 +679,23 @@ const noticeUpsert = (db, n, source, at) =>
 async function withDiff(db, row) {
   const n = { ...row, sources: JSON.parse(row.sources) };
   if (n.kind !== "requirement") return n;
-  const after = snap(await getEntry(db, n.subject));
+  // The four reads are independent, so they run together: one round trip's wait, not four.
+  const marks = n.sources.map(() => "?").join(",");
+  const [entry, hist, changes, sites] = await Promise.all([
+    getEntry(db, n.subject),
+    all(db, `SELECT change, before FROM history WHERE change IN (${marks}) AND key = ? AND target = 'entry' ORDER BY n`, ...n.sources, n.subject),
+    all(db, `SELECT id, reason FROM change WHERE id IN (${marks})`, ...n.sources),
+    all(db, "SELECT path, line, declaration FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
+  ]);
+  const after = snap(entry);
   let before = after;
-  for (const id of n.sources) {
-    const h = await one(db, "SELECT before FROM history WHERE change = ? AND key = ? AND target = 'entry' ORDER BY n LIMIT 1", id, n.subject);
-    if (h) { before = h.before ? JSON.parse(h.before) : null; break; }
-  }
-  const reasons = new Map((await all(db, `SELECT id, reason FROM change WHERE id IN (${n.sources.map(() => "?").join(",")})`, ...n.sources)).map((c) => [c.id, c.reason]));
-  n.diff = {
-    before, after,
-    changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })),
-    sites: await all(db, "SELECT path, line, declaration FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
-  };
+  // the entry as it was before the first of the notice's sources (in their order) that changed it
+  const firstBy = new Map();
+  for (const h of hist) if (!firstBy.has(h.change)) firstBy.set(h.change, h);
+  const first = n.sources.find((id) => firstBy.has(id));
+  if (first) { const h = firstBy.get(first); before = h.before ? JSON.parse(h.before) : null; }
+  const reasons = new Map(changes.map((c) => [c.id, c.reason]));
+  n.diff = { before, after, changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })), sites };
   return n;
 }
 
@@ -736,12 +741,12 @@ export async function noticeGroups(db, { by = "state", ...filters } = {}) {
   if (!col) throw new CanonError(`group notices by one of ${Object.keys(NOTICE_GROUPS).join(", ")}`);
   const w = noticeWhere(filters);
   const rows = await all(db, `SELECT ${col} AS value, COUNT(*) AS count, MAX(n.at) AS latest FROM notice n ${w.sql} GROUP BY ${col}`, ...w.args);
-  const groups = [];
-  for (const r of rows) {
+  const memo = new Map();
+  const groups = await Promise.all(rows.map(async (r) => {
     const g = { value: r.value ?? "", count: r.count, latest: r.latest, label: r.value ?? "unknown" };
-    if (by === "receiver" || by === "sender") Object.assign(g, await noticeParty(db, r.value));
-    groups.push(g);
-  }
+    if (by === "receiver" || by === "sender") Object.assign(g, await noticeParty(db, r.value, memo));
+    return g;
+  }));
   const order = NOTICE_ORDER[by];
   if (order) groups.sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
   else if (by === "created") groups.sort((a, b) => b.value.localeCompare(a.value));
@@ -752,18 +757,25 @@ export async function noticeGroups(db, { by = "state", ...filters } = {}) {
   const pw = noticeWhere({ ...filters, involving: null });
   const pkgs = await all(db, `SELECT p AS key, COUNT(*) AS count FROM (SELECT n.package AS p, n.id FROM notice n ${pw.sql}
     UNION SELECT n.sender, n.id FROM notice n ${pw.sql}) WHERE p IS NOT NULL GROUP BY p`, ...pw.args, ...pw.args);
-  const packages = [];
-  for (const { key, count } of pkgs) { const e = await getEntry(db, key); if (e?.kind === "package") packages.push({ key, title: e.title, tier: await tierOf(db, key), count }); }
+  const packages = (await Promise.all(pkgs.map(async ({ key, count }) => {
+    const party = await noticeParty(db, key, memo);
+    return party.party === "package" ? { key, title: party.label, tier: party.tier ?? null, count } : null;
+  }))).filter(Boolean);
   packages.sort(tierOrder);
   return { by, total: groups.reduce((t, g) => t + g.count, 0), groups, packages };
 }
 
-// Who a sender or receiver is: a package (title, tier), a change (id, author, reason), or unknown.
-async function noticeParty(db, value) {
+// Who a sender or receiver is: a package (title, tier), a change (id, author, reason), or unknown. Given a
+// memo (a Map), each party is looked up once per request, however many notices name it.
+function noticeParty(db, value, memo) {
+  if (!memo) return lookupParty(db, value);
+  if (!memo.has(value)) memo.set(value, lookupParty(db, value));
+  return memo.get(value);
+}
+async function lookupParty(db, value) {
   if (!value) return { label: "unknown", party: "unknown" };
-  const e = await getEntry(db, value);
+  const [e, c] = await Promise.all([getEntry(db, value), one(db, "SELECT id, by, reason FROM change WHERE id = ?", value)]);
   if (e?.kind === "package") return { label: e.title, party: "package", tier: await tierOf(db, value) };
-  const c = await one(db, "SELECT id, by, reason FROM change WHERE id = ?", value);
   if (c) return { label: `change ${c.id} by ${c.by}`, party: "change", by: c.by, reason: c.reason };
   return { label: value, party: "unknown" };
 }
@@ -783,14 +795,13 @@ export async function noticePage(db, { limit = 20, cursor, order, ...filters } =
   const rows = await all(db, `SELECT n.* FROM notice n ${w.sql} ORDER BY n.at ${asc ? "ASC" : "DESC"}, n.id ${asc ? "ASC" : "DESC"} LIMIT ?`, ...w.args, limit + 1);
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
-  const out = [];
-  for (const r of page) {
-    const n = await withDiff(db, r);
-    const rec = await noticeParty(db, r.package);
+  const memo = new Map();
+  const out = await Promise.all(page.map(async (r) => {
+    const [n, rec, from] = await Promise.all([withDiff(db, r), noticeParty(db, r.package, memo), noticeParty(db, r.sender, memo)]);
     n.receiver = { key: r.package, title: rec.party === "package" ? rec.label : r.package, tier: rec.tier ?? null };
-    n.from = { key: r.sender, ...(await noticeParty(db, r.sender)) };
-    out.push(n);
-  }
+    n.from = { key: r.sender, ...from };
+    return n;
+  }));
   const last = page[page.length - 1];
   return { notices: out, next: more ? `${last.at}|${last.id}` : null };
 }
