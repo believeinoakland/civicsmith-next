@@ -1,5 +1,6 @@
 // Following a provision across addresses: every key and portion it has been held under, found by walking the standing
-// renumberings and recodifications at it, both ways, and at every version of each instrument reached.
+// renumberings and recodifications at it, both ways, and at every version of each instrument reached, up to a bound
+// that the answer states when it is met.
 import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -19,6 +20,10 @@ import { type CodesOf, LAW_KINDS, parseAddressesOf } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pathOrWhole } from "./shapes.ts";
 import { LawState } from "./state.ts";
+
+/** The most addresses one read answers: a walk over relations is bounded, and says when it stopped (`gqk82v`). */
+// canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
+export const ADDRESSES_MAX = 50;
 
 /** The instrument's key a norm is held under, or `null` where it has none. */
 const keyOf = (norm: Norm): InstrumentKey | null => ("key" in norm.instrument ? norm.instrument.key : null);
@@ -48,16 +53,18 @@ function versionsByKey(state: LawState, ctx: CallContext): Map<string, NormId[]>
   }
 }
 
-/** Every address the provision has been held under, the one asked from first. The walk keeps a set of the addresses
- *  reached, so it ends on any record, a cycle included. */
+/** Every address the provision has been held under, the one asked from first, at most `ADDRESSES_MAX`. The walk keeps a
+ *  set of the addresses reached, so it ends on any record, a cycle included; it stops at the bound, and says so where
+ *  an address is left unread. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 // canon:m2e783 — A notice that cited law changed follows the provision across addresses
+// canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 export function addresses(
   law: C.Law,
   ctx: CallContext,
   norm: NormId,
   path: PortionPath | null,
-): Outcome<readonly C.Address[], NormUnknown | PortionUnknown> {
+): Outcome<C.Addresses, NormUnknown | PortionUnknown> {
   const state = LawState.of(law);
   const start = normOf(state.norms, ctx, norm);
   if (!start.ok) return start;
@@ -94,6 +101,7 @@ export function addresses(
           const place = placeOf(other.value, end.path);
           // A portion of an address reached as a whole is that address.
           if (reached.has(place) || reached.has(placeOf(other.value, null))) continue;
+          if (out.length === ADDRESSES_MAX) return accept({ addresses: out, truncated: true });
           reached.add(place);
           out.push({ instrument: keyOf(other.value), path: end.path, norm: end.norm, movedBy: relation });
           queue.push({ norm: other.value, path: end.path });
@@ -101,14 +109,14 @@ export function addresses(
       }
     }
   }
-  return accept(out);
+  return accept({ addresses: out, truncated: false });
 }
 
 export async function addressesOfRun(
   state: LawState,
   ctx: CallContext,
   given: unknown,
-): Promise<Outcome<readonly C.Address[], CodesOf<typeof C.addressesOf>, OffendingItems>> {
+): Promise<Outcome<C.Addresses, CodesOf<typeof C.addressesOf>, OffendingItems>> {
   const args = parseAddressesOf(given);
   if (!args.ok) return args;
   const path = pathOrWhole(args.value.path);

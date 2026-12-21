@@ -73,6 +73,7 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
   "a temporal relation may take effect at an enactment event": async (s) => {
     const w = await world(s);
     const { a, b } = await two(w);
@@ -124,6 +125,9 @@ export const Cases = casesObject({
       { role: "refers_to", effective: { date: "2025-01-01" } },
       { reason: 7 },
       { merit: "good" },
+      // A key an object inherits is not one of the op's arguments.
+      { toString: "x" },
+      { constructor: 1 },
     ];
     for (const over of bad)
       refusedWith(await act(w, relateLaw, amends(a, b, over)), "arguments_malformed", JSON.stringify(over));

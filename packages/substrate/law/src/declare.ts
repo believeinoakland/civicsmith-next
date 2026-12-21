@@ -86,7 +86,8 @@ function fieldOk(value: unknown, type: FieldType): boolean {
 function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   return (input) => {
     if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
-    if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
+    if (Object.keys(input).some((key) => !Object.hasOwn(fields, key)))
+      return { ok: false, code: "arguments_malformed" };
     const out: Record<string, unknown> = {};
     for (const [key, type] of Object.entries(fields)) {
       const given = input[key] === undefined && type === "any" ? null : input[key];

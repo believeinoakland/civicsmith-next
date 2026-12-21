@@ -20,6 +20,7 @@ import {
   type Force,
   type KindRegistration,
   type KindsClosed,
+  type LayerHold,
   type Norms,
   type RegistrationMalformed,
   registerLayer,
@@ -38,12 +39,15 @@ import { LawState } from "./state.ts";
 // canon:efsctg — Force, of a provision
 const LAW_FORCES: readonly Force[] = ["requires", "recommends", "allows"];
 
+/** A code of law's force validator, carried to the core as a foreign code. */
+const foreign = (code: C.LawForceRefusal): ForeignCode => code as string as ForeignCode;
+
 /** Law's judgment of a force's detail: a law's force is requires, recommends or allows, and takes no detail. */
 // canon:efsctg — Force, of a provision
 const detail: DetailValidators = {
   force: (_ctx, judged) => {
-    if (!LAW_FORCES.includes(judged.force)) return refuse("force_not_laws" as ForeignCode);
-    if (judged.detail !== null) return refuse("detail_not_taken" as ForeignCode);
+    if (!LAW_FORCES.includes(judged.force)) return refuse(foreign("force_not_laws"));
+    if (judged.detail !== null) return refuse(foreign("detail_not_taken"));
     return accept(null);
   },
 };
@@ -91,7 +95,9 @@ export function startLaw(
     detail,
   });
   if (!registered.ok) return refuse("registration_refused", { kernelCode: registered.code });
-  const state = new LawState(norms, registered.value, jurisdiction);
+  // The hold stays here, given only to the handler that writes through it, never to the handle.
+  const hold: LayerHold = registered.value;
+  const state = new LawState(norms, jurisdiction);
   const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, Codes, N>,
     run: Run<T>,
@@ -104,7 +110,7 @@ export function startLaw(
       null,
     );
   const provisions = [
-    provide(D.relateLaw, relateLawRun),
+    provide(D.relateLaw, (at, ctx, given) => relateLawRun(at, hold, ctx, given)),
     provide(D.addressesOf, addressesOfRun),
     provide(D.ranks, ranksRun),
     provide(D.readProvision, readProvisionRun),

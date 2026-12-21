@@ -9,9 +9,10 @@ import {
   recordImposition,
   registerLayer,
   roleKinds,
+  writeRelation,
 } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { LAW_KINDS, LAW_PACKAGE, lawKinds, startLaw } from "../../contract.ts";
+import { LAW_KINDS, LAW_PACKAGE, lawKinds, relateLaw, startLaw } from "../../contract.ts";
 import {
   act,
   captured,
@@ -126,6 +127,7 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
   "a law's kinds are not restrictable: a law on a hidden project's material is refused": async (s) => {
     const w = await world(s);
     const hidden = captured(w, { restrictedTo: ["PRJ-2026-0001" as never] });
@@ -133,6 +135,41 @@ export const Cases = casesObject({
       await act(w, declareNorm, declaration(whole(hidden), { restrictedTo: ["PRJ-2026-0001"] })),
       "restriction_refused",
     );
+  },
+
+  "law's hold on the core is not reachable from the handle it gives the packages above": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const a = await norm(w, {}, doc);
+    const b = await norm(w, { citation: "P.E.B.L. § 13" });
+    const write = {
+      kind: lawKinds(w.law).excepts,
+      from: { norm: a.id, path: null },
+      to: { norm: b.id, path: null },
+      cites: whole(doc),
+      effective: null,
+      detail: null,
+      reason: "Its words say so.",
+      proposal: null,
+    };
+    for (const held of Object.values(w.law)) {
+      let wrote = false;
+      try {
+        wrote = writeRelation(held as never, w.ctx.ann, write).ok;
+      } catch {
+        wrote = false;
+      }
+      assert.equal(wrote, false, "no value the handle carries writes as law");
+    }
+    const written = await act(w, relateLaw, {
+      role: "excepts",
+      from: { norm: a.id, path: null },
+      to: { norm: b.id, path: null },
+      cites: whole(doc),
+      effective: null,
+      reason: "Its words say so.",
+    });
+    assert.equal(value(written).written.kind, write.kind, "the same relation is written by law's own op");
   },
 
   "start refuses registration_refused, carrying the core's code, where another layer holds a kind of law": async (

@@ -22,13 +22,18 @@ import type { LawState } from "./state.ts";
 const at = (end: Relation["to"], norm: NormId, path: PortionPath): boolean =>
   end.norm === norm && (end.path === null || end.path === path);
 
-/** Whether the reader may read where an exception lies: the excepting provision, or the excepting norm's text when the
- *  relation names its whole. */
-function exceptionRead(state: LawState, ctx: CallContext, relation: Relation): boolean {
-  const from = relation.from;
-  if (from.path !== null) return portionOf(state.norms, ctx, from.norm, from.path).ok;
-  const norm = normOf(state.norms, ctx, from.norm);
-  return norm.ok && norm.value.held.state === "text" && norm.value.held.text.length > 0;
+/** How an exception or a definition stands on the date, by the in-force answer for the provision it lies in: read
+ *  with the provision where that provision is in force at its own version; read with a limit where the answer is
+ *  undetermined, names another version of its instrument, or cannot be given; not read where it is not in force or is
+ *  overridden. */
+// canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
+function standing(state: LawState, ctx: CallContext, relation: Relation, date: string): "read" | "limited" | "out" {
+  const answered = inForce(state.norms, ctx, { norm: relation.from.norm, path: relation.from.path, date });
+  if (!answered.ok) return "limited";
+  const { answer, version } = answered.value;
+  if (answer === "not_in_force" || answer === "overridden") return "out";
+  if (answer === "in_force" && (version === null || version === relation.from.norm)) return "read";
+  return "limited";
 }
 
 /** Reads the provision on the date. The version read is the one the in-force read names where it names one of law's
@@ -70,14 +75,26 @@ export async function readProvisionRun(
   const kinds = state.kinds();
   const referential = relationsAt(state.norms, ctx, read.norm, "referential");
   const relations = referential.ok ? referential.value : [];
-  const exceptions = relations.filter((one) => one.kind === kinds.excepts && at(one.to, read.norm, path));
-  const definitions = relations.filter((one) => one.kind === kinds.defines && at(one.to, read.norm, path));
+  // An exception or a definition applies on the date only while the provision it lies in does; a cross-reference is
+  // the read version's own words, dated with it.
+  let limited = false;
+  const onTheDate = (one: Relation): boolean => {
+    const stands = standing(state, ctx, one, args.value.date);
+    if (stands === "limited") limited = true;
+    return stands !== "out";
+  };
+  const exceptions = relations.filter(
+    (one) => one.kind === kinds.excepts && at(one.to, read.norm, path) && onTheDate(one),
+  );
+  const definitions = relations.filter(
+    (one) => one.kind === kinds.defines && at(one.to, read.norm, path) && onTheDate(one),
+  );
   const references = relations.filter((one) => one.kind === kinds.refers_to && at(one.from, read.norm, path));
   const limits: C.ReadingLimit[] = [];
   if (answer.answer !== "in_force") limits.push("not_in_force_answered");
   // The record cannot tell which terms a provision uses, so a reading with no definition linked says so.
   if (definitions.length === 0) limits.push("no_definition_linked");
-  if (exceptions.some((one) => !exceptionRead(state, ctx, one))) limits.push("exception_unseen");
+  if (limited) limits.push("related_undetermined");
   return accept({
     norm: read.norm,
     path,

@@ -58,5 +58,6 @@ export const Cases = casesObject({
     refusedWith(await page({ limit: 201 }), "arguments_malformed");
     refusedWith(await page({ after: "STD-2026-9999" }), "position_malformed");
     refusedWith(await act(w, laws, { kind: null }), "arguments_malformed");
+    refusedWith(await page({ toString: 1 }), "arguments_malformed", "a key an object inherits is not an argument");
   },
 });

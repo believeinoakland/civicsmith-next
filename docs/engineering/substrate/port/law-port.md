@@ -39,3 +39,29 @@ Open on `bvq9y4` and taken: ntevqrv3h (`3k3wbp` moved to Questions and findings;
 
 - Q1 (technical, `z7mmxa`): "a term the provision uses has no held definition" cannot be judged, since the record does not hold a provision's terms. Followed meanwhile: `no_definition_linked` whenever no definition is linked. Recommend keeping that reading and stating it in the contract's doc.
 - Q2 (technical, `z7mmxa`, `jppjc8`): `exception_unseen` cannot arise today: an exception runs from a law, and a law is never restricted nor its text kept in the team, while an exception in a norm the viewer may not see is, by norms' rule, counted nowhere. Implemented as: an exception whose excepting provision or text the viewer cannot read. Recommend keeping the limit for imported or shared law (`veg4v9`), untested until it can arise.
+
+## Fixes (from the blind verification, `law-verify.md`)
+
+- V1 fixed: an exception or a definition is read with the provision only where its own provision is not answered out of force (not in force, overridden) on the date; one whose answer is undetermined, or names another version of its instrument, is read with the new limit `related_undetermined`. Cross-references are the read version's own words, so they are dated by the version read (rejected for references). Tests: before, during and after the excepting law; an undetermined one.
+- V2 fixed: `ranks` no longer uses the match stored at declaration; it re-matches the citation against the profiles active now through `found/passages`' `instrumentKey` (its `source`), so no profile active is `no_profile_active` and a law declared with none is ranked once one is. Tested both ways.
+- V3 fixed: the parsers' extra-key check uses `Object.hasOwn`, as does `effectiveOf`; inherited names (`toString`, `constructor`, `hasOwnProperty`) are refused on every op (tested on relateLaw, laws, ranks, addressesOf).
+- V4 fixed: the walk is bounded at `ADDRESSES_MAX` (50) addresses, nearest first, and answers `{ addresses, truncated }` (`gqk82v`); tested at the bound and one past it. It still lists the viewer's laws once per walk (no keyed read in norms' contract).
+- V5 fixed: `exception_unseen` removed. By norms' rule (`x1q2wf`, `jppjc8`) an exception the viewer may not see is absent everywhere, so the limit could only be stated by revealing it; the limit that can arise is `related_undetermined` (V1).
+- V6 fixed: `DetailRefused` and `DetailNotTaken` removed from `relateLaw`'s codes; law writes no detail and registers no relation validator, so the core answering either is a defect and throws.
+- V7 fixed: a rank is the `law_ranks` fact for the law's kind at its source's level, with that fact's basis; new reason `rank_unstated`; a `law_ranks` conflict is `profiles_withheld`. Tested, with a disagreement.
+- V8 fixed in part: the validator's codes are declared (`ForceNotLaws`, `LawForceRefusal`). Rejected in part: a force's detail answered `detail_refused` (with `layerCode` `detail_not_taken`) against a norm's `detail_not_taken` is norms' contract (`DetailValidators`: a layer that judges a fact refuses through `detail_refused`), not law's to change.
+- V9 fixed: the handle no longer carries the `LayerHold`; the hold is kept only by the `relateLaw` handler `startLaw` provides. Tested: no value the handle carries writes as law, while law's op writes the same relation.
+- V10 fixed: citations added above the tests named (`psn3md`, `z7mmxa`, `0qst79`, `g518jn`, `hn20wy`, `hkb7fs`).
+- V11 fixed: the English check and the `governs` check removed (neither could fail).
+- V12 fixed: tests on a period's first and last days and the days either side, a repeal's effective date, and an amendment's effective date choosing the version.
+- V13 fixed: the event's id is typed as the core's event id (derived from `RelationWrite`), and the passage as `CitedPassage` from `readExtent`'s extent, without `never` or a double cast.
+- V14 fixed: `ranks`' doc says it takes two to 200 laws; the cap is tested.
+
+### Contract changes (no package's contract or source uses `substrate-law` yet)
+
+3. `relateLaw` drops `DetailRefused | DetailNotTaken` (V6).
+4. `ForceNotLaws` and `LawForceRefusal` added, and `startLaw`'s doc names them (V8).
+5. `addressesOf` and `addresses` answer `Addresses` (`{ addresses, truncated }`); `ADDRESSES_MAX: 50` added (V4).
+6. `Rank` gains `rank: number` and the reason `rank_unstated`; its basis is the `law_ranks` fact's (V2, V7).
+7. `ReadingLimit` drops `exception_unseen` and adds `related_undetermined`; `ProvisionReading`'s doc says exceptions and definitions are dated (V1, V5).
+8. `ranks`' doc: two to 200 laws (V14).

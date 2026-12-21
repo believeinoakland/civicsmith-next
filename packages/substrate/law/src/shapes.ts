@@ -1,7 +1,7 @@
 // The shapes law reads from outside: passages in `found/passages`' shape, calendar days and portion paths. Pure:
 // nothing here reads storage or the clock.
 import { type PortionPath, parsePortionPath, readExtent } from "@civicsmith/found-passages";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 
 type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
@@ -22,7 +22,8 @@ export function passage(value: unknown): CitedPassage | null {
   if (!/^[^\s\p{C}]+$/u.test(document)) return null;
   const read = readExtent(value.extent);
   if (!read.ok) return null;
-  return { document, extent: read.extent } as unknown as CitedPassage;
+  const cited: CitedPassage = { document: document as DocumentId, extent: read.extent };
+  return cited;
 }
 
 /** A portion's path from outside, `null` for the whole, or `undefined` where it is not a path. */

@@ -22,7 +22,6 @@ import type {
   Claimed,
   DateMalformed,
   DetailNotTaken,
-  DetailRefused,
   EffectiveMissing,
   EventUnknown,
   InForceAnswer,
@@ -41,7 +40,7 @@ import type {
   TemporalRole,
   TextMalformed,
 } from "@civicsmith/substrate-norms";
-import { addresses as addressesImpl } from "./src/addresses.ts";
+import { ADDRESSES_MAX as ADDRESSES_MAXImpl, addresses as addressesImpl } from "./src/addresses.ts";
 import {
   addressesOf as addressesOfImpl,
   LAW_KINDS as LAW_KINDSImpl,
@@ -78,13 +77,22 @@ export type LawReferentialRole = "refers_to" | "defines" | "excepts";
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
 export type LawRole = TemporalRole | LawReferentialRole;
 
+/** A force law's validator refuses: not one a law's provision holds (requires, recommends, allows). The core answers
+ *  it as `detail_refused`, carrying this code as its `layerCode` where its answer carries a detail. */
+// canon:efsctg — Force, of a provision
+export type ForceNotLaws = "force_not_laws";
+
+/** The codes law's force validator answers the core: a force not a law's, or a detail given with a law's force
+ *  (`DetailNotTaken`, as the core names a detail its layer takes none of). */
+export type LawForceRefusal = ForceNotLaws | DetailNotTaken;
+
 /** The registration with the core was refused; the detail carries the core's code (`kernelCode`, the name every start
  *  item's detail uses). */
 export type RegistrationRefused = "registration_refused";
 
 /** Takes law's ops hold, the core's handle and the jurisdiction reader; registers with the core law's kinds and roles
- *  and its detail validators (a law's force is requires, recommends or allows; a law takes no norm, relation or
- *  adoption detail); provides every op below; and returns the handle, or refuses. Called once, at startup, after
+ *  and its detail validators (a law's force is requires, recommends or allows, with no detail, its refusals a
+ *  `LawForceRefusal`; a law takes no norm, relation or adoption detail); provides every op below; and returns the handle, or refuses. Called once, at startup, after
  *  `startNorms` and before `openNorms`. */
 export const startLaw: (
   ops: PackageOps,
@@ -129,9 +137,7 @@ export const relateLaw: Op<
   | RelationEndsRefused
   | RelationSelf
   | RelationUncited
-  | EffectiveMissing
-  | DetailRefused
-  | DetailNotTaken,
+  | EffectiveMissing,
   "authored"
 > = relateLawImpl;
 
@@ -151,14 +157,23 @@ export type Address = {
   readonly movedBy: Relation | null;
 };
 
+/** The addresses a provision has been held under, the one asked from first, at most `ADDRESSES_MAX`, and whether the
+ *  walk stopped there with addresses unread (`truncated`). */
+// canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
+// canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
+export type Addresses = { readonly addresses: readonly Address[]; readonly truncated: boolean };
+
+/** The most addresses one read answers. */
+export const ADDRESSES_MAX: 50 = ADDRESSES_MAXImpl;
+
 /** Takes a norm and a portion's path (or `null` for the whole), and answers every key and portion the provision has
- *  been held under, following renumbering and recodification both ways, each with the relation that moved it. A
- *  notice that cited law changed follows the provision across these addresses. */
+ *  been held under, following renumbering and recodification both ways, each with the relation that moved it, up to
+ *  the bound. A notice that cited law changed follows the provision across these addresses. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 // canon:m2e783 — A notice that cited law changed follows the provision across addresses
 export const addressesOf: Op<
   { readonly norm: string; readonly path: string | null },
-  readonly Address[],
+  Addresses,
   ArgumentsMalformed | NormUnknown | PortionUnknown,
   "look"
 > = addressesOfImpl;
@@ -169,22 +184,30 @@ export const addresses: (
   ctx: CallContext,
   norm: NormId,
   path: PortionPath | null,
-) => Outcome<readonly Address[], NormUnknown | PortionUnknown> = addressesImpl;
+) => Outcome<Addresses, NormUnknown | PortionUnknown> = addressesImpl;
 
 // ---- rank ----
 
-/** A law's rank among kinds of law as the active profiles state it: the level its source matched (federal, state,
- *  county, city), with the profile fact's basis; or undetermined with why. Never a default. */
+/** A law's rank among kinds of law as the active profiles state it, read afresh from them: the level of the source
+ *  its citation matches now (federal, state, county, city), and the rank the profiles' `law_ranks` give its kind at
+ *  that level (1 the highest), with that rank fact's basis; or undetermined with why: no profile active, no source
+ *  matches, the source states no level, no rank is stated for the kind at the level, or the profiles disagree on the
+ *  source, its level or the rank. Never a default. */
 // canon:edkds0 — Rank among kinds of law is profile data, and a proposal of which conflicting norm governs never picks a side
 // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
 export type Rank =
-  | { readonly norm: NormId; readonly level: string; readonly basis: string }
+  | { readonly norm: NormId; readonly level: string; readonly rank: number; readonly basis: string }
   | {
       readonly norm: NormId;
-      readonly undetermined: "no_source_matches" | "level_unstated" | "profiles_withheld" | "no_profile_active";
+      readonly undetermined:
+        | "no_source_matches"
+        | "level_unstated"
+        | "rank_unstated"
+        | "profiles_withheld"
+        | "no_profile_active";
     };
 
-/** Takes two or more laws, and answers each one's rank as the profiles state it, side by side. It never says which
+/** Takes two to 200 laws, and answers each one's rank as the profiles state it, side by side. It never says which
  *  governs: a proposal of which conflicting norm governs is labeled and never picks a side. */
 // canon:edkds0 — Rank among kinds of law is profile data, and a proposal of which conflicting norm governs never picks a side
 // canon:jpe774 — No place is named in the product's behavior or wording; ranks, series, issuers and citation forms are profile data
@@ -198,14 +221,18 @@ export const ranks: Op<
 // ---- reading a provision ----
 
 /** What may limit a reading of a provision, which a machine's explanation states: the in-force answer is not "in
- *  force" (versions not held, codifier lag, two versions covering the date); a term the provision uses has no held
- *  definition the record links (`law_defines`); or an exception to it lies in a norm the reader may not see. */
+ *  force" (versions not held, codifier lag, two versions covering the date); no definition is linked to it
+ *  (`law_defines`; the record does not hold which terms a provision uses, so it cannot tell a term undefined); or an
+ *  exception or a definition read with it lies in a provision not answered in force at its own version on the date
+ *  (undetermined, or another version of its instrument in force), so it may not apply. An exception or a definition
+ *  whose provision is answered not in force, or overridden, on the date is not read with it. */
 // canon:z7mmxa — A machine's explanation of a rule quotes the provision, states its limits, and is legal information, not legal advice
-export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "exception_unseen";
+export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "related_undetermined";
 
 /** A provision as read on a date: the norm and path, the version in force and its answer, the provision's quoted
- *  requirements, and, each read with it, its exceptions (`law_excepts` to it), the definitions that apply to it
- *  (`law_defines` to it) and its cross-references (`law_refers_to` from it), and the limits on the reading. The
+ *  requirements, and, each read with it, its exceptions (`law_excepts` to it) and the definitions that apply to it
+ *  (`law_defines` to it) from provisions not answered out of force on the date, its cross-references (`law_refers_to`
+ *  from the version read, part of its words), and the limits on the reading. The
  *  record's words only: never "the law is", a member's rights, a likely outcome, or what to file. */
 // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
