@@ -10,7 +10,7 @@
 import type { Figure, Recipe } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { DimensionHold, EndGrades, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -23,7 +23,7 @@ import type {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import type { Acceptance, OwnWordsRequired, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -36,17 +36,66 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
 import type { DepthOver, KindUnregistered, Traverse, Walked } from "@civicsmith/substrate-traverse";
+import {
+  acceptMoneyProposal as acceptMoneyProposalImpl,
+  actInSet as actInSetImpl,
+  attestFigure as attestFigureImpl,
+  authorityChain as authorityChainImpl,
+  BALANCE_FAMILIES as BALANCE_FAMILIESImpl,
+  contractChecks as contractChecksImpl,
+  createSet as createSetImpl,
+  defineDetector as defineDetectorImpl,
+  detectorResults as detectorResultsImpl,
+  detectors as detectorsImpl,
+  factsFromPassage as factsFromPassageImpl,
+  flowChecks as flowChecksImpl,
+  followFlow as followFlowImpl,
+  fundTypeOf as fundTypeOfImpl,
+  MONEY_FACT_ID as MONEY_FACT_IDImpl,
+  MONEY_PACKAGE as MONEY_PACKAGEImpl,
+  MONEY_SET_ID as MONEY_SET_IDImpl,
+  MONEY_WORK_KINDS as MONEY_WORK_KINDSImpl,
+  moneyOf as moneyOfImpl,
+  proposeToMoney as proposeToMoneyImpl,
+  readFact as readFactImpl,
+  readSet as readSetImpl,
+  reconcile as reconcileImpl,
+  recordDetectorGate as recordDetectorGateImpl,
+  recordFact as recordFactImpl,
+  STAGE_FAMILIES as STAGE_FAMILIESImpl,
+  setFundType as setFundTypeImpl,
+  setsOf as setsOfImpl,
+  stateCheckParameter as stateCheckParameterImpl,
+  summable as summableImpl,
+  switchDetector as switchDetectorImpl,
+  withdrawFact as withdrawFactImpl,
+  writeFactsFromTable as writeFactsFromTableImpl,
+} from "./src/declare.ts";
+import {
+  contractMoneyReader as contractMoneyReaderImpl,
+  factOf as factOfImpl,
+  factsOfParty as factsOfPartyImpl,
+  flowKind as flowKindImpl,
+  moneyLane as moneyLaneImpl,
+  registerBindingResolver as registerBindingResolverImpl,
+  registerHypothesisTest as registerHypothesisTestImpl,
+  registerLineReader as registerLineReaderImpl,
+} from "./src/handle.ts";
+import { startMoney as startMoneyImpl } from "./src/start.ts";
 
 // ---- ids ----
 
-/** A money fact's id kind: prefix `MNY`, sequential, the old record's form, so every id already written stays valid. */
-export declare const MONEY_FACT_ID: IdKind<"MNY">;
+/** A money fact's id kind: prefix `MNY`, opaque, the old record's form, so every id already written stays valid and an
+ *  id tells its reader nothing of how many facts were minted before it, on documents they may not see. */
+// canon:a7ncz0 — The id grammar
+// canon:m6svhy — A money fact follows its source's visibility
+export const MONEY_FACT_ID: IdKind<"MNY"> = MONEY_FACT_IDImpl;
 
 /** A money fact's id. */
 export type MoneyFactId = Id<"MNY">;
 
 /** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. */
-export declare const MONEY_SET_ID: IdKind<"MSR">;
+export const MONEY_SET_ID: IdKind<"MSR"> = MONEY_SET_IDImpl;
 
 /** A money set's id. */
 export type MoneySetId = Id<"MSR">;
@@ -56,15 +105,17 @@ export type MoneySetId = Id<"MSR">;
 /** What money declares to the store and to ops: its name, the meaning scope, its tables, its two id kinds and its
  *  dependencies. */
 // canon:crd775 — Money facts carry no project
-export declare const MONEY_PACKAGE: PackageDeclaration<MeaningScope>;
+export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = MONEY_PACKAGEImpl;
 
 /** Money's handle: given by the composition root to the packages that depend on money, and through which the slots
  *  below are filled. */
 export type Money = Branded<object, "Money">;
 
 /** The fiscal year a team itself states, kept by `kernel/instance` beside its time zone: the first day (`MM-DD`) and
- *  whether a year is named by its start or its end; or `null` while the team states none, when the body's fiscal year
- *  is read from the jurisdiction profile that holds it. Given by the composition root; read afresh at every call. */
+ *  whether a year is named by its start or its end; or `null` while the team states none. It places only a fiscal
+ *  label that names no body; a label naming a body is placed by that body's fiscal year in the jurisdiction profile
+ *  that holds it, whatever the team states. Given by the composition root; read afresh at every call, so a fact held
+ *  with its period undetermined (`FiscalYearUnread`) is placed as soon as the team states its year. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
@@ -92,24 +143,31 @@ export type MoneyStart = {
   readonly clock: Clock;
 };
 
-/** A registration with a kernel package was refused; the detail names the package and carries its code. */
+/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+ *  (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what money is given; registers the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each
- *  flow holding over its fact's accounting period, and never one from a withdrawn fact or one the call's sight may not
- *  see) and its read with `kernel/dimension`, the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on
- *  detectors within its budget and holds their results, idempotently), and its work kinds (a proposed fact, a proposed
- *  trail inclusion) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
- *  startup. */
+/** Money's two kinds of work, each received by `proposeToMoney`: a proposed fact (`money_fact_proposal`) and a proposed
+ *  trail inclusion (`money_inclusion_proposal`). The composition root binds them to `kernel/work`'s
+ *  `bindWorkPackage` with money's name, giving the hold `MoneyStart.work`. */
+export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, MoneyProposal>, WorkKind<JsonValue, MoneyProposal>] =
+  MONEY_WORK_KINDSImpl;
+
+/** Takes what money is given; registers its facts as a row kind with `kernel/record` (so a fact's id resolves as a
+ *  citation's target), the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each flow holding over its
+ *  fact's accounting period, and never one from a withdrawn fact or one the call's sight may not see) and its read with
+ *  `kernel/dimension`, and the consumer `money-detectors` with `kernel/scheduler` (it runs the switched-on detectors
+ *  within its budget and holds their results, idempotently); provides every op below; and returns the handle, or
+ *  refuses. Its work kinds are `MONEY_WORK_KINDS`, bound by the composition root. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
-export declare function startMoney(
+export const startMoney: (
   start: MoneyStart,
-): Outcome<
+) => Outcome<
   Money,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
-  { readonly kernel?: string; readonly code?: string }
->;
+  { readonly kernel?: string; readonly kernelCode?: string }
+> = startMoneyImpl;
 
 // ---- the slots money declares ----
 
@@ -122,10 +180,11 @@ export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 
 /** Takes the handle and the line reader, and registers it; there is one. Filled once at startup by the composition
  *  root with `substrate/organisations`' reader (`lineReader`), which money imports not. A fact may concern a line only
- *  where the reader finds it; until it is filled, a fact naming a line among what it concerns is refused
- *  `lines_unreadable`. */
+ *  where the reader finds it, and a line among what a fact concerns is shown only where the reader finds it for the
+ *  call; until it is filled, no fact may concern a line. */
 // canon:7y270s — Money does not depend on the people records or on obligations
-export declare function registerLineReader(money: Money, reader: LineReader): Outcome<true, SlotClosed>;
+export const registerLineReader: (money: Money, reader: LineReader) => Outcome<true, SlotClosed> =
+  registerLineReaderImpl;
 
 /** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
  *  opaque here. */
@@ -155,20 +214,21 @@ export type BindingResolver = (
 ) => Outcome<AdoptedBinding | null, ForeignCode>;
 
 /** Takes the handle and the resolver, and registers it; there is one. Filled once at startup by the composition root
- *  with `substrate/analysis`' resolver. Until it is filled, a fact whose source is a table's row is refused
- *  `bindings_unreadable`. */
+ *  with `substrate/analysis`' resolver. Until it is filled, no fact whose source is a table's row is written or seen. */
 // canon:9t1783 — A money fact's source is never a calculation
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
-export declare function registerBindingResolver(money: Money, resolver: BindingResolver): Outcome<true, SlotClosed>;
+export const registerBindingResolver: (money: Money, resolver: BindingResolver) => Outcome<true, SlotClosed> =
+  registerBindingResolverImpl;
 
 /** Whether an id names a hypothesis: the inquiry's own judgment, which money holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. A fact, a check's parameter or a detector naming a hypothesis in any field is refused
- *  `hypothesis_cited`; until the test is filled, such writes are refused `hypotheses_unreadable`. */
+ *  `slice/inquiry`'s test. No fact, check's parameter or detector names a hypothesis in any field; until the test is
+ *  filled, none of them is written. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
-export declare function registerHypothesisTest(money: Money, test: HypothesisTest): Outcome<true, SlotClosed>;
+export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Outcome<true, SlotClosed> =
+  registerHypothesisTestImpl;
 
 // ---- what money offers the slots of lower packages ----
 
@@ -178,18 +238,20 @@ export declare function registerHypothesisTest(money: Money, test: HypothesisTes
  *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
  *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
  *  date whose principal or interest the summation rule refuses is answered as that refusal on its row, with its facts,
- *  never as a figure, and the rest of the schedule is answered. */
+ *  never as a figure, and the rest of the schedule is answered. A side with no fact the call may see, or whose events
+ *  a hub or a bound cut from the walk, is answered as a refusal naming why, never as zero. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
-export declare function contractMoneyReader(money: Money): ContractMoneyReader;
+export const contractMoneyReader: (money: Money) => ContractMoneyReader = contractMoneyReaderImpl;
 
 /** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the
  *  name `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the
  *  event it concerns (an amount's date is its event's, never its period), with its parties, in "what they did". */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-export declare function moneyLane(money: Money): TimelineSource;
+export const moneyLane: (money: Money) => TimelineSource = moneyLaneImpl;
 
 // ---- the axes of an amount ----
 
@@ -225,21 +287,55 @@ export type Stage = "encumbered" | "incurred" | "paid" | "assessed" | "collected
  *  transfer, allocation, settlement and debt the outlay family; contribution, gift, behested, balance and other
  *  either. */
 // canon:16881y — Which kinds take which stage family
-export declare const STAGE_FAMILIES: Readonly<Record<MoneyKind, readonly Stage[]>>;
+export const STAGE_FAMILIES: Readonly<Record<MoneyKind, readonly Stage[]>> = STAGE_FAMILIESImpl;
 
 /** The basis of accounting a figure is stated on, a closed list. */
 // canon:mkt4dr — Basis, of an amount
 export type Basis = "budgetary" | "cash" | "modified_accrual" | "accrual" | "undetermined";
 
+/** Why a fiscal label's year cannot be read, with each fiscal year that bears on it, cited by the profiles that give
+ *  it (none for the team's own statement): `body_year_unstated`, the profiles give no year for the body the label
+ *  names (each year they do give is cited); `year_unstated`, the label names no body, the team states no year and
+ *  the profiles give none; `years_differ`, the label names no body, the team states no year and the years the
+ *  profiles give differ (each cited); `label_outside_year`, a year is read now, but the label names no period in it
+ *  (answered only on a later read: at recording, such a label is refused as `period_malformed`). */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type FiscalYearUnread = {
+  readonly why: "body_year_unstated" | "year_unstated" | "years_differ" | "label_outside_year";
+  readonly years: readonly {
+    readonly body: string;
+    readonly start: string;
+    readonly namedBy: string;
+    readonly profiles: readonly string[];
+  }[];
+};
+
 /** The accounting period a figure belongs to, with its precision and zone (a band for a span of days), and, where the
- *  source names a fiscal year, its label and the body whose fiscal year it is. Never the date of the occurrence. */
+ *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
+ *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
+ *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree.
+ *  Where no year can be read (the profiles give none for the named body; or, for a label naming no body, the team
+ *  states none and the profiles give none or years that differ), the fact is held, not refused, with `undetermined`
+ *  saying why and citing each profile's year, and its `period` is `null`: its period is undetermined, never placed
+ *  by a guess, until the member names the body, or the profile or the team states the year. Such a period is read
+ *  afresh at every read, so the fact is placed from the read after the year is stated. Where a date-time is stated
+ *  beside such a label, the period is that date-time, and `undetermined` says why the label was not checked against
+ *  it. Never the date of the occurrence. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-export type AccountingPeriod = {
-  readonly period: AsJson<DateTime>;
-  readonly fiscal: { readonly label: string; readonly body: EntityId } | null;
-};
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type AccountingPeriod =
+  | {
+      readonly period: AsJson<DateTime>;
+      readonly fiscal: { readonly label: string; readonly body: EntityId | null } | null;
+    }
+  | {
+      readonly period: AsJson<DateTime> | null;
+      readonly fiscal: { readonly label: string; readonly body: EntityId | null };
+      readonly undetermined: FiscalYearUnread;
+    };
 
 /** For a fact of kind debt, the part of debt service it states: principal or interest; `null` for any other kind or
  *  where the source does not say. A debt instrument's schedule sets the two apart. */
@@ -285,7 +381,7 @@ export type BalanceClass =
 
 /** The classes each fund type's family allows. */
 // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
-export declare const BALANCE_FAMILIES: Readonly<Record<FundType, readonly BalanceClass[]>>;
+export const BALANCE_FAMILIES: Readonly<Record<FundType, readonly BalanceClass[]>> = BALANCE_FAMILIESImpl;
 
 // ---- a money fact ----
 
@@ -366,7 +462,8 @@ export type FactRead = { readonly fact: MoneyFact; readonly adjustments: readonl
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A reason, a label or words as written are blank or past their limit; the detail names it. */
+/** A reason, a label or words as written are blank or past their limit, or a detector's label, denominator or
+ *  derivation uses a word no result says; the detail names it. */
 export type TextMalformed = "text_malformed";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
 export type FigureMalformed = "figure_malformed";
@@ -375,8 +472,10 @@ export type FigureMalformed = "figure_malformed";
 export type VocabularyUnknown = "vocabulary_unknown";
 /** A stage is given for a phase other than actual, or none for an actual, or a stage outside the kind's family. */
 export type StageMismatch = "stage_mismatch";
-/** The period is not a real date or band, its zone is unknown, or its fiscal year cannot be placed; the detail says
- *  which. */
+/** The period is not a real date or band, its zone is unknown, or its fiscal label is malformed (it carries no
+ *  four-digit year, or names no period in the fiscal year read for it, or names a span other than the date-time
+ *  stated beside it); the detail says which. A label whose fiscal year cannot be read is not refused: it is held
+ *  undetermined (`FiscalYearUnread`). */
 export type PeriodMalformed = "period_malformed";
 /** A balance class is given for a fact of another kind than balance, or outside the family of its fund's type, or for a
  *  fund whose type is not held. */
@@ -420,16 +519,20 @@ export type InquiryUnseen = "inquiry_unseen";
 
 /** Takes a fact's figure as printed, its axes, period, debt part, parties, balance class, what it buys, what it
  *  concerns, its one source and how it was read, and the inquiry it is recorded while asking (or `null`), and records
- *  it as the caller's act; its grade is earned from its source and method, never given. A member's typed figure from a
- *  PDF enters at once, at a single typing's grade. Written at one site, checked at the record's gate: one home per fact,
- *  one source, an exact signed figure, no hypothesis, no obligation concerned. */
+ *  it as the caller's act. A period's fiscal label is placed as `AccountingPeriod` states: by the fiscal year of the
+ *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's; where no year
+ *  can be read, the fact is held with its period undetermined, stating why. Its grade is
+ *  earned from its source and method, never given. A member's typed figure from a PDF enters at once, at a single
+ *  typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one source, an
+ *  exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate does not
+ *  judge. */
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:gcc1fk — Each money fact cites exactly one source
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
-export declare const recordFact: Op<
+export const recordFact: Op<
   {
     readonly figure: string;
     readonly kind: string;
@@ -471,31 +574,33 @@ export declare const recordFact: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
->;
+> = recordFactImpl;
 
 /** Takes a fact and a reason, and withdraws it, as the caller's act: nothing is deleted; it stays, shown withdrawn with
  *  who, when and why, and is never counted. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
-export declare const withdrawFact: Op<
+export const withdrawFact: Op<
   { readonly fact: string; readonly reason: string },
   { readonly fact: MoneyFactId; readonly withdrawn: Withdrawal },
   ArgumentsMalformed | NotAMember | TextMalformed | FactUnknown | FactWithdrawn,
   "authored"
->;
+> = withdrawFactImpl;
 
 /** Takes a typed fact, and records the caller's attestation that the figure is as its source prints it, raising its
  *  grade as any attestation raises a typing. Only a member other than the one who typed it attests. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
-export declare const attestFigure: Op<
+export const attestFigure: Op<
   { readonly fact: string },
   { readonly fact: MoneyFactId; readonly grade: MoneyGrade },
   ArgumentsMalformed | NotAMember | FactUnknown | FactWithdrawn | AttestationRefused,
   "authored"
->;
+> = attestFigureImpl;
 
 /** One row of a bound table, as `substrate/analysis` gives it: the row's key (the decimal form of the row number its
  *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as written in
- *  the row. */
+ *  the row: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
+ *  year's label), and `payer` and `payee` (each the identifier as written) with `payerSpace` and `payeeSpace` (the
+ *  identifier space its column resolves through). */
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give
@@ -532,12 +637,12 @@ export type RowsOver = "rows_over";
 // canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
-export declare const writeFactsFromTable: Op<
+export const writeFactsFromTable: Op<
   { readonly table: string; readonly binding: string; readonly rows: readonly unknown[] },
   readonly RowWritten[],
   ArgumentsMalformed | RowsOver | BindingRefused | BindingsUnreadable | HypothesisCited | HypothesesUnreadable,
   "authored"
->;
+> = writeFactsFromTableImpl;
 
 // ---- reads of facts ----
 
@@ -545,13 +650,15 @@ export declare const writeFactsFromTable: Op<
  *  source's visibility, and one whose source is a fact follows that fact's. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
-export declare const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalformed | FactUnknown, "look">;
+export const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalformed | FactUnknown, "look"> = readFactImpl;
 
 /** Takes an entity (a party, a fund, or a thing the facts concern), an optional period, kinds and phases (each `null`
  *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of facts, as
- *  the call's sight allows. It answers facts, never a total. */
+ *  the call's sight allows, oldest period first. A fact whose period is undetermined cannot be shown to lie outside
+ *  any period, so it is listed under every period asked, after the placed facts, its period answered undetermined.
+ *  It answers facts, never a total. */
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
-export declare const moneyOf: Op<
+export const moneyOf: Op<
   {
     readonly entity: string;
     readonly period: unknown;
@@ -564,38 +671,41 @@ export declare const moneyOf: Op<
   Page<MoneyFact>,
   ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed,
   "look"
->;
+> = moneyOfImpl;
 
 /** Takes a passage, and answers the standing facts whose source lies in it, for the slice that reads documents. */
-export declare const factsFromPassage: Op<
+export const factsFromPassage: Op<
   { readonly passage: unknown; readonly limit: number },
   { readonly facts: readonly MoneyFactId[]; readonly more: boolean },
   ArgumentsMalformed | PassageUnknown,
   "look"
->;
+> = factsFromPassageImpl;
 
 /** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. */
-export declare function factOf(
+export const factOf: (
   money: Money,
   ctx: CallContext,
   id: unknown,
-): Outcome<MoneyFact, ArgumentsMalformed | FactUnknown>;
+) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
 
-/** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period and a
- *  limit, and answers the standing facts naming it there, oldest period first, with whether more were held. Read by
+/** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period (one whose
+ *  period is undetermined is refused as malformed) and a limit, and answers the standing facts naming it there,
+ *  oldest period first, a fact whose period is undetermined listed under every period, last, with whether more were
+ *  held. Read by
  *  `substrate/organisations`' interest checks and by the person's page. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
-export declare function factsOfParty(
+export const factsOfParty: (
   money: Money,
   ctx: CallContext,
   entity: EntityId,
   side: "payer" | "payee" | "either",
   period: AccountingPeriod | null,
   limit: number,
-): Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown>;
+) => Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> =
+  factsOfPartyImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave the flow kind. */
-export declare function flowKind(money: Money): RelationshipKindName;
+export const flowKind: (money: Money) => RelationshipKindName = flowKindImpl;
 
 // ---- totals and reconciling ----
 
@@ -604,13 +714,17 @@ export declare function flowKind(money: Money): RelationshipKindName;
 export type SumAxis = "kind" | "phase" | "stage" | "basis" | "currency" | "period";
 
 /** Whether facts may be summed: yes, with the transfers between funds among them flagged; or no, naming each axis
- *  that differs with the values found. Periods must be equal; one containing another is not enough. Withdrawn facts
- *  are never counted. It answers no total: a total is a calculation. */
+ *  that differs with the values found; or, where no axis differs but some facts' periods are undetermined
+ *  (`FiscalYearUnread`), undetermined, naming those facts: such a fact is never counted in a period by a guess, nor
+ *  left out silently. Periods must be equal; one containing another is not enough. Withdrawn facts are never
+ *  counted. It answers no total: a total is a calculation. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:avgcqd — Periods in a sum must be equal; one containing the other is not enough
 // canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type Summable =
   | { readonly summable: true; readonly transfersBetweenFunds: readonly MoneyFactId[] }
+  | { readonly summable: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
       readonly summable: false;
       readonly differs: readonly { readonly axis: SumAxis; readonly values: readonly string[] }[];
@@ -621,26 +735,33 @@ export type FactsOver = "facts_over";
 
 /** Takes up to 500 facts, and answers whether they may be summed. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
-export declare const summable: Op<
+export const summable: Op<
   { readonly facts: readonly string[] },
   Summable,
   ArgumentsMalformed | FactsOver | FactUnknown | FactWithdrawn,
   "look"
->;
+> = summableImpl;
 
-/** A dimension two readings may differ in. */
+/** A dimension two readings may differ in: `amount` where two figures stated at the same precision differ, `rounding`
+ *  where two stated at different precisions differ beyond the coarser one's. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-export type ReconcileDimension = "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties";
+export type ReconcileDimension =
+  "amount" | "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties";
 
 /** Two readings set side by side: consistent (equal, or equal within the coarser one's precision), or each dimension
- *  that differs with the value on each side. Never a contradiction, and no event is made to join them. */
+ *  that differs with the value on each side: figures stated at the same precision that differ are named `amount`, and
+ *  `rounding` only where the two are stated at different precisions and differ beyond the coarser one's; or, where no
+ *  other dimension differs but either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming
+ *  that reading or both. Never a contradiction, and no event is made to join them. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type Reconciled =
   | { readonly consistent: true }
+  | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
       readonly consistent: false;
       readonly differs: readonly {
@@ -652,12 +773,12 @@ export type Reconciled =
 
 /** Takes two facts, and reconciles them. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-export declare const reconcile: Op<
+export const reconcile: Op<
   { readonly a: string; readonly b: string },
   Reconciled,
   ArgumentsMalformed | FactUnknown,
   "look"
->;
+> = reconcileImpl;
 
 // ---- flows, trails and attribution ----
 
@@ -711,36 +832,36 @@ export type ActStanding = "act_standing";
  *  focus (or `null`), and creates the set, as the caller's act. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:te25x3 — An attribution concerns exactly one contract
-export declare const createSet: Op<
+export const createSet: Op<
   { readonly purpose: string; readonly label: string; readonly concerns: string | null; readonly focus: string | null },
   { readonly set: MoneySetId },
   ArgumentsMalformed | NotAMember | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown,
   "authored"
->;
+> = createSetImpl;
 
 /** Takes a set, a fact, whether it is included or excluded, and the reason, and records the act as the caller's. For
  *  an attribution, only a paid actual fact is counted. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
-export declare const actInSet: Op<
+export const actInSet: Op<
   { readonly set: string; readonly fact: string; readonly act: string; readonly reason: string },
   SetAct,
   ArgumentsMalformed | TextMalformed | NotAMember | SetUnknown | FactUnknown | VocabularyUnknown | ActStanding,
   "authored"
->;
+> = actInSetImpl;
 
 /** Takes a set and a moment (or `null` for now), and answers it as it stood then. */
-export declare const readSet: Op<
+export const readSet: Op<
   { readonly set: string; readonly at: string | null },
   MoneySet,
   ArgumentsMalformed | SetUnknown | PeriodMalformed,
   "look"
->;
+> = readSetImpl;
 
 /** Takes what the sets concern or the project they focus on (one of the two), a purpose (or `null`), a position and a
  *  limit (at most 500), and answers a page of sets. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
-export declare const setsOf: Op<
+export const setsOf: Op<
   {
     readonly concerns: string | null;
     readonly focus: string | null;
@@ -751,56 +872,59 @@ export declare const setsOf: Op<
   Page<MoneySet>,
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | PositionMalformed,
   "look"
->;
+> = setsOfImpl;
 
 /** One hop of a chain of authority: the event authorized, the event authorizing it, the relation's id and the
- *  attestation it cites, and its grade. */
+ *  content it cites, and its grade. */
 // canon:1h5dck — Chain of authority
 export type AuthorityHop = {
   readonly to: EventId;
   readonly from: EventId;
   readonly relation: Id<string>;
-  readonly attestation: Id<string>;
+  readonly cites: readonly Id<string>[];
   readonly grade: Grade;
 };
 
 /** The chain of authority read from each event a fact concerns: the authorizing events held toward it, each hop cited
  *  and graded, with the level searched; where none is held it says so, never "unauthorized". A walk cut by a bound
- *  says which. */
+ *  says which: `nodes` where it stopped at the node bound, `fanout` or `hub` where an event's set was left unwalked
+ *  (past the fan-out bound, or too common to walk) while the rest was walked, `depth` where its last level was left
+ *  unexpanded; where several met it, the first of these. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
 export type AuthorityChain = {
   readonly fact: MoneyFactId;
   readonly chains: readonly {
     readonly event: EventId;
     readonly hops: readonly AuthorityHop[];
     readonly held: boolean;
-    readonly cut: "depth" | "fanout" | "nodes" | null;
+    readonly cut: "depth" | "fanout" | "hub" | "nodes" | null;
   }[];
   readonly level: SearchLevel;
 };
 
 /** Takes a fact, and answers its chain of authority, walking upward the `authorizes` relations `substrate/time` holds
- *  on each event the fact concerns, through traverse's `walk` within its bounds. */
+ *  on each event the fact concerns, through traverse's `walk` within its bounds: only from an event authorized to the
+ *  event authorizing it, never to an event it authorizes. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
-export declare const authorityChain: Op<
-  { readonly fact: string },
-  AuthorityChain,
-  ArgumentsMalformed | FactUnknown,
-  "look"
->;
+export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, ArgumentsMalformed | FactUnknown, "look"> =
+  authorityChainImpl;
 
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
  *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers
  *  traverse's `walk` over the flow kind alone, as of that moment: money's preset of the one exploration, each hop a
- *  money fact cited and graded. It holds no walk of its own. */
+ *  money fact cited and graded. It holds no walk of its own. The flow kind's only read is money's own, which refuses
+ *  nothing and pages consistently, so a walk refused with a foreign code or as nonconforming is a defect and throws:
+ *  neither is among its codes. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
-export declare const followFlow: Op<
+export const followFlow: Op<
   { readonly from: string; readonly to: string | null; readonly at: string; readonly depth: number | null },
   Walked,
   ArgumentsMalformed | EntityUnknown | DepthOver | KindUnregistered,
   "look"
->;
+> = followFlowImpl;
 
 // ---- funds ----
 
@@ -811,20 +935,31 @@ export type FundTypeAbsent = "fund_type_absent";
  *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier
  *  one kept. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
-export declare const setFundType: Op<
+export const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: unknown },
   { readonly fund: EntityId; readonly type: FundType },
   ArgumentsMalformed | NotAMember | EntityUnknown | VocabularyUnknown | PassageUnknown,
   "authored"
->;
+> = setFundTypeImpl;
+
+/** A fund's type as read: the fund, its type, who set it and when, and on what basis: the passage that states it, the
+ *  member's own word, or `null` where the passage lies in a document the call's sight may not see. */
+// canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+export type FundTypeRead = {
+  readonly fund: EntityId;
+  readonly type: FundType;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly basis: { readonly passage: CitedPassage } | { readonly memberWord: true } | null;
+};
 
 /** Takes a fund, and answers its type with who set it, when and on what basis. */
-export declare const fundTypeOf: Op<
+export const fundTypeOf: Op<
   { readonly fund: string },
-  { readonly fund: EntityId; readonly type: FundType; readonly by: Actor; readonly at: Instant },
+  FundTypeRead,
   ArgumentsMalformed | EntityUnknown | FundTypeAbsent,
   "look"
->;
+> = fundTypeOfImpl;
 
 // ---- amount checks ----
 
@@ -883,7 +1018,7 @@ export type ParameterUnknown = "parameter_unknown";
 /** Takes a check, a parameter's name and value, its citation, and the contract it is stated for (or `null` for every
  *  contract), and states it, as the caller's act; the latest governs. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
-export declare const stateCheckParameter: Op<
+export const stateCheckParameter: Op<
   {
     readonly check: string;
     readonly name: string;
@@ -902,18 +1037,18 @@ export declare const stateCheckParameter: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
->;
+> = stateCheckParameterImpl;
 
 /** Takes a contract, and answers its amount checks, derived on every read and never stored. A check that read a fact
  *  the call's sight may not see is withheld from the answer and not counted. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export declare const contractChecks: Op<
+export const contractChecks: Op<
   { readonly contract: string },
   readonly AmountCheck[],
   ArgumentsMalformed | NotAContract,
   "look"
->;
+> = contractChecksImpl;
 
 /** No instance of that flow is held for the entity. */
 export type InstanceUnknown = "instance_unknown";
@@ -923,12 +1058,12 @@ export type InstanceUnknown = "instance_unknown";
  *  withheld from the answer and not counted. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export declare const flowChecks: Op<
+export const flowChecks: Op<
   { readonly progression: string; readonly entity: string },
   readonly AmountCheck[],
   ArgumentsMalformed | InstanceUnknown,
   "look"
->;
+> = flowChecksImpl;
 
 // ---- detectors ----
 
@@ -984,7 +1119,7 @@ export type GateMalformed = "gate_malformed";
  *  and a derivation, and defines it, or its next version, as the caller's act. A member may add a detector. */
 // canon:wj61f9 — Detectors run on their own in every project; a member taking part may switch one off
 // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
-export declare const defineDetector: Op<
+export const defineDetector: Op<
   {
     readonly detector: string | null;
     readonly label: string;
@@ -1005,50 +1140,55 @@ export declare const defineDetector: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
->;
+> = defineDetectorImpl;
 
 /** Takes a detector, a project and on or off, and switches the detector for that project, as the caller's act, kept as
  *  a row keyed by the project; the latest act governs, and with no act a detector is on. Admitted to a joined
  *  participant holding contribute. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:wj61f9 — Detectors run on their own in every project; a member taking part may switch one off
-export declare const switchDetector: Op<
+export const switchDetector: Op<
   { readonly detector: string; readonly project: string; readonly on: boolean },
   { readonly detector: DetectorId; readonly project: Id<string>; readonly on: boolean },
   ArgumentsMalformed | DetectorUnknown | NotAContributor,
   "authored"
->;
+> = switchDetectorImpl;
 
 /** Takes a detector's version, a named gold set and the false-alarm rate measured on it, and records the version's
  *  gate, as an administrator's act; a later measurement governs, the earlier kept. */
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
-export declare const recordDetectorGate: Op<
+export const recordDetectorGate: Op<
   { readonly detector: string; readonly version: number; readonly goldSet: string; readonly falseAlarmRate: number },
   { readonly detector: DetectorId; readonly version: number },
   ArgumentsMalformed | NotAnAdministrator | DetectorUnknown | GateMalformed,
   "authored"
->;
+> = recordDetectorGateImpl;
 
 /** Takes nothing, and answers every detector's current version. */
-export declare const detectors: Op<Record<never, never>, readonly Detector[], never, "look">;
+export const detectors: Op<Record<never, never>, readonly Detector[], never, "look"> = detectorsImpl;
 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what detectors switched on for it
- *  noticed: only from a version whose recorded false-alarm rate is at most 20%, only where the call may see every
- *  input cited; every other result withheld and not counted. */
+ *  noticed, with the number of their evaluations that were undetermined (refused by the summation rule or unsettled by
+ *  `found/calc`), counted apart: only from a version whose recorded false-alarm rate is at most 20%, only where the
+ *  call may see every input cited; every other result withheld and not counted. A detector evaluates a subject's
+ *  facts within one kind, phase or stage, basis, currency and period at a time, as a sum must. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export declare const detectorResults: Op<
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export const detectorResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
-  Page<Noticed>,
+  Page<Noticed> & { readonly undetermined: number },
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = detectorResultsImpl;
 
 // ---- what the assistant proposes ----
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
- *  fact's inclusion in a trail. Never a sweep over every budget book. */
+ *  fact's inclusion in a trail (never an attribution) with the reason proposed for it, which the member who takes it
+ *  up, as proposed or edited, makes their own. Never a sweep over every budget book. */
+// canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
 export type MoneyProposal =
@@ -1063,17 +1203,17 @@ export type MoneyProposal =
         readonly passage: CitedPassage;
       };
     }
-  | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId } };
+  | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
  *  act decides. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export declare const proposeToMoney: Op<
+export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
   { readonly held: true },
   ArgumentsMalformed | PassageUnknown | SetUnknown | FactUnknown,
   "propose"
->;
+> = proposeToMoneyImpl;
 
 /** No proposal is held for the request, or it is already decided. */
 export type ProposalUnknown = "proposal_unknown";
@@ -1082,7 +1222,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  through `recordFact`, an inclusion through `actInSet`, each refusing as that act does, after `kernel/work`'s
  *  `judgeUptake`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
-export declare const acceptMoneyProposal: Op<
+export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal>,
   { readonly made: MoneyFactId | null },
   | ArgumentsMalformed
@@ -1108,4 +1248,4 @@ export declare const acceptMoneyProposal: Op<
   | SetUnknown
   | ActStanding,
   "authored"
->;
+> = acceptMoneyProposalImpl;

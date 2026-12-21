@@ -204,8 +204,8 @@ export const teamFiscalYear: Op<Record<never, never>, TeamFiscalYear, never, "lo
  *  end. */
 export type FiscalYearMalformed = "fiscal_year_malformed";
 
-/** Takes a fiscal year, or `null` to withdraw the team's statement so a label naming no body falls to the profile of
- *  the team's own jurisdiction again, and
+/** Takes a fiscal year, or `null` to withdraw the team's statement so a label naming no body is placed again by
+ *  the fiscal year the team's profiles give where they agree, and
  *  records it as the team's, as the caller's act, every earlier one kept. Kept beside the zone and set as it is: the
  *  founder at setup and an administrator afterward, through this op, admitted to an administrator's session alone.
  *  The fiscal year is taken as text and checked after the caller is found to administer, so a caller refused as not

@@ -1,0 +1,311 @@
+// Detectors: defined as data and versioned, switched per project, gated, run by the scheduler, read as "Noticed".
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  defineDetector,
+  detectorResults,
+  detectors,
+  recordDetectorGate,
+  switchDetector,
+  withdrawFact,
+} from "../../contract.ts";
+import {
+  act,
+  day,
+  document,
+  entity,
+  fact,
+  fireOnce,
+  looked,
+  onPage,
+  PROJECT_A,
+  party,
+  refusedWith,
+  valueOf,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
+
+/** The share of the population's paid amounts that went to each payee, past a stated share. */
+const PAYEE_SHARE = {
+  method: "bio-calc/1",
+  inputs: [
+    { name: "facts", kind: "table" },
+    { name: "population", kind: "table" },
+    { name: "share", kind: "figure" },
+  ],
+  steps: [
+    { op: "sum", as: "part", from: "facts", field: "amount" },
+    { op: "sum", as: "whole", from: "population", field: "amount" },
+    { op: "ratio", as: "portion", numerator: "part", denominator: "whole" },
+    { op: "compare", as: "past", a: "portion", b: "share" },
+  ],
+  output: "past",
+};
+
+const definition = (more: Record<string, unknown> = {}) => ({
+  detector: null,
+  label: "Payee share of paid amounts",
+  population: { subject: "pattern", kinds: ["payment"], phases: ["actual"] },
+  condition: PAYEE_SHARE,
+  parameters: [{ name: "share", value: "0.5", cites: { memberWord: "Half is a lot." } }],
+  denominator: "the paid amounts of the population",
+  derivation: "each payee's paid amounts over all paid amounts",
+  ...more,
+});
+
+/** Two payees, one paid three times as much as the other; answers them. */
+async function payments(w: World, doc = document(w)) {
+  const big = await entity(w, "institution", "Acme Paving");
+  const small = await entity(w, "institution", "Beta Supply");
+  const a = await fact(w, doc, { figure: "$300", payee: party(big) });
+  const b = await fact(w, doc, { figure: "$100", payee: party(small) });
+  return { big, small, a, b };
+}
+
+const results = (w: World, ctx = w.ctx.ann) =>
+  looked(w, detectorResults, { project: PROJECT_A, after: null, limit: 500 }, ctx);
+
+export const Cases = casesObject({
+  // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+  // canon:wj61f9 — Detectors run on their own in every project; a member taking part may switch one off
+  "a member defines a detector as data; a change is a new version, the earlier kept": async (s) => {
+    const w = await world(s);
+    const first = await wrote(w, defineDetector, definition());
+    assert.deepEqual(first, { detector: "payee-share-of-paid-amounts", version: 1 });
+    const second = await wrote(w, defineDetector, definition({ detector: first.detector, label: "Payee share" }));
+    assert.deepEqual(second, { detector: first.detector, version: 2 });
+    const again = await wrote(w, defineDetector, definition());
+    assert.equal(again.detector, "payee-share-of-paid-amounts-2");
+    const listed = await looked(w, detectors, {});
+    const held = listed.find((one) => one.id === first.detector);
+    assert.deepEqual(
+      [
+        held?.version,
+        held?.label,
+        held?.shipped,
+        held?.gate,
+        held?.by,
+        held?.parameters.map((p) => [p.check, p.name, valueOf(p.value)]),
+      ],
+      [2, "Payee share", false, null, "ann", [[first.detector, "share", "0.5"]]],
+    );
+  },
+
+  // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
+  // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
+  "a definition is refused with no label, a bad population or recipe, an uncited parameter, a person or a hypothesis named":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const hidden = document(w, true);
+      const person = await entity(w, "person", "Pat Doe");
+      refusedWith(await act(w, defineDetector, definition({ label: " " })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ denominator: "" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ label: "Suspicious payments" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ derivation: "a breach of trust" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ denominator: "violations found" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ label: "Conflicted payees" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ detector: "nobody" })), "detector_unknown");
+      refusedWith(
+        await act(w, defineDetector, definition({ population: { subject: "person", kinds: null, phases: null } })),
+        "population_refused",
+      );
+      refusedWith(
+        await act(w, defineDetector, definition({ population: { subject: "fact", kinds: ["loan"], phases: null } })),
+        "population_refused",
+      );
+      refusedWith(
+        await act(w, defineDetector, definition({ condition: { ...PAYEE_SHARE, steps: [] } })),
+        "recipe_malformed",
+      );
+      refusedWith(
+        await act(w, defineDetector, definition({ condition: { ...PAYEE_SHARE, output: "portion" } })),
+        "recipe_malformed",
+      );
+      refusedWith(await act(w, defineDetector, definition({ parameters: [] })), "recipe_malformed");
+      refusedWith(
+        await act(w, defineDetector, definition({ parameters: [{ name: "share", value: "0.5", cites: null }] })),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          defineDetector,
+          definition({ parameters: [{ name: "share", value: "half", cites: { memberWord: "x" } }] }),
+        ),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          defineDetector,
+          definition({ parameters: [{ name: "share", value: "0.5", cites: { passage: onPage(hidden) } }] }),
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+      const naming = {
+        ...PAYEE_SHARE,
+        steps: [
+          { op: "select", as: "theirs", from: "facts", where: [{ field: "payee", test: "eq", value: person }] },
+          ...PAYEE_SHARE.steps,
+        ],
+      };
+      refusedWith(await act(w, defineDetector, definition({ condition: naming })), "population_refused");
+      w.hypotheses.add("HYP-2026-0001");
+      refusedWith(await act(w, defineDetector, definition({ derivation: "HYP-2026-0001" })), "hypothesis_cited");
+      refusedWith(await act(w, defineDetector, definition(), w.ctx.sessionless), "not_a_member");
+      const unread = await world(s, { hypothesisTest: false });
+      refusedWith(await act(unread, defineDetector, definition()), "hypotheses_unreadable");
+      void doc;
+    },
+
+  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+  "a detector is switched per project only by a joined participant holding contribute; the latest switch governs":
+    async (s) => {
+      const w = await world(s);
+      const { detector } = await wrote(w, defineDetector, definition());
+      const off = { detector, project: PROJECT_A, on: false };
+      refusedWith(await act(w, switchDetector, off), "not_a_contributor");
+      w.contributors.add("ann");
+      w.contributors.add("ivy");
+      w.contributors.add("bo");
+      assert.deepEqual(await wrote(w, switchDetector, off), off);
+      refusedWith(await act(w, switchDetector, off, w.ctx.invited), "not_a_contributor");
+      refusedWith(await act(w, switchDetector, off, w.ctx.bo), "not_a_contributor");
+      refusedWith(await act(w, switchDetector, { ...off, detector: "nobody" }), "detector_unknown");
+      refusedWith(await act(w, switchDetector, { ...off, project: "a b" }), "arguments_malformed");
+    },
+
+  // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
+  // canon:wt8fms — No detector is shown before its false-alarm rate is measured
+  "an administrator records a version's gate on a named gold set; a later measurement governs": async (s) => {
+    const w = await world(s);
+    const { detector } = await wrote(w, defineDetector, definition());
+    const gate = { detector, version: 1, goldSet: "Harbor 2025 payments", falseAlarmRate: 0.3 };
+    refusedWith(await act(w, recordDetectorGate, gate), "not_an_administrator");
+    assert.deepEqual(await wrote(w, recordDetectorGate, gate, w.ctx.admin), { detector, version: 1 });
+    await wrote(w, recordDetectorGate, { ...gate, falseAlarmRate: 0.1 }, w.ctx.admin);
+    const held = (await looked(w, detectors, {})).find((one) => one.id === detector);
+    assert.deepEqual(held?.gate, { goldSet: "Harbor 2025 payments", falseAlarmRate: 0.1, by: "ada" });
+    refusedWith(await act(w, recordDetectorGate, { ...gate, version: 2 }, w.ctx.admin), "detector_unknown");
+    refusedWith(await act(w, recordDetectorGate, { ...gate, falseAlarmRate: 1.5 }, w.ctx.admin), "gate_malformed");
+    refusedWith(await act(w, recordDetectorGate, { ...gate, goldSet: " " }, w.ctx.admin), "gate_malformed");
+  },
+
+  // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "the scheduler runs the detectors and holds each result once; a project reads them only from a gated version switched on":
+    async (s) => {
+      const w = await world(s);
+      const { big, small, a, b } = await payments(w);
+      const { detector } = await wrote(w, defineDetector, definition());
+      await fireOnce(w);
+      assert.deepEqual(await results(w), { items: [], next: null, undetermined: 0 });
+      await wrote(
+        w,
+        recordDetectorGate,
+        { detector, version: 1, goldSet: "Harbor 2025", falseAlarmRate: 0.25 },
+        w.ctx.admin,
+      );
+      assert.deepEqual((await results(w)).items, []);
+      await wrote(
+        w,
+        recordDetectorGate,
+        { detector, version: 1, goldSet: "Harbor 2025", falseAlarmRate: 0.2 },
+        w.ctx.admin,
+      );
+      const shown = await results(w);
+      assert.equal(shown.items.length, 1);
+      const [noticed] = shown.items;
+      assert.deepEqual(
+        [noticed?.check, noticed?.subject, noticed?.facts, noticed?.level, noticed?.denominator],
+        [detector, big, [a, b].sort(), "meaning", "the paid amounts of the population"],
+      );
+      assert.match(noticed?.derivation ?? "", /^each payee's paid amounts over all paid amounts;ratio=/);
+      await fireOnce(w);
+      assert.deepEqual(await results(w), shown);
+      w.contributors.add("ann");
+      await wrote(w, switchDetector, { detector, project: PROJECT_A, on: false });
+      assert.deepEqual((await results(w)).items, []);
+      await wrote(w, switchDetector, { detector, project: PROJECT_A, on: true });
+      assert.equal((await results(w)).items.length, 1);
+      assert.deepEqual((await results(w, w.ctx.bo)).items, []);
+      await wrote(w, withdrawFact, { fact: a, reason: "a duplicate" });
+      await fireOnce(w);
+      assert.deepEqual(
+        (await results(w)).items.map((one) => [one.subject, one.facts]),
+        [[small, [b]]],
+      );
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "a result reading a fact the call may not see is withheld and not counted, and the page is bounded": async (s) => {
+    const w = await world(s);
+    await payments(w, document(w, true));
+    const { detector } = await wrote(w, defineDetector, definition());
+    await wrote(
+      w,
+      recordDetectorGate,
+      { detector, version: 1, goldSet: "Harbor 2025", falseAlarmRate: 0 },
+      w.ctx.admin,
+    );
+    await fireOnce(w);
+    assert.equal((await results(w)).items.length, 1);
+    assert.deepEqual((await results(w, w.ctx.admin)).items.length, 1);
+    refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: "x", limit: 10 }), "position_malformed");
+    refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: null, limit: 0 }), "arguments_malformed");
+  },
+
+  // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
+  "a payee that is a person is never a subject": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const person = await entity(w, "person", "Pat Doe");
+    const vendor = await entity(w, "institution", "Beta Supply");
+    await fact(w, doc, { figure: "$900", payee: party(person) });
+    await fact(w, doc, { figure: "$100", payee: party(vendor) });
+    const { detector } = await wrote(
+      w,
+      defineDetector,
+      definition({ parameters: [{ name: "share", value: "0.05", cites: { memberWord: "x" } }] }),
+    );
+    await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+    await fireOnce(w);
+    assert.deepEqual(
+      (await results(w)).items.map((one) => one.subject),
+      [vendor],
+    );
+  },
+
+  // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+  "a population spanning periods is evaluated one period at a time, and an evaluation calc cannot settle is counted apart":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const big = await entity(w, "institution", "Acme Paving");
+      const small = await entity(w, "institution", "Beta Supply");
+      const march = await fact(w, doc, { figure: "$300", payee: party(big) });
+      const marchSmall = await fact(w, doc, { figure: "$100", payee: party(small) });
+      const april = await fact(w, doc, { figure: "$300", payee: party(small), period: day("2026-04-01") });
+      const aprilBig = await fact(w, doc, { figure: "$100", payee: party(big), period: day("2026-04-01") });
+      await fact(w, doc, { figure: "$100-$300", payee: party(big), period: day("2026-05-01") });
+      await fact(w, doc, { figure: "$200", payee: party(small), period: day("2026-05-01") });
+      const { detector } = await wrote(w, defineDetector, definition());
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      await fireOnce(w);
+      const read = await results(w);
+      assert.deepEqual(
+        read.items.map((one) => [one.subject, one.facts]).sort(),
+        [
+          [big, [march, marchSmall].sort()],
+          [small, [april, aprilBig].sort()],
+        ].sort(),
+      );
+      assert.equal(read.undetermined, 2);
+    },
+});

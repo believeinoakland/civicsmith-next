@@ -99,8 +99,9 @@ export type Presented =
   | { readonly presented: "hunch" };
 
 /** One hop of a path, as its owner answered it: the relationship's id, owner and kind, the node it leaves and the
- *  node it reaches (in the walk's direction), the content it cites, how it is presented, whether its validity leaves
- *  the walk's moment undetermined, and, for a derived relationship, its derivation. */
+ *  node it reaches (in the walk's direction), which way it walked its relationship (`forward`: `true` from the
+ *  relationship's own first party to its second, `false` against it), the content it cites, how it is presented,
+ *  whether its validity leaves the walk's moment undetermined, and, for a derived relationship, its derivation. */
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 export type Hop = {
   readonly id: RelationshipId;
@@ -108,6 +109,7 @@ export type Hop = {
   readonly kind: RelationshipKindName;
   readonly leaves: Id<string>;
   readonly reaches: Id<string>;
+  readonly forward: boolean;
   readonly cites: readonly Id<string>[];
   readonly presented: Presented;
   readonly undetermined: boolean;
