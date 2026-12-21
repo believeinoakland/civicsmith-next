@@ -3,6 +3,9 @@
 // recognized is a spelling recognized: nothing here resolves or verifies a citation. Pure: no storage, no network, no
 // clock, no words; no profile holds this data and nothing here is selected by place.
 
+import { recognizeCourtCitations as recognizeCourtCitationsImpl } from "./src/citations.ts";
+import { dataSources as dataSourcesImpl, reporterFor as reporterForImpl } from "./src/reporters.ts";
+
 // ---- the data's source ----
 
 /** One vendored package as the data was built from it: its name and pinned version, its licence, where it was
@@ -21,7 +24,7 @@ export interface DataSource {
 }
 
 /** Returns the source of every vendored package the data holds. */
-export declare function dataSources(): readonly DataSource[];
+export const dataSources: () => readonly DataSource[] = dataSourcesImpl;
 
 // ---- reporters ----
 
@@ -35,7 +38,7 @@ export interface ReporterEdition {
 /** Takes a reporter's spelling and returns every reporter and edition it stands for, in the data's order: as written
  *  first, else after folding away the white space and periods the package's variants differ by only; `null` when it
  *  stands for none. A spelling that stands for more than one is never narrowed to one. Never throws. */
-export declare function reporterFor(spelling: string): readonly ReporterEdition[] | null;
+export const reporterFor: (spelling: string) => readonly ReporterEdition[] | null = reporterForImpl;
 
 // ---- citations in a text ----
 
@@ -78,4 +81,4 @@ export interface CitationReading {
  *  it and the page (the most words first), then the page and any pin page. A citation recognized is never a case
  *  resolved and never verified; finding none says nothing about what the text cites when a run was unrecognized.
  *  Never throws. */
-export declare function recognizeCourtCitations(text: string): CitationReading;
+export const recognizeCourtCitations: (text: string) => CitationReading = recognizeCourtCitationsImpl;
