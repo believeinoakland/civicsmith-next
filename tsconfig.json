@@ -17,6 +17,18 @@
       "path": "packages/found/formats-container/test"
     },
     {
+      "path": "packages/found/passages/test"
+    },
+    {
+      "path": "packages/found/id-spaces/test"
+    },
+    {
+      "path": "packages/found/calc/test"
+    },
+    {
+      "path": "packages/found/court-citations/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {
