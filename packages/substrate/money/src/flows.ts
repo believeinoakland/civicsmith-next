@@ -153,30 +153,40 @@ export const factEvents = (state: MoneyState, ctx: CallContext, fact: string): r
     .filter((id) => id.startsWith("EVT-") && eventOf(state.time, ctx, id).ok)
     .map((id) => id as EventId);
 
+/** A bound that cut the chain of authority: `nodes` stops the whole walk; `fanout` and `hub` leave one node's set
+ *  unwalked while the rest goes on; `depth` leaves the last level unexpanded. */
+type ChainCut = "depth" | "fanout" | "hub" | "nodes";
+
+/** Which bound the chain answers where several met it: `nodes` first, which stopped the walk, then a node left
+ *  unwalked by fan-out or as a hub, then the depth. */
+const CUT_ORDER: readonly ChainCut[] = ["nodes", "fanout", "hub", "depth"];
+
 /** The authorizing hops held toward one event: walked level by level, one hop at a time through traverse's walk over
  *  time's `authorizes` kind, following only hops walked against their relationship (from the event authorized to the
  *  one authorizing it), so an event the chain's events authorize is never part of it. A one-hop walk cannot be cut by
- *  depth, so the walk's own bounds are kept here: `DEPTH_DEFAULT` levels, `NODES_MAX` nodes, and the hub and fan-out
- *  bounds each one-hop walk reports. */
+ *  depth, so the walk's own bounds are kept here, as traverse keeps them: `DEPTH_DEFAULT` levels and `NODES_MAX` nodes
+ *  stop it; a node whose set is cut by the fan-out bound, or that is a hub, is left unwalked and named, and the other
+ *  nodes and levels are walked on. */
 // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
 function chainOf(
   state: MoneyState,
   ctx: CallContext,
   event: EventId,
-): { readonly hops: readonly AuthorityHop[]; readonly cut: "depth" | "fanout" | "nodes" | null } {
+): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null } {
   const kind = eventKinds(state.time).relations.authorizes;
   const hops = new Map<string, AuthorityHop>();
   const visited = new Set<string>([event]);
+  const cuts = new Set<ChainCut>();
   let level: readonly string[] = [event];
-  let cut: "depth" | "fanout" | "nodes" | null = null;
-  for (let depth = 0; level.length > 0 && cut === null; depth++) {
+  for (let depth = 0; level.length > 0 && !cuts.has("nodes"); depth++) {
     if (depth === DEPTH_DEFAULT) {
-      cut = "depth";
+      cuts.add("depth");
       break;
     }
     const next: string[] = [];
-    for (const node of level) {
+    walking: for (const node of level) {
       const found = walked(state, ctx, {
         from: node as Id<string>,
         to: null,
@@ -184,7 +194,8 @@ function chainOf(
         at: state.now(),
         depth: 1,
       });
-      if (cutOf(found)) cut = found.truncated?.bound === "nodes" ? "nodes" : "fanout";
+      if (found.hubs.length > 0) cuts.add("hub");
+      if (found.truncated !== null) cuts.add(found.truncated.bound);
       const against = found.paths.flatMap((path) => path.hops).filter((hop: Hop) => !hop.forward);
       for (const hop of against) {
         if (!hops.has(hop.id))
@@ -197,17 +208,16 @@ function chainOf(
           });
         if (visited.has(hop.reaches)) continue;
         if (visited.size >= NODES_MAX) {
-          cut = "nodes";
-          break;
+          cuts.add("nodes");
+          break walking;
         }
         visited.add(hop.reaches);
         next.push(hop.reaches);
       }
-      if (cut !== null) break;
     }
     level = next;
   }
-  return { hops: [...hops.values()], cut };
+  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null };
 }
 
 /** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and

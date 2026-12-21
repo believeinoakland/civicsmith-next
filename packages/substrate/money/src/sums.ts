@@ -95,13 +95,16 @@ const loose = (figure: Figure): Figure => {
   return bare.precision === "approximate" ? { ...bare, precision: "rounded" } : (bare as Figure);
 };
 
-/** Whether two figures are stated at the same precision: the intervals they may stand for (an approximate one read as
- *  rounded) are equally wide, so two exact figures, or two rounded to the same unit, are. A figure `found/calc` cannot
- *  read stands at no precision another shares. */
+/** Whether two figures are stated at the same precision: stated alike (exact, rounded, approximate or a range, as
+ *  `found/calc` reads them), and the intervals they may stand for (an approximate one read as rounded) equally wide,
+ *  so two exact figures, or two rounded to the same unit, are; an approximate figure and a rounded one are not, nor a
+ *  range and a single figure, whatever their widths. A figure `found/calc` cannot read stands at no precision another
+ *  shares. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 function samePrecision(a: Figure, b: Figure): boolean {
-  const ra = figureReading(a);
-  const rb = figureReading(b);
+  if (a.precision !== b.precision) return false;
+  const ra = figureReading(loose(a));
+  const rb = figureReading(loose(b));
   if (!ra.ok || !rb.ok) return false;
   return compareDecimals(addDecimals(ra.hi, rb.lo), addDecimals(rb.hi, ra.lo)) === 0;
 }
@@ -129,7 +132,7 @@ export function reconciled(a: Row, b: Row): Reconciled {
       related === "equal" || (typeof related === "object" && "why" in related && related.why === "readings_overlap");
     if (!within)
       differs.push({
-        dimension: samePrecision(loose(fa), loose(fb)) ? "amount" : "rounding",
+        dimension: samePrecision(fa, fb) ? "amount" : "rounding",
         a: fa.asRead ?? fa.precision,
         b: fb.asRead ?? fb.precision,
       });

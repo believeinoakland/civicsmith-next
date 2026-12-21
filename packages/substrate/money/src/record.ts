@@ -169,9 +169,10 @@ async function byIdentifier(
 }
 
 /** One row read into a fact's arguments under the binding: its figure in the row's currency, its axes, its period (a
- *  day or a band in the jurisdiction's zone, else a fiscal year's label of the payer's), and its payer and payee each
- *  resolved through the identifier its column gives, in the space the column resolves through. A row whose payer or
- *  payee resolves through no identifier is refused `binding_refused`. */
+ *  day or a band in the jurisdiction's zone, else a fiscal year's label, which names no body and so is placed by the
+ *  team's own statement or its jurisdiction's, never by the payer's year), and its payer and payee each resolved
+ *  through the identifier its column gives, in the space the column resolves through. A row whose payer or payee
+ *  resolves through no identifier is refused `binding_refused`. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 async function rowFact(
   state: MoneyState,
@@ -212,7 +213,7 @@ async function rowFact(
       basis: f.basis ?? "",
       period: dated
         ? { period: { value, precision: asDate, zone }, fiscal: null }
-        : { period: null, fiscal: { label: value, body: payer } },
+        : { period: null, fiscal: { label: value, body: null } },
       debtPart: null,
       payer: party(payer, f.payerSpace, f.payer),
       payee: party(payee, f.payeeSpace, f.payee),

@@ -79,8 +79,8 @@ function placeLabel(label: string, year: FiscalYear, zone: string): { start: str
   return null;
 }
 
-/** Reads a period from outside: `{ period, fiscal }`, at least one stated. A fiscal year's label naming a body is placed
- *  by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own
+/** Reads a period from outside: `{ period, fiscal }`, at least one stated. A fiscal year's label naming a body is
+ *  placed by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own
  *  statement where it states one, else by the fiscal year of the team's own jurisdiction. Its period is the band of
  *  its days in the period's zone, else the jurisdiction's. Where both are stated they must name the same span. */
 // canon:cypkr2 — Period, of an amount

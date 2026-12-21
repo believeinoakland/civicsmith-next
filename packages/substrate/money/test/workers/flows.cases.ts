@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { DEPTH_DEFAULT } from "@civicsmith/substrate-traverse";
+import { DEPTH_DEFAULT, NODES_MAX } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { authorityChain, flowKind, followFlow, moneyLane, withdrawFact } from "../../contract.ts";
 import {
@@ -150,6 +150,57 @@ export const Cases = casesObject({
     const deep = await fact(w, doc, { concerns: [links[0] as string] });
     const [long] = (await looked(w, authorityChain, { fact: deep })).chains;
     assert.deepEqual([long?.hops.length, long?.cut], [DEPTH_DEFAULT, "depth"]);
+  },
+
+  // canon:n3kccs — A hub is named "too common to walk" by its measured size
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+  "an authorizing event too common to walk is cut as a hub, and the chain's other events are still walked": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const appropriation = await event(w, "adoption", "2025-07-01");
+    const award = await event(w, "award", "2026-01-20");
+    const resolution = await event(w, "adoption", "2026-01-10");
+    const charter = await event(w, "adoption", "2020-01-01");
+    const payment = await event(w, "payment", "2026-03-01");
+    await relate(w, appropriation.id, payment.id, "authorizes");
+    await relate(w, award.id, payment.id, "authorizes");
+    await relate(w, resolution.id, award.id, "authorizes");
+    await relate(w, charter.id, resolution.id, "authorizes");
+    const [before] = (await looked(w, authorityChain, { fact: await fact(w, doc, { concerns: [payment.id] }) })).chains;
+    assert.equal(before?.cut, null);
+    for (let n = 0; n < 1000; n++) {
+      const other = await event(w, "payment", "2026-03-02");
+      await relate(w, appropriation.id, other.id, "authorizes");
+    }
+    const [chain] = (await looked(w, authorityChain, { fact: await fact(w, doc, { concerns: [payment.id] }) })).chains;
+    assert.equal(chain?.cut, "hub");
+    assert.deepEqual(
+      new Set(chain?.hops.map((hop) => `${hop.to}<${hop.from}`)),
+      new Set([
+        `${payment.id}<${appropriation.id}`,
+        `${payment.id}<${award.id}`,
+        `${award.id}<${resolution.id}`,
+        `${resolution.id}<${charter.id}`,
+      ]),
+    );
+  },
+
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+  "a chain of authority past the node bound stops and is cut by nodes, each hop it found kept": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const payment = await event(w, "payment", "2026-03-01");
+    for (let n = 0; n < 999; n++) {
+      const award = await event(w, "award", "2026-01-20");
+      await relate(w, award.id, payment.id, "authorizes");
+      for (let m = 0; m < 5; m++)
+        await relate(w, (await event(w, "adoption", "2026-01-10")).id, award.id, "authorizes");
+    }
+    const [chain] = (await looked(w, authorityChain, { fact: await fact(w, doc, { concerns: [payment.id] }) })).chains;
+    assert.equal(chain?.cut, "nodes");
+    assert.equal(chain?.hops.length, NODES_MAX);
   },
 
   // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"

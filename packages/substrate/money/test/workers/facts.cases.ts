@@ -238,6 +238,64 @@ export const Cases = casesObject({
       assert.equal((await placed(null)).period.value, "2026-01-01/2026-12-31");
     },
 
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "a named body takes its own profile year among several, and one the profiles hold no year for is refused even while the team states one":
+    async (s) => {
+      const port = { role: "Port Clerk", body: "Port of Harbor", level: "county", elected: false, basis: "TEST" };
+      const w = await world(s, {
+        profile: (h) => ({
+          ...h,
+          counterparties: [...h.counterparties, port],
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "Port of Harbor", start: "10-01" }],
+        }),
+      });
+      const doc = document(w);
+      const town = await entity(w, "body", "Town of Harbor");
+      const portBody = await entity(w, "body", "Port of Harbor");
+      const elsewhere = await entity(w, "body", "Somewhere Else");
+      const placed = async (body: string) =>
+        (
+          await looked(w, readFact, {
+            fact: await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body } } }),
+          })
+        ).fact.period.period.value;
+      const label = (body: string) => factArgs(doc, { period: { period: null, fiscal: { label: "FY2026", body } } });
+      assert.equal(await placed(portBody), "2025-10-01/2026-09-30");
+      assert.equal(await placed(town), "2025-07-01/2026-06-30");
+      refusedWith(await act(w, recordFact, label(elsewhere)), "period_malformed");
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      assert.equal(await placed(portBody), "2025-10-01/2026-09-30");
+      assert.equal(await placed(town), "2025-07-01/2026-06-30");
+      refusedWith(await act(w, recordFact, label(elsewhere)), "period_malformed");
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "with no team statement, a label naming no body takes every body's year, else the years the profiles hold where they agree":
+    async (s) => {
+      const port = { role: "Port Clerk", body: "Port of Harbor", level: "county", elected: false, basis: "TEST" };
+      const placed = async (w: Awaited<ReturnType<typeof world>>) => {
+        const written = await fact(w, document(w), {
+          period: { period: null, fiscal: { label: "FY2026", body: null } },
+        });
+        return (await looked(w, readFact, { fact: written })).fact.period.period.value;
+      };
+      const every = await world(s, {
+        profile: (h) => ({
+          ...h,
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "*", start: "10-01" }],
+        }),
+      });
+      assert.equal(await placed(every), "2025-10-01/2026-09-30");
+      const agreeing = await world(s, {
+        profile: (h) => ({
+          ...h,
+          counterparties: [...h.counterparties, port],
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "Port of Harbor" }],
+        }),
+      });
+      assert.equal(await placed(agreeing), "2025-07-01/2026-06-30");
+    },
+
   // canon:6cneqw — A party the source does not state reads "not stated in this source"
   // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
   "a side is not stated, or names an entity, a fund of kind fund, an account, words as written or an identifier":
@@ -638,6 +696,52 @@ export const Cases = casesObject({
       { row: "2", refused: "period_malformed", detail: "zone" },
     ]);
   },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
+  "a bound row's fiscal label names no body, so it takes the team's statement, else its jurisdiction's, whoever pays":
+    async (s) => {
+      const w = await world(s);
+      const table = hex("a");
+      const binding = hex("b");
+      w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all" });
+      const town = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      await supplier(w, town, "V-999");
+      await supplier(w, vendor, "V-100");
+      const fields = { amount: "1500.00", currency: "usd", kind: "payment", phase: "actual", stage: "paid" };
+      const row = (n: string, payer: string, payee: string) => ({
+        row: n,
+        fields: {
+          ...fields,
+          basis: "cash",
+          period: "FY2026",
+          payer,
+          payerSpace: "vendor",
+          payee,
+          payeeSpace: "vendor",
+        },
+      });
+      const periods = async (rows: ReturnType<typeof row>[]) =>
+        Promise.all(
+          (await wrote(w, writeFactsFromTable, { table, binding, rows })).map(async (one) =>
+            "written" in one ? (await looked(w, readFact, { fact: one.written })).fact.period : one,
+          ),
+        );
+      const placed = (value: string) => ({
+        period: { value, precision: "edtf", zone: ZONE },
+        fiscal: { label: "FY2026", body: null },
+      });
+      assert.deepEqual(await periods([row("1", "V-999", "V-100"), row("2", "V-100", "V-999")]), [
+        placed("2025-07-01/2026-06-30"),
+        placed("2025-07-01/2026-06-30"),
+      ]);
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      assert.deepEqual(await periods([row("3", "V-999", "V-100"), row("4", "V-100", "V-999")]), [
+        placed("2026-01-01/2026-12-31"),
+        placed("2026-01-01/2026-12-31"),
+      ]);
+    },
 
   // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
   // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale

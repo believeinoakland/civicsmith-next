@@ -486,10 +486,11 @@ export type InquiryUnseen = "inquiry_unseen";
 /** Takes a fact's figure as printed, its axes, period, debt part, parties, balance class, what it buys, what it
  *  concerns, its one source and how it was read, and the inquiry it is recorded while asking (or `null`), and records
  *  it as the caller's act. A period's fiscal label is placed as `AccountingPeriod` states: by the fiscal year of the
- *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's. Its grade is earned from its source and method, never given. A member's typed figure from a
- *  PDF enters at once, at a single typing's grade. Written at one site, in money's own transaction, which keeps one home
- *  per fact, one source, an exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the
- *  record's gate does not judge. */
+ *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's. Its grade is
+ *  earned from its source and method, never given. A member's typed figure from a PDF enters at once, at a single
+ *  typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one source, an
+ *  exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate does not
+ *  judge. */
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:gcc1fk — Each money fact cites exactly one source
@@ -840,16 +841,19 @@ export type AuthorityHop = {
 
 /** The chain of authority read from each event a fact concerns: the authorizing events held toward it, each hop cited
  *  and graded, with the level searched; where none is held it says so, never "unauthorized". A walk cut by a bound
- *  says which. */
+ *  says which: `nodes` where it stopped at the node bound, `fanout` or `hub` where an event's set was left unwalked
+ *  (past the fan-out bound, or too common to walk) while the rest was walked, `depth` where its last level was left
+ *  unexpanded; where several met it, the first of these. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
 export type AuthorityChain = {
   readonly fact: MoneyFactId;
   readonly chains: readonly {
     readonly event: EventId;
     readonly hops: readonly AuthorityHop[];
     readonly held: boolean;
-    readonly cut: "depth" | "fanout" | "nodes" | null;
+    readonly cut: "depth" | "fanout" | "hub" | "nodes" | null;
   }[];
   readonly level: SearchLevel;
 };

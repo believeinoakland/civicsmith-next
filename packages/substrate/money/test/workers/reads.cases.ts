@@ -313,6 +313,27 @@ export const Cases = casesObject({
   },
 
   // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+  "an approximate figure against a rounded one, or a range against a single figure, differs by rounding even where their widths match":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const reconciled = async (a: string, b: string) =>
+        looked(w, reconcile, { a: await fact(w, doc, { figure: a }), b: await fact(w, doc, { figure: b }) });
+      assert.deepEqual(await reconciled("about $2 million", "$4 million"), {
+        consistent: false,
+        differs: [{ dimension: "rounding", a: "about $2 million", b: "$4 million" }],
+      });
+      assert.deepEqual(await reconciled("$1-2 million", "$5 million"), {
+        consistent: false,
+        differs: [{ dimension: "rounding", a: "$1-2 million", b: "$5 million" }],
+      });
+      assert.deepEqual(await reconciled("about $2 million", "about $4 million"), {
+        consistent: false,
+        differs: [{ dimension: "amount", a: "about $2 million", b: "about $4 million" }],
+      });
+    },
+
+  // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
   // canon:vg7kd8 — Amounts at different precision are not a contradiction
   // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
   "an approximate reading is consistent only within half a unit of its last stated digit; phase, stage, kind, currency and parties are named":
