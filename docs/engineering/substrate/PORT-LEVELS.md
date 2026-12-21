@@ -20,8 +20,8 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 
 | Level | Packages | Pull request | State |
 |---|---|---|---|
-| 0 | `traverse`, `entities` | #78, this | merged (traverse 34 tests; entities 52); §6 item 286 |
-| 1 | `ties`, `time`, `contracts` | | |
+| 0 | `traverse`, `entities` | #78, #86 | merged (traverse 34 tests; entities 52); §6 item 286; timeless relationships #88 |
+| 1 | `ties`, `time`, `contracts` | this | ties 54, time 63+, contracts 49 cases; §6 item 292 |
 | 2 | `money`, `norms` | | |
 | 3 | `organisations`, `law`, `standards`, `policies` | | |
 | 4 | `obligations`, `judgments` | | |
