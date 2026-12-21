@@ -21,6 +21,7 @@ import {
   checkHandle,
   claim,
   confirmExpertise,
+  contributeReader,
   deactivateMember,
   declareExpertise,
   type ExpertiseLabel,
@@ -428,6 +429,42 @@ export const Cases = casesObject({
     );
     refusedWith(await w.act("operator", setCapabilities, { member: actor("ann"), capabilities: [] }), "class_refused");
   },
+
+  // canon:16bxxq — Capabilities gate a session, not a credential
+  // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+  "the contribute reader answers held only for an active member's own session that holds contribute": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann", ["contribute"]);
+    await w.member("bea", ["publish", "create_projects"]);
+    const holds = contributeReader(w.root);
+    const held = async (credential?: string) => holds(await w.admit(credential));
+    assert.equal(await held("session:fay"), true, "an administrator holds every working capability");
+    assert.equal(await held("session:ann"), true);
+    assert.equal(await held("session:bea"), false);
+    for (const credential of [undefined, "bare:ann", "ai:ann", "ai-team", "scheduler", "operator"])
+      assert.equal(await held(credential), false, credential);
+  },
+
+  // canon:16bxxq — Capabilities gate a session, not a credential
+  // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+  "the contribute reader reads the record at every call, so a capability changed or a member deactivated counts at once":
+    async (state) => {
+      const w = world(state);
+      await w.founded();
+      await w.member("ann", ["publish"]);
+      const holds = contributeReader(w.root);
+      const ann = await w.admit("session:ann");
+      assert.equal(holds(ann), false);
+      await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["contribute"] });
+      assert.equal(holds(ann), true);
+      await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+      assert.equal(holds(ann), false, "a context admitted before the deactivation");
+      await w.done("session:fay", reactivateMember, { member: actor("ann") });
+      assert.equal(holds(await w.admit("session:ann")), true);
+      await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: [] });
+      assert.equal(holds(await w.admit("session:ann")), false);
+    },
 
   // canon:szpcqh — A member is never deleted
   // canon:gxq6jx — Deactivating an administrator needs the removal vote
