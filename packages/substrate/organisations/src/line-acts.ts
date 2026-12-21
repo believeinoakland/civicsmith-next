@@ -1,0 +1,215 @@
+// The acts on lines (a member's record and withdrawal; the rows a source system holds, the one way the machine writes
+// lines) and the two plain reads, one line and an entity's page of them.
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type { Page } from "@civicsmith/substrate-entities";
+import type { Line, LineId, LineKind, SourceRowRefusal } from "../contract.ts";
+import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
+import {
+  LINE_KINDS,
+  oneOf,
+  parseImportRows,
+  parseLinesOf,
+  parseReadLine,
+  parseRecordLine,
+  parseWithdrawLine,
+} from "./declare.ts";
+import {
+  bare,
+  entityAt,
+  holdLine,
+  holdWithdrawal,
+  isTie,
+  judgeLine,
+  type LineCode,
+  lineRow,
+  linesAt,
+  lineView,
+  readBasis,
+  withdrawalOf,
+} from "./lines.ts";
+import { accept, refuse } from "./outcome.ts";
+import { isObject, memberText, pageLimit, text } from "./shapes.ts";
+import type { OrgState } from "./state.ts";
+import { LINE } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** Records a line as the caller's act, from a passage or their own testimony; the machine writes none through it. */
+// canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
+// canon:nb5m8x — Any line from a name match is a member's decision
+// canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
+export async function recordLineRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly line: LineId },
+  "arguments_malformed" | "amount_refused" | "not_a_member" | LineCode | "hypothesis_cited" | "hypotheses_unreadable"
+> {
+  const args = parseRecordLine(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const basis = readBasis(args.value.basis);
+  // A member's act rests on a passage or their own word: a rule or a source row is the machine's.
+  // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+  if (basis === null || "rule" in basis || "sourceRow" in basis) return refuse("basis_refused");
+  const judged = judgeLine(state, ctx, args.value, basis, ctx.caller);
+  if ("code" in judged) return refuse(judged.code, judged.detail === null ? {} : { detail: judged.detail });
+  const hypothesis = hypothesisIn(state, args.value);
+  if (!hypothesis.ok) return hypothesis;
+  return inTransaction(state, ctx, (tx) =>
+    accept({
+      line: holdLine(
+        state,
+        tx,
+        { ...judged, from: { entity: judged.from }, attribution: null, machine: false },
+        ctx.caller,
+      ),
+    }),
+  );
+}
+
+/** Withdraws a line the call may see, the withdrawal kept; a declared tie only by its member or an administrator,
+ *  which its sight already says. */
+export async function withdrawLineRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly line: LineId },
+  "arguments_malformed" | "not_a_member" | "text_malformed" | "line_unknown" | "line_withdrawn"
+> {
+  const args = parseWithdrawLine(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  const row = lineRow(state, args.value.line);
+  if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
+  if (withdrawalOf(state, text(row.id)) !== null) return refuse("line_withdrawn");
+  return inTransaction(state, ctx, (tx) => {
+    holdWithdrawal(state, tx, row, reason, ctx.caller);
+    return accept({ line: text(row.id) as LineId });
+  });
+}
+
+/** The most rows one call takes. */
+const ROWS_MAX = 500;
+
+type RowAnswer =
+  | { readonly key: string; readonly written: LineId }
+  | { readonly key: string; readonly held: LineId }
+  | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null };
+
+/** Records a line from each row a source system holds that an identifier backs, asserted by the system's own row and
+ *  marked machine-written; a row whose system and key a standing line already holds is listed, not written twice. */
+// canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+export async function importSourceLinesRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly RowAnswer[], "arguments_malformed" | "rows_over"> {
+  const args = parseImportRows(given);
+  if (!args.ok) return args;
+  const rows = args.value.rows;
+  if (rows.length > ROWS_MAX) return refuse("rows_over");
+  const fields = ["kind", "from", "to", "role", "capacity", "valid", "system", "key", "identifier"];
+  for (const row of rows) {
+    if (!isObject(row) || Object.keys(row).some((key) => !fields.includes(key))) return refuse("arguments_malformed");
+    if (typeof row.system !== "string" || typeof row.key !== "string" || typeof row.identifier !== "string")
+      return refuse("arguments_malformed");
+  }
+  const by = ctx.caller as Actor;
+  const out: RowAnswer[] = [];
+  for (const row of rows as readonly Record<string, unknown>[]) {
+    const key = String(row.key);
+    const sourceKey = `${String(row.system)}\u0000${key}`;
+    const held = state
+      .rows(sql`SELECT id FROM ${LINE} WHERE source_key = ${sourceKey} ORDER BY seq`)
+      .find((one) => withdrawalOf(state, text(one.id)) === null);
+    if (held !== undefined) {
+      out.push({ key, held: text(held.id) as LineId });
+      continue;
+    }
+    const basis = { sourceRow: { system: String(row.system), key, identifier: String(row.identifier) } };
+    const judged = judgeLine(
+      state,
+      ctx,
+      {
+        kind: row.kind,
+        from: row.from,
+        to: row.to,
+        role: row.role ?? null,
+        capacity: row.capacity ?? null,
+        title: null,
+        valid: row.valid,
+      },
+      basis,
+      by,
+    );
+    if ("code" in judged) {
+      out.push({ key, refused: judged.code as SourceRowRefusal, detail: judged.detail });
+      continue;
+    }
+    const hypothesis = hypothesisIn(state, row);
+    if (!hypothesis.ok) {
+      out.push({ key, refused: hypothesis.code, detail: hypothesis.hypothesis ?? null });
+      continue;
+    }
+    const written = inTransaction(state, ctx, (tx) =>
+      accept(holdLine(state, tx, { ...judged, from: { entity: judged.from }, attribution: null, machine: true }, by)),
+    );
+    if (written.ok) out.push({ key, written: written.value });
+  }
+  return accept(out);
+}
+
+/** Answers a line as the call may see it; a declared tie only to its own sight. */
+export async function readLineRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Line, "arguments_malformed" | "line_unknown"> {
+  const args = parseReadLine(given);
+  if (!args.ok) return args;
+  const row = lineRow(state, args.value.line);
+  const line = row === null ? null : lineView(state, ctx, row, "ties");
+  return line === null ? refuse("line_unknown") : accept(line);
+}
+
+/** Answers a page of an entity's lines, never a declared tie; lines are not walked here. */
+// canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
+export async function linesOfRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<Line>, "arguments_malformed" | "entity_refused" | "vocabulary_unknown" | "position_malformed"> {
+  const args = parseLinesOf(given);
+  if (!args.ok) return args;
+  const limit = pageLimit(args.value.limit);
+  const direction = args.value.direction;
+  if (limit === null || (direction !== "from" && direction !== "to" && direction !== "both"))
+    return refuse("arguments_malformed");
+  const entity = entityAt(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_refused");
+  const kinds = args.value.kinds ?? LINE_KINDS;
+  if (!kinds.every((kind) => oneOf(LINE_KINDS, kind))) return refuse("vocabulary_unknown", { detail: "kind" });
+  const after = args.value.after === null ? 0 : Number(args.value.after);
+  if (!Number.isSafeInteger(after) || after < 0 || (args.value.after !== null && !/^\d+$/.test(args.value.after)))
+    return refuse("position_malformed");
+  const read = linesAt(state, ctx, entity.id, kinds as LineKind[], direction, args.value.withdrawn, limit, after);
+  const last = read.lines[read.lines.length - 1];
+  return accept({ items: read.lines.map(bare), next: read.more && last !== undefined ? String(last.seq) : null });
+}
+
+/** Whether a row is a standing line, not a declared tie, held and seen by the call. */
+export function standingLine(state: OrgState, ctx: CallContext, id: unknown): boolean {
+  const row = lineRow(state, id);
+  if (row === null || isTie(row)) return false;
+  const line = lineView(state, ctx, row, "no ties");
+  return line !== null && line.withdrawn === null;
+}
+
+export { entityAt };

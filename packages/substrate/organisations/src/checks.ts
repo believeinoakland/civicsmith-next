@@ -1,0 +1,573 @@
+// Interest checks: data-defined conditions over the lines, events and money facts the record already holds, run by the
+// machine on its own within its budget, fetching nothing; their results held apart and reaching members only as
+// "Noticed", only from a version whose gate is recorded, never from members' declared ties or source links.
+import { bounds, compare, type DateTime, type When } from "@civicsmith/found-civil-time";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
+import { type Actor, allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
+import type { EntityId, Page } from "@civicsmith/substrate-entities";
+import { factOf, factsOfParty, type MoneyKind } from "@civicsmith/substrate-money";
+import { eventOf, eventsFor, type Role } from "@civicsmith/substrate-time";
+import type { CheckCondition, CheckEnd, CheckId, CheckNoticed, InterestCheck, LineKind } from "../contract.ts";
+import { administers, hypothesisIn, inTransaction, isMember, joined } from "./acts.ts";
+import {
+  CHECK_ID,
+  LINE_KINDS,
+  oneOf,
+  parseCheckGate,
+  parseCheckResults,
+  parseDefineCheck,
+  parseNothing,
+  parseSwitchCheck,
+  SECTORS,
+} from "./declare.ts";
+import { standingLine } from "./line-acts.ts";
+import { entityAt, linesAt } from "./lines.ts";
+import { sectorOf } from "./offices.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, text } from "./shapes.ts";
+import { type OrgState, runIn } from "./state.ts";
+import {
+  CHECK_COUNT,
+  CHECK_GATE,
+  CHECK_RESULT,
+  CHECK_SWITCH,
+  CHECK_VERSION,
+  IDENTITY_CLAIM,
+  LINE,
+  PERSON_FACT,
+  RUN,
+} from "./tables.ts";
+import { periodic } from "./ties.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The kinds a check hops through, at most two hops. */
+// canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+const HOP_KINDS: readonly LineKind[] = ["related_to", "associate_of"];
+
+const ROLES: readonly Role[] = [
+  "actor",
+  "organizer",
+  "mover",
+  "seconder",
+  "voted",
+  "present",
+  "speaker",
+  "sender",
+  "recipient",
+  "copied",
+  "signatory",
+  "decider",
+  "author",
+  "implementer",
+  "party",
+  "subject",
+];
+
+const MONEY_KINDS: readonly MoneyKind[] = [
+  "revenue",
+  "expenditure",
+  "transfer",
+  "allocation",
+  "payment",
+  "contribution",
+  "gift",
+  "income",
+  "behested",
+  "settlement",
+  "debt",
+  "balance",
+  "fee_charged",
+  "other",
+];
+
+/** One end from outside, or why it is refused. */
+function readEnd(value: unknown): CheckEnd | "arguments_malformed" | "vocabulary_unknown" {
+  if (!isObject(value)) return "arguments_malformed";
+  if (keysAre(value, ["line", "sector"])) {
+    if (!oneOf(LINE_KINDS, value.line)) return "vocabulary_unknown";
+    if (value.sector !== null && !oneOf(SECTORS, value.sector)) return "vocabulary_unknown";
+    return { line: value.line, sector: value.sector };
+  }
+  if (keysAre(value, ["eventRole"]))
+    return oneOf(ROLES, value.eventRole) ? { eventRole: value.eventRole } : "vocabulary_unknown";
+  if (keysAre(value, ["money", "side"])) {
+    if (!oneOf(MONEY_KINDS, value.money) || (value.side !== "payer" && value.side !== "payee"))
+      return "vocabulary_unknown";
+    return { money: value.money, side: value.side };
+  }
+  return "arguments_malformed";
+}
+
+/** A condition from outside, or why it is refused: of no shape (`arguments_malformed`), naming a kind, sector, role or
+ *  money kind off its list (`vocabulary_unknown`), or reaching more than two hops, or an order within days that need
+ *  not follow (`condition_refused`). */
+// canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+export function readCondition(
+  value: unknown,
+): CheckCondition | "arguments_malformed" | "vocabulary_unknown" | "condition_refused" {
+  if (!isObject(value) || !keysAre(value, ["from", "to", "join", "order", "hops"])) return "arguments_malformed";
+  const from = readEnd(value.from);
+  if (typeof from === "string") return from;
+  const to = readEnd(value.to);
+  if (typeof to === "string") return to;
+  let join: LineKind[] | null = null;
+  if (value.join !== null) {
+    if (!Array.isArray(value.join) || value.join.length === 0) return "arguments_malformed";
+    if (!value.join.every((kind) => oneOf(LINE_KINDS, kind))) return "vocabulary_unknown";
+    join = value.join as LineKind[];
+  }
+  let order: CheckCondition["order"] = null;
+  if (value.order !== null) {
+    const o = value.order;
+    if (!isObject(o) || !keysAre(o, ["after", "withinDays"]) || typeof o.after !== "boolean")
+      return "arguments_malformed";
+    if (o.withinDays !== null && !(Number.isInteger(o.withinDays) && Number(o.withinDays) > 0))
+      return "arguments_malformed";
+    if (!o.after && o.withinDays !== null) return "condition_refused";
+    order = { after: o.after, withinDays: o.withinDays as number | null };
+  }
+  if (typeof value.hops !== "number" || !Number.isInteger(value.hops)) return "arguments_malformed";
+  if (value.hops < 0 || value.hops > 2) return "condition_refused";
+  return { from, to, join, order, hops: value.hops as 0 | 1 | 2 };
+}
+
+/** A check's versions, latest first. */
+function versionsOf(state: OrgState, check: string): readonly Row[] {
+  return state.rows(sql`SELECT * FROM ${CHECK_VERSION} WHERE check_id = ${check} ORDER BY version DESC`);
+}
+
+/** The latest gate of a version, or `null`. */
+function gateOf(state: OrgState, check: string, version: number): InterestCheck["gate"] {
+  const [row] = state.rows(
+    sql`SELECT * FROM ${CHECK_GATE} WHERE check_id = ${check} AND version = ${version} ORDER BY seq DESC LIMIT 1`,
+  );
+  return row === undefined
+    ? null
+    : { goldSet: text(row.gold_set), falseAlarmRate: Number(row.rate), by: text(row.author) as Actor };
+}
+
+/** A version as held, with its latest gate. */
+function checkOf(state: OrgState, row: Row): InterestCheck {
+  return {
+    id: text(row.check_id) as CheckId,
+    version: Number(row.version),
+    name: text(row.name),
+    condition: json<CheckCondition>(row.condition),
+    denominator: text(row.denominator),
+    shipped: Number(row.shipped) === 1,
+    by: text(row.author) as Actor,
+    at: text(row.made_at) as Instant,
+    gate: gateOf(state, text(row.check_id), Number(row.version)),
+  };
+}
+
+/** Every check's current version. */
+function currentChecks(state: OrgState): readonly InterestCheck[] {
+  return state
+    .rows(
+      sql`SELECT v.* FROM ${CHECK_VERSION} v WHERE v.version = (SELECT MAX(w.version) FROM ${CHECK_VERSION} w WHERE w.check_id = v.check_id) ORDER BY v.check_id`,
+    )
+    .map((row) => checkOf(state, row));
+}
+
+/** Defines a check, or its next version, as the caller's act. */
+// canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
+// canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+export async function defineCheckRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly check: CheckId; readonly version: number },
+  | "arguments_malformed"
+  | "not_a_member"
+  | "text_malformed"
+  | "check_unknown"
+  | "vocabulary_unknown"
+  | "condition_refused"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+> {
+  const args = parseDefineCheck(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const name = memberText(args.value.name, NAME_MAX);
+  if (name === null) return refuse("text_malformed", { detail: "name" });
+  const denominator = memberText(args.value.denominator);
+  if (denominator === null) return refuse("text_malformed", { detail: "denominator" });
+  const prior = args.value.check === null ? null : versionsOf(state, args.value.check)[0];
+  if (prior === undefined) return refuse("check_unknown");
+  const condition = readCondition(args.value.condition);
+  if (typeof condition === "string") return refuse(condition);
+  const hypothesis = hypothesisIn(state, args.value);
+  if (!hypothesis.ok) return hypothesis;
+  return inTransaction(state, ctx, (tx) => {
+    const check =
+      prior === null
+        ? (must(allocateId(tx, CHECK_ID, state.year(), null), "a check's id") as CheckId)
+        : (text(prior.check_id) as CheckId);
+    const version = prior === null ? 1 : Number(prior.version) + 1;
+    must(
+      append(tx, CHECK_VERSION, {
+        check_id: check,
+        version,
+        name,
+        condition: canonicalJson(condition as unknown as JsonValue),
+        denominator,
+        shipped: 0,
+        author: ctx.caller,
+        made_at: state.now(),
+      }),
+      "a check's version",
+    );
+    return accept({ check, version });
+  });
+}
+
+/** Whether a check is switched on for a project: the latest act governs, and with none it is on. */
+// canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
+function switchedOn(state: OrgState, check: string, project: string): boolean {
+  const [row] = state.rows(
+    sql`SELECT switched_on FROM ${CHECK_SWITCH} WHERE check_id = ${check} AND project = ${project} ORDER BY seq DESC LIMIT 1`,
+  );
+  return row === undefined || Number(row.switched_on) === 1;
+}
+
+/** Switches a check for a project as the act of a joined participant holding contribute. */
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+export async function switchCheckRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly check: CheckId; readonly project: Id<string>; readonly on: boolean },
+  "arguments_malformed" | "check_unknown" | "not_a_contributor"
+> {
+  const args = parseSwitchCheck(given);
+  if (!args.ok) return args;
+  if (versionsOf(state, args.value.check).length === 0) return refuse("check_unknown");
+  const project = args.value.project;
+  if (!isMember(ctx) || !joined(ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
+  const { check, on } = args.value;
+  return inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${CHECK_SWITCH} (check_id, project, switched_on, author, made_at) VALUES (${check}, ${project}, ${on ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept({ check: check as CheckId, project: project as Id<string>, on });
+  });
+}
+
+/** Records a version's gate, as an administrator's act; a later measurement governs, the earlier kept. */
+// canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
+export async function recordCheckGateRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly check: CheckId; readonly version: number },
+  "arguments_malformed" | "not_an_administrator" | "check_unknown" | "gate_malformed"
+> {
+  const args = parseCheckGate(given);
+  if (!args.ok) return args;
+  if (!administers(ctx)) return refuse("not_an_administrator");
+  const { check, version, falseAlarmRate } = args.value;
+  if (!versionsOf(state, check).some((row) => Number(row.version) === version)) return refuse("check_unknown");
+  const goldSet = memberText(args.value.goldSet, NAME_MAX);
+  if (goldSet === null || falseAlarmRate < 0 || falseAlarmRate > 1) return refuse("gate_malformed");
+  return inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${CHECK_GATE} (check_id, version, gold_set, rate, author, made_at) VALUES (${check}, ${version}, ${goldSet}, ${falseAlarmRate}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept({ check: check as CheckId, version });
+  });
+}
+
+export async function interestChecksRun(
+  state: OrgState,
+  _ctx: CallContext,
+  given: unknown,
+): Answer<readonly InterestCheck[], never> {
+  const args = parseNothing(given);
+  if (!args.ok) return args;
+  return accept(currentChecks(state));
+}
+
+/** A result as held: its check, version and cited derivation. */
+type Held = { readonly check: CheckId; readonly version: number; readonly derivation: readonly Id<string>[] };
+
+/** Whether the call may see an input a derivation cites: a line, an event or a money fact. */
+function inputSeen(state: OrgState, ctx: CallContext, id: string): boolean {
+  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+  if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
+  return standingLine(state, ctx, id);
+}
+
+/** A page of what the checks switched on for a project noticed: only from a version whose gate is recorded, only where
+ *  the call may see every input cited; every other result withheld and not counted. */
+// canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+// canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
+export async function checkResultsRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<CheckNoticed>, "arguments_malformed" | "position_malformed"> {
+  const args = parseCheckResults(given);
+  if (!args.ok) return args;
+  const limit = pageLimit(args.value.limit);
+  if (limit === null) return refuse("arguments_malformed");
+  const after = args.value.after;
+  if (after !== null && !/^\d+$/.test(after)) return refuse("position_malformed");
+  const project = args.value.project;
+  if (!joined(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
+  const items: CheckNoticed[] = [];
+  let last = 0;
+  for (const row of state.rows(
+    sql`SELECT * FROM ${CHECK_RESULT} WHERE seq > ${after === null ? 0 : Number(after)} ORDER BY seq`,
+  )) {
+    const held = json<Held>(row.derivation);
+    if (gateOf(state, held.check, held.version) === null || !switchedOn(state, held.check, project)) continue;
+    if (!held.derivation.every((id) => inputSeen(state, ctx, id))) continue;
+    if (items.length === limit) return accept({ items, next: String(last) });
+    const [version] = state.rows(
+      sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${held.check} AND version = ${held.version}`,
+    );
+    const [count] = state.rows(
+      sql`SELECT counted FROM ${CHECK_COUNT} WHERE check_id = ${held.check} AND version = ${held.version}`,
+    );
+    items.push({
+      ...held,
+      denominator: `${text(version?.denominator ?? "")}: ${count === undefined ? "not counted" : Number(count.counted)}`,
+    });
+    last = Number(row.seq);
+  }
+  return accept({ items, next: null });
+}
+
+// ---- evaluation ----
+
+/** A fact at one end: the row it is, its counterparty, and the moments it starts and ends (`null` where not read). */
+type EndFact = {
+  readonly id: string;
+  readonly counterparty: string | null;
+  readonly start: When | null;
+  readonly end: When | null;
+};
+
+/** A bound's moment from a line's validity as the machine reads it, or `null`. */
+function boundMoment(
+  valid: {
+    readonly valid: {
+      readonly from: unknown;
+      readonly to: unknown;
+      readonly precision?: string;
+      readonly zone?: string;
+    };
+  },
+  side: "from" | "to",
+): When | null {
+  const bound = valid.valid[side];
+  const precision = valid.valid.precision ?? "day";
+  if (typeof bound === "string")
+    return precision === "instant" ? bound : ({ value: bound, precision, zone: valid.valid.zone ?? "UTC" } as DateTime);
+  if (isObject(bound) && isObject(bound.at)) return bound.at as unknown as DateTime;
+  return null;
+}
+
+/** The facts at one end for an entity, as the scheduler's call reads them. */
+async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd): Promise<readonly EndFact[]> {
+  if ("line" in end) {
+    return linesAt(state, ctx, entity, [end.line], "from", false, 500)
+      .lines.filter((line) => end.sector === null || sectorOf(state, line.to.entity) === end.sector)
+      .map((line) => ({
+        id: line.id,
+        counterparty: line.to.entity,
+        start: boundMoment(line.valid, "from"),
+        end: boundMoment(line.valid, "to"),
+      }));
+  }
+  if ("eventRole" in end) {
+    const read = await call(state.ops, ctx, eventsFor, {
+      entity,
+      kinds: null,
+      from: null,
+      to: null,
+      after: null,
+      limit: 500,
+    });
+    if (!read.ok) return [];
+    return read.value.items
+      .filter((event) => event.participants.some((one) => one.entity === entity && one.role === end.eventRole))
+      .map((event) => ({
+        id: event.id,
+        counterparty: event.id,
+        start: event.when as DateTime | null,
+        end: event.when as DateTime | null,
+      }));
+  }
+  const read = factsOfParty(state.money, ctx, entity as EntityId, end.side, null, 500);
+  if (!read.ok) return [];
+  return read.value.facts
+    .filter((fact) => fact.kind === end.money && fact.withdrawn === null)
+    .map((fact) => {
+      const other = end.side === "payer" ? fact.payee : fact.payer;
+      // A fiscal period not yet determined places the fact at no moment, so no order is read from it.
+      const period = fact.period.period as DateTime | null;
+      return {
+        id: fact.id,
+        counterparty: other.stated ? other.entity : null,
+        start: period,
+        end: period,
+      };
+    });
+}
+
+/** Whether the second fact follows the first as the order asks: the first's end before the second's start, and
+ *  every reading of the gap within the days asked. What civil time does not settle is no match. */
+function ordered(first: EndFact, second: EndFact, order: CheckCondition["order"]): boolean {
+  if (order === null || !order.after) return true;
+  if (first.end === null || second.start === null) return false;
+  if (compare(first.end, second.start) !== "before") return false;
+  if (order.withinDays === null) return true;
+  const a = bounds(first.end);
+  const b = bounds(second.start);
+  if ("refused" in a || "refused" in b || a.earliest === null || b.latest === null) return false;
+  return Date.parse(b.latest) - Date.parse(a.earliest) <= order.withinDays * 86_400_000;
+}
+
+/** The lines joining two counterparties: the same one where no kinds are named; else a standing line of the kinds from
+ *  the first (or the body it is a post in or part of) to the second. */
+function joinOf(
+  state: OrgState,
+  ctx: CallContext,
+  a: string | null,
+  b: string | null,
+  join: readonly LineKind[] | null,
+): readonly string[] | null {
+  if (a === null || b === null) return null;
+  if (join === null) return a === b ? [] : null;
+  const starts: [string, string[]][] = [[a, []]];
+  for (const line of linesAt(state, ctx, a, ["post_in", "part_of"], "from", false, 500).lines)
+    starts.push([line.to.entity, [line.id]]);
+  for (const [start, via] of starts)
+    for (const line of linesAt(state, ctx, start, join, "from", false, 500).lines)
+      if (line.to.entity === b) return [...via, line.id];
+  return null;
+}
+
+/** The people reached from a person through at most `hops` standing "related to" and "associate of" lines, each with
+ *  the lines walked. */
+function reach(
+  state: OrgState,
+  ctx: CallContext,
+  person: string,
+  hops: number,
+): ReadonlyMap<string, readonly string[]> {
+  const seen = new Map<string, readonly string[]>([[person, []]]);
+  let frontier = [person];
+  for (let hop = 0; hop < hops; hop += 1) {
+    const next: string[] = [];
+    for (const one of frontier)
+      for (const line of linesAt(state, ctx, one, HOP_KINDS, "both", false, 500).lines) {
+        const from = "entity" in line.from ? line.from.entity : null;
+        const other = from === one ? line.to.entity : from;
+        if (other === null || seen.has(other)) continue;
+        seen.set(other, [...(seen.get(one) ?? []), line.id]);
+        next.push(other);
+      }
+    frontier = next;
+  }
+  return seen;
+}
+
+/** The people the record holds facts about: every entity of kind person a line, a person fact or a claim names. */
+function people(state: OrgState, ctx: CallContext): readonly string[] {
+  const ids = new Set<string>();
+  for (const row of state.rows(sql`SELECT from_entity, to_entity FROM ${LINE} WHERE from_member IS NULL`)) {
+    ids.add(text(row.from_entity));
+    ids.add(text(row.to_entity));
+  }
+  for (const row of state.rows(sql`SELECT person FROM ${PERSON_FACT}`)) ids.add(text(row.person));
+  for (const row of state.rows(sql`SELECT a, b FROM ${IDENTITY_CLAIM}`)) {
+    ids.add(text(row.a));
+    ids.add(text(row.b));
+  }
+  return [...ids].sort().filter((id) => entityAt(state, ctx, id)?.kind === "person");
+}
+
+/** Evaluates every check's current version over the people the record holds, holding each match once and removing
+ *  those no longer raised, with each version's denominator: the people holding a fact of its first end. Reads only
+ *  what the record holds, through the owners' reads; never a declared tie or a source link. */
+// canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
+// canon:h98657 — A check's results go to their own table, never stored on the person
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export async function runChecks(state: OrgState, ctx: CallContext): Promise<void> {
+  const checks = currentChecks(state);
+  const persons = people(state, ctx);
+  const wanted = new Map<string, Held>();
+  const counts = new Map<string, number>();
+  for (const check of checks) {
+    let counted = 0;
+    const condition = check.condition;
+    for (const person of persons) {
+      const firsts = await factsAt(state, ctx, person, condition.from);
+      if (firsts.length === 0) continue;
+      counted += 1;
+      for (const [other, via] of reach(state, ctx, person, condition.hops)) {
+        const seconds = await factsAt(state, ctx, other, condition.to);
+        for (const first of firsts)
+          for (const second of seconds) {
+            if (first.id === second.id || !ordered(first, second, condition.order)) continue;
+            const joining = joinOf(state, ctx, first.counterparty, second.counterparty, condition.join);
+            if (joining === null) continue;
+            const derivation = [first.id, ...via, second.id, ...joining] as Id<string>[];
+            const held: Held = { check: check.id, version: check.version, derivation };
+            wanted.set(canonicalJson(held as unknown as JsonValue), held);
+          }
+      }
+    }
+    counts.set(`${check.id}\u0000${check.version}`, counted);
+  }
+  inTransaction(state, ctx, (tx) => {
+    const held = runIn(tx, sql`SELECT result_key FROM ${CHECK_RESULT}`).map((row) => text(row.result_key));
+    for (const key of held) if (!wanted.has(key)) runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE result_key = ${key}`);
+    for (const [key, one] of wanted)
+      if (!held.includes(key))
+        runIn(
+          tx,
+          sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, derivation, made_at) VALUES (${key}, ${one.check}, ${one.version}, ${key}, ${state.now()})`,
+        );
+    for (const [key, counted] of counts) {
+      const [check, version] = key.split("\u0000");
+      runIn(
+        tx,
+        sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted) VALUES (${check ?? ""}, ${Number(version)}, ${counted}) ON CONFLICT (check_id, version) DO UPDATE SET counted = excluded.counted`,
+      );
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES ('interest-checks', ${state.nowMs()}, 0) ON CONFLICT (name) DO UPDATE SET last_ms = excluded.last_ms, due = 0`,
+    );
+    return accept(true);
+  });
+}
+
+/** How long the checks wait before running again with nothing marked due: events and money facts change in their own
+ *  packages, which tell organisations nothing. */
+const CHECKS_EVERY_MS = 60 * 60 * 1000;
+
+/** The consumer `interest-checks`. */
+export function checksConsumer(state: OrgState): ConsumerSpec {
+  return periodic(
+    state,
+    "interest-checks",
+    60,
+    CHECKS_EVERY_MS,
+    () => state.rows(sql`SELECT 1 AS c FROM ${CHECK_VERSION} LIMIT 1`).length > 0,
+    (ctx) => runChecks(state, ctx),
+  );
+}

@@ -1,0 +1,163 @@
+// Starting organisations, its slots, what it registers with the kernel, and what it offers lower packages' slots.
+import assert from "node:assert/strict";
+import { dimensions } from "@civicsmith/kernel-dimension";
+import { registry } from "@civicsmith/kernel-scheduler";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  EXPORT_CLASSES,
+  LINE_KINDS,
+  LINE_ROLES,
+  lineKinds,
+  lineReader,
+  ORGANISATIONS_WORK_KINDS,
+  overlapKinds,
+  partyReader,
+  readLine,
+  recordLine,
+  registerBindingReader,
+  registerHypothesisTest,
+  registerProjectConcerns,
+  registerRosterSource,
+  registerSourceReader,
+  startOrganisations,
+} from "../../contract.ts";
+import { act, entity, line, lineArgs, refusedWith, value, world } from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  "organisations registers one graded, evidenced kind per line kind, capacity and claim kind, and its two consumers":
+    async (s) => {
+      const w = await world(s);
+      const entry = dimensions(w.reader).find((one) => one.owner === "@civicsmith/substrate-organisations");
+      const kinds = entry?.relationshipKinds ?? [];
+      assert.equal(kinds.length, 23 + 13 + 3);
+      assert.ok(kinds.every((kind) => kind.graded && kind.hubBound === 1000 && kind.class === "evidenced"));
+      const names = lineKinds(w.organisations);
+      assert.equal(names.lines.part_of, "line_part_of");
+      assert.equal(names.holds.ex_officio, "line_holds_ex_officio");
+      assert.equal(names.identity.same_as, "identity_same_as");
+      const consumers = registry(w.scheduler).map((one) => one.name);
+      assert.ok(consumers.includes("interest-checks" as never) && consumers.includes("tie-matches" as never));
+      assert.equal(ORGANISATIONS_WORK_KINDS.length, 3);
+    },
+
+  "a second start over the same holds is refused, naming the kernel and its code": async (s) => {
+    let detail: unknown = null;
+    await world(s, {
+      before: (_organisations, start) => {
+        const again = startOrganisations(start);
+        if (!again.ok) detail = { code: again.code, kernel: again.kernel, kernelCode: again.kernelCode };
+      },
+    });
+    assert.deepEqual(detail, { code: "registration_refused", kernel: "record", kernelCode: "row_kind_taken" });
+  },
+
+  "each one-filler slot takes one filler, a roster source one per name, and none once organisations has served": async (
+    s,
+  ) => {
+    const w = await world(s, { rosters: { payroll: () => ({ ok: true, value: [] }) } });
+    refusedWith(
+      registerHypothesisTest(w.organisations, () => false),
+      "slot_closed",
+    );
+    const fresh = await world(s, {
+      hypothesisTest: false,
+      bindingReader: false,
+      sourceReader: false,
+      projectReader: false,
+      before: (organisations) => {
+        value(registerRosterSource(organisations, "payroll", () => ({ ok: true, value: [] })));
+        refusedWith(
+          registerRosterSource(organisations, "payroll", () => ({ ok: true, value: [] })),
+          "source_name_taken",
+        );
+        refusedWith(
+          registerRosterSource(organisations, "Pay Roll", () => ({ ok: true, value: [] })),
+          "source_name_taken",
+        );
+      },
+    });
+    await act(fresh, readLine, { line: "LIN-2026-0001" });
+    refusedWith(
+      registerHypothesisTest(fresh.organisations, () => false),
+      "slot_closed",
+    );
+    refusedWith(
+      registerBindingReader(fresh.organisations, () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
+    refusedWith(
+      registerSourceReader(fresh.organisations, () => false),
+      "slot_closed",
+    );
+    refusedWith(
+      registerProjectConcerns(fresh.organisations, { projects: () => [], concerns: () => null }),
+      "slot_closed",
+    );
+    refusedWith(
+      registerRosterSource(fresh.organisations, "other", () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
+  },
+
+  // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  "until the hypothesis test is registered a line is refused hypotheses_unreadable": async (s) => {
+    const w = await world(s, { hypothesisTest: false });
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    refusedWith(await act(w, recordLine, lineArgs(person, office)), "hypotheses_unreadable");
+  },
+
+  // canon:t1a1pt — Line kinds are a closed list, revised only by a deliberate change to the specification
+  // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
+  "the closed lists and the export classes are as the canon states them": async (s) => {
+    void s;
+    assert.equal(LINE_KINDS.length, 24);
+    assert.deepEqual(LINE_ROLES.reports_to, ["administrative", "functional", "budgetary"]);
+    assert.deepEqual(LINE_ROLES.acts_for, ["lobbyist", "agent", "counsel"]);
+    assert.equal(LINE_ROLES.holds, undefined);
+    assert.equal(EXPORT_CLASSES.member_tie, "never");
+    assert.equal(EXPORT_CLASSES.source_link, "never");
+    assert.equal(EXPORT_CLASSES.address_or_contact, "never");
+    assert.equal(EXPORT_CLASSES.tie_disclosure, "never");
+    assert.equal(EXPORT_CLASSES.tie_noticed, "never");
+    assert.equal(EXPORT_CLASSES.line, "exported");
+    assert.equal(EXPORT_CLASSES.interest_check, "administrators_only");
+    assert.equal(EXPORT_CLASSES.check_result, "administrators_only");
+  },
+
+  // canon:03dfck — The people ladder
+  "overlaps share a node through every post held, a seat, a membership, a school and a stated tie": async (s) => {
+    const w = await world(s);
+    const kinds = overlapKinds(w.organisations);
+    assert.equal(kinds.length, 13 + 5);
+    for (const name of ["line_seat_on", "line_belongs_to", "line_educated_at", "line_related_to", "line_associate_of"])
+      assert.ok(kinds.includes(name as never), name);
+    assert.ok(!kinds.includes("line_part_of" as never));
+  },
+
+  // canon:8wq35e — A line holds no amount; money given is a money fact
+  "the line reader finds a standing line the call sees, and never a withdrawn one or a declared tie": async (s) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const id = await line(w, person, office);
+    const read = lineReader(w.organisations);
+    assert.equal(read(w.ctx.ann, id as never), true);
+    assert.equal(read(w.ctx.ann, "LIN-2026-zzzz" as never), false);
+  },
+
+  // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  "the party reader answers true for a contracts-with line, and says signatories are unread where there is none":
+    async (s) => {
+      const w = await world(s);
+      const contract = await entity(w, "contract", "Paving contract");
+      const firm = await entity(w, "institution", "Paving Co");
+      const read = partyReader(w.organisations);
+      refusedWith(read(w.ctx.ann, contract), "signatories_unread");
+      await line(w, firm, contract, { kind: "contracts_with", capacity: null, role: "supplier" });
+      assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
+    },
+});

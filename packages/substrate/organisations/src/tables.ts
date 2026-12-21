@@ -1,0 +1,257 @@
+// Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
+// line, a claim and a person fact are never changed in place but by their withdrawal, kept beside them; the tables an
+// expunging reaches declare the key it names, so its tombstone holds no content.
+import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (
+  name: string,
+  mode: "mutable" | "append-only",
+  key: readonly string[],
+  migrations: readonly Migration[],
+) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+
+/** Every line, in the order recorded (`seq`, the position pages read after): its id, kind and ends (an entity, or the
+ *  member's handle for a declared tie); role, capacity and title; validity (as JSON) with the events bounding it; its
+ *  basis (as JSON) with its form, the document its passage lies in and the source row's key; its grade in two parts
+ *  (as JSON); a declared tie's attribution; whether a rule wrote it; who recorded it and when. */
+// canon:8b4704 — Line
+// canon:8wq35e — A line holds no amount; money given is a money fact
+export const LINE = table(
+  "line",
+  "mutable",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_entity TEXT, from_member TEXT, to_entity TEXT NOT NULL, role TEXT, capacity TEXT, title TEXT, valid TEXT NOT NULL, from_event TEXT, to_event TEXT, basis TEXT NOT NULL, basis_form TEXT NOT NULL, document TEXT, source_key TEXT, assertion TEXT NOT NULL, ends TEXT, attribution TEXT, machine INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, kind)`,
+    sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, kind)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (from_member)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source_key)`,
+  ]),
+);
+
+/** Each line's withdrawal: who, when and why. The line itself stays. */
+export const LINE_WITHDRAWAL = table(
+  "line_withdrawal",
+  "append-only",
+  ["line"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (line TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every act setting an organisation's sector, in the order made; the latest governs, every earlier one kept. */
+// canon:kk7x03 — Every organization carries a sector from a closed list
+export const SECTOR = table(
+  "sector",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, sector TEXT NOT NULL, basis TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
+  ]),
+);
+
+/** Every office seeded from a profile, keyed by the profile and its entry, which keeps seeding idempotent. */
+// canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+export const SEEDED_OFFICE = table(
+  "seeded_office",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (profile TEXT NOT NULL, entry TEXT NOT NULL, office TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (profile, entry))`,
+    sql`CREATE INDEX ${t}_by_office ON ${t} (office)`,
+  ]),
+);
+
+/** Each member's latest attestation for a work product: the entities it names (as JSON) and when. */
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+export const TIE_ATTESTATION = table(
+  "tie_attestation",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (work TEXT NOT NULL, member TEXT NOT NULL, entities TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (work, member))`,
+  ]),
+);
+
+/** Each disclosure of a declared tie to a project, one per tie and project: the attribution, the cover shown where
+ *  it is "cover", the member and when. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+export const TIE_DISCLOSURE = table(
+  "tie_disclosure",
+  "mutable",
+  ["tie", "project"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, tie TEXT NOT NULL, project TEXT NOT NULL, attribution TEXT NOT NULL, cover TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, UNIQUE (tie, project))`,
+    sql`CREATE INDEX ${t}_by_project ON ${t} (project, seq)`,
+  ]),
+);
+
+/** What the machine noticed matching a declared tie against a project, held apart: one row per tie, project and way
+ *  the project names the entity (`through`, as JSON), with the denominator and when it was first noticed. */
+// canon:h98657 — A check's results go to their own table, never stored on the person
+// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+export const TIE_NOTICED = table(
+  "tie_noticed",
+  "mutable",
+  ["tie"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, match_key TEXT NOT NULL UNIQUE, tie TEXT NOT NULL, project TEXT NOT NULL, member TEXT NOT NULL, entity TEXT NOT NULL, through TEXT NOT NULL, denominator TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
+  ]),
+);
+
+/** When each of the machine's periodic runs last ran, and whether one is due at once (a change since). */
+export const RUN = table(
+  "run",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, due INTEGER NOT NULL)`]),
+);
+
+/** Every identity claim: its two records, kind, basis and grade (as JSON), note, derived validity (as JSON), who made
+ *  it and when, and its withdrawal. */
+// canon:fr0bs2 — Identity claim
+// canon:dk21v7 — Identity claims link records and never merge them
+export const IDENTITY_CLAIM = table(
+  "identity_claim",
+  "mutable",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
+    sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
+  ]),
+);
+
+/** Every person fact: the person, kind and value as the document states it, its validity and citation (as JSON) with
+ *  the cited document, who recorded it and when, and its withdrawal. */
+// canon:b9k6ym — Person fact
+export const PERSON_FACT = table(
+  "person_fact",
+  "mutable",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
+  ]),
+);
+
+/** The governing link from each source to a person: its evidence, the members who may read it (as JSON), who linked
+ *  it and when. No counter: it is keyed by its two ends. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+export const SOURCE_LINK = table(
+  "source_link",
+  "mutable",
+  ["source", "person"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (source, person))`,
+    sql`CREATE INDEX ${t}_by_person ON ${t} (person)`,
+  ]),
+);
+
+/** The links a later link of the same pair replaced, kept with who replaced them and when; read by no one. */
+export const SOURCE_LINK_REPLACED = table(
+  "source_link_replaced",
+  "append-only",
+  ["source", "person"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, replaced_by TEXT NOT NULL, replaced_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every interest check's version, never changed: its name, condition (as JSON), denominator, whether the machine
+ *  ships it, who defined it and when. */
+// canon:k5rxdp — Interest check
+export const CHECK_VERSION = table(
+  "check_version",
+  "append-only",
+  ["check_id", "version"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, condition TEXT NOT NULL, denominator TEXT NOT NULL, shipped INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every switch of a check for a project, in the order made; the latest for a project governs. */
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+export const CHECK_SWITCH = table(
+  "check_switch",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, project TEXT NOT NULL, switched_on INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_check ON ${t} (check_id, project, seq)`,
+  ]),
+);
+
+/** Every gate recorded for a check's version, in the order made; the latest governs, the earlier kept. */
+// canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
+export const CHECK_GATE = table(
+  "check_gate",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, check_id TEXT NOT NULL, version INTEGER NOT NULL, gold_set TEXT NOT NULL, rate REAL NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_version ON ${t} (check_id, version, seq)`,
+  ]),
+);
+
+/** What the checks noticed, held apart: one row per check version and derivation (keyed by both, so a run over
+ *  unchanged inputs writes nothing), the derivation (as JSON) and when it was first noticed. A result whose inputs no
+ *  longer raise it is removed by the next run. */
+// canon:h98657 — A check's results go to their own table, never stored on the person
+export const CHECK_RESULT = table(
+  "check_result",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, check_id TEXT NOT NULL, version INTEGER NOT NULL, derivation TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_check ON ${t} (check_id, version)`,
+  ]),
+);
+
+/** Each check version's denominator as the last completed run counted it. */
+export const CHECK_COUNT = table(
+  "check_count",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER NOT NULL, PRIMARY KEY (check_id, version))`,
+  ]),
+);
+
+/** Every proposal received from the work route, held apart under its request until a member takes it up: the
+ *  proposal (as JSON), who proposed it and when, and how it was taken up, by whom, when and what it made. */
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+export const PROPOSAL = table(
+  "proposal",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+  ]),
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  LINE,
+  LINE_WITHDRAWAL,
+  SECTOR,
+  SEEDED_OFFICE,
+  TIE_ATTESTATION,
+  TIE_DISCLOSURE,
+  TIE_NOTICED,
+  RUN,
+  IDENTITY_CLAIM,
+  PERSON_FACT,
+  SOURCE_LINK,
+  SOURCE_LINK_REPLACED,
+  CHECK_VERSION,
+  CHECK_SWITCH,
+  CHECK_GATE,
+  CHECK_RESULT,
+  CHECK_COUNT,
+  PROPOSAL,
+]);

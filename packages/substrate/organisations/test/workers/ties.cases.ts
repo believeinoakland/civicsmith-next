@@ -1,0 +1,327 @@
+// Members' declared ties: their narrow sight on every read, the attestation, the member's own disclosure to a project,
+// and the machine's match against projects.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  attestTies,
+  type DisclosedTie,
+  declareTie,
+  disclosedTies,
+  discloseTie,
+  expunge,
+  holderAt,
+  type Line,
+  lineReader,
+  linesOf,
+  readLine,
+  type TieDisclosure,
+  type TieNoticed,
+  tieAttestation,
+  tieDisclosuresOf,
+  tieMatches,
+  tiesConcerning,
+  tiesOf,
+  withdrawLine,
+} from "../../contract.ts";
+import {
+  act,
+  actor,
+  document,
+  entity,
+  fireOnce,
+  looked,
+  PROJECT_A,
+  PROJECT_B,
+  payment,
+  refusedWith,
+  world,
+  wrote,
+} from "./support.ts";
+
+const tie = (entityId: string, fields: Record<string, unknown> = {}) => ({
+  entity: entityId,
+  kind: "holds",
+  capacity: "employee",
+  note: "I worked there in 2019.",
+  attribution: "project",
+  ...fields,
+});
+
+type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+export const Cases = casesObject({
+  // canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
+  // canon:kp8tka — Member tie
+  // canon:0acjgk — Each member declares their own ties; nobody declares another's
+  "a declared tie is a line from the member's handle, sourced to their own declaration at D": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    const { line } = await wrote(w, declareTie, tie(firm));
+    const read = await looked<unknown, Line, string>(w, readLine, { line });
+    assert.deepEqual(read.from, { member: "ann" });
+    assert.deepEqual(read.basis, { testimony: { author: "ann", statement: "I worked there in 2019." } });
+    assert.deepEqual(read.assertion, { scale: "testimony", letter: "D", author: "ann" });
+    assert.equal(read.attribution, "project");
+    assert.equal(read.ends, null);
+    refusedWith(await act(w, declareTie, tie(firm, { kind: "part_of", capacity: null })), "vocabulary_unknown");
+    refusedWith(await act(w, declareTie, tie(firm, { capacity: null })), "vocabulary_unknown");
+    refusedWith(await act(w, declareTie, tie(firm, { attribution: "loud" })), "vocabulary_unknown");
+    refusedWith(await act(w, declareTie, tie(firm, { note: " " })), "text_malformed");
+    refusedWith(await act(w, declareTie, tie("ENT-2026-9999")), "entity_refused");
+    refusedWith(await act(w, declareTie, tie(firm, { member: "bo" })), "arguments_malformed", "no field names another");
+    refusedWith(await act(w, declareTie, tie(firm), w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+  "a tie is seen by its member and administrators alone; to anyone else, the assistant included, as if none were held":
+    async (s) => {
+      const w = await world(s);
+      const office = await entity(w, "office", "Town Clerk");
+      const { line } = await wrote(w, declareTie, tie(office));
+      assert.equal((await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null })).length, 1);
+      assert.equal(
+        (await looked<unknown, readonly Line[], string>(w, tiesOf, { member: "ann" }, w.ctx.admin)).length,
+        1,
+      );
+      assert.deepEqual(await looked(w, tiesOf, { member: "ann" }, w.ctx.bo), []);
+      assert.deepEqual(await looked(w, tiesOf, { member: null }, w.ctx.assistant), [], "the assistant acting for Ann");
+      refusedWith(await act(w, readLine, { line }, w.ctx.bo), "line_unknown");
+      refusedWith(await act(w, readLine, { line }, w.ctx.assistant), "line_unknown");
+      const lines = await looked<unknown, Page<Line>, string>(
+        w,
+        linesOf,
+        { entity: office, kinds: null, direction: "both", withdrawn: true, after: null, limit: 10 },
+        w.ctx.admin,
+      );
+      assert.equal(lines.items.length, 0, "linesOf never answers a tie, even to an administrator");
+      const holder = await looked<unknown, { holder: string | null; lines?: readonly string[] }, string>(
+        w,
+        holderAt,
+        { office, at: "2020-01-01" },
+        w.ctx.ann,
+      );
+      assert.deepEqual(holder.lines, []);
+      assert.equal(lineReader(w.organisations)(w.ctx.ann, line as never), false);
+      assert.deepEqual(tiesConcerning(w.organisations, w.ctx.bo, actor("ann"), [office]), []);
+      assert.equal(tiesConcerning(w.organisations, w.ctx.ann, actor("ann"), [office]).length, 1);
+    },
+
+  "a tie is withdrawn by its member or an administrator, never by another member": async (s) => {
+    const w = await world(s);
+    const office = await entity(w, "office", "Town Clerk");
+    const { line } = await wrote(w, declareTie, tie(office));
+    refusedWith(await act(w, withdrawLine, { line, reason: "Not mine." }, w.ctx.bo), "line_unknown");
+    await wrote(w, withdrawLine, { line, reason: "Ended." }, w.ctx.admin);
+    const [held] = await looked<unknown, readonly Line[], string>(w, tiesOf, { member: null });
+    assert.equal(held?.withdrawn?.by, "ada");
+    assert.deepEqual(
+      tiesConcerning(w.organisations, w.ctx.ann, actor("ann"), [office]),
+      [],
+      "a withdrawn tie is not disclosed",
+    );
+  },
+
+  // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+  "an attestation is held for the work and answers the member's declared ties to the entities it names": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    const other = await entity(w, "institution", "Other Co");
+    await wrote(w, declareTie, tie(firm));
+    const made = await wrote(w, attestTies, { work: "WP-2026-0001", entities: [firm, other] });
+    assert.deepEqual(made.attestation.entities, [firm, other]);
+    assert.equal(made.ties.length, 1);
+    const held = tieAttestation(w.organisations, w.ctx.admin, "WP-2026-0001" as never, actor("ann"));
+    assert.deepEqual(held, made.attestation);
+    assert.equal(tieAttestation(w.organisations, w.ctx.admin, "WP-2026-0002" as never, actor("ann")), null);
+    assert.equal(tieAttestation(w.organisations, w.ctx.assistant, "WP-2026-0001" as never, actor("ann")), null);
+    refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: ["ENT-2026-9999"] }), "entity_refused");
+    refusedWith(await act(w, attestTies, { work: "WP-2026-0001", entities: [] }, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  "a member discloses their own standing tie to a project concerning the entity, before it publishes, at their chosen attribution":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const firm = await entity(w, "institution", "Paving Co");
+      const town = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Vendor Co");
+      const fact = await payment(w, doc, town, vendor);
+      w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [fact], published: false });
+      w.projects.set(PROJECT_B, { entities: [], moneyFacts: [], published: false });
+      const { line } = await wrote(w, declareTie, tie(firm));
+      const { line: toVendor } = await wrote(w, declareTie, tie(vendor));
+      const { line: unrelated } = await wrote(w, declareTie, tie(town));
+      const { line: bosTie } = await wrote(w, declareTie, tie(firm), w.ctx.bo);
+      const ask = (fields: Record<string, unknown>) => ({
+        tie: line,
+        project: PROJECT_A,
+        attribution: "project",
+        ...fields,
+      });
+      refusedWith(await act(w, discloseTie, ask({ tie: "LIN-2026-none" })), "line_unknown");
+      refusedWith(await act(w, discloseTie, ask({ tie: bosTie })), "line_unknown", "another's tie is not seen");
+      refusedWith(
+        await act(w, discloseTie, ask({ tie: line }), w.ctx.admin),
+        "not_own_tie",
+        "an administrator discloses none",
+      );
+      refusedWith(await act(w, discloseTie, ask({ project: PROJECT_B })), "project_unknown", "not joined");
+      refusedWith(await act(w, discloseTie, ask({ tie: unrelated })), "project_not_concerned");
+      refusedWith(await act(w, discloseTie, ask({ attribution: "loud" })), "vocabulary_unknown");
+      refusedWith(await act(w, discloseTie, ask({ attribution: "cover" })), "cover_absent");
+      refusedWith(await act(w, discloseTie, ask({}), w.ctx.sessionless), "not_a_member");
+      const made = await wrote(w, discloseTie, ask({}));
+      assert.deepEqual([made.tie, made.project, made.attribution, made.by], [line, PROJECT_A, "project", "ann"]);
+      refusedWith(await act(w, discloseTie, ask({})), "tie_disclosed");
+      w.covers.set("ann", "Harbor Watcher");
+      await wrote(w, discloseTie, ask({ tie: toVendor, attribution: "cover" }));
+      const shown = await looked<unknown, readonly DisclosedTie[], string>(w, disclosedTies, { project: PROJECT_A });
+      assert.deepEqual(
+        shown.map((one) => one.shownAs),
+        [{ project: true }, { cover: "Harbor Watcher" }],
+      );
+      assert.ok(shown.every((one) => !("basis" in one)));
+      assert.deepEqual(await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.bo), [], "not joined");
+      assert.deepEqual(
+        await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.invited),
+        [],
+        "a skeleton is not joined",
+      );
+      assert.deepEqual(await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.assistant), []);
+      assert.equal(
+        (await looked<unknown, readonly DisclosedTie[], string>(w, disclosedTies, { project: PROJECT_A }, w.ctx.admin))
+          .length,
+        2,
+      );
+      const own = await looked<unknown, readonly TieDisclosure[], string>(w, tieDisclosuresOf, { member: null });
+      assert.equal(own.length, 2);
+      assert.deepEqual(await looked(w, tieDisclosuresOf, { member: "ann" }, w.ctx.bo), []);
+      w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [], published: true });
+      const { line: later } = await wrote(w, declareTie, tie(firm, { kind: "belongs_to", capacity: null }));
+      refusedWith(await act(w, discloseTie, ask({ tie: later })), "project_published");
+      await wrote(w, withdrawLine, { line: later, reason: "Ended." });
+      refusedWith(await act(w, discloseTie, ask({ tie: later })), "line_withdrawn");
+    },
+
+  "until the project reader is registered no tie is disclosed or matched": async (s) => {
+    const w = await world(s, { projectReader: false });
+    const firm = await entity(w, "institution", "Paving Co");
+    const { line } = await wrote(w, declareTie, tie(firm));
+    refusedWith(
+      await act(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "team" }),
+      "projects_unreadable",
+    );
+    refusedWith(await act(w, tieMatches, { member: null, after: null, limit: 10 }), "projects_unreadable");
+  },
+
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+  "the machine matches standing ties against projects' entities and vendors, seen by the member and administrators alone":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const firm = await entity(w, "institution", "Paving Co");
+      const town = await entity(w, "body", "Town of Harbor");
+      const fact = await payment(w, doc, town, firm);
+      w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [fact], published: false });
+      w.projects.set(PROJECT_B, { entities: [town], moneyFacts: [], published: false });
+      const { line } = await wrote(w, declareTie, tie(firm));
+      await fireOnce(w);
+      const page = await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, {
+        member: null,
+        after: null,
+        limit: 10,
+      });
+      assert.deepEqual(
+        page.items.map((one) => one.through),
+        [{ subject: true }, { vendor: fact }],
+      );
+      assert.ok(page.items.every((one) => one.tie === line && one.member === "ann" && one.entity === firm));
+      assert.match(page.items[0]?.denominator ?? "", /ties=1;entities=1;money_facts=1/);
+      const first = await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, {
+        member: null,
+        after: null,
+        limit: 1,
+      });
+      assert.equal(first.items.length, 1);
+      const second = await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, {
+        member: null,
+        after: first.next,
+        limit: 1,
+      });
+      assert.deepEqual(
+        second.items.map((one) => one.through),
+        [{ vendor: fact }],
+      );
+      assert.deepEqual(
+        (
+          await looked<unknown, Page<TieNoticed>, string>(
+            w,
+            tieMatches,
+            { member: "ann", after: null, limit: 10 },
+            w.ctx.bo,
+          )
+        ).items,
+        [],
+      );
+      assert.deepEqual(
+        (
+          await looked<unknown, Page<TieNoticed>, string>(
+            w,
+            tieMatches,
+            { member: null, after: null, limit: 10 },
+            w.ctx.assistant,
+          )
+        ).items,
+        [],
+      );
+      assert.equal(
+        (
+          await looked<unknown, Page<TieNoticed>, string>(
+            w,
+            tieMatches,
+            { member: "ann", after: null, limit: 10 },
+            w.ctx.admin,
+          )
+        ).items.length,
+        2,
+      );
+      await fireOnce(w);
+      assert.equal(
+        (await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: null, after: null, limit: 10 })).items
+          .length,
+        2,
+        "idempotent",
+      );
+      await wrote(w, withdrawLine, { line, reason: "Ended." });
+      await fireOnce(w);
+      assert.deepEqual(
+        (await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: null, after: null, limit: 10 }))
+          .items,
+        [],
+      );
+      refusedWith(await act(w, tieMatches, { member: null, after: "x", limit: 10 }), "position_malformed");
+    },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "expunging a tie expunges its disclosures and what the machine noticed of it": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [], published: false });
+    const { line } = await wrote(w, declareTie, tie(firm));
+    await wrote(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "name" });
+    const [shown] = await looked<unknown, readonly DisclosedTie[], string>(w, disclosedTies, { project: PROJECT_A });
+    assert.deepEqual(shown?.shownAs, { member: "ann" });
+    await fireOnce(w);
+    await wrote(w, expunge, { item: { line }, ground: { ground: "confidential" } });
+    refusedWith(await act(w, readLine, { line }), "line_unknown");
+    assert.deepEqual(await looked(w, disclosedTies, { project: PROJECT_A }), []);
+    assert.deepEqual(
+      (await looked<unknown, Page<TieNoticed>, string>(w, tieMatches, { member: null, after: null, limit: 10 })).items,
+      [],
+    );
+  },
+});
