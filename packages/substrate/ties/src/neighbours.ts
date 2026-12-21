@@ -120,7 +120,8 @@ function setOf(
 }
 
 /** One page of the node's relationships of the kinds asked, by kind in the order registered and then by id; or, when
- *  the node's set of any kind asked is over the hub bound, the size of its sets of the kinds asked, with no items. */
+ *  the node's set of a kind asked is over the hub bound, the size of that kind's set (the largest, when several are),
+ *  with no items. */
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export function neighboursOf(
@@ -140,8 +141,8 @@ export function neighboursOf(
     if (ask.kinds !== null && !ask.kinds.includes(name)) return;
     sets.push(setOf(state, ctx, ask.node, kind, name, at, memo).map((relationship) => ({ order, relationship })));
   });
-  if (sets.some((set) => set.length > HUB_BOUND))
-    return { ok: true, value: { items: [], next: null, hub: { setSize: sets.reduce((n, set) => n + set.length, 0) } } };
+  const hubSize = Math.max(0, ...sets.map((set) => set.length).filter((size) => size > HUB_BOUND));
+  if (hubSize > 0) return { ok: true, value: { items: [], next: null, hub: { setSize: hubSize } } };
   const byId = (a: Item, b: Item) =>
     a.relationship.id < b.relationship.id ? -1 : a.relationship.id > b.relationship.id ? 1 : 0;
   const ordered = sets

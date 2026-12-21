@@ -90,15 +90,18 @@ export class TiesState {
     return rowsOf(read(this.store, statement));
   }
 
-  /** Whether the call may see the id as an end: a bundle or a row the record holds and the call's sight may see, an
-   *  entity of the registry, or a theme. A call's answers are memoized in the map it passes. */
+  /** Whether the call may see the id as an end: a bundle or a row the record holds and the call's sight may see, or
+   *  an entity of the registry; never a theme, which the record resolves as a row only so that an edge naming one is
+   *  refused, and which is no end of a connection between things. A call's answers are memoized in the map it
+   *  passes. */
+  // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
+  // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
   sees(ctx: CallContext, id: string, memo?: Map<string, boolean>): boolean {
     const known = memo?.get(id);
     if (known !== undefined) return known;
     const seen =
-      heldAndVisible(this.record, ctx, id as Id<string>).ok ||
-      entityOf(this.entities, ctx, id).ok ||
-      this.holdsTheme(id);
+      !parseId(THEME_ID, id).ok &&
+      (heldAndVisible(this.record, ctx, id as Id<string>).ok || entityOf(this.entities, ctx, id).ok);
     memo?.set(id, seen);
     return seen;
   }

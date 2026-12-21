@@ -3,6 +3,7 @@
 // theme by name.
 import assert from "node:assert/strict";
 import { bindDimensionPackage, createDimensions } from "@civicsmith/kernel-dimension";
+import { bindRecordPackage, createRecord, registerCheck } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   connectionKinds,
@@ -43,13 +44,42 @@ export const Cases = casesObject({
       kernel: "kernel-dimension",
       kernelCode: "dimension_registered",
     });
-    const fresh = value(bindDimensionPackage(createDimensions(), TIES_PACKAGE));
-    assert.deepEqual(startTies({ ...w.start, dimension: fresh }), {
+    const fresh = () => value(bindDimensionPackage(createDimensions(), TIES_PACKAGE));
+    assert.deepEqual(startTies({ ...w.start, dimension: fresh() }), {
       ok: false,
       code: "registration_refused",
       kernel: "kernel-record",
       kernelCode: "edge_kind_taken",
     });
+    const freshRecord = () =>
+      value(
+        bindRecordPackage(
+          createRecord(w.clock, { fill: (bytes) => crypto.getRandomValues(bytes) }),
+          w.meaning,
+          TIES_PACKAGE,
+          [],
+        ),
+      );
+    const checked = freshRecord();
+    value(
+      registerCheck(checked, {
+        name: "theme_leg",
+        invariant: 6,
+        appliesTo: "every",
+        scopes: ["meaning"],
+        readsAcross: [],
+        codes: ["theme_leg"],
+        judge: () => [],
+      }),
+    );
+    assert.deepEqual(startTies({ ...w.start, dimension: fresh(), record: checked }), {
+      ok: false,
+      code: "registration_refused",
+      kernel: "kernel-record",
+      kernelCode: "check_taken",
+    });
+    const refused = startTies({ ...w.start, dimension: fresh(), record: freshRecord() });
+    assert.deepEqual(refused.ok ? null : [refused.code, refused.kernel], ["registration_refused", "kernel-scheduler"]);
   },
 
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level

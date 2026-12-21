@@ -5,7 +5,8 @@ import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 
 /** The most characters a theme's name holds. */
 export const NAME_MAX = 200;
-/** The most characters a basis, a reason, a test or a note holds, as the old record bounded a stated basis. */
+/** The most characters a basis, a reason, a test or a note holds: a few paragraphs, which keeps one row of the
+ *  connection table small enough to read whole in a page of thousands. */
 export const PROSE_MAX = 4000;
 /** The most characters a document's id holds. */
 const DOCUMENT_ID_MAX = 200;

@@ -15,18 +15,12 @@ import type {
   HypothesesUnreadable,
   HypothesisCited,
   NotAMember,
+  NotTheAuthor,
   TextMalformed,
 } from "../contract.ts";
-import {
-  connectionOf,
-  derivationCut,
-  heldWith,
-  linksWith,
-  standingConnection,
-  testimony,
-  writeConnection,
-} from "./connections.ts";
+import { connectionOf, heldWith, linksWith, standingConnection, testimony, writeConnection } from "./connections.ts";
 import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "./declare.ts";
+import { derivationCut } from "./derive.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
 import { runIn, type TiesState } from "./state.ts";
@@ -36,7 +30,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most connections one page of `connectionsOf` holds. */
 const CONNECTIONS_MAX = 5000;
-/** The most connections each list of `asserted` holds, as the old record bounded it. */
+/** The most connections each list of `asserted` holds, as `themes` and `readTheme` bound theirs, so one answer of
+ *  three lists stays within a Worker's memory. */
 const ASSERTED_MAX = 2000;
 
 /** Records a member's connection at D, with its author and stated basis, apart from every derived connection. The
@@ -92,7 +87,11 @@ export async function assertRun(
   });
 }
 
-/** Withdraws a standing connection of one of the kinds given, as a member's act, the withdrawal kept beside it. */
+/** Withdraws a standing connection of one of the kinds given, as the act of the member who asserted or attached it,
+ *  or of an administrator, the withdrawal kept beside it. Another member's connection stands on their word until they
+ *  withdraw it, as a placement in a theme does. */
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+// canon:xx89t3 — Every authored act is attributed
 export async function withdrawRun(
   state: TiesState,
   ctx: CallContext,
@@ -100,11 +99,13 @@ export async function withdrawRun(
   kinds: readonly ConnectionKind[],
 ): Answer<
   { readonly connection: RelationshipId },
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed
+  ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed
 > {
   if (ctx.class !== "interface") return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, kinds);
   if (held === null) return refuse("connection_unknown");
+  const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;
+  if (author !== ctx.caller && !ctx.sight.administers) return refuse("not_the_author");
   const reason = memberText(args.reason, PROSE_MAX);
   if (reason === null) return refuse("text_malformed");
   return transact(state.store, state.attribution(ctx), (tx) => {
@@ -122,8 +123,8 @@ const byStrength = (a: Connection, b: Connection): number =>
 const positionOf = (connection: Connection): string => `${gradeRank(connection.grade)}:${connection.id}`;
 
 /** A page of the node's connections, strongest first and then by id: those held with it at an end or through it, and
- *  a document's links. The page says it is truncated when a derived connection on it runs through an entity whose last
- *  derivation was cut. */
+ *  a document's links. The page says it is truncated when a derived connection on it runs through an entity whose
+ *  derivation, as the call's sight reaches it, was cut or is incomplete. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export async function connectionsOfRun(
   state: TiesState,
@@ -150,7 +151,7 @@ export async function connectionsOfRun(
   const cut = new Map<string, boolean>();
   const truncated = items.some((connection) => {
     if (connection.kind !== "mentioned_together" || connection.through === null) return false;
-    const known = cut.get(connection.through) ?? derivationCut(state, connection.through);
+    const known = cut.get(connection.through) ?? derivationCut(state, ctx, connection.through);
     cut.set(connection.through, known);
     return known;
   });

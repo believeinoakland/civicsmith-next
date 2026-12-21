@@ -151,10 +151,38 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   return must(written, "a derivation");
 }
 
+/** Whether the connections through the entity, as the call's sight reaches them, are cut or incomplete: the documents
+ *  the call sees resolving to it are more than the last derivation's bound keeps, or a pair of those kept is not held.
+ *  Judged under each call's own sight, so a derivation made under a narrower or a wider one neither hides a cut from
+ *  this call nor tells it of a document it may not see. */
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function derivationCut(state: TiesState, ctx: CallContext, entity: EntityId): boolean {
+  const [row] = state.rows(sql`SELECT bound FROM ${DERIVATION} WHERE entity = ${entity}`);
+  if (row === undefined) return false;
+  const kept = strongestByDocument(state.entities, ctx, entity, documentsWithin(Number(row.bound)));
+  if (!kept.ok) return true;
+  if (kept.value.more) return true;
+  const held = new Set(
+    state
+      .rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .map((pair) => text(pair.pair_key)),
+  );
+  const documents = kept.value.documents.map((concerned) => concerned.document).sort();
+  for (let i = 0; i < documents.length; i += 1)
+    for (let j = i + 1; j < documents.length; j += 1) {
+      const a = documents[i];
+      const b = documents[j];
+      if (a !== undefined && b !== undefined && !held.has(pairKeyOf(a, b, entity))) return true;
+    }
+  return false;
+}
+
 /** The op: derives now through one entity, under the bound asked or the pair rule's. With the pair rule turned off it
  *  derives nothing. */
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export async function deriveRun(
   state: TiesState,
   ctx: CallContext,

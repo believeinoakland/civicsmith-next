@@ -186,7 +186,6 @@ export type SystemRuleKey = "pair" | "shared_identifier" | "file_containment";
  *  pair bound one derivation applies by default (1 to `PAIRS_MAX`; `null` for the others); and its version, who set
  *  it, when and why (version 1 as shipped, by no member). A connection names the version it was asserted on. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
 export type SystemRule = {
   readonly key: SystemRuleKey;
   readonly enabled: boolean;
@@ -213,7 +212,8 @@ export type AssertedBy =
  *  reference that determined it on each side (or `null`); the member's stated basis, or `null`; the passages it
  *  cites; whether it is labeled machine work graded as inferred; for a derived connection, its derivation (method and
  *  as-of date), from which with its kind and ends its id is made, so a leg can cite it as `traverse`'s `ChainHop`
- *  (`null` for any other); and when it was made. */
+ *  (`null` for any other); for an inferred membership in a file, the latest member's judgment of it (`null` until one
+ *  is made, and for every other kind); and when it was made. */
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -236,6 +236,7 @@ export type Connection = {
   readonly cites: readonly CitedPassage[];
   readonly inferred: boolean;
   readonly derivation: Derivation | null;
+  readonly judgment: MembershipJudgment | null;
   readonly at: Instant;
 };
 
@@ -315,11 +316,16 @@ export const assertConnection: Op<
   "authored"
 > = assertConnectionImpl;
 
-/** Takes a member's connection and a reason, and withdraws it, the withdrawal kept. */
+/** The caller neither asserted (or attached) the connection nor administers. */
+export type NotTheAuthor = "not_the_author";
+
+/** Takes a member's connection and a reason, and withdraws it (its author, or an administrator), the withdrawal
+ *  kept. */
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const withdrawConnection: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
+  ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = withdrawConnectionImpl;
 
@@ -330,8 +336,10 @@ export const PAIRS_DEFAULT: 500 = PAIRS_DEFAULTImpl;
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export const PAIRS_MAX: 5000 = PAIRS_MAXImpl;
 
-/** What one derivation through an entity wrote: the entity, how many documents and pairs, the bound applied, and
- *  whether the bound cut the set, in which case every connection through it says so and none is shown as complete. */
+/** What one derivation through an entity wrote, as the call's sight reaches: the entity, how many documents and pairs,
+ *  the bound applied, and whether the bound cut the set. A read of connections through the entity says it is cut
+ *  whenever the documents that read's sight reaches are more than the last derivation's bound keeps, or a pair of those
+ *  kept is not held, so none is shown as complete. */
 export type Derived = {
   readonly entity: EntityId;
   readonly documents: number;
@@ -378,7 +386,7 @@ export type RuleUnknown = "rule_unknown";
 export type RuleVersionStale = "rule_version_stale";
 
 /** Answers every system rule as held now. */
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const systemRules: Op<
   Record<string, never>,
   readonly SystemRule[],
@@ -390,7 +398,6 @@ export const systemRules: Op<
  *  it revises and the member's reason, and writes the next version as the member's act. Connections already asserted
  *  keep the version they name; the next derivation uses the new one. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
 export const editSystemRule: Op<
   {
     readonly rule: string;
@@ -406,7 +413,9 @@ export const editSystemRule: Op<
 
 // ---- shared identifiers ----
 
-/** One end of a shared-identifier pair: a document, and the value as it is written there. */
+/** One end of a shared-identifier pair: a document, and the value as it is written there, which the text of the
+ *  document's captured content must hold exactly. */
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
 export type SharedEnd = { readonly document: DocumentId; readonly value: string };
 
 /** A shared-identifier judgment held: the space, the two ends, the verdict and whether it counts, with how the
@@ -422,17 +431,24 @@ export type SharedJudged = {
 
 /** The value is not recognized in the space at the end named in the detail. */
 export type EndNotInSpace = "end_not_in_space";
+/** The text of the captured content of the document named in the detail does not hold the value as written, or no
+ *  inline text of its live version is held to read it in. */
+export type ValueNotCaptured = "value_not_captured";
 
-/** Takes a space, two ends and the caller's reading of the referent (or `null`), judges the pair with
- *  `found/id-spaces` (the system each end's capture belongs to read first from a member's declaration, else from a
- *  host the profiles measure as naming one origin), holds the judgment, and, where it is `shared`, records a
- *  connection at B, asserted by the system. A caller's referent reading is labeled the caller's. */
+/** Takes a space, two ends and the caller's reading of the referent (or `null`), checks that each end's captured
+ *  content holds its value as written, judges the pair with `found/id-spaces` (the system each end's capture belongs
+ *  to read first from a member's declaration, else from a host the profiles measure as naming one origin), holds the
+ *  judgment, and, where it is `shared`, records a connection at B, asserted by the system, citing each end's
+ *  document. A caller's referent reading is labeled the caller's; in the fund space it is used only where the fund's
+ *  names differ. */
 // canon:r5ex3z — Grade is improvable
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+// canon:9rb81p — A connection keeps the reference that determined it on each side
 export const judgeSharedIdentifier: Op<
   { readonly space: string; readonly first: unknown; readonly second: unknown; readonly reading: string | null },
   SharedJudged,
-  ArgumentsMalformed | EndUnknown | EndNotInSpace,
+  ArgumentsMalformed | EndUnknown | EndNotInSpace | ValueNotCaptured,
   "authored"
 > = judgeSharedIdentifierImpl;
 
@@ -445,9 +461,11 @@ export type PassageUnknown = "passage_unknown";
 
 /** Takes one of entities' declared relations, one of its two entities (through which the relation is read) and a
  *  passage of a held document that states it, and records the member's attached source: an evidenced connection
- *  between the relation's two entities, graded in its own right, which a walk takes in the declared hop's place. The
- *  same passage attached again answers the source held. */
+ *  between the relation's two entities, graded in its own right at C (a member's reading that a captured passage
+ *  states the relation is correspondence, not an identifier matched at both ends), which a walk takes in the declared
+ *  hop's place. The same passage attached again answers the source held. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
 export const attachStepSource: Op<
   { readonly relation: string; readonly entity: string; readonly passage: unknown },
   Connection,
@@ -455,11 +473,13 @@ export const attachStepSource: Op<
   "authored"
 > = attachStepSourceImpl;
 
-/** Takes an attached source and a reason, and withdraws it; the declared hop is walked as declared again. */
+/** Takes an attached source and a reason, and withdraws it (the member who attached it, or an administrator); the
+ *  declared hop is walked as declared again. */
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const withdrawStepSource: Op<
   { readonly connection: string; readonly reason: string },
   { readonly connection: RelationshipId },
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
+  ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = withdrawStepSourceImpl;
 
@@ -507,8 +527,8 @@ export const judgeFileMembership: Op<
 
 // ---- themes ----
 
-/** A theme's id kind: prefix `THEME`, sequential, the old record's form. A theme's id is no bundle, content or
- *  entity id. */
+/** A theme's id kind: prefix `THEME`, sequential. A theme's id is no bundle, content or entity id, so an edge or an
+ *  end naming one is told apart by its prefix alone. */
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
 export const THEME_ID: IdKind<"THEME"> = THEME_IDImpl;
 
@@ -643,7 +663,10 @@ export const readTheme: Op<
 // ---- reads ----
 
 /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections,
- *  strongest first; derived connections through an entity whose derivation was cut say so. */
+ *  strongest first; derived connections through an entity whose derivation, as the call's sight reaches it, was cut
+ *  or is incomplete say so (`Derived`). */
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
   Page<Connection> & { readonly truncated: boolean },

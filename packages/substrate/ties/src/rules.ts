@@ -38,7 +38,7 @@ const shipped = (key: SystemRuleKey): SystemRule => ({
 export const isPairBound = (value: number): boolean => Number.isInteger(value) && value >= 1 && value <= PAIRS_MAX;
 
 /** The rule as held now, read through the transaction when one is open. */
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export function currentRule(state: TiesState, key: SystemRuleKey, tx: Transaction | null = null): SystemRule {
   const statement = sql`SELECT * FROM ${RULE} WHERE rule = ${key} ORDER BY version DESC LIMIT 1`;
   const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
@@ -57,7 +57,6 @@ export function currentRule(state: TiesState, key: SystemRuleKey, tx: Transactio
 export const allRules = (state: TiesState): readonly SystemRule[] => RULE_KEYS.map((key) => currentRule(state, key));
 
 /** Writes the next version of a rule as the member's act, over the version the member read. */
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export async function editRuleRun(
   state: TiesState,

@@ -39,6 +39,7 @@ import type {
   MembershipJudgment,
   MentionUnknown,
   NotAMember,
+  NotTheAuthor,
   NotThePlacer,
   Overlap,
   PassageUnknown,
@@ -56,6 +57,7 @@ import type {
   ThemeId,
   ThemeProposal,
   ThemeUnknown,
+  ValueNotCaptured,
   VerdictUnknown,
 } from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -293,7 +295,7 @@ export const assertConnection: Op<
 export const withdrawConnection: Op<
   WithdrawArgs,
   { readonly connection: Connection["id"] },
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
+  ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = authoredOp("withdraw_connection", parseWithdraw);
 
@@ -309,13 +311,13 @@ export const chooseMention: Op<
   "authored"
 > = authoredOp("choose_mention", parseChoose);
 
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const systemRules: Op<Record<string, never>, readonly SystemRule[], ArgumentsMalformed, "look"> = lookOp(
   "connection_rules",
   parseRules,
 );
 
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const editSystemRule: Op<
   EditRuleArgs,
   SystemRule,
@@ -327,7 +329,7 @@ export const editSystemRule: Op<
 export const judgeSharedIdentifier: Op<
   JudgeSharedArgs,
   SharedJudged,
-  ArgumentsMalformed | EndUnknown | EndNotInSpace,
+  ArgumentsMalformed | EndUnknown | EndNotInSpace | ValueNotCaptured,
   "authored"
 > = authoredOp("judge_shared_identifier", parseJudgeShared, ["interface"]);
 
@@ -342,7 +344,7 @@ export const attachStepSource: Op<
 export const withdrawStepSource: Op<
   WithdrawArgs,
   { readonly connection: Connection["id"] },
-  ArgumentsMalformed | NotAMember | ConnectionUnknown | TextMalformed,
+  ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = authoredOp("withdraw_step_source", parseWithdraw);
 

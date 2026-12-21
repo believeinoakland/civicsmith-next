@@ -15,9 +15,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Reference } from "@civicsmith/substrate-entities";
-import type { AssertedBy, Connection, ConnectionKind, Nature, SystemRuleKey } from "../contract.ts";
+import type { AssertedBy, Connection, ConnectionKind, MembershipJudgment, Nature, SystemRuleKey } from "../contract.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
-import { CHOICE, CONNECTION, DERIVATION } from "./tables.ts";
+import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
 
 /** The hub bound of every kind ties registers: the exploration's fan-out. */
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
@@ -115,6 +115,22 @@ function choicesOf(
   return out;
 }
 
+/** The latest member's judgment of an inferred membership, which stands over every earlier one, or `null`. */
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+function judgmentOf(state: TiesState, connection: string): MembershipJudgment | null {
+  const [row] = state.rows(
+    sql`SELECT verdict, author, made_at, reason FROM ${FILE_JUDGMENT} WHERE connection = ${connection} ORDER BY n DESC LIMIT 1`,
+  );
+  if (row === undefined) return null;
+  return {
+    verdict: text(row.verdict) === "rejected" ? "rejected" : "confirmed",
+    by: text(row.author) as Actor,
+    at: text(row.made_at) as Instant,
+    reason: text(row.reason),
+  };
+}
+
 /** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
  *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
  *  then the weaker of the two ends. */
@@ -159,6 +175,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     cites: JSON.parse(text(row.cites)) as CitedPassage[],
     inferred: Number(row.inferred) === 1,
     derivation: method === null || asOf === null ? null : { method, asOf },
+    judgment: kind === "file_member" ? judgmentOf(state, text(row.id)) : null,
     at: text(row.made_at) as Instant,
   };
 }
@@ -228,6 +245,7 @@ function link(from: string, to: string, at: Instant): Connection {
     cites: [],
     inferred: false,
     derivation: null,
+    judgment: null,
     at,
   };
 }
@@ -252,10 +270,4 @@ export function linksWith(state: TiesState, ctx: CallContext, node: string, memo
       if (source.ok) out.set(linkId(derived.from, node), link(derived.from, node, source.value.promotedAt));
     }
   return [...out.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-}
-
-/** Whether the last derivation through the entity was cut by its bound. */
-export function derivationCut(state: TiesState, entity: string): boolean {
-  const [row] = state.rows(sql`SELECT truncated FROM ${DERIVATION} WHERE entity = ${entity}`);
-  return row !== undefined && Number(row.truncated) === 1;
 }

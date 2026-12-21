@@ -102,7 +102,7 @@ export const Cases = casesObject({
     assert.deepEqual([derived.documents, derived.pairs, derived.truncated], [32, 496, true]);
   },
 
-  // canon:v82hmg — The kinds of connection to look for are data members can view and edit
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
   "with the pair rule turned off a derivation writes nothing, and the next one uses the rule's new bound": async (
     state,
   ) => {
@@ -170,6 +170,58 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, w.ctx.bo)).items.length, 1);
     value(await act(w, deriveThrough, { entity: person, bound: null }, w.ctx.bo));
     assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items.length, 3);
+  },
+
+  // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "whether connections through an entity are cut is judged under each reader's sight, whoever derived last": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    await naming(w, ["Pat Lee"], true);
+    await naming(w, ["Pat Lee"]);
+    await naming(w, ["Pat Lee"]);
+    const read = async (ctx = w.ctx.ann) => {
+      const page = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx));
+      return [page.items.length, page.truncated];
+    };
+    const bos = value(await act(w, deriveThrough, { entity: person, bound: null }, w.ctx.bo)).written;
+    assert.deepEqual([bos.documents, bos.pairs, bos.truncated], [2, 1, false]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+    assert.deepEqual(await read(), [1, true]);
+    const anns = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
+    assert.deepEqual([anns.documents, anns.pairs, anns.truncated], [2, 1, true]);
+    assert.deepEqual(await read(), [1, true]);
+    const narrower = value(await act(w, deriveThrough, { entity: person, bound: 1 }, w.ctx.bo)).written;
+    assert.deepEqual([narrower.documents, narrower.pairs, narrower.truncated], [2, 1, false]);
+    assert.deepEqual(await read(), [2, true]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    assert.deepEqual(await read(), [3, false]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "the consumer derives through at most a batch of entities a firing, and the rest at the next": async (state) => {
+    const w = await world(state);
+    const names = Array.from({ length: 101 }, (_, i) => `Pat Lee ${i}`);
+    for (const name of names) await entity(w, name, "person", [name]);
+    const pair = [capture(w), capture(w)];
+    for (const document of pair)
+      value(await act(w, resolve, { document, references: names.map((name, page) => ref(document, name, page)) }));
+    const [first] = pair;
+    assert.ok(first !== undefined);
+    const held = async () =>
+      value(await act(w, connectionsOf, { of: first, after: null, limit: 5000 })).items.filter(
+        (connection) => connection.kind === "mentioned_together",
+      ).length;
+    await fire(w.scheduler);
+    assert.equal(await held(), 100);
+    await fire(w.scheduler);
+    assert.equal(await held(), 101);
   },
 
   // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method

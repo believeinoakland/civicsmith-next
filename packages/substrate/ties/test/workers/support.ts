@@ -231,6 +231,8 @@ export type World = {
   /** The ids the hypothesis test answers true for. */
   readonly hypotheses: Set<string>;
   readonly captures: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** The record's tables in the meaning scope, where a case may bind another record kernel. */
+  readonly meaning: Parameters<typeof bindRecordPackage>[1];
   /** What ties was started with. */
   readonly start: TiesStart;
 };
@@ -370,6 +372,7 @@ export async function world(
     origins,
     hypotheses,
     captures,
+    meaning: stores.meaning,
     start,
   };
 }
@@ -393,9 +396,14 @@ export type EdgeEntry = {
   readonly note: string;
 };
 
-/** Promotes a captured document holding the edges given, restricted to project A (seen by Ann and Ada, never by Bo)
- *  when asked, and answers what the record answered. */
-export function promoteCapture(w: World, references: readonly EdgeEntry[], hidden = false) {
+/** Promotes a captured document holding the edges given and the text given, restricted to project A (seen by Ann and
+ *  Ada, never by Bo) when asked, and answers what the record answered. */
+export function promoteCapture(
+  w: World,
+  references: readonly EdgeEntry[],
+  hidden = false,
+  body = "The captured text.",
+) {
   const text = writeDocument(
     {
       id: "CAP-2026-0000",
@@ -414,7 +422,7 @@ export function promoteCapture(w: World, references: readonly EdgeEntry[], hidde
       reeval_pending: false,
       visuals: [],
     } as Parameters<typeof writeDocument>[0],
-    "## Text\nThe captured text.\n",
+    `## Text\n${body}\n`,
   );
   let answer: ReturnType<typeof promote> | null = null;
   transact(
@@ -436,15 +444,19 @@ export function promoteCapture(w: World, references: readonly EdgeEntry[], hidde
   return answer as ReturnType<typeof promote>;
 }
 
-/** Captures a document, linking with `links_to` to the documents given, hidden from Bo when asked; answers its id. */
-export function capture(w: World, options: { readonly links?: readonly string[]; readonly hidden?: boolean } = {}) {
+/** Captures a document, linking with `links_to` to the documents given, holding the text given, hidden from Bo when
+ *  asked; answers its id. */
+export function capture(
+  w: World,
+  options: { readonly links?: readonly string[]; readonly hidden?: boolean; readonly text?: string } = {},
+) {
   const links = (options.links ?? []).map((target) => ({
     kind: "links_to",
     target,
     status: "confirmed",
     note: "linked in the source",
   }));
-  return (value(promoteCapture(w, links, options.hidden === true)) as Promoted).bundle;
+  return (value(promoteCapture(w, links, options.hidden === true, options.text)) as Promoted).bundle;
 }
 
 /** Registers an entity and answers its id. */

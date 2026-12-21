@@ -9,6 +9,7 @@ import {
   asserted,
   attachStepSource,
   connectionKinds,
+  connectionsOf,
   editSystemRule,
   judgeFileMembership,
   judgeSharedIdentifier,
@@ -22,6 +23,12 @@ import { act, actor, capture, entity, onPage, refusedWith, value, type World, wo
 const B = { scale: "connection", letter: "B" };
 const C = { scale: "connection", letter: "C" };
 
+/** Two documents whose captured text writes one project number, each in its own way. */
+const holdingBoth = (w: World) => [
+  capture(w, { text: "Contract C12345 was let in March." }),
+  capture(w, { text: "Project c 12345 is late." }),
+];
+
 const shared = (w: World, first: string, second: string, reading: string | null = "agrees") =>
   act(w, judgeSharedIdentifier, {
     space: "project",
@@ -31,7 +38,6 @@ const shared = (w: World, first: string, second: string, reading: string | null 
   });
 
 export const Cases = casesObject({
-  // canon:v82hmg — The kinds of connection to look for are data members can view and edit
   // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
   "the system's rules are shipped at version 1 and each edit is the next version, as the member's act": async (
     state,
@@ -82,13 +88,48 @@ export const Cases = casesObject({
     refusedWith(await act(w, systemRules, { extra: 1 }), "arguments_malformed");
   },
 
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+  "a connection already asserted keeps the rule's version it names; the next one names the new version": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const [a, b] = holdingBoth(w);
+    assert.ok(a !== undefined && b !== undefined);
+    w.origins.set(a, "city-clerk");
+    w.origins.set(b, "county-assessor");
+    const kept = value(await shared(w, a, b)).written.connection;
+    const item = capture(w);
+    const file = capture(w);
+    const [member] = value(
+      await act(w, recordFileMemberships, { memberships: [{ item, file, basis: onPage(file) }] }),
+    ).written;
+    for (const rule of ["shared_identifier", "file_containment"])
+      value(await act(w, editSystemRule, { rule, enabled: true, pairBound: null, revises: 1, reason: "reviewed" }));
+    const version = (connection: { readonly assertedBy: unknown } | null | undefined) => connection?.assertedBy;
+    const [readShared] = value(await act(w, connectionsOf, { of: a, after: null, limit: 10 })).items;
+    assert.deepEqual(
+      [readShared?.id, version(readShared)],
+      [kept?.id, { by: "system", rule: "shared_identifier", version: 1 }],
+    );
+    const [readMember] = value(await act(w, asserted, { document: item, limit: 10 })).containment;
+    assert.deepEqual(
+      [readMember?.id, version(readMember)],
+      [member?.id, { by: "system", rule: "file_containment", version: 1 }],
+    );
+    const later = capture(w);
+    const [next] = value(
+      await act(w, recordFileMemberships, { memberships: [{ item: later, file, basis: onPage(file) }] }),
+    ).written;
+    assert.deepEqual(version(next), { by: "system", rule: "file_containment", version: 2 });
+  },
+
   // canon:r5ex3z — Grade is improvable
   // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
   "one identifier in two independent systems whose referent agrees is a connection at B, asserted by the system":
     async (state) => {
       const w = await world(state);
-      const a = capture(w);
-      const b = capture(w);
+      const [a, b] = holdingBoth(w);
+      assert.ok(a !== undefined && b !== undefined);
       w.origins.set(a, "city-clerk");
       w.origins.set(b, "county-assessor");
       const judged = value(await shared(w, a, b)).written;
@@ -109,14 +150,50 @@ export const Cases = casesObject({
         ["shared_identifier", a, b, B],
       );
       assert.deepEqual(connection.assertedBy, { by: "system", rule: "shared_identifier", version: 1 });
-      assert.equal(value(await shared(w, b, a)).written.connection?.id, connection.id);
+      assert.deepEqual(
+        connection.cites,
+        [a, b].map((document) => ({ document, extent: { kind: "document", ref: "the whole document" } })),
+      );
+      const reversed = await act(w, judgeSharedIdentifier, {
+        space: "project",
+        first: { document: b, value: "c 12345" },
+        second: { document: a, value: "C12345" },
+        reading: "agrees",
+      });
+      assert.equal(value(reversed).written.connection?.id, connection.id);
     },
+
+  // canon:4c74gj — A connection's grade states how it was established, and nothing else
+  // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+  "a value the captured text does not hold as written earns nothing, and is refused naming its document": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const [a, b] = holdingBoth(w);
+    const blank = capture(w);
+    assert.ok(a !== undefined && b !== undefined);
+    for (const document of [a, b, blank]) w.origins.set(document, document === b ? "county-assessor" : "city-clerk");
+    const judge = (first: string, firstValue: string, second: string, secondValue: string) =>
+      act(w, judgeSharedIdentifier, {
+        space: "project",
+        first: { document: first, value: firstValue },
+        second: { document: second, value: secondValue },
+        reading: "agrees",
+      });
+    refusedWith(await judge(blank, "C99999", b, "C99999"), "value_not_captured", [blank, b]);
+    refusedWith(await judge(a, "C12345", blank, "C12345"), "value_not_captured", [blank]);
+    refusedWith(await judge(a, "c 12345", b, "c 12345"), "value_not_captured", [a]);
+    const person = await entity(w, "Pat Lee");
+    refusedWith(await judge(a, "C12345", person, "C12345"), "value_not_captured", [person]);
+    assert.deepEqual(value(await act(w, connectionsOf, { of: b, after: null, limit: 10 })).items, []);
+    assert.equal(value(await judge(a, "C12345", b, "c 12345")).written.connection?.grade.letter, "B");
+  },
 
   // canon:r5ex3z — Grade is improvable
   "a judgment that does not count is held with its kind of no and makes no connection": async (state) => {
     const w = await world(state);
-    const a = capture(w);
-    const b = capture(w);
+    const [a, b] = holdingBoth(w);
+    assert.ok(a !== undefined && b !== undefined);
     const verdict = async (reading: string | null) => {
       const judged = value(await shared(w, a, b, reading)).written;
       return [judged.judgment.verdict, judged.connection];
@@ -144,8 +221,8 @@ export const Cases = casesObject({
     state,
   ) => {
     const w = await world(state);
-    const a = capture(w);
-    const hidden = capture(w, { hidden: true });
+    const a = capture(w, { text: "C12345" });
+    const hidden = capture(w, { hidden: true, text: "c 12345" });
     refusedWith(await shared(w, a, hidden, "maybe"), "arguments_malformed");
     refusedWith(
       await act(w, judgeSharedIdentifier, { space: "project", first: { document: a }, second: {}, reading: null }),
@@ -280,7 +357,20 @@ export const Cases = casesObject({
       "not_a_member",
     );
     refusedWith(await act(w, withdrawStepSource, { connection: source.id }), "arguments_malformed");
+    refusedWith(
+      await act(w, withdrawStepSource, { connection: source.id, reason: "not so" }, w.ctx.bo),
+      "not_the_author",
+    );
+    assert.deepEqual(
+      stepSourcesOf(w.ties, w.ctx.ann, relation).map((held) => held.id),
+      [source.id],
+    );
     value(await act(w, withdrawStepSource, { connection: source.id, reason: "misread" }));
+    assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ann, relation), []);
+    const again = value(
+      await act(w, attachStepSource, { relation, entity: person, passage: onPage(document, 2) }),
+    ).written;
+    value(await act(w, withdrawStepSource, { connection: again.id, reason: "an administrator's" }, w.ctx.ada));
     assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ann, relation), []);
   },
 
@@ -326,7 +416,21 @@ export const Cases = casesObject({
       await act(w, judgeFileMembership, { connection: held.id, verdict: "confirmed", reason: "printed under it" }),
     ).written;
     assert.deepEqual([judged.verdict, judged.by, judged.reason], ["confirmed", actor("ann"), "printed under it"]);
-    value(await act(w, judgeFileMembership, { connection: held.id, verdict: "rejected", reason: "wrong item" }));
+    assert.equal(held.judgment, null);
+    const standing = async () => {
+      const [read] = value(await act(w, asserted, { document: item, limit: 10 })).containment;
+      return [read?.judgment?.verdict, read?.judgment?.by, read?.judgment?.reason, read?.grade];
+    };
+    assert.deepEqual(await standing(), ["confirmed", actor("ann"), "printed under it", C]);
+    w.clock.advance(1000);
+    value(
+      await act(w, judgeFileMembership, { connection: held.id, verdict: "rejected", reason: "wrong item" }, w.ctx.ada),
+    );
+    assert.deepEqual(await standing(), ["rejected", actor("ada"), "wrong item", C]);
+    const [recorded] = value(
+      await act(w, recordFileMemberships, { memberships: [{ item, file, basis: onPage(hidden) }] }),
+    ).written;
+    assert.deepEqual([recorded?.id, recorded?.judgment?.verdict], [held.id, "rejected"]);
     refusedWith(
       await act(w, judgeFileMembership, { connection: held.id, verdict: "maybe", reason: "x" }),
       "verdict_unknown",

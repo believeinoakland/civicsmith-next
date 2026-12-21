@@ -1,6 +1,7 @@
 // The reads: a node's connections strongest first, page by page; a document's asserted connections apart; overlaps
 // between two people derived on read through traverse; and the read traverse walks, with a hub named by its size.
 import assert from "node:assert/strict";
+import { neighbours, type RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { createEntity, declareRelation, entityKinds, resolve } from "@civicsmith/substrate-entities";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -14,6 +15,7 @@ import {
   judgeSharedIdentifier,
   overlaps,
   registerOverlapKinds,
+  TIES_PACKAGE,
 } from "../../contract.ts";
 import { act, capture, entity, ref, refusedWith, value, type World, world } from "./support.ts";
 
@@ -41,9 +43,9 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     const linked = capture(w);
-    const d = capture(w, { links: [linked] });
+    const d = capture(w, { links: [linked], text: "Contract C12345." });
     const other = capture(w);
-    const twin = capture(w);
+    const twin = capture(w, { text: "Contract C12345." });
     w.origins.set(d, "city-clerk");
     w.origins.set(twin, "county-assessor");
     value(await act(w, assertConnection, { from: d, to: other, nature: "referential", basis: "x" }));
@@ -150,12 +152,19 @@ export const Cases = casesObject({
     state,
   ) => {
     const w = await world(state);
+    const kind = connectionKinds(w.ties).asserted_referential;
+    const temporal = connectionKinds(w.ties).asserted_temporal;
+    value(registerOverlapKinds(w.ties, [kind]));
     const d = capture(w);
+    const people: string[] = [];
     for (let i = 0; i < 1001; i += 1) {
       const person = value(await act(w, createEntity, { kind: "person", label: `P ${i}`, aliases: [] })).written.entity;
       value(await act(w, assertConnection, { from: d, to: person, nature: "referential", basis: "named" }));
+      people.push(person);
     }
-    const kind = connectionKinds(w.ties).asserted_referential;
+    const [pat, sam] = people;
+    assert.ok(pat !== undefined && sam !== undefined);
+    value(await act(w, assertConnection, { from: pat, to: d, nature: "temporal", basis: "before it" }));
     const walked = value(walk(w.traverse, w.ctx.ann, { from: d, to: null, kinds: [kind], at: AT, depth: 1 }));
     assert.deepEqual(
       walked.hubs.map((hub) => [hub.node, hub.kind, hub.setSize]),
@@ -163,6 +172,27 @@ export const Cases = casesObject({
     );
     assert.deepEqual(walked.paths, []);
     const page = value(await act(w, connectionsOf, { of: d, after: null, limit: 5000 }));
-    assert.equal(page.items.length, 1001);
+    assert.equal(page.items.length, 1002);
+    const asked = (kinds: readonly (typeof kind)[]) =>
+      value(neighbours(w.reader, w.ctx.ann, TIES_PACKAGE.name, { node: d, kinds, at: null, after: null, limit: 1000 }));
+    assert.deepEqual(asked([kind, temporal]).hub, { setSize: 1001 });
+    assert.deepEqual(asked([temporal]).hub, null);
+    const met = value(await act(w, overlaps, { a: pat, b: sam, at: AT }));
+    assert.deepEqual(
+      met.overlaps.map((overlap) => [overlap.shared, overlap.kind, overlap.setSize]),
+      [[d, kind, 999]],
+    );
+    assert.deepEqual(
+      met.hubs.map((hub) => [hub.node, hub.kind, hub.setSize]),
+      [[d, kind, 1001]],
+    );
+  },
+
+  "a walk the exploration refuses is refused with its own code": async (state) => {
+    const w = await world(state);
+    value(registerOverlapKinds(w.ties, ["no_such_kind" as RelationshipKindName]));
+    const { people } = await council(w);
+    const [pat, sam] = people;
+    refusedWith(await act(w, overlaps, { a: pat, b: sam, at: AT }), "kind_unregistered");
   },
 });

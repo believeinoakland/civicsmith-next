@@ -11,6 +11,7 @@ import {
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { readBundle, readFile } from "@civicsmith/kernel-record";
 import { append, sql, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type DocumentId, relationsOf } from "@civicsmith/substrate-entities";
 import type {
@@ -26,6 +27,7 @@ import type {
   SharedEnd,
   SharedJudged,
   TextMalformed,
+  ValueNotCaptured,
   VerdictUnknown,
 } from "../contract.ts";
 import { connectionGrade, connectionOf, seen, standingConnection, writeConnection } from "./connections.ts";
@@ -59,16 +61,39 @@ function sharedEnd(value: unknown): SharedEnd | null {
   return { document, value: value.value };
 }
 
+/** Whether the text of the document's captured content, the inline files of its live version as the call's sight
+ *  reads them, holds the value exactly as written. A large file's bytes are not the record's to read here, so a
+ *  document whose text is held only in one is not found to hold it. */
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+// canon:3sxgpd — The document's own bytes are the record's word on what it is
+function captureHolds(state: TiesState, ctx: CallContext, end: SharedEnd): boolean {
+  const bundle = readBundle(state.record, ctx, end.document);
+  if (!bundle.ok) return false;
+  return bundle.value.files.some((file) => {
+    if (file.held !== "inline") return false;
+    const read = readFile(state.record, ctx, end.document, file.path);
+    return read.ok && read.value.text.includes(end.value);
+  });
+}
+
+/** The whole of an end's document, which the connection cites on that side. */
+const wholeOf = (end: SharedEnd): CitedPassage =>
+  ({ document: end.document, extent: { kind: "document", ref: "the whole document" } }) as unknown as CitedPassage;
+
 /** Judges a pair with `found/id-spaces`, each end's system read through the origin reader, holds the judgment, and,
- *  where it is `shared` and the rule asserts, records a connection at B asserted by the system. */
+ *  where it is `shared` and the rule asserts, records a connection at B asserted by the system, citing each end's
+ *  document. An identifier earns B only where each capture holds it as written, so each end's value is looked for in
+ *  its document's text before the pair is judged. */
 // canon:r5ex3z — Grade is improvable
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
+// canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+// canon:9rb81p — A connection keeps the reference that determined it on each side
 export async function judgeSharedRun(
   state: TiesState,
   ctx: CallContext,
   args: JudgeSharedArgs,
-): Answer<SharedJudged, ArgumentsMalformed | EndUnknown | EndNotInSpace> {
+): Answer<SharedJudged, ArgumentsMalformed | EndUnknown | EndNotInSpace | ValueNotCaptured> {
   const first = sharedEnd(args.first);
   const second = sharedEnd(args.second);
   if (first === null || second === null) return refuse("arguments_malformed");
@@ -85,6 +110,9 @@ export async function judgeSharedRun(
     if (recognized === null) return refuse("end_not_in_space", { items: [end.document as Id<string>] });
     ends.push({ recognized, system: state.origin(ctx, end.document) });
   }
+  const uncaptured = [first, second].filter((end) => !captureHolds(state, ctx, end));
+  if (uncaptured.length > 0)
+    return refuse("value_not_captured", { items: [...new Set(uncaptured.map((end) => end.document))] as Id<string>[] });
   const [a, b] = ends;
   if (a === undefined || b === undefined) throw new TypeError("ties: a pair has two ends");
   const judged = judgePair(jurisdiction, space, a, b, args.reading as ReferentReading | null);
@@ -114,6 +142,7 @@ export async function judgeSharedRun(
               to: second.document,
               assertedBy: { by: "system", rule: "shared_identifier", version: rule.version },
               grade: connectionGrade("B"),
+              cites: [wholeOf(first), wholeOf(second)],
               pairKey,
               at: state.now(),
             })
@@ -129,10 +158,12 @@ export async function judgeSharedRun(
 }
 
 /** Records a member's source for a declared relation: a passage of a held document that states it, as an evidenced
- *  connection between the relation's two entities, graded in its own right. The same passage attached to the same
- *  relation again writes nothing and answers the source held. The relation is read through `entity`, one of its two
- *  ends. */
+ *  connection between the relation's two entities, graded in its own right at C: a member's reading that a captured
+ *  passage states the relation is correspondence, not an identifier matched at both ends. The same passage attached
+ *  to the same relation again writes nothing and answers the source held. The relation is read through `entity`, one
+ *  of its two ends. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
 export async function attachRun(
   state: TiesState,
   ctx: CallContext,

@@ -76,7 +76,12 @@ export async function overlapsRun(
     noteHubs(set.value.hubs);
     const hub = set.value.hubs.find((met) => met.node === shared && met.kind === first.kind);
     const holders = new Set(set.value.paths.map((path) => path.hops[0]?.reaches).filter((node) => node !== undefined));
-    const setSize = hub === undefined ? [...holders].filter((node) => !people.has(node)).length : hub.setSize;
+    // A hub's measure counts the node's relationships of the kind, the two people's own hops among them, so those are
+    // taken off to leave the others alone, as the walked set's count leaves out the two people.
+    const setSize =
+      hub === undefined
+        ? [...holders].filter((node) => !people.has(node)).length
+        : Math.max(0, hub.setSize - mine.length - theirs.length);
     for (const hopA of mine)
       for (const hopB of theirs)
         out.push({

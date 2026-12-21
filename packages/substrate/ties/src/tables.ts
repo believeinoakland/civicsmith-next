@@ -55,7 +55,7 @@ export const CHOICE = table(
 
 /** Every version of a system rule a member wrote after the shipped one: whether the system asserts on it, the pair
  *  bound, who wrote it, when and why. */
-// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const RULE = table(
   "rule",
   "append-only",
@@ -123,8 +123,9 @@ export const PLACEMENT = table(
   ]),
 );
 
-/** The last derivation through each entity: how many documents and pairs, the bound applied, whether it cut the set,
- *  and when. */
+/** The last derivation through each entity, under the sight of the call that made it: how many documents and pairs,
+ *  the bound applied, whether it cut the set, and when. A read judges a cut under its own sight from the bound alone
+ *  (`derivationCut`); the counts and the flag are that one call's. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export const DERIVATION = table(
   "derivation",
