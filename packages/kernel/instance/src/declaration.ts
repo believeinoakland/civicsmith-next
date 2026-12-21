@@ -24,8 +24,8 @@ export const INSTANCE_NAME: PackageName = settled(parsePackageName("@civicsmith/
 // canon:m86wyg — A write names the version of the component that produced it
 export const INSTANCE_VERSION = "1.0.0";
 
-// The one slot the producing team is written to: the key is held from the first write on, so a second is refused by
-// the store as well as by the op.
+// The one slot the producing team is written to. The op refuses a second team; the slot's key refuses, besides, any
+// row that differs from the one held.
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
 export const TEAM_TABLE: TableDeclaration = settled(

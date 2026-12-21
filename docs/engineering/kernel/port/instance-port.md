@@ -30,7 +30,7 @@ Both open notices on vkm3zt are met: statements read with `read` or `run` (SELEC
 ## Decisions (technical, left open by the canon)
 
 1. Each choice is a row in an append-only table, numbered past the highest; the newest by `write_order` stands. Tradeoff: history grows with each correction (a few rows a year), but nothing is ever updated.
-2. The door's parser checks shapes, slugs and held profiles; the handler checks the administrator, then checks profiles and zones again, because `call` reaches it unparsed. Tradeoff: a non-administrator learns only that an argument is malformed, never anything recorded.
+2. The door's parser checks only shapes; the handler checks the administrator, then the slug, the profiles or the zone, so the door and `call` check the same way and a non-administrator learns nothing of what they sent (changed by the fixes below, V1 and V2). Tradeoff: `recordTeam` and `chooseProfiles` take their arguments as text in the contract, not as branded values.
 3. A zone is known when `governingZone([], zone)` takes it, so nothing is recorded that every reader would pass over. Tradeoff: names `Intl` accepts but the profiles' grammar does not (`utc`, `EST`) are `zone_unknown`.
 4. Weights: `record_team` is `terminal`, never undone (jzwjqt); `choose_profiles` and `set_team_zone` are `reasoned` (bw2r6f), though no op carries a reason yet.
 5. The install's write is attributed to the actor `install`. Writes name `INSTANCE_VERSION` ("1.0.0"), raised by hand with each change to what is written.
@@ -41,3 +41,13 @@ Both open notices on vkm3zt are met: statements read with `read` or `run` (SELEC
 
 1. zn6py3, a1yezp (technical): the old code refused a test profile at install and in a choice; the contract offers no code, and `profileId` holds test profiles. Recommend: the installer and screens list only non-test profiles (`list()`'s `test`), and instance accepts any held profile; add `profile_is_test` only if an entry asks for it.
 2. bw2r6f, 21ce86 (for Bob, low priority): "reasoned" requires a reason, which neither op takes. Recommend assigning `reversible` to both (the same op takes the result back), or adding a reason argument when the rung is assigned.
+
+## Fixes (from the blind verification, `instance-verify.md`)
+
+- V1 fixed: `recordTeam`'s handler runs `parseTeamSlug`, so a package's `call` with a forged slug is refused `team_slug_malformed` and nothing is written (case added).
+- V2 fixed: the parsers check shape only and every authored op checks the administrator before the values, so a non-administrator gets `not_an_administrator` from all three, by the door and by `call` (case added). Contract change: `recordTeam`'s argument is `{ team: string }` and `chooseProfiles`'s is `{ profiles: readonly string[] }` (were `TeamSlug` and `ProfileChoice`), because the parser can no longer brand a value it has not checked; no other package's contract uses either op.
+- V3 fixed: `instanceReport` answers each entry projected onto `part`, `name` (fleet member), `build` and `binding`; the contract says anything else is dropped (case with a probe carrying a token added).
+- V4 fixed as citation, question raised: the two administrator-only cases now cite a1yezp ("the founder, an administrator"), and question `Q8nzrbps7` on y830vm asks whether its closed list gains recording the team and choosing profiles; the code keeps the contract.
+- V5 fixed: the session-only class list and its test cite ync1qf.
+- V6 fixed: `terminal` on `record_team` cites 21ce86 and 2044b9 beside jzwjqt (internal, no way back), with a test of the rung.
+- V7 fixed: the comment on the team's table says the op refuses a second team and the slot's key refuses only a differing row; the handler's comment says its read is what refuses.

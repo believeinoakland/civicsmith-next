@@ -52,7 +52,7 @@ test("the profiles and the report are looks every class but the stranger's may a
   }
 });
 
-// canon:y830vm — An administrator's powers beyond membership, and nothing else
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 test("recording the team, choosing profiles and setting the zone are authored acts of a signed-in session alone", () => {
   for (const description of [describeOp(recordTeam), describeOp(chooseProfiles), describeOp(setTeamZone)]) {
     assert.equal(description.nature, "authored", description.name);
@@ -64,6 +64,12 @@ test("recording the team, choosing profiles and setting the zone are authored ac
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 test("recording the team is published as never undone", () => {
   assert.equal(describeOp(recordTeam).weight?.neverUndone, true);
+});
+
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
+test("recording the team, internal and with no way back, is published at the terminal rung", () => {
+  assert.equal(describeOp(recordTeam).weight?.rung, "terminal");
 });
 
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned

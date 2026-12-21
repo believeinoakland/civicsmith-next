@@ -114,11 +114,12 @@ export const producingTeam: Op<Record<never, never>, ProducingTeam, never, "look
 export type TeamRecorded = "team_recorded";
 
 /** Takes the team's slug, and records it as the instance's producing team, once. Admitted to an administrator's
- *  session; an update never performs it. */
+ *  session; an update never performs it. The slug is taken as text and checked after the caller is found to
+ *  administer, so a caller refused as not administering learns nothing of it. */
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
 export const recordTeam: Op<
-  { readonly team: TeamSlug },
+  { readonly team: string },
   { readonly team: TeamSlug },
   ArgumentsMalformed | TeamSlugMalformed | NotAnAdministrator | TeamRecorded,
   "authored"
@@ -141,10 +142,11 @@ export const teamReader: (root: InstanceRoot) => ProducingTeamReader = teamReade
 export const profiles: Op<Record<never, never>, { readonly profiles: ProfileChoice }, never, "look"> = profilesImpl;
 
 /** Takes the profiles the instance is to use, none preselected and none allowed, and records the choice, every
- *  earlier one kept. Admitted to an administrator's session. */
+ *  earlier one kept. Admitted to an administrator's session. The ids are taken as text and checked after the caller is
+ *  found to administer, so a caller refused as not administering learns nothing of them. */
 // canon:a1yezp — Name the team and choose its jurisdiction profiles
 export const chooseProfiles: Op<
-  { readonly profiles: ProfileChoice },
+  { readonly profiles: readonly string[] },
   { readonly profiles: ProfileChoice },
   ArgumentsMalformed | NotAnAdministrator | ProfileUnknown | ProfileRepeated,
   "authored"
@@ -179,8 +181,9 @@ export const setTeamZone: Op<
 
 // ---- what it is ----
 
-/** Takes nothing, and answers every part's report as the runtime gives it at the moment asked, never a stored one.
- *  Admitted to every class but the stranger's. */
+/** Takes nothing, and answers every part's report as the runtime gives it at the moment asked, never a stored one,
+ *  each carrying only what `PartReport` names: anything else the probe gives is dropped. Admitted to every class but
+ *  the stranger's. */
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
 // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
 export const instanceReport: Op<Record<never, never>, readonly PartReport[], never, "look"> = instanceReportImpl;

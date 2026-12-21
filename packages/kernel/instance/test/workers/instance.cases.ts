@@ -2,7 +2,7 @@
 // kept by an update, the team's zone, and the report asked of the runtime at every call.
 import assert from "node:assert/strict";
 import { governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
-import { type Outcome, parseTeamSlug } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   admitCaller,
   bindOpsPackage,
@@ -53,7 +53,6 @@ const NOW = Date.UTC(2026, 11, 21, 9, 30);
 const AT = "2026-12-21T09:30:00.000Z";
 const STORE_NAME = value(parseStoreName("river-town"));
 const actor = (name: string) => value(parseActor(name));
-const slug = (text: string) => value(parseTeamSlug(text));
 
 const HELD = heldProfiles().map((p) => p.id);
 const [FIRST, SECOND] = HELD as [ProfileId, ProfileId];
@@ -177,7 +176,7 @@ export const Cases = casesObject({
     assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
     for (const team of ["late-town", "river-town"])
       assert.deepEqual(await ask(w, "record_team", "session-ann", { team }), { ok: false, code: "team_recorded" });
-    assert.deepEqual(await call(w.desk, await context(w, "session-ann"), recordTeam, { team: slug("late-town") }), {
+    assert.deepEqual(await call(w.desk, await context(w, "session-ann"), recordTeam, { team: "late-town" }), {
       ok: false,
       code: "team_recorded",
     });
@@ -186,7 +185,7 @@ export const Cases = casesObject({
     assert.deepEqual(await ask(again, "producing_team"), { ok: true, value: { team: "river-town" } });
   },
 
-  // canon:y830vm — An administrator's powers beyond membership, and nothing else
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
   "only an administrator's own session records the team; every other caller is refused and nothing is written": async (
     state,
   ) => {
@@ -195,7 +194,7 @@ export const Cases = casesObject({
       ok: false,
       code: "not_an_administrator",
     });
-    assert.deepEqual(await call(w.desk, await context(w, "session-bob"), recordTeam, { team: slug("river-town") }), {
+    assert.deepEqual(await call(w.desk, await context(w, "session-bob"), recordTeam, { team: "river-town" }), {
       ok: false,
       code: "not_an_administrator",
     });
@@ -226,8 +225,38 @@ export const Cases = casesObject({
         ok: false,
         code: "team_slug_malformed",
       });
+    // A package's `call` reaches the handler without the door's parser, and is held to the same check.
+    const ann = await context(w, "session-ann");
+    for (const team of ["River Town!", ""])
+      assert.deepEqual(await call(w.desk, ann, recordTeam, { team }), { ok: false, code: "team_slug_malformed" }, team);
     assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: null } });
   },
+
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
+  "a caller who does not administer is refused as such before anything they sent is checked, in every authored op":
+    async (state) => {
+      const w = world(state);
+      const sent = [
+        ["record_team", { team: "River Town!" }],
+        ["choose_profiles", { profiles: ["nowhere-profile", "nowhere-profile"] }],
+        ["set_team_zone", { zone: "Mars/Olympus_Mons" }],
+      ] as const;
+      for (const [op, args] of sent)
+        assert.deepEqual(await ask(w, op, "session-bob", args), { ok: false, code: "not_an_administrator" }, op);
+      const bob = await context(w, "session-bob");
+      assert.deepEqual(await call(w.desk, bob, recordTeam, { team: "River Town!" }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await call(w.desk, bob, chooseProfiles, { profiles: ["nowhere-profile"] }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+      assert.deepEqual(await call(w.desk, bob, setTeamZone, { zone: "Nowhere/Town" }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+    },
 
   // canon:xvg0vd — The store's recorded producing team governs
   "the team reader reads the store afresh at every call, so a team recorded after start is read from the next call on":
@@ -295,7 +324,7 @@ export const Cases = casesObject({
       assert.deepEqual(await ask(updated, "team_profiles", "session-ann"), { ok: true, value: { profiles: [] } });
     },
 
-  // canon:y830vm — An administrator's powers beyond membership, and nothing else
+  // canon:a1yezp — Name the team and choose its jurisdiction profiles
   "a choice of profiles from anyone but an administrator's session is refused and changes nothing": async (state) => {
     const w = world(state);
     installInstance(w.root, [FIRST]);
@@ -339,7 +368,7 @@ export const Cases = casesObject({
       ok: false,
       code: "profile_repeated",
     });
-    assert.deepEqual(await call(w.desk, ann, chooseProfiles, { profiles: ["nowhere-profile" as ProfileId] }), {
+    assert.deepEqual(await call(w.desk, ann, chooseProfiles, { profiles: ["nowhere-profile"] }), {
       ok: false,
       code: "profile_unknown",
     });
@@ -440,6 +469,23 @@ export const Cases = casesObject({
     for (const credential of ["session-bob", "assistant", "scheduler", "operator"])
       assert.deepEqual(await ask(w, "instance_report", credential), { ok: true, value: PROBED }, credential);
     assert.equal(w.probes(), 4);
+  },
+
+  // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+  "the report answers only each part, its name, its build and its binding, whatever else the probe gives": async (
+    state,
+  ) => {
+    const carrying = [
+      { part: "main", build: "b-7", binding: "healthy", token: "SECRET" },
+      { part: "fleet_member", name: "file-scanner", build: "f-2", binding: "unhealthy", url: "https://secret" },
+    ] as unknown as readonly PartReport[];
+    assert.deepEqual(await ask(world(state, carrying), "instance_report", "session-bob"), {
+      ok: true,
+      value: [
+        { part: "main", build: "b-7", binding: "healthy" },
+        { part: "fleet_member", name: "file-scanner", build: "f-2", binding: "unhealthy" },
+      ],
+    });
   },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears

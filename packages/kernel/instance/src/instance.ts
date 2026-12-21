@@ -1,6 +1,6 @@
 // Instance at run time: its hold for the composition root, the install act, the reader of the producing team, and the
 // handlers of its ops. Every value is read from the store at the moment asked; nothing is kept between calls.
-import type { Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Outcome, parseTeamSlug, type TeamSlug } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
   type DryRunMismatch,
@@ -13,6 +13,7 @@ import { type Actor, append, type PackageStore, parseActor, read, run, sql, tran
 import type {
   InstanceRoot,
   NotAnAdministrator,
+  PartReport,
   PartsProbe,
   ProducingTeamReader,
   ProfileChoice,
@@ -78,6 +79,18 @@ function recordedZone(store: PackageStore): string | null {
   return newest(store, sql`SELECT zone FROM ${ZONES_TABLE} ORDER BY write_order DESC LIMIT 1`, "zone");
 }
 
+/** Takes one part's report as the probe gives it, and returns only what `PartReport` names, so nothing else the probe
+ *  carries, such as a secret, is answered. */
+// canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+function reportOf(report: PartReport): PartReport {
+  const { build, binding } = report;
+  return Object.freeze(
+    report.part === "fleet_member"
+      ? { part: report.part, name: report.name, build, binding }
+      : { part: report.part, build, binding },
+  );
+}
+
 /** Appends a row numbered one past the table's highest, inside the transaction given. */
 function appendNext(
   tx: Parameters<typeof run>[0],
@@ -110,18 +123,23 @@ export function startInstance(
         ops,
         recordTeam,
         async (ctx, args) => {
+          // The slug is checked only once the caller administers, by the door and a package's `call` alike.
           const admin = administers(ctx);
           if (!admin.ok) return admin;
+          const team = parseTeamSlug(args.team);
+          if (!team.ok) return team;
           return transact(
             store,
             { producedBy: { component: INSTANCE_NAME, version: INSTANCE_VERSION }, actor: ctx.caller },
             (tx) => {
-              // Read inside the transaction, so no second recording can land between the read and the write.
+              // Read inside the transaction, so no second recording can land between the read and the write. This
+              // read is what refuses a second team: the slot's key refuses only a different row, and takes one
+              // identical to the held row as already held.
               // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
               const [held] = settled(run(tx, sql`SELECT team FROM ${TEAM_TABLE} LIMIT 1`), "a read of the team");
               if (held !== undefined) return { ok: false, code: "team_recorded" };
-              settled(append(tx, TEAM_TABLE, { slot: 1, team: args.team, by: ctx.caller }), "the team's write");
-              return { ok: true, value: { team: args.team } };
+              settled(append(tx, TEAM_TABLE, { slot: 1, team: team.value, by: ctx.caller }), "the team's write");
+              return { ok: true, value: { team: team.value } };
             },
           );
         },
@@ -141,9 +159,10 @@ export function startInstance(
         ops,
         chooseProfiles,
         async (ctx, args) => {
+          // canon:a1yezp — Name the team and choose its jurisdiction profiles
+          // The ids are checked only once the caller administers, by the door and a package's `call` alike.
           const admin = administers(ctx);
           if (!admin.ok) return admin;
-          // Checked again here: a package's `call` reaches the handler without the door's parser.
           const choice = checkChoice(args.profiles);
           if (!choice.ok) return choice;
           const written = writeChoice(store, ctx.caller, choice.value);
@@ -177,7 +196,14 @@ export function startInstance(
       ),
     // Asked of the runtime at every call and never kept, so the report is never older than the question.
     // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
-    () => provideOp(ops, instanceReport, async () => ({ ok: true, value: await parts() }), null, null),
+    () =>
+      provideOp(
+        ops,
+        instanceReport,
+        async () => ({ ok: true, value: Object.freeze((await parts()).map(reportOf)) }),
+        null,
+        null,
+      ),
   ];
   for (const provide of provisions) {
     const provided = provide();
