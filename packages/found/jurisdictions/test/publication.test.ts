@@ -13,7 +13,6 @@ const marked: any = (id: string, published: unknown, extra: any = {}) => {
 };
 const codesAt: any = (r: any, path: string) => r.errors.filter((e: any) => e.path === path).map((e: any) => e.code);
 
-// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 test("Spaces: a space may say whether its identifiers are published at source, as a boolean with a basis", () => {
   assert.equal(validate(marked("test-a", false)).ok, true);
   assert.equal(validate(marked("test-a", true)).ok, true);

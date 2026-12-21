@@ -6,7 +6,6 @@ import { compile, field, formsOf, isObj, isSpace, matchForm, objs, spaceEntry, s
 // canon:qpehrt — Each space carries its own check that the referent agrees
 const referentOf = (space: IdSpace): Space["referent"] => (space === "fund" ? "name" : "reading");
 
-// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 function publishedOf(j: Jurisdiction, space: IdSpace): boolean | null {
   const p = field(spaceEntry(j, space), "publication");
   if (!isObj(p)) return null;
