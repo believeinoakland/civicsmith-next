@@ -87,6 +87,24 @@ export const Cases = casesObject({
     assert.equal(await w.code(undefined, signIn, { handle: "ann", password: PASSWORD }), "accepted");
   },
 
+  "callers that carry no source count together: ten refused pause the next, and an address not text carries none":
+    async (state) => {
+      const w = world(state);
+      const fay = await w.founded();
+      await w.member("ann", fay);
+      for (let n = 1; n <= 10; n++) assert.equal(await signingIn(w, `guess-${n}`, WRONG), "sign_in_refused");
+      assert.equal(await signingIn(w, "ann", PASSWORD), "sign_in_paused", "another account, no address");
+      for (const source of ["", 42, null])
+        assert.equal(
+          await w
+            .door({ op: "sign_in", args: { handle: "ann", password: PASSWORD }, source })
+            .then((answer) => (answer.ok ? "accepted" : answer.code)),
+          "sign_in_paused",
+          `an address of ${JSON.stringify(source)} counts with no address`,
+        );
+      assert.equal(await signingIn(w, "ann", PASSWORD, address(1)), "accepted", "a caller with an address goes on");
+    },
+
   "the counts hold only keyed digests, never a handle or an address": async (state) => {
     const w = world(state);
     await w.founded();

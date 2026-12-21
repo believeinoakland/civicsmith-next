@@ -396,17 +396,19 @@ export const Cases = casesObject({
 
   // canon:06a5jy — Firing
   "a consumer's work is given the scheduler's call context": async (state) => {
+    // The context came through no door, so it carries no caller source; and the world registers no key of caller
+    // sources, which only the door waits for (`AdmissionUnready`).
     const w = world(state);
     const seen: unknown[] = [];
     register(w.hold("intake-capture"), {
       ...consumer("drain", { due: () => NOW }),
       run: async (ctx) => {
-        seen.push([ctx.class, ctx.caller, ctx.sight.projects, ctx.session]);
+        seen.push([ctx.class, ctx.caller, ctx.sight.projects, ctx.session, ctx.source]);
         return { endedRows: false };
       },
     });
     await fire(w.scheduler);
-    assert.deepEqual(seen, [["scheduler", "scheduler", "all", null]]);
+    assert.deepEqual(seen, [["scheduler", "scheduler", "all", null, null]]);
   },
 
   // canon:06a5jy — Firing

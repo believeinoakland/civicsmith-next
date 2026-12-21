@@ -298,11 +298,26 @@ export const large = (path: string, digest: Sha256Hex, bytes = 1000): GivenFile 
   bytes,
 });
 
-/** A new document holding the files given, promoted through intake's hold in the transaction given. */
-export function createDocument(w: World, tx: Transaction, files: readonly GivenFile[], ctx = w.ctx.ann): Promoted {
+/** The project Ann sees and Bo does not. */
+export const ANNS = id("PRJ-2026-0001");
+
+/** A new document holding the files given, promoted through intake's hold in the transaction given; its sight
+ *  restricted to the projects given, if any. */
+export function createDocument(
+  w: World,
+  tx: Transaction,
+  files: readonly GivenFile[],
+  ctx = w.ctx.ann,
+  restrictedTo?: readonly Id<string>[],
+): Promoted {
   return value(
     promote(w.intake, tx, ctx, {
-      target: { create: "document" as ObjectTypeName, year: 2026, slug: null },
+      target: {
+        create: "document" as ObjectTypeName,
+        year: 2026,
+        slug: null,
+        ...(restrictedTo === undefined ? {} : { restrictedTo }),
+      },
       writer: { writer: "authored" },
       files: [inline("bundle.md", documentOf()), ...files],
       resolves: [],
@@ -329,18 +344,23 @@ export type Captured = {
   readonly receipt: Receipt;
 };
 
-/** Captures bytes as intake does: in one transaction, a new document holding them as a large file, their register row
- *  homing them there, and their receipt. */
+/** Captures bytes as intake does: in one transaction, a new document holding them as a large file (its sight restricted
+ *  to the projects given, if any), their register row homing them there, and their receipt. */
 export function capture(
   w: World,
   digest: Sha256Hex,
   observed: Observation = direct(),
-  options: { readonly ctx?: CallContext; readonly evidence?: EvidenceClass; readonly parts?: readonly Part[] } = {},
+  options: {
+    readonly ctx?: CallContext;
+    readonly evidence?: EvidenceClass;
+    readonly parts?: readonly Part[];
+    readonly restrictedTo?: readonly Id<string>[];
+  } = {},
 ): Captured {
   const ctx = options.ctx ?? w.ctx.ann;
   return value(
     inTx(w.intakeStore, (tx) => {
-      const made = createDocument(w, tx, [large("capture.bin", digest)], ctx);
+      const made = createDocument(w, tx, [large("capture.bin", digest)], ctx, options.restrictedTo);
       const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? []);
       if (!registered.ok) return registered;
       const received = recordReceipt(

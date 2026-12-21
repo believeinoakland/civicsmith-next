@@ -4,7 +4,7 @@
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRaised,
   CaptureUnhomed,
@@ -19,7 +19,18 @@ import type {
   Receipt,
 } from "../contract.ts";
 import { buildChain, type ContainerChain, observationNamed } from "./chain.ts";
-import { documentProject, Kernel, must, pageSize, rows, runIn, sightValues, wholeAtLeast } from "./kernel.ts";
+import {
+  documentProject,
+  Kernel,
+  must,
+  pageSize,
+  rows,
+  runIn,
+  seenBy,
+  seenPage,
+  sightValues,
+  wholeAtLeast,
+} from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type HeldReceipt, raisedOf, receiptOf } from "./rows.ts";
 import { DETERMINATIONS, RAISED, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
@@ -30,14 +41,20 @@ export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
 // The chain of the container an unpacked capture was cut from, read in the transaction from the container's receipts
 // the caller may see: a fetched receipt before one that was not, then the one inside the fewest containers, then the
 // oldest; `null` when the caller may see none, so the depth and the route are never read from nothing.
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
-function containerChain(own: Transaction, ctx: CallContext, container: Sha256Hex): ContainerChain | null {
+function containerChain(
+  kernel: Kernel,
+  own: Transaction,
+  ctx: CallContext,
+  container: Sha256Hex,
+): ContainerChain | null {
   const { all, seen } = sightValues(ctx.sight);
-  const [row] = runIn(
+  const row = runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq LIMIT 1`,
-  );
+    sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${container} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY fetched DESC, depth, seq`,
+  ).find(seenBy(kernel, ctx));
   if (row === undefined) return null;
   const held = receiptOf(row);
   return { hops: held.receipt.hops, fetched: held.receipt.fetched, depth: held.depth };
@@ -71,7 +88,7 @@ export function recordReceipt(
   let container: ContainerChain | null = null;
   if (observed.route === "unpacked") {
     const [registered] = runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE capture = ${observed.container}`);
-    container = registered === undefined ? null : containerChain(own, ctx, observed.container);
+    container = registered === undefined ? null : containerChain(kernel, own, ctx, observed.container);
     if (container === null) return refuse("container_unregistered");
   }
   const at = kernel.now();
@@ -97,6 +114,7 @@ export function recordReceipt(
       capture,
       document,
       project: seen.project,
+      restricted_to: seen.restrictedTo,
       route: receipt.route,
       fetched: receipt.fetched ? 1 : 0,
       hops: canonicalJson(receipt.hops as unknown as JsonValue),
@@ -118,12 +136,15 @@ export function recordReceipt(
 }
 
 /** Every receipt of the capture the context may see, oldest first, with what its row holds beside it. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function heldReceiptsOf(kernel: Kernel, ctx: CallContext, capture: Sha256Hex): readonly HeldReceipt[] {
   const { all, seen } = sightValues(ctx.sight);
   return rows(
     kernel,
     sql`SELECT * FROM ${RECEIPTS} WHERE capture = ${capture} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq`,
-  ).map(receiptOf);
+  )
+    .filter(seenBy(kernel, ctx))
+    .map(receiptOf);
 }
 
 // canon:pspvfz — Provenance
@@ -131,14 +152,18 @@ export function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sh
   return heldReceiptsOf(Kernel.of(provenance), ctx, capture).map((held) => held.receipt);
 }
 
-// A page of receipts read by number, and the number to read the next page after: the last read, or where it started.
-function page(
-  found: readonly HeldReceipt[],
-  after: number,
-): { readonly receipts: readonly Receipt[]; readonly next: number } {
-  return { receipts: found.map((held) => held.receipt), next: found.at(-1)?.seq ?? after };
+// A page of receipts read by number, and the number to read the next page after: the last read, seen or not, or where
+// it started.
+function page(read: { readonly found: readonly Row[]; readonly last: number }): {
+  readonly receipts: readonly Receipt[];
+  readonly next: number;
+} {
+  return { receipts: read.found.map((row) => receiptOf(row).receipt), next: read.last };
 }
 
+const seqOf = (row: Row): number => Number(row.seq);
+
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function receiptsAt(
   provenance: Provenance,
   ctx: CallContext,
@@ -149,16 +174,23 @@ export function receiptsAt(
   const kernel = Kernel.of(provenance);
   const from = wholeAtLeast(after, 0);
   const { all, seen } = sightValues(ctx.sight);
-  const found = rows(
-    kernel,
-    sql`SELECT * FROM ${RECEIPTS} WHERE address = ${address} AND seq > ${from} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq LIMIT ${pageSize(limit)}`,
-  ).map(receiptOf);
-  return page(found, from);
+  return page(
+    seenPage(
+      kernel,
+      ctx,
+      limit,
+      from,
+      (after, size) =>
+        sql`SELECT * FROM ${RECEIPTS} WHERE address = ${address} AND seq > ${after} AND (project IS NULL OR ${all} = 1 OR project IN (SELECT value FROM json_each(${seen}))) ORDER BY seq LIMIT ${size}`,
+      seqOf,
+    ),
+  );
 }
 
 // A receipt awaits a member while its authority was recorded undetermined at capture and no member has determined its
 // document's authority of that capture since.
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function awaitingDetermination(
   provenance: Provenance,
   ctx: CallContext,
@@ -168,11 +200,17 @@ export function awaitingDetermination(
   const kernel = Kernel.of(provenance);
   const from = wholeAtLeast(after, 0);
   const { all, seen } = sightValues(ctx.sight);
-  const found = rows(
-    kernel,
-    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.authority_status = 'undetermined' AND r.seq > ${from} AND (r.project IS NULL OR ${all} = 1 OR r.project IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM ${DETERMINATIONS} AS d WHERE d.capture = r.capture AND d.document = r.document AND d.after_receipt >= r.seq) ORDER BY r.seq LIMIT ${pageSize(limit)}`,
-  ).map(receiptOf);
-  return page(found, from);
+  return page(
+    seenPage(
+      kernel,
+      ctx,
+      limit,
+      from,
+      (after, size) =>
+        sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.authority_status = 'undetermined' AND r.seq > ${after} AND (r.project IS NULL OR ${all} = 1 OR r.project IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM ${DETERMINATIONS} AS d WHERE d.capture = r.capture AND d.document = r.document AND d.after_receipt >= r.seq) ORDER BY r.seq LIMIT ${size}`,
+      seqOf,
+    ),
+  );
 }
 
 // canon:y0cd3w — An undetermined authority raises a task
