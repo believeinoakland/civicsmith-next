@@ -104,8 +104,8 @@ test("a group's notices come newest first, a page at a time, with a cursor to th
 
 test("new notices record their sender: the change for a requirement, the package for a flaw or a contract", async () => {
   const { e, k, change } = await seeded();
-  const rows = e.DB.db.prepare("SELECT kind, package, sender FROM notice ORDER BY kind, package").all().map((r) => [r.kind, r.package, r.sender]);
-  assert.deepEqual(rows, [["contract", k.b, k.a], ["flaw", k.a, k.a], ["requirement", k.a, change], ["requirement", k.b, change]]);
+  const rows = e.DB.db.prepare("SELECT kind, package, sender FROM notice").all().map((r) => [r.kind, r.package, r.sender].join(" ")).sort();
+  assert.deepEqual(rows, [["contract", k.b, k.a], ["flaw", k.a, k.a], ["requirement", k.a, change], ["requirement", k.b, change]].map((r) => r.join(" ")).sort());
 });
 
 test("migration 0003 adds the sender to an existing database and backfills what the rows show", async () => {
