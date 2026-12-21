@@ -1,0 +1,216 @@
+// The contract's own record as its bundle holds it: `bundle.md`, the record's document; `contract.json`, the contract
+// entity, its kind, its instrument's key and its period; and one `terms/<n>.json` per version of its terms, with that
+// version's text, the document amending it and its clauses. Who held a version and when is read from contracts' own
+// table, which takes them from the write the record stamped. Every write goes through `kernel/record`'s one write path,
+// in the caller's transaction.
+import type { InstrumentKey } from "@civicsmith/found-passages";
+import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type GivenFile, type Promoted, promote, readBundle, readFile } from "@civicsmith/kernel-record";
+import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { DocumentId, EntityId } from "@civicsmith/substrate-entities";
+import type { Clause, ContractKind, ContractRecord, Period, TermsVersion, VersionNumber } from "../contract.ts";
+import { CONTRACT_TYPE, HELD_STATE, PACKAGE_NAME } from "./declare.ts";
+import { must } from "./outcome.ts";
+import { type ContractsState, runIn, text } from "./state.ts";
+import { CONTRACT, VERSION } from "./tables.ts";
+
+/** The path of the record's own file. */
+const RECORD_PATH = "contract.json";
+/** The path of a version's file. */
+const termsPath = (version: number): string => `terms/${version}.json`;
+
+/** What `contract.json` holds. */
+export type HeldRecord = {
+  readonly contract: EntityId;
+  readonly kind: ContractKind;
+  readonly instrument: InstrumentKey | null;
+  readonly period: Period;
+};
+
+/** What a version's file holds; who held it and when are the version table's. */
+export type HeldVersion = {
+  readonly version: VersionNumber;
+  readonly text: TermsVersion["text"];
+  readonly amendedBy: DocumentId | null;
+  readonly clauses: readonly Clause[];
+};
+
+/** A contract's index row: the bundle that holds its record, its kind, its instrument and how many versions it holds. */
+export type Indexed = {
+  readonly bundle: Id<string>;
+  readonly kind: ContractKind;
+  readonly instrument: InstrumentKey | null;
+};
+
+/** The contract's index row, read through the transaction when one is open; `null` while it has no record. */
+export function indexed(state: ContractsState, contract: EntityId, tx: Transaction | null = null): Indexed | null {
+  const statement = sql`SELECT bundle, kind, instrument FROM ${CONTRACT} WHERE entity = ${contract}`;
+  const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
+  if (row === undefined) return null;
+  return {
+    bundle: text(row.bundle) as Id<string>,
+    kind: text(row.kind) as ContractKind,
+    instrument: row.instrument === null ? null : (text(row.instrument) as InstrumentKey),
+  };
+}
+
+/** The record's document: the core fields, the ones the record writes left for it to write. */
+function documentOf(contract: EntityId): string {
+  return writeDocument(
+    {
+      id: "CTR-2026-0000",
+      object_type: CONTRACT_TYPE,
+      schema: `${CONTRACT_TYPE}@1`,
+      title: contract,
+      current_state: HELD_STATE,
+      prior_state: null,
+      created: "2026-01-01T00:00:00Z",
+      last_updated: "2026-01-01T00:00:00Z",
+      produced_by: PACKAGE_NAME,
+      group: null,
+      references: [],
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+    } as Parameters<typeof writeDocument>[0],
+    "",
+  );
+}
+
+const inline = (path: string, value: unknown): GivenFile => ({
+  held: "inline",
+  path,
+  text: canonicalJson(value as JsonValue),
+  sha256: null,
+});
+
+/** A write the record lands; any other answer is a defect here, since every write is judged before it is made and the
+ *  base is read in the same transaction. */
+function landed(outcome: ReturnType<typeof promote>): Promoted {
+  if (!outcome.ok) throw new TypeError(`contracts: the record refused a write (${outcome.code})`);
+  if (outcome.value.landed !== "promoted") throw new TypeError("contracts: a write over the live version diverged");
+  return outcome.value;
+}
+
+/** The year the contract's entity id carries, which its bundle's id carries too: the bundle is made with no clock, and
+ *  its id is never offered. */
+function yearOf(contract: EntityId): number {
+  const year = /^ENT-(\d{4})-/.exec(contract)?.[1];
+  if (year === undefined) throw new TypeError("contracts: a contract entity's id carries no year");
+  return Number(year);
+}
+
+/** Creates the contract's bundle holding its record, and indexes it. */
+// canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
+// canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
+export function createRecord(state: ContractsState, tx: Transaction, ctx: CallContext, held: HeldRecord): Promoted {
+  const made = landed(
+    promote(state.record, tx, ctx, {
+      target: { create: CONTRACT_TYPE, year: yearOf(held.contract), slug: null },
+      writer: { writer: "authored" },
+      files: [
+        { held: "inline", path: "bundle.md", text: documentOf(held.contract), sha256: null },
+        inline(RECORD_PATH, held),
+      ],
+      resolves: [],
+    }),
+  );
+  runIn(
+    tx,
+    sql`INSERT INTO ${CONTRACT} (entity, bundle, kind, instrument) VALUES (${held.contract}, ${made.bundle}, ${held.kind}, ${held.instrument})`,
+  );
+  return made;
+}
+
+/** The live document, which a revision writes again as it is: the record keeps it current. */
+function documentText(state: ContractsState, ctx: CallContext, bundle: Id<string>): string {
+  const file = readFile(state.record, ctx, bundle, "bundle.md");
+  if (!file.ok) throw new TypeError(`contracts: a contract's document is not readable (${file.code})`);
+  return file.value.text;
+}
+
+/** Revises the contract's bundle with the record and the versions given, the files it does not name carried forward,
+ *  and keeps the index in step. */
+export function reviseRecord(
+  state: ContractsState,
+  tx: Transaction,
+  ctx: CallContext,
+  bundle: Id<string>,
+  held: HeldRecord,
+  versions: readonly HeldVersion[],
+): Promoted {
+  const live = readBundle(state.record, ctx, bundle);
+  if (!live.ok) throw new TypeError(`contracts: a contract's bundle is not readable (${live.code})`);
+  const made = landed(
+    promote(state.record, tx, ctx, {
+      target: { bundle, base: live.value.version },
+      writer: { writer: "authored" },
+      files: [
+        { held: "inline", path: "bundle.md", text: documentText(state, ctx, bundle), sha256: null },
+        inline(RECORD_PATH, held),
+        ...versions.map((one) => inline(termsPath(one.version), one)),
+      ],
+      resolves: [],
+    }),
+  );
+  runIn(
+    tx,
+    sql`UPDATE ${CONTRACT} SET kind = ${held.kind}, instrument = ${held.instrument} WHERE entity = ${held.contract}`,
+  );
+  return made;
+}
+
+/** Records who held a new version and when, as the record stamped the write. */
+export function dateVersion(tx: Transaction, contract: EntityId, version: number, made: Promoted, ctx: CallContext) {
+  must(append(tx, VERSION, { entity: contract, version, author: ctx.caller, made_at: made.at }), "a version's row");
+}
+
+function fileOf(state: ContractsState, ctx: CallContext, bundle: Id<string>, path: string): unknown {
+  const file = readFile(state.record, ctx, bundle, path);
+  if (!file.ok) throw new TypeError(`contracts: a contract's file is not readable (${file.code})`);
+  return JSON.parse(file.value.text);
+}
+
+/** The record's own file. */
+export function heldRecord(state: ContractsState, ctx: CallContext, bundle: Id<string>): HeldRecord {
+  return fileOf(state, ctx, bundle, RECORD_PATH) as HeldRecord;
+}
+
+/** How many versions of its terms the contract holds. */
+export function versionCount(state: ContractsState, contract: EntityId, tx: Transaction | null = null): number {
+  const statement = sql`SELECT count(*) AS n FROM ${VERSION} WHERE entity = ${contract}`;
+  const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
+  return Number(row?.n ?? 0);
+}
+
+/** One version's file. */
+export function heldVersion(state: ContractsState, ctx: CallContext, bundle: Id<string>, version: number): HeldVersion {
+  return fileOf(state, ctx, bundle, termsPath(version)) as HeldVersion;
+}
+
+/** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. */
+export function recordOf(state: ContractsState, ctx: CallContext, contract: EntityId, index: Indexed): ContractRecord {
+  const held = heldRecord(state, ctx, index.bundle);
+  const dated = state.rows(
+    sql`SELECT version, author, made_at FROM ${VERSION} WHERE entity = ${contract} ORDER BY version`,
+  );
+  const versions = dated.map((row): TermsVersion => {
+    const one = heldVersion(state, ctx, index.bundle, Number(row.version));
+    return {
+      version: one.version,
+      text: one.text,
+      amendedBy: one.amendedBy,
+      by: text(row.author) as TermsVersion["by"],
+      at: text(row.made_at) as TermsVersion["at"],
+      clauses: one.clauses,
+    };
+  });
+  return {
+    contract: held.contract,
+    kind: held.kind,
+    terms: held.instrument === null ? null : { instrument: held.instrument, versions },
+    period: held.period,
+  };
+}

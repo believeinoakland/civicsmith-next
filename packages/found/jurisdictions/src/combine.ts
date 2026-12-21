@@ -534,6 +534,13 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
               delete e.sector;
             },
           ],
+          [
+            "publication",
+            (e: Raw) => (isObj(e.publication) ? e.publication.published : null),
+            (e: Raw) => {
+              delete e.publication;
+            },
+          ],
         ],
         false,
       ],

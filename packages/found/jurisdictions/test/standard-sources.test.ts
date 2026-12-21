@@ -1134,3 +1134,60 @@ test("The first profile holds Alameda County's procurement contracts, read in th
   for (const s of f.standard_sources.filter((x: any) => x !== pc))
     assert.equal(rx(s.cite).test("Procurement Contract No. 30860"), false, `${s.source} takes a procurement contract`);
 });
+
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+test("A contracts source may mark whether its body publishes its contract numbers; no other source may, and profiles that disagree withhold the mark", () => {
+  const t: any = get(TEST);
+  const i: any = at(t, "contract");
+  const marked: any = (publication: any) =>
+    breakT((p: any) => {
+      p.standard_sources[i].publication = publication;
+    });
+  assert.equal(marked({ published: false, basis: "TEST" }).ok, true, "unpublished at source");
+  assert.equal(marked({ published: true, basis: "TEST" }).ok, true, "published");
+  assert.ok(
+    hasError(
+      marked({ published: "no", basis: "TEST" }),
+      "value_invalid",
+      `standard_sources[${i}].publication.published`,
+    ),
+  );
+  assert.ok(hasError(marked(false), "value_invalid", `standard_sources[${i}].publication`));
+  assert.ok(
+    hasError(marked({ published: false }), "basis_missing", `standard_sources[${i}].publication.basis`),
+    "the mark names its basis",
+  );
+  assert.ok(
+    hasError(
+      marked({ published: false, basis: "TEST", seen: 1 }),
+      "unknown_section",
+      `standard_sources[${i}].publication.seen`,
+    ),
+  );
+  const policy: any = t.standard_sources.findIndex((s: any) => s.kind === "policy");
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.standard_sources[policy].publication = { published: false, basis: "TEST" };
+      }),
+      "value_invalid",
+      `standard_sources[${policy}].publication`,
+    ),
+    "only a contracts source carries the mark",
+  );
+  const unpublished: any = (p: any) => {
+    src(p, "contract").publication = { published: false, basis: "TEST" };
+  };
+  const kept: any = combine([TEST, other(unpublished)]);
+  assert.deepEqual(kept.conflicts.filter((x: any) => x.at.startsWith("standard_sources")).length, 1);
+  assert.equal(
+    kept.view.standard_sources.find((s: any) => s.kind === "contract").publication,
+    undefined,
+    "a mark only one profile gives is withheld where another gives the source unmarked",
+  );
+  const both: any = combine([
+    other(unpublished),
+    { ...other(unpublished), id: "test-third", name: "Third", covers: ["Third"] },
+  ]);
+  assert.deepEqual(both.view.standard_sources.find((s: any) => s.kind === "contract").publication.published, false);
+});
