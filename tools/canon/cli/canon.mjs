@@ -3,7 +3,7 @@
 // Hosted: CANON_URL and CANON_TOKEN in the environment. Local (tests, offline work): CANON_DB=<file>.
 // The role is given per session as an argument: --as architect | builder (default builder).
 // Long text (a fold, a question, an answer) goes in a file, never on the command line.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
@@ -31,7 +31,8 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            without a package, the packages that have open notices, lowest tier first
   notice <package> <subject> <file> --kind flaw|contract [--packages <key>,<key>]
                            raise a flaw in a package's contract, or a contract change for the packages that use it
-  notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work`;
+  notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work
+  package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
@@ -182,6 +183,20 @@ async function main() {
     case "notice": return print(await api("POST", "/api/notice", { package: rest[0], subject: rest[1], kind: args.kind,
       detail: readFileSync(rest[2], "utf8").trim(), packages: args.packages ? args.packages.split(",").filter(Boolean) : undefined }), (d) => `raised for ${d.raised.join(", ")}`);
     case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
+    case "package-keys": {
+      // The list a package's CLAUDE.md holds between its markers: the entries its package entry implements, with
+      // their titles, in the one citation form. Generated here and never written by hand.
+      const dir = rest[0].replace(/\/+$/, ""), file = `${dir}/CLAUDE.md`;
+      const pkgs = await api("GET", "/api/packages"), pkg = packageOf(`${dir}/CLAUDE.md`, pkgs);
+      if (!pkg) throw new Error(`no package entry is titled for ${dir}`);
+      const list = await api("GET", `/api/implements?key=${enc(pkg)}`);
+      const keys = list.map((e) => `// canon:${e.key} — ${e.title}`).join("\n");
+      const text = readFileSync(file, "utf8");
+      const re = /(<!-- canon:keys -->\n)[\s\S]*?(<!-- \/canon:keys -->)/;
+      if (!re.test(text)) throw new Error(`${file} has no <!-- canon:keys --> ... <!-- /canon:keys --> markers`);
+      writeFileSync(file, text.replace(re, (_, a, b) => `${a}\`\`\`\n// canon:${pkg} — ${pkgs.find((e) => e.key === pkg).title}\n${keys}\n\`\`\`\n${b}`));
+      return print(list, (d) => `${file}: ${d.length} keys`);
+    }
     default: console.error(USAGE); process.exitCode = 2;
   }
 }
