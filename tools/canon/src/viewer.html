@@ -161,12 +161,16 @@ const KIND_ICONS = {
   package: svg('<path d="M8 .8l6.5 3.4v7.6L8 15.2 1.5 11.8V4.2z" fill="none" stroke-width="1.5" stroke-linejoin="round"/><path d="M1.8 4.4L8 7.7l6.2-3.3M8 7.7v7.2" fill="none" stroke-width="1.4"/>'),
   property: svg('<path d="M1 2.2C1 1.5 1.5 1 2.2 1h5.2l7.3 7.3c.5.5.5 1.2 0 1.7l-4.7 4.7c-.5.5-1.2.5-1.7 0L1 7.4zm3.6 3.9a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z" fill-rule="evenodd"/>'),
 };
+// What each kind is and where it fits, shown on hovering the legend (Bob, 21 December 2026).
+const KIND_NOTES = {"group": "A folder of related entries. Its body is the preamble: what the group is for and how its entries fit together. Groups make the tree; kind is never a branch.","mission": "Why Civicsmith exists and the stance it takes. Foundation, guarded: changed only with Bob's approval.","value": "Something Civicsmith holds to, whatever it costs. Foundation, guarded.","principle": "A founding principle every design must respect. Foundation, guarded.","standard": "A bar every part of the product must meet: the fifteen design requirements and the quality bars. Foundation, guarded.","objective": "An outcome Civicsmith aims for, with how success is measured. Foundation, guarded.","priority": "What comes first when aims compete. Foundation, guarded.","requirement": "What the product must do or guarantee for one subject. Sits with the rules and designs that meet it.","rule": "One binding statement: what holds, is allowed or is refused. The commonest kind, found in every branch below the Foundation.","design": "How something is built to meet requirements and rules. Sits beside what it meets; in Architecture, the shape of tiers and packages.","experience": "What a member meets and how it should feel. Experience branch, which follows the member's view.","audience": "A kind of person the product serves, and what they need. Experience branch.","use-case": "A thing a member sets out to do, start to finish. Experience branch.","journey": "The path a member takes through the product for a use case. Experience branch.","step": "One stage of a journey. Experience branch, inside its journey.","screen": "One screen a member sees: what it shows and offers. Experience branch.","wizard": "A guided sequence of screens that walks a member through a task. Experience branch.","convention": "How the canon or the code is written and kept: a working rule for sessions, not a product rule.","platform": "A fact about where Civicsmith runs: Cloudflare, Workers, storage and their limits. Platform branch.","package": "One code package and what it owns and offers. Architecture branch, by tier; entries it builds link to it by implements.","property": "A named property an entry may carry, such as guarded or tier. Defined in the canon itself, under Foundation."};
 const kindBadge = (kind, labelled) => {
   const icon = KIND_ICONS[kind];
   if (!icon) return el("span", { class: "badge", style: "background:" + (KIND_COLOURS[kind] || "#777") }, kind);
   const i = el("span", { class: "gicon", title: kind, role: "img", "aria-label": kind, style: "color:" + (KIND_COLOURS[kind] || "#777") });
   i.innerHTML = icon;
-  return labelled ? el("span", { class: "meta" }, i, " " + kind + " ") : i;
+  if (!labelled) return i;
+  const note = KIND_NOTES[kind];
+  return el("span", { class: "meta", title: note ? kind + ": " + note : kind }, i, " " + kind + " ");
 };
 
 // What the right-hand panel shows, so that a refresh can redraw it.
@@ -516,7 +520,12 @@ async function showNotices() {
 $("bn").addEventListener("click", () => showNotices().catch((e) => alert(e.message)));
 $("bl").addEventListener("click", () => {
   const lg = $("legend");
-  if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map((k) => kindBadge(k, true)), el("span", { class: "meta" }, " · italic: provisional · dashed: open · ?n: open questions"));
+  if (!lg.childElementCount) lg.append(...Object.keys(KIND_COLOURS).map((k) => kindBadge(k, true)), el("span", { class: "meta" }, " · "),
+    el("span", { class: "meta", title: "Italic title: a provisional entry. It holds until it is confirmed, and may still change." }, "italic: provisional"),
+    el("span", { class: "meta" }, " · "),
+    el("span", { class: "meta", title: "Dashed: an open entry, a gap marked where it belongs, to be designed or ruled on." }, "dashed: open"),
+    el("span", { class: "meta" }, " · "),
+    el("span", { class: "meta", title: "?n: how many questions are open on this entry itself. Answer them on the entry." }, "?n: open questions"));
   lg.hidden = !lg.hidden;
   $("bl").setAttribute("aria-pressed", String(!lg.hidden));
 });
