@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "typecheck": {
+      "inputs": ["suite.ts", "cases.ts", "test/**", "package.json"]
+    },
+    "test": {
+      "inputs": ["suite.ts", "cases.ts", "test/**", "package.json"]
+    }
+  }
+}
