@@ -1,0 +1,198 @@
+// The slots higher packages fill at startup, the reads obligations offers the packages above through its handle, and
+// what it offers the slots of lower packages: organisations' binding reader, the norms core's commitments reader and
+// time's live deadlines.
+import { localDay } from "@civicsmith/found-civil-time";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { clauseAt } from "@civicsmith/substrate-contracts";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { Commitment, CommitmentsReader, NormId } from "@civicsmith/substrate-norms";
+import type { Binding, BindingReader } from "@civicsmith/substrate-organisations";
+import type { LiveDeadlineSource } from "@civicsmith/substrate-time";
+import type {
+  HypothesisTest,
+  ObligationId,
+  Obligations,
+  OccurrenceEvidence,
+  OccurrenceKey,
+  OverduePosition,
+  ProceedingReader,
+  SlotClosed,
+  SourceNameTaken,
+  TriggerSource,
+} from "../contract.ts";
+import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
+import { accept, refuse } from "./outcome.ts";
+import { heldUsesRead } from "./powers.ts";
+import { obligationOfRead } from "./reads.ts";
+import { dayBand, isWords, text } from "./shapes.ts";
+import { ObligationsState } from "./state.ts";
+import { OBLIGATION } from "./tables.ts";
+import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead } from "./transitions.ts";
+
+/** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
+function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
+  if (state.served || filled) return refuse("slot_closed");
+  fill();
+  return accept(true);
+}
+
+/** Adds a named filler to a slot that takes one per name, unless obligations has served a call. */
+function fillNamed<T>(
+  state: ObligationsState,
+  slot: Map<string, T>,
+  name: string,
+  filler: T,
+): Outcome<true, SlotClosed | SourceNameTaken> {
+  if (state.served) return refuse("slot_closed");
+  if (!isWords(name) || slot.has(name)) return refuse("source_name_taken");
+  slot.set(name, filler);
+  return accept(true);
+}
+
+export function registerOccurrenceEvidence(
+  obligations: Obligations,
+  name: string,
+  source: OccurrenceEvidence,
+): Outcome<true, SlotClosed | SourceNameTaken> {
+  const state = ObligationsState.of(obligations);
+  return fillNamed(state, state.slots.evidence, name, source);
+}
+
+export function registerTriggerSource(
+  obligations: Obligations,
+  name: string,
+  source: TriggerSource,
+): Outcome<true, SlotClosed | SourceNameTaken> {
+  const state = ObligationsState.of(obligations);
+  return fillNamed(state, state.slots.triggers, name, source);
+}
+
+export function registerProceedingReader(
+  obligations: Obligations,
+  reader: ProceedingReader,
+): Outcome<true, SlotClosed> {
+  const state = ObligationsState.of(obligations);
+  return fillOnce(state, state.slots.proceedings !== null, () => {
+    state.slots.proceedings = reader;
+  });
+}
+
+export function registerHypothesisTest(obligations: Obligations, test: HypothesisTest): Outcome<true, SlotClosed> {
+  const state = ObligationsState.of(obligations);
+  return fillOnce(state, state.slots.hypothesis !== null, () => {
+    state.slots.hypothesis = test;
+  });
+}
+
+/** The reader organisations' `registerBindingReader` is filled with: the standing obligations binding a person on a
+ *  date, as obligor or obligee, whose source is a held norm or an order in force for that date or undetermined, as the
+ *  call may see them. */
+// canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+// canon:f85s4t — Every fact about a person lives with its one owner
+export function bindingReader(obligations: Obligations): BindingReader {
+  const state = ObligationsState.of(obligations);
+  return (ctx, person, at): Outcome<readonly Binding[], ForeignCode> => {
+    const served = state.serve();
+    const band = dayBand(at);
+    const day = band.earliest ?? band.latest;
+    if (day === null) return accept([]);
+    const out: Binding[] = [];
+    for (const row of served.rows(
+      sql`SELECT id, obligor, obligee FROM ${OBLIGATION} WHERE obligor = ${person} OR obligee = ${person} ORDER BY id`,
+    )) {
+      const held = seenHeld(served, ctx, row.id);
+      if (held === null) continue;
+      const withdrawn = held.row.withdrawn_at;
+      if (withdrawn !== null && (localDay(text(withdrawn), served.zone()) as string) <= day) continue;
+      const read = inForceOn(served, ctx, fieldsOf(held), day, null);
+      if (!("answer" in read) || (read.answer.answer !== "in_force" && read.answer.answer !== "undetermined")) continue;
+      out.push({ obligation: text(row.id) as never, as: text(row.obligor) === person ? "obligor" : "obligee" });
+    }
+    return accept(out);
+  };
+}
+
+/** The reader the norms core's `registerCommitmentsReader` is filled with: each standing obligation under a contract's
+ *  clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it. A clause
+ *  whose instrument is unpublished at source has no key the core's commitment can carry, and is not answered. */
+// canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
+export function commitmentsReader(obligations: Obligations): CommitmentsReader {
+  const state = ObligationsState.of(obligations);
+  return (ctx, norm: NormId) => {
+    const served = state.serve();
+    const out: Commitment[] = [];
+    for (const row of served.rows(sql`SELECT id FROM ${OBLIGATION} WHERE withdrawn_at IS NULL ORDER BY id`)) {
+      const held = seenHeld(served, ctx, row.id);
+      if (held === null) continue;
+      const one = commitmentOf(served, ctx, fieldsOf(held), norm);
+      if (one !== null) out.push(one);
+    }
+    return accept(out);
+  };
+}
+
+function commitmentOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ReturnType<typeof fieldsOf>,
+  norm: NormId,
+): Commitment | null {
+  const s = fields.source;
+  if (s.kind !== "clause" || fields.commitsTo !== norm || typeof s.clause.instrument !== "string") return null;
+  const clause = clauseAt(state.contracts, ctx, s.clause);
+  if (!clause.ok) return null;
+  return {
+    contract: s.contract,
+    clause: { instrument: s.clause.instrument, version: s.clause.version as number, path: s.clause.path },
+    party: fields.obligor as EntityId,
+    cites: clause.value.clause.passage,
+  };
+}
+
+/** The source time's `registerLiveDeadlines` is filled with, under the name `obligations`. */
+export function liveDeadlines(obligations: Obligations): LiveDeadlineSource {
+  const state = ObligationsState.of(obligations);
+  return (ctx) => liveDeadlinesRead(state.serve(), ctx);
+}
+
+export function obligationOf(obligations: Obligations, ctx: CallContext, id: unknown, at: string) {
+  return obligationOfRead(ObligationsState.of(obligations).serve(), ctx, id, at);
+}
+
+export function obligationKinds(obligations: Obligations) {
+  return ObligationsState.of(obligations).names();
+}
+
+export function stateKnownOn(
+  obligations: Obligations,
+  ctx: CallContext,
+  obligation: ObligationId,
+  occurrence: OccurrenceKey,
+  day: string,
+) {
+  return stateKnownOnRead(ObligationsState.of(obligations).serve(), ctx, obligation, occurrence, day);
+}
+
+export function overdueNoticed(
+  obligations: Obligations,
+  ctx: CallContext,
+  after: OverduePosition | null,
+  limit: number,
+) {
+  return overdueNoticedRead(ObligationsState.of(obligations).serve(), ctx, after, limit);
+}
+
+export function heldUses(
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: {
+    readonly office: EntityId | null;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly limit: number;
+  },
+) {
+  return heldUsesRead(ObligationsState.of(obligations).serve(), ctx, ask);
+}

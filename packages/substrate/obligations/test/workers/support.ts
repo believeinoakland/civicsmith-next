@@ -1,0 +1,836 @@
+// Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with
+// an intake package that owns captured documents and provenance beside it; the ops kernel with callers admitted through
+// it; entities, traverse, the scheduler, work, time, money, organisations, contracts and the norms core (with test
+// layers for laws, policies and judgments) started over them as the composition root would; obligations started over
+// them, its slots filled with fakes of their exact types; and the test jurisdiction Port Ellery, with a reply rule of
+// calendar days that rolls past no closure.
+import assert from "node:assert/strict";
+import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import {
+  bindDimensionPackage,
+  createDimensions,
+  type DimensionsReader,
+  dimensionsReader,
+} from "@civicsmith/kernel-dimension";
+import {
+  declareIdKind,
+  type Heading,
+  type Id,
+  type JsonValue,
+  type ObjectTypeName,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+  type TeamSlug,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
+import {
+  admitCaller,
+  bindOpsPackage,
+  type CallContext,
+  call,
+  createOps,
+  type ForeignCode,
+  type Op,
+  type PackageOps,
+  type ResolvedCaller,
+  registerClassResolver,
+  registerSightProducer,
+  type SessionId,
+  type Sight,
+} from "@civicsmith/kernel-ops";
+import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+import {
+  bindRecordPackage,
+  createRecord,
+  declareBundleType,
+  heldAndVisible,
+  type Promoted,
+  promote,
+  RECORD_PACKAGE,
+  type RecordHold,
+  registerPassageReader,
+  registerProjectReader,
+  registerTeamReader,
+} from "@civicsmith/kernel-record";
+import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  type Scheduler,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  bindEveryScope,
+  bindPackage,
+  type Clock,
+  openStore,
+  type PackageDeclaration,
+  type PackageStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  registerHoldCheck,
+  transact,
+} from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  type ClauseRef,
+  CONTRACTS_PACKAGE,
+  type Contracts,
+  holdClause,
+  holdTerms,
+  recordContract,
+  startContracts,
+} from "@civicsmith/substrate-contracts";
+import {
+  type CitedPassage,
+  createEntity,
+  ENTITIES_PACKAGE,
+  type Entities,
+  type EntityId,
+  startEntities,
+} from "@civicsmith/substrate-entities";
+import {
+  MONEY_PACKAGE,
+  MONEY_WORK_KINDS,
+  type Money,
+  type MoneyFactId,
+  recordFact,
+  registerLineReader,
+  registerHypothesisTest as registerMoneyHypothesisTest,
+  startMoney,
+} from "@civicsmith/substrate-money";
+import {
+  declareNorm,
+  holdPortion,
+  type KindRegistration,
+  type LayerRegistration,
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  NORMS_WORK_KIND,
+  type Norm,
+  type Norms,
+  openNorms,
+  registerCommitmentsReader,
+  registerLayer,
+  startNorms,
+} from "@civicsmith/substrate-norms";
+import {
+  lineReader,
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_WORK_KINDS,
+  type Organisations,
+  recordLine,
+  registerBindingReader,
+  registerHypothesisTest as registerOrganisationsHypothesisTest,
+  setSector,
+  startOrganisations,
+} from "@civicsmith/substrate-organisations";
+import {
+  type Event,
+  holdEvent,
+  registerLiveDeadlines,
+  registerHypothesisTest as registerTimeHypothesisTest,
+  startTime,
+  TIME_PACKAGE,
+  TIME_WORK_KIND,
+  type Time,
+} from "@civicsmith/substrate-time";
+import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import {
+  bindingReader,
+  commitmentsReader,
+  declareObligation,
+  liveDeadlines,
+  type MeasuredEvidence,
+  OBLIGATIONS_PACKAGE,
+  OBLIGATIONS_WORK_KINDS,
+  type ObligationId,
+  type Obligations,
+  type ObligationsStart,
+  registerHypothesisTest,
+  registerOccurrenceEvidence,
+  registerProceedingReader,
+  registerTriggerSource,
+  startObligations,
+  type TriggerItem,
+} from "../../contract.ts";
+
+export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
+  return outcome.value;
+}
+
+/** Asserts a refusal's code, and nothing else. */
+export function refusedWith<T, C extends string, D extends object>(
+  outcome: Outcome<T, C, D>,
+  code: string,
+  label?: string,
+): void {
+  assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
+}
+
+/** A clock that stands still until a case moves it. */
+export type TestClock = Clock & { set(epoch: number): void };
+
+function testClock(start = Date.UTC(2026, 2, 9, 16, 0, 0, 0)): TestClock {
+  let now = start;
+  return {
+    now: () => now,
+    set(epoch) {
+      now = epoch;
+    },
+  };
+}
+
+export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
+export const actor = (name: string) => value(parseActor(name));
+
+// ---- the jurisdiction ----
+
+type Jurisdiction = ReturnType<Parameters<typeof startEntities>[3]>;
+
+/** The zone Port Ellery's profile holds. */
+export const ZONE = "America/Halifax";
+
+/** The test profile Port Ellery, with one more rule a body owes: a reply in 28 calendar days. */
+export function portEllery(): Profile {
+  const id = profileId("test-port-ellery");
+  const held = id === null ? null : get(id);
+  if (held === null) assert.fail("the test profile is held");
+  return structuredClone(held);
+}
+
+function jurisdiction(...profiles: Profile[]): Jurisdiction {
+  const combined = combine(profiles);
+  if (!combined.ok) throw new Error(`a test profile is refused: ${JSON.stringify(combined.errors)}`);
+  return { view: combined.view, conflicts: combined.conflicts };
+}
+
+/** A rule of Port Ellery's deadlines counted in 28 calendar days, on no closures. */
+export const RULE = "examiner_reply";
+/** A status of Port Ellery's response vocabulary. */
+export const STATUS = "in_hand";
+
+// ---- callers ----
+
+/** The project Ann sees and Bo does not; Ada owns it. */
+export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+
+const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
+  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
+  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
+  sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
+};
+
+const SIGHTS: Readonly<Record<string, Sight>> = {
+  ann: { projects: [PROJECT_A], skeleton: [], administers: false },
+  bo: { projects: [], skeleton: [], administers: false },
+  ada: { projects: "all", skeleton: [], administers: true },
+  cy: { projects: [], skeleton: [], administers: false },
+};
+
+export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+
+// ---- the test layers ----
+
+const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
+  kind: k,
+  unbound: "undetermined",
+  imposes: false,
+  restrictable: false,
+  textKeptInTeam: null,
+  ...over,
+});
+
+const LAW: LayerRegistration = {
+  layer: pkg("substrate-law"),
+  kinds: [kind("statute", { imposes: true }), kind("ordinance", { imposes: true }), kind("court")],
+  roles: [],
+  own: [],
+  detail: {},
+};
+const POLICIES: LayerRegistration = {
+  layer: pkg("substrate-policies"),
+  kinds: [
+    kind("policy", { unbound: "benchmark", restrictable: true }),
+    kind("commitment", { unbound: "benchmark", restrictable: true }),
+  ],
+  roles: [],
+  own: [],
+  detail: {},
+};
+const JUDGMENTS: LayerRegistration = {
+  layer: pkg("substrate-judgments"),
+  kinds: [kind("agency")],
+  roles: [],
+  own: [],
+  detail: {},
+};
+
+// ---- the world ----
+
+const DOC = value(declareIdKind("DOC", "sequential", null, false));
+const INTAKE: PackageDeclaration<"corpus"> = {
+  name: pkg("slice-intake"),
+  scope: "corpus",
+  tables: [],
+  idKinds: [DOC],
+  dependsOn: [PROVENANCE_PACKAGE.name],
+};
+const machine = { states: ["captured"], legacyStates: [], transitions: [], retired: [], lowest: "captured" };
+const documentType = value(
+  declareBundleType("document" as ObjectTypeName, DOC, [{ version: 1, headings: [] as Heading[], machine }]),
+);
+
+/** Fakes of what fills obligations' slots, which a case changes. */
+export type Fakes = {
+  /** Ids the hypothesis test calls a hypothesis. */
+  readonly hypotheses: Set<string>;
+  /** Proceedings the proceeding reader finds, each with the actors who may see it (all where empty). */
+  readonly proceedings: Map<string, readonly string[]>;
+  /** What the trigger source `requests` answers, or a refusal code. */
+  requests: readonly TriggerItem[] | string;
+  /** What the evidence source `analysis` answers, by occurrence key, or a refusal code. */
+  evidence: ReadonlyMap<string, readonly MeasuredEvidence[]> | string;
+};
+
+/** Everything a case starts from. */
+export type World = {
+  readonly clock: TestClock;
+  readonly obligations: Obligations;
+  readonly organisations: Organisations;
+  readonly norms: Norms;
+  readonly contracts: Contracts;
+  readonly money: Money;
+  readonly time: Time;
+  readonly entities: Entities;
+  readonly caller: PackageOps;
+  readonly reader: DimensionsReader;
+  readonly scheduler: Scheduler;
+  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly ctx: Contexts;
+  readonly fakes: Fakes;
+};
+
+export type Options = {
+  /** Leaves these slots unfilled. */
+  readonly hypothesisTest?: boolean;
+  readonly proceedingReader?: boolean;
+  readonly triggerSource?: boolean;
+  readonly evidence?: boolean;
+  /** Runs once obligations has started, before any call. */
+  readonly before?: (obligations: Obligations, start: ObligationsStart) => void;
+};
+
+/** Binds every package as the composition root would and starts obligations. */
+export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
+  const clock = testClock();
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
+  value(registerHoldCheck(store, async () => false));
+  const stores = value(bindEveryScope(store, RECORD_PACKAGE));
+  const kernel = createRecord(clock, randomness);
+  value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
+  value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(registerPassageReader(kernel, () => true));
+  const ops = createOps<"credential_unknown", never>(clock);
+  value(
+    registerClassResolver(ops, async (presented) => {
+      const found = typeof presented === "string" ? CALLERS[presented] : undefined;
+      return found === undefined
+        ? { ok: false as const, code: "credential_unknown" as const }
+        : { ok: true as const, value: found };
+    }),
+  );
+  value(
+    registerSightProducer(ops, (caller) => ({
+      ok: true as const,
+      value:
+        caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
+          ? (SIGHTS[caller.actsFor] as Sight)
+          : { projects: "all" as const, skeleton: [], administers: false },
+    })),
+  );
+  const dimensions = createDimensions();
+  const intakeStore = value(bindPackage(store, INTAKE));
+  const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const provenance = value(
+    startProvenance(
+      value(bindPackage(store, PROVENANCE_PACKAGE)),
+      value(bindRecordPackage(kernel, stores.corpus, PROVENANCE_PACKAGE, [])),
+      value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
+      clock,
+    ),
+  );
+  const current = jurisdiction(portEllery());
+  const entities = value(
+    startEntities(
+      value(bindPackage(store, ENTITIES_PACKAGE)),
+      value(bindOpsPackage(ops, ENTITIES_PACKAGE)),
+      value(bindDimensionPackage(dimensions, ENTITIES_PACKAGE)),
+      () => current,
+      (ctx, document) => heldAndVisible(intakeHold, ctx, document).ok,
+      clock,
+    ),
+  );
+  const reader = dimensionsReader(dimensions);
+  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      { get: async () => await state.storage.getAlarm(), set: async () => {}, remove: async () => {} },
+      value(bindPackage(store, SCHEDULER_PACKAGE)) as PackageStore,
+      10_000,
+    ),
+  );
+  const work = createWork(randomness);
+  const time = value(
+    startTime({
+      store: value(bindPackage(store, TIME_PACKAGE)),
+      ops: value(bindOpsPackage(ops, TIME_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, TIME_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, TIME_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
+      work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
+      entities,
+      traverse,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
+  value(registerTimeHypothesisTest(time, () => false));
+  const money = value(
+    startMoney({
+      store: value(bindPackage(store, MONEY_PACKAGE)),
+      ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, MONEY_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, MONEY_PACKAGE)),
+      work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
+      entities,
+      time,
+      traverse,
+      jurisdiction: () => current,
+      fiscalYear: () => null,
+      contribute: () => false,
+      clock,
+    }),
+  );
+  value(registerMoneyHypothesisTest(money, () => false));
+  const contracts = value(
+    startContracts(
+      value(bindPackage(store, CONTRACTS_PACKAGE)),
+      value(bindOpsPackage(ops, CONTRACTS_PACKAGE)),
+      value(bindRecordPackage(kernel, stores.meaning, CONTRACTS_PACKAGE, [])),
+      value(bindDimensionPackage(dimensions, CONTRACTS_PACKAGE)),
+      entities,
+      () => current,
+      clock,
+    ),
+  );
+  const organisations = value(
+    startOrganisations({
+      store: value(bindPackage(store, ORGANISATIONS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, ORGANISATIONS_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, ORGANISATIONS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, ORGANISATIONS_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, ORGANISATIONS_PACKAGE)),
+      work: value(bindWorkPackage(work, ORGANISATIONS_PACKAGE.name, ORGANISATIONS_WORK_KINDS as never)),
+      entities,
+      time,
+      money,
+      jurisdiction: () => current,
+      contribute: () => false,
+      cover: () => null,
+      clock,
+    }),
+  );
+  value(registerLineReader(money, lineReader(organisations)));
+  value(registerOrganisationsHypothesisTest(organisations, () => false));
+  const norms = value(
+    startNorms({
+      store: value(bindPackage(store, NORMS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
+      dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
+      work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
+      provenance,
+      entities,
+      time,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
+  for (const layer of [LAW, POLICIES, JUDGMENTS]) value(registerLayer(norms, layer));
+  value(openNorms(norms));
+  const start: ObligationsStart = {
+    store: value(bindPackage(store, OBLIGATIONS_PACKAGE)),
+    ops: value(bindOpsPackage(ops, OBLIGATIONS_PACKAGE)),
+    dimension: value(bindDimensionPackage(dimensions, OBLIGATIONS_PACKAGE)),
+    record: value(bindRecordPackage(kernel, stores.meaning, OBLIGATIONS_PACKAGE, [])),
+    scheduler: value(bindSchedulerPackage(scheduler, OBLIGATIONS_PACKAGE)),
+    work: value(bindWorkPackage(work, OBLIGATIONS_PACKAGE.name, OBLIGATIONS_WORK_KINDS as never)),
+    entities,
+    time,
+    money,
+    organisations,
+    norms,
+    contracts,
+    jurisdiction: () => current,
+    clock,
+  };
+  const obligations = value(startObligations(start));
+  const fakes: Fakes = { hypotheses: new Set(), proceedings: new Map(), requests: [], evidence: new Map() };
+  if (options.hypothesisTest !== false) value(registerHypothesisTest(obligations, (id) => fakes.hypotheses.has(id)));
+  if (options.proceedingReader !== false)
+    value(
+      registerProceedingReader(obligations, (ctx, proceeding) => {
+        const seenBy = fakes.proceedings.get(proceeding);
+        return seenBy !== undefined && (seenBy.length === 0 || seenBy.includes(ctx.caller));
+      }),
+    );
+  if (options.triggerSource !== false)
+    value(
+      registerTriggerSource(obligations, "requests", () =>
+        typeof fakes.requests === "string"
+          ? { ok: false, code: fakes.requests as ForeignCode }
+          : { ok: true, value: fakes.requests },
+      ),
+    );
+  if (options.evidence !== false)
+    value(
+      registerOccurrenceEvidence(obligations, "analysis", (_ctx, ask) =>
+        typeof fakes.evidence === "string"
+          ? { ok: false, code: fakes.evidence as ForeignCode }
+          : { ok: true, value: fakes.evidence.get(ask.occurrence) ?? [] },
+      ),
+    );
+  options.before?.(obligations, start);
+  value(registerBindingReader(organisations, bindingReader(obligations)));
+  value(registerCommitmentsReader(norms, commitmentsReader(obligations)));
+  value(registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)));
+  await startScheduler(scheduler);
+  const caller = value(
+    bindOpsPackage(ops, {
+      name: pkg("slice-test"),
+      scope: "meaning",
+      tables: [],
+      idKinds: [],
+      dependsOn: [
+        OBLIGATIONS_PACKAGE.name,
+        NORMS_PACKAGE.name,
+        CONTRACTS_PACKAGE.name,
+        ORGANISATIONS_PACKAGE.name,
+        MONEY_PACKAGE.name,
+        TIME_PACKAGE.name,
+        ENTITIES_PACKAGE.name,
+      ],
+    }),
+  );
+  const ctx: Contexts = {
+    ann: value(await admitCaller(ops, "ann")),
+    bo: value(await admitCaller(ops, "bo")),
+    ada: value(await admitCaller(ops, "ada")),
+    sessionless: value(await admitCaller(ops, "sessionless")),
+    assistant: value(await admitCaller(ops, "assistant")),
+    scheduler: value(await admitCaller(ops, "scheduler")),
+  };
+  return {
+    clock,
+    obligations,
+    organisations,
+    norms,
+    contracts,
+    money,
+    time,
+    entities,
+    caller,
+    reader,
+    scheduler,
+    intake: { store: intakeStore, hold: intakeHold },
+    ctx,
+    fakes,
+  };
+}
+
+/** Calls an op as the caller package, as the context given (Ann's by default), with arguments from outside. */
+export function act<A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
+  w: World,
+  op: Op<A, T, C, N>,
+  args: unknown,
+  ctx: CallContext = w.ctx.ann,
+) {
+  return call(w.caller, ctx, op, args as A);
+}
+
+/** Calls an authored op and answers what it wrote. */
+export async function wrote<A, T extends JsonValue, C extends string>(
+  w: World,
+  op: Op<A, T, C, "authored">,
+  args: unknown,
+  ctx: CallContext = w.ctx.ann,
+): Promise<T> {
+  return value(await act(w, op, args, ctx)).written;
+}
+
+/** Calls a look and answers what it read. */
+export async function looked<A, T extends JsonValue, C extends string>(
+  w: World,
+  op: Op<A, T, C, "look" | "propose">,
+  args: unknown,
+  ctx: CallContext = w.ctx.ann,
+): Promise<T> {
+  return value(await act(w, op, args, ctx)) as T;
+}
+
+/** Fires the scheduler once, as its alarm would, at the clock's instant. */
+export const fireOnce = (w: World) => fire(w.scheduler);
+
+/** Sets the clock to an instant written `YYYY-MM-DDTHH:MM:SSZ`. */
+export const at = (w: World, instant: string) => w.clock.set(Date.parse(instant));
+
+// ---- what the record holds ----
+
+function documentText(type: string, cites: readonly string[] = []): string {
+  return writeDocument(
+    {
+      id: "X-2026-0000",
+      object_type: type,
+      schema: `${type}@1`,
+      title: "A capture",
+      current_state: "captured",
+      prior_state: null,
+      created: "2020-01-01T00:00:00Z",
+      last_updated: "2020-01-01T00:00:00Z",
+      produced_by: "tester",
+      group: "ellery-team",
+      references: cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+    } as Parameters<typeof writeDocument>[0],
+    "",
+  );
+}
+
+let captures = 0;
+
+/** A captured document, held team-wide, or restricted to project A where asked; answers its id. */
+export function captured(w: World, restricted = false): string {
+  captures += 1;
+  const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
+  let made: Promoted | undefined;
+  value(
+    transact(
+      w.intake.store,
+      { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") },
+      (t) => {
+        const promoted = promote(w.intake.hold, t, w.ctx.ada, {
+          target: {
+            create: "document" as ObjectTypeName,
+            year: 2026,
+            slug: null,
+            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+          },
+          writer: { writer: "authored" },
+          files: [
+            { held: "inline", path: "bundle.md", text: documentText("document"), sha256: null },
+            { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
+          ],
+          resolves: [],
+        });
+        if (!promoted.ok) return promoted;
+        made = promoted.value as Promoted;
+        return { ok: true as const, value: null };
+      },
+    ),
+  );
+  if (made === undefined) assert.fail("the document was made");
+  return made.bundle;
+}
+
+/** A passage of one page of the document, counted from zero. */
+export const page = (document: string, n = 0): CitedPassage =>
+  ({ document, extent: { kind: "pdf-page", ref: `page ${n + 1}`, page: n } }) as unknown as CitedPassage;
+
+/** A day in Port Ellery's zone. */
+export const day = (value: string) => ({ value, precision: "day", zone: ZONE });
+
+/** Registers an entity of the kind given and answers its id. */
+export async function entity(w: World, kind = "office", label = "Town Clerk"): Promise<EntityId> {
+  return (await wrote(w, createEntity, { kind, label, aliases: [] })).entity;
+}
+
+/** Sets an organisation's sector, on Ann's word. */
+export async function sector(w: World, entity: string, sector: string): Promise<void> {
+  await wrote(w, setSector, { entity, sector, basis: null });
+}
+
+/** Records a standing line between two entities, on Ann's testimony. */
+export async function line(w: World, kind: string, from: string, to: string): Promise<void> {
+  await wrote(w, recordLine, {
+    kind,
+    from,
+    to,
+    role: null,
+    capacity: null,
+    title: null,
+    valid: { valid: { from: "2020-01-01", to: null, precision: "day", zone: ZONE } },
+    basis: { testimony: { author: "ann", statement: "I read the agreement." } },
+  });
+}
+
+/** Declares a norm as Ann: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
+ *  where asked), each field overridable; answers it. */
+export async function norm(w: World, over: Record<string, unknown> = {}, restricted = false): Promise<Norm> {
+  const doc = captured(w, restricted);
+  return wrote(w, declareNorm, {
+    citation: "P.E.B.L. § 12",
+    kind: "ordinance",
+    issuer: { name: "Port Ellery Selectboard" },
+    held: { state: "text", text: [page(doc)] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: false }, end: { stated: false } },
+    basis: null,
+    supersedes: null,
+    reason: "The selectboard governs the town under it.",
+    inquiry: null,
+    restrictedTo: restricted ? [PROJECT_A] : null,
+    detail: null,
+    ...over,
+  });
+}
+
+/** Holds a portion of the norm at the path, its passage the norm's first text passage. */
+export async function portion(w: World, n: Norm, path: string): Promise<void> {
+  const first = n.held.state === "text" ? n.held.text[0] : undefined;
+  if (first === undefined) assert.fail("the norm holds text");
+  await wrote(w, holdPortion, { norm: n.id, path, passage: first, requires: [] });
+}
+
+/** Holds an event of the kind given, attested by Ann's testimony stating the date given (or none). */
+export async function event(
+  w: World,
+  kind: string,
+  date: string | null,
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  return wrote(w, holdEvent, {
+    kind,
+    status: "scheduled",
+    attestation: { testimony: { basis: "I was there.", date } },
+    where: null,
+    concerns,
+    within: null,
+  });
+}
+
+/** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
+ *  asked), concerning what is given; answers its id. */
+export async function payment(
+  w: World,
+  payer: string,
+  payee: string,
+  figure = "$1,000.00",
+  concerns: readonly string[] = [],
+  restricted = false,
+): Promise<MoneyFactId> {
+  const side = (entity: string) => ({
+    stated: true,
+    entity,
+    fund: null,
+    account: null,
+    asWritten: null,
+    identifier: null,
+  });
+  return (
+    await wrote(w, recordFact, {
+      figure,
+      kind: "payment",
+      phase: "actual",
+      stage: "paid",
+      adjusts: null,
+      basis: "cash",
+      period: { period: day("2026-03-01"), fiscal: null },
+      debtPart: null,
+      payer: side(payer),
+      payee: side(payee),
+      balanceClass: null,
+      buys: null,
+      concerns,
+      source: { passage: page(captured(w, restricted)) },
+      method: "typed",
+      inquiry: null,
+    })
+  ).fact;
+}
+
+/** A contract entity with its record, its terms held from a fresh document and one clause at 4.2; answers the
+ *  contract and the clause's reference. */
+export async function contractClause(w: World): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
+  const made = await entity(w, "contract", "Harbour waste franchise");
+  await wrote(w, recordContract, { contract: made, kind: "franchise" });
+  const doc = captured(w);
+  await wrote(w, holdTerms, {
+    contract: made,
+    citation: "Port Ellery Contract No. 2025-031",
+    text: [page(doc, 3)],
+    amendedBy: null,
+    follows: null,
+  });
+  const clause = await wrote(w, holdClause, {
+    contract: made,
+    version: 1,
+    path: "4.2",
+    passage: page(doc, 3),
+    requires: [],
+  });
+  return { contract: made, clause };
+}
+
+/** An obligation's fields: a duty of the office to the obligee under the norm, triggered on 2 February 2026, due by
+ *  Port Ellery's reply rule; the fields given replace these. */
+export function fields(office: string, n: Norm, over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    modality: "duty",
+    obligor: office,
+    obligee: null,
+    actingFor: null,
+    performance: { act: "answer the examiner's report", moneyFacts: [], reaches: [] },
+    source: { kind: "norm", norm: n.id, path: null },
+    commitsTo: null,
+    trigger: { kind: "date", date: day("2026-02-02") },
+    due: { basis: "rule", rule: RULE, office: null },
+    exceptions: [],
+    enforcer: null,
+    observers: [],
+    matter: null,
+    reported: [],
+    delegation: null,
+    reviews: null,
+    focus: null,
+    ...over,
+  };
+}
+
+/** Declares an obligation with the fields given as the context given (Ann's), naming a clause; answers its id. */
+export async function declared(
+  w: World,
+  given: Record<string, unknown>,
+  ctx: CallContext = w.ctx.ann,
+): Promise<ObligationId> {
+  return (await wrote(w, declareObligation, { fields: given, clause: "§ 12(1): answer within the rule's days" }, ctx))
+    .obligation;
+}
+
+/** A request id in the form `kernel/work` makes. */
+export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
