@@ -92,7 +92,7 @@ function conforms(page: unknown, dimension: Registered, owner: PackageName, ask:
     if (kind === undefined || !allowed.has(kind.name) || item.owner !== owner) return false;
     if (item.from !== ask.node && item.to !== ask.node) return false;
     if (!itemConforms(item, kind)) return false;
-    if (!validityConforms(item.valid, item.undeterminedAt, ask.at)) return false;
+    if (!timeConforms(item, ask.at)) return false;
   }
   return true;
 }
@@ -181,6 +181,17 @@ function gradeConforms(grade: unknown): boolean {
 }
 
 const MILLISECONDS = /\.\d{3}Z$/;
+
+/** Whether an item's time keeps the promise at the moment asked: a timeless item, whose validity states no bound and
+ *  is read as every moment, holds at any moment and is never marked undetermined; any other is judged by its
+ *  validity. */
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+function timeConforms(item: Loose, at: Instant | null): boolean {
+  if (item.timeless === undefined) return validityConforms(item.valid, item.undeterminedAt, at);
+  if (item.timeless !== true || item.undeterminedAt !== false) return false;
+  const valid = item.valid;
+  return isObject(valid) && isObject(valid.valid) && valid.valid.from === null && valid.valid.to === null;
+}
 
 /** Whether an item's validity and its undetermined mark keep the promise at the moment asked. `validAt` reads an
  *  instant to the second; every bound it reads begins and ends on a whole second, so the moment's second answers as the
@@ -275,5 +286,5 @@ function rederivedConforms(item: unknown, kind: RegisteredKind, owner: PackageNa
   if (!isObject(item) || item.kind !== kind.name || item.owner !== owner) return false;
   if (item.from !== ask.from || item.to !== ask.to || !isObject(item.derivation)) return false;
   if (item.derivation.method !== ask.derivation.method || item.derivation.asOf !== ask.derivation.asOf) return false;
-  return itemConforms(item, kind) && validityConforms(item.valid, item.undeterminedAt, null);
+  return itemConforms(item, kind) && timeConforms(item, null);
 }

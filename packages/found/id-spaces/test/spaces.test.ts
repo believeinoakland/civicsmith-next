@@ -55,7 +55,6 @@ test("every space is listed in the closed order, with the view's forms, its own 
     );
 });
 
-// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 test("a space says whether the jurisdiction publishes its identifiers only where the profiles mark it, and not where they disagree", () => {
   const mark = (id: string, space: string, published: boolean) => ({
     id,

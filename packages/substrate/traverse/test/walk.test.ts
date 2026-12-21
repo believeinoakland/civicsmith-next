@@ -342,6 +342,49 @@ test("only what holds at the moment is walked; a hop whose validity leaves the m
   assert.deepEqual(before.paths, [], "the moment is the walk's");
 });
 
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+// canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+test("a timeless hop holds on any date, unmarked, and sets no start: a path of timeless hops holds always and goes first", async () => {
+  const lines = (holds: readonly ReturnType<typeof held>[]) => [{ name: "lines", kinds: [graded("part_of")], holds }];
+  const found = lines([
+    held("a", "part_of", A, B, { timeless: true }),
+    held("b", "part_of", B, C, { valid: days("2025-01-01", "2027-01-01") }),
+    held("y", "part_of", A, D, { valid: days("2024-01-01", "2027-01-01") }),
+    held("z", "part_of", A, E, { valid: days(null, "2027-01-01") }),
+  ]);
+  for (const moment of ["1850-01-01T00:00:00Z", "2026-06-01T12:00:00Z", "2999-01-01T00:00:00Z"]) {
+    const answer = value((await walked(found, { kinds: [kind("part_of")], at: at(moment), depth: 1 })).answer);
+    assert.ok(
+      answer.paths.some((path) => ids(path) === "a"),
+      moment,
+    );
+    const timeless = answer.paths.find((path) => ids(path) === "a");
+    assert.equal(timeless?.undetermined, false, moment);
+    assert.equal(timeless?.hops[0]?.undetermined, false, moment);
+  }
+  // Holding always, the timeless path goes before one holding from 2024 and one whose start is not stated, though its
+  // id would sort first anyway; the two-hop path through it holds from 2025, its other hop's start.
+  const answer = value((await walked(found, { kinds: [kind("part_of")] })).answer);
+  assert.deepEqual(answer.paths.map(ids), ["a", "y", "z", "a>b"]);
+  const ordered = value(
+    (
+      await walked(
+        lines([
+          held("a", "part_of", A, B, { valid: days("2024-01-01", "2027-01-01") }),
+          held("b", "part_of", B, C, { valid: days("2025-01-01", "2027-01-01") }),
+          held("x", "part_of", A, D, { timeless: true }),
+          held("y", "part_of", D, E, { valid: days("2023-01-01", "2027-01-01") }),
+          held("z", "part_of", A, F, { timeless: true }),
+        ]),
+        { kinds: [kind("part_of")] },
+      )
+    ).answer,
+  );
+  // One-hop: "x" and "z" hold always, before "a" from 2024. Two-hop: "x>y" holds from 2023 (the timeless hop sets no
+  // start), before "a>b" from 2025, though its ids sort later.
+  assert.deepEqual(ordered.paths.map(ids), ["x", "z", "a", "x>y", "a>b"]);
+});
+
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 test("a declared hop is presented at D and makes its path a lead graded D; a hunch kind is never walked, even when asked", async () => {

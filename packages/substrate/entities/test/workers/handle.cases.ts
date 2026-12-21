@@ -132,7 +132,8 @@ export const Cases = casesObject({
 
   // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
   // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
-  "the read answers declared relations ungraded and resolutions graded, both undated, citing what they rest on": async (
+  // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+  "the read answers declared relations ungraded and resolutions graded, timeless, citing what they rest on": async (
     s,
   ) => {
     const w = await world(s);
@@ -144,23 +145,47 @@ export const Cases = casesObject({
     value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Pat")] }));
     value(await act(w, testify, { document: D2, reference: ref(D2, "y"), entity: a, basis: "seen" }));
     const page = value(
-      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, { node: a, kinds: null, at: AT, after: null, limit: 100 }),
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+        node: a,
+        kinds: null,
+        at: AT,
+        after: null,
+        limit: 100,
+      }),
     );
     assert.deepEqual(page.hub, null);
     assert.deepEqual(
-      page.items.map((r) => [r.kind, r.from, r.to, r.grounds, r.undeterminedAt]),
+      page.items.map((r) => [r.kind, r.from, r.to, r.grounds, r.undeterminedAt, r.timeless]),
       [
-        ["proxy_for", a, b, { basis: { cites: [D2] }, grade: null }, true],
-        ["resolves_to", D1, a, { basis: { cites: [D1] }, grade: { scale: "connection", letter: "C" } }, true],
+        ["proxy_for", a, b, { basis: { cites: [D2] }, grade: null }, false, true],
+        ["resolves_to", D1, a, { basis: { cites: [D1] }, grade: { scale: "connection", letter: "C" } }, false, true],
         [
           "resolves_to",
           D2,
           a,
           { basis: { cites: [D2] }, grade: { scale: "testimony", letter: "D", author: "ann" } },
+          false,
           true,
         ],
       ],
     );
+    // Timeless, each states no bound and holds at whatever moment is asked, long past or far ahead.
+    assert.ok(page.items.every((r) => r.valid.valid.from === null && r.valid.valid.to === null));
+    for (const moment of ["1850-01-01T00:00:00Z", "2999-12-31T23:59:59Z"]) {
+      const far = value(
+        neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+          node: a,
+          kinds: null,
+          at: moment as typeof AT,
+          after: null,
+          limit: 100,
+        }),
+      );
+      assert.deepEqual(
+        far.items.map((r) => [r.id, r.undeterminedAt, r.timeless]),
+        page.items.map((r) => [r.id, false, true]),
+      );
+    }
     assert.equal(page.items[0]?.id, relation);
     const fromDocument = value(
       neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
@@ -172,8 +197,8 @@ export const Cases = casesObject({
       }),
     );
     assert.deepEqual(
-      fromDocument.items.map((r) => [r.from, r.to, r.undeterminedAt]),
-      [[D1, a, false]],
+      fromDocument.items.map((r) => [r.from, r.to, r.undeterminedAt, r.timeless]),
+      [[D1, a, false, true]],
     );
     w.hidden.add(D1);
     const unseen = value(

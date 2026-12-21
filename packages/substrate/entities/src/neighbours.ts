@@ -25,10 +25,12 @@ import { RELATION, RESOLUTION } from "./tables.ts";
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const HUB_BOUND = 1000;
 
-/** A relationship of entities' holds over no stated period: the registry dates neither a declared relation nor a
- *  resolution, so at any moment asked it is undetermined, never "always". */
+/** A relationship of entities' holds at all times: a declared relation stands until withdrawn and a resolution says
+ *  what a document's reference names, so neither has a period. Each is answered timeless, its validity stating no
+ *  bound, holding at any moment asked and never marked undetermined (harvest map §6 item 286). */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
-const UNDATED: Validity = { valid: { from: null, to: null } };
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+const TIMELESS: Validity = { valid: { from: null, to: null } };
 
 type Item = { readonly order: number; readonly relationship: Relationship };
 
@@ -50,7 +52,7 @@ function declaredCount(state: EntitiesState, node: string, kind: RelationKind): 
   return Number(row?.n ?? 0);
 }
 
-/** The declared relations of one kind with the node at one end, standing, as hops ungraded and undated, each citing
+/** The declared relations of one kind with the node at one end, standing, as hops ungraded and timeless, each citing
  *  its document where the call may see it. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -60,7 +62,6 @@ function declared(
   node: string,
   kind: RelationKind,
   name: RelationshipKindName,
-  at: boolean,
 ) {
   return state
     .rows(
@@ -74,9 +75,10 @@ function declared(
         to: text(row.to_entity) as Id<string>,
         kind: name,
         owner: PACKAGE_NAME,
-        valid: UNDATED,
+        valid: TIMELESS,
+        timeless: true,
         grounds: { basis: { cites: cited === null ? [] : [cited.document as Id<string>] }, grade: null },
-        undeterminedAt: at,
+        undeterminedAt: false,
       };
     });
 }
@@ -95,7 +97,7 @@ function resolvesCount(state: EntitiesState, ctx: CallContext, node: string): nu
 /** The resolutions with the node at one end, one hop per document and entity at the strongest grade held, from the
  *  document to the entity, for documents the call may see; graded and citing the document. */
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
-function resolves(state: EntitiesState, ctx: CallContext, node: string, name: RelationshipKindName, at: boolean) {
+function resolves(state: EntitiesState, ctx: CallContext, node: string, name: RelationshipKindName) {
   const rows = state.rows(
     sql`SELECT * FROM (SELECT document, entity, method, author, row_number() OVER (PARTITION BY document, entity ORDER BY rank DESC, made_at, ref_key) AS pick FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node}) WHERE pick = 1 ORDER BY document, entity`,
   );
@@ -112,9 +114,10 @@ function resolves(state: EntitiesState, ctx: CallContext, node: string, name: Re
         to: text(row.entity) as Id<string>,
         kind: name,
         owner: PACKAGE_NAME,
-        valid: UNDATED,
+        valid: TIMELESS,
+        timeless: true,
         grounds: { basis: { cites: [text(row.document) as Id<string>] }, grade },
-        undeterminedAt: at,
+        undeterminedAt: false,
       };
     });
 }
@@ -132,7 +135,6 @@ export function neighboursOf(
 ): Outcome<NeighboursPage, ForeignCode> {
   const after = afterCursor(ask.after);
   if (after === undefined) return refuse("position_malformed" as ForeignCode);
-  const undetermined = ask.at !== null;
   const wanted = (name: RelationshipKindName) => ask.kinds === null || ask.kinds.includes(name);
   const sizes: number[] = [];
   RELATION_KINDS.forEach((kind) => {
@@ -145,13 +147,11 @@ export function neighboursOf(
   RELATION_KINDS.forEach((kind, order) => {
     const name = kinds.declared[kind];
     if (wanted(name))
-      sets.push(
-        declared(state, ctx, ask.node, kind, name, undetermined).map((relationship) => ({ order, relationship })),
-      );
+      sets.push(declared(state, ctx, ask.node, kind, name).map((relationship) => ({ order, relationship })));
   });
   if (wanted(kinds.resolvesTo))
     sets.push(
-      resolves(state, ctx, ask.node, kinds.resolvesTo, undetermined).map((relationship) => ({
+      resolves(state, ctx, ask.node, kinds.resolvesTo).map((relationship) => ({
         order: RELATION_KINDS.length,
         relationship,
       })),

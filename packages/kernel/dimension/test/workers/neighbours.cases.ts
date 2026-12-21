@@ -103,8 +103,8 @@ function world(state: DurableObjectState, zone: string | null = "America/Los_Ang
         return { ok: true, value: null };
       }),
     );
-  // The read marks a tie undetermined where its validity states no end, which is what civil-time answers at a moment
-  // after its start.
+  // The read marks a tie undetermined where its validity states a start and no end, which is what civil-time answers
+  // at a moment after its start; a tie that states neither it holds at all times, and says so.
   const ownRead: NeighboursRead = (_ctx, ask) => {
     const rows = value(
       read(
@@ -113,6 +113,7 @@ function world(state: DurableObjectState, zone: string | null = "America/Los_Ang
       ),
     );
     const items: Relationship[] = rows.map((row) => ({
+      ...(row.starts === null && row.ends === null ? { timeless: true as const } : {}),
       id: String(row.id) as RelationshipId,
       from: String(row.a) as Id<string>,
       to: String(row.b) as Id<string>,
@@ -127,7 +128,7 @@ function world(state: DurableObjectState, zone: string | null = "America/Los_Ang
         },
       },
       grounds: { basis: { cites: [] }, grade: { scale: "connection", letter: row.letter as "A" | "B" | "C" | "D" } },
-      undeterminedAt: ask.at !== null && row.ends === null,
+      undeterminedAt: ask.at !== null && row.starts !== null && row.ends === null,
     }));
     return { ok: true, value: { items: items.slice(0, ask.limit), next: null, hub: null } };
   };
@@ -169,6 +170,22 @@ export const Cases = casesObject({
         ["T-2", true],
       ],
     );
+  },
+
+  // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+  "a tie its owner holds at all times stands unmarked at any moment asked, its validity stating no bound": async (
+    state,
+  ) => {
+    const { seed, reader } = world(state);
+    seed([["T-1", NODE, "ENT-2026-0002", "worked_with", null, null, "B"]]);
+    const ctx = await contextOf();
+    for (const moment of ["1900-01-01T00:00:00Z", "2026-06-01T12:00:00Z", "2999-01-01T00:00:00Z", null]) {
+      const [item] = value(neighbours(reader, ctx, TIES, ask(moment))).items;
+      assert.deepEqual(
+        [item?.timeless, item?.undeterminedAt, item?.valid.valid.from, item?.valid.valid.to],
+        [true, false, null, null],
+      );
+    }
   },
 
   "a row the owner holds of a kind never registered is refused whole": async (state) => {
