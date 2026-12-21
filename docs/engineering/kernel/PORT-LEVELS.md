@@ -22,3 +22,11 @@ Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter pe
 - Blind verification: 11 findings, 10 fixed, 1 rejected (the id ledger's single object, kept until the scopes are split).
 - Contract changes: doc comments only, sharpening what a statement, a migration and an expunging may do; one sentence on where a lease is kept. Notices raised to every kernel package that declares tables. Decisions: §6 item 264.
 - The Workers test runtime now gives each case its object's namespace, so the store's obtaining of its storage object is tested against a real object.
+
+## Level 2: `kernel/ops` (21 December 2026)
+
+- Gate: no open notice at or below level 1; all tests passed. The store's notice on ops needed no change (ops writes no SQL).
+- REDESIGN from the old op tables, admission, answer envelope, doors and control plane, which imported up to 88 modules; ops now imports only grammar and store, and authority and credentials plug in through two seams (item 203).
+- Tests: 58 (52 in Node, the rest in workerd against a real store). 6 old tests kept, first shown passing on the old code; the rest were whole-product walks, the old central tables or other packages' work.
+- Blind verification: 9 findings; 6 fixed in full, 3 in part, with the rest rejected for reasons.
+- Contract changes: doc comments only (defects that throw; the door's order). Notices raised to authority, credentials and instance. Decisions: §6 item 265.
