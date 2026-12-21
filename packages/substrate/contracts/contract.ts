@@ -1,0 +1,363 @@
+// The contract of `substrate/contracts`: the contracts dimension. It holds one record of each contract, keyed by its
+// entity in `substrate/entities`, with no identity of its own: the contract's kind, its terms as an instrument whose
+// versions are its amendments and whose clauses are portions with quoted passages (the shape is `found/passages`',
+// below both this package and the norms, so a clause is never a norm), and its period. Every other fact about a
+// contract stays with its owner: parties are lines, the award and signing are events, amounts are money facts. Its
+// value and a debt instrument's debt-service schedule are reads over money facts, answered through the slot
+// `substrate/money` fills. Its records are team-wide, in the meaning scope.
+
+import type { Figure } from "@civicsmith/found-calc";
+import type { DateTime } from "@civicsmith/found-civil-time";
+import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
+import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+} from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { Actor, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  AsJson,
+  CitedPassage,
+  DocumentId,
+  Entities,
+  EntityId,
+  JurisdictionReader,
+} from "@civicsmith/substrate-entities";
+
+// ---- binding ----
+
+/** What contracts declares to the store, to ops and to the record: its name, the meaning scope, its tables, its id
+ *  kind for the contract bundle, and its dependencies. */
+export declare const CONTRACTS_PACKAGE: PackageDeclaration<MeaningScope>;
+
+/** Contracts' handle: given by the composition root to the packages that cite clauses (`substrate/obligations`) and
+ *  through which `substrate/money` fills the slot below. */
+export type Contracts = Branded<object, "Contracts">;
+
+/** A registration with a kernel package was refused; the detail names the package and carries its code. */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes contracts' store handle, its holds on ops, the record (with the contract bundle type declared) and the
+ *  dimension registry, entities' handle and the jurisdiction reader; registers the contract bundle's checks with the
+ *  record and `subcontract_of` with `kernel/dimension`; provides every op below; and returns the handle, or refuses.
+ *  Called once, at startup. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export declare function startContracts(
+  store: PackageStore,
+  ops: PackageOps,
+  record: RecordHold,
+  dimension: DimensionHold,
+  entities: Entities,
+  jurisdiction: JurisdictionReader,
+): Outcome<
+  Contracts,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  { readonly kernel?: string; readonly code?: string }
+>;
+
+// ---- the record ----
+
+/** A contract's kind, a closed list: a franchise, a grant, a memorandum of understanding, a settlement agreement, a
+ *  debt instrument (a bond indenture, a loan agreement, a lease-purchase or a certificate of participation), or
+ *  another contract. A purchase order number is an identifier, not a kind; a consent decree is a court's order, held
+ *  with the norms. */
+// canon:x5bmt4 — Franchises, grants, memoranda of understanding and settlement agreements are contracts
+// canon:r0sppm — A debt instrument is a contract; its authorization stays a norm
+// canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
+export type ContractKind =
+  "franchise" | "grant" | "memorandum_of_understanding" | "settlement_agreement" | "debt_instrument" | "other_contract";
+
+/** The kinds, in the order above. */
+export declare const CONTRACT_KINDS: readonly ContractKind[];
+
+/** A version's number within its instrument: 1 for the first text held, each amendment the next. */
+export type VersionNumber = Branded<number, "VersionNumber">;
+
+/** A clause as an obligation cites it: the instrument's key, the version and the clause's section path. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+export type ClauseRef = {
+  readonly instrument: InstrumentKey;
+  readonly version: VersionNumber;
+  readonly path: PortionPath;
+};
+
+/** A clause as held: its path, the passage it points at, and what it requires, each a quoted passage of the held text,
+ *  never a paraphrase. No binding answer reaches it. */
+// canon:awrcsv — A contract's clause is shaped like a norm's provision, and is never a norm
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+export type Clause = {
+  readonly path: PortionPath;
+  readonly passage: CitedPassage;
+  readonly requires: readonly CitedPassage[];
+};
+
+/** One version of a contract's terms: its number; the passages its text is held as; the document that amends the
+ *  text, or `null` for the first; who held it and when; and its clauses. */
+// canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+// canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
+export type TermsVersion = {
+  readonly version: VersionNumber;
+  readonly text: readonly CitedPassage[];
+  readonly amendedBy: DocumentId | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly clauses: readonly Clause[];
+};
+
+/** A bound of a contract's period: a dated value citing the clause's passage that states it, or not stated, which
+ *  never reads as "always" or "current". */
+// canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+export type PeriodBound =
+  | { readonly stated: true; readonly value: AsJson<DateTime>; readonly cites: CitedPassage }
+  | { readonly stated: false };
+
+/** A contract's period: its start, its end and its longest extension. Renewal and termination are events in time,
+ *  read beside it, never written into it. */
+// canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+export type Period = { readonly start: PeriodBound; readonly end: PeriodBound; readonly longestExtension: PeriodBound };
+
+/** A contract's own record: the contract entity it is keyed by, its kind, its terms (the instrument's key and its
+ *  versions, oldest first; `null` while no text is held) and its period. It holds no value and no party. */
+// canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
+// canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
+// canon:1wwb06 — Each fact about a contract lives in its owner's home
+export type ContractRecord = {
+  readonly contract: EntityId;
+  readonly kind: ContractKind;
+  readonly terms: { readonly instrument: InstrumentKey; readonly versions: readonly TermsVersion[] } | null;
+  readonly period: Period;
+};
+
+// ---- codes ----
+
+/** An argument is missing or not of its type. */
+export type ArgumentsMalformed = "arguments_malformed";
+/** The entity is unknown, or not of kind `contract`. */
+export type NotAContract = "not_a_contract";
+/** The contract already has its record. */
+export type RecordHeld = "record_held";
+/** The contract has no record yet. */
+export type RecordAbsent = "record_absent";
+/** The kind is not one of `CONTRACT_KINDS`. */
+export type KindUnknown = "kind_unknown";
+/** A passage lies in no document the call's sight may see. */
+export type PassageUnknown = "passage_unknown";
+/** The instrument's key cannot be composed from the profiles and the citation; the detail carries why, as
+ *  `found/passages`' `InstrumentKeyUndetermined` names it. */
+export type InstrumentKeyUnresolved = "instrument_key_unresolved";
+/** The version named is not held. */
+export type VersionUnknown = "version_unknown";
+/** A clause's passage, or a requirement's, is not part of the version's held text; the detail names which. */
+export type ClauseNotInText = "clause_not_in_text";
+/** The version already holds a clause at that path. */
+export type ClauseHeld = "clause_held";
+/** A version is written against a version that is no longer the latest; the member reads again. */
+export type VersionStale = "version_stale";
+/** A period's end falls before its start, or its extension before its end. */
+export type PeriodInverted = "period_inverted";
+
+// ---- acts ----
+
+/** Takes a contract entity and a kind, and creates the contract's record, as the caller's act. No party is required. */
+// canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export declare const recordContract: Op<
+  { readonly contract: string; readonly kind: string },
+  ContractRecord,
+  ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown,
+  "authored"
+>;
+
+/** Takes a contract and a kind, and corrects the record's kind, as the caller's act. */
+export declare const setKind: Op<
+  { readonly contract: string; readonly kind: string },
+  ContractRecord,
+  ArgumentsMalformed | NotAContract | RecordAbsent | KindUnknown,
+  "authored"
+>;
+
+/** Takes a contract, the citation its text is known by (from which, with the profiles, the instrument's key is
+ *  composed on the first version), the passages of the held text, the document that amends it (`null` for the first)
+ *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the
+ *  caller's act. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+// canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+export declare const holdTerms: Op<
+  {
+    readonly contract: string;
+    readonly citation: string;
+    readonly text: readonly unknown[];
+    readonly amendedBy: string | null;
+    readonly follows: number | null;
+  },
+  { readonly instrument: InstrumentKey; readonly version: VersionNumber },
+  | ArgumentsMalformed
+  | NotAContract
+  | RecordAbsent
+  | PassageUnknown
+  | InstrumentKeyUnresolved
+  | VersionUnknown
+  | VersionStale,
+  "authored"
+>;
+
+/** Takes a contract, a version, a section path, the clause's passage and what it requires as quoted passages, and
+ *  holds the clause in that version, as the caller's act. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+// canon:awrcsv — A contract's clause is shaped like a norm's provision, and is never a norm
+export declare const holdClause: Op<
+  {
+    readonly contract: string;
+    readonly version: number;
+    readonly path: string;
+    readonly passage: unknown;
+    readonly requires: readonly unknown[];
+  },
+  ClauseRef,
+  ArgumentsMalformed | NotAContract | RecordAbsent | VersionUnknown | ClauseNotInText | ClauseHeld,
+  "authored"
+>;
+
+/** Takes a contract and its start, end and longest extension, each a value at its precision with the passage that
+ *  states it, or `null` for not stated, and records the period, as the caller's act. */
+// canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+export declare const setPeriod: Op<
+  { readonly contract: string; readonly start: unknown; readonly end: unknown; readonly longestExtension: unknown },
+  Period,
+  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | PeriodInverted,
+  "authored"
+>;
+
+/** Both contracts are one, or the subcontract is already joined to that contract. */
+export type SubcontractHeld = "subcontract_held";
+/** No standing `subcontract_of` joins the two. */
+export type SubcontractAbsent = "subcontract_absent";
+
+/** Takes a subcontract and the contract it falls under, both contract entities, and the passage that states it, and
+ *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as
+ *  the caller's act. It is not a line. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export declare const joinSubcontract: Op<
+  { readonly subcontract: string; readonly contract: string; readonly cites: unknown },
+  { readonly subcontract: EntityId; readonly contract: EntityId },
+  ArgumentsMalformed | NotAContract | PassageUnknown | SubcontractHeld,
+  "authored"
+>;
+
+/** Takes a subcontract, its contract and a reason, and withdraws the join, as the caller's act. */
+export declare const withdrawSubcontract: Op<
+  { readonly subcontract: string; readonly contract: string; readonly reason: string },
+  { readonly subcontract: EntityId },
+  ArgumentsMalformed | NotAContract | SubcontractAbsent,
+  "authored"
+>;
+
+/** Takes the handle, and answers the name `kernel/dimension` gave `subcontract_of`. */
+export declare function subcontractKind(contracts: Contracts): RelationshipKindName;
+
+// ---- reads ----
+
+/** Takes a contract, and answers its record. A read of a contract with no party recorded says so through the lines'
+ *  owner, never here. */
+export declare const readContract: Op<
+  { readonly contract: string },
+  ContractRecord,
+  ArgumentsMalformed | NotAContract | RecordAbsent,
+  "look"
+>;
+
+/** No clause is held at that reference. */
+export type ClauseUnknown = "clause_unknown";
+
+/** Takes the handle, the call's context and a clause's reference, and answers the clause, with the contract it
+ *  belongs to; or refuses. Read by `substrate/obligations` when an obligation cites a clause. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+export declare function clauseAt(
+  contracts: Contracts,
+  ctx: CallContext,
+  ref: ClauseRef,
+): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown>;
+
+/** Takes a kind (or `null` for all), a position and a limit (at most 500), and answers a page of contract records. */
+export declare const contractsOfKind: Op<
+  { readonly kind: string | null; readonly after: string | null; readonly limit: number },
+  { readonly items: readonly ContractRecord[]; readonly next: string | null },
+  ArgumentsMalformed | KindUnknown,
+  "look"
+>;
+
+// ---- the slot contracts declares: money read over a contract ----
+
+/** One side of what a contract's money facts sum to: the sum under the summation rule with the facts it was summed
+ *  from, or the rule's refusal, answered as the refusal and never as a figure. Never stored. */
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+export type MoneySide =
+  | { readonly sum: AsJson<Figure>; readonly facts: readonly Id<string>[] }
+  | { readonly refused: ForeignCode; readonly facts: readonly Id<string>[] };
+
+/** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
+ *  what was paid on it (the paid actual facts concerning it and those a member counted toward it). */
+// canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
+// canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
+export type ContractMoney = { readonly committed: MoneySide; readonly paid: MoneySide };
+
+/** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
+ *  `null` where no fact states it), and the money facts of kind debt it is read from. */
+// canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+export type DebtServiceRow = {
+  readonly due: AsJson<DateTime>;
+  readonly principal: AsJson<Figure> | null;
+  readonly interest: AsJson<Figure> | null;
+  readonly facts: readonly Id<string>[];
+};
+
+/** The read of money facts over a contract, which `substrate/money` offers: committed and paid; and, for a debt
+ *  instrument, the debt-service schedule in date order. Each reads with the call's sight, and refuses with money's
+ *  own codes. */
+export type ContractMoneyReader = {
+  readonly money: (ctx: CallContext, contract: EntityId) => Outcome<ContractMoney, ForeignCode>;
+  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<readonly DebtServiceRow[], ForeignCode>;
+};
+
+/** A money reader is already registered, or contracts has served its first call. */
+export type MoneyReaderClosed = "money_reader_closed";
+
+/** Takes the handle and the reader `substrate/money` offers, and registers it; there is one. Filled once at startup
+ *  by the composition root, with money's reader; closed at the first call contracts serves. */
+export declare function registerMoneyReader(
+  contracts: Contracts,
+  reader: ContractMoneyReader,
+): Outcome<true, MoneyReaderClosed>;
+
+/** No money reader was registered: the record's money cannot be read. */
+export type MoneyUnread = "money_unread";
+/** The contract is not a debt instrument. */
+export type NotADebtInstrument = "not_a_debt_instrument";
+
+/** Takes a contract, and answers its value: what was committed and what was paid, read over money facts through the
+ *  registered reader at the moment asked, never stored on the record. */
+// canon:1wwb06 — Each fact about a contract lives in its owner's home
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+export declare const contractValue: Op<
+  { readonly contract: string },
+  ContractMoney,
+  ArgumentsMalformed | NotAContract | RecordAbsent | MoneyUnread | ForeignCode,
+  "look"
+>;
+
+/** Takes a debt instrument, and answers its debt-service schedule, read over money facts of kind debt through the
+ *  registered reader; it is not held as a record of its own. */
+// canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+export declare const debtService: Op<
+  { readonly contract: string },
+  readonly DebtServiceRow[],
+  ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
+  "look"
+>;

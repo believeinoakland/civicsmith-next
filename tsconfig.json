@@ -60,6 +60,21 @@
     },
     {
       "path": "packages/kernel/scheduler/test"
+    },
+    {
+      "path": "packages/substrate/entities/test"
+    },
+    {
+      "path": "packages/substrate/traverse/test"
+    },
+    {
+      "path": "packages/substrate/ties/test"
+    },
+    {
+      "path": "packages/substrate/time/test"
+    },
+    {
+      "path": "packages/substrate/contracts/test"
     }
   ]
 }
