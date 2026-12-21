@@ -1,0 +1,144 @@
+// Reads of any id and of any passage under the call's sight: whether an id is held and seen, as a bundle or as a row
+// another package holds; and the one reader of a passage, which applies the sight to its document and asks the passage
+// reader whether a version holds it. And the registrations they rest on: row kinds and the passage reader.
+import type { Id, IdKind, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import type {
+  HeldBundle,
+  HeldRow,
+  IdUnknown,
+  KindNotDeclared,
+  PassageRead,
+  PassageReader,
+  PassageReaderRegistered,
+  PassageRef,
+  PassagesUnreadable,
+  PassageUnknown,
+  RecordHold,
+  RecordKernel,
+  RowKindTaken,
+  RowResolver,
+  VersionKey,
+} from "../contract.ts";
+import { TEAM_WIDE } from "./edges.ts";
+import { Hold, Kernel, sameKind } from "./kernel.ts";
+import { accept, refuse } from "./outcome.ts";
+import { rowSeen } from "./row-kinds.ts";
+import { type BundleRow, bundleRow, type Reach, restrictionOf, type VersionRow, versionRow, visible } from "./rows.ts";
+import { readReach, teamWideReach, writerReader } from "./write.ts";
+
+// canon:aj9ta0 — Every edge's target resolves
+// canon:e7h6gf — The cascade
+export function registerRowKind(
+  given: RecordHold,
+  kind: IdKind<string>,
+  resolver: RowResolver,
+): Outcome<true, KindNotDeclared | RowKindTaken> {
+  const hold = Hold.of(given);
+  const kernel = hold.kernel;
+  kernel.starting();
+  if (typeof resolver !== "function") throw new TypeError("record: a row resolver is a function");
+  if (!hold.pkg.idKinds.some((declared) => sameKind(declared, kind))) return refuse("kind_not_declared");
+  if (kernel.rowKinds.has(kind.prefix)) return refuse("row_kind_taken");
+  for (const { type } of kernel.types.values()) if (type.kind.prefix === kind.prefix) return refuse("row_kind_taken");
+  kernel.rowKinds.set(kind.prefix, Object.freeze({ kind, owner: hold.pkg.name, resolve: resolver }));
+  return accept(true);
+}
+
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+export function registerPassageReader(
+  record: RecordKernel,
+  reader: PassageReader,
+): Outcome<true, PassageReaderRegistered> {
+  const kernel = Kernel.of(record);
+  kernel.starting();
+  if (kernel.passageReader !== null) return refuse("passage_reader_registered");
+  if (typeof reader !== "function") throw new TypeError("record: a passage reader is a function");
+  kernel.passageReader = reader;
+  return accept(true);
+}
+
+/** A live bundle the sight may see, looked for where the hold is and then in each team-wide scope: its reach and row,
+ *  or `null`. A deleted bundle has no live row and so is not found. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function bundleSeen(hold: Hold, sight: Sight, id: string): { readonly reach: Reach; readonly row: BundleRow } | null {
+  const own = readReach(hold);
+  const reaches: Reach[] = own === null ? [] : [own];
+  for (const scope of TEAM_WIDE) {
+    if (own !== null && scope === own.scope) continue;
+    const elsewhere = teamWideReach(hold.kernel, scope);
+    if (elsewhere !== null) reaches.push(elsewhere);
+  }
+  for (const reach of reaches) {
+    if (!visible(sight, reach.project)) continue;
+    const row = bundleRow(reach, id);
+    if (row === null) continue;
+    if (!visible(sight, reach.project, restrictionOf(reach, id))) return null;
+    return { reach, row };
+  }
+  return null;
+}
+
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function heldAndVisible(
+  given: RecordHold,
+  ctx: CallContext,
+  id: Id<string>,
+): Outcome<HeldBundle | HeldRow, IdUnknown> {
+  const hold = Hold.of(given);
+  hold.kernel.serve();
+  if (typeof id !== "string" || id === "") return refuse("id_unknown");
+  const bundle = bundleSeen(hold, ctx.sight, id);
+  if (bundle !== null) {
+    return accept(
+      Object.freeze({ held: "bundle", type: bundle.row.type, project: bundle.row.project as Id<string> | null }),
+    );
+  }
+  const row = rowSeen(hold.kernel, id, ctx.sight);
+  return row === null ? refuse("id_unknown") : accept(Object.freeze({ held: "row", owner: row.owner }));
+}
+
+// Asks the passage reader whether the version holds the passage; any answer but a boolean is cannot tell.
+function judged(reader: PassageReader, passage: PassageRef, version: VersionRow): boolean | null {
+  const answer = reader(
+    passage,
+    Object.freeze({ bundle: version.bundle, version: version.version, files: version.files }),
+  );
+  return typeof answer === "boolean" ? answer : null;
+}
+
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function readPassage(
+  given: RecordHold,
+  ctx: CallContext,
+  passage: PassageRef,
+  cited: VersionKey | null,
+): Outcome<PassageRead, PassageUnknown | PassagesUnreadable> {
+  const hold = Hold.of(given);
+  hold.kernel.serve();
+  const reader = hold.kernel.passageReader;
+  if (reader === null) return refuse("passages_unreadable");
+  if (typeof passage !== "object" || passage === null || typeof passage.document !== "string") {
+    return refuse("passage_unknown");
+  }
+  const found = bundleSeen(hold, ctx.sight, passage.document);
+  if (found === null) return refuse("passage_unknown");
+  const writerOf = writerReader(hold.kernel);
+  const live = versionRow(found.reach, passage.document, found.row.version, writerOf);
+  if (live === null) throw new Error("record: a live bundle's version is held");
+  const judgedVersion = cited === null ? live : versionRow(found.reach, passage.document, cited, writerOf);
+  // A kept branch was never the document's live text, so a passage is never cited from one.
+  // canon:343836 — A write over a stale base is never silently applied
+  if (judgedVersion === null || judgedVersion.kind === "diverged") return refuse("passage_unknown");
+  const holds = judged(reader, passage, judgedVersion);
+  // The live version is the newest the document holds; one later than the version cited is a newer capture.
+  const newer =
+    judgedVersion.version === live.version
+      ? null
+      : Object.freeze({ version: live.version, holds: judged(reader, passage, live) });
+  return accept(Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer }));
+}

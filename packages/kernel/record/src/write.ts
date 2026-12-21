@@ -86,6 +86,7 @@ import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey } from "./positions.ts";
+import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
   bundleRow,
@@ -179,8 +180,8 @@ export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: st
   return { row, version, view: viewOf(reach, row, version, sight) };
 }
 
-// The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there.
-function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
+/** The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there. */
+export function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
   const store = kernel.handleOn(scope, null);
   return store === null ? null : { store, scope, project: null, tx: null };
 }
@@ -252,6 +253,9 @@ export function ownContext(
         const elsewhere = scope === reach.scope ? null : teamWideReach(kernel, scope);
         return elsewhere !== null && deletedInSight(elsewhere, target, sight);
       }),
+    // A row of a registered row kind resolves when its owner answers it held and seen by the sight.
+    // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
+    row: (target) => rowSeen(kernel, target, sight) !== null,
     // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     citers: () =>
       edgesTo(kernel, reach, subject, sight)
