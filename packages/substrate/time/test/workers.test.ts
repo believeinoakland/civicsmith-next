@@ -4,6 +4,7 @@ import { workersSuite } from "@civicsmith/workers-test";
 workersSuite(new URL("./workers/start.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/events.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/concerning.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/import.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/progressions.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/due.cases.ts", import.meta.url));

@@ -5,8 +5,17 @@ import type { RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, DocumentId, Page } from "@civicsmith/substrate-entities";
-import type { Event, EventId, Participant, Sequence, Timeline, TimelineItem } from "../contract.ts";
+import type { CitedPassage, DocumentId, EntityId, Page } from "@civicsmith/substrate-entities";
+import type {
+  Event,
+  EventId,
+  EventKind,
+  EventsConcerning,
+  Participant,
+  Sequence,
+  Timeline,
+  TimelineItem,
+} from "../contract.ts";
 import { days, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
@@ -140,6 +149,45 @@ export async function eventsForRun(
     to: range.to,
     asOf: state.now(),
   });
+}
+
+/** The standing events an entity takes part in or that are said to concern it, of the kinds asked (all where
+ *  `null`), in id order. */
+function concerningIds(state: TimeState, entity: EntityId, kinds: readonly EventKind[] | null): readonly EventId[] {
+  const rows = state.rows(
+    sql`SELECT p.event AS event, e.kind AS kind FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event WHERE p.entity = ${entity} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL UNION SELECT c.event AS event, e.kind AS kind FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event WHERE c.target = ${entity} AND e.absorbed_into IS NULL ORDER BY event`,
+  );
+  return [
+    ...new Set(
+      rows.filter((row) => kinds === null || kinds.includes(text(row.kind) as EventKind)).map((row) => text(row.event)),
+    ),
+  ] as EventId[];
+}
+
+/** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
+ *  participant the call may see, or that are said to concern it, of the kinds asked, each as the call may see it, in
+ *  the order of their whens (undated last), the limit's first, and whether more were cut. An event seen only through
+ *  another attestation than the one naming the entity is not answered for it, so a hidden document's participant is
+ *  never disclosed by the list. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export function eventsConcerningRun(
+  state: TimeState,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "entity_unknown" | "vocabulary_unknown"> {
+  if (!limitOk(limit)) return refuse("arguments_malformed");
+  if (kinds !== null && (!Array.isArray(kinds) || !kinds.every((kind) => typeof kind === "string")))
+    return refuse("arguments_malformed");
+  if (kinds !== null && !kinds.every(isEventKind)) return refuse("vocabulary_unknown");
+  const held = entityHeld(state, ctx, entity);
+  if (held === null) return refuse("entity_unknown");
+  const items = viewsOf(state, ctx, concerningIds(state, held, kinds))
+    .filter((event) => event.concerns.includes(held) || event.participants.some((part) => part.entity === held))
+    .sort(byKey);
+  return accept({ events: items.slice(0, limit), truncated: items.length > limit });
 }
 
 /** The event an old act's identifier is an alias of, or `null`, as for an event the call may not see. */

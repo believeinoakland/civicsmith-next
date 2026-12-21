@@ -7,6 +7,8 @@ import type {
   CascadeFeedPosition,
   DueAsk,
   Event,
+  EventKind,
+  EventsConcerning,
   FollowReader,
   HypothesisTest,
   InForceResolver,
@@ -20,7 +22,7 @@ import type {
 } from "../contract.ts";
 import { cascadesAfterRun } from "./cascade.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun } from "./event-reads.ts";
+import { eventDocumentsRun, eventOfRun, eventsConcerningRun } from "./event-reads.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -107,6 +109,16 @@ export function eventDocuments(
   id: unknown,
 ): Outcome<readonly DocumentId[], "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventDocumentsRun(TimeState.of(time).serve(), ctx, id);
+}
+
+export function eventsConcerning(
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "entity_unknown" | "vocabulary_unknown"> {
+  return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit);
 }
 
 export function eventKinds(time: Time): KindNames {

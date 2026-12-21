@@ -9,6 +9,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import type { LineReader } from "@civicsmith/substrate-money";
+import { eventsConcerning } from "@civicsmith/substrate-time";
 import type {
   BindingReader,
   Capacity,
@@ -92,19 +93,29 @@ export function lineReader(organisations: Organisations): LineReader {
   return (ctx: CallContext, line: Id<string>) => standingLine(state.serve(), ctx, line);
 }
 
-/** The code the party reader answers where no "contracts with" line is held: the signing events concerning a contract
- *  cannot be listed by a synchronous read of time's, so whether a signatory is recorded is not read. */
+/** The code the party reader answers where neither a "contracts with" line nor a signatory is found and the signing
+ *  events concerning the contract were more than one read holds, so whether a signatory is recorded is not read. */
 export const SIGNATORIES_UNREAD = "signatories_unread" as ForeignCode;
 
-/** Whether any party of a contract is recorded, as the call's sight allows: true where a standing "contracts with" line
- *  to or from the contract is held; otherwise the refusal `signatories_unread`, never false, since a signing event's
- *  participants cannot be read here. */
+/** The most signing events one party read looks through: time's page bound. */
+const SIGNINGS_READ = 500;
+
+/** Whether any party of a contract is recorded, as the call's sight allows: true where a standing "contracts with"
+ *  line to or from the contract is held, or a signing event concerning it names a signatory; false where neither is;
+ *  time's refusal where it refuses the read, and `signatories_unread` where its read was cut before any was found. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export function partyReader(organisations: Organisations): PartyReader {
   const state = OrgState.of(organisations);
   return (ctx, contract) => {
     const lines = linesAt(state.serve(), ctx, contract, ["contracts_with"], "both", false, 1);
-    return lines.lines.length > 0 ? accept(true) : refuse(SIGNATORIES_UNREAD);
+    if (lines.lines.length > 0) return accept(true);
+    const signings = eventsConcerning(state.time, ctx, contract, ["signing"], SIGNINGS_READ);
+    if (!signings.ok) return refuse(signings.code as ForeignCode);
+    const signed = signings.value.events.some((event) =>
+      event.participants.some((part) => part.role === "signatory" && part.entity !== contract),
+    );
+    if (signed) return accept(true);
+    return signings.value.truncated ? refuse(SIGNATORIES_UNREAD) : accept(false);
   };
 }
 
