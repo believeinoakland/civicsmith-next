@@ -20,7 +20,7 @@ import {
 } from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2025-031";
-const KEY = "/eli/xx-port-ellery/port-ellery/2025-031";
+const KEY = "/eli/xx-port-ellery/port-ellery/contract/2025-031";
 
 export const Cases = casesObject({
   // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
@@ -301,7 +301,7 @@ export const Cases = casesObject({
       refusedWith(
         clauseAt(w.contracts, w.ctx.ann, {
           ...ref,
-          instrument: "/eli/xx-port-ellery/port-ellery/1" as ClauseRef["instrument"],
+          instrument: "/eli/xx-port-ellery/port-ellery/contract/1" as ClauseRef["instrument"],
         }),
         "clause_unknown",
       );

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { canonicalExtent, citedAs, type Extent, type ExtentKind, readExtent } from "../contract.ts";
+import {
+  canonicalExtent,
+  citedAs,
+  type Extent,
+  type ExtentKind,
+  extentCovers,
+  extentRelation,
+  readExtent,
+} from "../contract.ts";
 
 const H = "a".repeat(64);
 const read = (value: unknown) => readExtent(value);
@@ -193,13 +201,13 @@ test("a rectangle is read with its corners ordered", () => {
   );
 });
 
-test("the canonical form is byte for byte the old canonical form, for every kind", () => {
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/old-canonical.json", import.meta.url), "utf8")) as [
+test("the canonical form is byte for byte the form imported content addresses were taken over, for every kind", () => {
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/imported-canonical.json", import.meta.url), "utf8")) as [
     unknown,
     string,
   ][];
   assert.equal(new Set(fixture.map(([e]) => (e as { kind: string }).kind)).size, 10);
-  for (const [value, old] of fixture) assert.equal(canon(value), old, JSON.stringify(value));
+  for (const [value, taken] of fixture) assert.equal(canon(value), taken, JSON.stringify(value));
 });
 
 test("two spellings of one passage give one canonical form; the human form and an unstated user space take no part", () => {
@@ -290,4 +298,56 @@ test("an image is cited as its bytes unless stated as text, an envelope item as 
     { kind: "doc-part", ref: "r", part: "p", element: "e" },
   ])
     assert.equal(citedAs(extentOf(value)), "text", value.kind);
+});
+
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+test("an extent the types allow is one the grammar reads, and the shapes it refuses do not compile", () => {
+  const whole: Extent = { kind: "document", ref: "whole" };
+  const typed: readonly Extent[] = [
+    { kind: "envelope", ref: "title", item: "core-property", part: "docProps/core.xml", at: null, name: "title", n: 0 },
+    { kind: "image", ref: "image", part: H },
+    { kind: "image", ref: "image on page 1", page: 0, rect: [0, 0, 1, 1] },
+  ];
+  for (const e of typed) {
+    assert.equal(readExtent(e).ok, true, JSON.stringify(e));
+    assert.equal(extentRelation(e, e), "same", JSON.stringify(e));
+    assert.equal(extentCovers(whole, e), true, JSON.stringify(e));
+  }
+  const untyped: readonly Extent[] = [
+    // @ts-expect-error an envelope item names the part its bytes sit in
+    { kind: "envelope", ref: "title", item: "core-property", part: null, at: null, name: "title", n: 0 },
+    // @ts-expect-error an envelope item has its ordinal
+    { kind: "envelope", ref: "title", item: "core-property", part: "docProps/core.xml", at: null, name: "t", n: null },
+    // @ts-expect-error an image names a member or a page, never both
+    { kind: "image", ref: "image", part: H, page: 0 },
+    // @ts-expect-error an image names a member or a page
+    { kind: "image", ref: "image" },
+  ];
+  for (const e of untyped) assert.equal(readExtent(e).ok, false, JSON.stringify(e));
+});
+
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("a value whose reading throws is unreadable, at any depth the grammar reads, and nothing throws", () => {
+  const hostile = new Proxy(
+    {},
+    {
+      ownKeys() {
+        throw new Error("no");
+      },
+    },
+  );
+  const { proxy: revoked, revoke } = Proxy.revocable({}, {});
+  revoke();
+  for (const v of [
+    hostile,
+    revoked,
+    { kind: "envelope", ref: "r", item: "comment", part: "p", n: 0, at: hostile },
+    { kind: "envelope", ref: "r", item: "comment", part: "p", n: 0, at: revoked },
+  ])
+    assert.deepEqual(read(v), { ok: false, code: "extent_unreadable" });
+  assert.deepEqual(read({ kind: "pdf-page", ref: "r", page: 0, rect: [0, 0, 1, 1], space: hostile }), {
+    ok: false,
+    code: "extent_not_user_space",
+    space: "object",
+  });
 });

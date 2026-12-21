@@ -21,11 +21,16 @@ const SEGMENT = /^[a-z0-9][a-z0-9-]*$/;
  *  as 12-3), with any parenthesised subsection markers after it dropped, since they name a portion. */
 const TRAILING_NUMBER = /(\d[\w.-]*)\s*(?:\([^()]{1,12}\)\s*)*$/u;
 
-function pattern(value: unknown, dropGlobal: boolean): RegExp | null {
+/** A bare number where the code states no section form: a digit, then letters, digits, `.` or `-`. Made per call,
+ *  since a sticky pattern carries its position. */
+const bareNumber = (): RegExp => /\d[\w.-]*/y;
+
+/** A profile's pattern, compiled with the given flags added and any `g` dropped; null where it does not compile. */
+function pattern(value: unknown, added: string): RegExp | null {
   if (!isRecord(value) || typeof value.re !== "string") return null;
-  const flags = typeof value.flags === "string" ? value.flags : "";
+  const flags = typeof value.flags === "string" ? value.flags.replace(/[gy]/g, "") : "";
   try {
-    return new RegExp(value.re, dropGlobal ? flags.replace(/g/g, "") : flags);
+    return new RegExp(value.re, flags + added);
   } catch {
     // A pattern that does not compile matches nothing.
     return null;
@@ -39,27 +44,60 @@ function sources(jurisdiction: Jurisdiction): readonly Loose[] {
 
 const sourceName = (source: Loose): string | null => (typeof source.source === "string" ? source.source : null);
 
-/** The instrument's own number as the citation states it: a series' `number` group; else the section number by the
- *  pattern of the code the source names; else the number ending what the source's pattern matched. White space
- *  removed and lower-cased; a path separator in a series' number is written as a hyphen, so the key keeps its three
- *  segments. */
-function numberIn(jurisdiction: Jurisdiction, source: Loose, citation: string, found: RegExpExecArray): string | null {
+/** A number as a key's segment: white space removed, a path separator written as a hyphen so the number stays one
+ *  segment, lower-cased. */
+const asSegment = (number: string): string => number.replace(/\s+/g, "").replace(/\//g, "-").toLowerCase();
+
+/** A series' number in the series' normal form, built from the citation's groups as the profile states it; the
+ *  `number` group as matched where the series states no normal form. Null where the normal form cannot be read. */
+function seriesNumber(source: Loose, found: RegExpExecArray): string | null {
   const group = found.groups?.number;
-  if (isRecord(source.series) && typeof group === "string" && group.trim() !== "")
-    return group.replace(/\s+/g, "").replace(/\//g, "-").toLowerCase();
+  if (typeof group !== "string" || group.trim() === "") return null;
+  if (!Array.isArray(source.normal)) return group;
+  let out = "";
+  for (const part of source.normal as readonly unknown[]) {
+    if (typeof part === "string") {
+      out += part;
+      continue;
+    }
+    if (!isRecord(part) || typeof part.group !== "number") return null;
+    let value = found[part.group] ?? (typeof part.default === "string" ? part.default : "");
+    if (part.unpad === true) value = value.replace(/^0+(?=.)/, "");
+    if (part.upper === true) value = value.toUpperCase();
+    out += value;
+  }
+  return out.trim() === "" ? null : out;
+}
+
+/** The section path starting at `at` in `text`: the section form of the code the source names, read from exactly
+ *  that place, else the bare number there. What follows it names a portion. */
+function sectionAt(jurisdiction: Jurisdiction, source: Loose, text: string, at: number): string | null {
   const vocabulary = jurisdiction.view.vocabulary;
   const codes = isRecord(vocabulary) && Array.isArray(vocabulary.codes) ? vocabulary.codes.filter(isRecord) : [];
   const code = typeof source.code === "string" ? codes.find((one) => one.key === source.code) : undefined;
-  const sections = code !== undefined && isRecord(code.sections) ? code.sections.number : undefined;
-  const section = pattern(sections, true)?.exec(citation);
-  if (section) return section[0].replace(/\s+/g, "").toLowerCase();
-  const trailing = TRAILING_NUMBER.exec(found[0].trim());
-  const number = trailing?.[1]?.replace(/[.-]+$/, "").toLowerCase() ?? "";
-  return number === "" ? null : number;
+  const form = pattern(code !== undefined && isRecord(code.sections) ? code.sections.number : undefined, "y");
+  if (form !== null) {
+    form.lastIndex = at;
+    const section = form.exec(text);
+    if (section !== null && section[0] !== "") return section[0];
+  }
+  const plain = bareNumber();
+  plain.lastIndex = at;
+  const bare = plain.exec(text)?.[0].replace(/[.-]+$/, "") ?? "";
+  return bare === "" ? null : bare;
+}
+
+/** The instrument's own number as the citation states it: a series' number; else the section path that begins where
+ *  the number ending what the source's pattern matched begins, so a number elsewhere in the text is never taken. */
+function numberIn(jurisdiction: Jurisdiction, source: Loose, citation: string, found: RegExpExecArray): string | null {
+  if (isRecord(source.series)) return seriesNumber(source, found);
+  const trailing = TRAILING_NUMBER.exec(found[0]);
+  return trailing === null ? null : sectionAt(jurisdiction, source, citation, found.index + trailing.index);
 }
 
 /** A key from its source and number, the jurisdiction's segment read from the profiles. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+// canon:w2kx0b — Instrument
 function compose(
   jurisdiction: Jurisdiction,
   source: Loose,
@@ -76,13 +114,18 @@ function compose(
   }
   if (typeof source.key !== "string" || !SEGMENT.test(source.key))
     return { ok: false, code: "source_keyless", source: name };
-  if (number === null || number === "") return { ok: false, code: "number_unstated", source: name };
+  // Series sharing an issuer are told apart by the series' own key, so two works never share a key.
+  const series = isRecord(source.series) ? source.series.key : undefined;
+  if (series !== undefined && (typeof series !== "string" || !SEGMENT.test(series)))
+    return { ok: false, code: "source_keyless", source: name };
+  if (number === null || asSegment(number) === "") return { ok: false, code: "number_unstated", source: name };
   const basis = [isRecord(segments) ? segments.basis : undefined, source.basis].filter(
     (one): one is string => typeof one === "string",
   );
+  const issuer = series === undefined ? source.key : `${source.key}/${series}`;
   return {
     ok: true,
-    key: `/eli/${place}/${source.key}/${number}` as InstrumentKey,
+    key: `/eli/${place}/${issuer}/${asSegment(number)}` as InstrumentKey,
     source: name ?? "",
     basis,
   };
@@ -97,7 +140,7 @@ export function instrumentKey(
   try {
     if (typeof citation !== "string") return { ok: false, code: "citation_unmatched", source: null };
     for (const source of sources(jurisdiction)) {
-      const found = pattern(source.cite, false)?.exec(citation) ?? null;
+      const found = pattern(source.cite, "")?.exec(citation) ?? null;
       if (found !== null) return compose(jurisdiction, source, numberIn(jurisdiction, source, citation, found));
     }
     return { ok: false, code: "citation_unmatched", source: null };
@@ -114,10 +157,12 @@ export function referencedInstrument(
 ): { readonly key: InstrumentKey; readonly how: "code_section" | "citation" } | null {
   try {
     if (reference.kind === "code_section") {
-      const section = typeof reference.section === "string" ? reference.section.replace(/\s+/g, "").toLowerCase() : "";
       const source = sources(jurisdiction).find((one) => one.code === reference.code);
-      if (source === undefined || section === "") return null;
-      const composed = compose(jurisdiction, source, section);
+      if (source === undefined || typeof reference.section !== "string") return null;
+      // The section is read as a citation's is, from its first digit, so both routes give one instrument one key.
+      const first = /\d/.exec(reference.section);
+      if (first === null) return null;
+      const composed = compose(jurisdiction, source, sectionAt(jurisdiction, source, reference.section, first.index));
       return composed.ok ? { key: composed.key, how: "code_section" } : null;
     }
     for (const text of reference.texts) {

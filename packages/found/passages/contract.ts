@@ -127,12 +127,24 @@ export interface DocTableExtent extends ExtentBase<"doc-table"> {
   readonly cell?: string;
 }
 
-/** An image: the container member it is (`part`), or the region of a PDF page it is painted in. Cited as its own
- *  bytes unless stated as text read from it. */
-export interface ImageExtent extends ExtentBase<"image"> {
+/** An image: the container member it is, or the page (and region) of a PDF it is painted on, never both. Cited as
+ *  its own bytes unless stated as text read from it. */
+export type ImageExtent = ImageMemberExtent | ImagePaintedExtent;
+
+/** An image named by the container member it is (`part`). */
+export interface ImageMemberExtent extends ExtentBase<"image"> {
   readonly citedAs?: "bytes" | "text";
-  readonly part?: string;
-  readonly page?: number;
+  readonly part: string;
+  readonly page?: never;
+  readonly rect?: never;
+  readonly space?: RectSpace;
+}
+
+/** An image named by the page of a PDF it is painted on, by its index from zero, and the region, when stated. */
+export interface ImagePaintedExtent extends ExtentBase<"image"> {
+  readonly citedAs?: "bytes" | "text";
+  readonly part?: never;
+  readonly page: number;
   readonly rect?: Rect;
   readonly space?: RectSpace;
 }
@@ -145,14 +157,14 @@ export interface DocPartExtent extends ExtentBase<"doc-part"> {
 }
 
 /** An item of the envelope: its item kind, the container part its bytes sit in, the paragraph or shape it is
- *  anchored at (none for a core property), a core property's name, and its ordinal among items of its kind sharing
- *  that part, anchor and name. */
+ *  anchored at (none for a core property), its name (stated for a core property, null where the item has none), and
+ *  its ordinal from zero among items of its kind sharing that part, anchor and name. */
 export interface EnvelopeExtent extends ExtentBase<"envelope"> {
   readonly item: EnvelopeItem;
-  readonly part: string | null;
+  readonly part: string;
   readonly at: DocParaExtent | SlideShapeExtent | null;
   readonly name: string | null;
-  readonly n: number | null;
+  readonly n: number;
 }
 
 /** Which part of a document a piece of content is: one grammar for every kind. */
@@ -244,9 +256,10 @@ export type CanonicalExtent = string & { readonly [canonicalBrand]: true };
 
 /** Takes an extent and returns its one canonical form: fields fixed per kind, an absent field written as null, a
  *  rectangle's corners ordered, a cell or range in A1 without `$` and in upper case, a range always with both corners,
- *  the sheet name as the container spelled it, and the human form left out. Two extents that mean one passage give
- *  one form. For every kind it is byte for byte the old canonical form (a part's element reference written `ref`), so
- *  no imported content address moves. */
+ *  the sheet name as the container spelled it, and the human form left out. Two extents of one kind that mean one
+ *  passage give one form. A cell and the one-cell range of it keep their kinds' forms, and `extentRelation` reads
+ *  them as the same: the form is fixed byte for byte as content addresses were already taken over it (a part's
+ *  element reference written `ref`), so no imported content address moves. */
 export const canonicalExtent: (extent: Extent) => CanonicalExtent = canonicalExtentImpl;
 
 /** What `citedAs` an extent is: `bytes` for an image unless stated as text, `envelope` for an envelope item, and `text`
@@ -293,7 +306,8 @@ export interface SheetFacts {
 
 /** What the record knows of one document, each fact `null` where it holds none: its kind; its pages and their boxes
  *  (by page index); its paragraphs, slides (and each slide's shapes, by slide number), tables and sheets; the
- *  container members it holds (images, parts); and the image regions painted on each page. */
+ *  container members it holds (images, parts); and the image regions painted on each page. A map with no entry for a
+ *  page or slide holds no fact for it, never zero: a page that paints no image is an entry with no regions. */
 export interface DocumentFacts {
   readonly container: ContainerKind;
   readonly pages: HeldCount;
@@ -321,7 +335,11 @@ export type BoundLevel =
   | "sheet_grid"
   | "part_list"
   | "envelope_items"
-  | "page_images";
+  | "page_images"
+  /** A part's element references: the record holds no list of them. */
+  | "part_elements"
+  /** A run of a page, range, shape or paragraph: the record holds no count of a unit's runs. */
+  | "run_count";
 
 /** Why a bound could not be checked. */
 export type BoundUnchecked =
@@ -342,8 +360,8 @@ export interface ExtentOutside {
   readonly figure: number | null;
 }
 
-/** The extent's kind does not address this kind of document: a page of a word-processing document, or a part
- *  inside a web page. */
+/** The extent's kind, or the kind of an envelope item's anchor, does not address this kind of document: a page of a
+ *  word-processing document, a shape anchoring a comment in one, or a part inside a web page. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 export interface ExtentWrongContainer {
@@ -366,7 +384,8 @@ export interface ExtentNoImagePainted {
   readonly page: number;
 }
 
-/** Whether an extent lies inside its document. */
+/** Whether an extent lies inside its document; an extent that does not read as one of the grammar is refused as
+ *  `readExtent` refuses it. */
 export type ExtentBounds =
   /** Inside, including a cell that exists and is empty. */
   | { readonly ok: true; readonly within: "inside" }
@@ -375,7 +394,12 @@ export type ExtentBounds =
   | ExtentOutside
   | ExtentWrongContainer
   | ExtentNotAContainer
-  | ExtentNoImagePainted;
+  | ExtentNoImagePainted
+  | ExtentUnreadable
+  | ExtentUnproduced
+  | ExtentFieldInvalid
+  | ExtentNotUserSpace
+  | ExtentRefMissing;
 
 /** Takes an extent and what the record knows of its document, and returns whether the extent lies inside it. A bound
  *  the facts do not settle is admitted as undetermined in one fixed shape, never refused and never read as zero.
@@ -396,8 +420,9 @@ export interface Passage<D extends string = string> {
   readonly extent: Extent;
 }
 
-/** Takes a passage and the passages a text is held as, and returns whether the passage lies within one of them: the
- *  same document, and an extent that one of them covers. */
+/** Takes a passage and the passages a text is held as, and returns whether the passage lies within them: of the same
+ *  document, and an extent that one of them covers, or the cells of a sheet or a region of a page that several of
+ *  them cover together. Never throws. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export const passageWithin: <D extends string>(passage: Passage<D>, held: readonly Passage<D>[]) => boolean =
   passageWithinImpl;
@@ -412,10 +437,15 @@ export interface Jurisdiction {
 
 declare const instrumentKeyBrand: unique symbol;
 
-/** An instrument's key, shaped as a work identifier, `/eli/<jurisdiction>/<issuer>/<number>`: the jurisdiction's
- *  segment from the profiles' `instrument_key`, the issuer's segment from the matched `standard_sources` entry, and the
- *  instrument's own number or section path as the citation states it. Made only by this package's composition. */
+/** An instrument's key, shaped as a work identifier, `/eli/<jurisdiction>/<issuer>/<number>`, or
+ *  `/eli/<jurisdiction>/<issuer>/<series>/<number>` for a source in a series: the jurisdiction's segment from the
+ *  profiles' `instrument_key`, the issuer's segment from the matched `standard_sources` entry and the series' from its
+ *  `series.key`, so series sharing an issuer never share a key; and the instrument's own number or section path as the
+ *  citation states it, a series' number in the series' `normal` form where the profile states one, as one segment
+ *  (white space removed, a path separator written as a hyphen, lower-cased). Made only by this package's
+ *  composition. */
 // canon:w2kx0b — Instrument
+// canon:3nfd2b — Norms that share an instrument key are its versions
 export type InstrumentKey = string & { readonly [instrumentKeyBrand]: true };
 
 /** Why an instrument's key cannot be composed. */
@@ -426,7 +456,7 @@ export type InstrumentKeyUndetermined =
   | "jurisdiction_withheld"
   /** No source of the profiles has a citation pattern the citation matches. */
   | "citation_unmatched"
-  /** The matched source states no issuer segment. */
+  /** The matched source states no issuer segment, or names a series with no series segment. */
   | "source_keyless"
   /** The citation states no number or section path. */
   | "number_unstated";
@@ -450,8 +480,10 @@ export interface InstrumentKeyNotComposed {
 
 /** Takes the jurisdiction and a citation as written, and returns the instrument's key composed from profile data and
  *  the number or section path the citation states, or why it cannot be. The source is the first of the profiles'
- *  `standard_sources` whose citation pattern matches; a series' own number names the instrument and anything after it
- *  names a portion. No place is named in code. Never throws. */
+ *  `standard_sources` whose citation pattern matches; a series' own number names the instrument; else the number ending
+ *  what the pattern matched, read in the section form of the code the source names from where that number begins, so
+ *  no other number in the text is taken. Anything after the number names a portion. No place is named in code. Never
+ *  throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 // canon:sqnf2v — No jurisdiction in the product's code
 export const instrumentKey: (
@@ -466,7 +498,8 @@ export type InstrumentReference =
   | { readonly kind: "citation"; readonly texts: readonly string[] };
 
 /** Takes the jurisdiction and a reference, and returns the key of the instrument it names, with how it was read, or
- *  null when none can be composed. A code and section names the source whose `code` is that code. Never throws. */
+ *  null when none can be composed. A code and section names the source whose `code` is that code, the section read
+ *  from its first digit as a citation's number is, so either reference to one instrument gives one key. Never throws. */
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 export const referencedInstrument: (
   jurisdiction: Jurisdiction,

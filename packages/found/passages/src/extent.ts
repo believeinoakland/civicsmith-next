@@ -194,73 +194,64 @@ const UNPRODUCED = "dom";
 type Refusal = ExtentUnreadable | ExtentUnproduced | ExtentFieldInvalid | ExtentNotUserSpace | ExtentRefMissing;
 export type ReadExtent = { readonly ok: true; readonly extent: Extent } | Refusal;
 
-// A field's refusal is thrown from deep in a kind's reader and caught once, in `readExtent`, which returns it: it
-// never leaves this module as an exception.
-class Refused {
-  readonly refusal: Refusal;
-  constructor(refusal: Refusal) {
-    this.refusal = refusal;
-  }
-}
+/** A field's refusal, returned up through each reader in place of the field's value. */
+const invalid = (field: string, fault: ExtentFieldFault): ExtentFieldInvalid => ({
+  ok: false,
+  code: "extent_field_invalid",
+  field,
+  fault,
+});
 
-const invalid = (field: string, fault: ExtentFieldFault): Refused =>
-  new Refused({ ok: false, code: "extent_field_invalid", field, fault });
+const refused = (v: unknown): v is Refusal =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && (v as { readonly ok?: unknown }).ok === false;
 
 /** A stated value, absent or null reading as unstated. */
 const stated = (v: unknown): boolean => v !== undefined && v !== null;
 
-function whole(e: Loose, field: string, least: number): number {
+function whole(e: Loose, field: string, least: number): number | ExtentFieldInvalid {
   const v = e[field];
-  if (!stated(v)) throw invalid(field, "missing");
-  if (!Number.isInteger(v) || (v as number) < least) throw invalid(field, "not_whole");
+  if (!stated(v)) return invalid(field, "missing");
+  if (!Number.isInteger(v) || (v as number) < least) return invalid(field, "not_whole");
   return v as number;
 }
 
-function optionalWhole(e: Loose, field: string, least: number): number | undefined {
+function optionalWhole(e: Loose, field: string, least: number): number | undefined | ExtentFieldInvalid {
   return stated(e[field]) ? whole(e, field, least) : undefined;
 }
 
 /** Text a field must hold: a value that is no text at all is refused as blank, there being no text in it. */
-function text(e: Loose, field: string): string {
+function text(e: Loose, field: string): string | ExtentFieldInvalid {
   const v = e[field];
-  if (!stated(v)) throw invalid(field, "missing");
-  if (typeof v !== "string" || v.trim() === "") throw invalid(field, "blank");
+  if (!stated(v)) return invalid(field, "missing");
+  if (typeof v !== "string" || v.trim() === "") return invalid(field, "blank");
   return v;
 }
 
-function rect(e: Loose): Rect | undefined {
+function rect(e: Loose): Rect | undefined | ExtentFieldInvalid {
   if (!stated(e.rect)) return undefined;
-  if (!isRect(e.rect)) throw invalid("rect", "not_rect");
+  if (!isRect(e.rect)) return invalid("rect", "not_rect");
   return orderedRect(e.rect);
 }
 
-function cell(e: Loose, required: boolean): string | undefined {
+function cell(e: Loose, required: boolean): string | undefined | ExtentFieldInvalid {
   const v = e.cell;
-  if (!stated(v)) {
-    if (required) throw invalid("cell", "missing");
-    return undefined;
-  }
-  if (!isCell(v)) throw invalid("cell", "not_a1");
+  if (!stated(v)) return required ? invalid("cell", "missing") : undefined;
+  if (!isCell(v)) return invalid("cell", "not_a1");
   return v;
 }
 
-function safeString(v: unknown): string {
-  try {
-    return String(v);
-  } catch {
-    return "";
-  }
-}
-
-/** Takes the extent's form a person reads and its kind's fields, and returns the extent. */
-function fieldsOf(kind: ExtentKind, ref: string, e: Loose): Extent {
+/** Takes the extent's form a person reads and its kind's fields, and returns the extent or the first field refused. */
+function fieldsOf(kind: ExtentKind, ref: string, e: Loose): Extent | Refusal {
   switch (kind) {
     case "document":
       return { kind, ref };
     case "pdf-page": {
       const page = whole(e, "page", 0);
+      if (refused(page)) return page;
       const r = rect(e);
+      if (refused(r)) return r;
       const run = optionalWhole(e, "run", 0);
+      if (refused(run)) return run;
       return {
         kind,
         ref,
@@ -270,19 +261,29 @@ function fieldsOf(kind: ExtentKind, ref: string, e: Loose): Extent {
         ...(run === undefined ? {} : { run }),
       };
     }
-    case "sheet-cell":
-      return { kind, ref, sheet: text(e, "sheet"), cell: cell(e, true) as string };
+    case "sheet-cell": {
+      const sheet = text(e, "sheet");
+      if (refused(sheet)) return sheet;
+      const c = cell(e, true);
+      if (refused(c)) return c;
+      return { kind, ref, sheet, cell: c as string };
+    }
     case "sheet-range": {
       const sheet = text(e, "sheet");
-      if (!stated(e.range)) throw invalid("range", "missing");
-      if (!isRange(e.range)) throw invalid("range", "not_a1");
+      if (refused(sheet)) return sheet;
+      if (!stated(e.range)) return invalid("range", "missing");
+      if (!isRange(e.range)) return invalid("range", "not_a1");
       const run = optionalWhole(e, "run", 0);
+      if (refused(run)) return run;
       return { kind, ref, sheet, range: e.range, ...(run === undefined ? {} : { run }) };
     }
     case "slide-shape": {
       const slide = whole(e, "slide", 1);
+      if (refused(slide)) return slide;
       const shape = optionalWhole(e, "shape", 0);
+      if (refused(shape)) return shape;
       const run = optionalWhole(e, "run", 0);
+      if (refused(run)) return run;
       return {
         kind,
         ref,
@@ -293,18 +294,27 @@ function fieldsOf(kind: ExtentKind, ref: string, e: Loose): Extent {
     }
     case "doc-para": {
       const para = whole(e, "para", 0);
+      if (refused(para)) return para;
       const run = optionalWhole(e, "run", 0);
+      if (refused(run)) return run;
       return { kind, ref, para, ...(run === undefined ? {} : { run }) };
     }
     case "doc-table": {
       const table = whole(e, "table", 0);
+      if (refused(table)) return table;
       const c = cell(e, false);
+      if (refused(c)) return c;
       return { kind, ref, table, ...(c === undefined ? {} : { cell: c }) };
     }
     case "image":
       return image(ref, e);
-    case "doc-part":
-      return { kind, ref, part: text(e, "part"), element: text(e, "element") };
+    case "doc-part": {
+      const part = text(e, "part");
+      if (refused(part)) return part;
+      const element = text(e, "element");
+      if (refused(element)) return element;
+      return { kind, ref, part, element };
+    }
     case "envelope":
       return envelope(ref, e);
   }
@@ -312,81 +322,116 @@ function fieldsOf(kind: ExtentKind, ref: string, e: Loose): Extent {
 
 /** An image names exactly one place: the container member it is, or the page (and region) it is painted on. Both at
  *  once is one image stated twice, where the two can disagree. */
-function image(ref: string, e: Loose): Extent {
+function image(ref: string, e: Loose): Extent | Refusal {
   let cited: "bytes" | "text" | undefined;
   if (stated(e.citedAs)) {
-    if (e.citedAs !== "bytes" && e.citedAs !== "text") throw invalid("citedAs", "not_listed");
+    if (e.citedAs !== "bytes" && e.citedAs !== "text") return invalid("citedAs", "not_listed");
     cited = e.citedAs;
   }
   const space = e.space === "user" ? { space: "user" as const } : {};
   const citedField = cited === undefined ? {} : { citedAs: cited };
   if (stated(e.part)) {
-    if (stated(e.page)) throw invalid("page", "unknown");
-    if (stated(e.rect)) throw invalid("rect", "unknown");
-    return { kind: "image", ref, ...citedField, part: text(e, "part"), ...space };
+    if (stated(e.page)) return invalid("page", "unknown");
+    if (stated(e.rect)) return invalid("rect", "unknown");
+    const part = text(e, "part");
+    if (refused(part)) return part;
+    return { kind: "image", ref, ...citedField, part, ...space };
   }
-  if (!stated(e.page)) throw invalid("part", "missing");
+  if (!stated(e.page)) return invalid("part", "missing");
   const page = whole(e, "page", 0);
+  if (refused(page)) return page;
   const r = rect(e);
+  if (refused(r)) return r;
   return { kind: "image", ref, ...citedField, page, ...(r === undefined ? {} : { rect: r }), ...space };
 }
 
-function envelope(ref: string, e: Loose): Extent {
-  if (!stated(e.item)) throw invalid("item", "missing");
+function envelope(ref: string, e: Loose): Extent | Refusal {
+  if (!stated(e.item)) return invalid("item", "missing");
   if (typeof e.item !== "string" || !ENVELOPE_ITEMS.includes(e.item as EnvelopeItem))
-    throw invalid("item", "not_listed");
+    return invalid("item", "not_listed");
   const item = e.item as EnvelopeItem;
   const part = text(e, "part");
+  if (refused(part)) return part;
   const at = anchor(e.at);
+  if (refused(at)) return at;
   let name: string | null = null;
-  if (stated(e.name)) name = text(e, "name");
-  else if (item === "core-property") throw invalid("name", "missing");
+  if (stated(e.name)) {
+    const named = text(e, "name");
+    if (refused(named)) return named;
+    name = named;
+  } else if (item === "core-property") return invalid("name", "missing");
   const n = whole(e, "n", 0);
+  if (refused(n)) return n;
   return { kind: "envelope", ref, item, part, at, name, n };
 }
 
 /** An envelope item's anchor, read as the extent it is: a paragraph or a shape, or none. A refusal inside it names
  *  its field under `at`. */
-function anchor(value: unknown): DocParaExtent | SlideShapeExtent | null {
+function anchor(value: unknown): DocParaExtent | SlideShapeExtent | null | ExtentFieldInvalid | ExtentUnreadable {
   if (!stated(value)) return null;
-  if (!isRecord(value) || (value.kind !== "doc-para" && value.kind !== "slide-shape"))
-    throw invalid("at", "not_listed");
-  const read = readExtent(value);
+  const copy = plainCopy(value);
+  if (copy === null) return { ok: false, code: "extent_unreadable" };
+  if (!isRecord(copy) || (copy.kind !== "doc-para" && copy.kind !== "slide-shape")) return invalid("at", "not_listed");
+  const read = readPlain(copy);
   if (read.ok) return read.extent as DocParaExtent | SlideShapeExtent;
-  if (read.code === "extent_ref_missing") throw invalid("at.ref", "missing");
-  if (read.code === "extent_field_invalid") throw invalid(`at.${read.field}`, read.fault);
-  throw invalid("at", "not_listed");
+  if (read.code === "extent_ref_missing") return invalid("at.ref", "missing");
+  if (read.code === "extent_field_invalid") return invalid(`at.${read.field}`, read.fault);
+  return invalid("at", "not_listed");
+}
+
+/** A copy of a value from outside, one level deep and its arrays copied, or null where reading it throws (a getter,
+ *  a proxy). Every later read is of the copy, and a nested record is copied again when it is read, so no read after
+ *  this can throw on the value. */
+export function plainCopy(value: unknown): unknown {
+  try {
+    if (typeof value !== "object" || value === null) return value;
+    if (Array.isArray(value)) return [...value];
+    const out: { [key: string]: unknown } = {};
+    for (const key of Object.keys(value)) {
+      const field = (value as Loose)[key];
+      out[key] = Array.isArray(field) ? [...field] : field;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** A stated space as text: an object's own text is never asked for, since asking can run its code. */
+const spaceText = (v: unknown): string => {
+  if (typeof v === "string") return v;
+  if (typeof v === "object" || typeof v === "function") return typeof v;
+  return String(v);
+};
+
+/** Reads a value already copied: its kind before its fields. */
+function readPlain(value: unknown): ReadExtent {
+  if (!isRecord(value)) return { ok: false, code: "extent_unreadable" };
+  // The kind is judged before any field, so a region of a web page is refused for what it is, not for its shape.
+  const kind = value.kind;
+  if (kind === UNPRODUCED) return { ok: false, code: "extent_unproduced", kind };
+  if (typeof kind !== "string" || !own(FIELDS, kind)) return { ok: false, code: "extent_unreadable" };
+  const k = kind as ExtentKind;
+  const fields = FIELDS[k];
+  // A rectangle's space is judged before any number in it is read, so a region in another space is never taken
+  // for points.
+  if (fields.includes("space") && stated(value.space) && value.space !== "user")
+    return {
+      ok: false,
+      code: "extent_not_user_space",
+      space: spaceText(value.space),
+    };
+  const ref = value.ref;
+  if (typeof ref !== "string" || ref.trim() === "") return { ok: false, code: "extent_ref_missing" };
+  for (const key of Object.keys(value))
+    if (key !== "kind" && key !== "ref" && !fields.includes(key) && value[key] !== undefined)
+      return invalid(key, "unknown");
+  const read = fieldsOf(k, ref, value);
+  return refused(read) ? read : { ok: true, extent: read };
 }
 
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
-export function readExtent(value: unknown): ReadExtent {
-  try {
-    if (!isRecord(value)) return { ok: false, code: "extent_unreadable" };
-    // The kind is judged before any field, so a region of a web page is refused for what it is, not for its shape.
-    const kind = value.kind;
-    if (kind === UNPRODUCED) return { ok: false, code: "extent_unproduced", kind };
-    if (typeof kind !== "string" || !own(FIELDS, kind)) return { ok: false, code: "extent_unreadable" };
-    const k = kind as ExtentKind;
-    const fields = FIELDS[k];
-    // A rectangle's space is judged before any number in it is read, so a region in another space is never taken
-    // for points.
-    if (fields.includes("space") && stated(value.space) && value.space !== "user")
-      return {
-        ok: false,
-        code: "extent_not_user_space",
-        space: typeof value.space === "string" ? value.space : safeString(value.space),
-      };
-    const ref = value.ref;
-    if (typeof ref !== "string" || ref.trim() === "") return { ok: false, code: "extent_ref_missing" };
-    for (const key of Object.keys(value))
-      if (key !== "kind" && key !== "ref" && !fields.includes(key) && value[key] !== undefined)
-        throw invalid(key, "unknown");
-    return { ok: true, extent: fieldsOf(k, ref, value) };
-  } catch (thrown) {
-    if (thrown instanceof Refused) return thrown.refusal;
-    // A value whose reading throws (a getter, a proxy) is not an extent this grammar can read.
-    return { ok: false, code: "extent_unreadable" };
-  }
-}
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export const readExtent = (value: unknown): ReadExtent => readPlain(plainCopy(value));

@@ -1,15 +1,27 @@
 // The one test of coverage: how two extents of one document stand, and whether a passage lies within held text.
 import type { Extent, ExtentRelation, Passage, Rect } from "../contract.ts";
-import { type Corners, canonicalExtent, cellAt, isRecord, orderedRect, rangeCorners, readExtent } from "./extent.ts";
+import {
+  type Corners,
+  canonicalExtent,
+  cellAt,
+  isRecord,
+  orderedRect,
+  plainCopy,
+  rangeCorners,
+  readExtent,
+} from "./extent.ts";
 
 type Loose = { readonly [key: string]: unknown };
 
 const none = (v: unknown): boolean => v === undefined || v === null;
 
-/** Whether the grammar can place the value at all: it reads as an extent once given a human form, which takes no part
- *  in where it is. */
-function placeable(e: Loose): boolean {
-  return readExtent({ ...e, ref: "-" }).ok;
+/** The value as the grammar places it, read once given a human form, which takes no part in where it is; null where
+ *  the grammar cannot place it. Every later read is of what this returns. */
+function placed(value: unknown): Loose | null {
+  const copy = plainCopy(value);
+  if (!isRecord(copy)) return null;
+  const read = readExtent({ ...copy, ref: "-" });
+  return read.ok ? (read.extent as unknown as Loose) : null;
 }
 
 const rectInside = (outer: Rect, inner: Rect): boolean => {
@@ -83,25 +95,20 @@ function imagesUnplaced(a: Loose, b: Loose): boolean {
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
 export function extentRelation(outer: Extent, inner: Extent): ExtentRelation {
-  try {
-    if (!isRecord(outer) || !isRecord(inner)) return "unreadable";
-    const a = outer as unknown as Loose;
-    const b = inner as unknown as Loose;
-    if (!placeable(a) || !placeable(b)) return "unreadable";
-    if (canonicalExtent(outer) === canonicalExtent(inner)) return "same";
-    if (a.kind === "document") return "narrower";
-    if (b.kind === "document") return "wider";
-    if (imagesUnplaced(a, b)) return "unreadable";
-    const holds = contains(a, b);
-    const held = contains(b, a);
-    if (holds && held) return "same";
-    if (holds) return "narrower";
-    if (held) return "wider";
-    // A moved citation (another page, paragraph, slide, sheet or table) is a different claim, never a narrower one.
-    return "disjoint";
-  } catch {
-    return "unreadable";
-  }
+  const a = placed(outer);
+  const b = placed(inner);
+  if (a === null || b === null) return "unreadable";
+  if (canonicalExtent(a as unknown as Extent) === canonicalExtent(b as unknown as Extent)) return "same";
+  if (a.kind === "document") return "narrower";
+  if (b.kind === "document") return "wider";
+  if (imagesUnplaced(a, b)) return "unreadable";
+  const holds = contains(a, b);
+  const held = contains(b, a);
+  if (holds && held) return "same";
+  if (holds) return "narrower";
+  if (held) return "wider";
+  // A moved citation (another page, paragraph, slide, sheet or table) is a different claim, never a narrower one.
+  return "disjoint";
 }
 
 export function extentCovers(outer: Extent, inner: Extent): boolean {
@@ -109,7 +116,61 @@ export function extentCovers(outer: Extent, inner: Extent): boolean {
   return relation === "same" || relation === "narrower";
 }
 
+/** Whether the pieces together cover the target, all rectangles with ordered corners: the target is cut along every
+ *  piece's edges, and each cut's centre must lie in some piece. */
+function piecesCover(target: Rect, pieces: readonly Rect[]): boolean {
+  const cuts = (lo: number, hi: number, edges: readonly number[]): number[] => {
+    const at = [...new Set([lo, hi, ...edges.filter((v) => v > lo && v < hi)])].sort((p, q) => p - q);
+    return at.length === 1 ? at : at.slice(1).map((v, i) => ((at[i] as number) + v) / 2);
+  };
+  const xs = cuts(
+    target[0],
+    target[2],
+    pieces.flatMap((r) => [r[0], r[2]]),
+  );
+  const ys = cuts(
+    target[1],
+    target[3],
+    pieces.flatMap((r) => [r[1], r[3]]),
+  );
+  return xs.every((x) => ys.every((y) => pieces.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])));
+}
+
+/** A sheet extent's cells as a rectangle over the grid, a cell `[c, r]` to `[c + 1, r + 1]`. */
+function cellsRect(e: Loose): Rect {
+  const k = sheetCells(e);
+  return [k.c0, k.r0, k.c1 + 1, k.r1 + 1];
+}
+
+/** Whether held extents together cover the passage's extent where no one of them does: the cells of a sheet, or a
+ *  region of a page. Only a held extent with no run joins, a run being a chunk whose place the grammar does not know;
+ *  a run on the passage is a chunk of what its cells or region hold, so it is held when they are. */
+function piecesHold(target: Loose, held: readonly Loose[]): boolean {
+  if (SHEET.has(target.kind as string)) {
+    const pieces = held.filter((h) => SHEET.has(h.kind as string) && none(h.run) && sheetOf(h) === sheetOf(target));
+    return pieces.length > 1 && piecesCover(cellsRect(target), pieces.map(cellsRect));
+  }
+  if (target.kind === "pdf-page" && !none(target.rect)) {
+    const pieces = held.filter((h) => h.kind === "pdf-page" && h.page === target.page && none(h.run) && !none(h.rect));
+    return (
+      pieces.length > 1 &&
+      piecesCover(
+        orderedRect(target.rect as Rect),
+        pieces.map((h) => orderedRect(h.rect as Rect)),
+      )
+    );
+  }
+  return false;
+}
+
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export function passageWithin<D extends string>(passage: Passage<D>, held: readonly Passage<D>[]): boolean {
-  return held.some((one) => one.document === passage.document && extentCovers(one.extent, passage.extent));
+  const same = held.filter((one) => one.document === passage.document);
+  if (same.some((one) => extentCovers(one.extent, passage.extent))) return true;
+  const target = placed(passage.extent);
+  if (target === null) return false;
+  return piecesHold(
+    target,
+    same.map((one) => placed(one.extent)).filter((one): one is Loose => one !== null),
+  );
 }

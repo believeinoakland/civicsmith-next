@@ -41,3 +41,32 @@ None open: `canon notices found/passages` lists none.
 1. Technical, `3sz03j`: what names an image member, its SHA-256 (the old) or its path; and does `DocumentFacts.parts` list both? Recommend the hash for images, paths for other parts, both in `parts`.
 2. Technical, `g89895`: a doc-part's element is never checked; with its part held it reads `inside`. Recommend stating it like an envelope item (a level such as `part_elements`) once a reader lists elements, inside meanwhile.
 3. Technical, `5fyehr`: should a region outside its page's box carry the box as its figure? Recommend widening `figure` to a number or a rectangle when `slice/content` needs to show it.
+
+## Fixes
+
+From the blind verification (`passages-verify.md`); every finding checked against the sources.
+
+- **V1** fixed: the code's section form is read only from where the number ending the matched citation begins, so another number in the text is never taken (`instrument.test.ts`, "the number is the one the matched citation ends with").
+- **V2** fixed: a source in a series keys as `/eli/<jurisdiction>/<issuer>/<series>/<number>`, the series' `key` being profile data (0cqtb8), so series sharing an issuer never share a key (w2kx0b, 3nfd2b). Decided as technical (the key's shape); no canon question raised.
+- **V3** fixed: a code-and-section reference reads its section from its first digit exactly as a citation's number is read, so both routes give one key and a key is always one segment per part.
+- **V4** fixed: a series' number takes the series' `normal` form from the profile (groups, `unpad`, `upper`, `default`), then one segment's spelling; `HSO 3/04` and `HSO 03/04`, `TB III-O` and `TB III O`, `DGO K-3.1` and `DGO K-03.1` each give one key.
+- **V5** fixed: the types now match the grammar: an envelope item's `part` and `n` are required, and `ImageExtent` is a member image or a painted image, never both or neither; a test holds `@ts-expect-error` on each shape the grammar refuses.
+- **V6** fixed: `checkExtentBounds` returns `readExtent`'s own refusal for an extent that does not read, and its catch-all is gone; it reads only the extent as read.
+- **V7** fixed: a part's element is undetermined at `part_elements`, and a run of a page, range, shape or paragraph (an anchor's too) at `run_count`, never `inside` (g89895).
+- **V8** fixed: a page missing from a held `pageImages` map is undetermined at `page_images`; a page that paints none is an entry with no regions, as `DocumentFacts` now says for every map.
+- **V9** fixed: an envelope item's anchor is judged against the kind of document like any place kind, refused as `extent_wrong_container` naming the anchor's kind.
+- **V10** fixed (contract wording): the canonical form is one per meaning within a kind; a cell and its one-cell range keep their kinds' forms, since imported content addresses were taken over them, and the relation reads them as `same`.
+- **V11** fixed: `passageWithin` also admits a passage whose cells of a sheet or region of a page several run-less held passages cover together (fgppdq).
+- **V12** fixed: tests added for each of V1-V9 and V11; the version's period is a real `Validity`; `portionPathMax` is now asserted as the bound `parsePortionPath` reads, not as its own type.
+- **V13** fixed: the contract, the test, the fixture's name (`imported-canonical.json`) and CLAUDE.md state the technical reason (imported content addresses must not move), with no history or process.
+- **V14** fixed: the comment restating 7fk8vj is removed.
+- **V15** fixed: a field's refusal is returned up through each reader, never thrown; the only `try` copies the outside value once (a hostile getter or proxy reads as `extent_unreadable`), so a defect in the grammar now throws.
+
+This supersedes, above: "a page missing from `pageImages` paints none", the cast value refused as `extent_outside` on `kind`, and question 2 (a part's element is now stated undetermined).
+
+### Contract changes
+
+1. `InstrumentKey`: a series' segment before the number, and a series' number in its normal form (V2, V4); `InstrumentKeyUndetermined.source_keyless` also covers a series with no usable key; `instrumentKey` and `referencedInstrument` docs state how the number and section are read (V1, V3). Users: `substrate/contracts` (its tests' expected keys updated here), `substrate/law`, `substrate/norms` (the type only; nothing parses a key).
+2. `EnvelopeExtent.part: string` and `n: number`; `ImageExtent` becomes `ImageMemberExtent | ImagePaintedExtent` (both new) (V5). Users: none outside this package.
+3. `ExtentBounds` gains `readExtent`'s refusals (V6); `BoundLevel` gains `part_elements` and `run_count` (V7); `DocumentFacts` states that a missing map entry holds no fact (V8); `ExtentWrongContainer` covers an anchor (V9). Users: none outside this package.
+4. `canonicalExtent` and `passageWithin` docs (V10, V11), signatures unchanged. Users: `substrate/contracts` (`passageWithin`), whose tests pass.

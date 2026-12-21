@@ -60,11 +60,6 @@ const outside = (field: string, value: string | number, figure: number | null): 
   figure,
 });
 
-function unplaced(extent: unknown): ExtentBounds {
-  const kind = typeof extent === "object" && extent !== null ? (extent as { readonly kind?: unknown }).kind : undefined;
-  return outside("kind", typeof kind === "string" ? kind : "", null);
-}
-
 const within = (outer: Rect, inner: Rect): boolean => {
   const o = orderedRect(outer);
   const i = orderedRect(inner);
@@ -77,9 +72,14 @@ const sameRegion = (a: Rect, b: Rect): boolean => {
   return p.every((v, i) => Math.abs(v - (q[i] as number)) <= TOLERANCE);
 };
 
-/** The kind addresses no place in this kind of document, or names a member of a document that holds none. */
+/** The kind, or an envelope item's anchor's, addresses no place in this kind of document, or names a member of a
+ *  document that holds none. */
 function misfit(extent: Extent, container: ContainerKind): ExtentBounds | null {
   if (container === null || extent.kind === "document") return null;
+  if (extent.kind === "envelope" && extent.at !== null) {
+    const anchor = misfit(extent.at, container);
+    if (anchor !== null) return anchor;
+  }
   if (extent.kind === "image") {
     if (extent.part !== undefined)
       return MEMBER_HOLDERS.has(container) ? null : { ok: false, code: "extent_not_a_container" };
@@ -89,6 +89,11 @@ function misfit(extent: Extent, container: ContainerKind): ExtentBounds | null {
   if (container === "web-page" || (PLACE_KINDS.has(extent.kind) && !HOLDS[container].includes(extent.kind)))
     return { ok: false, code: "extent_wrong_container", kind: extent.kind, container };
   return null;
+}
+
+/** A run is a chunk of its unit, and the record holds no count of a unit's runs. */
+function run(extent: { readonly run?: number }, judge: Judge): void {
+  if (extent.run !== undefined) judge.unchecked("run_count");
 }
 
 function page(index: number, facts: DocumentFacts, judge: Judge): ExtentBounds | null {
@@ -121,10 +126,13 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
       return null;
     case "pdf-page": {
       const off = page(extent.page, facts, judge);
-      if (off !== null || extent.rect === undefined) return off;
-      const box = facts.pageBoxes?.get(extent.page);
-      if (box === undefined) judge.unchecked("page_box");
-      else if (!within(box, extent.rect)) return outside("rect", JSON.stringify(orderedRect(extent.rect)), null);
+      if (off !== null) return off;
+      if (extent.rect !== undefined) {
+        const box = facts.pageBoxes?.get(extent.page);
+        if (box === undefined) judge.unchecked("page_box");
+        else if (!within(box, extent.rect)) return outside("rect", JSON.stringify(orderedRect(extent.rect)), null);
+      }
+      run(extent, judge);
       return null;
     }
     case "image": {
@@ -132,15 +140,14 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
         if (facts.container === null) judge.unchecked("container_kind");
         return heldPart(extent.part, facts, judge, true);
       }
-      const index = extent.page as number;
+      const index = extent.page;
       const off = page(index, facts, judge);
       if (off !== null) return off;
-      if (facts.pageImages === null) {
+      const painted = facts.pageImages?.get(index);
+      if (painted === undefined) {
         judge.unchecked("page_images");
         return null;
       }
-      // A page the record lists no image for paints none: the list is the record's measure of every page.
-      const painted = facts.pageImages.get(index) ?? [];
       const rect = extent.rect;
       const found = rect === undefined ? painted.length > 0 : painted.some((one) => sameRegion(one, rect));
       return found ? null : { ok: false, code: "extent_no_image_painted", page: index };
@@ -155,25 +162,28 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
       if (sheet === undefined) return outside(`${at}sheet`, extent.sheet, null);
       const [field, value] = extent.kind === "sheet-cell" ? ["cell", extent.cell] : ["range", extent.range];
       const far = farCorner(extent);
-      // The grid the format can hold bounds a cell, never the range the capture used: an empty cell exists.
       // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
       if (sheet.formatRows === null) judge.unchecked("sheet_grid", "format_unbounded");
       else if (far.row > sheet.formatRows) return outside(`${at}${field}`, value, sheet.formatRows);
       if (sheet.formatColumns === null) judge.unchecked("sheet_grid", "format_unbounded");
       else if (far.col > sheet.formatColumns) return outside(`${at}${field}`, value, sheet.formatColumns);
+      if (extent.kind === "sheet-range") run(extent, judge);
       return null;
     }
     case "doc-para":
       if (facts.paragraphs === null) judge.unchecked("paragraph_count");
       else if (extent.para >= facts.paragraphs) return outside(`${at}para`, extent.para, facts.paragraphs);
+      run(extent, judge);
       return null;
     case "slide-shape": {
       if (facts.slides === null) judge.unchecked("slide_count");
       else if (extent.slide > facts.slides) return outside(`${at}slide`, extent.slide, facts.slides);
-      if (extent.shape === undefined) return null;
-      const shapes = facts.shapes?.get(extent.slide);
-      if (shapes === undefined) judge.unchecked("shape_list");
-      else if (extent.shape >= shapes) return outside(`${at}shape`, extent.shape, shapes);
+      if (extent.shape !== undefined) {
+        const shapes = facts.shapes?.get(extent.slide);
+        if (shapes === undefined) judge.unchecked("shape_list");
+        else if (extent.shape >= shapes) return outside(`${at}shape`, extent.shape, shapes);
+      }
+      run(extent, judge);
       return null;
     }
     case "doc-table":
@@ -182,17 +192,19 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
       // The record holds no table's grid, so a cell of a table is never bounded.
       if (extent.cell !== undefined) judge.unchecked("table_grid");
       return null;
-    case "doc-part":
-      return heldPart(extent.part, facts, judge, false);
+    case "doc-part": {
+      const off = heldPart(extent.part, facts, judge, false);
+      // The record holds no list of a part's elements, so the element itself is never bounded.
+      if (off === null) judge.unchecked("part_elements");
+      return off;
+    }
     case "envelope": {
       if (extent.at !== null) {
         const anchor = place(extent.at, facts, judge, "at.");
         if (anchor !== null) return anchor;
       }
-      if (extent.part !== null) {
-        const off = heldPart(extent.part, facts, judge, false);
-        if (off !== null) return off;
-      }
+      const off = heldPart(extent.part, facts, judge, false);
+      if (off !== null) return off;
       // The record holds no list of a document's envelope items, so the item itself is never bounded.
       judge.unchecked("envelope_items");
       return null;
@@ -206,19 +218,16 @@ function place(extent: Extent, facts: DocumentFacts, judge: Judge, at: string): 
 // canon:xcb82e — A count the record does not hold is undetermined, never zero and never an error
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export function checkExtentBounds(extent: Extent, facts: DocumentFacts): ExtentBounds {
-  try {
-    // What the grammar cannot place is never admitted: a value cast to an extent that does not read as one is
-    // refused as outside the document, by its kind.
-    if (!readExtent(extent).ok) return unplaced(extent);
-    const wrong = misfit(extent, facts.container);
-    if (wrong !== null) return wrong;
-    const judge = new Judge();
-    const refused = place(extent, facts, judge, "");
-    if (refused !== null) return refused;
-    return judge.first === null
-      ? { ok: true, within: "inside" }
-      : { ok: true, within: "undetermined", level: judge.first.level, why: judge.first.why };
-  } catch {
-    return unplaced(extent);
-  }
+  // What the grammar cannot place is never admitted, and is refused as the grammar refuses it. Every later read is of
+  // the extent as read, never of the value given.
+  const read = readExtent(extent);
+  if (!read.ok) return read;
+  const wrong = misfit(read.extent, facts.container);
+  if (wrong !== null) return wrong;
+  const judge = new Judge();
+  const refused = place(read.extent, facts, judge, "");
+  if (refused !== null) return refused;
+  return judge.first === null
+    ? { ok: true, within: "inside" }
+    : { ok: true, within: "undetermined", level: judge.first.level, why: judge.first.why };
 }

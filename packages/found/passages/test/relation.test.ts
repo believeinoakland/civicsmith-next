@@ -174,3 +174,25 @@ test("a passage lies within held text when one held passage of the same document
   assert.equal(passageWithin({ document: "doc-c", extent: P(1) }, held), false, "another document");
   assert.equal(passageWithin({ document: "doc-a", extent: P(1) }, []), false);
 });
+
+// canon:fgppdq — A portion's passage must be part of the norm's held text
+test("a passage lies within held text when held cells of a sheet or regions of a page cover it together", () => {
+  const on = (extent: Extent, document = "doc-a"): Passage => ({ document, extent });
+  const cells = [on(R("A1:A5")), on(R("A6:A10"))];
+  assert.equal(passageWithin(on(R("A3:A8")), cells), true);
+  assert.equal(passageWithin(on(R("A3:A8", "S", 1)), cells), true, "a run of cells held is held");
+  assert.equal(passageWithin(on(C("A6")), cells), true);
+  assert.equal(passageWithin(on(R("A3:B8")), cells), false, "a column not held");
+  assert.equal(passageWithin(on(R("A3:A11")), cells), false, "a row past the held cells");
+  assert.equal(passageWithin(on(R("A3:A8")), [on(R("A1:A5")), on(R("A7:A10"))]), false, "a gap at A6");
+  assert.equal(passageWithin(on(R("A3:A8")), [on(R("A1:A5")), on(R("A6:A10", "T"))]), false, "another sheet");
+  assert.equal(passageWithin(on(R("A3:A8")), [on(R("A1:A5")), on(R("A6:A10"), "doc-b")]), false, "another document");
+  assert.equal(passageWithin(on(R("A3:A8")), [on(R("A1:A5")), on(R("A6:A10", "S", 0))]), false, "a held run");
+  assert.equal(passageWithin(on(R("B2:C3")), [on(C("B2")), on(C("C2")), on(C("B3")), on(C("C3"))]), true, "four cells");
+  const regions = [on(P(1, [0, 0, 5, 10])), on(P(1, [5, 0, 10, 10]))];
+  assert.equal(passageWithin(on(P(1, [2, 2, 8, 8])), regions), true);
+  assert.equal(passageWithin(on(P(1, [2, 2, 8, 11])), regions), false);
+  assert.equal(passageWithin(on(P(1, [2, 2, 8, 8])), [on(P(1, [0, 0, 4, 10])), on(P(1, [5, 0, 10, 10]))]), false);
+  assert.equal(passageWithin(on(P(1)), regions), false, "the whole page, its box unknown");
+  assert.equal(passageWithin(on(P(2, [2, 2, 8, 8])), regions), false, "another page");
+});

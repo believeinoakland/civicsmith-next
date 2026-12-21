@@ -63,7 +63,7 @@ test("a key is the profiles' jurisdiction segment, the matched source's issuer s
 });
 
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
-test("a series' own number names the instrument, a path separator written as a hyphen, and what follows names a portion", () => {
+test("a series' own number names the instrument under its series, a path separator written as a hyphen, and what follows names a portion", () => {
   const j = viewOf({
     instrument_key: { jurisdiction: "xx-a", basis: "B1" },
     standard_sources: [
@@ -78,10 +78,107 @@ test("a series' own number names the instrument, a path separator written as a h
   });
   assert.deepEqual(instrumentKey(j, "Order 12/3 ¶ 4"), {
     ok: true,
-    key: "/eli/xx-a/orders/12-3",
+    key: "/eli/xx-a/orders/o/12-3",
     source: "Orders",
     basis: ["B1", "B2"],
   });
+});
+
+// canon:w2kx0b — Instrument
+// canon:3nfd2b — Norms that share an instrument key are its versions
+test("series that share an issuer never share a key, so two works are never read as versions of one", () => {
+  const j = viewOf({
+    instrument_key: { jurisdiction: "xx-a", basis: "B" },
+    standard_sources: [
+      {
+        source: "Policies",
+        key: "district",
+        series: { key: "bp", label: "Policy" },
+        cite: { re: "\\bBP\\s+(?<number>\\d{4}(?:\\.\\d{1,2})?)\\b" },
+        basis: "B",
+      },
+      {
+        source: "Regulations",
+        key: "district",
+        series: { key: "ar", label: "Regulation" },
+        cite: { re: "\\bAR\\s+(?<number>\\d{4}(?:\\.\\d{1,2})?)\\b" },
+        basis: "B",
+      },
+      {
+        source: "Bad series",
+        key: "district",
+        series: { key: "Not A Segment", label: "Bad" },
+        cite: { re: "\\bXX\\s+(?<number>\\d+)" },
+        basis: "B",
+      },
+    ],
+  });
+  const policy = instrumentKey(j, "BP 5145.3");
+  const regulation = instrumentKey(j, "AR 5145.3");
+  assert.equal((policy as { key?: string }).key, "/eli/xx-a/district/bp/5145.3");
+  assert.equal((regulation as { key?: string }).key, "/eli/xx-a/district/ar/5145.3");
+  assert.notEqual((policy as { key?: string }).key, (regulation as { key?: string }).key);
+  assert.deepEqual(instrumentKey(j, "XX 4"), { ok: false, code: "source_keyless", source: "Bad series" });
+  assert.equal(
+    (instrumentKey(ellery(), "Port Ellery Contract No. 2025-031") as { key?: string }).key,
+    "/eli/xx-port-ellery/port-ellery/contract/2025-031",
+  );
+});
+
+// canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+// canon:3nfd2b — Norms that share an instrument key are its versions
+test("a series' number takes the series' normal form, so one instrument written two ways has one key", () => {
+  assert.equal(
+    (instrumentKey(ellery(), "HSO 3/04") as { key?: string }).key,
+    "/eli/xx-port-ellery/harbour-master/hso/hso-3-04",
+  );
+  assert.equal(
+    (instrumentKey(ellery(), "HSO 03/04 para 2") as { key?: string }).key,
+    "/eli/xx-port-ellery/harbour-master/hso/hso-3-04",
+  );
+  const j = viewOf({
+    instrument_key: { jurisdiction: "xx-a", basis: "B" },
+    standard_sources: [
+      {
+        source: "Orders",
+        key: "police",
+        series: { key: "dgo", label: "Order" },
+        cite: { re: "\\bDGO\\s+(?<number>([A-Z])-(\\d{1,2})(\\.\\d{1,2})?)" },
+        normal: [{ group: 2 }, "-", { group: 3, unpad: true }, { group: 4, default: "" }],
+        basis: "B",
+      },
+      {
+        source: "Bulletins",
+        key: "police",
+        series: { key: "tb", label: "Bulletin" },
+        cite: { re: "\\bTB\\s+(?<number>([IVX]+)[ -]([A-Z])(\\.\\d{1,2})?)\\b" },
+        normal: [{ group: 2 }, "-", { group: 3 }, { group: 4, default: "" }],
+        basis: "B",
+      },
+    ],
+  });
+  for (const [a, b, key] of [
+    ["DGO K-3.1", "DGO K-03.1", "/eli/xx-a/police/dgo/k-3.1"],
+    ["DGO K-3", "DGO K-03", "/eli/xx-a/police/dgo/k-3"],
+    ["TB III-O", "TB III O", "/eli/xx-a/police/tb/iii-o"],
+  ] as const) {
+    assert.equal((instrumentKey(j, a) as { key?: string }).key, key, a);
+    assert.equal((instrumentKey(j, b) as { key?: string }).key, key, b);
+  }
+});
+
+// canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+test("the number is the one the matched citation ends with, never another number in the text", () => {
+  for (const citation of ["PEBL § 12 as amended by MCBC 2024-7", "PEBL § 12, see 2019-4", "PEBL § 12/3"])
+    assert.equal(
+      (instrumentKey(ellery(), citation) as { key?: string }).key,
+      "/eli/xx-port-ellery/selectboard/12",
+      citation,
+    );
+  assert.equal(
+    (instrumentKey(ellery(), "PEBL § 12-3 as amended by MCBC 2024-7") as { key?: string }).key,
+    "/eli/xx-port-ellery/selectboard/12-3",
+  );
 });
 
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
@@ -164,10 +261,33 @@ test("a reference names its instrument by a code and section, or by its citation
   assert.equal(referencedInstrument(ellery(), { kind: "citation", texts: [] }), null);
 });
 
+// canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+test("a code and section reference reads the section as a citation does, so one instrument has one key either way", () => {
+  const pairs: readonly [string, string][] = [
+    ["12/3", "PEBL § 12/3"],
+    ["§ 12 (a)", "PEBL § 12(a)"],
+    ["12-3(b)", "PEBL § 12-3(b)"],
+    ["14(a)(2)", "PEBL § 14(a)(2)"],
+  ];
+  for (const [section, citation] of pairs) {
+    const byCode = referencedInstrument(ellery(), { kind: "code_section", code: "pebl", section });
+    const byCitation = instrumentKey(ellery(), citation);
+    assert.equal(byCitation.ok, true, citation);
+    assert.deepEqual(byCode, { key: (byCitation as { key: string }).key, how: "code_section" }, section);
+    assert.equal((byCode?.key.split("/").length ?? 0) - 1, 4, `${section}: four slashes, three segments after eli`);
+  }
+  assert.equal(referencedInstrument(ellery(), { kind: "code_section", code: "pebl", section: "§ (a)" }), null);
+  const keyless = viewOf({
+    instrument_key: { jurisdiction: "xx-a", basis: "B" },
+    standard_sources: [{ source: "Code", code: "c", cite: { re: "\\bC\\s+\\d+" }, basis: "B" }],
+  });
+  assert.equal(referencedInstrument(keyless, { kind: "code_section", code: "c", section: "4" }), null);
+});
+
 // canon:3nfd2b — Norms that share an instrument key are its versions
 test("two versions are of one instrument exactly when their keys are one", () => {
   const key = (k: string) => k as InstrumentKey;
-  const period = { from: null, to: null } as unknown as Version["period"];
+  const period: Version["period"] = { valid: { from: "2020-01-01", to: null } };
   const v = (k: string): Version => ({ instrument: key(k), period });
   assert.equal(sameInstrument(v("/eli/xx/a/1"), v("/eli/xx/a/1")), true);
   assert.equal(sameInstrument(v("/eli/xx/a/1"), v("/eli/xx/a/2")), false);

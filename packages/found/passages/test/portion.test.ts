@@ -18,7 +18,12 @@ const x = (value: Record<string, unknown>): Extent => {
 };
 
 test("a portion path is text, non-blank once trimmed, of at most 200 characters, held trimmed", () => {
-  assert.equal(portionPathMax, 200);
+  assert.equal(
+    parsePortionPath("x".repeat(portionPathMax)).ok,
+    true,
+    "the bound the contract states is the bound read",
+  );
+  assert.equal(parsePortionPath("x".repeat(portionPathMax + 1)).ok, false);
   for (const v of ["12(a)", "a", "x".repeat(200), "§".repeat(200), "😀".repeat(200), ` ${"x".repeat(200)} `])
     assert.equal(parsePortionPath(v).ok, true, JSON.stringify(v).slice(0, 40));
   assert.deepEqual(parsePortionPath(" 3 "), { ok: true, path: "3" });
@@ -70,6 +75,21 @@ test("a portion is accepted when its passage and every requirement's quoted pass
   assert.deepEqual(checkPortion({ ...portion, requires: [] }, held), {
     ok: true,
     portion: { ...portion, requires: [] },
+  });
+});
+
+// canon:fgppdq — A portion's passage must be part of the norm's held text
+test("a portion whose passage runs across two held passages is part of the held text", () => {
+  const range = (r: string): Passage => ({
+    document: "doc-a",
+    extent: x({ kind: "sheet-range", sheet: "S", range: r }),
+  });
+  const portion: Portion = { path: path("2"), passage: range("A3:A8"), requires: [{ quoted: range("A5:A6") }] };
+  assert.deepEqual(checkPortion(portion, [range("A1:A5"), range("A6:A10")]), { ok: true, portion });
+  assert.deepEqual(checkPortion(portion, [range("A1:A5"), range("A7:A10")]), {
+    ok: false,
+    code: "portion_not_in_text",
+    which: "passage",
   });
 });
 

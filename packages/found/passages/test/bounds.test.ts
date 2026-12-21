@@ -58,10 +58,6 @@ test("an extent inside its document is accepted, a cell outside the used range b
     INSIDE,
   );
   assert.deepEqual(check({ kind: "doc-table", table: 0 }, { tables: 1 }), INSIDE);
-  assert.deepEqual(
-    check({ kind: "doc-part", part: "word/footnotes.xml", element: "fn1" }, { parts: ["word/footnotes.xml"] }),
-    INSIDE,
-  );
 });
 
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
@@ -154,6 +150,23 @@ test("a bound the record does not hold is admitted as undetermined, naming its l
     [{ kind: "doc-table", table: 0, cell: "A1" }, { tables: 1 }, "table_grid"],
     [{ kind: "doc-part", part: "word/footnotes.xml", element: "fn1" }, {}, "part_list"],
     [
+      { kind: "doc-part", part: "word/footnotes.xml", element: "fn1" },
+      { parts: ["word/footnotes.xml"] },
+      "part_elements",
+    ],
+    [{ kind: "doc-part", part: "p", element: "nonexistent" }, { parts: ["p"] }, "part_elements"],
+    [{ kind: "doc-para", para: 0, run: 9999 }, { paragraphs: 1 }, "run_count"],
+    [{ kind: "pdf-page", page: 0, run: 3 }, { pages: 1 }, "run_count"],
+    [
+      { kind: "pdf-page", page: 0, rect: [0, 0, 1, 1], run: 3 },
+      { pages: 1, pageBoxes: new Map([[0, [0, 0, 612, 792] as Rect]]) },
+      "run_count",
+    ],
+    [{ kind: "slide-shape", slide: 1, shape: 0, run: 2 }, { slides: 1, shapes: new Map([[1, 1]]) }, "run_count"],
+    [{ kind: "slide-shape", slide: 1, run: 2 }, { slides: 1 }, "run_count"],
+    [{ kind: "sheet-range", sheet: "S", range: "A1:B2", run: 1 }, { sheets: sheets({ S: XLSX }) }, "run_count"],
+    [{ kind: "image", page: 1 }, { pages: 2, pageImages: new Map([[0, [[0, 0, 1, 1] as Rect]]]) }, "page_images"],
+    [
       {
         kind: "envelope",
         item: "comment",
@@ -174,6 +187,17 @@ test("a bound the record does not hold is admitted as undetermined, naming its l
       },
       { paragraphs: 3 },
       "part_list",
+    ],
+    [
+      {
+        kind: "envelope",
+        item: "comment",
+        part: "word/comments.xml",
+        n: 0,
+        at: { kind: "doc-para", ref: "¶2", para: 1, run: 4 },
+      },
+      { paragraphs: 3, parts: ["word/comments.xml"] },
+      "run_count",
     ],
     [
       { kind: "envelope", item: "comment", part: "word/comments.xml", n: 0 },
@@ -283,8 +307,12 @@ test("an image named by a member of a document that holds no members is refused"
     );
 });
 
+// canon:xcb82e — A count the record does not hold is undetermined, never zero and never an error
 test("an image cited on a page is refused where the record holds that the page paints no image there", () => {
-  const painted = new Map<number, readonly Rect[]>([[1, [[0, 0, 1, 1]]]]);
+  const painted = new Map<number, readonly Rect[]>([
+    [0, []],
+    [1, [[0, 0, 1, 1]]],
+  ]);
   const f = { container: "pdf" as const, pages: 2, pageImages: painted };
   assert.deepEqual(check({ kind: "image", page: 0, rect: [0, 0, 1, 1] }, f), {
     ok: false,
@@ -303,6 +331,33 @@ test("an image cited on a page is refused where the record holds that the page p
     "the crop's equality, corners ordered",
   );
   assert.deepEqual(check({ kind: "image", page: 1 }, f), INSIDE);
+  assert.deepEqual(
+    check({ kind: "image", page: 1 }, { ...f, pageImages: new Map([[0, []]]) }),
+    unchecked("page_images"),
+    "a page the map holds no entry for is undetermined, never read as painting none",
+  );
+});
+
+// canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
+test("an envelope item's anchor of a kind the document does not hold is refused as the wrong container", () => {
+  const wrong = (kind: string, container: string) => ({ ok: false, code: "extent_wrong_container", kind, container });
+  const comment = (at: Record<string, unknown>) => ({ kind: "envelope", item: "comment", part: "p", n: 0, at });
+  assert.deepEqual(
+    check(comment({ kind: "slide-shape", ref: "slide 1", slide: 1 }), { container: "word-processing" }),
+    wrong("slide-shape", "word-processing"),
+  );
+  assert.deepEqual(
+    check(comment({ kind: "doc-para", ref: "¶1", para: 0 }), { container: "presentation", paragraphs: 0 }),
+    wrong("doc-para", "presentation"),
+  );
+  assert.deepEqual(
+    check(comment({ kind: "slide-shape", ref: "slide 1", slide: 1 }), {
+      container: "presentation",
+      slides: 1,
+      parts: ["p"],
+    }),
+    unchecked("envelope_items"),
+  );
 });
 
 test("a value cast to an extent that the grammar cannot read is refused, never admitted", () => {
@@ -310,4 +365,23 @@ test("a value cast to an extent that the grammar cannot read is refused, never a
     const r = checkExtentBounds(cast, NONE);
     assert.equal(r.ok, false, JSON.stringify(cast));
   }
+});
+
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+test("an extent that does not read is refused as the grammar refuses it, never as outside its document", () => {
+  const typed: Extent = { kind: "document", ref: "" };
+  assert.deepEqual(checkExtentBounds(typed, NONE), { ok: false, code: "extent_ref_missing" });
+  const negative: Extent = { kind: "pdf-page", ref: "p", page: -1 };
+  assert.deepEqual(checkExtentBounds(negative, facts({ pages: 3 })), {
+    ok: false,
+    code: "extent_field_invalid",
+    field: "page",
+    fault: "not_whole",
+  });
+  assert.deepEqual(checkExtentBounds({ kind: "dom", ref: "r" } as unknown as Extent, NONE), {
+    ok: false,
+    code: "extent_unproduced",
+    kind: "dom",
+  });
+  assert.deepEqual(checkExtentBounds(null as unknown as Extent, NONE), { ok: false, code: "extent_unreadable" });
 });
