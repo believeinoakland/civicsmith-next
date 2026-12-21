@@ -1,0 +1,520 @@
+// Recording, withdrawing and attesting facts, and writing them from a bound table.
+import assert from "node:assert/strict";
+import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  attestFigure,
+  BALANCE_FAMILIES,
+  readFact,
+  recordFact,
+  STAGE_FAMILIES,
+  setFundType,
+  withdrawFact,
+  writeFactsFromTable,
+} from "../../contract.ts";
+import {
+  act,
+  document,
+  entity,
+  event,
+  fact,
+  factArgs,
+  hex,
+  inquiry,
+  looked,
+  onPage,
+  party,
+  refusedWith,
+  supplier,
+  value,
+  valueOf,
+  world,
+  wrote,
+  ZONE,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
+  // canon:zmnmcn — Every amount keeps the figure as the source printed it
+  // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
+  "a fact is held with every axis and read back exactly: the figure as printed, exact and signed, with its currency":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const id = await fact(w, doc, {
+        figure: "($1,234.50)",
+        payee: party(vendor, { asWritten: "ACME PAVING INC" }),
+        buys: { what: "asphalt, tons", quantity: "120" },
+      });
+      assert.match(id, /^MNY-2026-\d{4}$/);
+      const read = await looked(w, readFact, { fact: id });
+      assert.deepEqual(read.fact.figure, {
+        value: "1234.50",
+        sign: "-",
+        precision: "exact",
+        currency: "USD",
+        asRead: "($1,234.50)",
+      });
+      assert.deepEqual(
+        [read.fact.kind, read.fact.phase, read.fact.stage, read.fact.basis, read.fact.method],
+        ["payment", "actual", "paid", "cash", "typed"],
+      );
+      assert.deepEqual(read.fact.period, {
+        period: { value: "2026-03-01", precision: "day", zone: ZONE },
+        fiscal: null,
+      });
+      assert.deepEqual(read.fact.payer, { stated: false });
+      assert.deepEqual(read.fact.payee, {
+        stated: true,
+        entity: vendor,
+        fund: null,
+        account: null,
+        asWritten: "ACME PAVING INC",
+        identifier: null,
+      });
+      assert.deepEqual(read.fact.buys, {
+        what: "asphalt, tons",
+        quantity: { value: "120", sign: "+", precision: "exact", asRead: "120" },
+      });
+      assert.deepEqual(read.fact.source, { passage: onPage(doc) });
+      assert.deepEqual(
+        [read.fact.by, read.fact.withdrawn, read.fact.inquiry, read.adjustments],
+        ["ann", null, null, []],
+      );
+      assert.equal("ours" in read.fact, false);
+    },
+
+  // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
+  "a float-looking figure stays exact, a range keeps both bounds, and a figure with no currency or with a percent is refused":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const tenth = await fact(w, doc, { figure: "USD 0.1" });
+      assert.equal(valueOf((await looked(w, readFact, { fact: tenth })).fact.figure), "0.1");
+      const range = await fact(w, doc, { figure: "$100-$200" });
+      assert.deepEqual((await looked(w, readFact, { fact: range })).fact.figure, {
+        low: "100",
+        high: "200",
+        sign: "+",
+        precision: "range",
+        currency: "USD",
+        asRead: "$100-$200",
+      });
+      refusedWith(await act(w, recordFact, factArgs(doc, { figure: "1000" })), "figure_malformed");
+      refusedWith(await act(w, recordFact, factArgs(doc, { figure: "12%" })), "figure_malformed");
+      refusedWith(await act(w, recordFact, factArgs(doc, { figure: "a lot" })), "figure_malformed");
+      refusedWith(await act(w, recordFact, factArgs(doc, { figure: 0.1 })), "arguments_malformed");
+    },
+
+  // canon:v97h2v — The axes are separate, and each is a closed list
+  // canon:16881y — Which kinds take which stage family
+  "each axis is read against its closed list, and a stage only on an actual amount and only of its kind's family":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      for (const field of ["kind", "phase", "basis", "method"])
+        refusedWith(await act(w, recordFact, factArgs(doc, { [field]: "made_up" })), "vocabulary_unknown", field);
+      refusedWith(await act(w, recordFact, factArgs(doc, { stage: "spent" })), "vocabulary_unknown");
+      refusedWith(await act(w, recordFact, factArgs(doc, { stage: null })), "stage_mismatch");
+      refusedWith(await act(w, recordFact, factArgs(doc, { phase: "adopted" })), "stage_mismatch");
+      refusedWith(await act(w, recordFact, factArgs(doc, { kind: "revenue", stage: "paid" })), "stage_mismatch");
+      await fact(w, doc, { kind: "revenue", stage: "collected" });
+      await fact(w, doc, { kind: "gift", stage: "assessed" });
+      await fact(w, doc, { phase: "adopted", stage: null, basis: "budgetary" });
+      assert.deepEqual(STAGE_FAMILIES.debt, ["encumbered", "incurred", "paid"]);
+      assert.deepEqual(STAGE_FAMILIES.fee_charged, ["assessed", "collected"]);
+      assert.deepEqual(STAGE_FAMILIES.other, ["encumbered", "incurred", "paid", "assessed", "collected"]);
+      refusedWith(await act(w, recordFact, factArgs(doc, { debtPart: "principal" })), "arguments_malformed");
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { kind: "debt", stage: "paid", debtPart: "both" })),
+        "vocabulary_unknown",
+      );
+    },
+
+  // canon:cypkr2 — Period, of an amount
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "a period is a date-time with its zone, or a fiscal year placed by the body's profile, or by the team's own statement":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const town = await entity(w, "body", "Town of Harbor");
+      const fy = await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body: town } } });
+      assert.deepEqual((await looked(w, readFact, { fact: fy })).fact.period, {
+        period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
+        fiscal: { label: "FY2026", body: town },
+      });
+      const both = {
+        period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
+        fiscal: { label: "FY2026", body: town },
+      };
+      await fact(w, doc, { period: both });
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { period: { ...both, period: { ...both.period, value: "2026" } } })),
+        "period_malformed",
+      );
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: { label: "FY1066x", body: town } } })),
+        "period_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          recordFact,
+          factArgs(doc, { period: { period: { value: "2026-02-30", precision: "day", zone: ZONE } } }),
+        ),
+        "period_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          recordFact,
+          factArgs(doc, { period: { period: { value: "2026-02-01", precision: "day", zone: "Mars/Base" } } }),
+        ),
+        "period_malformed",
+      );
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: null } })),
+        "period_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          recordFact,
+          factArgs(doc, { period: { period: null, fiscal: { label: "FY2026", body: "ENT-2026-9999" } } }),
+        ),
+        "entity_unknown",
+      );
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      const team = await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body: town } } });
+      assert.equal((await looked(w, readFact, { fact: team })).fact.period.period.value, "2026-01-01/2026-12-31");
+    },
+
+  // canon:6cneqw — A party the source does not state reads "not stated in this source"
+  // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
+  "a side is not stated, or names an entity, a fund of kind fund, an account, words as written or an identifier":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const city = await entity(w, "body", "Town of Harbor");
+      const general = await entity(w, "fund", "General Fund");
+      await fact(w, doc, { payer: party(city, { fund: general }), payee: { stated: true, asWritten: "J. Smith" } });
+      refusedWith(await act(w, recordFact, factArgs(doc, { payer: party(city, { fund: city }) })), "entity_unknown");
+      refusedWith(await act(w, recordFact, factArgs(doc, { payer: party("ENT-2026-9999") })), "entity_unknown");
+      refusedWith(await act(w, recordFact, factArgs(doc, { payer: { stated: true } })), "arguments_malformed");
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { payer: { stated: false, entity: city } })),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { payer: { stated: true, asWritten: "  " } })),
+        "text_malformed",
+      );
+      refusedWith(
+        await act(w, recordFact, factArgs(doc, { payer: party(city, { ours: true }) })),
+        "arguments_malformed",
+      );
+    },
+
+  // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
+  // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+  "a balance class is taken only on a balance of a fund whose type is held, from that type's family": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const general = await entity(w, "fund", "General Fund");
+    const balance = { kind: "balance", phase: "actual", stage: "paid", payee: party(general, { fund: general }) };
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { ...balance, balanceClass: "unassigned" })),
+      "balance_class_refused",
+    );
+    await wrote(w, setFundType, { fund: general, type: "governmental", basis: null });
+    await fact(w, doc, { ...balance, balanceClass: "unassigned" });
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { ...balance, balanceClass: "unrestricted" })),
+      "balance_class_refused",
+    );
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { payee: party(general, { fund: general }), balanceClass: "unassigned" })),
+      "balance_class_refused",
+    );
+    refusedWith(await act(w, recordFact, factArgs(doc, { ...balance, balanceClass: "spare" })), "vocabulary_unknown");
+    assert.deepEqual(BALANCE_FAMILIES.proprietary, ["net_investment_in_capital_assets", "restricted", "unrestricted"]);
+  },
+
+  // canon:zs4t9w — A money fact never concerns an obligation; the link lives on the obligation
+  // canon:7y270s — Money does not depend on the people records or on obligations
+  "a fact concerns events and lines the writer may see and entities, never an obligation": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const contract = await entity(w, "contract", "Paving contract");
+    const award = await event(w, "award", "2026-02-10", [contract]);
+    w.lines.add("LIN-2026-0001");
+    const id = await fact(w, doc, { concerns: [award.id, contract, "LIN-2026-0001", contract] });
+    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.concerns, [award.id, contract, "LIN-2026-0001"]);
+    refusedWith(await act(w, recordFact, factArgs(doc, { concerns: ["DUT-2026-0001"] })), "concerns_obligation");
+    refusedWith(await act(w, recordFact, factArgs(doc, { concerns: ["EVT-2026-9999"] })), "event_unknown");
+    refusedWith(await act(w, recordFact, factArgs(doc, { concerns: ["LIN-2026-0002"] })), "line_unknown");
+    refusedWith(await act(w, recordFact, factArgs(doc, { concerns: ["ENT-2026-9999"] })), "entity_unknown");
+    const unread = await world(s, { lineReader: false });
+    refusedWith(
+      await act(unread, recordFact, factArgs(document(unread), { concerns: ["LIN-2026-0001"] })),
+      "lines_unreadable",
+    );
+  },
+
+  // canon:gcc1fk — Each money fact cites exactly one source
+  // canon:9t1783 — A money fact's source is never a calculation
+  "a fact rests on exactly one source the writer may see, never a calculation, and adjusts a fact held": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const hidden = document(w, true);
+    const first = await fact(w, doc);
+    refusedWith(await act(w, recordFact, factArgs(doc, { source: null })), "source_not_one");
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { source: { passage: onPage(doc), fact: first } })),
+      "source_not_one",
+    );
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { source: { calculation: "CALC-2026-0001" } })),
+      "source_not_one",
+    );
+    refusedWith(await act(w, recordFact, factArgs(doc, { source: { fact: "CALC-2026-0001" } })), "fact_unknown");
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { source: { passage: onPage(hidden) } }), w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { source: { passage: { document: doc } } })),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, recordFact, factArgs(doc, { adjusts: "MNY-2026-9999" })), "fact_unknown");
+    const onFact = await fact(w, doc, { source: { fact: first } });
+    const adjustment = await fact(w, doc, { figure: "-$50.00", phase: "adjusted", stage: null, adjusts: first });
+    const read = await looked(w, readFact, { fact: first });
+    assert.deepEqual(
+      read.adjustments.map((one) => one.id),
+      [adjustment],
+    );
+    assert.equal(valueOf(read.fact.figure), "1000.00");
+    assert.deepEqual((await looked(w, readFact, { fact: onFact })).fact.source, { fact: first });
+  },
+
+  // canon:m6svhy — A money fact follows its source's visibility
+  "a fact follows its source's sight, and a fact resting on a fact follows that fact's": async (s) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const restricted = await fact(w, hidden);
+    const onIt = await fact(w, hidden, { source: { fact: restricted } });
+    refusedWith(await act(w, readFact, { fact: restricted }, w.ctx.bo), "fact_unknown");
+    refusedWith(await act(w, readFact, { fact: onIt }, w.ctx.bo), "fact_unknown");
+    refusedWith(await act(w, readFact, { fact: "MNY-2026-9999" }, w.ctx.bo), "fact_unknown");
+    assert.equal((await looked(w, readFact, { fact: onIt })).fact.id, onIt);
+  },
+
+  // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
+  "the inquiry a fact was recorded while asking is kept, and shown only to who may see it": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const asked = inquiry(w, true);
+    const id = await fact(w, doc, { inquiry: asked });
+    assert.equal((await looked(w, readFact, { fact: id })).fact.inquiry, asked);
+    assert.equal((await looked(w, readFact, { fact: id }, w.ctx.bo)).fact.inquiry, null);
+    refusedWith(await act(w, recordFact, factArgs(doc, { inquiry: asked }), w.ctx.bo), "inquiry_unseen");
+    refusedWith(await act(w, recordFact, factArgs(doc, { inquiry: "INQ-2026-9999" })), "inquiry_unseen");
+  },
+
+  // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
+  // canon:j63jg6 — Who does what in money: the member, the system and the assistant
+  "a fact naming a hypothesis anywhere is refused with its id, and only a member in their session records one": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    w.hypotheses.add("HYP-2026-0001");
+    const cited = await act(w, recordFact, factArgs(doc, { concerns: ["HYP-2026-0001"] }));
+    assert.deepEqual(cited.ok ? null : [cited.code, cited.items], ["hypothesis_cited", ["HYP-2026-0001"]]);
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { payee: { stated: true, asWritten: "HYP-2026-0001" } })),
+      "hypothesis_cited",
+    );
+    refusedWith(await act(w, recordFact, factArgs(doc), w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, recordFact, factArgs(doc), w.ctx.assistant), "assistant_fenced");
+  },
+
+  // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+  "a withdrawal states why, is kept with who, when and why, deletes nothing, and is refused twice": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const id = await fact(w, doc);
+    refusedWith(await act(w, withdrawFact, { fact: id, reason: " " }), "text_malformed");
+    refusedWith(await act(w, withdrawFact, { fact: "MNY-2026-9999", reason: "a typo" }), "fact_unknown");
+    refusedWith(await act(w, withdrawFact, { fact: id, reason: "a typo" }, w.ctx.sessionless), "not_a_member");
+    const done = await wrote(w, withdrawFact, { fact: id, reason: "a typo" });
+    assert.deepEqual(done, { fact: id, withdrawn: { by: "ann", at: done.withdrawn.at, reason: "a typo" } });
+    refusedWith(await act(w, withdrawFact, { fact: id, reason: "again" }), "fact_withdrawn");
+    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.withdrawn, done.withdrawn);
+  },
+
+  // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
+  // canon:m37s4m — A figure read from a scan or by a machine is marked so, and that never raises a grade
+  "a typed figure enters at a single typing's grade, and a second member's attestation raises it once": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const id = await fact(w, doc);
+    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.grade.reading, { scale: "capture", letter: "C" });
+    refusedWith(await act(w, attestFigure, { fact: id }), "attestation_refused");
+    const attested = await wrote(w, attestFigure, { fact: id }, w.ctx.admin);
+    assert.deepEqual(attested.grade.reading, { scale: "capture", letter: "B" });
+    refusedWith(await act(w, attestFigure, { fact: id }, w.ctx.admin), "attestation_refused");
+    const read = await looked(w, readFact, { fact: id });
+    assert.deepEqual(
+      read.fact.attestations.map((one) => one.by),
+      ["ada"],
+    );
+    const onIt = await fact(w, doc, { source: { fact: id } });
+    assert.deepEqual((await looked(w, readFact, { fact: onIt })).fact.grade.reading, { scale: "capture", letter: "B" });
+    const scanned = await fact(w, doc, { method: "ocr" });
+    refusedWith(await act(w, attestFigure, { fact: scanned }, w.ctx.admin), "attestation_refused");
+    assert.deepEqual((await looked(w, readFact, { fact: scanned })).fact.grade.reading, {
+      scale: "capture",
+      letter: "C",
+    });
+    await wrote(w, withdrawFact, { fact: scanned, reason: "misread" });
+    refusedWith(await act(w, attestFigure, { fact: scanned }, w.ctx.admin), "fact_withdrawn");
+    refusedWith(await act(w, attestFigure, { fact: "MNY-2026-9999" }, w.ctx.admin), "fact_unknown");
+    refusedWith(await act(w, attestFigure, { fact: id }, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+  // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
+  "the parties' grade is apart from the reading's: an identifier the entity holds is A, a member's attribution D":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const id = await fact(w, doc, { payee: party(vendor) });
+      assert.deepEqual((await looked(w, readFact, { fact: id })).fact.grade, {
+        reading: { scale: "capture", letter: "C" },
+        parties: {
+          from: { scale: "connection", letter: null },
+          to: { scale: "testimony", letter: "D", author: "ann" },
+          weaker: { scale: "connection", letter: null },
+        },
+      });
+      const none = await fact(w, doc);
+      assert.equal((await looked(w, readFact, { fact: none })).fact.grade.parties, null);
+      await supplier(w, vendor, "V-100");
+      const matched = await fact(w, doc, { payee: party(vendor, { identifier: { space: "vendor", value: "V-100" } }) });
+      assert.deepEqual((await looked(w, readFact, { fact: matched })).fact.grade.parties?.to, {
+        scale: "connection",
+        letter: "A",
+      });
+      const named = await fact(w, doc, { payee: party(vendor, { identifier: { space: "vendor", value: "V-7" } }) });
+      assert.equal((await looked(w, readFact, { fact: named })).fact.grade.parties?.to.letter, "D");
+    },
+
+  // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
+  // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+  // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+  "rows of a bound table become facts attributed to the machine, only where both parties resolve, never twice": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const table = hex("a");
+    const binding = hex("b");
+    w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all" });
+    const row = (n: string, payee: string) => ({
+      row: n,
+      fields: {
+        amount: "1500.00",
+        currency: "usd",
+        kind: "payment",
+        phase: "actual",
+        stage: "paid",
+        basis: "cash",
+        period: "2026-03-15",
+        payer: "V-999",
+        payerSpace: "vendor",
+        payee,
+        payeeSpace: "vendor",
+      },
+    });
+    const args = { table, binding, rows: [row("2", "V-100"), row("3", "V-101")] };
+    assert.deepEqual(await wrote(w, writeFactsFromTable, args), [
+      { row: "2", refused: "binding_refused", detail: "payer" },
+      { row: "3", refused: "binding_refused", detail: "payer" },
+    ]);
+    const town = await entity(w, "body", "Town of Harbor");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    await supplier(w, town, "V-999");
+    await supplier(w, vendor, "V-100");
+    const first = await wrote(w, writeFactsFromTable, {
+      ...args,
+      rows: [...args.rows, { ...row("4", "V-100"), fields: { ...row("4", "V-100").fields, kind: "loan" } }],
+    });
+    assert.deepEqual(
+      first.map((one) => Object.keys(one)[1]),
+      ["written", "refused", "refused"],
+    );
+    assert.deepEqual(first.slice(1), [
+      { row: "3", refused: "binding_refused", detail: "payee" },
+      { row: "4", refused: "vocabulary_unknown", detail: null },
+    ]);
+    const written = "written" in first[0]! ? first[0].written : "";
+    const read = await looked(w, readFact, { fact: written });
+    assert.deepEqual(
+      [read.fact.by, read.fact.method, valueOf(read.fact.figure), read.fact.figure.currency, read.fact.payee],
+      [
+        "machine:substrate-money",
+        "table_binding",
+        "1500.00",
+        "USD",
+        {
+          stated: true,
+          entity: vendor,
+          fund: null,
+          account: null,
+          asWritten: "V-100",
+          identifier: { space: "vendor", value: "V-100" },
+        },
+      ],
+    );
+    assert.deepEqual(read.fact.source, { tableRow: { table, row: "2", binding } });
+    const again = await wrote(w, writeFactsFromTable, { ...args, rows: [row("2", "V-100")] });
+    assert.deepEqual(again, [{ row: "2", alreadyWritten: written }]);
+    await wrote(w, withdrawFact, { fact: written, reason: "re-read" });
+    const after = await wrote(w, writeFactsFromTable, { ...args, rows: [row("2", "V-100")] });
+    assert.equal("written" in after[0]! && after[0].written !== written, true);
+    refusedWith(await act(w, writeFactsFromTable, { ...args, binding: hex("c") }), "binding_refused");
+    refusedWith(await act(w, writeFactsFromTable, { ...args, table: "t" }), "arguments_malformed");
+    refusedWith(
+      await act(w, writeFactsFromTable, { ...args, rows: [{ row: "x", fields: {} }] }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, writeFactsFromTable, { ...args, rows: Array.from({ length: 501 }, (_, i) => row(String(i), "1")) }),
+      "rows_over",
+    );
+    const unread = await world(s, { bindingResolver: false });
+    refusedWith(await act(unread, writeFactsFromTable, args), "bindings_unreadable");
+    const untested = await world(s, { hypothesisTest: false });
+    refusedWith(await act(untested, writeFactsFromTable, args), "hypotheses_unreadable");
+    refusedWith(await act(w, writeFactsFromTable, args, w.ctx.assistant), "assistant_fenced");
+    assert.deepEqual(await wrote(w, writeFactsFromTable, { ...args, rows: [] }, w.ctx.scheduler), []);
+    w.hypotheses.add(table);
+    refusedWith(await act(w, writeFactsFromTable, args), "hypothesis_cited");
+  },
+
+  "a fact sourced to a table row needs the resolver, and an adopted binding the caller may see": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const source = { tableRow: { table: hex("a"), row: "7", binding: hex("b") } };
+    refusedWith(await act(w, recordFact, factArgs(doc, { source })), "binding_refused");
+    w.bindings.set(`${hex("a")}:${hex("b")}`, { by: "ann", seenBy: ["ann"] });
+    const id = await fact(w, doc, { source, method: "table_binding" });
+    assert.deepEqual((await looked(w, readFact, { fact: id })).fact.source, source);
+    refusedWith(await act(w, readFact, { fact: id }, w.ctx.bo), "fact_unknown");
+    const unread = await world(s, { bindingResolver: false });
+    refusedWith(await act(unread, recordFact, factArgs(document(unread), { source })), "bindings_unreadable");
+  },
+});

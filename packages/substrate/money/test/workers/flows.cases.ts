@@ -1,0 +1,161 @@
+// Money as the one exploration walks it: the flow read, following a flow, the chain of authority, and the money lane.
+import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { authorityChain, flowKind, followFlow, moneyLane, withdrawFact } from "../../contract.ts";
+import {
+  act,
+  day,
+  document,
+  entity,
+  event,
+  fact,
+  looked,
+  onPage,
+  party,
+  pkg,
+  refusedWith,
+  relate,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+const MONEY = pkg("substrate-money");
+const AT = "2026-03-01T20:00:00Z" as Instant;
+
+export const Cases = casesObject({
+  // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
+  // canon:2wmmkp — Payer and payee live on the money fact, once, and are never roles on an event
+  "each standing fact naming both ends is one flow from payer to payee over its period, graded by its reading with the parties' grades as its ends":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const city = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const flow = await fact(w, doc, { payer: party(city), payee: party(vendor) });
+      await fact(w, doc, { payer: party(city) });
+      const gone = await fact(w, doc, { payer: party(city), payee: party(vendor) });
+      await wrote(w, withdrawFact, { fact: gone, reason: "a duplicate" });
+      const ask = { node: vendor as Id<string>, kinds: null, at: AT, after: null, limit: 100 };
+      const page = value(neighbours(w.reader, w.ctx.ann, MONEY, ask));
+      assert.deepEqual(
+        page.items.map((one) => [one.id, one.from, one.to, one.kind, one.undeterminedAt]),
+        [[flow, city, vendor, flowKind(w.money), false]],
+      );
+      const [item] = page.items;
+      assert.deepEqual(item?.grounds, {
+        basis: { cites: [doc] },
+        grade: { scale: "connection", letter: "C" },
+        ends: {
+          from: { scale: "testimony", letter: "D", author: "ann" },
+          to: { scale: "testimony", letter: "D", author: "ann" },
+          weaker: { scale: "testimony", letter: "D", author: "ann" },
+        },
+      });
+      assert.deepEqual(item?.valid, {
+        valid: { from: "2026-03-01", to: "2026-03-01", precision: "day", zone: "America/Los_Angeles" },
+      });
+      const later = value(neighbours(w.reader, w.ctx.ann, MONEY, { ...ask, at: "2026-04-02T00:00:00Z" as Instant }));
+      assert.deepEqual(later.items, []);
+      const any = value(neighbours(w.reader, w.ctx.ann, MONEY, { ...ask, at: null }));
+      assert.equal(any.items.length, 1);
+    },
+
+  "a flow resting on a document the call may not see is not walked, and the hub bound names a node's set size": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const city = await entity(w, "body", "Town of Harbor");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    await fact(w, hidden, { payer: party(city), payee: party(vendor) });
+    const ask = { node: city as Id<string>, kinds: null, at: AT, after: null, limit: 100 };
+    assert.deepEqual(value(neighbours(w.reader, w.ctx.bo, MONEY, ask)).items, []);
+    assert.equal(value(neighbours(w.reader, w.ctx.ann, MONEY, ask)).items.length, 1);
+  },
+
+  "following a flow walks the flow kind alone as of a moment, and refuses an unknown entity, a bad moment or depth":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const city = await entity(w, "body", "Town of Harbor");
+      const fund = await entity(w, "fund", "Street Fund");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const first = await fact(w, doc, { kind: "transfer", payer: party(city), payee: { stated: true, fund } });
+      const second = await fact(w, doc, { payer: { stated: true, fund }, payee: party(vendor) });
+      const walked = await looked(w, followFlow, { from: city, to: vendor, at: AT, depth: null });
+      assert.equal(walked.reached, true);
+      assert.deepEqual(
+        walked.paths.at(-1)?.hops.map((hop) => hop.id),
+        [first, second],
+      );
+      const outside = await looked(w, followFlow, { from: city, to: vendor, at: "2027-01-01T00:00:00Z", depth: null });
+      assert.equal(outside.reached, false);
+      refusedWith(await act(w, followFlow, { from: "ENT-2026-9999", to: null, at: AT, depth: null }), "entity_unknown");
+      refusedWith(await act(w, followFlow, { from: city, to: "ENT-2026-9999", at: AT, depth: null }), "entity_unknown");
+      refusedWith(await act(w, followFlow, { from: city, to: null, at: "March", depth: null }), "arguments_malformed");
+      refusedWith(await act(w, followFlow, { from: city, to: null, at: AT, depth: 11 }), "depth_over");
+    },
+
+  // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
+  // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+  "a payment's chain of authority is read from each event it concerns, each hop graded, with the level searched":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const resolution = await event(w, "adoption", "2026-01-10");
+      const award = await event(w, "award", "2026-01-20");
+      const payment = await event(w, "payment", "2026-03-01");
+      await relate(w, resolution.id, award.id, "authorizes");
+      await relate(w, award.id, payment.id, "authorizes");
+      const paid = await fact(w, doc, { concerns: [payment.id] });
+      const chain = await looked(w, authorityChain, { fact: paid });
+      assert.equal(chain.level, "meaning");
+      const [one] = chain.chains;
+      assert.deepEqual([one?.event, one?.held, one?.cut], [payment.id, true, null]);
+      assert.deepEqual(new Set(one?.hops.map((hop) => hop.from)), new Set([award.id, resolution.id]));
+      assert.ok(one?.hops.every((hop) => hop.grade.scale === "testimony"));
+      const unconnected = await fact(w, doc, { concerns: [(await event(w, "payment", "2026-03-02")).id] });
+      const none = await looked(w, authorityChain, { fact: unconnected });
+      assert.deepEqual(
+        none.chains.map((c) => [c.held, c.hops]),
+        [[false, []]],
+      );
+      assert.deepEqual((await looked(w, authorityChain, { fact: await fact(w, doc) })).chains, []);
+      refusedWith(await act(w, authorityChain, { fact: "MNY-2026-9999" }), "fact_unknown");
+    },
+
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "the money lane places each fact at the when of the event it concerns, never its period, with its parties": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const contract = await entity(w, "contract", "Paving contract");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const payment = await event(w, "payment", "2026-06-15");
+    const placed = await fact(w, doc, {
+      concerns: [payment.id, contract],
+      payee: party(vendor),
+      period: day("2026-03-01"),
+    });
+    const nowhere = await fact(w, doc, { concerns: [contract] });
+    const lane = moneyLane(w.money);
+    const items = value(lane(w.ctx.ann, { over: [contract], from: null, to: null }));
+    assert.deepEqual(
+      items.map((one) => [one.id, one.lane, one.kind, one.when?.value ?? null, one.source]),
+      [
+        [placed, "what_they_did", "money_payment", "2026-06-15", "money"],
+        [nowhere, "what_they_did", "money_payment", null, "money"],
+      ],
+    );
+    assert.deepEqual(items[0]?.concerns, [payment.id, contract, vendor]);
+    assert.deepEqual(items[0]?.cites, [onPage(doc)]);
+    assert.deepEqual(
+      value(lane(w.ctx.ann, { over: [contract], from: "2026-07-01", to: null })).map((one) => one.id),
+      [nowhere],
+    );
+  },
+});

@@ -1,0 +1,478 @@
+// What money declares: its package and id kinds, its closed lists, its work kinds, and its ops with the parsers their
+// arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
+import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type Op,
+  type ProposeNature,
+  type RungOrGround,
+} from "@civicsmith/kernel-ops";
+import {
+  type MeaningScope,
+  type PackageDeclaration,
+  type PackageName,
+  parsePackageName,
+} from "@civicsmith/kernel-store";
+import {
+  type Acceptance,
+  declareWorkKind,
+  type Proposed,
+  parseWorkRequestId,
+  type WorkKind,
+} from "@civicsmith/kernel-work";
+import type * as C from "../contract.ts";
+import { must } from "./outcome.ts";
+import { isObject } from "./shapes.ts";
+import { TABLES } from "./tables.ts";
+
+const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
+
+export const PACKAGE_NAME = named("@civicsmith/substrate-money");
+
+/** The version every write names as its producer. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+export const MONEY_FACT_ID: IdKind<"MNY"> = must(declareIdKind("MNY", "sequential", null, false), "the fact id kind");
+export const MONEY_SET_ID: IdKind<"MSR"> = must(declareIdKind("MSR", "sequential", null, false), "the set id kind");
+
+// canon:crd775 — Money facts carry no project
+export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
+  name: PACKAGE_NAME,
+  scope: "meaning",
+  tables: TABLES,
+  idKinds: Object.freeze([MONEY_FACT_ID, MONEY_SET_ID]),
+  dependsOn: Object.freeze([
+    named("@civicsmith/kernel-grammar"),
+    named("@civicsmith/kernel-store"),
+    named("@civicsmith/kernel-ops"),
+    named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-scheduler"),
+    named("@civicsmith/kernel-work"),
+    named("@civicsmith/substrate-entities"),
+    named("@civicsmith/substrate-time"),
+    named("@civicsmith/substrate-traverse"),
+    named("@civicsmith/substrate-contracts"),
+  ]),
+}) as PackageDeclaration<MeaningScope>;
+
+// ---- closed lists ----
+
+// canon:v97h2v — The axes are separate, and each is a closed list
+export const MONEY_KINDS: readonly C.MoneyKind[] = Object.freeze([
+  "revenue",
+  "expenditure",
+  "transfer",
+  "allocation",
+  "payment",
+  "contribution",
+  "gift",
+  "income",
+  "behested",
+  "settlement",
+  "debt",
+  "balance",
+  "fee_charged",
+  "other",
+]);
+export const PHASES: readonly C.Phase[] = Object.freeze(["proposed", "adopted", "adjusted", "actual"]);
+export const BASES: readonly C.Basis[] = Object.freeze([
+  "budgetary",
+  "cash",
+  "modified_accrual",
+  "accrual",
+  "undetermined",
+]);
+export const METHODS: readonly C.ReadingMethod[] = Object.freeze(["typed", "reader", "ocr", "table_binding"]);
+export const DEBT_PARTS: readonly C.DebtPart[] = Object.freeze(["principal", "interest"]);
+export const FUND_TYPES: readonly C.FundType[] = Object.freeze(["governmental", "proprietary", "fiduciary"]);
+export const SET_PURPOSES: readonly C.SetPurpose[] = Object.freeze(["trail", "attribution"]);
+
+const RECEIPT: readonly C.Stage[] = Object.freeze(["assessed", "collected"]);
+const OUTLAY: readonly C.Stage[] = Object.freeze(["encumbered", "incurred", "paid"]);
+const EITHER: readonly C.Stage[] = Object.freeze([...OUTLAY, ...RECEIPT]);
+
+// canon:16881y — Which kinds take which stage family
+export const STAGE_FAMILIES: Readonly<Record<C.MoneyKind, readonly C.Stage[]>> = Object.freeze({
+  revenue: RECEIPT,
+  fee_charged: RECEIPT,
+  income: RECEIPT,
+  expenditure: OUTLAY,
+  payment: OUTLAY,
+  transfer: OUTLAY,
+  allocation: OUTLAY,
+  settlement: OUTLAY,
+  debt: OUTLAY,
+  contribution: EITHER,
+  gift: EITHER,
+  behested: EITHER,
+  balance: EITHER,
+  other: EITHER,
+});
+
+const NET_POSITION: readonly C.BalanceClass[] = Object.freeze([
+  "net_investment_in_capital_assets",
+  "restricted",
+  "unrestricted",
+]);
+
+// canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
+export const BALANCE_FAMILIES: Readonly<Record<C.FundType, readonly C.BalanceClass[]>> = Object.freeze({
+  governmental: Object.freeze<C.BalanceClass[]>(["nonspendable", "restricted", "committed", "assigned", "unassigned"]),
+  proprietary: NET_POSITION,
+  fiduciary: NET_POSITION,
+});
+
+export const STAGES: readonly C.Stage[] = EITHER;
+export const BALANCE_CLASSES: readonly C.BalanceClass[] = Object.freeze([
+  ...(BALANCE_FAMILIES.governmental as C.BalanceClass[]),
+  "net_investment_in_capital_assets",
+  "unrestricted",
+]);
+
+/** Whether a value is one of a closed list. */
+export const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
+  typeof value === "string" && (list as readonly string[]).includes(value);
+
+// ---- parsers ----
+
+/** How one argument is typed: text, a list of texts, either of those or `null`, a number, a boolean, a list of
+ *  anything, or anything (an absent nullable or `unknown` argument reads `null`). */
+type FieldType = "text" | "texts" | "text?" | "texts?" | "number" | "number?" | "boolean" | "list" | "any";
+
+function fieldOk(value: unknown, type: FieldType): boolean {
+  switch (type) {
+    case "text":
+      return typeof value === "string";
+    case "texts":
+      return Array.isArray(value) && value.every((item) => typeof item === "string");
+    case "text?":
+      return value === null || typeof value === "string";
+    case "texts?":
+      return value === null || (Array.isArray(value) && value.every((item) => typeof item === "string"));
+    case "number":
+      return typeof value === "number" && Number.isFinite(value);
+    case "number?":
+      return value === null || (typeof value === "number" && Number.isFinite(value));
+    case "boolean":
+      return typeof value === "boolean";
+    case "list":
+      return Array.isArray(value);
+    case "any":
+      return true;
+  }
+}
+
+/** A parser for arguments of the given fields: an object holding each, of its type, and nothing else. */
+export function parser<A>(
+  fields: Readonly<Record<string, FieldType>>,
+): (input: unknown) => Outcome<A, C.ArgumentsMalformed> {
+  return (input) => {
+    if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
+    if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
+    const out: Record<string, unknown> = {};
+    for (const [key, type] of Object.entries(fields)) {
+      const optional = type.endsWith("?") || type === "any";
+      const given = input[key] === undefined && optional ? null : input[key];
+      if (!fieldOk(given, type)) return { ok: false, code: "arguments_malformed" };
+      out[key] = given;
+    }
+    return { ok: true, value: out as A };
+  };
+}
+
+/** The weight every authored op of money publishes: none has an assigned rung, so each is reasoned. */
+// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
+  rung: "reasoned",
+  neverUndone: false,
+  effectOutside: false,
+};
+
+/** Declares an authored op, admitted to the classes given (a member's own session unless said otherwise). */
+function authoredOp<A, T extends JsonValue, Codes extends string>(
+  name: string,
+  parse: (input: unknown) => Outcome<A, Codes>,
+  classes: readonly CallerClass[] = ["interface"],
+): Op<A, T, Codes, AuthoredNature> {
+  return must(
+    declareOp<A, "one", T, Codes, AuthoredNature>({
+      owner: PACKAGE_NAME,
+      name,
+      classes,
+      applies: "one",
+      target: null,
+      dryRun: false,
+      nature: "authored",
+      weight: WEIGHT,
+      parse,
+    }),
+    `the op ${name}`,
+  );
+}
+
+/** Declares a look, which members in their session and the assistant reach. */
+function lookOp<A, T extends JsonValue, Codes extends string>(
+  name: string,
+  parse: (input: unknown) => Outcome<A, Codes>,
+): Op<A, T, Codes, LookNature> {
+  return must(
+    declareOp<A, "one", T, Codes, LookNature>({
+      owner: PACKAGE_NAME,
+      name,
+      classes: ["interface", "assistant"],
+      applies: "one",
+      target: null,
+      dryRun: false,
+      nature: "look",
+      parse,
+    }),
+    `the op ${name}`,
+  );
+}
+
+type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "propose"> ? A : never;
+
+// ---- acts on facts ----
+
+export const parseRecordFact = parser<Args<typeof C.recordFact>>({
+  figure: "text",
+  kind: "text",
+  phase: "text",
+  stage: "text?",
+  adjusts: "text?",
+  basis: "text",
+  period: "any",
+  debtPart: "text?",
+  payer: "any",
+  payee: "any",
+  balanceClass: "text?",
+  buys: "any",
+  concerns: "texts",
+  source: "any",
+  method: "text",
+  inquiry: "any",
+});
+export const recordFact: typeof C.recordFact = authoredOp("record_money_fact", parseRecordFact);
+
+export const parseWithdrawFact = parser<Args<typeof C.withdrawFact>>({ fact: "text", reason: "text" });
+export const withdrawFact: typeof C.withdrawFact = authoredOp("withdraw_money_fact", parseWithdrawFact);
+
+export const parseFactArgs = parser<Args<typeof C.attestFigure>>({ fact: "text" });
+export const attestFigure: typeof C.attestFigure = authoredOp("attest_money_figure", parseFactArgs);
+
+export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
+  table: "text",
+  binding: "text",
+  rows: "list",
+});
+// The scheduler's class is admitted as well: `substrate/analysis` writes a member's requested rows within its budget.
+// canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+export const writeFactsFromTable: typeof C.writeFactsFromTable = authoredOp(
+  "write_money_from_table",
+  parseWriteFromTable,
+  ["interface", "scheduler"],
+);
+
+// ---- reads of facts ----
+
+export const readFact: typeof C.readFact = lookOp("read_money_fact", parseFactArgs);
+
+export const parseMoneyOf = parser<Args<typeof C.moneyOf>>({
+  entity: "text",
+  period: "any",
+  kinds: "texts?",
+  phases: "texts?",
+  withdrawn: "boolean",
+  after: "text?",
+  limit: "number",
+});
+export const moneyOf: typeof C.moneyOf = lookOp("money_of", parseMoneyOf);
+
+export const parseFactsFromPassage = parser<Args<typeof C.factsFromPassage>>({ passage: "any", limit: "number" });
+export const factsFromPassage: typeof C.factsFromPassage = lookOp("money_facts_from_passage", parseFactsFromPassage);
+
+// ---- totals and reconciling ----
+
+export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts" });
+export const summable: typeof C.summable = lookOp("money_summable", parseSummable);
+
+export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "text" });
+export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile);
+
+// ---- sets ----
+
+export const parseCreateSet = parser<Args<typeof C.createSet>>({
+  purpose: "text",
+  label: "text",
+  concerns: "text?",
+  focus: "text?",
+});
+export const createSet: typeof C.createSet = authoredOp("create_money_set", parseCreateSet);
+
+export const parseActInSet = parser<Args<typeof C.actInSet>>({
+  set: "text",
+  fact: "text",
+  act: "text",
+  reason: "text",
+});
+export const actInSet: typeof C.actInSet = authoredOp("act_in_money_set", parseActInSet);
+
+export const parseReadSet = parser<Args<typeof C.readSet>>({ set: "text", at: "text?" });
+export const readSet: typeof C.readSet = lookOp("read_money_set", parseReadSet);
+
+export const parseSetsOf = parser<Args<typeof C.setsOf>>({
+  concerns: "text?",
+  focus: "text?",
+  purpose: "text?",
+  after: "text?",
+  limit: "number",
+});
+export const setsOf: typeof C.setsOf = lookOp("money_sets_of", parseSetsOf);
+
+export const authorityChain: typeof C.authorityChain = lookOp("authority_chain", parseFactArgs);
+
+export const parseFollowFlow = parser<Args<typeof C.followFlow>>({
+  from: "text",
+  to: "text?",
+  at: "text",
+  depth: "number?",
+});
+export const followFlow: typeof C.followFlow = lookOp("follow_flow", parseFollowFlow);
+
+// ---- funds ----
+
+export const parseSetFundType = parser<Args<typeof C.setFundType>>({ fund: "text", type: "text", basis: "any" });
+export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", parseSetFundType);
+
+export const parseFundTypeOf = parser<Args<typeof C.fundTypeOf>>({ fund: "text" });
+export const fundTypeOf: typeof C.fundTypeOf = lookOp("fund_type_of", parseFundTypeOf);
+
+// ---- amount checks ----
+
+export const parseStateParameter = parser<Args<typeof C.stateCheckParameter>>({
+  check: "text",
+  name: "text",
+  value: "text",
+  cites: "any",
+  contract: "text?",
+});
+export const stateCheckParameter: typeof C.stateCheckParameter = authoredOp(
+  "state_check_parameter",
+  parseStateParameter,
+);
+
+export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text" });
+export const contractChecks: typeof C.contractChecks = lookOp("contract_checks", parseContractChecks);
+
+export const parseFlowChecks = parser<Args<typeof C.flowChecks>>({ progression: "text", entity: "text" });
+export const flowChecks: typeof C.flowChecks = lookOp("flow_checks", parseFlowChecks);
+
+// ---- detectors ----
+
+export const parseDefineDetector = parser<Args<typeof C.defineDetector>>({
+  detector: "text?",
+  label: "text",
+  population: "any",
+  condition: "any",
+  parameters: "list",
+  denominator: "text",
+  derivation: "text",
+});
+export const defineDetector: typeof C.defineDetector = authoredOp("define_detector", parseDefineDetector);
+
+export const parseSwitchDetector = parser<Args<typeof C.switchDetector>>({
+  detector: "text",
+  project: "text",
+  on: "boolean",
+});
+export const switchDetector: typeof C.switchDetector = authoredOp("switch_detector", parseSwitchDetector);
+
+export const parseRecordGate = parser<Args<typeof C.recordDetectorGate>>({
+  detector: "text",
+  version: "number",
+  goldSet: "text",
+  falseAlarmRate: "number",
+});
+export const recordDetectorGate: typeof C.recordDetectorGate = authoredOp("record_detector_gate", parseRecordGate);
+
+/** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
+export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
+export const detectors: typeof C.detectors = lookOp("detectors", parseNothing);
+
+export const parseDetectorResults = parser<Args<typeof C.detectorResults>>({
+  project: "text",
+  after: "text?",
+  limit: "number",
+});
+export const detectorResults: typeof C.detectorResults = lookOp("detector_results", parseDetectorResults);
+
+// ---- what the assistant proposes ----
+
+/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
+export function parseProposed(input: unknown): Outcome<Proposed<C.MoneyProposal>, C.ArgumentsMalformed> {
+  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
+    return { ok: false, code: "arguments_malformed" };
+  const request = parseWorkRequestId(input.request);
+  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
+  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.MoneyProposal } };
+}
+
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+export const proposeToMoney: typeof C.proposeToMoney = must(
+  declareOp<
+    Proposed<C.MoneyProposal>,
+    "one",
+    { readonly held: true },
+    C.ArgumentsMalformed | C.PassageUnknown | C.SetUnknown | C.FactUnknown,
+    ProposeNature
+  >({
+    owner: PACKAGE_NAME,
+    name: "propose_to_money",
+    classes: ["interface", "assistant"],
+    applies: "one",
+    target: null,
+    dryRun: false,
+    nature: "propose",
+    parse: parseProposed,
+  }),
+  "the op propose_to_money",
+);
+
+/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
+export function parseAcceptance(input: unknown): Outcome<Acceptance<C.MoneyProposal>, C.ArgumentsMalformed> {
+  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
+    return { ok: false, code: "arguments_malformed" };
+  const request = parseWorkRequestId(input.request);
+  const taken = input.taken;
+  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
+  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
+    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
+  if (
+    (taken.uptake === "edited" || taken.uptake === "own_words") &&
+    isObject(taken.content) &&
+    Object.keys(taken).length === 2
+  )
+    return {
+      ok: true,
+      value: {
+        request: request.value,
+        taken: { uptake: taken.uptake, content: taken.content as unknown as C.MoneyProposal },
+      },
+    };
+  return { ok: false, code: "arguments_malformed" };
+}
+
+export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp("accept_money_proposal", parseAcceptance);
+
+/** The two kinds of work money asks for, each received by `proposeToMoney`: a fact read from a passage, and a fact's
+ *  inclusion in a trail. Taking one up never has a member vouch for a legal or authored statement. */
+export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, C.MoneyProposal>, WorkKind<JsonValue, C.MoneyProposal>] =
+  Object.freeze([
+    must(declareWorkKind<JsonValue, C.MoneyProposal>("money_fact_proposal", proposeToMoney, false), "a work kind"),
+    must(declareWorkKind<JsonValue, C.MoneyProposal>("money_inclusion_proposal", proposeToMoney, false), "a work kind"),
+  ]) as never;

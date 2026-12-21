@@ -1,0 +1,259 @@
+// The acts on facts: a member records a fact, withdraws one, attests another member's typed figure; and the machine
+// writes facts from a table a member bound, at a member's request, for the rows whose payer and payee resolve.
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { append, parseActor, sql } from "@civicsmith/kernel-store";
+import { type EntityId, entityByIdentifier } from "@civicsmith/substrate-entities";
+import type { BoundRow, MoneyFactId, MoneyGrade, RowRefusal, RowWritten, Withdrawal } from "../contract.ts";
+import { inTransaction, isMember } from "./acts.ts";
+import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
+import { factRow, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
+import { holdFact, hypothesisFence, type JudgeCode, judgeFact, markDetectorsDue, readFigure } from "./judge.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { spanOf } from "./period.ts";
+import { idText, isObject, keysAre, LIST_MAX, memberText, text } from "./shapes.ts";
+import type { MoneyState } from "./state.ts";
+import { ATTESTATION, FACT, WITHDRAWAL } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The actor every fact written from a table is attributed to: the machine, never the member who asked. */
+// canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+const MACHINE = must(parseActor("machine:substrate-money"), "the machine's actor");
+
+/** Records a fact as the member's act; its grade is earned from its source and method, never given. */
+// canon:j63jg6 — Who does what in money: the member, the system and the assistant
+// canon:gcc1fk — Each money fact cites exactly one source
+// canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
+export async function recordFactRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<{ readonly fact: MoneyFactId }, JudgeCode | "not_a_member"> {
+  const args = parseRecordFact(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const judged = judgeFact(state, ctx, args.value);
+  if (!judged.ok) return judged;
+  const held = inTransaction(state, ctx, (tx) => accept(holdFact(state, tx, judged.value, ctx.caller, false, null)));
+  return held.ok ? accept({ fact: held.value }) : held;
+}
+
+/** Withdraws a fact with the member's reason; nothing is deleted. */
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+export async function withdrawFactRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly fact: MoneyFactId; readonly withdrawn: Withdrawal },
+  "arguments_malformed" | "not_a_member" | "text_malformed" | "fact_unknown" | "fact_withdrawn"
+> {
+  const args = parseWithdrawFact(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const row = seenRow(state, ctx, args.value.fact);
+  if (row === null) return refuse("fact_unknown");
+  const fact = text(row.id) as MoneyFactId;
+  if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
+  const done = inTransaction(state, ctx, (tx) => {
+    must(append(tx, WITHDRAWAL, { fact, reason, author: ctx.caller, made_at: state.now() }), "a withdrawal");
+    markDetectorsDue(state, tx);
+    return accept(true);
+  });
+  if (!done.ok) return done;
+  return accept({ fact, withdrawn: withdrawnOf(state, fact) as Withdrawal });
+}
+
+/** Records a second member's attestation that a typed figure is as its source prints it. */
+// canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
+export async function attestFigureRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly fact: MoneyFactId; readonly grade: MoneyGrade },
+  "arguments_malformed" | "not_a_member" | "fact_unknown" | "fact_withdrawn" | "attestation_refused"
+> {
+  const args = parseFactArgs(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const row = seenRow(state, ctx, args.value.fact);
+  if (row === null) return refuse("fact_unknown");
+  const fact = text(row.id) as MoneyFactId;
+  if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
+  const already = state.rows(sql`SELECT 1 AS held FROM ${ATTESTATION} WHERE fact = ${fact} AND author = ${ctx.caller}`);
+  if (row.method !== "typed" || row.author === ctx.caller || already.length > 0) return refuse("attestation_refused");
+  const done = inTransaction(state, ctx, (tx) => {
+    must(append(tx, ATTESTATION, { fact, author: ctx.caller, made_at: state.now() }), "an attestation");
+    return accept(true);
+  });
+  if (!done.ok) return done;
+  return accept({ fact, grade: gradeOf(state, ctx, factRow(state, fact) ?? row) });
+}
+
+const ROW_CODES: ReadonlySet<string> = new Set([
+  "binding_refused",
+  "figure_malformed",
+  "text_malformed",
+  "vocabulary_unknown",
+  "stage_mismatch",
+  "period_malformed",
+  "balance_class_refused",
+  "entity_unknown",
+  "event_unknown",
+  "hypothesis_cited",
+]);
+
+/** A row from outside: its key, the decimal form of its sheet's row number, and its fields as written. */
+function boundRow(value: unknown): BoundRow | null {
+  if (!isObject(value) || !keysAre(value, ["row", "fields"])) return null;
+  if (typeof value.row !== "string" || !/^(0|[1-9]\d{0,9})$/.test(value.row) || !isObject(value.fields)) return null;
+  const fields: Record<string, string> = {};
+  for (const [key, field] of Object.entries(value.fields)) {
+    if (typeof field !== "string") return null;
+    fields[key] = field;
+  }
+  return { row: value.row, fields };
+}
+
+/** The entity holding an identifier in a space on a date, as entities answers it, or `null`. */
+async function byIdentifier(
+  state: MoneyState,
+  ctx: CallContext,
+  space: string | undefined,
+  value: string | undefined,
+  at: string,
+): Promise<EntityId | null> {
+  if (space === undefined || value === undefined || value.trim().length === 0) return null;
+  const found = await call(state.ops, ctx, entityByIdentifier, { space, value: value.trim(), at });
+  return found.ok && found.value.found === "entity" ? found.value.entity : null;
+}
+
+/** One row read into a fact's arguments under the binding: its figure in the row's currency, its axes, its period (a
+ *  day or a band in the jurisdiction's zone, else a fiscal year's label of the payer's), and its payer and payee each
+ *  resolved through the identifier its column gives, in the space the column resolves through. A row whose payer or
+ *  payee resolves through no identifier is refused `binding_refused`. */
+// canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
+async function rowFact(
+  state: MoneyState,
+  ctx: CallContext,
+  table: string,
+  binding: string,
+  bound: BoundRow,
+): Promise<
+  { readonly args: Parameters<typeof judgeFact>[2] } | { readonly refused: RowRefusal; readonly detail: string }
+> {
+  const f = bound.fields;
+  const currency = f.currency === undefined ? null : f.currency.trim().toUpperCase();
+  if (readFigure(f.amount, currency) === null) return { refused: "figure_malformed", detail: "amount" };
+  const zone = state.zone() ?? "UTC";
+  const value = (f.period ?? "").trim();
+  const asDate = value.length === 10 ? "day" : "edtf";
+  const dated = value.length > 0 && spanOf({ value, precision: asDate, zone }) !== null;
+  const start = dated ? (spanOf({ value, precision: asDate, zone })?.start ?? state.now()) : state.now();
+  const payer = await byIdentifier(state, ctx, f.payerSpace, f.payer, start);
+  if (payer === null) return { refused: "binding_refused", detail: "payer" };
+  const payee = await byIdentifier(state, ctx, f.payeeSpace, f.payee, start);
+  if (payee === null) return { refused: "binding_refused", detail: "payee" };
+  const party = (entity: EntityId, space: string | undefined, written: string | undefined) => ({
+    stated: true,
+    entity,
+    asWritten: written?.trim() ?? null,
+    identifier: { space: space ?? "", value: written?.trim() ?? "" },
+  });
+  const figure = readFigure(f.amount, currency);
+  return {
+    args: {
+      figure: figure?.currency === undefined || f.amount === undefined ? "" : withCurrency(f.amount, figure.currency),
+      kind: f.kind ?? "",
+      phase: f.phase ?? "",
+      stage: f.stage === undefined || f.stage.trim() === "" ? null : f.stage.trim(),
+      adjusts: null,
+      basis: f.basis ?? "",
+      period: dated
+        ? { period: { value, precision: asDate, zone }, fiscal: null }
+        : { period: null, fiscal: { label: value, body: payer } },
+      debtPart: null,
+      payer: party(payer, f.payerSpace, f.payer),
+      payee: party(payee, f.payeeSpace, f.payee),
+      balanceClass: null,
+      buys: null,
+      concerns: [],
+      source: { tableRow: { table, row: bound.row, binding } },
+      method: "table_binding",
+      inquiry: null,
+    },
+  };
+}
+
+/** A figure's text with the row's currency code before it where the figure states none, so it reads with one. */
+const withCurrency = (amount: string, currency: string): string =>
+  /[A-Za-z$€£¥]/.test(amount) ? amount : `${currency} ${amount.trim()}`;
+
+/** Writes a fact from each row whose payer and payee resolve, citing its row, attributed to the machine; a row whose
+ *  live fact is held is listed with it, and a refused row with its code. Called at a member's request, never alone. */
+// canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+// canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
+// canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
+// canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+export async function writeFactsFromTableRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  readonly RowWritten[],
+  | "arguments_malformed"
+  | "rows_over"
+  | "binding_refused"
+  | "bindings_unreadable"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+> {
+  const args = parseWriteFromTable(given);
+  if (!args.ok) return args;
+  const fence = hypothesisFence(state, [args.value.table, args.value.binding]);
+  if (fence !== null) return fence;
+  if (args.value.rows.length > LIST_MAX) return refuse("rows_over");
+  const table = idText(args.value.table);
+  const binding = idText(args.value.binding);
+  if (table === null || binding === null || !/^[0-9a-f]{64}$/.test(table) || !/^[0-9a-f]{64}$/.test(binding))
+    return refuse("arguments_malformed");
+  const rows: BoundRow[] = [];
+  for (const one of args.value.rows) {
+    const bound = boundRow(one);
+    if (bound === null) return refuse("arguments_malformed");
+    rows.push(bound);
+  }
+  const resolver = state.slots.bindings;
+  if (resolver === null) return refuse("bindings_unreadable");
+  const adopted = resolver(ctx, table as never, binding as never);
+  if (!adopted.ok || adopted.value === null) return refuse("binding_refused");
+  const out: RowWritten[] = [];
+  for (const bound of rows) {
+    const key = `${table}:${binding}:${bound.row}`;
+    const live = state
+      .rows(sql`SELECT id FROM ${FACT} WHERE row_key = ${key} ORDER BY id`)
+      .find((held) => withdrawnOf(state, text(held.id)) === null);
+    if (live !== undefined) {
+      out.push({ row: bound.row, alreadyWritten: text(live.id) as MoneyFactId });
+      continue;
+    }
+    const read = await rowFact(state, ctx, table, binding, bound);
+    if ("refused" in read) {
+      out.push({ row: bound.row, refused: read.refused, detail: read.detail });
+      continue;
+    }
+    const judged = judgeFact(state, ctx, read.args);
+    if (!judged.ok) {
+      const code = ROW_CODES.has(judged.code) ? (judged.code as RowRefusal) : "vocabulary_unknown";
+      out.push({ row: bound.row, refused: code, detail: judged.items?.[0] ?? null });
+      continue;
+    }
+    const held = inTransaction(state, ctx, (tx) => accept(holdFact(state, tx, judged.value, MACHINE, true, key)));
+    if (held.ok) out.push({ row: bound.row, written: held.value });
+  }
+  return accept(out);
+}
