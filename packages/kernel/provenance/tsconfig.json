@@ -17,12 +17,6 @@
     },
     {
       "path": "../record"
-    },
-    {
-      "path": "../../found/runtime-limits"
-    },
-    {
-      "path": "../../found/formats-container"
     }
   ]
 }

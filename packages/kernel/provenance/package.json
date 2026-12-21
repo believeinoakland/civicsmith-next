@@ -13,9 +13,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
-    "@civicsmith/kernel-record": "workspace:*",
-    "@civicsmith/found-runtime-limits": "workspace:*",
-    "@civicsmith/found-formats-container": "workspace:*"
+    "@civicsmith/kernel-record": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

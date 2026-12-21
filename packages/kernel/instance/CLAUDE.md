@@ -20,4 +20,4 @@ Which team the instance is (`recordTeam`, written once; `producingTeam`; `teamRe
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `found/jurisdictions`, `found/signatures`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `found/jurisdictions`. No third-party dependency.

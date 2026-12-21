@@ -76,9 +76,6 @@ importers:
 
   packages/kernel/authority:
     dependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -98,9 +95,6 @@ importers:
 
   packages/kernel/credentials:
     dependencies:
-      '@civicsmith/found-signatures':
-        specifier: workspace:*
-        version: link:../../found/signatures
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../authority
@@ -132,9 +126,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
-      '@civicsmith/kernel-record':
-        specifier: workspace:*
-        version: link:../record
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -160,9 +151,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/found-signatures':
-        specifier: workspace:*
-        version: link:../../found/signatures
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -198,12 +186,6 @@ importers:
 
   packages/kernel/provenance:
     dependencies:
-      '@civicsmith/found-formats-container':
-        specifier: workspace:*
-        version: link:../../found/formats-container
-      '@civicsmith/found-runtime-limits':
-        specifier: workspace:*
-        version: link:../../found/runtime-limits
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -226,9 +208,6 @@ importers:
 
   packages/kernel/record:
     dependencies:
-      '@civicsmith/found-signatures':
-        specifier: workspace:*
-        version: link:../../found/signatures
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -248,18 +227,9 @@ importers:
 
   packages/kernel/scheduler:
     dependencies:
-      '@civicsmith/found-civil-time':
-        specifier: workspace:*
-        version: link:../../found/civil-time
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
-      '@civicsmith/kernel-instance':
-        specifier: workspace:*
-        version: link:../instance
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
@@ -295,9 +265,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
-      '@civicsmith/kernel-record':
-        specifier: workspace:*
-        version: link:../record
     devDependencies:
       '@types/node':
         specifier: ^22

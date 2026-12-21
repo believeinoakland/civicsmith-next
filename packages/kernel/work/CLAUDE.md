@@ -20,4 +20,4 @@ A package declares each kind of work it asks for (`declareWorkKind<Q, P>`: its n
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/ops`, `kernel/record`. No third-party dependency. The contract uses no item of `kernel/record`.
+`kernel/grammar`, `kernel/ops`. No third-party dependency.

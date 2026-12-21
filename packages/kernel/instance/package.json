@@ -13,8 +13,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
-    "@civicsmith/found-jurisdictions": "workspace:*",
-    "@civicsmith/found-signatures": "workspace:*"
+    "@civicsmith/found-jurisdictions": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -20,4 +20,4 @@ The one alarm and its registry. The composition root creates the scheduler (`cre
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/instance`, `found/civil-time`, `found/jurisdictions`. No third-party dependency. The contract uses no item of `kernel/instance`, `found/civil-time` or `found/jurisdictions`: every due is its consumer's.
+`kernel/grammar`, `kernel/store`, `kernel/ops`. No third-party dependency.

@@ -59,10 +59,16 @@ export type Sight = {
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:ca16ch — The credential that delivers an act decides when the record changes
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type CallContext = Branded<
-  { readonly caller: Actor; readonly class: CallerClass; readonly sight: Sight },
+  { readonly caller: Actor; readonly class: CallerClass; readonly sight: Sight; readonly session: SessionId | null },
   "CallContext"
 >;
+
+/** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
+ *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential). Carried so that the
+ *  record can state which session delivered an attested act. */
+export type SessionId = Branded<string, "SessionId">;
 
 /** A refusal code another package's contract declares, carried where ops cannot name that contract's codes: an op's
  *  own code at the door, and the resolver's or producer's code when a package, not the composition root, admits a
@@ -71,11 +77,13 @@ export type ForeignCode = Branded<string, "ForeignCode">;
 
 /** What the class resolver makes of a presented credential: the named caller, its class, and the actor whose sight it
  *  carries (itself for a session, its principal for an assistant's credential), or `null` when it carries no member's
- *  sight, as the operator's bearer token and an AI credential minted for the team do. */
+ *  sight, as the operator's bearer token and an AI credential minted for the team do; and the session it was delivered
+ *  through, or `null` when it came through none. */
 export type ResolvedCaller = {
   readonly caller: Actor;
   readonly class: CallerClass;
   readonly actsFor: Actor | null;
+  readonly session: SessionId | null;
 };
 
 /** Takes a credential as presented, from outside (absent when `undefined`), and returns the caller it names, or one of

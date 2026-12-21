@@ -22,4 +22,4 @@ Members (enrollment by one-time invitation, the founder's claim, capabilities, d
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `found/jurisdictions`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`. No third-party dependency.

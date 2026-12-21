@@ -20,4 +20,4 @@ The class resolver ops registers (no credential to the stranger, a session to it
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`, `found/signatures`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/authority`. No third-party dependency.

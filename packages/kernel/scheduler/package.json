@@ -12,10 +12,7 @@
   "dependencies": {
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
-    "@civicsmith/kernel-ops": "workspace:*",
-    "@civicsmith/kernel-instance": "workspace:*",
-    "@civicsmith/found-civil-time": "workspace:*",
-    "@civicsmith/found-jurisdictions": "workspace:*"
+    "@civicsmith/kernel-ops": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",
