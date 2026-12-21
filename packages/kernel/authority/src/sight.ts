@@ -10,20 +10,20 @@ import { PARTICIPANTS, PROJECTS } from "./tables.ts";
 const NOTHING: Sight = { projects: [], skeleton: [], administers: false };
 const EVERYTHING: Sight = { projects: "all", skeleton: [], administers: false };
 
-// A member's own sight: the projects they have joined or own, the ones they are invited to and have not joined as the
-// skeleton, and, to an administrator or the founder, every discoverable project, which then leaves the skeleton.
+// The sight of a member's session, or of an assistant acting for them, which carries no custody: an assistant's sight
+// holds only the projects its member works in, so a project in it is one its member has joined.
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
-function memberSight(auth: Authority, member: Actor) {
+function memberSight(auth: Authority, member: Actor, custody: boolean) {
   const row = auth.member(member);
   if (row === null) return refuse("sight_member_absent");
   // canon:szpcqh — A member is never deleted
   if (!row.active) return refuse("sight_member_inactive");
   const taking = auth.rows(sql`SELECT project, state FROM ${PARTICIPANTS} WHERE member = ${member} ORDER BY project`);
   const projects = new Set(taking.filter((r) => r.state === "joined").map((r) => String(r.project)));
-  if (row.administrator || row.founder)
+  if (custody && (row.administrator || row.founder))
     for (const r of auth.rows(sql`SELECT project FROM ${PROJECTS} WHERE sight = 'discoverable'`))
       projects.add(String(r.project));
   const skeleton = taking.map((r) => String(r.project)).filter((project) => !projects.has(project));
@@ -45,9 +45,9 @@ export function sightProducer(auth: Authority): SightProducer<SightCode> {
       // canon:86wenk — An AI credential sees no more than the one it acts for
       // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
       case "assistant":
-        return caller.actsFor === null ? accept(NOTHING) : memberSight(auth, caller.actsFor);
+        return caller.actsFor === null ? accept(NOTHING) : memberSight(auth, caller.actsFor, false);
       case "interface":
-        return caller.actsFor === null ? refuse("sight_member_absent") : memberSight(auth, caller.actsFor);
+        return caller.actsFor === null ? refuse("sight_member_absent") : memberSight(auth, caller.actsFor, true);
       default:
         return accept(NOTHING);
     }

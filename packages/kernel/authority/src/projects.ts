@@ -1,5 +1,6 @@
 // Projects: creation and forks, the sight setting, the lifecycle, and the reads of a project's standing, participants,
 // history and the directory.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -89,7 +90,8 @@ function create(
   });
 }
 
-/** A project's standing as read from the call's sight alone, for a caller that is not a member's own session. */
+/** A project's standing as read from the call's sight alone, for a caller that is not a member's own session: such a
+ *  caller holds no owner's act, and a project in its sight is one it works in. */
 function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId): ProjectStanding | null {
   const row = projectRow(auth, project);
   if (row === null) return null;
@@ -121,6 +123,9 @@ const historyOf = (auth: Authority, project: string, sightOnly: boolean): readon
           return { kind: "participant_removed", member, by: row.by as Actor, at, comment: reason };
         case "rescued":
           return { kind: "rescued", member, by: row.by as Actor, at, reason: reason as Remark };
+        case "abandoned":
+        case "reopened":
+          return { kind: row.kind, by: row.by as Actor, at, reason };
         default:
           return {
             kind: row.kind as "owner_added" | "owner_removed" | "owner_left",
@@ -209,6 +214,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
             sql`UPDATE ${PROJECTS} SET active = 0, closed_by = ${by}, closed_at = ${auth.now()},
               closed_reason = ${reason} WHERE project = ${project}`,
           );
+          recordHistory(auth, tx, project, { kind: "abandoned", by, reason });
           return accept({ project });
         });
       },
@@ -223,8 +229,14 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         const standing = owner.judge(ctx, project);
         if (!standing.ok) return standing;
         if (standing.value.seen.project.active) return refuse("lifecycle_unchanged");
-        return auth.write(standing.value.session.member.member, (tx) => {
-          exec(tx, sql`UPDATE ${PROJECTS} SET active = 1 WHERE project = ${project}`);
+        const by = standing.value.session.member.member;
+        return auth.write(by, (tx) => {
+          exec(
+            tx,
+            sql`UPDATE ${PROJECTS} SET active = 1, closed_by = NULL, closed_at = NULL, closed_reason = NULL
+              WHERE project = ${project}`,
+          );
+          recordHistory(auth, tx, project, { kind: "reopened", by, reason: null });
           return accept({ project });
         });
       },
@@ -242,14 +254,14 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const member = session.value.member;
       const seen = seenBy(auth, member, project);
       if (seen === null) return refuse("project_absent");
-      const shown = seen.position !== "uninvited" || member.administrator || member.founder;
+      const custody = member.administrator || member.founder;
       return accept({
         project,
         name: seen.project.name,
         position: seen.position,
         administrator: ctx.sight.administers,
-        sight: shown ? seen.project.sight : null,
-        active: shown ? seen.project.active : null,
+        sight: seen.position !== "uninvited" || custody ? seen.project.sight : null,
+        active: seen.position !== "uninvited" || inFull(member, seen) ? seen.project.active : null,
       });
     }) ??
     // canon:zp5kyt — Every participant sees the others' handles and which are owners
@@ -261,11 +273,25 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const member = session.value.member;
       const seen = seenBy(auth, member, project);
       if (seen === null) return refuse("project_absent");
-      if (seen.position === "invited") return refuse("not_joined");
-      const all = participantsOf(auth, project).map((p) => ({ member: p.member, owner: p.owner, joined: p.joined }));
+      // canon:kt2a2j — A joined member may ask to leave
+      const asked = new Map(
+        auth
+          .rows(
+            sql`SELECT member, leave_comment, leave_at FROM ${PARTICIPANTS} WHERE project = ${project}
+              AND leave_at IS NOT NULL`,
+          )
+          .map((row) => [String(row.member), { comment: row.leave_comment as Remark, at: row.leave_at as Instant }]),
+      );
+      const owns = seen.position === "owner";
+      const all = participantsOf(auth, project).map((p) => ({
+        member: p.member,
+        owner: p.owner,
+        joined: p.joined,
+        leaving: owns || p.member === member.member ? (asked.get(p.member) ?? null) : null,
+      }));
       if (inFull(member, seen)) return accept(all);
       if (member.administrator) return accept(all.filter((p) => p.owner));
-      return refuse("not_a_participant");
+      return refuse(seen.position === "invited" ? "not_joined" : "not_a_participant");
     }) ??
     // canon:r8gy5z — Only an owner removes a participant
     // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
@@ -277,8 +303,10 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const member = session.value.member;
       const seen: Seen | null = seenBy(auth, member, project);
       if (seen === null) return refuse("project_absent");
-      if (seen.position !== "uninvited") return accept(historyOf(auth, project, false));
-      if (member.administrator || member.founder) return accept(historyOf(auth, project, true));
+      if (seen.position === "joined" || seen.position === "owner") return accept(historyOf(auth, project, false));
+      // canon:7cvd5p — The skeleton excludes the project's own content and participants
+      if (seen.position === "invited" || member.administrator || member.founder)
+        return accept(historyOf(auth, project, true));
       return refuse("not_a_participant");
     }) ??
     // canon:fsnmfh — Existence reaches outsiders only through the directory and two named exceptions

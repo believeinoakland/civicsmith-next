@@ -48,3 +48,43 @@ Old tests shown passing on the old code: all 532 of `test/m/{membership,member-r
 1. `pe4434` (technical): "every existing owner" includes inactive owners, so a project with one inactive co-owner can add no owner until a rescue. Recommend leaving it literal.
 2. `xegkes` / `rykj8f` (for Bob): an administrator's own invitation lapses after seven days, as the old code did and as the join link's contract assumes; no entry says so. Recommend seven days.
 3. `7xvwe8` (technical): the founder now chooses a handle like any member, so `admin` is reserved for no one. Recommend keeping it refused, as the contract says.
+
+## Fixes (from the blind verification, `authority-verify.md`)
+
+- **V1 fixed.** Enrollment and the claim hold the chosen handle while the seam keeps its password, so a concurrent enrollment or claim choosing it is refused `handle_taken` before keeping anything (a6c3f3, 6ztvcj); case with a seam that yields.
+- **V2 fixed.** Removal votes count only administrators as they stand, and stepping down or a carried removal closes the votes the member cast (6gpj97, xnd1m9); cases for both.
+- **V3 fixed.** Ownership votes count only owners as they stand, and losing ownership clears the votes the member cast (bwh1tx, nf5aww); case.
+- **V4 fixed.** Endorsements count only administrators as they stand, and an endorser endorsing again carries an addition nobody must still endorse, so an invitee's secret still reaches an administrator (xr00fe, y7tt9b); case.
+- **V5 fixed.** An invited member reads only the sight setting's history, as an administrator outside does (7cvd5p over the participant-naming entries); the case that asserted the leak now asserts the opposite.
+- **V6 fixed.** An assistant's sight carries no custody (86wenk: no more than its member), so a project in it is one its member works in; `projectStanding` for a non-session caller is documented as placed by its sight and never told owner, since it holds no owner's act; cases.
+- **V7 fixed.** `participants` judges custody before the invited refusal: an invited administrator reads a discoverable project in full and a hidden one's owners (cpep47, nvzqqy); case.
+- **V8 fixed.** An administrator outside a hidden project is shown its setting (d75pvm) and not its lifecycle (nvzqqy); case.
+- **V9 fixed.** `requestToJoin` asks position before the setting, so a participant of a hidden project is told `already_participant` (4f53bk); case.
+- **V10 rejected for now.** What makes a project "a member's own" is Bob's term, undefined in the canon; asked on wg6fqw (`qjs594c7z`, recommending "no one but its creator ever joined"), the shape kept meanwhile.
+- **V11 fixed.** New look `invitations`: every invitation with its id, cover, how it came, maker, state and user, never its secret, to administrators (dbway1, xegkes); case.
+- **V12 fixed.** New op `withdrawWebsiteKey`; `createWebsiteKey`'s doc now says it replaces the live key (waw3dw, IssuedKeyUnusable's "withdrawn"); case.
+- **V13 rejected.** The canon keeps the means in the administrators' hands, which the remaining administrators have (replace or withdraw the key, switch the link off); the issuer stays recorded because they did issue it (dbway1). Stopping a door on its issuer's departure would change what teams can do, which no entry asks.
+- **V14 fixed.** `Participant` carries `leaving` (comment and time), shown to the owners and to the participant (kt2a2j: the owners act on it); case.
+- **V15 fixed.** `agreeOwner` takes a reason; the first agreement's reason is recorded with the deciders (nf5aww); case.
+- **V16 fixed.** Closing records an `abandoned` history entry with the reason, reopening a `reopened` one and clears the closed fields (c8ww8a, tg3dnr); case.
+- **V17 rejected.** `enroll` and `claim` in the stranger's class are the approved contracts' shape (harvest map §6 item 261), authorized by an administrator's one-time invitation or the installer's one-time password checked as an argument, the pattern item 229 settles for the doors; ops' `declareOp` prose should name that exception (for the coordinator).
+- **V18 fixed.** The founder may claim `admin`, reserved for them (7xvwe8); members still are refused it; case.
+- **V19 fixed.** The weak and wrong cases are rewritten and the missing ones added with the fixes above (concurrency across the seam, votes after the set changes, an invited administrator, a participant asking to join a hidden project).
+- **V20 fixed.** The comments that restated 6gpj97, bwh1tx, ghzhnq and the producer's entries are cut to what the code does.
+- **V21 fixed.** `declare.ts` declares through `authoredOp` (weight required by type) and `lookOp`, with no cast; the root is branded from `object` with one cast.
+- **V22 fixed.** The Node test of `nameKey` is gone; projects.cases proves name comparison through the contract.
+
+### Contract changes (users: none outside authority; `kernel/credentials` imports only types these leave alone)
+
+1. `claim`: `HandleReserved` removed from its codes; the founder may choose `admin` (7xvwe8).
+2. `enroll`: doc says the handle is held while the password is kept.
+3. New `InvitationEntry` and look `invitations` (dbway1, xegkes).
+4. New op `withdrawWebsiteKey`; `createWebsiteKey`'s doc says it replaces the live key (waw3dw).
+5. `AlreadyEndorsed` and `endorseAdministrator`: only current administrators' endorsements count, and endorsing again carries a ready addition (xr00fe).
+6. `voteAdministratorRemoval`, `voteOwnerRemoval`: only current administrators' or owners' votes count (6gpj97, bwh1tx).
+7. `AuthorityStarted`: an assistant's sight carries no custody (86wenk). `projectStanding` and `ProjectStanding`: a non-session caller placed by its sight; an administrator outside a hidden project not shown its lifecycle.
+8. `agreeOwner` takes `reason: Remark` (nf5aww).
+9. New `LeaveAsked`; `Participant` gains `leaving` (kt2a2j); `participants` doc: "has not joined".
+10. New `LifecycleEntry` in `ProjectHistoryEntry`; `projectHistory` doc: an invited member reads the sight's history only (c8ww8a, 7cvd5p).
+
+Tests after the fixes: 65 (63 cases in workerd, 2 in Node).

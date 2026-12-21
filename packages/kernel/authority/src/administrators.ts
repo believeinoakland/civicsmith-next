@@ -43,16 +43,19 @@ function openAddition(auth: Authority, candidate: Candidate): string | null {
   return row === null ? null : String(row.addition);
 }
 
-function endorsersOf(auth: Authority, addition: string): ReadonlySet<string> {
-  return new Set(
+/** The administrators, as they stand, who have endorsed the addition: an endorsement by one who has since stepped down
+ *  or been removed no longer counts. */
+function endorsersOf(auth: Authority, addition: string): readonly Actor[] {
+  const endorsed = new Set(
     auth.rows(sql`SELECT voter FROM ${ENDORSEMENTS} WHERE addition = ${addition}`).map((r) => String(r.voter)),
   );
+  return auth.administrators().filter((admin) => endorsed.has(admin));
 }
 
 /** Who must still endorse: every active administrator who has not. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 const outstandingOf = (auth: Authority, addition: string): readonly Actor[] => {
-  const endorsed = endorsersOf(auth, addition);
+  const endorsed = new Set<string>(endorsersOf(auth, addition));
   return auth.administrators().filter((admin) => !endorsed.has(admin));
 };
 
@@ -75,9 +78,8 @@ function additionFor(auth: Authority, tx: Transaction, candidate: Candidate, by:
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 function carry(auth: Authority, tx: Transaction, addition: string, candidate: Candidate, by: Actor): AdditionStanding {
   const outstanding = outstandingOf(auth, addition);
-  if (outstanding.length > 0 || endorsersOf(auth, addition).size === 0)
-    return { outstanding, added: null, invitation: null };
-  const endorsers = [...endorsersOf(auth, addition)].sort();
+  const endorsers = endorsersOf(auth, addition);
+  if (outstanding.length > 0 || endorsers.length === 0) return { outstanding, added: null, invitation: null };
   let invitation: InvitationMade | null = null;
   if ("member" in candidate) {
     exec(
@@ -114,9 +116,18 @@ function judgeCandidate(auth: Authority, candidate: Candidate) {
   return member.administrator ? refuse("already_administrator") : null;
 }
 
-/** The votes cast to remove an administrator, still open. */
-const openVotes = (auth: Authority, target: string) =>
-  auth.rows(sql`SELECT voter, reason FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, rowid`);
+/** The votes cast to remove an administrator, still open, by administrators as they stand. */
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+const openVotes = (auth: Authority, target: string) => {
+  const current = new Set<string>(auth.administrators());
+  return auth
+    .rows(sql`SELECT voter, reason FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, rowid`)
+    .filter((vote) => current.has(String(vote.voter)));
+};
+
+/** Ends a member's part in the removal votes once they no longer administer: the votes against them, and theirs. */
+const closeVotes = (tx: Transaction, member: string) =>
+  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE (target = ${member} OR voter = ${member}) AND open = 1`);
 
 export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovided | null {
   return (
@@ -131,7 +142,11 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
       if (refused !== null) return refused;
       const voter = admin.value.member.member;
       const held = openAddition(auth, candidate);
-      if (held !== null && endorsersOf(auth, held).has(voter)) return refuse("already_endorsed");
+      // Endorsing again carries an addition nobody must still endorse, as when the last outstanding administrator left.
+      if (held !== null && endorsersOf(auth, held).includes(voter)) {
+        if (outstandingOf(auth, held).length > 0) return refuse("already_endorsed");
+        return auth.write(voter, (tx) => accept(carry(auth, tx, held, candidate, voter)));
+      }
       return auth.write(voter, (tx) => {
         const addition = additionFor(auth, tx, candidate, voter);
         exec(tx, sql`INSERT INTO ${ENDORSEMENTS} (addition, voter, at) VALUES (${addition}, ${voter}, ${auth.now()})`);
@@ -169,11 +184,10 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
             ${voter}, ${reason}, ${auth.now()}, 1)`,
         );
         const votes = openVotes(auth, member);
-        // The target counts in the total and casts no vote, and a tie does not remove.
         const needed = Math.floor(auth.administrators().length / 2) + 1;
         if (votes.length < needed) return accept({ votes: votes.length, needed, removed: false });
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
-        exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE target = ${member} AND open = 1`);
+        closeVotes(tx, member);
         const deciders = votes.map((vote) => String(vote.voter)).sort();
         recordEvent(auth, tx, member, "administrator_removed", voter, String(votes[0]?.reason ?? reason), deciders);
         return accept({ votes: votes.length, needed, removed: true });
@@ -189,7 +203,7 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
       const member = admin.value.member.member;
       return auth.write(member, (tx) => {
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
-        exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE target = ${member} AND open = 1`);
+        closeVotes(tx, member);
         recordEvent(auth, tx, member, "stepped_down", member);
         return accept({ member });
       });

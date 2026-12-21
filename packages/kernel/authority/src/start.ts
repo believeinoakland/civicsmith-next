@@ -40,7 +40,9 @@ export function startAuthority(
     if (refused.code === "standing_check_mismatch") throw new TypeError("authority: a standing check does not match");
     return refuse(refused.code);
   }
-  return accept({ root: auth as unknown as AuthorityRoot, sight: sightProducer(auth) });
+  // The hold is authority itself, branded as the root's: `Authority.of` takes it back.
+  const hold: object = auth;
+  return accept({ root: hold as AuthorityRoot, sight: sightProducer(auth) });
 }
 
 export function registerMemberSecrets(root: AuthorityRoot, secrets: MemberSecrets): Outcome<true, SecretsRegistered> {

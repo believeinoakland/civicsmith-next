@@ -34,6 +34,13 @@ export function parseHandle(value: unknown): Outcome<Actor, HandleMalformed | Ha
   return handle.ok ? accept(handle.value) : refuse("handle_malformed");
 }
 
+/** Takes a value from outside and returns it as the founder's handle: any handle a member may hold, or `admin`. */
+// canon:7xvwe8 — The id admin is reserved for the founder
+export function parseFounderHandle(value: unknown): Outcome<Actor, HandleMalformed> {
+  const handle = value === RESERVED_HANDLE ? parseActor(value) : parseHandle(value);
+  return handle.ok ? accept(handle.value) : refuse("handle_malformed");
+}
+
 /** Takes a value from outside and returns it as text written in NFC, trimmed, not empty and at most `max` characters,
  *  or `null`. */
 export function textOf(value: unknown, max: number): string | null {

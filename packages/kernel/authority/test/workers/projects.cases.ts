@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { admitCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  agreeOwner,
   createProject,
   deactivateProject,
   directory,
@@ -18,6 +19,7 @@ import {
   projectStanding,
   type Remark,
   reactivateProject,
+  removeParticipant,
   requestToJoin,
   setCapabilities,
   setProjectSight,
@@ -54,7 +56,7 @@ export const Cases = casesObject({
       active: true,
     });
     assert.deepEqual(await w.look("session:ann", participants, { project }), [
-      { member: "ann", owner: true, joined: true },
+      { member: "ann", owner: true, joined: true, leaving: null },
     ]);
     assert.deepEqual(await w.look("session:ann", projectHistory, { project }), [], "no setting given, no act recorded");
     const open = await w.project("ann", "Open data", "discoverable");
@@ -105,7 +107,7 @@ export const Cases = casesObject({
       sight: null,
     });
     assert.deepEqual(await w.look("session:ann", participants, { project: clone }), [
-      { member: "ann", owner: true, joined: true },
+      { member: "ann", owner: true, joined: true, leaving: null },
     ]);
     assert.equal((await w.look("session:ann", projectStanding, { project: clone })).sight, "hidden");
     refusedWith(
@@ -176,6 +178,14 @@ export const Cases = casesObject({
     );
     await w.done("session:ann", reactivateProject, { project });
     assert.equal((await w.look("session:bea", projectStanding, { project })).active, true);
+    // canon:c8ww8a — Only owners deactivate and reactivate a project
+    const lifecycle = (await w.look("session:bea", projectHistory, { project })).filter(
+      (e) => e.kind === "abandoned" || e.kind === "reopened",
+    );
+    assert.deepEqual(lifecycle, [
+      { kind: "abandoned", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: "abandoned" },
+      { kind: "reopened", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: null },
+    ]);
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -219,22 +229,43 @@ export const Cases = casesObject({
       refusedWith(await w.act("session:cy", projectHistory, { project: open }), "not_a_participant");
       assert.equal((await w.look("session:fay", participants, { project: open })).length, 2);
       assert.deepEqual(await w.look("session:fay", participants, { project: hidden }), [
-        { member: "ann", owner: true, joined: true },
+        { member: "ann", owner: true, joined: true, leaving: null },
       ]);
       const standing = await w.look("session:fay", projectStanding, { project: hidden });
-      assert.deepEqual([standing.position, standing.administrator, standing.sight], ["uninvited", true, "hidden"]);
+      assert.deepEqual(
+        [standing.position, standing.administrator, standing.sight, standing.active],
+        ["uninvited", true, "hidden", null],
+        "an administrator not in a hidden project sees its setting, not its lifecycle",
+      );
+      assert.equal((await w.look("session:fay", projectStanding, { project: open })).active, true);
+      // An administrator invited and not joined reads as any administrator does.
+      await w.done("session:ann", inviteToProject, { project: open, member: actor("fay") });
+      await w.done("session:ann", inviteToProject, { project: hidden, member: actor("fay") });
+      assert.equal((await w.look("session:fay", participants, { project: open })).length, 3);
+      assert.deepEqual(
+        (await w.look("session:fay", participants, { project: hidden })).map((p) => p.member),
+        ["ann"],
+      );
     },
 
   // canon:a1sssq — An invited member sees the skeleton; a joined one works
   // canon:7cvd5p — The skeleton excludes the project's own content and participants
   // canon:pf47py — An invited member who tries a joined member's act is told only joined members may, and to accept the invitation to proceed
-  "an invited member sees the project's standing and history, never its participants": async (state) => {
+  "an invited member sees the project's standing and its sight's history, never its participants": async (state) => {
     const w = await team(state);
-    const project = await w.project("ann", "Invite only", null);
+    const project = await w.project("ann", "Invite only", "hidden");
+    await w.member("cy");
+    await w.joined(project, "ann", "cy");
+    await w.done("session:ann", agreeOwner, { project, member: actor("cy"), reason: "co-lead" as Remark });
+    await w.member("dee");
+    await w.joined(project, "ann", "dee");
+    await w.done("session:ann", removeParticipant, { project, member: actor("dee"), comment: null });
     await w.done("session:ann", inviteToProject, { project, member: actor("bea") });
     assert.equal((await w.look("session:bea", projectStanding, { project })).position, "invited");
     refusedWith(await w.act("session:bea", participants, { project }), "not_joined");
-    assert.deepEqual(await w.look("session:bea", projectHistory, { project }), []);
+    const kinds = async (by: string) => (await w.look(`session:${by}`, projectHistory, { project })).map((e) => e.kind);
+    assert.deepEqual(await kinds("cy"), ["sight_set", "owner_added", "participant_removed"]);
+    assert.deepEqual(await kinds("bea"), ["sight_set"]);
   },
 
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -258,6 +289,7 @@ export const Cases = casesObject({
       assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: true });
       // canon:86wenk — An AI credential sees no more than the one it acts for
       assert.deepEqual(await sight("ai:bea"), await sight("session:bea"));
+      assert.deepEqual(await sight("ai:fay"), { projects: [], skeleton: [open], administers: true });
       // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
       assert.deepEqual(await sight("ai-team"), { projects: [], skeleton: [], administers: false });
       // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
@@ -286,6 +318,14 @@ export const Cases = casesObject({
     assert.equal(await position("operator"), "uninvited");
     assert.equal(await position("ai:ann"), "joined");
     assert.equal(await position("ai:bea"), "invited");
+    // canon:86wenk — An AI credential sees no more than the one it acts for
+    const open = await w.project("ann", "Open", "discoverable");
+    assert.equal((await w.look("session:fay", projectStanding, { project: open })).position, "uninvited");
+    refusedWith(
+      await w.act("ai:fay", projectStanding, { project: open }),
+      "project_absent",
+      "an assistant carries no custody, so it is never told it works where its member does not",
+    );
     assert.equal(await position("ai-team"), "project_absent");
     assert.equal(await position(undefined), "project_absent");
     refusedWith(

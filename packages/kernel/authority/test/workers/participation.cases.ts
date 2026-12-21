@@ -72,7 +72,10 @@ export const Cases = casesObject({
       await w.act("session:fay", removeParticipant, { project, member: actor("bea"), comment: null }),
       "not_a_participant",
     );
-    refusedWith(await w.act("session:fay", agreeOwner, { project, member: actor("bea") }), "not_a_participant");
+    refusedWith(
+      await w.act("session:fay", agreeOwner, { project, member: actor("bea"), reason: remark("ok") }),
+      "not_a_participant",
+    );
     refusedWith(
       await w.act("session:fay", answerRequest, { project, member: actor("bea"), answer: "grant", comment: null }),
       "not_a_participant",
@@ -82,40 +85,63 @@ export const Cases = casesObject({
 
   // canon:kt2a2j — A joined member may ask to leave
   // canon:r8gy5z — Only an owner removes a participant
-  "asking to leave removes nobody; an owner removes a participant, readable by every participant": async (state) => {
-    const { w, project } = await team(state, ["bea", "cy"]);
-    await w.joined(project, "ann", "bea");
-    await w.done("session:ann", inviteToProject, { project, member: actor("cy") });
-    refusedWith(await w.act("session:cy", askToLeave, { project, comment: remark("bye") }), "not_joined");
-    await w.done("session:bea", askToLeave, { project, comment: remark("moving on") });
-    assert.deepEqual(await membersOf(w, "ann", project), ["ann*", "bea", "cy"]);
-    refusedWith(
-      await w.act("session:bea", removeParticipant, { project, member: actor("cy"), comment: null }),
-      "not_an_owner",
-    );
-    refusedWith(
-      await w.act("session:ann", removeParticipant, { project, member: actor("ann"), comment: null }),
-      "is_owner",
-    );
-    refusedWith(
-      await w.act("session:ann", removeParticipant, { project, member: actor("fay"), comment: null }),
-      "not_in_project",
-    );
-    await w.done("session:ann", removeParticipant, { project, member: actor("bea"), comment: remark("as asked") });
-    refusedWith(
-      await w.act("session:bea", projectStanding, { project }),
-      "project_absent",
-      "removal ends sight at once",
-    );
-    const entry = (await w.look("session:cy", projectHistory, { project })).at(-1);
-    assert.deepEqual(entry, {
-      kind: "participant_removed",
-      member: "bea",
-      by: "ann",
-      at: "2026-12-21T09:30:00.000Z",
-      comment: "as asked",
-    });
-  },
+  "asking to leave removes nobody and reaches the owners; an owner removes a participant, readable by every joined one":
+    async (state) => {
+      const { w, project } = await team(state, ["bea", "cy", "dee"]);
+      await w.joined(project, "ann", "bea");
+      await w.joined(project, "ann", "dee");
+      await w.done("session:ann", inviteToProject, { project, member: actor("cy") });
+      refusedWith(await w.act("session:cy", askToLeave, { project, comment: remark("bye") }), "not_joined");
+      await w.done("session:bea", askToLeave, { project, comment: remark("moving on") });
+      assert.deepEqual(await membersOf(w, "ann", project), ["ann*", "bea", "cy", "dee"]);
+      const leaving = async (by: string) =>
+        (await w.look(`session:${by}`, participants, { project })).map((p) => [p.member, p.leaving?.comment ?? null]);
+      const asked = [
+        ["ann", null],
+        ["bea", "moving on"],
+        ["cy", null],
+        ["dee", null],
+      ];
+      assert.deepEqual(await leaving("ann"), asked, "the owners see the request to leave");
+      assert.deepEqual(await leaving("bea"), asked, "the participant sees their own");
+      assert.deepEqual(
+        (await leaving("dee")).map(([, comment]) => comment),
+        [null, null, null, null],
+        "another participant does not",
+      );
+      refusedWith(
+        await w.act("session:bea", removeParticipant, { project, member: actor("cy"), comment: null }),
+        "not_an_owner",
+      );
+      refusedWith(
+        await w.act("session:ann", removeParticipant, { project, member: actor("ann"), comment: null }),
+        "is_owner",
+      );
+      refusedWith(
+        await w.act("session:ann", removeParticipant, { project, member: actor("fay"), comment: null }),
+        "not_in_project",
+      );
+      await w.done("session:ann", removeParticipant, { project, member: actor("bea"), comment: remark("as asked") });
+      refusedWith(
+        await w.act("session:bea", projectStanding, { project }),
+        "project_absent",
+        "removal ends sight at once",
+      );
+      const entry = (await w.look("session:dee", projectHistory, { project })).at(-1);
+      assert.deepEqual(entry, {
+        kind: "participant_removed",
+        member: "bea",
+        by: "ann",
+        at: "2026-12-21T09:30:00.000Z",
+        comment: "as asked",
+      });
+      // canon:7cvd5p — The skeleton excludes the project's own content and participants
+      assert.deepEqual(
+        (await w.look("session:cy", projectHistory, { project })).map((e) => e.kind),
+        ["sight_set"],
+        "an invited member reads no removal",
+      );
+    },
 
   // canon:pe4434 — A later owner needs the agreement of every existing owner
   // canon:8xk4ea — Ownership is a set of joined participants
@@ -125,31 +151,40 @@ export const Cases = casesObject({
     await w.joined(project, "ann", "bea");
     await w.joined(project, "ann", "cy");
     await w.done("session:ann", inviteToProject, { project, member: actor("dee") });
-    refusedWith(await w.act("session:ann", agreeOwner, { project, member: actor("dee") }), "candidate_not_joined");
-    refusedWith(await w.act("session:ann", agreeOwner, { project, member: actor("fay") }), "candidate_not_joined");
-    assert.deepEqual(await w.done("session:ann", agreeOwner, { project, member: actor("bea") }), {
+    refusedWith(
+      await w.act("session:ann", agreeOwner, { project, member: actor("dee"), reason: remark("ok") }),
+      "candidate_not_joined",
+    );
+    refusedWith(
+      await w.act("session:ann", agreeOwner, { project, member: actor("fay"), reason: remark("ok") }),
+      "candidate_not_joined",
+    );
+    assert.deepEqual(await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") }), {
       outstanding: [],
       needed: 1,
       done: true,
     });
-    assert.deepEqual(await w.done("session:bea", agreeOwner, { project, member: actor("cy") }), {
+    assert.deepEqual(await w.done("session:bea", agreeOwner, { project, member: actor("cy"), reason: remark("ok") }), {
       outstanding: ["ann"],
       needed: 2,
       done: false,
     });
-    refusedWith(await w.act("session:bea", agreeOwner, { project, member: actor("cy") }), "already_endorsed");
-    assert.deepEqual(await w.done("session:ann", agreeOwner, { project, member: actor("cy") }), {
+    refusedWith(
+      await w.act("session:bea", agreeOwner, { project, member: actor("cy"), reason: remark("ok") }),
+      "already_endorsed",
+    );
+    assert.deepEqual(await w.done("session:ann", agreeOwner, { project, member: actor("cy"), reason: remark("ok") }), {
       outstanding: [],
       needed: 2,
       done: true,
     });
     assert.deepEqual(await membersOf(w, "cy", project), ["ann*", "bea*", "cy*", "dee"]);
-    const history = await w.look("session:dee", projectHistory, { project });
+    const history = await w.look("session:cy", projectHistory, { project });
     assert.deepEqual(
-      history.flatMap((e) => (e.kind === "owner_added" ? [[e.member, e.deciders]] : [])),
+      history.flatMap((e) => (e.kind === "owner_added" ? [[e.member, e.deciders, e.reason]] : [])),
       [
-        ["bea", ["ann"]],
-        ["cy", ["ann", "bea"]],
+        ["bea", ["ann"], "ok"],
+        ["cy", ["ann", "bea"], "ok"],
       ],
     );
   },
@@ -159,9 +194,9 @@ export const Cases = casesObject({
   "removing an owner takes a majority of all owners, the target counted and not voting": async (state) => {
     const { w, project } = await team(state, ["bea", "cy", "dee"]);
     for (const handle of ["bea", "cy", "dee"]) await w.joined(project, "ann", handle);
-    await w.done("session:ann", agreeOwner, { project, member: actor("bea") });
-    await w.done("session:ann", agreeOwner, { project, member: actor("cy") });
-    await w.done("session:bea", agreeOwner, { project, member: actor("cy") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("cy"), reason: remark("ok") });
+    await w.done("session:bea", agreeOwner, { project, member: actor("cy"), reason: remark("ok") });
     const vote = (by: string) =>
       w.act(`session:${by}`, voteOwnerRemoval, { project, member: actor("cy"), reason: remark(`${by}`) });
     refusedWith(await vote("cy"), "target_cannot_vote");
@@ -189,7 +224,7 @@ export const Cases = casesObject({
   "with exactly two owners, both must agree, the target too": async (state) => {
     const { w, project } = await team(state, ["bea"]);
     await w.joined(project, "ann", "bea");
-    await w.done("session:ann", agreeOwner, { project, member: actor("bea") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
     const first = await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: remark("r") });
     assert.deepEqual(first, { outstanding: ["bea"], needed: 2, done: false });
     const second = await w.done("session:bea", voteOwnerRemoval, {
@@ -212,7 +247,7 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:ann", leaveAsOwner, { project }), "last_owner");
     await w.joined(project, "ann", "bea");
     refusedWith(await w.act("session:bea", leaveAsOwner, { project }), "not_an_owner");
-    await w.done("session:ann", agreeOwner, { project, member: actor("bea") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
     await w.done("session:ann", leaveAsOwner, { project });
     assert.deepEqual(await membersOf(w, "bea", project), ["bea*"]);
     const left = (await w.look("session:bea", projectHistory, { project })).at(-1);
@@ -230,7 +265,7 @@ export const Cases = casesObject({
   "an administrator adds one owner only when every owner is inactive, replacing nobody": async (state) => {
     const { w, project } = await team(state, ["bea", "cy"]);
     await w.joined(project, "ann", "bea");
-    await w.done("session:ann", agreeOwner, { project, member: actor("bea") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
     const rescue = (member: string) =>
       w.act("session:fay", rescueProject, { project, member: actor(member), reason: remark("stranded") });
     refusedWith(await rescue("cy"), "owners_active");
@@ -266,6 +301,38 @@ export const Cases = casesObject({
       at: "2026-12-21T09:30:00.000Z",
       reason: "stranded",
     });
+  },
+
+  // canon:bwh1tx — Removing an owner takes a majority of all owners
+  // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+  "an ownership vote counts only the owners as they stand": async (state) => {
+    const { w, project } = await team(state, ["o2", "o3", "o4"]);
+    for (const handle of ["o2", "o3", "o4"]) await w.joined(project, "ann", handle);
+    for (const handle of ["o2", "o3", "o4"]) {
+      const owners = (await w.look("session:ann", participants, { project })).filter((p) => p.owner);
+      for (const owner of owners)
+        await w.done(`session:${owner.member}`, agreeOwner, { project, member: actor(handle), reason: remark("ok") });
+    }
+    const vote = (by: string, target: string) =>
+      w.done(`session:${by}`, voteOwnerRemoval, { project, member: actor(target), reason: remark(by) });
+    await vote("ann", "o4");
+    for (const by of ["o2", "o3", "o4"]) await vote(by, "ann");
+    assert.deepEqual(await membersOf(w, "o2", project), ["ann", "o2*", "o3*", "o4*"]);
+    assert.deepEqual(await vote("o2", "o4"), { outstanding: ["o3"], needed: 2, done: false }, "ann's vote is gone");
+    assert.deepEqual(await membersOf(w, "o2", project), ["ann", "o2*", "o3*", "o4*"]);
+    assert.deepEqual(await vote("o3", "o4"), { outstanding: [], needed: 2, done: true });
+    const removed = (await w.look("session:o2", projectHistory, { project })).at(-1);
+    assert.ok(removed?.kind === "owner_removed");
+    assert.deepEqual(removed.deciders, ["o2", "o3"]);
+  },
+
+  // canon:4f53bk — Sight is asked before position
+  "a participant asking to join a hidden project is told they already take part": async (state) => {
+    const { w, project } = await team(state, ["bea"]);
+    await w.done("session:ann", inviteToProject, { project, member: actor("bea") });
+    refusedWith(await w.act("session:bea", requestToJoin, { project, comment: null }), "already_participant");
+    refusedWith(await w.act("session:ann", requestToJoin, { project, comment: null }), "already_participant");
+    refusedWith(await w.act("session:fay", requestToJoin, { project, comment: null }), "project_absent");
   },
 
   // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable

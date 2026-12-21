@@ -14,12 +14,20 @@ import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
 import { OWNER_VOTES, PARTICIPANTS, REQUESTS } from "./tables.ts";
 
-const votersOf = (auth: Authority, project: string, kind: "add" | "remove", target: string) =>
-  auth.rows(
-    sql`SELECT voter, reason FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
-      ORDER BY at, rowid`,
-  );
+/** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
+ *  since ended no longer counts. */
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+const votersOf = (auth: Authority, project: string, kind: "add" | "remove", target: string) => {
+  const owners = new Set<string>(ownersOf(auth, project));
+  return auth
+    .rows(
+      sql`SELECT voter, reason FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
+        ORDER BY at, rowid`,
+    )
+    .filter((vote) => owners.has(String(vote.voter)));
+};
 
+/** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. */
 const clearVotes = (tx: Transaction, project: string, member: string) =>
   exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND (target = ${member} OR voter = ${member})`);
 
@@ -70,8 +78,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
     const session = auth.session(ctx);
     if (!session.ok) return session;
     const seen = seenBy(auth, session.value.member, project);
-    if (seen === null || seen.project.sight !== "discoverable") return refuse("project_absent");
+    if (seen === null) return refuse("project_absent");
     if (seen.position !== "uninvited") return refuse("already_participant");
+    if (seen.project.sight !== "discoverable") return refuse("project_absent");
     if (openRequest(auth, project, session.value.member.member) !== null) return refuse("request_open");
     return accept(session.value);
   });
@@ -186,8 +195,8 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
     provide(
       pkg,
       H.agreeOwner,
-      args.projectAndMember,
-      (ctx, { project, member }) => {
+      args.projectMemberReason,
+      (ctx, { project, member, reason }) => {
         const standing = owner.judge(ctx, project);
         if (!standing.ok) return standing;
         const candidate = participantRow(auth, project, member);
@@ -200,16 +209,18 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         return auth.write(voter, (tx): Outcome<OwnershipStanding, never> => {
           exec(
             tx,
-            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, at)
-              VALUES (${project}, 'add', ${member}, ${voter}, ${auth.now()})`,
+            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at)
+              VALUES (${project}, 'add', ${member}, ${voter}, ${reason}, ${auth.now()})`,
           );
-          const agreed = new Set(votersOf(auth, project, "add", member).map((vote) => String(vote.voter)));
+          const votes = votersOf(auth, project, "add", member);
+          const agreed = new Set(votes.map((vote) => String(vote.voter)));
           const outstanding = owners.filter((handle) => !agreed.has(handle));
           if (outstanding.length > 0) return accept({ outstanding, needed: owners.length, done: false });
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 1 WHERE project = ${project} AND member = ${member}`);
           exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'add' AND target = ${member}`);
           const deciders = owners.filter((handle) => agreed.has(handle));
-          recordHistory(auth, tx, project, { kind: "owner_added", member, deciders, reason: null });
+          const first = String(votes[0]?.reason ?? reason);
+          recordHistory(auth, tx, project, { kind: "owner_added", member, deciders, reason: first });
           return accept({ outstanding: [], needed: owners.length, done: true });
         });
       },
@@ -229,7 +240,6 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         if (target === null || !target.owner) return refuse("not_in_project");
         const owners = ownersOf(auth, project);
         const voter = standing.value.session.member.member;
-        // With exactly two owners both must agree, the target too; otherwise the target counts and does not vote.
         const pair = owners.length === 2;
         if (voter === member && !pair) return refuse("target_cannot_vote");
         if (votersOf(auth, project, "remove", member).some((vote) => vote.voter === voter))
@@ -247,10 +257,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           const outstanding = eligible.filter((handle) => !voted.has(handle));
           if (votes.length < needed) return accept({ outstanding, needed, done: false });
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 0 WHERE project = ${project} AND member = ${member}`);
-          exec(
-            tx,
-            sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'remove' AND target = ${member}`,
-          );
+          clearVotes(tx, project, member);
           const deciders = [...voted].sort();
           const first = String(votes[0]?.reason ?? reason);
           recordHistory(auth, tx, project, { kind: "owner_removed", member, deciders, reason: first });

@@ -5,8 +5,10 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   Confirmation,
+  Cover,
   Expertise,
   ExpertiseLabel,
+  InvitationEntry,
   InvitationId,
   InvitationMade,
   InvitationSecret,
@@ -33,7 +35,7 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { inFull, seenBy } from "./seen.ts";
 import { CLAIM, EXPERTISE, HOSTING, INVITATIONS, MEMBER_EVENTS, MEMBERS, PARTICIPANTS } from "./tables.ts";
-import { HANDLE_MAX, nameKey, parseHandle, WORKING } from "./values.ts";
+import { HANDLE_MAX, nameKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
 
 /** How many days an invitation an administrator makes stays usable; an invitation through the join link lapses so too,
  *  and a website key's unless it carries its own term. */
@@ -280,6 +282,32 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         return closed.length === 0 ? refuse("invitation_absent") : accept({ invitation });
       });
     }) ??
+    // canon:dbway1 — Joins by website or link are listed for the administrators
+    provide(pkg, H.invitations, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
+      if (!admin.ok) return admin;
+      const now = auth.now();
+      const rows = auth.rows(sql`SELECT * FROM ${INVITATIONS} ORDER BY made_at, rowid`);
+      return accept(
+        rows.map(
+          (row): InvitationEntry => ({
+            invitation: row.invitation as InvitationId,
+            cover: row.cover as Cover,
+            through: row.through as InvitationEntry["through"],
+            invitedBy: row.invited_by as Actor,
+            capabilities: workingIn(row.capabilities),
+            administrator: Number(row.administrator) === 1,
+            madeAt: row.made_at as Instant,
+            expiresAt: row.expires_at as Instant,
+            state:
+              row.state === "open" && String(row.expires_at) <= now
+                ? "lapsed"
+                : (row.state as InvitationEntry["state"]),
+            member: (row.member ?? null) as Actor | null,
+          }),
+        ),
+      );
+    }) ??
     provide(pkg, H.checkHandle, args.unknownArgs("invitation", "handle"), (_ctx, { invitation, handle }) => {
       if (liveInvitation(auth, invitation) === null) return refuse("invitation_unusable");
       const parsed = parseHandle(handle);
@@ -299,31 +327,35 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         const parsed = parseHandle(handle);
         if (!parsed.ok) return parsed;
         const member = parsed.value;
-        if (auth.member(member) !== null) return refuse("handle_taken");
-        if (auth.secrets === null) return refuse("secrets_unready");
-        // The password is kept before the member is written, so a refused or failed enrollment leaves no member.
-        const kept = await auth.secrets.keep(member, password);
-        if (!kept.ok) return kept;
-        return auth.write(member, (tx) => {
-          const used = exec(
-            tx,
-            sql`UPDATE ${INVITATIONS} SET state = 'used', digest = NULL, member = ${member}, closed_by = ${member},
+        const secrets = auth.secrets;
+        if (secrets === null) return refuse("secrets_unready");
+        // The password is kept before the member is written, so a refused or failed enrollment leaves no member; the
+        // handle is held meanwhile, so no other enrollment keeps a password for it.
+        const answer = await auth.holding(member, async () => {
+          const kept = await secrets.keep(member, password);
+          if (!kept.ok) return kept;
+          return auth.write(member, (tx) => {
+            const used = exec(
+              tx,
+              sql`UPDATE ${INVITATIONS} SET state = 'used', digest = NULL, member = ${member}, closed_by = ${member},
               closed_at = ${auth.now()} WHERE invitation = ${live.invitation} AND state = 'open' RETURNING invitation`,
-          );
-          if (used.length === 0) return refuse("invitation_unusable");
-          if (auth.member(member) !== null) return refuse("handle_taken");
-          writeMember(auth, tx, {
-            member,
-            cover: live.cover,
-            administrator: live.administrator,
-            founder: false,
-            capabilities: live.capabilities,
-            invitedBy: live.invitedBy,
-            through: live.through,
+            );
+            if (used.length === 0) return refuse("invitation_unusable");
+            if (auth.member(member) !== null) return refuse("handle_taken");
+            writeMember(auth, tx, {
+              member,
+              cover: live.cover,
+              administrator: live.administrator,
+              founder: false,
+              capabilities: live.capabilities,
+              invitedBy: live.invitedBy,
+              through: live.through,
+            });
+            if (live.administrator) recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
+            return accept({ member });
           });
-          if (live.administrator) recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
-          return accept({ member });
         });
+        return answer ?? refuse("handle_taken");
       },
     ) ??
     // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
@@ -334,28 +366,31 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         input.oneTime !== "" &&
         auth.one(sql`SELECT slot FROM ${CLAIM} WHERE digest = ${digestOf(input.oneTime)} AND spent = 0`) !== null;
       if (!open()) return refuse("claim_unusable");
-      const parsed = parseHandle(input.handle);
+      const parsed = parseFounderHandle(input.handle);
       if (!parsed.ok) return parsed;
       const member = parsed.value;
-      if (auth.member(member) !== null) return refuse("handle_taken");
-      if (auth.secrets === null) return refuse("secrets_unready");
-      const kept = await auth.secrets.keep(member, input.password);
-      if (!kept.ok) return kept;
-      return auth.write(member, (tx) => {
-        if (!open()) return refuse("claim_unusable");
-        if (auth.member(member) !== null) return refuse("handle_taken");
-        exec(tx, sql`UPDATE ${CLAIM} SET spent = 1`);
-        writeMember(auth, tx, {
-          member,
-          cover: member,
-          administrator: true,
-          founder: true,
-          capabilities: WORKING,
-          invitedBy: null,
-          through: "claim",
+      const secrets = auth.secrets;
+      if (secrets === null) return refuse("secrets_unready");
+      const answer = await auth.holding(member, async () => {
+        const kept = await secrets.keep(member, input.password);
+        if (!kept.ok) return kept;
+        return auth.write(member, (tx) => {
+          if (!open()) return refuse("claim_unusable");
+          if (auth.member(member) !== null) return refuse("handle_taken");
+          exec(tx, sql`UPDATE ${CLAIM} SET spent = 1`);
+          writeMember(auth, tx, {
+            member,
+            cover: member,
+            administrator: true,
+            founder: true,
+            capabilities: WORKING,
+            invitedBy: null,
+            through: "claim",
+          });
+          return accept({ member });
         });
-        return accept({ member });
       });
+      return answer ?? refuse("handle_taken");
     }) ??
     // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
     provide(pkg, H.setCapabilities, args.memberAndCapabilities, (ctx, { member, capabilities }) => {

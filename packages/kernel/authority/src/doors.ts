@@ -92,6 +92,15 @@ export function provideDoors(auth: Authority, pkg: PackageOps): Unprovided | nul
       if (key === null) throw new Error("authority: a website key was not issued");
       return accept({ key });
     }) ??
+    // canon:waw3dw — An administrator may create a website key
+    provide(pkg, H.withdrawWebsiteKey, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
+      if (!admin.ok) return admin;
+      return auth.write(admin.value.member.member, (tx) => {
+        const closed = exec(tx, sql`UPDATE ${DOORS} SET live = 0 WHERE kind = 'website' AND live = 1 RETURNING door`);
+        return accept({ withdrawn: closed.length > 0 });
+      });
+    }) ??
     // canon:je0x6v — An administrator may enable one reusable join link
     provide(pkg, H.setJoinLink, args.joinLinkArgs, (ctx, settings) => {
       const admin = auth.administrator(ctx);

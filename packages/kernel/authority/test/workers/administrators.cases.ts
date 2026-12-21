@@ -9,6 +9,8 @@ import {
   deactivateMember,
   endorseAdministrator,
   enroll,
+  invitations,
+  inviteMember,
   inviteThroughJoinLink,
   inviteThroughWebsite,
   memberFacts,
@@ -20,8 +22,9 @@ import {
   stepDown,
   voteAdministratorRemoval,
   withdrawInvitation,
+  withdrawWebsiteKey,
 } from "../../contract.ts";
-import { MEMBER_EVENTS } from "../../src/tables.ts";
+import { MEMBER_EVENTS, REMOVAL_VOTES } from "../../src/tables.ts";
 import { actor, DAY, PASSWORD, refusedWith, world } from "./support.ts";
 
 const reason = (text: string) => text as Remark;
@@ -291,6 +294,102 @@ export const Cases = casesObject({
     for (const unusable of [key, "never issued", 12, undefined])
       refusedWith(await w.act(undefined, inviteThroughWebsite, { key: unusable, cover: "V" }), "issued_key_unusable");
     await w.done(undefined, inviteThroughWebsite, { key: replacement, cover: "Visitor six" });
+  },
+
+  // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+  // canon:xnd1m9 — A removal is recorded with the deciders and a reason
+  "a removal counts only the votes of administrators as they stand": async (state) => {
+    const w = await administered(state, ["a1", "a2", "a3", "a4"]);
+    const vote = (by: string) =>
+      w.act(`session:${by}`, voteAdministratorRemoval, { member: actor("a4"), reason: reason(by), password: PASSWORD });
+    assert.deepEqual(value(await vote("a1")), { votes: 1, needed: 3, removed: false });
+    assert.deepEqual(value(await vote("a2")), { votes: 2, needed: 3, removed: false });
+    await w.done("session:a1", stepDown, { password: PASSWORD });
+    assert.deepEqual(value(await vote("a3")), { votes: 2, needed: 3, removed: false }, "a1's vote no longer counts");
+    assert.equal(await isAdministrator(w, "a4"), true);
+    assert.deepEqual(value(await vote("fay")), { votes: 3, needed: 3, removed: true });
+    const removed = w.rows(sql`SELECT deciders FROM ${MEMBER_EVENTS} WHERE event = 'administrator_removed'`);
+    assert.deepEqual(removed, [{ deciders: JSON.stringify(["a2", "a3", "fay"]) }]);
+  },
+
+  // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+  "a removed administrator's own votes close with their removal": async (state) => {
+    const w = await administered(state, ["a1", "a2", "a3", "a4"]);
+    const vote = (by: string, target: string) =>
+      w.act(`session:${by}`, voteAdministratorRemoval, {
+        member: actor(target),
+        reason: reason(by),
+        password: PASSWORD,
+      });
+    await vote("a1", "a2");
+    for (const by of ["fay", "a2", "a3"]) await vote(by, "a1");
+    assert.equal(await isAdministrator(w, "a1"), false);
+    const open = w.rows(sql`SELECT voter FROM ${REMOVAL_VOTES} WHERE open = 1 AND voter = 'a1'`);
+    assert.deepEqual(open, []);
+  },
+
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  "an addition every administrator as they stand has endorsed carries on the next endorsement": async (state) => {
+    const w = await administered(state, ["a1"]);
+    await w.member("xx");
+    const endorse = (by: string) =>
+      w.act(`session:${by}`, endorseAdministrator, { candidate: { member: actor("xx") }, password: PASSWORD });
+    assert.deepEqual(value(await endorse("fay")), { outstanding: ["a1"], added: null, invitation: null });
+    refusedWith(await endorse("fay"), "already_endorsed", "while another must still endorse");
+    await w.done("session:a1", stepDown, { password: PASSWORD });
+    assert.deepEqual(value(await endorse("fay")), { outstanding: [], added: "xx", invitation: null });
+    assert.equal(await isAdministrator(w, "xx"), true);
+    const added = w.rows(sql`SELECT deciders FROM ${MEMBER_EVENTS} WHERE event = 'administrator_added'`).at(-1);
+    assert.deepEqual(added, { deciders: JSON.stringify(["fay"]) });
+  },
+
+  // canon:dbway1 — Joins by website or link are listed for the administrators
+  // canon:xegkes — A website invitation expires after seven days and can be withdrawn
+  "administrators list every invitation, however it came, and withdraw an open one by its id": async (state) => {
+    const w = await administered(state, []);
+    await w.member("ann");
+    const { key } = await w.done("session:fay", createWebsiteKey, {
+      capabilities: ["contribute"],
+      dailyCap: 5,
+      invitationDays: null,
+    });
+    const own = await w.done("session:fay", inviteMember, { cover: "Own" as Cover, capabilities: ["publish"] });
+    await w.done(undefined, inviteThroughWebsite, { key, cover: "From the website" });
+    refusedWith(await w.act("session:ann", invitations, {}), "not_an_administrator");
+    const listed = await w.look("session:fay", invitations, {});
+    assert.deepEqual(
+      listed.map((i) => [i.cover, i.through, i.invitedBy, i.state, i.member]),
+      [
+        ["cover of ann", "invitation", "fay", "used", "ann"],
+        ["Own", "invitation", "fay", "open", null],
+        ["From the website", "website", "fay", "open", null],
+      ],
+    );
+    assert.ok(listed.every((i) => !("secret" in i)));
+    const website = listed[2];
+    assert.ok(website !== undefined);
+    await w.done("session:fay", withdrawInvitation, { invitation: website.invitation });
+    w.clock.advance(7 * DAY);
+    assert.deepEqual((await w.look("session:fay", invitations, {})).map((i) => [i.invitation, i.state]).slice(1), [
+      [own.invitation, "lapsed"],
+      [website.invitation, "withdrawn"],
+    ]);
+  },
+
+  // canon:waw3dw — An administrator may create a website key
+  "an administrator withdraws the website key, which then opens nothing": async (state) => {
+    const w = await administered(state, []);
+    await w.member("ann");
+    refusedWith(await w.act("session:ann", withdrawWebsiteKey, {}), "not_an_administrator");
+    assert.deepEqual(await w.done("session:fay", withdrawWebsiteKey, {}), { withdrawn: false });
+    const { key } = await w.done("session:fay", createWebsiteKey, {
+      capabilities: ["contribute"],
+      dailyCap: 5,
+      invitationDays: null,
+    });
+    assert.deepEqual(await w.done("session:fay", withdrawWebsiteKey, {}), { withdrawn: true });
+    refusedWith(await w.act(undefined, inviteThroughWebsite, { key, cover: "Late" }), "issued_key_unusable");
   },
 
   // canon:je0x6v — An administrator may enable one reusable join link

@@ -1,9 +1,11 @@
 // Declaring authority's ops: the handle each contract item binds, and the weights its acts carry.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
+  type AuthoredNature,
   type CallerClass,
   declareOp,
   type Handler,
+  type LookNature,
   type Nature,
   type Op,
   type OpSpec,
@@ -14,32 +16,43 @@ import {
 } from "@civicsmith/kernel-ops";
 import { PACKAGE_NAME } from "./tables.ts";
 
-type Spec<A, C extends string, N extends Nature> = {
+type Spec<A, C extends string> = {
   readonly name: string;
   readonly classes: readonly CallerClass[];
-  readonly nature: N;
-  readonly weight?: Weight;
   readonly target?: "project";
   readonly parse: (input: unknown) => Outcome<A, C>;
 };
 
-/** Declares one of authority's ops, acting on one object, with no dry run. A declaration a fence refuses is a defect
- *  in this package and throws at load. */
-export function opOf<A, T extends JsonValue, C extends string, N extends Nature>(spec: Spec<A, C, N>): Op<A, T, C, N> {
-  const declared = declareOp<A, "one", T, C, N>({
-    owner: PACKAGE_NAME,
-    name: spec.name,
-    classes: spec.classes,
-    nature: spec.nature,
-    ...(spec.weight === undefined ? {} : { weight: spec.weight }),
-    applies: "one",
-    target: spec.target ?? null,
-    dryRun: false,
-    parse: spec.parse,
-  } as unknown as OpSpec<A, C, N, "one">);
-  if (!declared.ok) throw new TypeError(`authority: the op ${spec.name} breaks a fence (${declared.code})`);
-  return declared.value;
+/** Declares an op through `declareOp`; a declaration a fence refuses is a defect in this package and throws at load. */
+function declared<A, T extends JsonValue, C extends string, N extends Nature>(
+  spec: OpSpec<A, C, N, "one">,
+): Op<A, T, C, N> {
+  const op = declareOp<A, "one", T, C, N>(spec);
+  if (!op.ok) throw new TypeError(`authority: the op ${spec.name} breaks a fence (${op.code})`);
+  return op.value;
 }
+
+/** What every one of authority's declarations states alike: its owner, and that it acts on one object with no dry
+ *  run. */
+const common = <A, C extends string>(spec: Spec<A, C>) => ({
+  owner: PACKAGE_NAME,
+  name: spec.name,
+  classes: spec.classes,
+  applies: "one" as const,
+  target: spec.target ?? null,
+  dryRun: false,
+  parse: spec.parse,
+});
+
+/** Declares one of authority's authored ops, with its weight. */
+export const authoredOp = <A, T extends JsonValue, C extends string>(
+  spec: Spec<A, C> & { readonly weight: Weight },
+): Op<A, T, C, AuthoredNature> =>
+  declared<A, T, C, AuthoredNature>({ ...common(spec), nature: "authored", weight: spec.weight });
+
+/** Declares one of authority's looks. */
+export const lookOp = <A, T extends JsonValue, C extends string>(spec: Spec<A, C>): Op<A, T, C, LookNature> =>
+  declared<A, T, C, LookNature>({ ...common(spec), nature: "look" });
 
 /** The act changes who can write or see: a member, an administrator, a participant or an owner. */
 export const WHO_MAY_ACT: Weight = { rung: null, ground: "who_may_act", neverUndone: false, effectOutside: false };

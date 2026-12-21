@@ -2,7 +2,7 @@
 // enter by. The contract binds each; `startAuthority` provides their handlers.
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
-import { OBSERVATION, OWN_SETTINGS, opOf, REASONED, WHO_MAY_ACT } from "./declare.ts";
+import { authoredOp, lookOp, OBSERVATION, OWN_SETTINGS, REASONED, WHO_MAY_ACT } from "./declare.ts";
 
 const SESSION = ["interface"] as const;
 const STRANGER = ["stranger"] as const;
@@ -10,114 +10,106 @@ const STRANGER = ["stranger"] as const;
 // ---- members ----
 
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export const inviteMember: typeof C.inviteMember = opOf({
+export const inviteMember: typeof C.inviteMember = authoredOp({
   name: "invite_member",
   classes: ["interface", "operator"],
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.coverAndCapabilities,
 });
 
-export const withdrawInvitation: typeof C.withdrawInvitation = opOf({
+export const withdrawInvitation: typeof C.withdrawInvitation = authoredOp({
   name: "withdraw_invitation",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.invitationArg,
 });
 
-export const checkHandle: typeof C.checkHandle = opOf({
+export const invitations: typeof C.invitations = lookOp({
+  name: "invitations",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
+export const checkHandle: typeof C.checkHandle = lookOp({
   name: "check_handle",
   classes: STRANGER,
-  nature: "look",
   parse: args.unknownArgs("invitation", "handle"),
 });
 
-export const enroll: typeof C.enroll = opOf({
+export const enroll: typeof C.enroll = authoredOp({
   name: "enroll",
   classes: STRANGER,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.unknownArgs("invitation", "handle", "password"),
 });
 
-export const claim: typeof C.claim = opOf({
+export const claim: typeof C.claim = authoredOp({
   name: "claim",
   classes: STRANGER,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.unknownArgs("oneTime", "handle", "password"),
 });
 
 // canon:ecaq42 — No operator bearer token delivers an authored act
-export const setCapabilities: typeof C.setCapabilities = opOf({
+export const setCapabilities: typeof C.setCapabilities = authoredOp({
   name: "set_capabilities",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.memberAndCapabilities,
 });
 
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export const deactivateMember: typeof C.deactivateMember = opOf({
+export const deactivateMember: typeof C.deactivateMember = authoredOp({
   name: "deactivate_member",
   classes: ["interface", "operator"],
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.memberAndReason,
 });
 
-export const reactivateMember: typeof C.reactivateMember = opOf({
+export const reactivateMember: typeof C.reactivateMember = authoredOp({
   name: "reactivate_member",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.memberArg,
 });
 
-export const declareExpertise: typeof C.declareExpertise = opOf({
+export const declareExpertise: typeof C.declareExpertise = authoredOp({
   name: "declare_expertise",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   parse: args.labelArg,
 });
 
-export const confirmExpertise: typeof C.confirmExpertise = opOf({
+export const confirmExpertise: typeof C.confirmExpertise = authoredOp({
   name: "confirm_expertise",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   parse: args.memberAndLabel,
 });
 
-export const withdrawConfirmation: typeof C.withdrawConfirmation = opOf({
+export const withdrawConfirmation: typeof C.withdrawConfirmation = authoredOp({
   name: "withdraw_confirmation",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   parse: args.memberAndLabel,
 });
 
-export const membersWithExpertise: typeof C.membersWithExpertise = opOf({
+export const membersWithExpertise: typeof C.membersWithExpertise = lookOp({
   name: "members_with_expertise",
   classes: SESSION,
-  nature: "look",
   parse: args.labelArg,
 });
 
-export const setPairingPublished: typeof C.setPairingPublished = opOf({
+export const setPairingPublished: typeof C.setPairingPublished = authoredOp({
   name: "set_pairing_published",
   classes: SESSION,
-  nature: "authored",
   weight: OWN_SETTINGS,
   parse: args.pairingArgs,
 });
 
-export const recordHostingHolder: typeof C.recordHostingHolder = opOf({
+export const recordHostingHolder: typeof C.recordHostingHolder = authoredOp({
   name: "record_hosting_holder",
   classes: SESSION,
-  nature: "authored",
   weight: OBSERVATION,
   parse: args.holderArg,
 });
@@ -125,271 +117,247 @@ export const recordHostingHolder: typeof C.recordHostingHolder = opOf({
 // ---- administrators ----
 
 // canon:ecaq42 — No operator bearer token delivers an authored act
-export const endorseAdministrator: typeof C.endorseAdministrator = opOf({
+export const endorseAdministrator: typeof C.endorseAdministrator = authoredOp({
   name: "endorse_administrator",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.endorseArgs,
 });
 
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export const proposeAdministrator: typeof C.proposeAdministrator = opOf({
+export const proposeAdministrator: typeof C.proposeAdministrator = authoredOp({
   name: "propose_administrator",
   classes: ["operator"],
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.candidateArg,
 });
 
 // canon:ecaq42 — No operator bearer token delivers an authored act
-export const voteAdministratorRemoval: typeof C.voteAdministratorRemoval = opOf({
+export const voteAdministratorRemoval: typeof C.voteAdministratorRemoval = authoredOp({
   name: "vote_administrator_removal",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.removalArgs,
 });
 
-export const stepDown: typeof C.stepDown = opOf({
+export const stepDown: typeof C.stepDown = authoredOp({
   name: "step_down",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.passwordArg,
 });
 
 // ---- the website key and the join link ----
 
-export const createWebsiteKey: typeof C.createWebsiteKey = opOf({
+export const createWebsiteKey: typeof C.createWebsiteKey = authoredOp({
   name: "create_website_key",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.websiteKeyArgs,
 });
 
-export const setJoinLink: typeof C.setJoinLink = opOf({
+export const withdrawWebsiteKey: typeof C.withdrawWebsiteKey = authoredOp({
+  name: "withdraw_website_key",
+  classes: SESSION,
+  weight: WHO_MAY_ACT,
+  parse: args.noArgs,
+});
+
+export const setJoinLink: typeof C.setJoinLink = authoredOp({
   name: "set_join_link",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.joinLinkArgs,
 });
 
 // canon:bc22ad — Using the website key or the join link is a member-side act
-export const inviteThroughWebsite: typeof C.inviteThroughWebsite = opOf({
+export const inviteThroughWebsite: typeof C.inviteThroughWebsite = authoredOp({
   name: "invite_through_website",
   classes: STRANGER,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.doorArgs("key"),
 });
 
 // canon:bc22ad — Using the website key or the join link is a member-side act
-export const inviteThroughJoinLink: typeof C.inviteThroughJoinLink = opOf({
+export const inviteThroughJoinLink: typeof C.inviteThroughJoinLink = authoredOp({
   name: "invite_through_join_link",
   classes: STRANGER,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   parse: args.doorArgs("link"),
 });
 
 // ---- reading members ----
 
-export const memberFacts: typeof C.memberFacts = opOf({
+export const memberFacts: typeof C.memberFacts = lookOp({
   name: "member_facts",
   classes: SESSION,
-  nature: "look",
   parse: args.memberArg,
 });
 
-export const ownFacts: typeof C.ownFacts = opOf({
+export const ownFacts: typeof C.ownFacts = lookOp({
   name: "own_facts",
   classes: SESSION,
-  nature: "look",
   parse: args.noArgs,
 });
 
-export const roster: typeof C.roster = opOf({ name: "roster", classes: SESSION, nature: "look", parse: args.noArgs });
+export const roster: typeof C.roster = lookOp({ name: "roster", classes: SESSION, parse: args.noArgs });
 
 // ---- projects ----
 
-export const createProject: typeof C.createProject = opOf({
+export const createProject: typeof C.createProject = authoredOp({
   name: "create_project",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   parse: args.createArgs,
 });
 
-export const forkProject: typeof C.forkProject = opOf({
+export const forkProject: typeof C.forkProject = authoredOp({
   name: "fork_project",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   target: "project",
   parse: args.forkArgs,
 });
 
-export const setProjectSight: typeof C.setProjectSight = opOf({
+export const setProjectSight: typeof C.setProjectSight = authoredOp({
   name: "set_project_sight",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   target: "project",
   parse: args.sightArgs,
 });
 
-export const deactivateProject: typeof C.deactivateProject = opOf({
+export const deactivateProject: typeof C.deactivateProject = authoredOp({
   name: "deactivate_project",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   target: "project",
   parse: args.projectAndReason,
 });
 
-export const reactivateProject: typeof C.reactivateProject = opOf({
+export const reactivateProject: typeof C.reactivateProject = authoredOp({
   name: "reactivate_project",
   classes: SESSION,
-  nature: "authored",
   weight: REASONED,
   target: "project",
   parse: args.projectArg,
 });
 
-export const inviteToProject: typeof C.inviteToProject = opOf({
+export const inviteToProject: typeof C.inviteToProject = authoredOp({
   name: "invite_to_project",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.projectAndMember,
 });
 
-export const joinProject: typeof C.joinProject = opOf({
+export const joinProject: typeof C.joinProject = authoredOp({
   name: "join_project",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.projectArg,
 });
 
-export const askToLeave: typeof C.askToLeave = opOf({
+export const askToLeave: typeof C.askToLeave = authoredOp({
   name: "ask_to_leave",
   classes: SESSION,
-  nature: "authored",
   weight: OWN_SETTINGS,
   target: "project",
   parse: args.leaveArgs,
 });
 
-export const removeParticipant: typeof C.removeParticipant = opOf({
+export const removeParticipant: typeof C.removeParticipant = authoredOp({
   name: "remove_participant",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.removeArgs,
 });
 
-export const agreeOwner: typeof C.agreeOwner = opOf({
+export const agreeOwner: typeof C.agreeOwner = authoredOp({
   name: "agree_owner",
   classes: SESSION,
-  nature: "authored",
-  weight: WHO_MAY_ACT,
-  target: "project",
-  parse: args.projectAndMember,
-});
-
-export const voteOwnerRemoval: typeof C.voteOwnerRemoval = opOf({
-  name: "vote_owner_removal",
-  classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.projectMemberReason,
 });
 
-export const leaveAsOwner: typeof C.leaveAsOwner = opOf({
+export const voteOwnerRemoval: typeof C.voteOwnerRemoval = authoredOp({
+  name: "vote_owner_removal",
+  classes: SESSION,
+  weight: WHO_MAY_ACT,
+  target: "project",
+  parse: args.projectMemberReason,
+});
+
+export const leaveAsOwner: typeof C.leaveAsOwner = authoredOp({
   name: "leave_as_owner",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.projectArg,
 });
 
-export const rescueProject: typeof C.rescueProject = opOf({
+export const rescueProject: typeof C.rescueProject = authoredOp({
   name: "rescue_project",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.projectMemberReason,
 });
 
-export const requestToJoin: typeof C.requestToJoin = opOf({
+export const requestToJoin: typeof C.requestToJoin = authoredOp({
   name: "request_to_join",
   classes: SESSION,
-  nature: "authored",
   weight: OWN_SETTINGS,
   target: "project",
   parse: args.requestArgs,
 });
 
-export const withdrawRequest: typeof C.withdrawRequest = opOf({
+export const withdrawRequest: typeof C.withdrawRequest = authoredOp({
   name: "withdraw_request",
   classes: SESSION,
-  nature: "authored",
   weight: OWN_SETTINGS,
   target: "project",
   parse: args.projectArg,
 });
 
-export const answerRequest: typeof C.answerRequest = opOf({
+export const answerRequest: typeof C.answerRequest = authoredOp({
   name: "answer_request",
   classes: SESSION,
-  nature: "authored",
   weight: WHO_MAY_ACT,
   target: "project",
   parse: args.answerArgs,
 });
 
-export const joinRequests: typeof C.joinRequests = opOf({
+export const joinRequests: typeof C.joinRequests = lookOp({
   name: "join_requests",
   classes: SESSION,
-  nature: "look",
   parse: args.projectArg,
 });
 
 // canon:9vkpjy — Every act on a project checks the actor's own position
-export const projectStanding: typeof C.projectStanding = opOf({
+export const projectStanding: typeof C.projectStanding = lookOp({
   name: "project_standing",
   classes: ["interface", "assistant", "stranger", "scheduler", "operator"],
-  nature: "look",
   parse: args.projectArg,
 });
 
-export const participants: typeof C.participants = opOf({
+export const participants: typeof C.participants = lookOp({
   name: "participants",
   classes: SESSION,
-  nature: "look",
   parse: args.projectArg,
 });
 
-export const projectHistory: typeof C.projectHistory = opOf({
+export const projectHistory: typeof C.projectHistory = lookOp({
   name: "project_history",
   classes: SESSION,
-  nature: "look",
   parse: args.projectArg,
 });
 
-export const directory: typeof C.directory = opOf({
+export const directory: typeof C.directory = lookOp({
   name: "directory",
   classes: SESSION,
-  nature: "look",
   parse: args.directoryArgs,
 });

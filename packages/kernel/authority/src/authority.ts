@@ -67,7 +67,7 @@ export function memberOf(row: Row): MemberRow {
   };
 }
 
-/** The capabilities a member holds: every one to an administrator, whose capabilities nobody edits. */
+/** The capabilities a member holds. */
 // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
 export const capabilitiesOf = (member: MemberRow): readonly Capability[] =>
   member.administrator ? CAPABILITIES : member.working;
@@ -80,6 +80,9 @@ export class Authority {
   readonly clock: Clock;
   readonly randomness: Randomness;
   secrets: MemberSecrets | null = null;
+  /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same
+   *  object can choose them meanwhile. Each is released when its request ends; nothing stays between requests. */
+  private readonly pending = new Set<string>();
 
   constructor(store: PackageStore, clock: Clock, randomness: Randomness) {
     this.store = store;
@@ -147,6 +150,17 @@ export class Authority {
   member(handle: string): MemberRow | null {
     const row = this.one(sql`SELECT * FROM ${MEMBERS} WHERE member = ${handle}`);
     return row === null ? null : memberOf(row);
+  }
+
+  /** Holds a handle no member holds while `work` runs, and releases it after; `null` when it is held or taken. */
+  async holding<T>(handle: string, work: () => Promise<T>): Promise<T | null> {
+    if (this.pending.has(handle) || this.member(handle) !== null) return null;
+    this.pending.add(handle);
+    try {
+      return await work();
+    } finally {
+      this.pending.delete(handle);
+    }
   }
 
   /** The active administrators, in order of handle. */

@@ -18,6 +18,7 @@ import {
   installClaim,
   inviteMember,
   MEMBERS_EXPOSURE,
+  type MemberSecrets,
   memberFacts,
   membersWithExpertise,
   ownFacts,
@@ -78,10 +79,6 @@ export const Cases = casesObject({
       "handle_malformed",
     );
     refusedWith(
-      await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "admin", password: PASSWORD }),
-      "handle_reserved",
-    );
-    refusedWith(
       await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: "short" }),
       "password_weak",
     );
@@ -115,6 +112,58 @@ export const Cases = casesObject({
     value(registerMemberSecrets(w.root, standInSecrets().secrets));
     refusedWith(registerMemberSecrets(w.root, standInSecrets().secrets), "secrets_registered");
     await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+  },
+
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "the founder may claim the handle admin, which no member may take": async (state) => {
+    const w = world(state);
+    value(installClaim(w.root, ONE_TIME));
+    assert.deepEqual(await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "admin", password: PASSWORD }), {
+      member: "admin",
+    });
+    const made = await w.done("session:admin", inviteMember, { cover: cover("Blue"), capabilities: ["contribute"] });
+    refusedWith(
+      await w.act(undefined, enroll, { invitation: made.secret, handle: "admin", password: PASSWORD }),
+      "handle_reserved",
+    );
+  },
+
+  // canon:6ztvcj — At enrollment the member chooses a handle and a password
+  // canon:a6c3f3 — A member chooses a handle, unique across the copy
+  "a handle is held while its password is kept: a concurrent enrollment or claim choosing it keeps no password": async (
+    state,
+  ) => {
+    const w = world(state, { register: false });
+    const kept = new Map<string, unknown>();
+    const slow: MemberSecrets = {
+      keep: async (member, presented) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        kept.set(member, presented);
+        return { ok: true, value: true };
+      },
+      confirm: async (member, presented) => kept.get(member) === presented,
+    };
+    value(registerMemberSecrets(w.root, slow));
+    value(installClaim(w.root, ONE_TIME));
+    const early = await w.done("operator", inviteMember, { cover: cover("Early"), capabilities: ["contribute"] });
+    const [founder, rival] = await Promise.all([
+      w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: "the founder's password" }),
+      w.act(undefined, enroll, { invitation: early.secret, handle: "fay", password: "a rival's password" }),
+    ]);
+    assert.ok(founder.ok);
+    refusedWith(rival, "handle_taken");
+    assert.equal(kept.get("fay"), "the founder's password");
+    const first = await w.done("session:fay", inviteMember, { cover: cover("One"), capabilities: ["contribute"] });
+    const second = await w.done("session:fay", inviteMember, { cover: cover("Two"), capabilities: ["contribute"] });
+    const [bob, attacker] = await Promise.all([
+      w.act(undefined, enroll, { invitation: first.secret, handle: "bob", password: "bob's own password" }),
+      w.act(undefined, enroll, { invitation: second.secret, handle: "bob", password: "an attacker's password" }),
+    ]);
+    assert.ok(bob.ok);
+    refusedWith(attacker, "handle_taken");
+    assert.equal(kept.get("bob"), "bob's own password");
+    assert.equal((await w.look("session:fay", memberFacts, { member: actor("bob") })).cover, "One");
+    await w.done(undefined, enroll, { invitation: second.secret, handle: "bea", password: PASSWORD });
   },
 
   // canon:x29w33 — A cover is required and assigned at invitation

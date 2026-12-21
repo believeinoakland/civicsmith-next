@@ -29,6 +29,7 @@ import {
   endorseAdministrator as endorseAdministratorImpl,
   enroll as enrollImpl,
   forkProject as forkProjectImpl,
+  invitations as invitationsImpl,
   inviteMember as inviteMemberImpl,
   inviteThroughJoinLink as inviteThroughJoinLinkImpl,
   inviteThroughWebsite as inviteThroughWebsiteImpl,
@@ -60,6 +61,7 @@ import {
   withdrawConfirmation as withdrawConfirmationImpl,
   withdrawInvitation as withdrawInvitationImpl,
   withdrawRequest as withdrawRequestImpl,
+  withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
 import {
   installClaim as installClaimImpl,
@@ -226,7 +228,8 @@ export type SightCode = SightMemberAbsent | SightMemberInactive;
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
  *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
  *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential carries
- *  the sight of the member it acts for, and one minted for the team (acting for no member, its `actsFor` `null`) sees
+ *  the sight of the member it acts for, short of the custody of every discoverable project, so it sees in full only
+ *  the projects its member has joined, and one minted for the team (acting for no member, its `actsFor` `null`) sees
  *  no project, with no skeleton, and does not administer, so it reaches only the team-wide record that no project
  *  fences; a caller with no credential sees no project; the scheduler's class sees every project, hidden ones
  *  included, with no skeleton, and does not administer; the operator's class sees every project, with no skeleton,
@@ -352,6 +355,34 @@ export const withdrawInvitation: Op<
   "authored"
 > = withdrawInvitationImpl;
 
+/** An invitation as administrators list it, never with its secret: its id, the cover, how it came and who made it, the
+ *  capabilities it carries and whether it makes an administrator, when it was made and lapses, its state, and the
+ *  member who used it. */
+// canon:dbway1 — Joins by website or link are listed for the administrators
+export type InvitationEntry = {
+  readonly invitation: InvitationId;
+  readonly cover: Cover;
+  readonly through: "invitation" | "website" | "join_link";
+  readonly invitedBy: Actor;
+  readonly capabilities: readonly WorkingCapability[];
+  readonly administrator: boolean;
+  readonly madeAt: Instant;
+  readonly expiresAt: Instant;
+  readonly state: "open" | "used" | "withdrawn" | "lapsed";
+  readonly member: Actor | null;
+};
+
+/** Takes nothing, and answers every invitation made, oldest first; an open one can be withdrawn by its id. Admitted to
+ *  an administrator's session. */
+// canon:dbway1 — Joins by website or link are listed for the administrators
+// canon:xegkes — A website invitation expires after seven days and can be withdrawn
+export const invitations: Op<
+  Record<never, never>,
+  readonly InvitationEntry[],
+  NotASession | NotAnAdministrator,
+  "look"
+> = invitationsImpl;
+
 /** The handle can be used. */
 export type HandleFree = "free";
 /** The handle is held. */
@@ -374,8 +405,9 @@ export const checkHandle: Op<
 
 /** Takes an invitation's secret, the handle and the password the invitee chooses; makes them a member with the cover
  *  and capabilities the invitation carries, has the password kept, and spends the invitation; and answers the new
- *  member's handle. A password the seam refuses is refused with its code, and nothing is written. Admitted to a caller
- *  with no credential. */
+ *  member's handle. A password the seam refuses is refused with its code, and nothing is written. While the seam keeps
+ *  the password the handle is held, and another enrollment or the claim choosing it is refused as taken. Admitted to a
+ *  caller with no credential. */
 // canon:6ztvcj — At enrollment the member chooses a handle and a password
 // canon:n7b2zp — Every change to a member's status records its actor
 export const enroll: Op<
@@ -389,13 +421,15 @@ export const enroll: Op<
 export type ClaimUnusable = "claim_unusable";
 
 /** Takes the one-time password, the founder's handle and password; makes the founder the first member and its first
- *  administrator, has the password kept, and spends the claim. Admitted to a caller with no credential. */
+ *  administrator, has the password kept, and spends the claim. The founder may choose `admin`, the handle reserved
+ *  for them. Admitted to a caller with no credential. */
 // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
 // canon:hd52ne — One administrator is enough
+// canon:7xvwe8 — The id admin is reserved for the founder
 export const claim: Op<
   { readonly oneTime: unknown; readonly handle: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ClaimUnusable | HandleMalformed | HandleReserved | HandleTaken | SecretsUnready | PasswordWeak,
+  ClaimUnusable | HandleMalformed | HandleTaken | SecretsUnready | PasswordWeak,
   "authored"
 > = claimImpl;
 
@@ -521,7 +555,7 @@ export const recordHostingHolder: Op<
 
 /** The candidate is already an administrator. */
 export type AlreadyAdministrator = "already_administrator";
-/** The caller already endorsed this candidate. */
+/** The caller already endorsed this candidate, and another administrator must still endorse. */
 // canon:t7ttpj — An administrator's proposal is their endorsement
 export type AlreadyEndorsed = "already_endorsed";
 
@@ -542,7 +576,8 @@ export type AdditionStanding = {
 /** Takes a candidate (a member, or a cover for a new invitee) and the caller's password; records the caller's
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
- *  invitation. The voter is the session's member. Admitted to an administrator's session; the operator's class is
+ *  invitation. Only the endorsements of administrators as they stand count; one who endorsed already carries an
+ *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an administrator's session; the operator's class is
  *  refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
@@ -598,7 +633,7 @@ export type RemovalStanding = {
 };
 
 /** Takes the administrator to remove, a reason and the caller's password; records the caller's vote, and removes the
- *  target once a majority of all administrators has voted, recording the deciders and the reason. Admitted to an
+ *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand, recording the deciders and the reason. Admitted to an
  *  administrator's session; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
@@ -643,8 +678,9 @@ export type CapMalformed = "cap_malformed";
 export type TermMalformed = "term_malformed";
 
 /** Takes the working capabilities its invitations carry, a daily cap, and the days an invitation it issues stays
- *  usable (`null` for seven); creates a website key, answering its secret once; it invites ordinary members only, and
- *  an unused invitation it issued can be withdrawn as any other. Admitted to an administrator's session. */
+ *  usable (`null` for seven); creates a website key, replacing any live one, and answers its secret once; it invites
+ *  ordinary members only, and an unused invitation it issued can be withdrawn as any other. Admitted to an
+ *  administrator's session. */
 // canon:waw3dw — An administrator may create a website key
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
@@ -658,6 +694,16 @@ export const createWebsiteKey: Op<
   ArgumentsMalformed | NotASession | NotAnAdministrator | CapMalformed | TermMalformed,
   "authored"
 > = createWebsiteKeyImpl;
+
+/** Takes nothing, and withdraws the live website key, answering whether one was live; the invitations it made stand.
+ *  Admitted to an administrator's session. */
+// canon:waw3dw — An administrator may create a website key
+export const withdrawWebsiteKey: Op<
+  Record<never, never>,
+  { readonly withdrawn: boolean },
+  NotASession | NotAnAdministrator,
+  "authored"
+> = withdrawWebsiteKeyImpl;
 
 /** Takes whether the one reusable join link is on, and, when on, its capabilities and daily cap; switches it off, or
  *  on with a new secret replacing any earlier, answered once. Admitted to an administrator's session. */
@@ -797,7 +843,8 @@ export const setProjectSight: Op<
 /** The project is already in the state asked for. */
 export type LifecycleUnchanged = "lifecycle_unchanged";
 
-/** Takes a project and an optional reason, and closes it as abandoned. Admitted to an owner's session. */
+/** Takes a project and an optional reason, and closes it as abandoned, recorded in its history. Admitted to an owner's
+ *  session. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
 export const deactivateProject: Op<
   { readonly project: ProjectId; readonly reason: Remark | null },
@@ -806,7 +853,7 @@ export const deactivateProject: Op<
   "authored"
 > = deactivateProjectImpl;
 
-/** Takes a deactivated project and reopens it. Admitted to an owner's session. */
+/** Takes a deactivated project and reopens it, recorded in its history. Admitted to an owner's session. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
 export const reactivateProject: Op<
   { readonly project: ProjectId },
@@ -843,8 +890,8 @@ export const joinProject: Op<
   "authored"
 > = joinProjectImpl;
 
-/** Takes a project the caller has joined and a short comment, and records the request to leave; it removes nobody.
- *  Admitted to a member's session. */
+/** Takes a project the caller has joined and a short comment, and records the request to leave, which `participants`
+ *  shows the owners; it removes nobody. Admitted to a member's session. */
 // canon:kt2a2j — A joined member may ask to leave
 export const askToLeave: Op<
   { readonly project: ProjectId; readonly comment: Remark },
@@ -881,13 +928,14 @@ export type OwnershipStanding = {
   readonly done: boolean;
 };
 
-/** Takes a project and a joined participant, and records the caller's agreement to make them an owner; the sole owner
- *  adds a second alone, and every later addition takes the agreement of every existing owner. Admitted to an owner's
- *  session. */
+/** Takes a project, a joined participant and a reason, and records the caller's agreement to make them an owner; the
+ *  sole owner adds a second alone, and every later addition takes the agreement of every existing owner. The deciders
+ *  and the first agreement's reason are recorded. Admitted to an owner's session. */
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 // canon:8xk4ea — Ownership is a set of joined participants
+// canon:nf5aww — Ownership changes are recorded with the deciders and a reason
 export const agreeOwner: Op<
-  { readonly project: ProjectId; readonly member: Actor },
+  { readonly project: ProjectId; readonly member: Actor; readonly reason: Remark },
   OwnershipStanding,
   ArgumentsMalformed | NotASession | PositionCode | CandidateNotJoined | AlreadyEndorsed,
   "authored"
@@ -895,7 +943,8 @@ export const agreeOwner: Op<
 
 /** Takes a project, one of its owners and a reason, and records the caller's vote to remove that ownership; it takes
  *  effect at a majority of all owners, the target counted and not voting, ties not removing; with exactly two
- *  owners, the target votes too and both must agree. The person stays a participant, and the deciders and the reason are recorded. Admitted to an owner's session. */
+ *  owners, the target votes too and both must agree. Only the votes of owners as they stand count. The person stays a
+ *  participant, and the deciders and the reason are recorded. Admitted to an owner's session. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 // canon:1yhsmv — Removing ownership leaves the person a participant
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
@@ -1018,7 +1067,8 @@ export const joinRequests: Op<
 // ---- projects: reads ----
 
 /** What the caller may know of a project and do in it: its id and name, the caller's position, whether the caller
- *  administers, and its sight setting and lifecycle where the caller may see them. */
+ *  administers, and its sight setting and lifecycle where the caller may see them: an administrator not in a hidden
+ *  project sees its setting and not its lifecycle. */
 // canon:xchknf — A member's position in a project
 // canon:4f53bk — Sight is asked before position
 export type ProjectStanding = {
@@ -1031,7 +1081,8 @@ export type ProjectStanding = {
 };
 
 /** Takes a project, and answers the caller's standing in it, or refuses as for an id naming nothing when the caller
- *  cannot see it. Every package that acts on a project asks this before its own checks. Admitted to every class. */
+ *  cannot see it. A caller that is not a member's session is placed by its sight: joined in a project it sees in full,
+ *  invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const projectStanding: Op<
@@ -1041,11 +1092,21 @@ export const projectStanding: Op<
   "look"
 > = projectStandingImpl;
 
-/** One participant as a project shows them: the handle, whether an owner, and whether joined. */
-export type Participant = { readonly member: Actor; readonly owner: boolean; readonly joined: boolean };
+/** A request to leave: the comment and when it was asked. */
+// canon:kt2a2j — A joined member may ask to leave
+export type LeaveAsked = { readonly comment: Remark; readonly at: Instant };
+
+/** One participant as a project shows them: the handle, whether an owner, whether joined, and, to the project's owners
+ *  and to the participant, their request to leave. */
+export type Participant = {
+  readonly member: Actor;
+  readonly owner: boolean;
+  readonly joined: boolean;
+  readonly leaving: LeaveAsked | null;
+};
 
 /** Takes a project, and answers its participants to a joined participant, or to an administrator who sees it in full;
- *  of a hidden project the administrator was not added to, only its owners. Admitted to a member's session. */
+ *  of a hidden project the administrator has not joined, only its owners. Admitted to a member's session. */
 // canon:zp5kyt — Every participant sees the others' handles and which are owners
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
@@ -1089,11 +1150,21 @@ export type RescuedEntry = {
   readonly reason: Remark;
 };
 
-/** One entry of a project's history of authority acts. */
-export type ProjectHistoryEntry = SightSetEntry | ParticipantRemovedEntry | OwnershipChangedEntry | RescuedEntry;
+/** An owner closed the project as abandoned, or reopened it, with an optional reason. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+export type LifecycleEntry = {
+  readonly kind: "abandoned" | "reopened";
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: Remark | null;
+};
 
-/** Takes a project, and answers its history of authority acts, oldest first: every entry to a participant; to an
- *  administrator or the founder who takes no part, the sight setting's history only. Admitted to a member's session. */
+/** One entry of a project's history of authority acts. */
+export type ProjectHistoryEntry =
+  SightSetEntry | ParticipantRemovedEntry | OwnershipChangedEntry | RescuedEntry | LifecycleEntry;
+
+/** Takes a project, and answers its history of authority acts, oldest first: every entry to a joined participant; to
+ *  an invited member, and to an administrator or the founder who takes no part, the sight setting's history only. Admitted to a member's session. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:d75pvm — Administrators see a project's sight setting and cannot change it
 // canon:r8gy5z — Only an owner removes a participant
