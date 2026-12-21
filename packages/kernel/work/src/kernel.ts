@@ -20,7 +20,7 @@ import type {
   WorkRequest,
   WorkRequestId,
 } from "../contract.ts";
-import { DeclaredKind, drawRequestId } from "./kinds.ts";
+import { DeclaredKind, drawRequestId, parseWorkRequestId } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
 
 type Owner = OpDescription["owner"];
@@ -28,81 +28,164 @@ type MemberRouteOffered = Extract<Route, { readonly route: "member" }>;
 type AssistantRouteOffered = Extract<Route, { readonly route: "assistant" }>;
 
 /** The work kernel at run time. What it holds is set at startup and lives as long as the composition root holds it;
- *  it keeps no request. */
+ *  it keeps no request. Every field is private, so a package holding a hold cannot reach the routes or the registry. */
 export class Kernel {
   readonly #randomness: { fill(bytes: Uint8Array): void };
-  readonly packages: Set<Owner> = new Set();
-  /** Every bound kind's owner, by the kind's name. */
-  readonly kindOwners: Map<WorkKindName, Owner> = new Map();
-  member: MemberRouteOffered | null = null;
-  assistant: AssistantRouteOffered | null = null;
+  readonly #packages: Set<Owner> = new Set();
+  /** Every bound kind, by its name. */
+  readonly #kinds: Map<WorkKindName, DeclaredKind> = new Map();
+  #member: MemberRouteOffered | null = null;
+  #assistant: AssistantRouteOffered | null = null;
   /** The one hand-over, given to the member's route with every request. */
-  readonly handOver: HandOver;
-  // Set at the first request: from then on the packages and routes are fixed for the kernel's life.
+  readonly #handOver: HandOver;
+  // Set at the first request, whatever its outcome: from then on the packages and routes are fixed for the kernel's
+  // life.
   #closed = false;
 
   constructor(randomness: { fill(bytes: Uint8Array): void }) {
     this.#randomness = randomness;
-    this.handOver = (ctx, request) => this.#handOver(ctx, request);
+    this.#handOver = (ctx, request) => this.#handOverTo(ctx, request);
+    Object.freeze(this);
   }
 
   /** Returns the value as a work kernel, or throws: one not made by `createWork` is a defect. */
   static of(value: unknown): Kernel {
-    if (value instanceof Kernel) return value;
+    if (typeof value === "object" && value !== null && #randomness in value) return value;
     throw new TypeError("work: a work kernel is made only by createWork");
   }
 
   /** Throws once the first request has been made: a package bound or a route registered after that is a defect, as
    *  the kernel outlives the request that would change it. */
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-  assertOpen(): void {
+  #assertOpen(): void {
     if (this.#closed)
       throw new TypeError("work: packages are bound and routes registered only before the first request");
   }
 
-  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  async ask(ctx: CallContext, request: Omit<WorkRequest, "id">): Promise<Outcome<WorkRequestId, string>> {
-    const member = this.member;
-    if (member === null) return refuse<RouteAbsent>("route_absent");
+  // Every check runs before anything is registered, so a refused binding leaves the kernel as it was.
+  bind(
+    owner: Owner,
+    kinds: readonly WorkKind<JsonValue, JsonValue>[],
+  ): Outcome<Hold, WorkPackageBound | WorkKindNotOwned | WorkKindTaken, { readonly heldBy?: Owner }> {
+    this.#assertOpen();
+    if (this.#packages.has(owner)) return refuse("work_package_bound");
+    const own = new Map<WorkKindName, DeclaredKind>();
+    for (const given of kinds) {
+      const kind = DeclaredKind.of(given);
+      if (kind.receiver.owner !== owner) return refuse("work_kind_not_owned");
+      const heldBy = own.has(kind.name) ? owner : this.#kinds.get(kind.name)?.receiver.owner;
+      if (heldBy !== undefined) return refuse("work_kind_taken", { heldBy });
+      own.set(kind.name, kind);
+    }
+    this.#packages.add(owner);
+    for (const [name, kind] of own) this.#kinds.set(name, kind);
+    return accept(new Hold(this, own));
+  }
+
+  register(route: Route): Outcome<true, RouteRegistered> {
+    this.#assertOpen();
+    if (route.route === "member") {
+      if (this.#member !== null) return refuse("route_registered");
+      this.#member = route;
+    } else if (route.route === "assistant") {
+      if (this.#assistant !== null) return refuse("route_registered");
+      this.#assistant = route;
+    } else {
+      throw new TypeError("work: a route is the member's or the assistant's");
+    }
+    return accept(true);
+  }
+
+  /** Closes the kernel: called at the first request, before anything about it is checked. */
+  close(): void {
     this.#closed = true;
+  }
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  async ask(
+    ctx: CallContext,
+    request: Omit<WorkRequest, "id">,
+  ): Promise<Outcome<WorkRequestId, RouteAbsent | ForeignCode>> {
+    const member = this.#member;
+    if (member === null) return refuse("route_absent");
     const made: WorkRequest = Object.freeze({ id: drawRequestId(this.#randomness), ...request });
-    const taken = await member.take(ctx, made, this.handOver);
+    const taken = await member.take(ctx, made, this.#handOver);
     if (!taken.ok) return refuse(taken.code);
     return accept(made.id);
   }
 
   // The hand-over is not tied to one request: the member's route may keep a request durably and hand it over in a
-  // later call, through the hand-over given with any request.
+  // later call, through the hand-over given with any request. So it checks that the request is in the form work makes,
+  // of a bound kind and for that kind's receiving op; any other is a defect of the member's route.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  async #handOver(
+  // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+  async #handOverTo(
     ctx: CallContext,
     request: WorkRequest,
   ): Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>> {
+    const handed = this.#made(request);
     if (ctx.class !== "interface") return refuse("run_not_members");
-    const assistant = this.assistant;
+    const assistant = this.#assistant;
     if (assistant === null) return refuse("assistant_absent");
-    const taken = await assistant.take(ctx, request);
+    const taken = await assistant.take(ctx, handed);
     return taken.ok ? accept(true) : refuse(taken.code);
+  }
+
+  /** Returns a frozen copy of a request work made, or throws: any other is a defect. */
+  #made(request: unknown): WorkRequest {
+    if (typeof request !== "object" || request === null) throw new TypeError("work: a request is made by askForWork");
+    const { id, kind, receiver, ask, subject } = request as Partial<Record<keyof WorkRequest, unknown>>;
+    const declared = typeof kind === "string" ? this.#kinds.get(kind as WorkKindName) : undefined;
+    if (
+      !parseWorkRequestId(id).ok ||
+      declared === undefined ||
+      receiver !== declared.receiver.name ||
+      ask === undefined ||
+      (subject !== null && typeof subject !== "string")
+    )
+      throw new TypeError("work: a request is made by askForWork, of a bound kind, for its receiving op");
+    return Object.freeze({
+      id: id as WorkRequestId,
+      kind: declared.name,
+      receiver: declared.receiver.name,
+      ask: frozenCopy(ask as JsonValue),
+      subject: subject as Id<string> | null,
+    });
   }
 }
 
-/** A package's hold at run time: the kernel, the package's name and its kinds by name. */
+/** A package's hold at run time: the kernel and the package's kinds by name, both private. */
 export class Hold {
-  readonly kernel: Kernel;
-  readonly owner: Owner;
-  readonly kinds: ReadonlyMap<WorkKindName, DeclaredKind>;
+  readonly #kernel: Kernel;
+  readonly #kinds: ReadonlyMap<WorkKindName, DeclaredKind>;
 
-  constructor(kernel: Kernel, owner: Owner, kinds: ReadonlyMap<WorkKindName, DeclaredKind>) {
-    this.kernel = kernel;
-    this.owner = owner;
-    this.kinds = kinds;
+  constructor(kernel: Kernel, kinds: ReadonlyMap<WorkKindName, DeclaredKind>) {
+    this.#kernel = kernel;
+    this.#kinds = kinds;
     Object.freeze(this);
   }
 
   /** Returns the value as a package's hold, or throws: one not made by `bindWorkPackage` is a defect. */
   static of(value: unknown): Hold {
-    if (value instanceof Hold) return value;
+    if (typeof value === "object" && value !== null && #kernel in value) return value;
     throw new TypeError("work: a package's hold is made only by bindWorkPackage");
+  }
+
+  // The kernel closes at the first request, even one refused: startup ends when asking begins.
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  async ask(
+    ctx: CallContext,
+    kind: DeclaredKind,
+    ask: JsonValue,
+    subject: Id<string> | null,
+  ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
+    this.#kernel.close();
+    const own = this.#kinds.get(kind.name);
+    if (own === undefined || !own.same(kind)) return refuse("kind_not_asked");
+    const request = { kind: own.name, receiver: own.receiver.name, ask: frozenCopy(ask), subject };
+    const made = await this.#kernel.ask(ctx, request);
+    if (!made.ok) return refuse(made.code);
+    return accept({ request: made.value });
   }
 }
 
@@ -110,41 +193,17 @@ export function createWork(randomness: { fill(bytes: Uint8Array): void }): WorkK
   return new Kernel(randomness) as unknown as WorkKernel;
 }
 
-// Every check runs before anything is registered, so a refused binding leaves the kernel as it was.
 export function bindWorkPackage(
   work: WorkKernel,
   owner: Owner,
   kinds: readonly WorkKind<JsonValue, JsonValue>[],
 ): Outcome<WorkHold, WorkPackageBound | WorkKindNotOwned | WorkKindTaken, { readonly heldBy?: Owner }> {
-  const kernel = Kernel.of(work);
-  kernel.assertOpen();
-  if (kernel.packages.has(owner)) return refuse("work_package_bound");
-  const own = new Map<WorkKindName, DeclaredKind>();
-  for (const given of kinds) {
-    const kind = DeclaredKind.of(given);
-    if (kind.receiver.owner !== owner) return refuse("work_kind_not_owned");
-    const heldBy = own.has(kind.name) ? owner : kernel.kindOwners.get(kind.name);
-    if (heldBy !== undefined) return refuse("work_kind_taken", { heldBy });
-    own.set(kind.name, kind);
-  }
-  kernel.packages.add(owner);
-  for (const name of own.keys()) kernel.kindOwners.set(name, owner);
-  return accept(new Hold(kernel, owner, own) as unknown as WorkHold);
+  const bound = Kernel.of(work).bind(owner, kinds);
+  return bound.ok ? accept(bound.value as unknown as WorkHold) : bound;
 }
 
 export function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered> {
-  const kernel = Kernel.of(work);
-  kernel.assertOpen();
-  if (route.route === "member") {
-    if (kernel.member !== null) return refuse("route_registered");
-    kernel.member = route;
-  } else if (route.route === "assistant") {
-    if (kernel.assistant !== null) return refuse("route_registered");
-    kernel.assistant = route;
-  } else {
-    throw new TypeError("work: a route is the member's or the assistant's");
-  }
-  return accept(true);
+  return Kernel.of(work).register(route);
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -155,14 +214,7 @@ export async function askForWork<Q extends JsonValue, P extends JsonValue>(
   ask: Q,
   subject: Id<string> | null,
 ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
-  const held = Hold.of(hold);
-  const asked = DeclaredKind.of(kind);
-  const own = held.kinds.get(asked.name);
-  if (own === undefined || !own.same(asked)) return refuse("kind_not_asked");
-  const request = { kind: own.name, receiver: own.receiver.name, ask: frozenCopy(ask), subject };
-  const made = await held.kernel.ask(ctx, request);
-  if (!made.ok) return refuse(made.code as RouteAbsent | ForeignCode);
-  return accept({ request: made.value });
+  return await Hold.of(hold).ask(ctx, DeclaredKind.of(kind), ask, subject);
 }
 
 // A frozen copy of what is asked, so the request a route keeps does not change when the asking package changes what it

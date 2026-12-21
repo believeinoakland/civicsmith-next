@@ -39,3 +39,20 @@ The old acceptance let an owner refuse only `as_proposed` where accepting vouche
 ## Questions
 
 None raised. The receiving op's class list is not checked: a receiver that does not admit the assistant's class would refuse the assistant's results at the door. Recommendation (technical): leave it to the receiving packages' tests, as no entry requires work to check it.
+
+## Fixes
+
+From the blind verification in `work-verify.md`. Ten findings: ten fixed (one with part of it rejected), none rejected outright.
+
+- V1 fixed: the hand-over now checks every request (id in work's form, a bound kind, that kind's receiving op, a JSON ask, a string or `null` subject) and treats any other as a defect; it hands the assistant a frozen copy, so a request kept durably and read back still passes. Tests: forged requests rejected, a JSON round trip accepted.
+- V2 fixed: the kernel closes at the first request, before any check, so `route_absent` and `kind_not_asked` close it too. Rejected in part: closing per isolate is right, since the composition root builds the kernel once per isolate at startup (`kr2j97`). Test added.
+- V3 fixed: every field of the kernel and the hold is private (`#`); binding, registering and asking are kernel and hold methods; brand checks use `#field in`. Test: no own keys, no reachable route or kernel, lookalikes refused.
+- V4 fixed: a `reading` that is not a boolean throws (`f5jk3n`, `dsw1m7`). Test added.
+- V5 fixed: an edited or own-words uptake without its own `content` throws, for every kind. Test added.
+- V6 fixed: `declareWorkKind` refuses a receiver that does not admit both `interface` and `assistant`, with a new code `work_receiver_closed` (contract change; no other package's contract uses `kernel/work`). This settles the question this report raised above. Test added.
+- V7 fixed: the kernel's and the hold's `ask` carry `RouteAbsent | ForeignCode` in their types; the cast is gone.
+- V8 fixed: the comment that restated `f5jk3n` is removed.
+- V9 fixed: `y3drm9` is no longer cited on `Acceptance` (`s6cae3`).
+- V10 fixed: both grade tests cite `66ts9h`.
+
+Contract changes: `WorkReceiverClosed` added, and added to `declareWorkKind`'s codes (V6). `HandOver`'s doc now says that a request work did not make is a defect (V1). No other package's contract names a `kernel/work` item.

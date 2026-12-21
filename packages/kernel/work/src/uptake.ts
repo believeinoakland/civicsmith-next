@@ -15,6 +15,10 @@ export function judgeUptake<Q extends JsonValue, P extends JsonValue>(
   const declared = DeclaredKind.of(kind);
   if (taken.uptake !== "as_proposed" && taken.uptake !== "edited" && taken.uptake !== "own_words")
     throw new TypeError("work: an uptake is as proposed, edited or own words");
+  // An edit or a member's own words carry the content the record keeps; without it a member would vouch for nothing
+  // written.
+  if (taken.uptake !== "as_proposed" && (!Object.hasOwn(taken, "content") || taken.content === undefined))
+    throw new TypeError("work: an edited or own-words uptake carries its content");
   if (declared.vouches && taken.uptake !== "own_words") return refuse("own_words_required");
   return accept(taken);
 }

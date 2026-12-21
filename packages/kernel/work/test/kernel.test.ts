@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askForWork, bindWorkPackage, parseWorkRequestId, registerRoute } from "../contract.ts";
+import { askForWork, bindWorkPackage, parseWorkRequestId, registerRoute, type WorkRequest } from "../contract.ts";
 import {
   assistantRoute,
   contexts,
@@ -155,9 +155,34 @@ test("with no member's route a request is refused, even with the assistant's rou
   assert.equal(assistant.taken.length, 0);
 });
 
+test("a request refused, for want of a member's route or of the kind, still closes binding and registering", async () => {
+  const absent = ready();
+  refusedWith(await askForWork(absent.hold, ctxs.interface, absent.kind, { question: "q" }, null), "route_absent");
+  assert.throws(() => registerRoute(absent.work, memberRoute().route), TypeError);
+  assert.throws(() => bindWorkPackage(absent.work, pkg("checks"), []), TypeError);
+  const unasked = ready(memberRoute().route);
+  const other = kindOf(pkg("checks"), "check_claims");
+  refusedWith(await askForWork(unasked.hold, ctxs.interface, other, { question: "q" }, null), "kind_not_asked");
+  assert.throws(() => bindWorkPackage(unasked.work, pkg("checks"), [other]), TypeError);
+});
+
 test("the member's route's refusal reaches the asker as its own code", async () => {
   const { kind, hold } = ready(memberRoute("inbox_full").route);
   refusedWith(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null), "inbox_full" as never);
+});
+
+test("a hold and a work kernel expose nothing: no route, kind or kernel is reachable through them", async () => {
+  const { work, hold } = ready(memberRoute().route, assistantRoute().route);
+  for (const held of [work, hold]) {
+    assert.deepEqual(Reflect.ownKeys(held), []);
+    for (const name of ["kernel", "assistant", "member", "handOver", "kinds", "packages"])
+      assert.equal(Reflect.get(held, name), undefined, name);
+  }
+  // A lookalike made from a hold's prototype is not a hold, nor one from a kernel's a kernel.
+  const lookalike = Object.create(Object.getPrototypeOf(hold));
+  const kind = kindOf(pkg("finds"), "find_records");
+  await assert.rejects(askForWork(lookalike, ctxs.interface, kind, { question: "q" }, null), TypeError);
+  assert.throws(() => registerRoute(Object.create(Object.getPrototypeOf(work)), memberRoute().route), TypeError);
 });
 
 test("once a request is made, binding a package or registering a route is a defect", async () => {
@@ -206,4 +231,32 @@ test("with no assistant's route a hand-over is refused", async () => {
 test("the assistant's route's refusal, as while the team has it disabled, reaches the member as its own code", async () => {
   const { request, handOver } = await asked(assistantRoute(false).route);
   refusedWith(await handOver(ctxs.interface, request), "assistant_disabled" as never);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("a request kept durably and read back is handed over as work made it", async () => {
+  const assistant = assistantRoute();
+  const { request, handOver } = await asked(assistant.route);
+  const readBack = JSON.parse(JSON.stringify(request)) as WorkRequest;
+  value(await handOver(ctxs.interface, readBack));
+  assert.deepEqual(only(assistant.taken).request, request);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+test("a request work did not make is a defect, and the assistant takes nothing", async () => {
+  const assistant = assistantRoute();
+  const { request, handOver } = await asked(assistant.route);
+  const forged: unknown[] = [
+    null,
+    "work",
+    { ...request, id: "nope" },
+    { ...request, kind: "unbound_kind" },
+    { ...request, receiver: "some_authored_op" },
+    { ...request, ask: undefined },
+    { ...request, subject: 7 },
+  ];
+  for (const given of forged)
+    await assert.rejects(handOver(ctxs.interface, given as WorkRequest), TypeError, JSON.stringify(given));
+  assert.equal(assistant.taken.length, 0);
 });

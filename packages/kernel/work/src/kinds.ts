@@ -6,6 +6,7 @@ import type {
   WorkKind,
   WorkKindMalformed,
   WorkKindName,
+  WorkReceiverClosed,
   WorkRequestId,
   WorkRequestIdMalformed,
 } from "../contract.ts";
@@ -50,16 +51,20 @@ export class DeclaredKind {
 
 // The receiver's type admits only an op that proposes; the nature is read again here because a cast can defeat the
 // type, and an authored op named as a receiver would route a member's act.
+// The receiver must admit the member's class and the assistant's, since the route that does the work sends the result
+// as its own caller; one that admits only one of them would be found out only at delivery.
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export function declareWorkKind<Q extends JsonValue, P extends JsonValue>(
   name: string,
   receiver: Op<Proposed<P>, JsonValue, string, "propose">,
   vouches: boolean,
-): Outcome<WorkKind<Q, P>, WorkKindMalformed> {
+): Outcome<WorkKind<Q, P>, WorkKindMalformed | WorkReceiverClosed> {
   const description = describeOp(receiver);
   if (description.nature !== "propose") throw new TypeError("work: a kind's receiver is an op that proposes");
   if (typeof vouches !== "boolean") throw new TypeError("work: a kind states whether accepting it vouches");
   if (typeof name !== "string" || !WORDS.test(name)) return refuse("work_kind_malformed");
+  if (!description.classes.includes("interface") || !description.classes.includes("assistant"))
+    return refuse("work_receiver_closed");
   return accept(new DeclaredKind(name as WorkKindName, description, vouches) as unknown as WorkKind<Q, P>);
 }
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { declareOp, describeOp } from "@civicsmith/kernel-ops";
+import { type CallerClass, declareOp, describeOp } from "@civicsmith/kernel-ops";
 import { declareWorkKind, type Proposed, parseWorkRequestId } from "../contract.ts";
 import { type Candidate, kindOf, pkg, receiver, refusedWith, value } from "./support.ts";
 
@@ -38,6 +38,26 @@ test("an authored op cannot be named as a kind's receiver, and one passed past t
   );
   // @ts-expect-error: the receiver's type admits only an op that proposes.
   assert.throws(() => declareWorkKind("find_records", authored, false), TypeError);
+});
+
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+test("a receiver that does not admit both the member's class and the assistant's is refused", () => {
+  const admitting = (classes: CallerClass[]) =>
+    value(
+      declareOp<Proposed<Candidate>, "one", JsonValue, string, "propose">({
+        owner: pkg("finds"),
+        name: "find_receive",
+        nature: "propose",
+        classes,
+        applies: "one",
+        target: null,
+        dryRun: false,
+        parse: (input) => ({ ok: true, value: input as Proposed<Candidate> }),
+      }),
+    );
+  for (const classes of [["interface"], ["assistant"], ["interface", "scheduler"]] satisfies CallerClass[][])
+    refusedWith(declareWorkKind("find_records", admitting(classes), false), "work_receiver_closed", classes.join());
+  value(declareWorkKind("find_records", admitting(["assistant", "operator", "interface"]), false));
 });
 
 test("a request id is read back from outside only in the form work makes", () => {

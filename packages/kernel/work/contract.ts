@@ -70,6 +70,10 @@ export type WorkKind<Q extends JsonValue, P extends JsonValue> = Branded<
 /** The name is not lower-case words of `[a-z0-9]` joined by underscores. */
 export type WorkKindMalformed = "work_kind_malformed";
 
+/** The receiving op does not admit both the member's class and the assistant's, through which the route that did the
+ *  work sends the result. */
+export type WorkReceiverClosed = "work_receiver_closed";
+
 /** Takes a kind's name, the op that receives its results (an op that proposes, taking a request id and a proposal)
  *  and whether accepting its proposal vouches, and returns the kind, or refuses it. The declaring package states both
  *  types, as `declareWorkKind<Q, P>(…)`: what is asked appears in no argument. Pure: it registers nothing. An
@@ -78,7 +82,7 @@ export const declareWorkKind: <Q extends JsonValue, P extends JsonValue>(
   name: string,
   receiver: Op<Proposed<P>, JsonValue, string, "propose">,
   vouches: boolean,
-) => Outcome<WorkKind<Q, P>, WorkKindMalformed> = declareWorkKindImpl;
+) => Outcome<WorkKind<Q, P>, WorkKindMalformed | WorkReceiverClosed> = declareWorkKindImpl;
 
 // ---- an asking package's hold ----
 
@@ -138,7 +142,8 @@ export type AssistantAbsent = "assistant_absent";
 /** How a member hands a request the member's route keeps to the assistant: takes the context of the member's call that
  *  starts the run and the request, and gives the request, with that context, to the assistant's route; or refuses with
  *  work's code or the assistant's route's own. The member's route is given it with every request, and keeps it with
- *  the request; it is the only way a request reaches the assistant's route. */
+ *  the request; it is the only way a request reaches the assistant's route. A request not in the form `askForWork`
+ *  makes, of a bound kind and for its receiving op, is a defect. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type HandOver = (
   ctx: CallContext,
@@ -208,7 +213,6 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
 /** The accepting act's arguments, the same for every kind of proposal: the request whose proposal is taken up, and how.
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
  *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. */
-// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly request: WorkRequestId; readonly taken: Uptake<P> };
 
