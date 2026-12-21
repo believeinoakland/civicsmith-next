@@ -8,7 +8,7 @@ import { contractsOfKind, holdClause, holdTerms, readContract, setPeriod } from 
 import { act, captured, contract, day, entity, page, refusedWith, value, whole, world } from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2025-031";
-const KEY = "/eli/xx-port-ellery/port-ellery/2025-031";
+const KEY = "/eli/xx-port-ellery/port-ellery/contract/2025-031";
 
 /** A clause's reference in the test contract's instrument. */
 const ref = (version: number, path: string) => ({ instrument: KEY, version, path });
