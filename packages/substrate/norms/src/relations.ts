@@ -239,7 +239,7 @@ export function writeRelationAs(
   layer: Layer,
   ctx: CallContext,
   relation: C.RelationWrite,
-): Outcome<C.Relation, RelationCodes, { readonly code?: string }> {
+): Outcome<C.Relation, RelationCodes, { readonly end?: "from" | "to"; readonly layerCode?: string }> {
   state.serve();
   if (!isMember(ctx)) return refuse("not_a_member");
   const info = state.kindInfo.get(relation.kind);
@@ -253,8 +253,8 @@ export function writeRelationAs(
   if (fromEnd === null || toEnd === null || from === null || to === null) return refuse("norm_unknown");
   if (fromEnd.path !== null && portionRow(state, fromEnd.norm, fromEnd.path) === null) return refuse("portion_unknown");
   if (toEnd.path !== null && portionRow(state, toEnd.norm, toEnd.path) === null) return refuse("portion_unknown");
-  if (info.from !== null && !info.from.includes(kindOf(from))) return refuse("relation_ends_refused", { code: "from" });
-  if (info.to !== null && !info.to.includes(kindOf(to))) return refuse("relation_ends_refused", { code: "to" });
+  if (info.from !== null && !info.from.includes(kindOf(from))) return refuse("relation_ends_refused", { end: "from" as const });
+  if (info.to !== null && !info.to.includes(kindOf(to))) return refuse("relation_ends_refused", { end: "to" as const });
   if (fromEnd.norm === toEnd.norm && fromEnd.path === toEnd.path) return refuse("relation_self");
   const cites = relation.cites;
   const fromText = heldText(from);
@@ -307,7 +307,7 @@ export function writeRelation(
   hold: C.LayerHold,
   ctx: CallContext,
   relation: C.RelationWrite,
-): Outcome<C.Relation, RelationCodes, { readonly code?: string }> {
+): Outcome<C.Relation, RelationCodes, { readonly end?: "from" | "to"; readonly layerCode?: string }> {
   const held = LayerHoldOf.of(hold);
   return writeRelationAs(held.state, held.layer, ctx, relation);
 }

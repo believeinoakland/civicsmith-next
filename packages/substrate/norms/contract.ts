@@ -401,7 +401,8 @@ export type PassageUnknown = "passage_unknown";
 /** The caller is not a member acting in their own session: a machine never declares, adopts, confirms or records. */
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export type NotAMember = "not_a_member";
-/** A layer's validator refused the detail; the detail carries the layer's code. */
+/** A layer's validator refused the detail; the detail carries the layer's code (`layerCode`) where the item's answer
+ *  carries a detail (an op's refusal carries none). */
 export type DetailRefused = "detail_refused";
 /** A detail was given for a fact whose layer takes none. */
 export type DetailNotTaken = "detail_not_taken";
@@ -764,7 +765,7 @@ export type Relation = {
 
 /** The relationship kind is not one a layer claimed or added. */
 export type RelationKindUnregistered = "relation_kind_unregistered";
-/** An end's kind is not one the kind's registration allows; the detail names which end. */
+/** An end's kind is not one the kind's registration allows; the detail names which end (`end`). */
 export type RelationEndsRefused = "relation_ends_refused";
 /** The two ends are the same norm and portion. */
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
@@ -813,7 +814,7 @@ export const writeRelation: (
   | TextMalformed
   | DetailRefused
   | DetailNotTaken,
-  { readonly code?: string }
+  { readonly end?: "from" | "to"; readonly layerCode?: string }
 > = writeRelationImpl;
 
 /** The set asked is not one the core holds or a layer added. */
