@@ -29,6 +29,7 @@ import {
   PROJECT_A,
   page,
   refusedWith,
+  released,
   UNSTATED,
   value,
   type World,
@@ -339,7 +340,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, n.id)), { measure: true });
     const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
     assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, cited.id)), { measure: false, why: "text_not_held" });
-    const fenced = await norm(w, {}, hidden);
+    const fenced = await released(w, whole(hidden));
     assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, fenced.id)), { measure: true });
     assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, fenced.id)), { measure: false, why: "text_unread" });
     const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);

@@ -39,7 +39,7 @@ Open on `xcrk91` and taken (no code site cites them): n6r6980bz, nacj3vdne, neqx
 
 ## Questions
 
-- Q1 (technical, `jppjc8`/`hkb7fs`): a team-wide declaration whose text lies in a hidden project's document is not refused; only a restriction asked is checked against the text's projects. Recommend refusing it (or requiring the restriction) when the kind is restrictable; followed meanwhile: as the contract states.
+- Q1 (technical, `jppjc8`/`hkb7fs`): decided (§6 item 297); see "Q1 decided" under Fixes.
 - Q2 (technical, `gak90s`/`nxfm3b`): for an event as the adopting act, the passage is checked only for sight, not that it lies in the event's own capture (time's contract does not offer an event's documents). Recommend a time read of an event's attested documents at level 3.
 - Q3 (technical, `0vn2hx`): `readPassage` is asynchronous while `normOf` is synchronous; contract change 4 states the limit. Recommend keeping it unless a layer needs the newer-capture answer synchronously.
 
@@ -65,6 +65,7 @@ Each fix has a case that fails on the code before it (checked by running the new
 - V16 fixed: `Norm.proposal` is `null` to a viewer who may not fully see the proposal's project (`s291f9`).
 - V17 fixed: the eight notices on `xcrk91` are taken (`canon notices xcrk91 --take`); no code change was needed. For the coordinator to close.
 - V18 fixed: the package-wide `xcrk91` citation is removed from the norm table (`s6cae3`).
+- Q1 decided (§6 item 297): a declaration naming a passage (text, citing passage, copy, period bounds, basis) in a document held in, or restricted to, a hidden project is refused `restriction_refused` unless it is restricted to projects that name each such project; `holdPortion`, `recordForce` and `recordKnownThrough` refuse the same on a norm whose restriction (none, for a team-wide one) does not cover the passage's projects, so project-confidential material reaches team-wide sight only by an owner's release (`jppjc8`). Contract change 6. Six cases that declared a team-wide norm on hidden material now declare a policy restricted to the project, released by an owner where a viewer outside it must see the norm (`released` in `support.ts`), their assertions unchanged; two new cases (declare over every passage it names with a team-wide control; portion, force and known-through) fail on the code before (checked by reverting `src/`). Suite: 110 cases, all passing; Biome clean.
 
 ### Contract changes
 
@@ -73,6 +74,7 @@ Each fix has a case that fails on the code before it (checked by running the new
 3. `proposeToNorms` adds `RequestTaken` (`request_taken`). No other contract uses it.
 4. `RegistrationMalformed`'s doc adds a name given twice; `registerLayer`'s doc says the core holds a copy. Used by judgments, law, policies and standards (code unchanged).
 5. Docs only: `NormUnknown` and `SupersessionRefused` name the one exception (a hidden successor still refuses a second); `RestrictionRefused` drops the detail promise; `recordForce` states the citation lies within the portion's passage.
+6. `holdPortion`, `recordForce` and `recordKnownThrough` add `RestrictionRefused` (`restriction_refused`, reused); its doc and `declareNorm`'s now cover every passage an act names, not only a restriction asked. No other contract uses these ops or the code (`grep packages/*/*/contract.ts`).
 
 ### Decision for the coordinator to record
 

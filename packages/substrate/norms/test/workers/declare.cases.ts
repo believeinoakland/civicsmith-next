@@ -235,6 +235,44 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+  "a declaration resting on a hidden project's material is refused unless restricted to cover it; team-wide material declares team-wide":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const policy = { kind: "policy", citation: "HSO 4/21" };
+      const rests: Record<string, unknown>[] = [
+        {},
+        { held: { state: "cited", citedBy: whole(hidden) } },
+        { copy: { declared: "codifier", saysOfItself: [page(hidden, 1)], currentThrough: null } },
+        {
+          copy: {
+            declared: "codifier",
+            saysOfItself: [],
+            currentThrough: { date: "2025-01-01", cites: page(hidden, 3) },
+          },
+        },
+        { period: { start: on("2020-01-01", page(hidden, 2)), end: UNSTATED } },
+        { period: { start: UNSTATED, end: on("2030-12-31", page(hidden, 2)) } },
+        { basis: { enactment: page(hidden, 0) } },
+        { basis: { captures: [whole(doc), whole(hidden)] } },
+      ];
+      for (const over of rests) {
+        const text = "held" in over ? [] : over === rests[0] ? [whole(doc), whole(hidden)] : whole(doc);
+        refusedWith(await act(w, declareNorm, declaration(text, { ...policy, ...over })), "restriction_refused");
+        refusedWith(await act(w, declareNorm, declaration(text, over)), "restriction_refused");
+        const kept = await wrote(w, declareNorm, declaration(text, { ...policy, ...over, restrictedTo: [PROJECT_A] }));
+        assert.deepEqual(kept.notPublic, { releaseBy: [PROJECT_A] });
+      }
+      const open = await wrote(w, declareNorm, declaration(whole(doc), policy));
+      assert.equal(open.notPublic, null);
+      assert.equal(value(await act(w, readNorm, { norm: open.id }, w.ctx.bo)).norm.id, open.id);
+      const law = await norm(w, { period: { start: on("2020-01-01", page(doc, 2)), end: UNSTATED } }, doc);
+      assert.equal(value(await act(w, readNorm, { norm: law.id }, w.ctx.bo)).norm.id, law.id);
+    },
+
   // canon:atkneg — A declaration may name the inquiry it was declared from, answered only to a viewer who may see that inquiry
   "a declaration names the inquiry it was declared from, withheld from a viewer who may not see it": async (s) => {
     const w = await world(s);

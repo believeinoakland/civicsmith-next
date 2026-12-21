@@ -333,6 +333,27 @@ function hiddenProjects(state: NormsState, ctx: CallContext, text: readonly Cite
   return out;
 }
 
+/** Whether a restriction to `restrictedTo` (`null` for team-wide sight) covers the sight of every passage: each hidden
+ *  project a passage's document lies in, or is restricted to, is one of the projects named. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+export function restrictionCovers(
+  state: NormsState,
+  ctx: CallContext,
+  passages: readonly CitedPassage[],
+  restrictedTo: readonly string[] | null,
+): boolean {
+  const named = new Set(restrictedTo ?? []);
+  for (const project of hiddenProjects(state, ctx, passages)) if (!named.has(project)) return false;
+  return true;
+}
+
+/** The projects a held norm is restricted to, as the call sees its bundle; `null` for a team-wide norm. */
+export function normRestriction(state: NormsState, ctx: CallContext, norm: string): readonly string[] | null {
+  const view = readBundle(state.record, ctx, norm as Id<string>);
+  return view.ok ? (view.value.restrictedTo ?? null) : null;
+}
+
 // ---- the act ----
 
 /** What a declaration is, its parts judged, before the norm is written. */
@@ -374,8 +395,8 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   if (!issuer.ok) return issuer;
   for (const event of eventsNamed(period.value, basis.value))
     if (!eventSeen(state, ctx, event)) return refuse("event_unknown");
-  for (const one of passagesNamed(held.value, copy.value, period.value, basis.value))
-    if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
+  const passages = passagesNamed(held.value, copy.value, period.value, basis.value);
+  for (const one of passages) if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
   if (inverted(period.value)) return refuse("period_inverted");
   if (a.supersedes !== null) {
     const old = state.normRow(ctx, a.supersedes);
@@ -385,13 +406,8 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   }
   if (a.inquiry !== null && !heldAndVisible(state.record, ctx, a.inquiry as Id<string>).ok)
     return refuse("inquiry_unseen");
-  if (a.restrictedTo !== null) {
-    if (!registered.registration.restrictable) return refuse("restriction_refused");
-    const named = new Set(a.restrictedTo);
-    const text = held.value.state === "text" ? held.value.text : [];
-    for (const project of hiddenProjects(state, ctx, text))
-      if (!named.has(project)) return refuse("restriction_refused");
-  }
+  if (a.restrictedTo !== null && !registered.registration.restrictable) return refuse("restriction_refused");
+  if (!restrictionCovers(state, ctx, passages, a.restrictedTo)) return refuse("restriction_refused");
   const validator = registered.layer.registration.detail.norm;
   let detail: JsonValue = a.detail;
   if (validator === undefined) {

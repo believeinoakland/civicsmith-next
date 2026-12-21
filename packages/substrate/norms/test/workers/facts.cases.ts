@@ -27,6 +27,7 @@ import {
   page,
   portion,
   refusedWith,
+  released,
   value,
   whole,
   world,
@@ -345,13 +346,41 @@ export const Cases = casesObject({
     void DAY;
   },
 
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+  "a portion, force or known-through record resting on a hidden project's material is refused on a team-wide norm":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const n = await released(w, [whole(doc), whole(hidden)], {}, (r) =>
+        wrote(w, holdPortion, { norm: r.id, path: "9", passage: whole(hidden), requires: [] }),
+      );
+      const hold = { norm: n.id, path: "1", passage: whole(doc), requires: [] };
+      refusedWith(await act(w, holdPortion, { ...hold, passage: whole(hidden) }), "restriction_refused");
+      refusedWith(await act(w, holdPortion, { ...hold, requires: [whole(hidden)] }), "restriction_refused");
+      await wrote(w, holdPortion, hold);
+      const force = { norm: n.id, path: "9", force: "mandatory", cites: whole(hidden), detail: null, reason: "Shall." };
+      refusedWith(await act(w, recordForce, force), "restriction_refused");
+      await wrote(w, recordForce, { ...force, path: "1", cites: whole(doc) });
+      const known = { norm: n.id, through: "2026-01-10", source: whole(hidden), reason: "Checked the order." };
+      refusedWith(await act(w, recordKnownThrough, known), "restriction_refused");
+      const law = await norm(w, {}, doc);
+      refusedWith(await act(w, recordKnownThrough, { ...known, norm: law.id }), "restriction_refused");
+      await wrote(w, recordKnownThrough, { ...known, norm: law.id, source: whole(doc) });
+      const kept = await norm(w, { kind: "policy", citation: "HSO 5/21", restrictedTo: [PROJECT_A] }, hidden);
+      await wrote(w, holdPortion, { norm: kept.id, path: "1", passage: whole(hidden), requires: [] });
+      await wrote(w, recordForce, { ...force, norm: kept.id, path: "1" });
+      await wrote(w, recordKnownThrough, { ...known, norm: kept.id });
+    },
+
   "a withdrawal is refused for a fact unknown or unseen, a portion, a blank reason, and a caller not a member": async (
     s,
   ) => {
     const w = await world(s);
     const board = await entity(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await norm(w, {}, hidden);
+    const n = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
     await portion(w, n, "1");
     const portionId = value(await act(w, readNorm, { norm: n.id })).portions[0]?.id;
     const benchmark = await wrote(w, declareBenchmark, { norm: n.id, body: board, reason: "Compared." });
@@ -367,9 +396,12 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await wrote(w, declareNorm, declaration([whole(doc), whole(hidden)]));
-    const open = await wrote(w, holdPortion, { norm: n.id, path: "1", passage: whole(doc), requires: [] });
-    const fenced = await wrote(w, holdPortion, { norm: n.id, path: "2", passage: whole(hidden), requires: [] });
+    let open = { id: "" };
+    let fenced = { id: "" };
+    const n = await released(w, [whole(doc), whole(hidden)], {}, async (r) => {
+      open = await wrote(w, holdPortion, { norm: r.id, path: "1", passage: whole(doc), requires: [] });
+      fenced = await wrote(w, holdPortion, { norm: r.id, path: "2", passage: whole(hidden), requires: [] });
+    });
     const seen = (id: string, who: "ann" | "bo") => heldAndVisible(w.intake.hold, w.ctx[who], id as Id<string>).ok;
     assert.equal(seen(open.id, "bo"), true);
     assert.equal(seen(fenced.id, "ann"), true);

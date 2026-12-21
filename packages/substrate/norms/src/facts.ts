@@ -19,7 +19,7 @@ import {
   parseRecordKnownThrough,
   parseWithdrawFact,
 } from "./declare.ts";
-import { bodyOf, eventSeen } from "./declare-norm.ts";
+import { bodyOf, eventSeen, normRestriction, restrictionCovers } from "./declare-norm.ts";
 import {
   factIndex,
   heldText,
@@ -120,6 +120,7 @@ export async function holdPortionRun(
   | C.TextNotHeld
   | C.PortionNotInText
   | C.PortionHeld
+  | C.RestrictionRefused
 > {
   const args = parseHoldPortion(given);
   if (!args.ok) return args;
@@ -131,6 +132,8 @@ export async function holdPortionRun(
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   if (![at, ...requires].every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
+  if (!restrictionCovers(state, ctx, [at, ...requires], normRestriction(state, ctx, args.value.norm)))
+    return refuse("restriction_refused");
   const held = heldText(row);
   if (held === null) return refuse("text_not_held");
   const portion: Portion<DocumentId> = {
@@ -199,6 +202,7 @@ export async function recordForceRun(
   | C.ForceHeld
   | C.DetailRefused
   | C.DetailNotTaken
+  | C.RestrictionRefused
 > {
   const args = parseRecordForce(given);
   if (!args.ok) return args;
@@ -211,6 +215,8 @@ export async function recordForceRun(
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
+  if (!restrictionCovers(state, ctx, [cites], normRestriction(state, ctx, args.value.norm)))
+    return refuse("restriction_refused");
   const held = heldText(row);
   if (held === null) return refuse("text_not_held");
   const norm = text(row.id);
@@ -560,6 +566,7 @@ export async function recordKnownThroughRun(
   | C.PassageUnknown
   | C.TextNotHeld
   | C.ThroughPastRetrieval
+  | C.RestrictionRefused
 > {
   const args = parseRecordKnownThrough(given);
   if (!args.ok) return args;
@@ -573,6 +580,8 @@ export async function recordKnownThroughRun(
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   if (!state.sees(ctx, source.document)) return refuse("passage_unknown");
+  if (!restrictionCovers(state, ctx, [source], normRestriction(state, ctx, args.value.norm)))
+    return refuse("restriction_refused");
   if (heldText(row) === null) return refuse("text_not_held");
   const retrieved = retrievalDays(state, ctx, source.document);
   if (retrieved !== null && through > retrieved.latest) return refuse("through_past_retrieval");

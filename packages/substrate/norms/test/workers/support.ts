@@ -115,6 +115,7 @@ import {
   type NormsStart,
   openNorms,
   registerLayer,
+  releaseNorm,
   startNorms,
 } from "../../contract.ts";
 
@@ -690,6 +691,25 @@ export async function norm(
   ctx: CallContext = w.ctx.ann,
 ): Promise<Norm> {
   return wrote(w, declareNorm, declaration(whole(document), over), ctx);
+}
+
+/** A team-wide norm resting on a hidden project's material, by the one way there is to one (`jppjc8`): declares a
+ *  policy restricted to `PROJECT_A` as Ann (the declaration given, its text the passages given), lets `attach` record
+ *  what rests on it while it is restricted, then releases it to the team as Ada, an owner of the project, and answers it as declared. */
+export async function released(
+  w: World,
+  text: CitedPassage | readonly CitedPassage[],
+  over: Record<string, unknown> = {},
+  attach: (n: Norm) => Promise<unknown> = async () => undefined,
+): Promise<Norm> {
+  const n = await wrote(
+    w,
+    declareNorm,
+    declaration(text, { kind: "policy", citation: "HSO 4/21", ...over, restrictedTo: [PROJECT_A] }),
+  );
+  await attach(n);
+  value(releaseNorm(w.layers.policies, w.ctx.ada, { norm: n.id as never, reason: "The order was published." }));
+  return n;
 }
 
 /** Holds a portion of the norm at the path, its passage the norm's first text passage. */

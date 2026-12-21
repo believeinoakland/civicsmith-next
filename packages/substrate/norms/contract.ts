@@ -596,13 +596,18 @@ export type HeldMalformed = "held_malformed";
 export type PeriodInverted = "period_inverted";
 /** The inquiry named is unknown, or the declaring member may not see it. */
 export type InquiryUnseen = "inquiry_unseen";
-/** A restriction was asked for a kind that keeps team-wide sight, or the projects named do not include every hidden
- *  project a passage of the text lies in, or the record refused the restriction; an op's refusal carries no detail. */
+/** A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text,
+ *  citing passage, copy, period bounds or basis; a portion's passage or requirements; a force's citation; a
+ *  known-through source) lies in a document held in, or restricted to, a hidden project that the norm's restriction
+ *  (none, for a team-wide norm or declaration) does not name, so a member never makes project-confidential material
+ *  team-wide by declaring or attaching it; or the record refused the restriction. An op's refusal carries no
+ *  detail. */
 export type RestrictionRefused = "restriction_refused";
 
 /** Takes a declaration (the citation as written, the kind, the issuer, the held state, the copy, the period, the
  *  version's basis, the norm it supersedes or `null`, the member's reason, the inquiry it is declared from or `null`,
- *  the projects of the confidential material its text was captured from or `null`, and the kind's detail), matches the
+ *  the projects of the confidential material its text was captured from or `null` (refused where a passage it
+ *  names lies in material of a hidden project those projects do not name), and the kind's detail), matches the
  *  citation against the profiles' sources, composes the instrument's key, has the kind's layer judge the detail, and
  *  writes the norm's bundle, as the caller's act. A correction is a new norm superseding the old; a declaration is
  *  never edited. When its text is held, a norm superseding a cited or not-found entry holds it from then on. */
@@ -679,10 +684,18 @@ export type PortionUnknown = "portion_unknown";
  *  as the caller's act. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const holdPortion: Op<
   { readonly norm: string; readonly path: string; readonly passage: unknown; readonly requires: readonly unknown[] },
   HeldPortion,
-  ArgumentsMalformed | NotAMember | NormUnknown | PassageUnknown | TextNotHeld | PortionNotInText | PortionHeld,
+  | ArgumentsMalformed
+  | NotAMember
+  | NormUnknown
+  | PassageUnknown
+  | TextNotHeld
+  | PortionNotInText
+  | PortionHeld
+  | RestrictionRefused,
   "authored"
 > = holdPortionImpl;
 
@@ -724,6 +737,7 @@ export type ForceUnknown = "force_unknown";
 // canon:j5zbxx — A member confirms each force, and a machine's force label is a proposal until then
 // canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const recordForce: Op<
   {
     readonly norm: string;
@@ -745,7 +759,8 @@ export const recordForce: Op<
   | ForceUnknown
   | ForceHeld
   | DetailRefused
-  | DetailNotTaken,
+  | DetailNotTaken
+  | RestrictionRefused,
   "authored"
 > = recordForceImpl;
 
@@ -1147,6 +1162,7 @@ export type ThroughPastRetrieval = "through_past_retrieval";
  *  "stated" where none has one (a member's upload). */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 // canon:p49erd — A known-through date is no later than its source's latest retrieval day, except a member's upload, answered as stated
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const recordKnownThrough: Op<
   { readonly norm: string; readonly through: string; readonly source: unknown; readonly reason: string },
   KnownThrough,
@@ -1157,7 +1173,8 @@ export const recordKnownThrough: Op<
   | NormUnknown
   | PassageUnknown
   | TextNotHeld
-  | ThroughPastRetrieval,
+  | ThroughPastRetrieval
+  | RestrictionRefused,
   "authored"
 > = recordKnownThroughImpl;
 

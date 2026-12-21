@@ -38,6 +38,7 @@ import {
   page,
   portion,
   refusedWith,
+  released,
   UNSTATED,
   value,
   type World,
@@ -78,21 +79,17 @@ export const Cases = casesObject({
       const w = await world(s);
       const doc = captured(w);
       const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-      const cited = await wrote(
-        w,
-        declareNorm,
-        declaration([], {
-          citation: "Harbour notice 40",
-          held: { state: "cited", citedBy: whole(hidden) },
-          copy: {
-            declared: "codifier",
-            saysOfItself: [page(hidden, 1), page(doc, 1)],
-            currentThrough: { date: "2025-01-01", cites: page(hidden, 3) },
-          },
-          period: { start: on("2020-01-01", page(hidden, 2)), end: UNSTATED },
-          basis: { enactment: page(hidden, 0) },
-        }),
-      );
+      const cited = await released(w, [], {
+        citation: "Harbour notice 40",
+        held: { state: "cited", citedBy: whole(hidden) },
+        copy: {
+          declared: "codifier",
+          saysOfItself: [page(hidden, 1), page(doc, 1)],
+          currentThrough: { date: "2025-01-01", cites: page(hidden, 3) },
+        },
+        period: { start: on("2020-01-01", page(hidden, 2)), end: UNSTATED },
+        basis: { enactment: page(hidden, 0) },
+      });
       assert.deepEqual(cited.held, { state: "cited", citedBy: whole(hidden) });
       const read = value(await act(w, readNorm, { norm: cited.id }, w.ctx.bo));
       assert.deepEqual(read.norm.held, { state: "cited", citedBy: null });
@@ -100,14 +97,10 @@ export const Cases = casesObject({
       assert.deepEqual(read.norm.period, { start: UNSTATED, end: UNSTATED });
       assert.equal(read.norm.basis, null);
       assert.ok(!JSON.stringify(read).includes(hidden));
-      const n = await norm(
-        w,
-        {
-          citation: "Harbour notice 41",
-          period: { start: on("2020-01-01", page(hidden, 0)), end: on("2030-12-31", page(doc, 0)) },
-        },
-        doc,
-      );
+      const n = await released(w, whole(doc), {
+        citation: "Harbour notice 41",
+        period: { start: on("2020-01-01", page(hidden, 0)), end: on("2030-12-31", page(doc, 0)) },
+      });
       assert.equal(at(w, n, "2025-06-01").answer, "in_force");
       assert.deepEqual(at(w, n, "2025-06-01", w.ctx.bo).reason, { boundNotStated: "start" });
     },
@@ -283,10 +276,11 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await wrote(w, declareNorm, declaration([whole(doc), whole(hidden)], { citation: "Harbour notice 50" }));
-    await portion(w, n, "1");
+    const n = await released(w, [whole(doc), whole(hidden)], { citation: "Harbour notice 50" }, async (r) => {
+      await portion(w, r, "1");
+      await wrote(w, holdPortion, { norm: r.id, path: "2", passage: whole(hidden), requires: [] });
+    });
     assert.equal(value(portionOf(w.norms, w.ctx.bo, n.id, "1" as never)).path, "1");
-    await wrote(w, holdPortion, { norm: n.id, path: "2", passage: whole(hidden), requires: [] });
     refusedWith(portionOf(w.norms, w.ctx.bo, n.id, "2" as never), "portion_unknown");
     refusedWith(
       await act(w, inForceAt, { norm: n.id, instrument: null, path: "2", date: "2025-01-01" }, w.ctx.bo),

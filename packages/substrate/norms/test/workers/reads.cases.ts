@@ -18,6 +18,7 @@ import {
   pkg,
   portion,
   refusedWith,
+  released,
   UNSTATED,
   value,
   type World,
@@ -112,8 +113,7 @@ export const Cases = casesObject({
   "normOf and portionOf answer for the layers, refusing what is not held or not seen": async (s) => {
     const w = await world(s);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
-    const n = await norm(w, {}, hidden);
-    await portion(w, n, "1");
+    const n = await released(w, whole(hidden), {}, (r) => portion(w, r, "1"));
     assert.equal(value(normOf(w.norms, w.ctx.ann, n.id)).id, n.id);
     assert.equal(value(portionOf(w.norms, w.ctx.ann, n.id, "1" as never)).path, "1");
     refusedWith(portionOf(w.norms, w.ctx.ann, n.id, "2" as never), "portion_unknown");
