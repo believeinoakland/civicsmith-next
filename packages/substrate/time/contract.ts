@@ -525,7 +525,7 @@ export type PartUnknown = "part_unknown";
 export type WhenStale = "when_stale";
 /** A precedes relation names a pair whose dates already settle the order. */
 export type OrderSettled = "order_settled";
-/** No event would remain with an attestation. */
+/** No event would remain with an attestation the caller may see. */
 export type SplitEmpty = "split_empty";
 
 /** Where an event took place, as given: an entity (a place or a body's chamber), or the words a document states, or
@@ -1280,9 +1280,14 @@ export type DeadlinesRead = {
 };
 
 /** Takes a position and a limit, and answers a page of the local facts a live deadline reads that are due for
- *  confirmation, their confirmation lapsed or never made: the facts each registered source's live deadlines are
- *  counted on (its rule's calendar, through the governing lines), with what the sources answered. */
+ *  confirmation, their confirmation lapsed or never made, or disputed: the facts each registered source's live
+ *  deadlines are counted on (its rule's calendar, through the governing lines), and of each holiday calendar they are
+ *  counted on, the current year's holidays and, from 1 November, the coming year's, with what the sources answered. A
+ *  year's holidays are due from 1 November of the year before on the profile's local day; an unconfirmed year not yet
+ *  due is not listed, even where a count reads it. Where the profile has no zone the engine knows, there is no local
+ *  day: no year is added, and every unconfirmed year a count reads is listed. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export const factsDue: Op<
   { readonly after: string | null; readonly limit: number },
   Page<LocalFact> & { readonly read: DeadlinesRead },

@@ -1,5 +1,5 @@
 // The contract's own record as its bundle holds it: `bundle.md`, the record's document; `contract.json`, the contract
-// entity, its kind, its instrument's key and its period; and one `terms/<n>.json` per version of its terms, with that
+// entity, its kind, its instrument and its period; and one `terms/<n>.json` per version of its terms, with that
 // version's text, the document amending it and its clauses. Who held a version and when is read from contracts' own
 // table, which takes them from the write the record stamped. Every write goes through `kernel/record`'s one write path,
 // in the caller's transaction.
@@ -9,7 +9,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type GivenFile, type Promoted, promote, readBundle, readFile } from "@civicsmith/kernel-record";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "@civicsmith/substrate-entities";
-import type { Clause, ContractKind, ContractRecord, Period, TermsVersion, VersionNumber } from "../contract.ts";
+import type {
+  Clause,
+  ContractInstrument,
+  ContractKind,
+  ContractRecord,
+  Period,
+  TermsVersion,
+  VersionNumber,
+} from "../contract.ts";
 import { CONTRACT_TYPE, HELD_STATE, PACKAGE_NAME } from "./declare.ts";
 import { must } from "./outcome.ts";
 import { type ContractsState, runIn, text } from "./state.ts";
@@ -24,7 +32,7 @@ const termsPath = (version: number): string => `terms/${version}.json`;
 export type HeldRecord = {
   readonly contract: EntityId;
   readonly kind: ContractKind;
-  readonly instrument: InstrumentKey | null;
+  readonly instrument: ContractInstrument | null;
   readonly period: Period;
 };
 
@@ -41,19 +49,29 @@ export type HeldVersion = {
 export type Indexed = {
   readonly bundle: Id<string>;
   readonly kind: ContractKind;
-  readonly instrument: InstrumentKey | null;
+  readonly instrument: ContractInstrument | null;
 };
+
+/** The index's two columns for an instrument: its key, and whether it is the instrument whose key reads unpublished
+ *  at source. */
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+const columnsOf = (instrument: ContractInstrument | null) => ({
+  key: typeof instrument === "string" ? instrument : null,
+  unpublished: instrument !== null && typeof instrument !== "string" ? 1 : 0,
+});
 
 /** The contract's index row, read through the transaction when one is open; `null` while it has no record. */
 export function indexed(state: ContractsState, contract: EntityId, tx: Transaction | null = null): Indexed | null {
-  const statement = sql`SELECT bundle, kind, instrument FROM ${CONTRACT} WHERE entity = ${contract}`;
+  const statement = sql`SELECT bundle, kind, instrument, unpublished FROM ${CONTRACT} WHERE entity = ${contract}`;
   const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
   if (row === undefined) return null;
-  return {
-    bundle: text(row.bundle) as Id<string>,
-    kind: text(row.kind) as ContractKind,
-    instrument: row.instrument === null ? null : (text(row.instrument) as InstrumentKey),
-  };
+  const instrument: ContractInstrument | null =
+    row.instrument !== null
+      ? (text(row.instrument) as InstrumentKey)
+      : Number(row.unpublished) === 1
+        ? { key: "unpublished_at_source", contract }
+        : null;
+  return { bundle: text(row.bundle) as Id<string>, kind: text(row.kind) as ContractKind, instrument };
 }
 
 /** The record's document: the core fields, the ones the record writes left for it to write. */
@@ -110,9 +128,10 @@ export function createRecord(state: ContractsState, tx: Transaction, ctx: CallCo
       resolves: [],
     }),
   );
+  const { key, unpublished } = columnsOf(held.instrument);
   runIn(
     tx,
-    sql`INSERT INTO ${CONTRACT} (entity, bundle, kind, instrument) VALUES (${held.contract}, ${made.bundle}, ${held.kind}, ${held.instrument})`,
+    sql`INSERT INTO ${CONTRACT} (entity, bundle, kind, instrument, unpublished) VALUES (${held.contract}, ${made.bundle}, ${held.kind}, ${key}, ${unpublished})`,
   );
   return made;
 }
@@ -148,9 +167,10 @@ export function reviseRecord(
       resolves: [],
     }),
   );
+  const { key, unpublished } = columnsOf(held.instrument);
   runIn(
     tx,
-    sql`UPDATE ${CONTRACT} SET kind = ${held.kind}, instrument = ${held.instrument} WHERE entity = ${held.contract}`,
+    sql`UPDATE ${CONTRACT} SET kind = ${held.kind}, instrument = ${key}, unpublished = ${unpublished} WHERE entity = ${held.contract}`,
   );
   return made;
 }

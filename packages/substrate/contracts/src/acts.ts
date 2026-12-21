@@ -2,7 +2,7 @@
 // terms and each clause, and setting its period. Each runs in one transaction on contracts' handle, which the record's
 // write joins, so the index and the bundle land together or not at all.
 
-import type { InstrumentKey } from "@civicsmith/found-passages";
+import { instrumentKey, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, transact } from "@civicsmith/kernel-store";
@@ -13,6 +13,7 @@ import type {
   ClauseNotInText,
   ClauseRef,
   ClauseUnknown,
+  ContractInstrument,
   ContractRecord,
   InstrumentHeld,
   InstrumentKeyUnresolved,
@@ -24,7 +25,6 @@ import type {
   PeriodInverted,
   RecordAbsent,
   RecordHeld,
-  UnpublishedAtSource,
   VersionNumber,
   VersionStale,
   VersionUnknown,
@@ -43,16 +43,7 @@ import {
 } from "./bundle.ts";
 import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import {
-  documentId,
-  instrumentKey,
-  passage,
-  passages,
-  passageWithin,
-  portionPath,
-  requirements,
-  unpublishedAtSource,
-} from "./passages.ts";
+import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
@@ -115,24 +106,26 @@ export async function setKindRun(
 }
 
 /** Holds the next version of the contract's terms. The first composes the instrument's key from the citation and the
- *  profiles; a later one follows the latest version, amended by a document the call may see. */
+ *  profiles, or, where the citation names a body's contracts source the profiles mark as publishing no numbers and
+ *  states none, holds the text under the instrument whose key reads unpublished at source, named by the contract; a
+ *  later one follows the latest version, amended by a document the call may see. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
 export async function holdTermsRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly instrument: InstrumentKey; readonly version: VersionNumber },
+  { readonly instrument: ContractInstrument; readonly version: VersionNumber },
   | ArgumentsMalformed
   | NotAContract
   | RecordAbsent
   | PassageUnknown
   | InstrumentKeyUnresolved
-  | UnpublishedAtSource
   | InstrumentHeld
   | VersionUnknown
   | VersionStale
@@ -159,12 +152,16 @@ export async function holdTermsRun(
     if (amendedBy !== null && !state.sees(ctx, amendedBy)) return refuse("passage_unknown");
     let instrument = index.instrument;
     if (instrument === null) {
-      const composed = instrumentKey(state.jurisdiction(), citation);
-      if (!composed.ok)
-        return refuse(unpublishedAtSource(composed) ? "unpublished_at_source" : "instrument_key_unresolved");
-      const [taken] = runIn(tx, sql`SELECT entity FROM ${CONTRACT} WHERE instrument = ${composed.key}`);
-      if (taken !== undefined && text(taken.entity) !== contract) return refuse("instrument_held");
-      instrument = composed.key;
+      const jurisdiction = state.jurisdiction();
+      const composed = instrumentKey(jurisdiction, citation);
+      if (composed.ok) {
+        const [taken] = runIn(tx, sql`SELECT entity FROM ${CONTRACT} WHERE instrument = ${composed.key}`);
+        if (taken !== undefined && text(taken.entity) !== contract) return refuse("instrument_held");
+        instrument = composed.key;
+      } else if (unpublishedAtSource(jurisdiction, composed)) {
+        // No number names it, so the contract does: no other contract's terms can hold this instrument.
+        instrument = { key: "unpublished_at_source", contract };
+      } else return refuse("instrument_key_unresolved");
     }
     const version = (latest + 1) as VersionNumber;
     const made = reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), instrument }, [
@@ -191,7 +188,8 @@ export async function holdClauseRun(
 > {
   const args = parseClause(given);
   if (!args.ok) return args;
-  const path = portionPath(args.value.path);
+  const parsed = parsePortionPath(args.value.path);
+  const path = parsed.ok ? parsed.path : null;
   const at = passage(args.value.passage);
   const requires = requirements(args.value.requires);
   if (path === null || at === null || requires === null || requires.length > PASSAGES_MAX)
@@ -208,7 +206,7 @@ export async function holdClauseRun(
     if (index.instrument === null || number < 1 || number > versionCount(state, contract, tx))
       return refuse("version_unknown");
     const version = heldVersion(state, ctx, index.bundle, number);
-    if (!quoted.every((one) => passageWithin(one, version.text))) return refuse("clause_not_in_text");
+    if (!quoted.every((one) => heldWithin(one, version.text))) return refuse("clause_not_in_text");
     if (version.clauses.some((clause) => clause.path === path)) return refuse("clause_held");
     const revised: HeldVersion = { ...version, clauses: [...version.clauses, { path, passage: at, requires }] };
     reviseRecord(state, tx, ctx, index.bundle, heldRecord(state, ctx, index.bundle), [revised]);

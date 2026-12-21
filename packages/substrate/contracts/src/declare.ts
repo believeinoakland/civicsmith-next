@@ -2,7 +2,6 @@
 // with the parsers their arguments enter by from outside. A parser checks only each argument's type; what each holds is
 // judged by the op itself.
 
-import type { InstrumentKey } from "@civicsmith/found-passages";
 import {
   declareIdKind,
   type IdKind,
@@ -26,6 +25,7 @@ import type {
   ClauseNotInText,
   ClauseRef,
   ClauseUnknown,
+  ContractInstrument,
   ContractKind,
   ContractMoney,
   ContractRead,
@@ -46,7 +46,6 @@ import type {
   SubcontractHeld,
   SubcontractSelf,
   TextMalformed,
-  UnpublishedAtSource,
   VersionNumber,
   VersionStale,
   VersionUnknown,
@@ -273,13 +272,12 @@ export const setKind: Op<
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 export const holdTerms: Op<
   TermsArgs,
-  { readonly instrument: InstrumentKey; readonly version: VersionNumber },
+  { readonly instrument: ContractInstrument; readonly version: VersionNumber },
   | ArgumentsMalformed
   | NotAContract
   | RecordAbsent
   | PassageUnknown
   | InstrumentKeyUnresolved
-  | UnpublishedAtSource
   | InstrumentHeld
   | VersionUnknown
   | VersionStale,

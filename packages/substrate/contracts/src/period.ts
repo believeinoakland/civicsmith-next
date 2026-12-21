@@ -1,11 +1,11 @@
 // A contract's period: each bound read from outside, the order of the bounds judged, the validity form made from them
 // on every write (and again on every read, from the bounds the call may see), so the two are never set apart.
 import { bounds, compare, type DateTime, type Precision, type Validity } from "@civicsmith/found-civil-time";
-import type { PortionPath } from "@civicsmith/found-passages";
+import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { ClauseRef, Period, PeriodBound } from "../contract.ts";
-import { isObject, portionPath } from "./passages.ts";
+import { isObject } from "./passages.ts";
 
 const PRECISIONS: readonly Precision[] = ["day", "minute", "second", "edtf"];
 
@@ -33,7 +33,8 @@ export function boundOf(value: unknown): GivenBound | undefined {
   if ("refused" in bounds(dateTime)) return undefined;
   const cites = value.cites;
   if (!isObject(cites) || Object.keys(cites).some((key) => key !== "version" && key !== "path")) return undefined;
-  const path = portionPath(cites.path);
+  const parsed = parsePortionPath(cites.path);
+  const path = parsed.ok ? parsed.path : null;
   const version = cites.version;
   if (path === null || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1) return undefined;
   return { stated: true, value: dateTime as AsJson<DateTime>, cites: { version, path } };
