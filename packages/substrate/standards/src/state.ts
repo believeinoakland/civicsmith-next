@@ -1,10 +1,9 @@
 // What standards holds between its start and the calls it serves: the core's handle and the hold the core gave it.
-// Nothing here is per request: the hold is fixed at startup and every read asks the core.
+// Nothing here is per request: the hold is fixed at startup and every read asks the core. The state is itself the
+// handle the composition root passes on, so no module-level registry maps handles to states.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type LayerHold, type Norms, roleKinds } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-
-const STATES = new WeakMap<object, StandardsState>();
 
 export class StandardsState {
   readonly norms: Norms;
@@ -14,18 +13,17 @@ export class StandardsState {
     this.norms = norms;
   }
 
-  /** The handle the composition root passes on. */
+  /** The handle the composition root passes on: this state. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   handle(): C.Standards {
-    const handle = Object.freeze({}) as C.Standards;
-    STATES.set(handle, this);
-    return handle;
+    return this as unknown as C.Standards;
   }
 
   /** The state behind a handle; a handle standards did not make is a defect. */
   static of(standards: C.Standards): StandardsState {
-    const state = STATES.get(standards);
-    if (state === undefined) throw new TypeError("standards: the handle is not one startStandards made");
-    return state;
+    if (!((standards as unknown) instanceof StandardsState))
+      throw new TypeError("standards: the handle is not one startStandards made");
+    return standards as unknown as StandardsState;
   }
 
   /** The core's hold on standards' layer; asking before the core registered it is a defect. */

@@ -39,7 +39,7 @@ const MODES: readonly C.AdoptionMode[] = ["by_reference", "voluntary", "by_accre
 const WORDS_MAX = 500;
 
 /** The most local amendments one adoption names. */
-const AMENDMENTS_MAX = 200;
+export const AMENDMENTS_MAX = 200;
 
 /** Whether a standard's text, held as its detail says, is kept inside the team: its access is reading room or
  *  paywalled. */
@@ -184,10 +184,12 @@ export function judgeAdoption(state: StandardsState, ctx: CallContext, judged: A
   if (!MODES.includes(mode)) return refused("mode_unknown");
   const listed = given.localAmendments ?? [];
   if (!Array.isArray(listed) || listed.length > AMENDMENTS_MAX) return refused("detail_malformed");
+  // The local amendments are a set: each portion held once, in the order first given.
   const localAmendments: PortionPath[] = [];
   for (const one of listed) {
     const path = parsePortionPath(one);
     if (!path.ok || !("norm" in judged.act)) return refused("amendment_not_in_act");
+    if (localAmendments.includes(path.path)) continue;
     if (!portionOf(state.norms, ctx, judged.act.norm, path.path).ok) return refused("amendment_not_in_act");
     localAmendments.push(path.path);
   }

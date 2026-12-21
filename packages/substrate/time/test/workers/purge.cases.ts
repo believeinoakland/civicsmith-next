@@ -2,7 +2,17 @@
 // until the rebuild on the scheduler's alarm derives them again and sets off the cascade over each moved date.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { attest, cascadesAfter, eventsFor, holdEvent, readEvent, sequence, whoWasSent } from "../../contract.ts";
+import {
+  attest,
+  cascadesAfter,
+  eventDocuments,
+  eventOf,
+  eventsFor,
+  holdEvent,
+  readEvent,
+  sequence,
+  whoWasSent,
+} from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -42,6 +52,8 @@ export const Cases = casesObject({
     await w.purgeBundle(doc);
     refusedWith(await act(w, readEvent, { event: held.id }), "when_stale", "never served stale");
     refusedWith(await act(w, sequence, { a: held.id, b: other.id }), "when_stale");
+    refusedWith(eventOf(w.time, w.ctx.ann, held.id), "when_stale");
+    refusedWith(eventDocuments(w.time, w.ctx.ann, held.id), "when_stale", "refused as eventOf refuses");
     const listed = value(
       await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 10 }),
     );

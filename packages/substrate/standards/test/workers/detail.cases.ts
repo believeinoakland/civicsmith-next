@@ -1,17 +1,23 @@
 // What standards' validators hold and refuse, seen through the core's acts: a standard's own detail, a clause's
 // force, and a body's adoption of an edition; and an adoption's detail as standards reads it.
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Adoption,
+  type AdoptionJudged,
+  adoptionsOf,
   declareNorm,
   holdPortion,
   normsOfKinds,
   readNorm,
   recordAdoption,
   recordForce,
+  withdrawFact,
 } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { adoptionDetail, type StandardDetail } from "../../contract.ts";
+import { judgeAdoption } from "../../src/detail.ts";
+import { StandardsState } from "../../src/state.ts";
 import {
   act,
   attestedEvent,
@@ -229,7 +235,39 @@ export const Cases = casesObject({
         });
         assert.equal((again.detail as { mode: string }).mode, mode);
       }
+      // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+      const twice = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: null,
+        act: { norm: ordinance.id },
+        cites: page(actDoc, 0),
+        from: { date: "2021-07-01" },
+        detail: { edition: "2020", localAmendments: ["§ 3(b)", " § 3(b) "], mode: "by_reference" },
+        reason: "Adopted.",
+      });
+      assert.deepEqual(adoptionDetail(w.standards, w.ctx.ann, twice), expected, "each portion is held once");
     },
+
+  // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+  "a local amendment that is not a portion the adopting norm holds is refused amendment_not_in_act": async (s) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const actDoc = captured(w);
+    const code = await standard(w);
+    const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
+    await wrote(w, holdPortion, { norm: ordinance.id, path: "§ 3(b)", passage: page(actDoc, 0), requires: [] });
+    const judged = (localAmendments: string[]) => {
+      const outcome = judgeAdoption(StandardsState.of(w.standards), w.ctx.ann, {
+        adopted: { kind: "standard", detail: code.detail },
+        act: { norm: ordinance.id, kind: "ordinance" },
+        detail: { edition: "2020", localAmendments, mode: "by_reference" },
+      } as AdoptionJudged);
+      return outcome.ok ? "held" : outcome.code;
+    };
+    assert.equal(judged(["§ 3(b)"]), "held");
+    assert.equal(judged(["§ 9"]), "amendment_not_in_act");
+    assert.equal(judged(["§ 3(b)", "§ 3(c)"]), "amendment_not_in_act");
+  },
 
   // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
   "an adoption is refused another edition, no edition, an unknown mode, an amendment not in the act, or a contract's signing":
@@ -316,4 +354,45 @@ export const Cases = casesObject({
     });
     assert.equal(adoptionDetail(w.standards, w.ctx.ann, ofLaw), null);
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "an adoption's detail is not answered where the core lists the adoption to no one: an event act, a start or a passage unseen, or withdrawn":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const code = await standard(w);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const meeting = await attestedEvent(w, hidden, "2021-06-01", "meeting", [board]);
+      const byEvent = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: board,
+        act: { event: meeting.id },
+        cites: page(hidden, 0),
+        from: { date: "2021-07-01" },
+        detail: { edition: "2020", localAmendments: [], mode: "voluntary" },
+        reason: "The board adopted the code at its June meeting.",
+      });
+      const listedTo = (ctx: CallContext) =>
+        value(adoptionsOf(w.norms, ctx, code.id)).map((one) => one.adoption.id as string);
+      assert.deepEqual(listedTo(w.ctx.bo), []);
+      assert.equal(adoptionDetail(w.standards, w.ctx.bo, byEvent), null, "an event act and its passage Bo may not see");
+      assert.deepEqual(adoptionDetail(w.standards, w.ctx.ann, byEvent), byEvent.detail);
+      const actDoc = captured(w);
+      const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
+      const fromHidden = await wrote(w, recordAdoption, {
+        norm: code.id,
+        body: null,
+        act: { norm: ordinance.id },
+        cites: whole(actDoc),
+        from: { event: meeting.id },
+        detail: { edition: "2020", localAmendments: [], mode: "by_reference" },
+        reason: "The ordinance adopts the code from the meeting.",
+      });
+      assert.equal(adoptionDetail(w.standards, w.ctx.bo, fromHidden), null, "a start at an event Bo may not see");
+      assert.deepEqual(adoptionDetail(w.standards, w.ctx.ann, fromHidden), fromHidden.detail);
+      // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+      await wrote(w, withdrawFact, { fact: fromHidden.id, reason: "Recorded against the wrong meeting." });
+      assert.equal(adoptionDetail(w.standards, w.ctx.ann, fromHidden), null, "a withdrawn adoption is not listed");
+    },
 });

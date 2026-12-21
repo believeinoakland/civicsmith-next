@@ -5,7 +5,14 @@ import { test } from "node:test";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { AdoptionJudged, DeclarationJudged } from "@civicsmith/substrate-norms";
-import { judgeAdoption, judgeForce, judgeIncorporation, judgeStandard, keptInTeam } from "../src/detail.ts";
+import {
+  AMENDMENTS_MAX,
+  judgeAdoption,
+  judgeForce,
+  judgeIncorporation,
+  judgeStandard,
+  keptInTeam,
+} from "../src/detail.ts";
 import type { StandardsState } from "../src/state.ts";
 
 const ctx = {} as CallContext;
@@ -133,6 +140,7 @@ test("an adoption is refused with the code naming its fault", () => {
     [{ ...fine, mode: "by_osmosis" }, byNorm, "mode_unknown"],
     [{ ...fine, localAmendments: ["§ 3"] }, byEvent("vote", []), "amendment_not_in_act"],
     [{ ...fine, localAmendments: [""] }, byNorm, "amendment_not_in_act"],
+    [{ ...fine, localAmendments: Array.from({ length: AMENDMENTS_MAX + 1 }, () => "§ 3") }, byNorm, "detail_malformed"],
   ];
   for (const [detail, act, code] of cases)
     assert.equal(judged(detail, act), code, `${JSON.stringify(detail)} ${JSON.stringify(act)}`);

@@ -89,6 +89,11 @@ export const Cases = casesObject({
       await act(w, editionInForce, { designation: " MHS 101 ", standard: null, body: board, date: "2023-01-01" }),
     );
     assert.deepEqual(byName, at("2023-01-01"));
+    assert.deepEqual(
+      value(editionAt(w.standards, w.ctx.ann, { designation: " MHS 101 ", body: board, date: "2023-01-01" })),
+      at("2023-01-01"),
+      "editionAt trims the designation as the op does",
+    );
     // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
     await wrote(w, withdrawFact, { fact: later.id, reason: "Recorded against the wrong board." });
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");
@@ -150,6 +155,36 @@ export const Cases = casesObject({
     const undated = await event(w, null, "vote");
     const unread = await adopt(w, code, by, { event: undated.id });
     assert.deepEqual(at("2025-07-01"), { answer: "undetermined", why: "start_undetermined", adoptions: [unread.id] });
+  },
+
+  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  "the lag is counted from a start at an event dated as one day, and is null for a start banded as several": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const board = await entity(w);
+    const doc = captured(w);
+    const code = await standard(w, dated(doc, "2020-01-01"), {}, doc);
+    const at = (date: string) =>
+      value(editionAt(w.standards, w.ctx.ann, { designation: "MHS 101", body: board, date }));
+    const day = await event(w, "2021-06-15", "vote");
+    const onDay = await adopt(w, code, await ordinance(w, board), { event: day.id });
+    assert.deepEqual(at("2021-08-01"), {
+      answer: "edition",
+      standard: code.id,
+      edition: "2020",
+      adoption: onDay.id,
+      lagDays: 531,
+    });
+    const month = await event(w, { value: "2022-06", precision: "edtf", zone: "America/Halifax" }, "vote");
+    const banded = await adopt(w, code, await ordinance(w, board), { event: month.id });
+    assert.deepEqual(at("2022-08-01"), {
+      answer: "edition",
+      standard: code.id,
+      edition: "2020",
+      adoption: banded.id,
+      lagDays: null,
+    });
   },
 
   // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event

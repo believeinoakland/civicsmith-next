@@ -3,7 +3,7 @@
 // nothing of its own.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
 import {
   type Adoption,
@@ -25,7 +25,7 @@ import {
   parseStandardsByDesignation,
 } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { dayNumber, trimmedText } from "./shapes.ts";
+import { dayNumber, passageIn, trimmedText } from "./shapes.ts";
 import { StandardsState } from "./state.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -33,8 +33,29 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 /** The most norms one page of the core's listing holds. */
 const KINDS_PAGE = 500;
 
-/** A standard as standards reads it; the norm must be a standard, whose detail standards validated. */
-const standardRead = (norm: Norm): C.StandardRead => ({ norm, detail: norm.detail as unknown as C.StandardDetail });
+/** A standard as standards reads it; the norm must be a standard, whose detail standards validated. The core answers
+ *  the norm's text as the call may read it, so an edition's date or a target resting on a passage not within that
+ *  text is answered as not held: a target is the standard's own words, kept with its text. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function standardRead(norm: Norm): C.StandardRead {
+  const held = norm.detail as unknown as C.StandardDetail;
+  const text = norm.held.state === "text" ? norm.held.text : [];
+  const readable = (cites: CitedPassage) => passageIn(cites, text) !== null;
+  const dated = held.editionDate;
+  const target = held.target;
+  const detail: C.StandardDetail = {
+    ...held,
+    editionDate: dated !== null && readable(dated.cites) ? dated : null,
+    target:
+      target !== null &&
+      [target.metric.cites, target.threshold.cites, target.period.cites].every(readable) &&
+      ("cites" in target.definition ? readable(target.definition.cites) : true)
+        ? target
+        : null,
+  };
+  return { norm, detail };
+}
 
 /** The standard a norm's id names, as the call may see it. */
 function standardOf(
@@ -191,7 +212,9 @@ export function editionAtOf(
 ): Outcome<C.EditionInForce, N.EntityUnknown | N.DateMalformed> {
   const day = dayNumber(ask.date);
   if (day === null) return refuse("date_malformed");
-  const editions = editionsOf(state, ctx, ask.designation);
+  // Designations are held trimmed (`judgeStandard`); one blank or past its limit names no edition held.
+  const designation = trimmedText(ask.designation, DESIGNATION_MAX);
+  const editions = designation === null ? [] : editionsOf(state, ctx, designation);
   const [any] = editions;
   if (any === undefined) return accept(undetermined("none_decides", []));
   // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
@@ -242,10 +265,14 @@ export async function editionInForceRun(
 
 // ---- an adoption's detail ----
 
-/** An adoption's detail as standards validated it, where the adopted norm is a standard and the call may see the act. */
+/** An adoption's detail as standards validated it, where the adopted norm is a standard and the core lists the
+ *  adoption to the call: its sight of the act, the passage and the start is the core's, judged once there. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function adoptionDetail(standards: C.Standards, ctx: CallContext, adoption: Adoption): C.AdoptionDetail | null {
   const state = StandardsState.of(standards);
   if (!standardOf(state, ctx, adoption.norm).ok) return null;
-  if ("norm" in adoption.act && !normOf(state.norms, ctx, adoption.act.norm).ok) return null;
+  const listed = adoptionsOf(state.norms, ctx, adoption.norm);
+  if (!listed.ok || !listed.value.some((one) => one.adoption.id === adoption.id)) return null;
   return adoption.detail as unknown as C.AdoptionDetail;
 }

@@ -44,6 +44,7 @@ import {
   STANDARDS_PACKAGE as STANDARDS_PACKAGEImpl,
   standardsByDesignation as standardsByDesignationImpl,
 } from "./src/declare.ts";
+import { AMENDMENTS_MAX as AMENDMENTS_MAXImpl } from "./src/detail.ts";
 import { adoptionDetail as adoptionDetailImpl, editionAt as editionAtImpl } from "./src/reads.ts";
 import { incorporatesKind as incorporatesKindImpl, startStandards as startStandardsImpl } from "./src/start.ts";
 
@@ -106,30 +107,52 @@ export type StandardDetail = {
   readonly target: Target | null;
 };
 
-/** The codes standards' validators refuse with, which the core carries as `detail_refused`'s detail. A detail is not
- *  an object of its fields, or names a field beyond them (a force's detail, which is none, included); a designation
- *  or edition is missing or past its limit, or an edition's date is not a date or its passage not within the
- *  standard's held text; the access is not one of the three; a target is malformed or a passage of it not within the
- *  held text; a force is not requires, recommends or allows; an incorporation names no edition; an incorporation's or
- *  an adoption's edition is not the edition of the standard it names; an adoption names no edition, a mode not one of
- *  the three, or a local amendment that is not a portion the adopting act holds (an event holds none); or the adopting
- *  act is an event of a contract's signing. */
+/** A detail is not an object of its fields, or names a field beyond them (a force's detail, which is none, included);
+ *  or an adoption's local amendments are not a list of at most `AMENDMENTS_MAX`. */
+export type DetailMalformed = "detail_malformed";
+/** A designation is missing, blank or past `DESIGNATION_MAX`. */
+export type DesignationMalformed = "designation_malformed";
+/** A standard's or an adoption's edition is missing, blank or past `EDITION_MAX`: an edition is never defaulted. */
+// canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
+export type EditionMissing = "edition_missing";
+/** An edition's date is not a calendar date, or its passage is not within the standard's held text. */
+export type EditionDateMalformed = "edition_date_malformed";
+/** An incorporation's or an adoption's edition is not the edition of the standard it names. */
+export type EditionMismatched = "edition_mismatched";
+/** The access is not free, reading room, paywalled or `null`. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+export type AccessUnknown = "access_unknown";
+/** A target is malformed, or a passage of it is not within the standard's held text. */
+export type TargetMalformed = "target_malformed";
+/** A force is not requires, recommends or allows. */
 // canon:9qgwr6 — A clause's force is requires, recommends or allows, read from the text and cited
+export type ForceNotAClauseForce = "force_not_a_clause_force";
+/** An incorporation names no edition. */
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
+export type IncorporationWithoutEdition = "incorporation_without_edition";
+/** An adoption's mode is not one of the three. */
+export type ModeUnknown = "mode_unknown";
+/** A local amendment is not a portion the adopting act holds; an event holds none. */
+// canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+export type AmendmentNotInAct = "amendment_not_in_act";
+/** The adopting act is an event of a contract's signing. */
 // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
+export type SigningNotAdoption = "signing_not_adoption";
+
+/** The codes standards' validators refuse with, which the core carries as `detail_refused`'s detail. */
 export type StandardsDetailCode =
-  | "detail_malformed"
-  | "designation_malformed"
-  | "edition_missing"
-  | "edition_date_malformed"
-  | "edition_mismatched"
-  | "access_unknown"
-  | "target_malformed"
-  | "force_not_a_clause_force"
-  | "incorporation_without_edition"
-  | "mode_unknown"
-  | "amendment_not_in_act"
-  | "signing_not_adoption";
+  | DetailMalformed
+  | DesignationMalformed
+  | EditionMissing
+  | EditionDateMalformed
+  | EditionMismatched
+  | AccessUnknown
+  | TargetMalformed
+  | ForceNotAClauseForce
+  | IncorporationWithoutEdition
+  | ModeUnknown
+  | AmendmentNotInAct
+  | SigningNotAdoption;
 
 // ---- adoption, the standards' detail ----
 
@@ -137,8 +160,12 @@ export type StandardsDetailCode =
 // canon:4w31cw — An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode
 export type AdoptionMode = "by_reference" | "voluntary" | "by_accreditation";
 
+/** The most local amendments one adoption names. */
+export const AMENDMENTS_MAX: 200 = AMENDMENTS_MAXImpl;
+
 /** An adoption's detail, which the core holds as its one value: the edition adopted, its local amendments (portions
- *  of the adopting act that amend the adopted edition) and the mode. Given to `recordAdoption` as its detail. */
+ *  of the adopting act that amend the adopted edition, each once, in the order first given) and the mode. Given to
+ *  `recordAdoption` as its detail. */
 // canon:4w31cw — An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode
 // canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
 // canon:7z5tac — Adoption, of a standard
@@ -151,9 +178,8 @@ export type AdoptionDetail = {
 // ---- incorporation ----
 
 /** Takes the incorporating law and its portion (or `null`), the standard, the edition incorporated, the passage of the
- *  law that makes it and the member's reason, and records `law_incorporates` through the core, as the caller's act;
- *  one with no edition, or another edition than the standard's own, is refused. A standard a binding norm incorporates
- *  binds the body (the core's `binds`). */
+ *  law that makes it and the member's reason, and records `law_incorporates` through the core, as the caller's act.
+ *  A standard a binding norm incorporates binds the body (the core's `binds`). */
 // canon:7b2ck1 — Incorporation, of a standard
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
@@ -184,15 +210,18 @@ export const incorporatesKind: (standards: Standards) => RelationshipKindName = 
 // ---- reads ----
 
 /** A standard as standards reads it: the core's norm and its detail, its access answered as a code that the edge
- *  words. */
+ *  words. The detail is answered as the core answers the norm: an edition's date or a target resting on a passage
+ *  that the call may not read in the norm's text (one in a document it may not see, or any passage of a text kept
+ *  inside the team, to a caller that is not a member) is `null`, a target being the standard's own words; the
+ *  designation, edition and access are answered to every caller. The edition in force reads the detail so. */
 // canon:qczjb6 — What members read of a norm
 export type StandardRead = { readonly norm: Norm; readonly detail: StandardDetail };
 
 /** The norm is not a standard. */
 export type NotAStandard = "not_a_standard";
 
-/** Takes a standard, and answers it with its detail. Its text, when reading room or paywalled, is answered to no
- *  caller that is not a member. */
+/** Takes a standard, and answers it with its detail. Its text, and its target, when reading room or paywalled, are
+ *  answered to no caller that is not a member. */
 export const readStandard: Op<
   { readonly standard: string },
   StandardRead,
@@ -250,9 +279,9 @@ export const editionInForce: Op<
   "look"
 > = editionInForceImpl;
 
-/** Takes the handle, the call's context, a designation, a body and a date, and answers the edition in force, for the
- *  packages above. With no edition of the designation held that the call may see, none decides, and the body is not
- *  checked. */
+/** Takes the handle, the call's context, a designation (trimmed, as the op trims it), a body and a date, and answers
+ *  the edition in force, for the packages above. With no edition of the designation held that the call may see, none
+ *  decides, and the body is not checked. */
 export const editionAt: (
   standards: Standards,
   ctx: CallContext,
@@ -260,7 +289,7 @@ export const editionAt: (
 ) => Outcome<EditionInForce, EntityUnknown | DateMalformed> = editionAtImpl;
 
 /** Takes the handle, the call's context and an adoption the core holds, and answers its detail as standards
- *  validated it, or `null` when the adopted norm is not a standard or the adoption's act is a norm the call may not
- *  see. */
+ *  validated it, or `null` when the adopted norm is not a standard, or the adoption is not one the core's
+ *  `adoptionsOf` lists to the call (withdrawn, or its act, its passage or its start one the call may not see). */
 export const adoptionDetail: (standards: Standards, ctx: CallContext, adoption: Adoption) => AdoptionDetail | null =
   adoptionDetailImpl;

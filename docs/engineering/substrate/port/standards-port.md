@@ -42,3 +42,21 @@ Ported 21 December 2026 on `claude/sub-l3-standards`, mode REDESIGN, from the `s
 - Q1 (technical, `2xchg0`): the member's-own-capture check for a reading-room or paywalled text is in no substrate contract; recommend intake's capture gate own it, as the survey's T5 proposed.
 - Q2 (technical, `qseccr`): the canon does not say whether an adoption by an act no longer in force still decides the edition; recommend yes (adoption is read as recorded; whether it binds is `binds`'s answer).
 - Package `CLAUDE.md` not edited: its dependency line should add `found/calc`; for the coordinator.
+
+## Fixes (from the blind verifier, `standards-verify.md`)
+
+- V1 fixed: `adoptionDetail` answers `null` unless the core's `adoptionsOf` lists the adoption to the call (its act, passage and start judged once, by the core), so a withdrawn adoption is `null` too; contract doc changed; case with an event act on a hidden document, a start at a hidden event, and a withdrawal.
+- V2 fixed: `standardRead` answers a target or an edition's date resting on a passage not within the norm's text as the core answers it as `null` (`5cajqx`: the target is the standard's own words; D8 superseded); the read, the listing and the lag all read it so; case: the assistant gets `target: null`, `editionDate: null`, lag `null`, a member all three.
+- V3 fixed: the 5 notices taken (`canon notices 23t589 --take`). `n5jt8f051` (`Norm`: what rests on an unseen passage reads as not held) is applied by V2's fix; `n1ybt9fb6` (`layerCode`), `nt96zn8v0` (`end`): `incorporate` is an op, whose refusal carries no detail; `npkjdecgm` (supersession exception) and `nz2tfxq6a` (a name given twice): standards supersedes nothing itself and registers one kind and one role, so no change. The "none open" above was wrong.
+- V4 fixed: a case with a dated edition shows the lag counted from an event dated as one day (531) and `null` for a month's band.
+- V5 fixed: a workerd case runs `judgeAdoption` with the real core and shows `amendment_not_in_act` for a norm act lacking the portion; the plain-Node test shows `AMENDMENTS_MAX + 1` refused `detail_malformed`. The op's `detail_refused` grounds stay indistinguishable through the op, as the core's contract says (an op's refusal carries no detail); the codes are shown on the validators.
+- V6 fixed: `editionAt` trims the designation as the op does (blank or too long names none); contract doc says so; case.
+- V7 fixed: local amendments are held as a set, each once in first-given order (a normalization, not a refusal); `AdoptionDetail` doc says so; case.
+- V8 fixed: the module-level `WeakMap` is gone; the state is itself the handle, as in norms.
+- V9 fixed: each of the 12 codes is its own declared type with its own doc comment, `StandardsDetailCode` their union; `incorporate`'s doc no longer restates its refusals. `AMENDMENTS_MAX` (200) exported, as the refusal names it.
+- V10 fixed: the package `CLAUDE.md` describes the code and tests and lists `found/calc` (D1); recording D1 in §6 stays the coordinator's.
+- V11 fixed: time's purge case shows `eventOf` and `eventDocuments` both refused `when_stale`.
+
+Contract changes in this round (standards only; no package's contract uses `substrate/standards`, by `grep packages/*/*/contract.ts`): `adoptionDetail` (narrowed to the core's listing), `StandardRead`/`readStandard` docs (target and edition date withheld with the text), `editionAt` doc (trimmed), `AdoptionDetail` doc (a set), `StandardsDetailCode` split into 12 named types (same union), `AMENDMENTS_MAX` added, `incorporate` doc trimmed. Time's contract is unchanged in this round.
+
+Checks: `pnpm turbo run typecheck test --filter=...@civicsmith/substrate-standards --filter=...@civicsmith/substrate-time`: 39 of 39 tasks; standards 40 tests, time 83, norms 110, all pass. `biome check packages/substrate/standards`: clean.
