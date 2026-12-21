@@ -23,4 +23,4 @@ Layers register with `registerLayer` (kinds, claimed relation roles, own relatio
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/work`, `found/calc`, `found/civil-time`, `found/jurisdictions`, `found/passages`, `substrate/entities`, `substrate/time`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/work`, `kernel/provenance`, `found/calc`, `found/civil-time`, `found/jurisdictions`, `found/passages`, `substrate/entities`, `substrate/time`. No third-party dependency.

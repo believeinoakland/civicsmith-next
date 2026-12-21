@@ -23,7 +23,8 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { Provenance } from "@civicsmith/kernel-provenance";
+import type { ProjectsUnreadable, RecordHold, ReleaseNotOwner, ReleaseUnrestricted } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -32,7 +33,7 @@ import type {
   PackageName,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -48,8 +49,8 @@ import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
 // ---- ids ----
 
 /** A norm's id kind: prefix `STD`, sequential, the old record's form, so every id already written stays valid. One
- *  sequence per year serves every kind, a restricted policy's included: a gap can tell a caller one was made, the
- *  stated limit of harvest map §6 item 276(7). */
+ *  sequence per year serves every kind, a restricted policy's included: a gap can tell a caller one was made, a stated
+ *  limit. */
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export declare const NORM_ID: IdKind<"STD">;
 
@@ -82,14 +83,16 @@ export declare const NORMS_PACKAGE: PackageDeclaration<MeaningScope>;
 export type Norms = Branded<object, "Norms">;
 
 /** What the core is given at startup: its store handle; its holds on ops, the record (with the norm bundle type
- *  declared), the dimension registry and work; the handles of entities and time; the jurisdiction reader; and the
- *  clock. */
+ *  declared), the dimension registry and work; the handle of `kernel/provenance`, whose receipts give a capture's
+ *  retrieval days (`recordKnownThrough`, `VersionBasis`); the handles of entities and time; the jurisdiction reader;
+ *  and the clock. */
 export type NormsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly dimension: DimensionHold;
   readonly work: WorkHold;
+  readonly provenance: Provenance;
   readonly entities: Entities;
   readonly time: Time;
   readonly jurisdiction: JurisdictionReader;
@@ -209,8 +212,9 @@ export type AdoptionJudged = {
   readonly detail: JsonValue;
 };
 
-/** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged, and
- *  answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A validator not
+/** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
+ *  relation's with its two ends' kinds and details, so a detail that repeats an end's can be refused where it
+ *  differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A validator not
  *  given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what the validator
  *  answers, as one value, and never reads into it. */
 export type DetailValidators = {
@@ -223,8 +227,8 @@ export type DetailValidators = {
     ctx: CallContext,
     judged: {
       readonly kind: RelationshipKindName;
-      readonly from: NormKind;
-      readonly to: NormKind;
+      readonly from: { readonly kind: NormKind; readonly detail: JsonValue };
+      readonly to: { readonly kind: NormKind; readonly detail: JsonValue };
       readonly detail: JsonValue;
     },
   ) => Outcome<JsonValue, ForeignCode>;
@@ -255,7 +259,6 @@ export type RegistrationMalformed = "registration_malformed";
 
 /** Takes the handle and a layer's registration, and returns the layer's hold, or refuses. Called once per layer by its
  *  start, before `openNorms`. */
-// canon:xcrk91 — `substrate/norms`: the shape all four norms share
 export declare function registerLayer(
   norms: Norms,
   registration: LayerRegistration,
@@ -314,7 +317,11 @@ export type ArgumentsMalformed = "arguments_malformed";
 export type TextMalformed = "text_malformed";
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
 export type DateMalformed = "date_malformed";
-/** No norm has that id, or the call's sight may not see it: a restricted norm is answered exactly so. */
+/** No norm has that id, or the call's sight may not see it. A restricted norm is, to a caller who may not see it,
+ *  absent everywhere: refused exactly so where named, and every row of the core's that names it (a relation, an
+ *  override by it, an adoption whose act it is, a supersession link, a version of an instrument, a proposal's
+ *  `adoptedAs`) is neither answered, applied nor counted by any read or act here, each answer computed as if it were
+ *  not held. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type NormUnknown = "norm_unknown";
 /** The kind is not one a layer has registered. */
@@ -446,7 +453,8 @@ export type PeriodBound =
 export type Period = { readonly start: PeriodBound; readonly end: PeriodBound };
 
 /** What a version rests on: an enactment (a passage or an event), or two held captures of one address whose texts
- *  differ, in which case its start is the band after the earlier capture's retrieval and on or before the later's. */
+ *  differ, in which case its start is the band after the earlier capture's retrieval and on or before the later's,
+ *  each retrieval read from `kernel/provenance`'s receipts of the capture. */
 // canon:qtcrnm — Every version seen is kept, resting on an enactment or on two differing captures of one address
 // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
 export type VersionBasis =
@@ -455,7 +463,8 @@ export type VersionBasis =
 
 /** A passage of the norm's text as read now: the passage, its document's standing in the record, and whether a newer
  *  capture of that document holds the passage (`null` while none is newer), so a changed text is seen and nothing is
- *  moved. */
+ *  moved. A newer capture is a later revision of the document's bundle (`kernel/record`'s history); whether it holds
+ *  the passage is the passage reader's judgment, the one that answers a passage's sight. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type PassageStanding = {
   readonly passage: CitedPassage;
@@ -470,7 +479,7 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
 
 /** A norm as the core holds it and every read answers it: its id; kind; citation as written; issuer; the source its
  *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it
- *  supersedes and the norm superseding it; the version's basis; who declared it, when, and why the team holds its
+ *  supersedes and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared it, when, and why the team holds its
  *  government to it, in their words; the proposal it was adopted from; the inquiry it was declared from (`null`, and
  *  withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as its
  *  layer validated it; and its text's passages as read now. */
@@ -793,7 +802,8 @@ export type Override = {
 export type KindNotTheLayers = "kind_not_the_layers";
 
 /** Takes a layer's hold, the call's context and an override, and writes it as the caller's act, or refuses. Only a
- *  layer whose kind the overriding norm is writes it (policies'); the in-force read applies it whatever the kind. */
+ *  layer whose kind the overriding norm is writes it (policies'); the in-force read applies it whatever the kind, to a
+ *  caller who may see the overriding norm alone (`NormUnknown`). */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export declare function writeOverride(
   hold: LayerHold,
@@ -829,7 +839,13 @@ export declare function releaseNorm(
   release: { readonly norm: NormId; readonly reason: string },
 ): Outcome<
   { readonly norm: NormId; readonly by: Actor; readonly at: Instant },
-  NotAMember | NormUnknown | KindNotTheLayers | TextMalformed | ForeignCode
+  | NotAMember
+  | NormUnknown
+  | KindNotTheLayers
+  | TextMalformed
+  | ReleaseUnrestricted
+  | ReleaseNotOwner
+  | ProjectsUnreadable
 >;
 
 // ---- whether a norm binds a body ----
@@ -985,7 +1001,8 @@ export type Binding =
   | { readonly answer: "undetermined"; readonly why: BindingUndetermined; readonly restsOn: readonly BindingBasis[] };
 
 /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the
- *  body on that date; writes nothing. Read by obligations, the slices and the layers. */
+ *  body on that date; writes nothing. An adoption whose act is a norm the call may not see is neither read nor named
+ *  (`NormUnknown`). Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
@@ -1005,7 +1022,8 @@ export declare const bindsAt: Op<
 >;
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
- *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. */
+ *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. An adoption
+ *  whose act is a norm the call may not see is neither listed nor counted (`NormUnknown`). */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export type WhomItBinds = {
@@ -1043,7 +1061,9 @@ export type KnownThrough = {
 export type ThroughPastRetrieval = "through_past_retrieval";
 
 /** Takes a norm whose text is held, a date, the passage of the source checked and a reason, and records that the
- *  version is known in force through that date, as the caller's act. */
+ *  version is known in force through that date, as the caller's act: "retrieved", refused past the latest local
+ *  retrieval day among `kernel/provenance`'s receipts of the passage document's captures, where it has a receipt;
+ *  "stated" where none has one (a member's upload). */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 // canon:p49erd — A known-through date is no later than its source's latest retrieval day, except a member's upload, answered as stated
 export declare const recordKnownThrough: Op<
@@ -1100,7 +1120,8 @@ export type InForceAsk =
   | { readonly instrument: InstrumentKey; readonly path: PortionPath | null; readonly date: string };
 
 /** Takes the handle, the call's context and what is asked, and answers what was in force; writes nothing. A whole
- *  norm is never answered overridden: an override is a portion's. */
+ *  norm is never answered overridden: an override is a portion's. A version or an overriding norm the call may not
+ *  see is neither read, applied nor named (`NormUnknown`). */
 // canon:7twzkr — The in-force read writes nothing
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -1127,7 +1148,6 @@ export declare const inForceAt: Op<
 /** Takes the handle, and returns the read registered in time's slot `registerInForceResolver` (`startNorms` registers
  *  it): `inForce` over the whole norm, answering in force as "in", not in force as "out" and undetermined as
  *  "undetermined", with the version that was; an id that names no norm the call may see as `null`. */
-// canon:xcrk91 — `substrate/norms`: the shape all four norms share
 export declare function inForceResolver(
   norms: Norms,
 ): (
@@ -1249,14 +1269,46 @@ export type TextUnnamed = "text_unnamed";
 
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words; a norm's acceptance carries
  *  the declaration's fields that the proposal leaves open, and always the member's own reason) and performs the act it
- *  proposes as the member's own, at most once, the uptake kept. A proposer's stated reason never serves as the
- *  member's. */
+ *  proposes as the member's own, at most once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`,
+ *  `recordForce`, `writeRelation` with the claiming layer's validator, `recordAdoption` or `recordImposition`, each
+ *  refusing as that act does. A proposer's stated reason never serves as the member's. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
 export declare const acceptNormsProposal: Op<
   Acceptance<NormsProposal> & { readonly declaration: JsonValue; readonly reason: string },
   { readonly made: Id<string> },
-  ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown | ProposalAdopted | TextUnnamed | ForeignCode,
+  | ArgumentsMalformed
+  | TextMalformed
+  | DateMalformed
+  | NotAMember
+  | ProposalUnknown
+  | ProposalAdopted
+  | TextUnnamed
+  | OwnWordsRequired
+  | KindUnregistered
+  | NormUnknown
+  | EntityUnknown
+  | EventUnknown
+  | PassageUnknown
+  | HeldMalformed
+  | PeriodInverted
+  | SupersessionRefused
+  | InquiryUnseen
+  | RestrictionRefused
+  | TextNotHeld
+  | PortionUnknown
+  | PortionNotInText
+  | ForceUnknown
+  | ForceHeld
+  | RelationKindUnregistered
+  | RelationEndsRefused
+  | RelationSelf
+  | RelationUncited
+  | EffectiveMissing
+  | AdoptingActRefused
+  | NotAnImposer
+  | DetailRefused
+  | DetailNotTaken,
   "authored"
 >;
 
@@ -1264,8 +1316,10 @@ export declare const acceptNormsProposal: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal, and answers it as a proposal, never as what it proposes; one made for a project only to a
- *  viewer who may fully see that project. */
+ *  viewer who may fully see that project, and any proposal only to a viewer who may see every passage and norm it
+ *  names; to any other viewer it is answered exactly as unknown. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export declare const readProposal: Op<
   { readonly proposal: string },
   HeldProposal,
@@ -1274,7 +1328,8 @@ export declare const readProposal: Op<
 >;
 
 /** Takes a project or `null` (proposals made for none), a state (`open`, `adopted` or `all`), a position and a limit
- *  (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see. */
+ *  (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as `readProposal` does;
+ *  any other is neither listed nor counted. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export declare const proposals: Op<
   { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },

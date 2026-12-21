@@ -26,11 +26,13 @@ import type {
   Actor,
   Clock,
   ExpungeGround,
+  GroundIncomplete,
   MeaningScope,
+  NothingToExpunge,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { Acceptance, OwnWordsRequired, Proposed, WorkHold } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
@@ -103,13 +105,15 @@ export type OrganisationsStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity, and
- *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension`, the
+ *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
+ *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), the
  *  consumer `interest-checks` with `kernel/scheduler` (it evaluates the checks within its budget over what the record
  *  already holds, fetching nothing, and holds their results, idempotently), and its work kinds (a proposed person, line
  *  or identity match) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
  *  startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
+// canon:ttfbje — A member's ties are seen by that member and by administrators
 export declare function startOrganisations(
   start: OrganisationsStart,
 ): Outcome<
@@ -331,8 +335,15 @@ export type LineBasis =
   | { readonly sourceRow: { readonly system: string; readonly key: string; readonly identifier: string } }
   | { readonly testimony: { readonly author: Actor; readonly statement: string } };
 
-/** A line's end: a registered entity; or, for a member's declared tie alone, the member's handle. */
+/** A line's end: a registered entity; or, for a member's declared tie alone, the member's handle. A declared tie keeps
+ *  its own narrowest sight, its member and administrators, and no caller of the assistant's class: it is answered
+ *  only by `readLine`, `tiesOf`, `tiesConcerning` and `attestTies`, to that sight, and to any other caller exactly as
+ *  if none were held. No other read here (`linesOf`, `structureAt`, `holderAt`, `partiesOf`, `proceedingLinks`,
+ *  `careerOf`, `staffingAt`, `personAt`), the line reader, the dimension read or an interest check answers or counts
+ *  one, whoever calls. */
 // canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export type LineEnd = { readonly entity: EntityId } | { readonly member: Actor };
 
 /** How a member chose a declared tie to be disclosed in a case concerning the tied entity: as the team's, the
@@ -438,6 +449,7 @@ export declare const recordLine: Op<
   },
   { readonly line: LineId },
   | ArgumentsMalformed
+  | NotAMember
   | TextMalformed
   | VocabularyUnknown
   | EntityRefused
@@ -457,7 +469,7 @@ export declare const recordLine: Op<
 export declare const withdrawLine: Op<
   { readonly line: string; readonly reason: string },
   { readonly line: LineId },
-  ArgumentsMalformed | TextMalformed | LineUnknown | LineWithdrawn,
+  ArgumentsMalformed | NotAMember | TextMalformed | LineUnknown | LineWithdrawn,
   "authored"
 >;
 
@@ -478,6 +490,17 @@ export type SourceLineRow = {
 /** More rows than one call takes (500). */
 export type RowsOver = "rows_over";
 
+/** Why one source row was not written: no identifier backs it, or a field is refused as `recordLine` refuses it. */
+export type SourceRowRefusal =
+  | BasisRefused
+  | VocabularyUnknown
+  | EntityRefused
+  | LineSelf
+  | ValidityMalformed
+  | EventUnknown
+  | TextMalformed
+  | HypothesisCited;
+
 /** Takes rows a source system holds (at most 500; seats and their holders from a legislative system's own records),
  *  and records a line from each row an identifier backs, asserted by a system rule and marked machine-written; a row
  *  already held is listed, not written twice. Pushed down by the slice that reads the source. */
@@ -487,7 +510,7 @@ export declare const importSourceLines: Op<
   readonly (
     | { readonly key: string; readonly written: LineId }
     | { readonly key: string; readonly held: LineId }
-    | { readonly key: string; readonly refused: string }
+    | { readonly key: string; readonly refused: SourceRowRefusal; readonly detail: string | null }
   )[],
   ArgumentsMalformed | RowsOver,
   "authored"
@@ -499,30 +522,49 @@ export declare const importSourceLines: Op<
 export declare const setSector: Op<
   { readonly entity: string; readonly sector: string; readonly basis: unknown },
   SectorHeld,
-  ArgumentsMalformed | EntityRefused | VocabularyUnknown | PassageUnknown,
+  ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | PassageUnknown,
   "authored"
 >;
 
-/** Takes nothing, and creates, for each office the active profiles name that is not yet held, an office entity in
- *  `substrate/entities`, marked machine-written and asserted by a system rule naming the profile's entry; idempotent.
- *  Admitted to an administrator's session, at setup and after a profile changes. */
+/** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
+ *  own): the office entity, the system rule that asserts it (the profile and its entry, the key that keeps seeding
+ *  idempotent), machine-written, and when. */
+// canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+export type SeededOffice = {
+  readonly office: EntityId;
+  readonly rule: { readonly profile: string; readonly entry: string };
+  readonly machineWritten: true;
+  readonly at: Instant;
+};
+
+/** Takes nothing, and creates, for each office entry the active profiles hold that no `SeededOffice` row keys yet, an
+ *  office entity in `substrate/entities` and its `SeededOffice` row, in one act; idempotent. Admitted to an
+ *  administrator's session, at setup and after a profile changes. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 // canon:r4ymb1 — An office is an entity distinct from its holder
 export declare const seedOffices: Op<
   Record<never, never>,
-  { readonly created: readonly EntityId[]; readonly held: number },
-  NotAnAdministrator | ForeignCode,
+  { readonly created: readonly SeededOffice[]; readonly held: number },
+  NotAnAdministrator | TextMalformed,
   "authored"
 >;
 
+/** Takes an office, and answers its `SeededOffice` row, or `null` when a member created it. */
+// canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+export declare function seededOffice(
+  organisations: Organisations,
+  ctx: CallContext,
+  office: EntityId,
+): SeededOffice | null;
+
 // ---- reads of lines and structure ----
 
-/** Takes a line, and answers it, as the call's sight allows. */
+/** Takes a line, and answers it, as the call's sight allows; a member's declared tie only to its own sight (`LineEnd`). */
 export declare const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | LineUnknown, "look">;
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
- *  are listed, a position and a limit (at most 500), and answers a page of its lines. Lines are not walked here: a
- *  chain is a preset of the one exploration. */
+ *  are listed, a position and a limit (at most 500), and answers a page of its lines, never a member's declared tie
+ *  (`LineEnd`). Lines are not walked here: a chain is a preset of the one exploration. */
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export declare const linesOf: Op<
   {
@@ -551,7 +593,8 @@ export type Structure = Truncated & {
   readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
 };
 
-/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date. */
+/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date,
+ *  never a member's declared tie (`LineEnd`). */
 // canon:2ks885 — The organizations ladder
 export declare const structureAt: Op<
   { readonly entity: string; readonly at: unknown; readonly kinds: readonly string[] | null },
@@ -573,7 +616,7 @@ export type HolderAt =
     };
 
 /** Takes an office (an entity of kind `office`) and a date, and answers who held it then, read over its `holds` lines
- *  alone; an organisation-level line is never read as a holder. */
+ *  alone, never a member's declared tie (`LineEnd`); an organisation-level line is never read as a holder. */
 // canon:0nexhf — From a name to a holder
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:qkn2ce — Holder
@@ -638,7 +681,7 @@ export declare const proceedingLinks: Op<
 >;
 
 /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line
- *  from them, in the order of their validity, undated ones last. */
+ *  from them, in the order of their validity, undated ones last; never a member's declared tie (`LineEnd`). */
 // canon:f85s4t — Every fact about a person lives with its one owner
 export declare const careerOf: Op<
   { readonly person: string; readonly after: string | null; readonly limit: number },
@@ -647,8 +690,8 @@ export declare const careerOf: Op<
   "look"
 >;
 
-/** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then, those
- *  undetermined, and beside them each roster's answer with its level, or that the payroll is held as a table and not
+/** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then (never a
+ *  member's declared employer tie, `LineEnd`), those undetermined, and beside them each roster's answer with its level, or that the payroll is held as a table and not
  *  read for overlaps. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
@@ -695,8 +738,10 @@ export declare const declareTie: Op<
 >;
 
 /** Takes a member (or `null` for the caller), and answers their declared ties, withdrawn ones included. Seen by that
- *  member and by administrators; any other caller is answered exactly as for a member with none. */
+ *  member and by administrators, never by a caller of the assistant's class; any other caller is answered exactly as
+ *  for a member with none. */
 // canon:ttfbje — A member's ties are seen by that member and by administrators
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export declare const tiesOf: Op<{ readonly member: string | null }, readonly Line[], ArgumentsMalformed, "look">;
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
@@ -761,7 +806,9 @@ export type ClaimBasis =
   | { readonly memberWord: string };
 
 /** An identity claim: its id, the two person records (which stay two), its kind, basis and grade, the member's note,
- *  the earlier and later cited dates it holds between, who made it and when, and its withdrawal, or `null`. Its words
+ *  the dates it holds between (derived, never given: for a basis of two passages, the earlier and the later of their
+ *  documents' dates; for identifiers or a member's word, both bounds not stated), who made it and when, and its
+ *  withdrawal, or `null`. Its words
  *  are "claimed the same person, grade B, because …", never "is the same person". */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
@@ -898,6 +945,7 @@ export declare const recordPersonFact: Op<
   },
   { readonly fact: PersonFactId },
   | ArgumentsMalformed
+  | NotAMember
   | EntityRefused
   | VocabularyUnknown
   | TextMalformed
@@ -912,7 +960,7 @@ export declare const recordPersonFact: Op<
 export declare const withdrawPersonFact: Op<
   { readonly fact: string; readonly reason: string },
   { readonly fact: PersonFactId },
-  ArgumentsMalformed | FactUnknown | TextMalformed,
+  ArgumentsMalformed | NotAMember | FactUnknown | TextMalformed,
   "authored"
 >;
 
@@ -924,8 +972,12 @@ export declare const personFactsOf: Op<
   "look"
 >;
 
-/** A person as of a date: the posts and memberships that hold then, the person facts valid then, and the obligations
- *  binding them then, or undetermined with why where obligations cannot be read. What each owner holds, copied
+/** Obligations' binding reader is not registered yet, so what binds a person is undetermined. */
+export type ObligationsUnread = "obligations_unread";
+
+/** A person as of a date: the posts and memberships that hold then (never a member's declared tie, `LineEnd`), the
+ *  person facts valid then, and the obligations binding them then, or undetermined with why where obligations cannot
+ *  be read. What each owner holds, copied
  *  nowhere; the person's page is gathered from these and the other owners' reads. */
 // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
 // canon:f85s4t — Every fact about a person lives with its one owner
@@ -934,7 +986,7 @@ export type PersonAt = {
   readonly at: AsJson<DateTime>;
   readonly lines: readonly Line[];
   readonly facts: readonly PersonFact[];
-  readonly bound: readonly Binding[] | { readonly undetermined: ForeignCode | "obligations_unread" };
+  readonly bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
 };
 
 /** Takes a person and a date, and answers the person as of the date. */
@@ -978,8 +1030,9 @@ export declare const linkSourceToPerson: Op<
 >;
 
 /** Takes a source or a person (one of the two), and answers the links on it that name the caller among those who may
- *  read them. */
+ *  read them; a caller of the assistant's class is answered none. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export declare const sourceLinksOf: Op<
   { readonly source: string | null; readonly person: string | null },
   readonly SourceLink[],
@@ -990,12 +1043,22 @@ export declare const sourceLinksOf: Op<
 // ---- expunging and export ----
 
 /** Takes a line, an identity claim, a person fact or a source link (by its source and person), and a ground, and
- *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the caller's act. A correction
- *  is a withdrawal, not this. */
+ *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the act of a named member in
+ *  their own session, the authority that releases and redacts; never a machine's. A correction is a withdrawal, not
+ *  this. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export declare const expunge: Op<
   { readonly item: unknown; readonly ground: ExpungeGround },
   { readonly expunged: true },
-  ArgumentsMalformed | NotAMember | LineUnknown | ClaimUnknown | FactUnknown | ForeignCode,
+  | ArgumentsMalformed
+  | NotAMember
+  | LineUnknown
+  | ClaimUnknown
+  | FactUnknown
+  | SourceUnknown
+  | GroundIncomplete
+  | NothingToExpunge,
   "authored"
 >;
 
@@ -1092,6 +1155,7 @@ export declare const defineCheck: Op<
   { readonly check: string | null; readonly name: string; readonly condition: unknown; readonly denominator: string },
   { readonly check: CheckId; readonly version: number },
   | ArgumentsMalformed
+  | NotAMember
   | TextMalformed
   | CheckUnknown
   | VocabularyUnknown
@@ -1169,12 +1233,30 @@ export declare const proposeToOrganisations: Op<
   "propose"
 >;
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a match
- *  becomes an identity claim only with the member's basis and grade, in `claimIdentity`. */
+/** No proposal is held for the request, or it is already decided. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
+ *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
+ *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
+ *  `claimIdentity`, so accepting it makes nothing. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export declare const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,
   { readonly made: EntityId | LineId | null },
-  ArgumentsMalformed | NotAMember | EntityRefused | PassageUnknown | HypothesisCited | ForeignCode,
+  | ArgumentsMalformed
+  | NotAMember
+  | ProposalUnknown
+  | OwnWordsRequired
+  | TextMalformed
+  | VocabularyUnknown
+  | EntityRefused
+  | LineSelf
+  | ValidityMalformed
+  | EventUnknown
+  | PassageUnknown
+  | BasisRefused
+  | HypothesisCited
+  | HypothesesUnreadable,
   "authored"
 >;
