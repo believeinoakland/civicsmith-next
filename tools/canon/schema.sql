@@ -1,6 +1,6 @@
 -- The canon index. Design: docs/canon-index/DESIGN.md. Harvest map §6 items 89-97.
 -- The canon: entry, property, link. The record: change, history, source. Also: asset,
--- question, citation (derived from the code by CI), notice (docs/engineering/NOTICES-DESIGN.md), and guard
+-- question, citation and uses (derived from the code by CI), notice (docs/engineering/NOTICES-DESIGN.md), and guard
 -- (keeps concurrent folds safe). Changes to a live database go in migrations/, additive only.
 
 CREATE TABLE IF NOT EXISTS entry (
@@ -88,14 +88,28 @@ CREATE TABLE IF NOT EXISTS question (
 );
 CREATE INDEX IF NOT EXISTS question_state ON question(state);
 
+-- The citation index (items 135, 138, 139, 190): each `// canon:key — Title` in a package, from the extraction.
 CREATE TABLE IF NOT EXISTS citation (
-  key     TEXT NOT NULL,
-  path    TEXT NOT NULL,
-  line    INTEGER NOT NULL,
-  package TEXT                              -- the package entry the citing file belongs to; NULL outside packages/
+  key         TEXT NOT NULL,
+  path        TEXT NOT NULL,
+  line        INTEGER NOT NULL,
+  package     TEXT,                         -- the package entry the citing file belongs to; NULL outside packages/
+  title       TEXT,                         -- the title as written beside the key, for `canon stale`
+  declaration TEXT                          -- the declaration or test it attaches to; "package" in a CLAUDE.md
 );
 CREATE INDEX IF NOT EXISTS citation_key ON citation(key);
 CREATE INDEX IF NOT EXISTS citation_package ON citation(package);
+
+-- The uses index: each contract item one package imports from another, with the declaration that uses it.
+CREATE TABLE IF NOT EXISTS uses (
+  package     TEXT NOT NULL,                -- the user package's entry
+  provider    TEXT NOT NULL,                -- the provider package's entry
+  item        TEXT NOT NULL,                -- the contract item's exported name
+  path        TEXT NOT NULL,
+  declaration TEXT NOT NULL                 -- the user's declaration; "(import)" if imported and unused
+);
+CREATE INDEX IF NOT EXISTS uses_provider ON uses(provider, item);
+CREATE INDEX IF NOT EXISTS uses_package ON uses(package);
 
 -- An update notice: work a package's builder owes because its requirements or a contract changed.
 CREATE TABLE IF NOT EXISTS notice (

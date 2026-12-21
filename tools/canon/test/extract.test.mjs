@@ -1,0 +1,376 @@
+// Update notices, part 2 (docs/engineering/NOTICES-DESIGN.md): the extraction, the incremental index,
+// stale titles, the uses index and the merge-time check.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { execFileSync } from "node:child_process";
+import { openLocal } from "../src/d1-node.js";
+import { handle } from "../src/app.js";
+import * as core from "../src/core.js";
+import { citationsIn, packageCitations, importsIn, contractItems, contractDiff, extract, fsSource, gitSource, mergeEffects } from "../cli/extract.mjs";
+import { packageOf } from "../cli/canon.mjs";
+
+const schema = fileURLToPath(new URL("../schema.sql", import.meta.url));
+const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
+const arch = { by: "test-session", role: "architect" };
+const fresh = () => openLocal(":memory:", schema);
+
+// ---------- the extraction ----------
+
+const SOURCE = `import { Edition, sign as signIt } from "@civicsmith/found-signatures";
+import * as time from "@civicsmith/found-civil-time";
+import { unused } from "@civicsmith/found-signatures";
+
+// canon:aaaaaa — The publisher signs the edition
+export function publish(e: Edition): void {
+  const n = 1; // canon:zzzzzz — a comment after code is not a citation
+  // canon:bbbbbb — Editions are numbered
+  signIt(e, time.now());
+}
+
+// canon:cccccc — Members
+export interface Publisher {
+  // canon:dddddd — Close
+  close(): void;
+}
+
+export const ops = {
+  // canon:eeeeee — An op
+  withdraw: () => {
+    // canon:ffffff — Inside the op
+    return 1;
+  },
+};
+
+class Shelf {
+  // canon:gggggg — A method
+  put(): void {}
+}
+
+const text = "// canon:hhhhhh — inside a string";
+`;
+
+test("extraction: each citation attaches to its nearest enclosing declaration (item 135), with its title as written", () => {
+  const got = citationsIn(SOURCE, "a.ts").map((c) => [c.key, c.title, c.line, c.declaration]);
+  assert.deepEqual(got, [
+    ["aaaaaa", "The publisher signs the edition", 5, "publish"],
+    ["bbbbbb", "Editions are numbered", 8, "publish"],
+    ["cccccc", "Members", 12, "Publisher"],
+    ["dddddd", "Close", 14, "Publisher.close"],
+    ["eeeeee", "An op", 19, "ops.withdraw"],
+    ["ffffff", "Inside the op", 21, "ops.withdraw"],
+    ["gggggg", "A method", 27, "Shelf.put"],
+  ]);
+});
+
+test("extraction: a test's citations attach to the test, named within its describe; several stack", () => {
+  const src = `describe("publishing", () => {
+  // canon:aaaaaa — First
+  // canon:bbbbbb — Second
+  test("signs the edition", () => {
+    const local = () => {
+      // canon:cccccc — Deep inside
+      return 1;
+    };
+  });
+  it.skip("later", () => {});
+});
+// canon:dddddd
+export {};
+`;
+  assert.deepEqual(citationsIn(src, "x.test.ts").map((c) => [c.key, c.title, c.declaration]), [
+    ["aaaaaa", "First", "publishing › signs the edition"],
+    ["bbbbbb", "Second", "publishing › signs the edition"],
+    ["cccccc", "Deep inside", "publishing › signs the edition"],
+    ["dddddd", "", "(file)"],
+  ]);
+});
+
+test("extraction: a package's CLAUDE.md cites between its markers, as the whole package", () => {
+  const md = "# `found/x`\n\n<!-- canon:keys -->\n```\n// canon:aaaaaa — `found/x`: the package\n// canon:bbbbbb — The one engine\n```\n<!-- /canon:keys -->\n\n// canon:cccccc — outside the markers\n";
+  assert.deepEqual(packageCitations(md), [
+    { key: "aaaaaa", title: "`found/x`: the package", line: 5, declaration: "package" },
+    { key: "bbbbbb", title: "The one engine", line: 6, declaration: "package" },
+  ]);
+});
+
+test("extraction: imports from other packages name the contract item and the declarations that use it", () => {
+  assert.deepEqual(importsIn(SOURCE, "a.ts").map((u) => [u.module, u.item, u.declaration]), [
+    ["@civicsmith/found-signatures", "Edition", "publish"],
+    ["@civicsmith/found-signatures", "sign", "publish"],
+    ["@civicsmith/found-civil-time", "now", "publish"],
+    ["@civicsmith/found-signatures", "unused", "(import)"],
+  ]);
+  const reexp = `export { Edition } from "@civicsmith/found-signatures";\nimport { x } from "node:fs";\n`;
+  assert.deepEqual(importsIn(reexp, "b.ts").map((u) => [u.item, u.declaration]), [["Edition", "(re-export)"]]);
+});
+
+test("extraction: a contract's items, and what a change to it added, removed or changed", () => {
+  const before = contractItems(`/** Signs an edition. */
+export function sign(e: string): string;
+// canon:aaaaaa — Old title
+export type Code = "unsigned" | "stale";
+const limit = 3;
+export { limit as Limit };
+export const gone = 1;
+`);
+  assert.deepEqual([...before.keys()].sort(), ["Code", "Limit", "gone", "sign"]);
+  const after = contractItems(`/** Signs an edition, once. */
+export function sign(e: string): string;
+// canon:aaaaaa — A new title, which is not a contract change
+export type Code = "unsigned" | "stale";
+const limit = 3;
+export { limit as Limit };
+export const added = 2;
+`);
+  assert.deepEqual(contractDiff(before, after).map((c) => [c.item, c.change]), [["added", "added"], ["gone", "removed"], ["sign", "changed"]]);
+  assert.match(contractDiff(before, after).find((c) => c.item === "sign").before, /Signs an edition\. \*\//);
+});
+
+// ---------- fixtures: a small repository of packages ----------
+
+const PKGS = [
+  { key: "aaaaa1", title: "`found/signatures` — signing" },
+  { key: "aaaaa2", title: "`found/civil-time` — time" },
+  { key: "aaaaa3", title: "`kernel/ops` — ops" },
+];
+const pof = (p) => packageOf(p, PKGS);
+
+function write(root, files) {
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) { rmSync(join(root, path), { force: true }); continue; }
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+}
+const manifest = (name) => JSON.stringify({ name, exports: { ".": "./contract.ts" } });
+const BASE = {
+  "packages/found/signatures/package.json": manifest("@civicsmith/found-signatures"),
+  "packages/found/signatures/CLAUDE.md": "<!-- canon:keys -->\n```\n// canon:sssss1 — Signing\n```\n<!-- /canon:keys -->\n",
+  "packages/found/signatures/contract.ts": "/** Signs. */\nexport function sign(e: string): string;\nexport type Edition = { n: number };\n",
+  "packages/found/civil-time/package.json": manifest("@civicsmith/found-civil-time"),
+  "packages/found/civil-time/contract.ts": "export function now(): number;\n",
+  "packages/kernel/ops/package.json": manifest("@civicsmith/kernel-ops"),
+  "packages/kernel/ops/CLAUDE.md": "<!-- canon:keys -->\n```\n// canon:kkkkk1 — Ops\n```\n<!-- /canon:keys -->\n",
+  "packages/kernel/ops/contract.ts": "export {};\n",
+  "packages/kernel/ops/src/run.ts": `import { sign, type Edition } from "@civicsmith/found-signatures";
+// canon:kkkkk2 — An op runs once
+export function run(e: Edition) {
+  return sign(String(e.n));
+}
+`,
+  "packages/other/unknown/src/a.ts": "// canon:xxxxx1 — no package entry\nexport const a = 1;\n",
+};
+
+function repo() {
+  const root = mkdtempSync(join(tmpdir(), "canon-extract-"));
+  const g = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
+  g("init", "-q", "-b", "main");
+  g("config", "user.email", "t@example.invalid");
+  g("config", "user.name", "t");
+  g("config", "commit.gpgsign", "false");
+  const commit = (files, msg) => { write(root, files); g("add", "-A"); g("commit", "-q", "-m", msg); return g("rev-parse", "HEAD"); };
+  return { root, g, commit };
+}
+
+test("extraction over a tree: citations and uses by package; a folder with no package entry is skipped", () => {
+  const { root } = repo();
+  write(root, BASE);
+  const x = extract(fsSource(root), pof);
+  assert.deepEqual(x.unmapped, ["packages/other/unknown"]);
+  assert.deepEqual(x.packages.sort(), ["aaaaa1", "aaaaa2", "aaaaa3"]);
+  assert.deepEqual(x.citations.filter((c) => c.package === "aaaaa3").map((c) => [c.key, c.path, c.declaration]), [
+    ["kkkkk1", "packages/kernel/ops/CLAUDE.md", "package"],
+    ["kkkkk2", "packages/kernel/ops/src/run.ts", "run"],
+  ]);
+  assert.deepEqual(x.uses.map((u) => [u.package, u.provider, u.item, u.declaration]), [
+    ["aaaaa3", "aaaaa1", "Edition", "run"],
+    ["aaaaa3", "aaaaa1", "sign", "run"],
+  ]);
+  const only = extract(fsSource(root), pof, ["packages/kernel/ops", "packages/found/gone"]);
+  assert.deepEqual(only.packages, ["aaaaa3"]);
+});
+
+// ---------- the index in the canon ----------
+
+async function seedCanon(db) {
+  const r = await core.fold(db, { reason: "seed", ops: [
+    { op: "add", ref: "w", kind: "group", title: "The work" },
+    { op: "add", ref: "r1", parent: "@w", kind: "requirement", title: "An op runs once" },
+    { op: "add", ref: "r2", parent: "@w", kind: "requirement", title: "Signing" },
+    { op: "add", ref: "pk", kind: "group", title: "Packages" },
+    { op: "add", ref: "sig", parent: "@pk", kind: "package", title: "`found/signatures` — signing" },
+    { op: "add", ref: "ops", parent: "@pk", kind: "package", title: "`kernel/ops` — ops" },
+    { op: "add", ref: "time", parent: "@pk", kind: "package", title: "`found/civil-time` — time" },
+  ] }, arch);
+  return r.keys;
+}
+
+test("sync: incremental by package (item 139) replaces only the packages sent, and refuses rows outside them", async () => {
+  const db = fresh();
+  const k = await seedCanon(db);
+  await core.syncCitations(db, [
+    { key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" },
+    { key: k.r2, path: "packages/found/signatures/CLAUDE.md", line: 3, package: k.sig, title: "Signing", declaration: "package" },
+  ], { uses: [{ package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/src/run.ts", declaration: "run" }] });
+  const r = await core.syncCitations(db, [
+    { key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 7, package: k.ops, title: "An op runs once", declaration: "run" },
+  ], { uses: [], packages: [k.ops] });
+  assert.deepEqual([r.citations, r.uses, r.packages], [1, 0, 1]);
+  const rows = (await db.prepare("SELECT package, line FROM citation ORDER BY package").all()).results.map((x) => ({ ...x }));
+  assert.deepEqual(rows.sort((a, b) => a.line - b.line), [{ package: k.sig, line: 3 }, { package: k.ops, line: 7 }]);
+  assert.equal((await core.usesOf(db, k.sig)).length, 0);
+  await assert.rejects(core.syncCitations(db, [{ key: k.r1, path: "p", line: 1, package: k.sig }], { packages: [k.ops] }), /not among the packages/);
+});
+
+test("stale lists exactly the citations whose title differs from the entry's (item 190), and uses lists who uses a contract", async () => {
+  const db = fresh();
+  const k = await seedCanon(db);
+  await core.syncCitations(db, [
+    { key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" },
+    { key: k.r2, path: "packages/kernel/ops/src/run.ts", line: 5, package: k.ops, title: "Signing", declaration: "run" },
+    { key: "zzzzzz", path: "packages/kernel/ops/src/run.ts", line: 9, package: k.ops, title: "Gone", declaration: "run" },
+  ], { uses: [
+    { package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
+    { package: k.ops, provider: k.sig, item: "Edition", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
+  ] });
+  await core.fold(db, { reason: "retitle", ops: [{ op: "edit", key: k.r2, title: "Every edition is signed" }] }, arch);
+  assert.deepEqual((await core.stale(db, k.ops)).map((s) => [s.key, s.written, s.title, s.declaration]), [
+    [k.r2, "Signing", "Every edition is signed", "run"],
+    ["zzzzzz", "Gone", null, "run"],
+  ]);
+  assert.deepEqual((await core.usesOf(db, k.sig)).map((u) => [u.item, u.package, u.declaration]), [["Edition", k.ops, "run"], ["sign", k.ops, "run"]]);
+  assert.deepEqual((await core.titles(db, [k.r2])).map((t) => t.title), ["Every edition is signed"]);
+});
+
+test("a package whose only citations are its CLAUDE.md's has no code yet and gets no notices; sites show declarations", async () => {
+  const db = fresh();
+  const k = await seedCanon(db);
+  await core.fold(db, { reason: "impl", ops: [{ op: "link", src: k.sig, rel: "implements", dst: k.w }] }, arch);
+  await core.syncCitations(db, [
+    { key: k.r2, path: "packages/found/signatures/CLAUDE.md", line: 3, package: k.sig, title: "Signing", declaration: "package" },
+    { key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" },
+  ]);
+  await core.fold(db, { reason: "edit both", ops: [{ op: "edit", key: k.r2, body: "x" }, { op: "edit", key: k.r1, body: "y" }] }, arch);
+  assert.equal((await core.notices(db, { package: k.sig })).length, 0);
+  const [n] = await core.notices(db, { package: k.ops });
+  assert.deepEqual(n.diff.sites.map((s) => ({ ...s })), [{ path: "packages/kernel/ops/src/run.ts", line: 2, declaration: "run" }]);
+});
+
+// ---------- the merge-time check (items 184, 191) ----------
+
+test("merged: a newly cited entry that changed after the branch left main raises a requirement notice; a rerun raises nothing", async () => {
+  const db = fresh();
+  const k = await seedCanon(db);
+  await core.fold(db, { reason: "before the branch", ops: [{ op: "edit", key: k.r1, body: "early" }] }, arch);
+  await new Promise((r) => setTimeout(r, 5));
+  const departed = new Date().toISOString();
+  await new Promise((r) => setTimeout(r, 5));
+  const one = await core.fold(db, { reason: "while it was written", ops: [{ op: "edit", key: k.r1, body: "later" }] }, arch);
+  await core.fold(db, { reason: "title only", ops: [{ op: "edit", key: k.r2, title: "Signing, retitled" }] }, arch);
+  await core.syncCitations(db, [{ key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" }]);
+  const body = { source: "merge abc123", departed_at: departed, contract: [], cited: [
+    { package: k.ops, key: k.r1, sites: [{ path: "packages/kernel/ops/src/run.ts", declaration: "run" }] },
+    { package: k.ops, key: k.r2, sites: [] },
+    { package: k.time, key: k.r1, sites: [] }, // no code: not a package that exists yet
+  ] };
+  const r = await core.merged(db, body);
+  assert.deepEqual(r.raised, [{ package: k.ops, kind: "requirement", subject: k.r1, changes: [one.applied] }]);
+  const [n] = await core.notices(db, { package: k.ops });
+  assert.equal(n.since, one.applied);
+  assert.deepEqual([n.diff.before.body, n.diff.after.body], ["early", "later"]);
+  assert.match(n.detail, /Newly cited by merge abc123 at packages\/kernel\/ops\/src\/run\.ts \(run\)/);
+  assert.deepEqual((await core.merged(db, body)).raised, []);
+  await assert.rejects(core.merged(db, { source: "m" }), /departed_at/);
+});
+
+test("merged: a changed or removed contract item raises a contract notice on each package that uses it", async () => {
+  const db = fresh();
+  const k = await seedCanon(db);
+  await core.syncCitations(db, [{ key: k.r1, path: "packages/found/civil-time/src/a.ts", line: 1, package: k.time, title: "An op runs once", declaration: "now" }], { uses: [
+    { package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
+    { package: k.time, provider: k.sig, item: "Edition", path: "packages/found/civil-time/src/a.ts", declaration: "now" },
+  ] });
+  const body = { source: "merge def456", departed_at: new Date().toISOString(), cited: [], contract: [
+    { provider: k.sig, item: "sign", change: "changed", before: "export function sign(e: string): string;", after: "export function sign(e: Edition): string;" },
+    { provider: k.sig, item: "Edition", change: "removed", before: "export type Edition = {};", after: "" },
+  ] };
+  const r = await core.merged(db, body);
+  assert.deepEqual(r.raised, [
+    { package: k.ops, kind: "contract", subject: "found/signatures.sign" },
+    { package: k.time, kind: "contract", subject: "found/signatures.Edition" },
+  ]);
+  const [n] = await core.notices(db, { package: k.ops });
+  assert.match(n.detail, /changed by merge def456\.\nBefore:\nexport function sign\(e: string\)/);
+  assert.deepEqual((await core.merged(db, body)).raised, []);
+  // a later merge changing the same item joins the open notice
+  await core.merged(db, { ...body, source: "merge ghi789", contract: [body.contract[0]] });
+  assert.deepEqual((await core.notices(db, { package: k.ops }))[0].sources, ["merge def456", "merge ghi789"]);
+});
+
+test("merged over a repository: newly cited entries and changed contract items between two commits", () => {
+  const { root, commit } = repo();
+  const base = commit(BASE, "base");
+  const head = commit({
+    "packages/kernel/ops/src/run.ts": `import { sign, type Edition } from "@civicsmith/found-signatures";
+// canon:kkkkk2 — An op runs once
+export function run(e: Edition) {
+  // canon:kkkkk3 — An op refuses twice
+  return sign(String(e.n));
+}
+`,
+    "packages/found/signatures/contract.ts": "/** Signs, once. */\nexport function sign(e: string): string;\nexport type Edition = { n: number };\nexport const added = 1;\n",
+    "packages/found/civil-time/src/now.ts": "// canon:ttttt1 — Time is civil\nexport const x = 1;\n",
+  }, "head");
+  const dirs = ["packages/found/civil-time", "packages/found/signatures", "packages/kernel/ops"];
+  const fx = mergeEffects(gitSource(root, base), gitSource(root, head), pof, dirs);
+  // civil-time had no code before, so all it cites is new; signatures still has none, so it cites nothing yet.
+  assert.deepEqual(fx.cited.map((c) => [c.package, c.key, c.sites.map((s) => s.declaration)]), [
+    ["aaaaa2", "ttttt1", ["(file)"]],
+    ["aaaaa3", "kkkkk3", ["run"]],
+  ]);
+  assert.deepEqual(fx.contract.map((c) => [c.provider, c.item, c.change]), [["aaaaa1", "sign", "changed"]]);
+});
+
+test("the command: sync-cites --since and merged run end to end against a local canon", async () => {
+  const { root, commit } = repo();
+  const dbFile = join(mkdtempSync(join(tmpdir(), "canon-db-")), "canon.db");
+  const run = (...a) => execFileSync(process.execPath, [cli, ...a, "--as", "architect", "--by", "ci"], { cwd: root, encoding: "utf8", env: { ...process.env, CANON_DB: dbFile } });
+  const foldFile = join(root, "..", `fold-${Date.now()}.json`);
+  writeFileSync(foldFile, JSON.stringify({ reason: "seed", ops: [
+    { op: "add", ref: "pk", kind: "group", title: "Packages" },
+    { op: "add", ref: "a", parent: "@pk", kind: "package", title: "`found/signatures` — signing" },
+    { op: "add", ref: "b", parent: "@pk", kind: "package", title: "`kernel/ops` — ops" },
+    { op: "add", ref: "r", kind: "requirement", title: "An op runs once" },
+  ] }));
+  const keys = JSON.parse(run("fold", foldFile, "--json")).keys;
+  const files = JSON.parse(JSON.stringify(BASE).replaceAll("kkkkk2", keys.r));
+  const base = commit(files, "base");
+  assert.match(run("sync-cites"), /citations and 2 uses \(the whole index\)/);
+  const head = commit({ "packages/found/signatures/contract.ts": "export function sign(e: number): string;\nexport type Edition = { n: number };\n" }, "head");
+  assert.match(run("sync-cites", "--since", base), /in 1 packages/);
+  assert.match(run("merged", "--base", base, "--head", head), new RegExp(`contract notice on ${keys.b}: found/signatures\\.sign`));
+  assert.match(run("uses", "packages/found/signatures"), /sign {2}← .* packages\/kernel\/ops\/src\/run\.ts \(run\)/);
+  // the code's citation is current; the CLAUDE.md's fixture key is no entry of this canon
+  const stale = run("stale", keys.b);
+  assert.match(stale, /CLAUDE\.md:3 \(package\) {2}canon:kkkkk1 — Ops\n {6}now: \(no such entry\)/);
+  assert.doesNotMatch(stale, /run\.ts/);
+  writeFileSync(join(root, "packages/kernel/ops/src/run.ts"), files["packages/kernel/ops/src/run.ts"].replace("An op runs once", "An op runs"));
+  assert.match(run("stale", "packages/kernel/ops", "--local"), /now: An op runs once/);
+  assert.match(run("notices", keys.b), /found\/signatures\.sign/);
+});
+
+test("the API: stale, uses and merged", async () => {
+  const e = { DB: fresh(), SESSION_TOKEN: "s", BOB_TOKEN: "b" };
+  const call = async (method, path, body) => (await handle(new Request("http://x" + path, { method, headers: { authorization: "Bearer s", "x-canon-role": "builder" }, body: body && JSON.stringify(body) }), e)).json();
+  const k = await seedCanon(e.DB);
+  await call("POST", "/api/citations", { packages: [k.ops], citations: [{ key: k.r1, path: "packages/kernel/ops/a.ts", line: 1, package: k.ops, title: "Old", declaration: "f" }],
+    uses: [{ package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/a.ts", declaration: "f" }] });
+  assert.equal((await call("GET", "/api/stale?package=" + k.ops))[0].written, "Old");
+  assert.equal((await call("GET", "/api/uses?package=" + k.sig))[0].item, "sign");
+  const r = await call("POST", "/api/merged", { source: "merge x", departed_at: new Date().toISOString(), cited: [], contract: [{ provider: k.sig, item: "sign", change: "removed", before: "a", after: "" }] });
+  assert.equal(r.raised[0].package, k.ops);
+});

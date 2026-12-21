@@ -280,7 +280,7 @@ test("notices: one open notice per package and subject; a further change is adde
   assert.equal(ns[0].diff.before.why, "A signature commits the case");
   assert.equal(ns[0].diff.after.why, "two");
   assert.deepEqual(ns[0].diff.changes, [{ id: one.applied, reason: "first" }, { id: two.applied, reason: "second" }]);
-  assert.deepEqual(ns[0].diff.sites.map((s) => ({ ...s })), [{ path: "packages/domain/publication/src/sign.ts", line: 3 }]);
+  assert.deepEqual(ns[0].diff.sites.map((s) => ({ ...s })), [{ path: "packages/domain/publication/src/sign.ts", line: 3, declaration: null }]);
 });
 
 test("notices: taken and done; a change after taking raises a new one; the count lists packages with their tier", async () => {

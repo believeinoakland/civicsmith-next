@@ -50,7 +50,9 @@ jobs:
       - name: The canon tool's tests
         if: steps.changed.outputs.canon == 'true'
         working-directory: tools/canon
-        run: npm test
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
       # The packages: Turborepo runs a package's type check and tests only when their inputs changed (canon 6arkxn).
       - name: The packages
         if: steps.changed.outputs.packages == 'true'
@@ -64,4 +66,31 @@ jobs:
             pnpm exec biome ci --changed --since="$base" --no-errors-on-unmatched
           else
             pnpm exec biome ci --no-errors-on-unmatched
+          fi
+      # On a push to main only: publish the merged packages' citations and uses to the canon, incrementally by
+      # package, then raise the notices the merge missed (items 139, 184; never a halt, item 191;
+      # docs/engineering/NOTICES-DESIGN.md, part 2). It needs the repository secrets CANON_URL and CANON_TOKEN
+      # (the canon's address and its session key); without them it says so and does nothing.
+      - name: Citations, uses and merge notices
+        if: github.event_name == 'push' && (steps.changed.outputs.canon == 'true' || steps.changed.outputs.packages == 'true')
+        env:
+          CANON_URL: ${{ secrets.CANON_URL }}
+          CANON_TOKEN: ${{ secrets.CANON_TOKEN }}
+          BASE: ${{ steps.changed.outputs.base }}
+          TOOL_CHANGED: ${{ steps.changed.outputs.canon }}
+        run: |
+          if [ -z "$CANON_URL" ] || [ -z "$CANON_TOKEN" ]; then
+            echo "::notice::The secrets CANON_URL and CANON_TOKEN are not set: citations, uses and merge notices were not published."
+            exit 0
+          fi
+          [ -d tools/canon/node_modules ] || npm ci --prefix tools/canon --no-audit --no-fund
+          canon() { node tools/canon/cli/canon.mjs "$@" --by ci; }
+          # A change to the tool itself, or no base to compare with, republishes the whole index.
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && [ "$TOOL_CHANGED" != "true" ]; then
+            canon sync-cites --since "$BASE"
+          else
+            canon sync-cites
+          fi
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            canon merged --base "$BASE" --head HEAD
           fi
