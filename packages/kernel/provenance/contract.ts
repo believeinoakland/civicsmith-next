@@ -1,11 +1,12 @@
 // The contract of `kernel/provenance`: the register (which document is the one home of each captured byte sequence),
 // receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
 // document. It adds the register check to the gate and the audit through the record's seam.
-// Every write lands in the caller's open transaction, beside the promotion of the document it concerns.
+// Every write joins the caller's open transaction with provenance's own handle, beside the promotion of the document it
+// concerns, and so is made only in provenance's scope.
 
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AuthoredNature, CallContext, CallerClass, Op } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { Edge, RecordHold } from "@civicsmith/kernel-record";
 import type { Actor, PackageStore, Transaction } from "@civicsmith/kernel-store";
 
 // ---- the provenance handle ----
@@ -35,7 +36,7 @@ export type InHandLocator = { readonly locator: "in_hand"; readonly custody: str
 
 /** Where a document was found: its address, or "in hand" with custody notes. */
 // canon:kky4fa — Locator
-// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a posted copy co-attests it
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 export type Locator = AddressLocator | InHandLocator;
 
 /** The hop's assertion is cryptographically bound, such as by a signature or a TLS-served response the system
@@ -45,8 +46,9 @@ export type BoundAssertion = "bound";
 export type StatedAssertion = "stated";
 
 /** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
- *  the time served), the evidence, and whether the assertion is bound or only stated. Built by the system, never
- *  accepted from a caller. */
+ *  the time served), the evidence, and whether the assertion is bound or only stated. The hop's confidence is its
+ *  evidence and its binding, recorded here; it has no scale of its own. Built by the system, never accepted from a
+ *  caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -168,13 +170,16 @@ export type ContainerTooDeep = "container_too_deep";
 /** The document is not one the caller may see, or not held. */
 export type DocumentUnknown = "document_unknown";
 
-/** Takes provenance's handle, the caller's open transaction, the call's context, the capture's digest, the document
- *  it belongs to, its evidence class and what the capturing component observed; builds the chain of hops from the
- *  observation; assigns the content authority where it can be determined mechanically (the host, when the host alone
- *  supplied a direct capture) and otherwise records it undetermined with its dated basis, marked for a member to
- *  determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`); and records the
- *  receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
- *  `found/formats-container`'s archive depth. */
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
+ *  context, the capture's digest, the document it belongs to, its evidence class and what the capturing component
+ *  observed; builds the chain of hops from the observation; assigns the content authority where it can be determined
+ *  mechanically (the host, when the host alone supplied a direct capture) and otherwise records it undetermined with
+ *  its dated basis, marked for a member to determine, writing in the same transaction the row that raises its task (see
+ *  `undeterminedRaised`); and records the receipt with the real instant, returning it; or refuses. An unpacked
+ *  capture's depth is bounded by `found/formats-container`'s archive depth. It works only when the caller's transaction
+ *  is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
+ *  throws. */
+// canon:p832q6 — No transaction spans two scopes
 // canon:y0cd3w — An undetermined authority raises a task
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
@@ -221,9 +226,14 @@ export type HomeHeld = "home_held";
 /** The parts given are not numbered 0, 1, 2 and so on without a gap, or one has no bytes. */
 export type PartsMalformed = "parts_malformed";
 
-/** Takes provenance's handle, the caller's open transaction, the call's context, a capture's digest, the document
- *  registering it and its parts (none for bytes held whole), and registers the document as the bytes' one home, or
- *  answers that it already is; or refuses a second home. Bytes whose home was purged register afresh. */
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
+ *  context, a capture's digest, the document registering it and its parts (none for bytes held whole), and registers
+ *  the document as the bytes' one home, or answers that it already is; or refuses a second home. Bytes whose home was
+ *  purged register afresh. A grade upgrade is an add: the new capture lands beside the old in the register, which is
+ *  never replaced or regraded. It works only when the caller's transaction is open in provenance's scope: a
+ *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
+// canon:h8jrre — A grade upgrade in a provenance register is an accretive add
+// canon:p832q6 — No transaction spans two scopes
 // canon:aax7vk — Register
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
@@ -357,3 +367,60 @@ export declare function undeterminedRaised(
   after: RaisedPosition | null,
   limit: number,
 ): { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null };
+
+// ---- weight ----
+
+/** One receipt's chain, as its integrity is read: the route, whether it was fetched, its hops, how many hops it has and
+ *  how many of them are only stated. Facts of the chain, on no scale of their own. */
+// canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+export type ChainIntegrity = {
+  readonly route: Observation["route"];
+  readonly fetched: boolean;
+  readonly hops: readonly Hop[];
+  readonly length: number;
+  readonly stated: number;
+};
+
+/** An edge the caller reads as corroborating the capture's document: the record at its other end, and the edge as
+ *  held. Which kinds corroborate is the caller's; provenance does not hold the record's edges. */
+// canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
+export type CorroboratingEdge = { readonly record: Id<string>; readonly edge: Edge };
+
+/** The corroboration read from the edges given: the confirmed edges, each as what it is; the distinct content and the
+ *  distinct determined authorities of the records at their other ends; and how many of those records provenance could
+ *  not read a capture or a determined authority for, counted apart. Proposed and severed edges are not counted. */
+// canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
+// canon:djefh7 — A count of corroboration is over distinct content and distinct authorities
+// canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
+// canon:75741y — Severing an edge discharges support, never connection
+export type Corroboration = {
+  readonly edges: readonly CorroboratingEdge[];
+  readonly distinctContent: number;
+  readonly distinctAuthorities: number;
+  readonly unresolved: number;
+};
+
+/** A capture's weight: its source authority (its content authority as last recorded, at a receipt or by a member's
+ *  determination), the integrity of each of its receipts' chains, oldest first, and its corroboration, side by side.
+ *  There is no combined level. */
+// canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
+export type Weight = {
+  readonly sourceAuthority: ContentAuthority;
+  readonly chainIntegrity: readonly ChainIntegrity[];
+  readonly corroboration: Corroboration;
+};
+
+/** The caller may see no receipt of that capture. */
+export type CaptureUnseen = "capture_unseen";
+
+/** Takes provenance's handle, the call's context, a capture's digest and the edges the caller reads as corroborating its
+ *  document, and returns the capture's weight from the receipts the context may see and those edges; or refuses. It is
+ *  the one function that reads weight: computed when read, never stored. */
+// canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
+export declare function weightOf(
+  provenance: Provenance,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  corroborating: readonly CorroboratingEdge[],
+): Outcome<Weight, CaptureUnseen>;

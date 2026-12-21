@@ -2,9 +2,17 @@
 // The scheduler imports none of its consumers: each owner registers its own consumer through its hold, stating its
 // wake, its due, its phase and its work. It keeps no table and holds no cadence.
 
-import type { Branded, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { AdmissionUnready, CallContext, ForeignCode, PackageOps } from "@civicsmith/kernel-ops";
-import type { Clock, HeadScope, PackageDeclaration, PackageName, Scope } from "@civicsmith/kernel-store";
+import type {
+  Clock,
+  HeadScope,
+  PackageDeclaration,
+  PackageName,
+  PackageStore,
+  SchedulerMemoryHeld,
+  Scope,
+} from "@civicsmith/kernel-store";
 
 // ---- what the scheduler is given ----
 
@@ -18,19 +26,6 @@ export interface AlarmHost {
   set(at: number): Promise<void>;
   /** Deletes the alarm; an idle instance holds none. */
   remove(): Promise<void>;
-}
-
-/** Where the scheduler keeps what it remembers between firings (which consumers are held and which are in flight,
- *  where the next firing starts, when each consumer's work began, and the watchdog's and the firings' marks), given by
- *  the composition root. Where this lives is asked (`qzy32rffg`); the scheduler reads it at the start of every run and
- *  never trusts its own memory of it. */
-// canon:8eyzpk — What the scheduler remembers between firings is re-derived from storage at every run
-// canon:hjt309 — The scheduler keeps no table of its own, raises no item for members, and holds no notification kind
-export interface SchedulerMemory {
-  /** Returns the value last written, or `null` when none was, as stored: it enters as `unknown`. */
-  read(): Promise<unknown>;
-  /** Replaces the value kept. */
-  write(value: JsonValue): Promise<void>;
 }
 
 // ---- the scheduler and a package's hold ----
@@ -48,17 +43,22 @@ export type Scheduler = Branded<object, "Scheduler">;
 export type BudgetMalformed = "budget_malformed";
 
 /** Takes the scheduler's own ops hold, the credential the composition root gives it (as presented, from outside; it
- *  is resolved by ops to the scheduler's class), the clock, the alarm, the memory and a firing's time budget in
- *  milliseconds, and returns a scheduler with an empty registry; or refuses. It sets, reads and runs nothing. */
+ *  is resolved by ops to the scheduler's class), the clock, the alarm, the scheduler's own store handle and a firing's
+ *  time budget in milliseconds, and returns a scheduler with an empty registry; or refuses. It takes what it remembers
+ *  between firings from the handle (the store's `schedulerMemory`), one value beside the alarm, and re-derives its
+ *  state from that value at the start of every run, never trusting its own memory of it; the store's refusal, when
+ *  another package already holds that value, is passed on with its detail. It sets and runs nothing. */
 // canon:vq4ks2 — A firing has a time budget shared by its consumers, and the next firing starts after the last one that ran
+// canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
+// canon:8eyzpk — What the scheduler remembers between firings is re-derived from storage at every run
 export declare function createScheduler(
   ops: PackageOps,
   credential: unknown,
   clock: Clock,
   alarm: AlarmHost,
-  memory: SchedulerMemory,
+  store: PackageStore,
   budgetMilliseconds: number,
-): Outcome<Scheduler, BudgetMalformed>;
+): Outcome<Scheduler, BudgetMalformed | SchedulerMemoryHeld, { readonly heldBy?: PackageName }>;
 
 /** A package's hold on the scheduler: it registers that package's consumers and arms the alarm for them. Held by that
  *  package alone. */

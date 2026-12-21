@@ -1,6 +1,6 @@
-// The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, and what it
-// reports about itself. Its tables live in the head. Installing the first administrator and arming the alarm are the
-// owners' own install acts; this package installs only its own choices.
+// The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
+// time zone, and what it reports about itself. Its tables live in the head. Installing the first administrator and
+// arming the alarm are the owners' own install acts; this package installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
@@ -45,7 +45,8 @@ export type PartsProbe = () => Promise<readonly PartReport[]>;
  *  composition root binds it once to each. */
 export declare const INSTANCE_PACKAGE: PackageDeclaration<HeadScope>;
 
-/** Instance's hold for the composition root: where its install act is called. Held by the composition root alone. */
+/** Instance's hold for the composition root: where its install act is called and its team reader taken. Held by the
+ *  composition root alone. */
 export type InstanceRoot = Branded<object, "InstanceRoot">;
 
 /** Takes instance's store handle, its ops hold and the probe of its parts, provides every op below, and returns its
@@ -108,6 +109,17 @@ export declare const recordTeam: Op<
   "authored"
 >;
 
+/** Reads the producing team recorded, answering `null` while none is recorded; read afresh at every call, never kept.
+ *  The same shape as `kernel/record`'s `TeamReader`, which instance does not import. */
+// canon:xvg0vd — The store's recorded producing team governs
+export type ProducingTeamReader = () => TeamSlug | null;
+
+/** Takes instance's hold, and returns the reader of the recorded producing team that the composition root registers
+ *  with `kernel/record` (`registerTeamReader`), so the record stamps the team without importing this package. A team
+ *  recorded after startup is read from the next call on. */
+// canon:xvg0vd — The store's recorded producing team governs
+export declare function teamReader(root: InstanceRoot): ProducingTeamReader;
+
 // ---- which profiles ----
 
 /** Takes nothing, and answers the profiles the instance uses. Admitted to every class but the stranger's. */
@@ -120,6 +132,33 @@ export declare const chooseProfiles: Op<
   { readonly profiles: ProfileChoice },
   { readonly profiles: ProfileChoice },
   ArgumentsMalformed | NotAnAdministrator | ProfileUnknown | ProfileRepeated,
+  "authored"
+>;
+
+// ---- the team's time zone ----
+
+/** The time zone the team stated, as a zone name, or `null` while it has stated none. Read beside the profiles wherever
+ *  a local day is placed: both are passed to `found/jurisdictions`' `governingZone`, which falls back to the profiles'
+ *  zone when the team states none. Written only by `setTeamZone`. */
+// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+export type TeamZone = { readonly zone: string | null };
+
+/** Takes nothing, and answers the time zone the team stated, or that it has stated none. Every class may ask. */
+// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+export declare const teamZone: Op<Record<never, never>, TeamZone, never, "look">;
+
+/** The zone named is not one the runtime's zone database knows. */
+export type ZoneUnknown = "zone_unknown";
+
+/** Takes a zone name, and records it as the team's time zone, as the caller's act, every earlier one kept. The founder
+ *  sets it at setup and an administrator corrects it afterward, both through this op. Admitted to an administrator's
+ *  session alone: a member who sees a wrong zone asks an administrator. */
+// canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export declare const setTeamZone: Op<
+  { readonly zone: string },
+  TeamZone,
+  ArgumentsMalformed | NotAnAdministrator | ZoneUnknown,
   "authored"
 >;
 

@@ -7,8 +7,10 @@ import type { Actor, Clock, PackageDeclaration, PackageName } from "@civicsmith/
 
 // ---- caller classes ----
 
-/** A person's own signed-in session, through the interface. The only class an attested act is delivered by. */
+/** A person's own signed-in session, through the interface. The only class an attested act is delivered by, and the
+ *  only one a member acts through: no bearer token in a member's name reaches the ops. */
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type InterfaceClass = "interface";
 /** The assistant: a named non-member with a credential of its own, never a member's token. Reaches only ops that look
  *  or propose. */
@@ -16,24 +18,37 @@ export type InterfaceClass = "interface";
 // canon:8nygg5 — The assistant never travels on a member's token
 export type AssistantClass = "assistant";
 /** A caller who presents no credential. */
+// canon:y34vs4 — Only an authenticated member's act writes record state
 export type StrangerClass = "stranger";
 /** The scheduler, calling on its own alarm. */
 export type SchedulerClass = "scheduler";
+/** The root of trust's bearer token. Admitted only to an op whose class list names it, and never to an attested op.
+ *  Its sight is every project. Its acts are recorded as the operator's, and an act addressed to its credential as
+ *  unattended. A probe's class is not decided, so no probe resolves to this or any class. */
+// canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
+// canon:fncg3b — Acts addressed to the operator's credential are recorded as unattended
+export type OperatorClass = "operator";
 
 /** The class a caller reaches the ops as. Every op lists the classes it admits. */
-export type CallerClass = InterfaceClass | AssistantClass | StrangerClass | SchedulerClass;
+// canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
+export type CallerClass = InterfaceClass | AssistantClass | StrangerClass | SchedulerClass | OperatorClass;
 
 // ---- who is asking, and what they may see ----
 
 /** Every project, as a caller who sees the whole record sees it. */
 export type AllProjects = "all";
 
-/** What a caller may see: the projects they participate in (or every project), and whether they administer. Computed
- *  once at the start of a call and carried with it; each scope applies it in its own statements against the project
- *  recorded on each bundle. */
+/** What a caller may see: the projects they participate in (or every project); the projects they are invited to and
+ *  have not joined, which they see only as a skeleton; and whether they administer. `skeleton` shares no project with
+ *  `projects`, and is empty when `projects` is every project. Computed once at the start of a call and carried with
+ *  it; each scope applies it in its own statements against the project recorded on each bundle. A scope that holds
+ *  skeleton material shows only that material for a skeleton project; every other scope treats one as out of sight. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:220rgy — The authority kernel produces the caller's sight as a value that travels with the call
 export type Sight = {
   readonly projects: AllProjects | readonly Id<string>[];
+  readonly skeleton: readonly Id<string>[];
   readonly administers: boolean;
 };
 
@@ -56,7 +71,7 @@ export type ForeignCode = Branded<string, "ForeignCode">;
 
 /** What the class resolver makes of a presented credential: the named caller, its class, and the actor whose sight it
  *  carries (itself for a session, its principal for an assistant's credential), or `null` when it carries no member's
- *  sight. */
+ *  sight, as the operator's bearer token and an AI credential minted for the team do. */
 export type ResolvedCaller = {
   readonly caller: Actor;
   readonly class: CallerClass;
@@ -65,7 +80,9 @@ export type ResolvedCaller = {
 
 /** Takes a credential as presented, from outside (absent when `undefined`), and returns the caller it names, or one of
  *  its owner's refusal codes `R`. A credential is resolved to its own class: a member's credential never resolves to
- *  the assistant's class, nor the assistant's to a member. No credential resolves to the stranger's class. */
+ *  the assistant's class, nor the assistant's to a member. No credential resolves to the stranger's class, and a
+ *  member's own credential resolves only as a signed-in session: no bearer token in a member's name resolves. */
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type ClassResolver<R extends string> = (presented: unknown) => Promise<Outcome<ResolvedCaller, R>>;
 
 /** Takes a resolved caller and returns its sight, as the record stands at the start of the call, or one of its owner's
@@ -148,9 +165,24 @@ export type Nature = LookNature | ProposeNature | AuthoredNature;
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 export type Rung = "reversible" | "reasoned" | "terminal" | "attested" | "irreversible";
 
-/** An authored op's rung, or the ground, a lower-case code the declaring package states, on which it has none. */
+/** The act is the way a decided act lands, not a decision a member makes. */
+export type MachineryGround = "machinery";
+/** The act changes who can write, such as adding a member or minting a credential. */
+export type WhoMayActGround = "who_may_act";
+/** The act changes only the caller's own settings, such as a muted feed. */
+export type OwnSettingsGround = "own_settings";
+/** The act records what was observed. */
+export type ObservationGround = "observation";
+
+/** The grounds on which an act that changes the record carries no rung. There is no other ground: an act whose rung is
+ *  not yet assigned states none, and is declared as reasoned. */
+// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export type Ground = MachineryGround | WhoMayActGround | OwnSettingsGround | ObservationGround;
+
+/** An authored op's rung, or the ground on which it has none. */
 // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
-export type RungOrGround = { readonly rung: Rung } | { readonly rung: null; readonly ground: string };
+export type RungOrGround = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
 
 /** What an authored op weighs, as the system publishes it: its rung or ground; whether it can never be undone,
  *  whatever its rung; and whether its effect cannot be taken back outside the record. */
@@ -184,14 +216,23 @@ export type ItemOutcome<T extends JsonValue, C extends string> = {
 /** The answer an op's handler gives for each mode: any JSON value, or, item by item, one outcome per item. */
 export type AnswerFor<M extends Applies> = M extends ItemModes ? readonly ItemOutcome<JsonValue, string>[] : JsonValue;
 
+/** The kind of object an op acts on: lower-case words of `[a-z0-9]` joined by underscores, a name its owner declares.
+ *  Ops whose kinds match are published together for an object of that kind. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+export type TargetKind = Branded<string, "TargetKind">;
+
+/** An object a caller asks what acts on it need: its kind and its id. */
+export type Target = { readonly kind: TargetKind; readonly id: Id<string> };
+
 /** What a declaration states, whatever its nature: its owner and name; the classes it admits; what it applies to;
- *  whether it has a dry run; and the parser its arguments enter by, from outside, giving their type or one of the op's
- *  own codes. */
+ *  the kind of object it acts on, or `null` when it acts on no object; whether it has a dry run; and the parser its
+ *  arguments enter by, from outside, giving their type or one of the op's own codes. */
 type SpecBase<A, C extends string, M extends Applies> = {
   readonly owner: PackageName;
   readonly name: string;
   readonly classes: readonly CallerClass[];
   readonly applies: M;
+  readonly target: string | null;
   readonly dryRun: boolean;
   readonly parse: (input: unknown) => Outcome<A, C>;
 };
@@ -208,6 +249,7 @@ export type OpDescription = {
   readonly nature: Nature;
   readonly weight: Weight | null;
   readonly applies: Applies;
+  readonly target: TargetKind | null;
   readonly dryRun: boolean;
 };
 
@@ -226,6 +268,8 @@ export type Op<A, T extends JsonValue, C extends string, N extends Nature> = Bra
 
 /** The name is not lower-case words of `[a-z0-9]` joined by underscores. */
 export type OpNameMalformed = "op_name_malformed";
+/** The kind of object the op acts on is not lower-case words of `[a-z0-9]` joined by underscores. */
+export type TargetKindMalformed = "target_kind_malformed";
 /** The op admits no class. */
 export type ClassesEmpty = "classes_empty";
 /** The op admits the assistant's class and is authored: the assistant holds no op that accepts. */
@@ -236,10 +280,20 @@ export type AssistantCannotAuthor = "assistant_cannot_author";
 export type AttestedNeedsSession = "attested_needs_session";
 
 /** Takes a declaration and returns the op's handle, or refuses a declaration that breaks a fence. Pure: it registers
- *  nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. */
+ *  nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. An op whose
+ *  class list names the stranger's or the scheduler's class takes no value from that caller that becomes record state:
+ *  what such a caller sends is material held apart until a member acts. An op invoked from outside without a member's
+ *  session, as on a scheduled trigger, is a constrained endpoint: it takes only a selector checked against the record,
+ *  and is idempotent, so a replay or a race converges to the same state. Ops cannot see what a handler writes; the
+ *  owner's tests hold it to this. */
+// canon:y34vs4 — Only an authenticated member's act writes record state
+// canon:qsmmrd — A constrained endpoint takes only a selector, and is idempotent
 export declare function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extends string, N extends Nature>(
   spec: OpSpec<A, C, N, M>,
-): Outcome<Op<A, T, C, N>, OpNameMalformed | ClassesEmpty | AssistantCannotAuthor | AttestedNeedsSession>;
+): Outcome<
+  Op<A, T, C, N>,
+  OpNameMalformed | TargetKindMalformed | ClassesEmpty | AssistantCannotAuthor | AttestedNeedsSession
+>;
 
 /** Takes an op's handle and returns its description. */
 export declare function describeOp<A, T extends JsonValue, C extends string, N extends Nature>(
@@ -270,7 +324,8 @@ export declare function bindOpsPackage<R extends string, P extends string>(
 export type OffendingItems = { readonly items?: readonly Id<string>[] };
 
 /** Runs an op: takes the call's context and the arguments, and returns the op's answer or one of its own codes. Writes
- *  only through the owning package's own handles. */
+ *  only through the owning package's own handles. An op with a target runs its standing check first, and refuses with
+ *  the first refusal it finds. */
 export type Handler<A, T extends JsonValue, C extends string> = (
   ctx: CallContext,
   args: A,
@@ -282,11 +337,24 @@ export type WouldRefuse<C extends string> = { readonly code: C } & OffendingItem
 
 /** Previews an op: takes the call's context and the arguments, performs the op's real checks against the record as it
  *  stands, writes nothing, and returns the refusals the op would meet, in the order it would meet them, each naming
- *  the items it concerns; none when it would be accepted. */
+ *  the items it concerns; none when it would be accepted. An op with a target runs its standing check first, so its
+ *  refusals come first. */
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
 export type DryRun<A, C extends string> = (ctx: CallContext, args: A) => Promise<readonly WouldRefuse<C>[]>;
+
+/** An op's standing check: takes the call's context and the id of an object of the op's target kind, performs the
+ *  op's checks that turn only on the caller and the object as it stands, writes nothing, and returns the refusals they
+ *  find, in the order the op would meet them; none when they pass. Checks that turn on the arguments are not in it.
+ *  The handler, the dry run and `needs` run the same check, so the three cannot disagree. Ops cannot see what a
+ *  handler runs; the owner's tests hold it to this. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+// canon:v00sb1 — A pre-flight that is a good guess is worse than none
+export type StandingCheck<C extends string> = (
+  ctx: CallContext,
+  target: Id<string>,
+) => Promise<readonly WouldRefuse<C>[]>;
 
 /** The op is another package's. */
 export type OpNotOwned = "op_not_owned";
@@ -294,15 +362,18 @@ export type OpNotOwned = "op_not_owned";
 export type OpNameTaken = "op_name_taken";
 /** A dry run was given for an op declared without one, or none for an op declared with one. */
 export type DryRunMismatch = "dry_run_mismatch";
+/** A standing check was given for an op declared with no target, or none for an op declared with one. */
+export type StandingCheckMismatch = "standing_check_mismatch";
 
-/** Takes a package's hold, one of its own ops, the op's handler and its dry run (or `null`), and registers them, or
- *  refuses. Called once per op at startup, before the first call. */
+/** Takes a package's hold, one of its own ops, the op's handler, its dry run (or `null`) and its standing check (or
+ *  `null`), and registers them, or refuses. Called once per op at startup, before the first call. */
 export declare function provideOp<A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
   op: Op<A, T, C, N>,
   handler: Handler<A, T, C>,
   dryRun: DryRun<A, C> | null,
-): Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch, { readonly heldBy?: PackageName }>;
+  standing: StandingCheck<C> | null,
+): Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch, { readonly heldBy?: PackageName }>;
 
 // ---- admission and dispatch ----
 
@@ -324,8 +395,12 @@ export type AssistantFenced = "assistant_fenced";
 /** The op is attested and the caller is not a person's own signed-in session. */
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
 export type SessionRequired = "session_required";
-/** The op does not admit the caller's class. */
+/** The op does not admit the caller's class; the detail names the class. */
 export type ClassRefused = "class_refused";
+
+/** A refusal's detail at admission: the class refused, named, so a refusal of the operator's class says so. */
+// canon:ecaq42 — No operator bearer token delivers an authored act
+export type RefusedClass = { readonly refusedClass?: CallerClass };
 
 /** What admission refuses with, before an op runs. */
 export type AdmissionCode = OpUnprovided | AssistantFenced | SessionRequired | ClassRefused;
@@ -340,7 +415,7 @@ export declare function call<A, T extends JsonValue, C extends string, N extends
   ctx: CallContext,
   op: Op<A, T, C, N>,
   args: A,
-): Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems>>;
+): Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems & RefusedClass>>;
 
 /** The op has no dry run. */
 export type DryRunAbsent = "dry_run_absent";
@@ -354,11 +429,11 @@ export declare function dryRun<A, T extends JsonValue, C extends string, N exten
   ctx: CallContext,
   op: Op<A, T, C, N>,
   args: A,
-): Promise<Outcome<readonly WouldRefuse<C>[], NotADependency | AdmissionCode | DryRunAbsent>>;
+): Promise<Outcome<readonly WouldRefuse<C>[], NotADependency | AdmissionCode | DryRunAbsent, RefusedClass>>;
 
 /** Takes the ops kernel and a call's context, and returns every op the context's class would be admitted to, with
- *  what each publishes: its nature, its weight, what it applies to and whether it has a dry run. An op the class would
- *  be refused is not listed. */
+ *  what each publishes: its nature, its weight, what it applies to, the kind of object it acts on and whether it has a
+ *  dry run. An op the class would be refused is not listed. */
 // canon:74nses — An act the caller's class would be refused is not offered to that class
 // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 export declare function offered<R extends string, P extends string>(
@@ -366,34 +441,54 @@ export declare function offered<R extends string, P extends string>(
   ctx: CallContext,
 ): readonly OpDescription[];
 
+/** One act published for an object: the op as published, and the refusals its standing check finds for the caller on
+ *  the object as it stands, in the order the op would meet them; none where it would be accepted. The codes are the
+ *  op's own, carried as foreign codes since the list spans owners. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+export type ActNeeds = { readonly op: OpDescription; readonly refusals: readonly WouldRefuse<ForeignCode>[] };
+
+/** Takes the calling package's hold, the call's context and an object, and returns, for each provided op of the
+ *  packages it depends on that acts on the object's kind and that the context's class would be admitted to, what the
+ *  act needs: its standing check's refusals for this caller on the object as it stands. A refusal that turns on
+ *  arguments is not foreseen here; the op's dry run answers it once they are given. Writes nothing. */
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+// canon:0j14dc — What an act needs is published for who is asking and the object as it stands
+// canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
+// canon:74nses — An act the caller's class would be refused is not offered to that class
+export declare function needs(pkg: PackageOps, ctx: CallContext, target: Target): Promise<readonly ActNeeds[]>;
+
 // ---- the door ----
 
 /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential
- *  presented, and whether a dry run is asked. */
+ *  presented, whether a dry run is asked, and the object whose acts' needs are asked (`undefined` for a call; when
+ *  given, the op, its arguments and the dry-run flag are `undefined`). */
 export type DoorRequest = {
   readonly op: unknown;
   readonly args: unknown;
   readonly credential: unknown;
   readonly dryRun: unknown;
+  readonly target: unknown;
 };
 
-/** The request's op name or dry-run flag is not of its type. */
+/** The request's op name, dry-run flag or object is not of its type, or it asks both a call and an object's needs. */
 export type DoorMalformed = "door_malformed";
 /** No op of that name is registered. */
 export type OpUnknown = "op_unknown";
 
-/** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals) as JSON, or a refusal
- *  carrying a code of ops', of the resolver's (`R`) or the producer's (`P`), or of the op's own contract (foreign, as
- *  the op is found by name), with the offending items where the op names them. One shape serves every op. */
+/** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals), or an object's acts
+ *  and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's
+ *  (`P`), or of the op's own contract (foreign, as the op is found by name), with the offending items where the op
+ *  names them and the class where admission refused it. One shape serves every op. */
 export type DoorAnswer<R extends string, P extends string> = Outcome<
   JsonValue,
   DoorMalformed | OpUnknown | AdmissionUnready | R | P | AdmissionCode | DryRunAbsent | ForeignCode,
-  OffendingItems
+  OffendingItems & RefusedClass
 >;
 
-/** Takes the ops kernel and a request; makes the call's context from its credential (`admitCaller`), finds the op by
- *  name, parses the arguments by the op's parser, admits and runs it as `call` (or `dryRun`) does, and returns the
- *  answer. The interface and the assistant reach the ops only through here, by the same path. */
+/** Takes the ops kernel and a request; makes the call's context from its credential (`admitCaller`); then either
+ *  finds the op by name, parses the arguments by the op's parser, admits and runs it as `call` (or `dryRun`) does, or,
+ *  for an object, answers what `needs` answers over every package's ops; and returns the answer. The interface and
+ *  the assistant reach the ops only through here, by the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export declare function serve<R extends string, P extends string>(
   ops: Ops<R, P>,

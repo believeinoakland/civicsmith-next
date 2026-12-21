@@ -166,11 +166,20 @@ export type SightCode = SightMemberAbsent | SightMemberInactive;
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
  *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
  *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential carries
- *  the sight of the member it acts for; a caller with no credential sees no project. A project the member is only
- *  invited to is not in sight. Sight is read from the record as it stands when the call starts. */
+ *  the sight of the member it acts for, and one minted for the team (acting for no member, its `actsFor` `null`) sees
+ *  no project, with no skeleton, and does not administer, so it reaches only the team-wide record that no project
+ *  fences; a caller with no credential sees no project; the scheduler's class sees every project, hidden ones
+ *  included, with no skeleton, and does not administer; the operator's class sees every project, with no skeleton,
+ *  and does not administer, its custodial acts being admitted by class. The skeleton list holds the projects the
+ *  member is invited to and has not joined, and none already in the projects list; an assistant's credential carries
+ *  its member's. Sight is read from the record as it stands when the call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 // canon:86wenk — An AI credential sees no more than the one it acts for
+// canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+// canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 export type AuthorityStarted = { readonly root: AuthorityRoot; readonly sight: SightProducer<SightCode> };
 
 /** Takes authority's store handle, its ops hold, the clock and the randomness its issued secrets are drawn from,
@@ -263,9 +272,11 @@ export type InvitationMade = { readonly invitation: InvitationId; readonly secre
 export type InvitationUnusable = "invitation_unusable";
 
 /** Takes a cover and the working capabilities, and makes a one-time invitation for an ordinary member, answering its
- *  secret once. Admitted to an administrator's session. */
+ *  secret once. Admitted to an administrator's session and to the operator's class, whose invitation is recorded as
+ *  the operator's. */
 // canon:x29w33 — A cover is required and assigned at invitation
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export declare const inviteMember: Op<
   { readonly cover: Cover; readonly capabilities: readonly WorkingCapability[] },
   InvitationMade,
@@ -339,7 +350,8 @@ export declare const claim: Op<
 export type CapabilitiesFixed = "capabilities_fixed";
 
 /** Takes a member and the working capabilities they are to hold, and sets them. Admitted to an administrator's
- *  session. */
+ *  session; the operator's class is refused, by name. */
+// canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 export declare const setCapabilities: Op<
   { readonly member: Actor; readonly capabilities: readonly WorkingCapability[] },
@@ -355,9 +367,11 @@ export type AdministratorNeedsVote = "administrator_needs_vote";
 export type StatusUnchanged = "status_unchanged";
 
 /** Takes a member and an optional reason, and deactivates them: access ends, history stays. Admitted to an
- *  administrator's session. */
+ *  administrator's session and to the operator's class, whose deactivation is recorded as the operator's; an
+ *  administrator is refused to both, taking the removal vote, which the operator's class does not reach. */
 // canon:szpcqh — A member is never deleted
 // canon:n7b2zp — Every change to a member's status records its actor
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export declare const deactivateMember: Op<
   { readonly member: Actor; readonly reason: Remark | null },
   { readonly member: Actor },
@@ -472,7 +486,9 @@ export type AdditionStanding = {
 /** Takes a candidate (a member, or a cover for a new invitee) and the caller's password; records the caller's
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
- *  invitation. The voter is the session's member. Admitted to an administrator's session. */
+ *  invitation. The voter is the session's member. Admitted to an administrator's session; the operator's class is
+ *  refused, by name. */
+// canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
 // canon:2jsg1h — The system names the voter from the session
@@ -489,6 +505,20 @@ export declare const endorseAdministrator: Op<
   | MemberInactive
   | AlreadyAdministrator
   | AlreadyEndorsed,
+  "authored"
+>;
+
+/** Takes a candidate (a member, or a cover for a new invitee), and records the operator's proposal of them as an
+ *  administrator. The proposal carries no endorsement: the addition waits for every existing administrator's, given
+ *  through `endorseAdministrator`, which the operator's class does not reach. Admitted to the operator's class alone,
+ *  and recorded as the operator's. */
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
+// canon:ecaq42 — No operator bearer token delivers an authored act
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+export declare const proposeAdministrator: Op<
+  { readonly candidate: MemberCandidate | InviteeCandidate },
+  AdditionStanding,
+  ArgumentsMalformed | MemberAbsent | MemberInactive | AlreadyAdministrator,
   "authored"
 >;
 
@@ -513,7 +543,8 @@ export type RemovalStanding = {
 
 /** Takes the administrator to remove, a reason and the caller's password; records the caller's vote, and removes the
  *  target once a majority of all administrators has voted, recording the deciders and the reason. Admitted to an
- *  administrator's session. */
+ *  administrator's session; the operator's class is refused, by name. */
+// canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 // canon:2jsg1h — The system names the voter from the session
@@ -581,6 +612,46 @@ export declare const setJoinLink: Op<
   | { readonly on: true; readonly capabilities: readonly WorkingCapability[]; readonly dailyCap: number },
   { readonly link: IssuedKey | null },
   ArgumentsMalformed | NotASession | NotAnAdministrator | CapMalformed,
+  "authored"
+>;
+
+/** The key or link presented is not one held live: never issued, replaced, withdrawn or switched off, or not a key;
+ *  the answer is the same for each. */
+export type IssuedKeyUnusable = "issued_key_unusable";
+/** The key or link has made its daily cap of invitations in the last 24 hours; nothing was written. */
+// canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
+export type DailyCapReached = "daily_cap_reached";
+
+/** Takes a website key's secret and the cover of the one person the team's website asks for; checks that the key is
+ *  held live and under its daily cap, and makes a one-time invitation for an ordinary member with the capabilities and
+ *  the term the key carries, answering its secret once. The invitation is recorded as made through the website, by the
+ *  administrator who created the key. Admitted to a caller with no credential: the key is checked here, as an argument,
+ *  not resolved to a class. */
+// canon:waw3dw — An administrator may create a website key
+// canon:bc22ad — Using the website key or the join link is a member-side act
+// canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
+// canon:xegkes — A website invitation expires after seven days and can be withdrawn
+// canon:dbway1 — Joins by website or link are listed for the administrators
+export declare const inviteThroughWebsite: Op<
+  { readonly key: unknown; readonly cover: unknown },
+  InvitationMade,
+  ArgumentsMalformed | IssuedKeyUnusable | DailyCapReached,
+  "authored"
+>;
+
+/** Takes the join link's secret and the cover the person following it chose; checks that the link is on and under its
+ *  daily cap, and makes a one-time invitation for an ordinary member with the capabilities the link carries, lapsing as
+ *  one an administrator makes does, and answers its secret once. The invitation is recorded as made through the join
+ *  link, by the administrator who switched the link on. Admitted to a caller with no credential: the link is checked
+ *  here, as an argument, not resolved to a class. */
+// canon:je0x6v — An administrator may enable one reusable join link
+// canon:bc22ad — Using the website key or the join link is a member-side act
+// canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
+// canon:dbway1 — Joins by website or link are listed for the administrators
+export declare const inviteThroughJoinLink: Op<
+  { readonly link: unknown; readonly cover: unknown },
+  InvitationMade,
+  ArgumentsMalformed | IssuedKeyUnusable | DailyCapReached,
   "authored"
 >;
 

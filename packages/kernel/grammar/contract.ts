@@ -115,15 +115,26 @@ export type IdKind<P extends string> = Branded<
 // canon:ytmtxf — The whole id is the identity; its legible parts are hints
 export type Id<P extends string> = Branded<string, `Id:${P}`>;
 
-/** A slug: two to six lower-case words of `[a-z0-9]`, joined by hyphens. Frozen once it is part of an id. */
+/** A slug as a new one is written: two to six lower-case words of `[a-z0-9]`, joined by hyphens. Frozen once it is
+ *  part of an id. */
 // canon:mdr5yf — A slug is frozen at creation; titles may change
+// canon:a7ncz0 — The id grammar
 export type Slug = Branded<string, "Slug">;
+
+/** A slug as one already written may carry it: one or more lower-case words of `[a-z0-9]`, joined by hyphens, as the
+ *  earlier grammar allowed. It is read whatever its length and never refused or rewritten for it; no new slug is made
+ *  in this form. */
+// canon:a7ncz0 — The id grammar
+export type ReadSlug = Branded<string, "ReadSlug">;
 
 /** A prefix given for a kind is not two or more upper-case letters. */
 export type PrefixMalformed = "prefix_malformed";
 
-/** A value given as a slug is not two to six lower-case words of `[a-z0-9]` joined by hyphens. */
+/** A value given as a new slug is not two to six lower-case words of `[a-z0-9]` joined by hyphens. */
 export type SlugMalformed = "slug_malformed";
+
+/** A value given as a slug already written is not one or more lower-case words of `[a-z0-9]` joined by hyphens. */
+export type ReadSlugMalformed = "read_slug_malformed";
 
 /** A value given as an id is not written in the id grammar for any form its kind reads. */
 export type IdMalformed = "id_malformed";
@@ -151,20 +162,29 @@ export declare function declareIdKind<P extends string>(
   slugged: boolean,
 ): Outcome<IdKind<P>, PrefixMalformed>;
 
-/** Takes a value from outside and returns it as a slug, or refuses it. */
+/** Takes a value from outside and returns it as a new slug, or refuses one that is not two to six words. Every new
+ *  slug is made here, so `composeId` and the store's allocation hold to two to six words. */
 // canon:a7ncz0 — The id grammar
 export declare function parseSlug(value: unknown): Outcome<Slug, SlugMalformed>;
 
-/** Takes a kind and a value from outside, and returns the value as an id of that kind, read in the kind's form or its
- *  earlier form, or refuses it. */
+/** Takes a value from outside, such as a slug read from an id or a name already written, and returns it in the wider
+ *  earlier form, or refuses it. Never refuses a slug for its number of words. */
 // canon:a7ncz0 — The id grammar
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+export declare function parseReadSlug(value: unknown): Outcome<ReadSlug, ReadSlugMalformed>;
+
+/** Takes a kind and a value from outside, and returns the value as an id of that kind, read in the kind's form or its
+ *  earlier form, or refuses it. The slug of an id read is taken in the wider earlier form (`ReadSlug`): an id already
+ *  written is never refused for its slug's length. */
+// canon:a7ncz0 — The id grammar
+// canon:y3v11t — A canonical id is assigned at creation and never changes
 export declare function parseId<P extends string>(
   kind: IdKind<P>,
   value: unknown,
 ): Outcome<Id<P>, IdMalformed | IdOtherKind>;
 
-/** Takes a kind, a year, a core and a slug (or `null`), and returns the id they spell, always in the kind's current
- *  form. The store's allocation is what makes an id unique; this only writes it. */
+/** Takes a kind, a year, a core and a new slug (or `null`), and returns the id they spell, always in the kind's current
+ *  form and with a slug of two to six words. The store's allocation is what makes an id unique; this only writes it. */
 // canon:a7ncz0 — The id grammar
 export declare function composeId<P extends string>(
   kind: IdKind<P>,
@@ -177,11 +197,13 @@ export declare function composeId<P extends string>(
 // canon:04ms2j — An annotation is identified by its instant and its author
 export type AnnotationId = Branded<string, "AnnotationId">;
 
-/** The parts an annotation id is made of. */
+/** The parts an annotation id is made of. The author's slug may be one already written in the earlier form, so it is
+ *  taken and read as a `ReadSlug`, or given as a new `Slug`. */
+// canon:a7ncz0 — The id grammar
 export type AnnotationIdParts = {
   readonly target: Id<string>;
   readonly at: Instant;
-  readonly author: Slug;
+  readonly author: Slug | ReadSlug;
 };
 
 /** A value given as an annotation id is not a bundle id, a creation instant and an author written in the grammar. */
@@ -192,11 +214,15 @@ export type AnnotationIdMalformed = "annotation_id_malformed";
 // canon:04ms2j — An annotation is identified by its instant and its author
 export declare function composeAnnotationId(parts: AnnotationIdParts): AnnotationId;
 
-/** Takes a value from outside and returns it as an annotation id with its parts, or refuses it. */
+/** Takes a value from outside and returns it as an annotation id with its parts, the author's slug read in the wider
+ *  earlier form, or refuses it. */
 // canon:04ms2j — An annotation is identified by its instant and its author
 export declare function parseAnnotationId(
   value: unknown,
-): Outcome<{ readonly id: AnnotationId; readonly parts: AnnotationIdParts }, AnnotationIdMalformed>;
+): Outcome<
+  { readonly id: AnnotationId; readonly parts: AnnotationIdParts & { readonly author: ReadSlug } },
+  AnnotationIdMalformed
+>;
 
 // ---- object types and schema stamps ----
 

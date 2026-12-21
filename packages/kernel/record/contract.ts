@@ -1,10 +1,11 @@
 // The contract of `kernel/record`: the bundle, the one write path, the check gate with its registration seam, edges,
 // state, the cascade, the change feed and the audit. Packages that own bundle types declare them, their checks and
 // their edge kinds through the seam below; the record imports none of them.
-// Every write lands in the caller's open transaction, so the owner's own refusals and writes, the checks, the bundle's
-// new version and its change-feed row commit together or not at all.
+// Every write joins the caller's open transaction with the record's own handle in that scope, so the owner's own
+// refusals and writes, the checks, the bundle's new version and its change-feed row commit together or not at all.
 
 import type {
+  AnnotationId,
   Branded,
   FrontMatterFields,
   FrontMatterFinding,
@@ -17,6 +18,8 @@ import type {
   SchemaStamp,
   Sha256Hex,
   Slug,
+  TeamSlug,
+  TeamSlugMalformed,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
 import type {
@@ -41,7 +44,10 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  a member; every edge's kind registered and its target resolving to a held or a preserved retired bundle; a
  *  project's citations within the bound on its state surface, refused before anything is written; written files
  *  complete, with a log entry and a refreshed last-updated instant; base coherence; and a mechanical write changing
- *  only its operation's fields. Required edges, being a type's, are checks its owner registers. */
+ *  only its operation's fields. Required edges, being a type's, are checks its owner registers. Every guarantee the
+ *  store states about a bundle is enforced here, on the write side, whatever gate the producing surface ran first. */
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+// canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
 // canon:aj9ta0 — Every edge's target resolves
 // canon:z4nmy2 — A project's citations are bounded by the size of its state surface
@@ -62,13 +68,16 @@ export type TypeDuplicated = "type_duplicated";
 /** A bundle type's id kind is not one the package declares to the store. */
 export type KindNotDeclared = "kind_not_declared";
 
-/** Takes the record kernel, the store's handle through which this package's bundles, their history and their
- *  change feed are reached in its scope, the package's declaration (the same value the store binds, whose scope its
- *  bundles live in) and the bundle types it owns, and returns the package's hold, or refuses. Every read and write
- *  through the hold, and the audit's reading of its bundles, goes through that handle and no other. Whose handle it
- *  is, the record's own in that scope or the owner's, is asked (`qbs0eg289`); either is given here. Called once per
- *  package by the composition root, at startup. */
-// canon:mxqax7 — No package issues SQL; storage is reached only through the store's handle
+/** Takes the record kernel, the record's own handle in the owner's scope (from `bindEveryScope`, the one set of bundle
+ *  tables, history and change feed kept in that scope), the package's declaration (the same value the store binds,
+ *  whose scope its bundles live in) and the bundle types it owns, and returns the package's hold, or refuses. Every
+ *  read and write through the hold, and the audit's reading of its bundles, goes through that handle and no other;
+ *  every write joins the caller's open transaction with it (`joinTransaction`), so the record writes only its own
+ *  tables, in the owner's commit. A hold writes bundles only in its owner's scope. Called once per package by the
+ *  composition root, at startup. */
+// canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
+// canon:qhey1v — The record's kernel promises a commit and an outbox, not a product-wide transaction
 export declare function bindRecordPackage<S extends Scope>(
   record: RecordKernel,
   store: BoundStore<S>,
@@ -79,6 +88,25 @@ export declare function bindRecordPackage<S extends Scope>(
   RecordPackageBound | TypeTaken | TypeDuplicated | KindNotDeclared,
   { readonly heldBy?: PackageName }
 >;
+
+// ---- the producing team ----
+
+/** Reads the producing team the instance has recorded, answering `null` while none is recorded. Read at every
+ *  creation and revision, never kept by the record, so a team recorded after startup governs from the next write. */
+// canon:xvg0vd — The store's recorded producing team governs
+export type TeamReader = () => TeamSlug | null;
+
+/** A team reader is already registered. */
+export type TeamReaderRegistered = "team_reader_registered";
+
+/** Takes the record kernel and the reader `kernel/instance` offers, and registers it; there is one. Called once by the
+ *  composition root, at startup, so the record reads the recorded team without importing the package that records
+ *  it. Until one is registered, every creation and revision is refused with `team_unreadable`. */
+// canon:xvg0vd — The store's recorded producing team governs
+export declare function registerTeamReader(
+  record: RecordKernel,
+  reader: TeamReader,
+): Outcome<true, TeamReaderRegistered>;
 
 // ---- bundle types and their state machines ----
 
@@ -225,9 +253,11 @@ export type HeldFile = InlineFile | LargeFile;
 
 /** A bundle as a reader starts from it: its id, type, schema stamp, current state, the project it is recorded under
  *  (or `null`), its live version and when that version was promoted, its front matter fields and the body of its state
- *  surface, its edges, and the files of its live version. */
+ *  surface, its edges, the files of its live version, and the count of its pending annotations as its last write
+ *  left it (writing an annotation does not refresh it; the bundle's next write does). */
 // canon:8zs8ab — A reader can start from the state surface alone
 // canon:wa7b0w — Lifecycle state lives in front matter only
+// canon:frq7dw — Writing an annotation does not promote its target
 export type BundleView = {
   readonly id: Id<string>;
   readonly type: ObjectTypeName;
@@ -240,9 +270,11 @@ export type BundleView = {
   readonly body: string;
   readonly edges: readonly Edge[];
   readonly files: readonly HeldFile[];
+  readonly openAnnotations: number;
 };
 
-/** No bundle of that id is held where the hold reaches, or the caller may not see it; the two are not told apart. */
+/** No bundle of that id is held where the hold reaches, or the caller may not see it, or it was removed by a gated
+ *  deletion; the three are not told apart. A deleted bundle's history stays readable through `bundleHistory`. */
 export type BundleUnknown = "bundle_unknown";
 /** The bundle's live version holds no file at that path. */
 export type FileUnknown = "file_unknown";
@@ -302,10 +334,12 @@ export type Branch = {
 };
 
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
- *  and returns, newest first, the bundle's revisions, its state history, its kept branches, and the position to read
- *  the next page after; or refuses as `readBundle` does. Facts only: why the team has the bundle is answered from what
+ *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
+ *  `null` while it is live), and the position to read the next page after; or refuses as `readBundle` does, except
+ *  that a deleted bundle the context may see is answered. Facts only: why the team has the bundle is answered from what
  *  it holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
+// canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export declare function bundleHistory(
   hold: RecordHold,
   ctx: CallContext,
@@ -317,6 +351,7 @@ export declare function bundleHistory(
     readonly revisions: readonly Revision[];
     readonly states: readonly StateEntry[];
     readonly branches: readonly Branch[];
+    readonly deletion: DeletionEntry | null;
     readonly next: number;
   },
   BundleUnknown
@@ -436,8 +471,11 @@ export declare function registerCheck<C extends string>(
 
 /** The write is a member's or another caller's authored act. */
 export type AuthoredWriter = { readonly writer: "authored" };
-/** The write is mechanical: it names an operation its package declared, and changes only that operation's fields. */
+/** The write is mechanical, a scheduled or system operation that is no member's act: it names an operation its package
+ *  declared, changes only that operation's fields, and a creation it makes lands at its type's lowest state. */
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
+// canon:4pjs1g — Mechanical writer
+// canon:ja743p — A mechanical write changes only its operation's declared fields
 export type MechanicalWriter = { readonly writer: "mechanical"; readonly operation: MechanicalOperation };
 
 /** How a write was made. */
@@ -461,8 +499,9 @@ export type OperationMalformed = "operation_malformed";
 export type OperationTaken = "operation_taken";
 
 /** Takes a package's hold, an operation's name and the fields it may change, and registers the operation, returning
- *  it; or refuses. Called at startup. */
+ *  it; or refuses. Called at startup; an operation's fields are never changed afterwards. */
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
+// canon:ja743p — A mechanical write changes only its operation's declared fields
 export declare function declareMechanicalOperation(
   hold: RecordHold,
   name: string,
@@ -478,12 +517,24 @@ export type GivenFile =
   | { readonly held: "large"; readonly path: string; readonly sha256: Sha256Hex; readonly bytes: number };
 
 /** A bundle to be created: one of the package's types, the year its id carries, and its slug (or `null`). The record
- *  allocates the id and writes it into the document. */
+ *  allocates the id and writes it into the document, with the producing team the instance has recorded written over
+ *  whatever the document states. Only while none is recorded is the document's own statement of its team kept. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:vp9bes — A write that must name its producing team is never given a default
 export type Creation = { readonly create: ObjectTypeName; readonly year: number; readonly slug: Slug | null };
 
-/** A revision: the bundle, and the version the writer started from. */
+/** A creation replayed from the past: one of the package's types and the id its past bytes carry. The files are
+ *  written as given, byte for byte, the producing team they state included; the record allocates no id and stamps no
+ *  team. */
+// canon:5mzwff — A replayed creation carries the past's bytes verbatim
+export type Replaying = { readonly replay: ObjectTypeName; readonly id: Id<string> };
+
+/** A revision: the bundle, and the version the writer started from. The revision keeps the producing team its creation
+ *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:n69qqm — Documents already written under a wrong team are not rewritten
 export type Revising = { readonly bundle: Id<string>; readonly base: VersionKey };
 
 /** A write that only adds to the bundle's append-only surfaces, and so names no base. */
@@ -497,12 +548,12 @@ export type Accreting = { readonly bundle: Id<string>; readonly accretive: true 
 // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
 export type Migrating = { readonly bundle: Id<string>; readonly base: VersionKey; readonly migrateTo: number };
 
-/** What a write is asked to do: its target (a creation, a revision, an accretive add or a migration), how it was written, its
- *  files, and the diverged branches (each of this bundle) it resolves, if any. The bundle's document is the file
+/** What a write is asked to do: its target (a creation, a replayed creation, a revision, an accretive add or a
+ *  migration), how it was written, its files, and the diverged branches (each of this bundle) it resolves, if any. The bundle's document is the file
  *  `bundle.md`; its front matter is the record's word on the bundle's type, state and edges, never a field beside it. */
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
 export type Promotion = {
-  readonly target: Creation | Revising | Accreting | Migrating;
+  readonly target: Creation | Replaying | Revising | Accreting | Migrating;
   readonly writer: Writer;
   readonly files: readonly GivenFile[];
   readonly resolves: readonly VersionKey[];
@@ -565,21 +616,41 @@ export type FieldsUndeclared = "fields_undeclared";
  *  or not one its type declares. */
 // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
 export type StampChanged = "stamp_changed";
+/** A mechanical creation names a state other than its type's lowest. */
+// canon:ja743p — A mechanical write changes only its operation's declared fields
+export type CreationNotLowest = "creation_not_lowest";
+/** An authored revision of a bundle whose live version a member authored is made by a call that is not a member's own:
+ *  the context's class is not the interface's. A machine never writes an authored correction onto a member's bundle. */
+// canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
+export type CorrectionUnauthored = "correction_unauthored";
 /** The id could not be allocated; the detail carries the store's code. */
 export type IdUnallocated = "id_unallocated";
+/** A replayed creation names an id already held. */
+export type IdHeld = "id_held";
+/** No team reader is registered, so the producing team cannot be read; nothing is created or revised. */
+// canon:xvg0vd — The store's recorded producing team governs
+export type TeamUnreadable = "team_unreadable";
+/** A creation was asked while the instance records no producing team, and its document states none. */
+// canon:vp9bes — A write that must name its producing team is never given a default
+export type TeamUnstated = "team_unstated";
 /** A check found an error in what the write would leave; nothing was written. The detail carries every finding. */
 // canon:vnmq1y — Every change to a bundle goes through one write path
 // canon:63d8g8 — The checks run against what was written, before anything is presented or promoted
 export type ChecksFailed = "checks_failed";
 
-/** Takes a package's hold, the caller's open transaction on that package's own handle, the call's context and a
- *  write; runs every applicable check over what the write would leave; and, in that transaction, writes the bundle's
- *  new version, keeps the version it replaces in history, refreshes its last-updated instant, adds its log entry and
- *  its change-feed row, and returns what landed. The record computes what it can: the instant from its clock, each
- *  inline file's digest and size, the id at a creation, and the author and the author's class from the context. A
- *  revision over a base that no longer matches is kept as a branch and answers `Diverged`. A refusal writes nothing,
- *  and the caller's transaction, rolled back, leaves nothing either: no half-landed write and no spent id. */
+/** Takes a package's hold, the caller's open transaction on that package's own handle, which the record joins with its
+ *  own, the call's context and a write; runs every applicable check over what the write would leave; and, in that
+ *  transaction, writes the bundle's new version, keeps the version it replaces in history, refreshes its last-updated
+ *  instant, adds its log entry and its change-feed row, and returns what landed. The record computes what it can: the
+ *  instant from its clock, each inline file's digest and size, the id at a creation, and the author and the author's
+ *  class from the context. A revision over a base that no longer matches is kept as a branch and answers `Diverged`. A
+ *  refusal writes nothing, and the caller's transaction, rolled back, leaves nothing either: no half-landed write and
+ *  no spent id. The record's own checks run here on every write, mechanical or authored; a mechanical writer's own gate
+ *  does not replace them. */
 // canon:vnmq1y — Every change to a bundle goes through one write path
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+// canon:rbywqt — Where the gate runs
+// canon:xvg0vd — The store's recorded producing team governs
 // canon:5dx1qg — A promotion lands whole or not at all
 // canon:qntnsa — Written files are complete documents, never diffs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -601,8 +672,14 @@ export declare function promote(
   | BranchUnknown
   | NotAccretive
   | FieldsUndeclared
+  | CreationNotLowest
+  | CorrectionUnauthored
   | StampChanged
   | IdUnallocated
+  | IdHeld
+  | TeamUnreadable
+  | TeamUnstated
+  | TeamSlugMalformed
   | ChecksFailed,
   {
     readonly findings?: readonly Finding[];
@@ -655,8 +732,9 @@ export type TransitionIllegal = "transition_illegal";
 // canon:97q32s — A member authors every transition that binds
 // canon:p8n46s — Verifying a captured item is a named member's act
 export type TransitionUnauthored = "transition_unauthored";
-/** The reason is empty, or longer than one sentence allows. */
+/** The reason is empty; or, for a state change or a re-evaluation, longer than one sentence allows. */
 // canon:mht3h3 — State history is append-only, each entry with its reason
+// canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export type ReasonMissing = "reason_missing";
 /** The state entered is retired and a live edge cites the bundle; the detail names the citing bundles the caller may
  *  see. The citation is withdrawn first, by the path its kind has. */
@@ -667,10 +745,11 @@ export type RetirementCited = "retirement_cited";
 // canon:343836 — A write over a stale base is never silently applied
 export type BaseStale = "base_stale";
 
-/** Takes a package's hold, the caller's open transaction on its own handle, the call's context and a state change,
- *  and writes it through the one write path: the current and prior state, and a state-history entry whose instant,
- *  author and states the record fills in. Returns what landed, or refuses. A binding transition is fired only by a
- *  member's own authored act. A state change over a stale base is refused, never kept as a branch. */
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a state change, and writes it through the one write path: the current and prior state, and a
+ *  state-history entry whose instant, author and states the record fills in. Returns what landed, or refuses. A binding
+ *  transition is fired only by a member's own authored act. A state change over a stale base is refused, never kept as
+ *  a branch. */
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:wa7b0w — Lifecycle state lives in front matter only
@@ -691,6 +770,144 @@ export declare function changeState(
   | ChecksFailed,
   { readonly citedBy?: readonly Id<string>[]; readonly findings?: readonly Finding[]; readonly live?: VersionKey }
 >;
+
+// ---- gated deletion ----
+
+/** A gated deletion asked for: the bundle, the version it starts from, and the stated reason. */
+// canon:y4j8sg — Gated deletion
+export type Deletion = { readonly bundle: Id<string>; readonly base: VersionKey; readonly reason: string };
+
+/** One entry of the append-only deletion record: the bundle, the live version it removed, the instant, the author and
+ *  the stated reason. */
+// canon:vts0jw — A deletion needs a reason, preservation and a cascade
+export type DeletionEntry = {
+  readonly bundle: Id<string>;
+  readonly version: VersionKey;
+  readonly at: Instant;
+  readonly by: Actor;
+  readonly reason: string;
+};
+
+/** What a gated deletion answers: its deletion-record entry, and the bundles its cascade flagged. */
+export type Deleted = {
+  readonly landed: "deleted";
+  readonly entry: DeletionEntry;
+  readonly flagged: readonly Id<string>[];
+};
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a deletion, and, as an authored act in that transaction, adds the reason to the record's
+ *  append-only deletion record, removes the bundle from the live record while every version it had stays in its
+ *  history, and runs the cascade with the cause `gated_deletion` over every bundle that refers to it, by an edge of any
+ *  kind, citations included. Returns what landed, or refuses; a refusal writes nothing. The deleted bundle's id is
+ *  never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own op. */
+// canon:y4j8sg — Gated deletion
+// canon:vts0jw — A deletion needs a reason, preservation and a cascade
+// canon:tnxf4b — The removal of cited material is never silent
+export declare function deleteBundle(
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  deletion: Deletion,
+): Outcome<Deleted, BundleUnknown | TypeNotOwned | ReasonMissing | BaseStale, { readonly live?: VersionKey }>;
+
+// ---- annotations ----
+
+/** The annotation waits for an answer. */
+export type PendingAnnotation = "pending";
+/** The annotation has been answered. */
+export type AddressedAnnotation = "addressed";
+
+/** An annotation's state, which moves only from pending to addressed. */
+// canon:td726h — An annotation's states
+export type AnnotationState = PendingAnnotation | AddressedAnnotation;
+
+/** How an annotation was answered: what was done, what changed, or why no change was warranted; whether the change to
+ *  its target was substantive; the instant; and who answered it. */
+// canon:jzbc4v — Addressing an annotation records the response, when and by whom
+export type AnnotationResponse = {
+  readonly response: string;
+  readonly substantive: boolean;
+  readonly at: Instant;
+  readonly by: Actor;
+};
+
+/** An annotation as its target bundle holds it: its id, the bundle it annotates, its author and instant, its text, its
+ *  state, and its response once addressed (or `null`). Never edited and never deleted: a mistaken annotation is
+ *  addressed with a response saying so. */
+// canon:td726h — An annotation's states
+// canon:ddrzt8 — An annotation is never edited or deleted
+// canon:04ms2j — An annotation is identified by its instant and its author
+export type Annotation = {
+  readonly id: AnnotationId;
+  readonly target: Id<string>;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly text: string;
+  readonly state: AnnotationState;
+  readonly response: AnnotationResponse | null;
+};
+
+/** The annotation's text is empty. */
+export type AnnotationEmpty = "annotation_empty";
+/** An annotation with the same id, the same target, author and second, is already held. */
+// canon:cwtj5p — The write path refuses a history key the bundle already holds
+export type AnnotationHeld = "annotation_held";
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context , the bundle annotated and the annotation's text, and adds the annotation, pending, to the
+ *  append-only annotations its target holds: its id composed from the target, the record's instant and the context's
+ *  author. The add is accretive: the target gets no new version and its state surface is not promoted. Returns the
+ *  annotation, or refuses. */
+// canon:td726h — An annotation's states
+// canon:frq7dw — Writing an annotation does not promote its target
+// canon:ddrzt8 — An annotation is never edited or deleted
+export declare function annotate(
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  target: Id<string>,
+  text: string,
+): Outcome<Annotation, BundleUnknown | TypeNotOwned | AnnotationEmpty | AnnotationHeld>;
+
+/** No annotation of that id is held on a bundle the hold reaches and the caller may see. */
+export type AnnotationUnknown = "annotation_unknown";
+/** The annotation is already addressed; an answer is never replaced. */
+// canon:ddrzt8 — An annotation is never edited or deleted
+export type AnnotationAddressed = "annotation_addressed";
+/** The response is empty. */
+// canon:jzbc4v — Addressing an annotation records the response, when and by whom
+export type ResponseMissing = "response_missing";
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context , a pending annotation, the response and whether the change it answers with is substantive, and adds
+ *  the addressing, with the record's instant and the context's author, beside the annotation, which is itself never
+ *  changed. The annotation is addressed from then on. A substantive answer runs the cascade with the cause
+ *  `substantive_annotation` over the annotated bundle's dependents in the same transaction. Returns the annotation as
+ *  addressed and the bundles flagged, or refuses. */
+// canon:jzbc4v — Addressing an annotation records the response, when and by whom
+// canon:td726h — An annotation's states
+// canon:aef3q8 — What sets off a cascade
+export declare function addressAnnotation(
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  annotation: AnnotationId,
+  response: string,
+  substantive: boolean,
+): Outcome<
+  { readonly annotation: Annotation; readonly flagged: readonly Id<string>[] },
+  AnnotationUnknown | TypeNotOwned | AnnotationAddressed | ResponseMissing
+>;
+
+/** Takes a package's hold, the call's context and a bundle's id, and returns the annotations it holds, oldest first,
+ *  each with its state and response; or refuses as `readBundle` does. */
+// canon:td726h — An annotation's states
+export declare function annotationsOf(
+  hold: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+): Outcome<readonly Annotation[], BundleUnknown>;
 
 // ---- the cascade ----
 
@@ -714,14 +931,15 @@ export type CascadeEvent = {
 // canon:cqpe2q — A cascade flags every direct dependent
 export type ReevaluationFlag = { readonly bundle: Id<string>; readonly setAt: Instant; readonly event: CascadeEvent };
 
-/** Takes a package's hold, the caller's open transaction on its own handle, the call's context and an event, and sets
- *  the re-evaluation flag, with its instant and the event, on every bundle with a live or severed edge to the source,
- *  one hop and no further; returns the bundles flagged, or refuses. Whether the flag reaches dependents held in
- *  another scope within the same transaction is not promised. */
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle with a
+ *  live or severed edge to the source, one hop and no further; returns the bundles flagged, or refuses. Whether the
+ *  flag reaches dependents held in another scope within the same transaction is not promised. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:b6n2zv — Distributed copies are immutable
 export declare function cascade(
   hold: RecordHold,
   tx: Transaction,
@@ -732,9 +950,10 @@ export declare function cascade(
 /** The bundle carries no re-evaluation flag. */
 export type NotFlagged = "not_flagged";
 
-/** Takes a package's hold, the caller's open transaction on its own handle, the call's context, a flagged bundle, the
- *  version it starts from and the re-evaluation's note, and records the re-evaluation, which alone clears the flag;
- *  returns what landed, or refuses. Whether anything is re-run by itself, and how far, is not promised. */
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context , a flagged bundle, the version it starts from and the re-evaluation's note, and records the
+ *  re-evaluation, which alone clears the flag; returns what landed, or refuses. Whether anything is re-run by itself,
+ *  and how far, is not promised. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export declare function recordReevaluation(
   hold: RecordHold,
@@ -763,7 +982,17 @@ export declare function agedFlags(
 export type FeedPosition = Branded<number, "FeedPosition">;
 
 /** What a change did to its bundle. */
-export type ChangeKind = "created" | "revised" | "accreted" | "diverged" | "state_changed" | "flagged" | "reevaluated";
+export type ChangeKind =
+  | "created"
+  | "revised"
+  | "accreted"
+  | "diverged"
+  | "state_changed"
+  | "flagged"
+  | "reevaluated"
+  | "deleted"
+  | "annotated"
+  | "annotation_addressed";
 
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its
  *  type, what changed, the version it left, the actor and the actor's class, and the instant. */

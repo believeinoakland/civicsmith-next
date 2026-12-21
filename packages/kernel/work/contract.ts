@@ -1,7 +1,8 @@
 // The contract of `kernel/work`: how a package asks for work that returns a proposal, without knowing who does it.
 // A package declares each kind of work it asks for, naming its own op that receives the result; routes register (the
-// member's and the assistant's); a request is handed to one route, which does the work and sends the result to the
-// receiving op through the door, as its own caller. Work holds no table and keeps no state that changes after startup:
+// member's and the assistant's); every request goes to the member's route, a member hands it to the assistant's by
+// starting a run, and the route that does the work sends the result to the receiving op through the door, as its own
+// caller. Work holds no table and keeps no state that changes after startup:
 // a request lives in the route that took it.
 
 import type { Branded, Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -93,10 +94,13 @@ export declare function bindWorkPackage(
 
 // ---- routes ----
 
-/** The route by which a member does the work, through the interface. Always present. */
+/** The route by which a member does the work, through the interface. Always present, and every request goes to it. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type MemberRoute = "member";
-/** The route by which the assistant does the work, in a run a member started. It takes work only while the team has
- *  the assistant enabled, which it reads from the team's durable setting at each request. */
+/** The route by which the assistant does the work, in a run a member started: it takes a request only when a member
+ *  hands it over, and only while the team has the assistant enabled, which it reads from the team's durable setting
+ *  at each request. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type AssistantRoute = "assistant";
 
 /** Who may do the work a request asks for. */
@@ -112,14 +116,39 @@ export type WorkRequest = {
   readonly subject: Id<string> | null;
 };
 
-/** A route as its package offers it: which route it is, and how it takes a request. `take` is given the asking call's
- *  context, valid for that call only, from which the route records whom it works for; it keeps the request until the
- *  work is done, or refuses it with one of its own package's codes, as the assistant's route does while the team has
- *  the assistant disabled. Later work runs in calls of the route's own. */
-export type Route = {
-  readonly route: RouteKind;
-  readonly take: (ctx: CallContext, request: WorkRequest) => Promise<Outcome<true, ForeignCode>>;
-};
+/** The call's class is not the interface's: only a member starts a run. */
+export type RunNotMembers = "run_not_members";
+/** No assistant's route is registered. */
+export type AssistantAbsent = "assistant_absent";
+
+/** How a member hands a request the member's route keeps to the assistant: takes the context of the member's call that
+ *  starts the run and the request, and gives the request, with that context, to the assistant's route; or refuses with
+ *  work's code or the assistant's route's own. The member's route is given it with every request, and keeps it with
+ *  the request; it is the only way a request reaches the assistant's route. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type HandOver = (
+  ctx: CallContext,
+  request: WorkRequest,
+) => Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>>;
+
+/** A route as its package offers it: which route it is, and how it takes a request. `take` is given the context of the
+ *  call that hands it the request, valid for that call only, from which the route records whom it works for; it keeps
+ *  the request until the work is done, or refuses it with one of its own package's codes, as the assistant's route
+ *  does while the team has the assistant disabled. The member's route is also given the hand-over to the assistant.
+ *  Later work runs in calls of the route's own. */
+export type Route =
+  | {
+      readonly route: MemberRoute;
+      readonly take: (
+        ctx: CallContext,
+        request: WorkRequest,
+        handOver: HandOver,
+      ) => Promise<Outcome<true, ForeignCode>>;
+    }
+  | {
+      readonly route: AssistantRoute;
+      readonly take: (ctx: CallContext, request: WorkRequest) => Promise<Outcome<true, ForeignCode>>;
+    };
 
 /** A route of that kind is already registered. */
 export type RouteRegistered = "route_registered";
@@ -133,23 +162,21 @@ export declare function registerRoute(work: WorkKernel, route: Route): Outcome<t
 
 /** The kind is not one of the asking package's own. */
 export type KindNotAsked = "kind_not_asked";
-/** No route is registered to take the request. */
+/** No member's route is registered to take the request. */
 export type RouteAbsent = "route_absent";
 
 /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
- *  `null`), and hands the request, with the call's context, to one registered route, returning the request's id and
- *  the route that took it; or refuses with work's code or the route's own. The asking package is not told who will do
- *  the work beyond the route's kind, and receives the result only through its receiving op. Which route takes a
- *  request while both are registered is asked (`qy06bmpjb`) and not promised. */
+ *  `null`), and hands the request, with the call's context and the hand-over, to the member's route, whether or not the
+ *  assistant's is registered, returning the request's id; or refuses with work's code or the route's own. The asking
+ *  package is not told who will do the work, and receives the result only through its receiving op. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare function askForWork<Q extends JsonValue, P extends JsonValue>(
   hold: WorkHold,
   ctx: CallContext,
   kind: WorkKind<Q, P>,
   ask: Q,
   subject: Id<string> | null,
-): Promise<
-  Outcome<{ readonly request: WorkRequestId; readonly route: RouteKind }, KindNotAsked | RouteAbsent | ForeignCode>
->;
+): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
 
 // ---- taking a proposal up ----
 
@@ -165,7 +192,9 @@ export type OwnWords<P extends JsonValue> = { readonly uptake: "own_words"; read
 export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
 
 /** The accepting act's arguments, the same for every kind of proposal: the request whose proposal is taken up, and how.
- *  Whether the act is one op or one shape every receiving package's accepting op takes is asked (`qyna55b20`). */
+ *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
+ *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly request: WorkRequestId; readonly taken: Uptake<P> };
 

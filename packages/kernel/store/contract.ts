@@ -1,12 +1,13 @@
 // The contract of `kernel/store`: the database handle, and a handle per package for its own scope's tables.
 // Reads and writes are synchronous: a handle reaches only the storage object the call runs in. Purge, which may reach
-// every object, is asynchronous.
+// every object, and the scheduler's memory, which the runtime keeps beside the alarm, are asynchronous.
 
 import type {
   Branded,
   Id,
   IdKind,
   Instant,
+  JsonValue,
   Outcome,
   Slug,
   SlugMismatch,
@@ -56,6 +57,48 @@ export declare function openStore(
   randomness: Randomness,
 ): Outcome<Store, BindingUnusable>;
 
+// ---- where the team's storage object is ----
+
+/** A location hint: the region where the hosting platform runs a storage object it creates. A hint is for speed only
+ *  and never a jurisdiction; the two are never combined. */
+// canon:0gq1va — The region picker offers two honestly worded choices: near me, and keep my data in this region
+export type LocationHint =
+  "wnam" | "enam" | "sam" | "weur" | "eeur" | "apac" | "apac-ne" | "apac-se" | "oc" | "afr" | "me";
+
+/** Every location hint the platform accepts. */
+export declare const LOCATION_HINTS: readonly LocationHint[];
+
+/** Where a team's storage object is: the hint passed every time it is obtained (or `null` for none), the generation
+ *  (1 for the object as it always was, 2 or more for a development copy's new object, the old one left untouched),
+ *  and the name the platform knows the object by, which carries the generation. The store's name stays the logical
+ *  name everywhere else. */
+export type StoragePlace = {
+  readonly hint: LocationHint | null;
+  readonly generation: number;
+  readonly objectName: string;
+};
+
+/** Takes the runtime's bindings, as given from outside, and a store's name, and returns where that storage object is.
+ *  The hint and the generation are read from the bindings; a hint that is not one of `LOCATION_HINTS` is no hint, and
+ *  a generation that is not a whole number of 2 or more, written without a sign, a leading zero or a fraction, is 1.
+ *  Pure: it reads only the values given. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export declare function storagePlace(bindings: unknown, name: StoreName): StoragePlace;
+
+/** The runtime's handle on a team's storage object, through which the Worker's entry routes a request to it. Made only
+ *  by `obtainStorageObject`. */
+export type StorageObjectStub = Branded<object, "StorageObjectStub">;
+
+/** Takes the runtime's bindings and a store's name, and returns the handle on that storage object, obtained at its
+ *  place with its hint, or refuses bindings that hold no storage-object binding the store can use. The platform
+ *  creates the object where it is first obtained and never moves it, so every place that names or obtains the team's
+ *  storage object goes through this item. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export declare function obtainStorageObject(
+  bindings: unknown,
+  name: StoreName,
+): Outcome<StorageObjectStub, BindingUnusable>;
+
 // ---- scopes ----
 
 /** The head: who is asking, what they may see, the lists every call needs, and the id ledger. */
@@ -74,9 +117,10 @@ export type ProjectScope = "project";
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export type PublishedScope = "published";
 
-/** The scope a package lives in. A package declares exactly one; its handle reaches only that scope, and cannot tell
- *  whether two scopes share a storage object. */
+/** The scope a package lives in. A package declares exactly one, save the one package bound in every scope
+ *  (`bindEveryScope`); a handle reaches only its own scope, and cannot tell whether two scopes share a storage object. */
 // canon:hsyvbz — Scope, of the record
+// canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 export type Scope = HeadScope | CorpusScope | MeaningScope | ProjectScope | PublishedScope;
 
 // ---- tables ----
@@ -203,7 +247,7 @@ export type PackageDeclaration<S extends Scope = Scope> = {
 
 /** A package's handle on its own scope: it names the package's own tables and the exposures of packages it depends on
  *  in the same scope, and nothing else. Held by that package alone. */
-// canon:mxqax7 — No package issues SQL; storage is reached only through the store's handle
+// canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
 export type PackageStore = Branded<object, "PackageStore">;
 
 /** A project-scoped package's handle before a project is named. It reaches no rows; `projectStore` opens from it the
@@ -242,6 +286,40 @@ export declare function bindPackage<S extends Scope>(
   { readonly heldBy?: PackageName }
 >;
 
+/** What the one package that lives in every scope declares: its name, its tables (one set, kept in each scope), its id
+ *  kinds and the packages it depends on. It names no scope. */
+// canon:x5344y — Every package declares its scope, and the store hands out handles by scope
+export type EveryScopeDeclaration = Omit<PackageDeclaration, "scope">;
+
+/** The handles of the package that lives in every scope: one per scope, each reaching that scope's set of its tables
+ *  and nothing else, and for the project scope a handle that names no project yet. */
+export type EveryScopeStores = {
+  readonly head: PackageStore;
+  readonly corpus: PackageStore;
+  readonly meaning: PackageStore;
+  readonly project: ProjectScopes;
+  readonly published: PackageStore;
+};
+
+/** Another package is already bound in every scope; the detail names it. */
+// canon:x5344y — Every package declares its scope, and the store hands out handles by scope
+export type EveryScopeTaken = "every_scope_taken";
+
+/** Takes the database handle and the declaration of the package that keeps one set of its tables in every scope, runs
+ *  that package's outstanding migrations in each scope, and returns its handle on each, or refuses. One package only
+ *  is bound so; every other package is bound with `bindPackage` in its one scope. Called once by the composition root,
+ *  at startup. */
+// canon:x5344y — Every package declares its scope, and the store hands out handles by scope
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+export declare function bindEveryScope(
+  store: Store,
+  declaration: EveryScopeDeclaration,
+): Outcome<
+  EveryScopeStores,
+  EveryScopeTaken | PackageBound | TableDuplicated | MigrationFailed | PrefixTaken,
+  { readonly heldBy?: PackageName }
+>;
+
 // ---- statements ----
 
 /** A value a statement binds or a row holds. */
@@ -256,7 +334,7 @@ export type Statement = Branded<object, "Statement">;
 
 /** Builds a statement from a template: each interpolated table declaration, exposure or migrating table stands for
  *  that table, and every other interpolated value is bound as a parameter, never spliced into the text. */
-// canon:mxqax7 — No package issues SQL; storage is reached only through the store's handle
+// canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
 export declare function sql(
   text: TemplateStringsArray,
   ...parts: readonly (TableDeclaration | Exposure<string> | MigratingTable | SqlValue)[]
@@ -264,7 +342,7 @@ export declare function sql(
 
 /** The statement or the table given names a table the handle cannot reach: not the package's own, and not an exposure
  *  of a package it depends on in its scope. */
-// canon:mxqax7 — No package issues SQL; storage is reached only through the store's handle
+// canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
 // canon:rzqj80 — Every use of another package names an item of its contract
 export type TableUnreachable = "table_unreachable";
 /** The statement reads a column of an exposed table that its exposure does not promise. */
@@ -310,13 +388,24 @@ export type Transaction = Branded<object, "Transaction">;
 /** Takes a package's handle, the writes' attribution and a function, and runs the function as one transaction in the
  *  package's scope: everything it writes lands together, or, when it throws or returns a refusal, nothing does and the
  *  refusal is returned. A transaction never spans two scopes. Returns what the function returned. The work writes only
- *  through the transaction it is given; opening another transaction while one is open on the same storage object is a
- *  defect and throws. */
+ *  through the transaction it is given, or through one joined to it with `joinTransaction`; opening another
+ *  transaction while one is open on the same storage object is a defect and throws. Joining by value is the one way a
+ *  second package's writes share a commit; nothing joins ambiently. */
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export declare function transact<T, C extends string>(
   store: PackageStore,
   attribution: Attribution,
   work: (tx: Transaction) => Outcome<T, C>,
 ): Outcome<T, C>;
+
+/** Takes a transaction open on one package's handle, which its caller passes on, and another package's handle in the
+ *  same scope (for a project scope, on the same project), and returns a transaction through which that package writes
+ *  its own tables in the same commit, under the open transaction's attribution. It is valid only while the open
+ *  transaction's work runs, and lands or is undone with it. A handle in another scope, or on another project, cannot
+ *  join: passing one is a defect and throws. */
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
+// canon:p832q6 — No transaction spans two scopes
+export declare function joinTransaction(open: Transaction, store: PackageStore): Transaction;
 
 /** Takes a transaction and a statement, runs it, and returns the rows it returns, or refuses; a refusal ends nothing
  *  by itself, and the work decides whether to return it. */
@@ -414,6 +503,30 @@ export declare function acquireLease(
  *  whether one was ended. A lease another actor holds is left as it is. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export declare function releaseLease(store: PackageStore, bundle: Id<string>, actor: Actor): boolean;
+
+// ---- the scheduler's memory ----
+
+/** What the scheduler remembers between firings, kept as one value beside the alarm of the storage object the handle
+ *  reaches: no table, no statement, and no record content. The scheduler re-derives its state from it at every run. */
+// canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
+export interface SchedulerMemory {
+  /** Returns the value last written, or `null` when none was, as stored: it enters as `unknown`. */
+  read(): Promise<unknown>;
+  /** Replaces the value kept. */
+  write(value: JsonValue): Promise<void>;
+}
+
+/** Another package already holds the scheduler's memory; the detail names it. */
+// canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
+export type SchedulerMemoryHeld = "scheduler_memory_held";
+
+/** Takes a package's handle and returns the one value kept beside the alarm of the storage object the handle reaches,
+ *  or refuses when another package already holds it. The first package to ask holds it; the scheduler asks once, at
+ *  startup. */
+// canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
+export declare function schedulerMemory(
+  store: PackageStore,
+): Outcome<SchedulerMemory, SchedulerMemoryHeld, { readonly heldBy?: PackageName }>;
 
 // ---- expunging ----
 

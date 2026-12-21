@@ -1,34 +1,14 @@
 // The contract of `kernel/dimension`: what a dimension declares, the grade and basis every fact carries, and the
 // typed read each dimension publishes for traversal. A dimension writes its records through `kernel/record` and
 // registers its relationship kinds here, with how they are graded and the read that walks them; a kind not registered
-// is refused. This package holds no relationship and walks nothing: `substrate/traverse` walks, through the reads
+// is refused. A dimension's relationship kinds are a closed list of their own, apart from the record's edge kinds
+// between bundles. This package holds no relationship and walks nothing: `substrate/traverse` walks, through the reads
 // registered here.
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Branded, Id, Instant, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import type { PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
-
-// ---- the relationship vocabulary ----
-
-/** The names of the kinds of edge the vocabulary writes out, each registered with `kernel/record` by the package that
- *  owns it, with its meaning. A kind is added to this list only by revision. */
-export type VocabularyKind =
-  | "cites"
-  | "corroborates"
-  | "relates_to"
-  | "elevated_into"
-  | "initiates"
-  | "derived_from"
-  | "supersedes"
-  | "action_basis"
-  | "responds_to"
-  | "references"
-  | "arose_from"
-  | "cures";
-
-/** Every kind of the vocabulary, in the order it is written out. */
-export declare const RELATIONSHIP_VOCABULARY: readonly VocabularyKind[];
+import type { Actor, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 
 // ---- grades and bases ----
 
@@ -48,20 +28,30 @@ export type CaptureScale = "capture";
 // canon:gngw25 — Connection grade
 export type ConnectionScale = "connection";
 
-/** The scales a dimension's facts are graded on; a dimension invents none. Which closed list this is is asked
- *  (`qhhgdt4ey`). */
+/** The scale for a member's firsthand account: it has one letter, D, and every fact on it names its author. */
+// canon:4vcan1 — Testimony
+// canon:6dyrxm — Testimony is the lowest grade and no other
+export type TestimonyScale = "testimony";
+
+/** The scales a dimension's facts are graded on, a closed list: capture for a fact read from a document, connection
+ *  for a relationship, testimony for a member's firsthand account. A dimension invents none. */
 // canon:tx0bf8 — No dimension invents or composes a scale of its own
-export type EvidenceScale = CaptureScale | ConnectionScale;
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+export type EvidenceScale = CaptureScale | ConnectionScale | TestimonyScale;
 
 /** A grade: its scale and a letter of that scale, or `null` for undetermined, which says the record cannot yet tell
- *  how the fact was established. A grade says how a fact was established, never that it is true. */
+ *  how the fact was established. A grade says how a fact was established, never that it is true. A testimony grade is
+ *  always D, never undetermined, and names the member whose account it is. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
 // canon:8399w9 — Capture grade
 // canon:gngw25 — Connection grade
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+// canon:6dyrxm — Testimony is the lowest grade and no other
 export type Grade =
   | { readonly scale: CaptureScale; readonly letter: CaptureLetter | null }
-  | { readonly scale: ConnectionScale; readonly letter: GradeLetter | null };
+  | { readonly scale: ConnectionScale; readonly letter: GradeLetter | null }
+  | { readonly scale: TestimonyScale; readonly letter: "D"; readonly author: Actor };
 
 /** A fact's basis: the bundles of content it cites, which may be none, as for a connection a member asserts on their
  *  stated basis with no document, or a hunch. */
@@ -76,8 +66,9 @@ export type Grounds = { readonly basis: Basis; readonly grade: Grade | null };
 // ---- what a dimension declares ----
 
 /** A relationship kind's name, as registered here: lower-case words of `[a-z0-9]` joined by underscores, unique among
- *  every dimension's kinds. Made only by `registerDimension`. Whether these kinds are also the record's edge kinds,
- *  among the vocabulary's, or a second closed list is asked (`qazrn3h6y`); this name serves either answer. */
+ *  every dimension's kinds. Made only by `registerDimension`. These kinds are a closed list of their own, apart from
+ *  the record's edge kinds between bundles: a kind exists only when its dimension registers it. */
+// canon:m3hdz1 — `kernel/dimension`: what a dimension declares
 export type RelationshipKindName = Branded<string, "RelationshipKindName">;
 
 /** A relationship kind as a dimension declares it: its name, whether its relationships are graded (a hunch's kind is
@@ -202,7 +193,9 @@ export type HubBoundMalformed = "hub_bound_malformed";
 
 /** Takes a package's hold and its dimension's declaration, registers it under the hold's package, and returns its
  *  relationship kinds' names in the order declared; or refuses. Called once per dimension at startup, after the
- *  dimension has registered its bundle types with `kernel/record`. */
+ *  dimension has registered its bundle types with `kernel/record`. A relationship kind exists only once registered
+ *  here, and a relationship of any other kind is refused (`neighbours` refuses an answer that carries one). */
+// canon:m3hdz1 — `kernel/dimension`: what a dimension declares
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export declare function registerDimension(
   hold: DimensionHold,

@@ -10,7 +10,7 @@ import type {
   PasswordWeak,
   ProjectId,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ClassResolver, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Actor, Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
 
@@ -48,6 +48,18 @@ export type RunId = Branded<string, "RunId">;
  *  `found/signatures` reads it. */
 export type SigningKey = Branded<string, "SigningKey">;
 
+// ---- credentials read from the environment ----
+
+/** The digest, through `kernel/grammar`'s `sha256`, of every token value ever published: a value whose digest is listed
+ *  can never authenticate. Listed as digests, so the list does not publish the values again. */
+export declare const PUBLISHED_TOKENS: ReadonlySet<Sha256Hex>;
+
+/** Takes a credential's value as read from the environment, and answers whether it is live: a non-empty string whose
+ *  digest is not on `PUBLISHED_TOKENS`. A value that is not live is treated as not set, so a credential left blank or
+ *  published refuses every call that presents it rather than letting one through. Every credential this package reads
+ *  from the environment passes this test at its boundary. */
+export declare function liveToken(value: unknown): boolean;
+
 // ---- binding and the resolver ----
 
 /** What credentials declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
@@ -70,28 +82,37 @@ export type ResolveCode = CredentialMalformed | CredentialUnknown | CredentialEx
  *  to register with `kernel/authority`, and the scheduler's credential. The resolver names, from a presented
  *  credential: nothing presented, a caller with no credential, in the stranger's class; a session, its member, in the
  *  interface class; an AI credential, that credential as the caller, in the assistant's class, carrying the sight of
- *  the member it was minted for; the scheduler's credential, the scheduler, in its class. A credential resolves only to
- *  its own class, and no other credential is resolved. */
+ *  the member it was minted for, or, minted for the team, carrying no member's sight (`actsFor` is `null`); the
+ *  scheduler's credential, the scheduler, in its class; the operator's bearer token, the operator, in the operator's
+ *  class, carrying no member's sight (`actsFor` is `null`). A credential resolves only to its own class, and no other
+ *  credential is resolved: a probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a member's name, so a member's credential is only a session,
+ *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+// canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:pnz6j9 — An act delivered by a machine credential is recorded as the credential's class
 // canon:f2erec — Session and machine credential
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
+// canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
 export type CredentialsStarted = {
   readonly resolver: ClassResolver<ResolveCode>;
   readonly secrets: MemberSecrets;
   readonly scheduler: SchedulerCredential;
 };
 
-/** Takes credentials' store handle, its ops hold, the clock and randomness, provides every op below, and returns what
- *  the composition root registers, or refuses as `provideOp` does. Whether a member exists and is active it reads
- *  through `kernel/authority`'s `MEMBERS_EXPOSURE`, in the head with it. Called once, at startup. */
+/** Takes credentials' store handle, its ops hold, the clock and randomness, and the operator's bearer token as read
+ *  from the environment, provides every op below, and returns what the composition root registers, or refuses as
+ *  `provideOp` does. A token that is not live (`liveToken`) is treated as not set, and then no bearer token resolves.
+ *  Whether a member exists and is active it reads through `kernel/authority`'s `MEMBERS_EXPOSURE`, in the head with it.
+ *  Called once, at startup. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export declare function startCredentials(
   store: PackageStore,
   ops: PackageOps,
   clock: Clock,
   randomness: Randomness,
+  operatorToken: unknown,
 ): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch>;
 
 // ---- refusal codes shared by the ops ----
@@ -160,6 +181,7 @@ export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant
  *  link of theirs. Admitted to an administrator's session. */
 // canon:rj5yxh — Civicsmith sends no email
 // canon:4bdaaa — Forgot your password
+// canon:2dn2ej — An administrator's powers over membership
 export declare const issueResetLink: Op<
   { readonly member: Actor },
   ResetIssued,
@@ -173,6 +195,7 @@ export type ResetAbsent = "reset_absent";
 /** Takes a member, and withdraws their unused reset link; it then answers `reset_withdrawn`. Admitted to an
  *  administrator's session. */
 // canon:91cyry — Choose a new password
+// canon:2dn2ej — An administrator's powers over membership
 export declare const withdrawResetLink: Op<
   { readonly member: Actor },
   { readonly member: Actor },
@@ -250,6 +273,17 @@ export declare const registerOwnKey: Op<
   "authored"
 >;
 
+/** Takes a member and a public key, and registers the key to them, pending an administrator's approval; every
+ *  administrator is told. Admitted to the operator's class alone, and recorded as the operator's. */
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
+// canon:t9ncqh — A signing key is registered only to an enrolled, active member
+export declare const registerMemberKey: Op<
+  { readonly member: Actor; readonly key: unknown },
+  KeyEntry,
+  ArgumentsMalformed | KeyMalformed | KeyHeld | MemberNotActive,
+  "authored"
+>;
+
 /** Takes one of the caller's keys and revokes it. Admitted to a session. */
 export declare const revokeOwnKey: Op<
   { readonly key: SigningKey },
@@ -259,8 +293,10 @@ export declare const revokeOwnKey: Op<
 >;
 
 /** Takes a member's key and the status it is to have, approved or revoked, and sets it. Admitted to an administrator's
- *  session. */
+ *  session, and to the operator's class, which may only revoke: an approval it asks for is refused
+ *  `not_an_administrator`. The operator's revocation is recorded as the operator's. */
 // canon:2dn2ej — An administrator's powers over membership
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export declare const setKeyStatus: Op<
   { readonly member: Actor; readonly key: SigningKey; readonly status: "approved" | "revoked" },
   KeyEntry,
