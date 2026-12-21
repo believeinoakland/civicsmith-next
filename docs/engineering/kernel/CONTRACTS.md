@@ -296,24 +296,24 @@ These are already decided and recorded in harvest map §6. Each was decided unde
 
 ## 6. What is left open
 
-**Questions in the canon.** No question is open in the canon. The last one kept for Bob, on reading a text whose encoding is unnamed (`qjyv6yetz` on `qna2sa`), he answered "As recommended" on 21 December: the bytes decide between UTF-8 and windows-1252, and the reading records the encoding as assumed. It is recorded as §6 item 260 and folded into the canon. It concerns the formats foundation, which already reads this way, not the kernel.
+Nothing here waits for a decision. The canon has no open question. This section lists what the contracts deliberately make no promise about yet, so that nothing is hidden; each item says what it is, why it can wait, and when it comes back.
 
-**Canon entries left open on purpose.** None of these blocks, because the contracts promise nothing either way.
-- `a7m7wx`, who may purge or make a gated deletion. Each owner admits these acts through its own op.
-- `eq3v1d`, what a document signed under a wrong team can become. Record keeps the creation's team and never rewrites it.
-- `fhybxm`, the full audit. Only the minimal audit the beta needs is offered.
-- `pvmedw` and `3w3fb6`, automatic re-evaluation and flags across scopes. The cascade flags one hop in one scope.
-- The scope split (`x5344y`, `vkf4bz`, `hsyvbz`, `9kj0jw`, all provisional). Rows are keyed by project, so a split needs no change by any user.
-- `b5zd75` and `m167ak`, routing. The contract promises only the order: context first, then the owning scope.
-- A probe's caller class. No probe resolves to any class for now.
-- `qxqtgv`, where a task naming a project is stored. Provenance offers the queue; the task inbox decides.
-- `ca9hzs`, `h0wn1x`, `kj10z9`, `8arjxb`, `vdpzs8`, `vdg7nx` and `1engdy`. These belong to the ops and packages above that will do the work.
+**Left open on purpose, because a later package settles it**
+- *Who may permanently remove material* (purging a member's act on lawful grounds, deleting a bundle with its reason; `a7m7wx`). The store and record provide the mechanics. Who may call them is decided by whichever package offers the act, when that act is written.
+- *What a document signed under the wrong team can become* (`eq3v1d`). Record never rewrites a document's team, so nothing is lost while this stays open. It is decided with the import of other teams' documents.
+- *The full audit* (`fhybxm`): the periodic pass that checks the record is consistent, for example that every file a record names is present. The beta gets the minimal pass (item 197); the full design comes later inside record.
+- *Re-evaluation beyond one step* (`pvmedw`, `3w3fb6`). When something a finding rests on changes, the findings directly on it are flagged for a member to re-check. Whether re-checking happens automatically, and how far it reaches, is decided with the understanding slice.
+- *Splitting storage* (`x5344y`, `vkf4bz`, `hsyvbz`, `9kj0jw`). Today the record is one database. The contracts already name the five storage areas a split would use, so a later split changes no package outside the store.
+- *How a call travels once storage is split* (`b5zd75`, `m167ak`). The contract promises only the order: who is asking is settled first, then the call goes to the area that owns the data.
+- *The operator's health probe* (its caller class). No probe exists until the test environment reaches the kernel; it gets none of the operator's powers meanwhile.
+- *Where a task that names a project is stored* (`qxqtgv`). Provenance offers the list of documents awaiting a member's judgment; the task inbox decides where its tasks live when it is written.
+- Seven more belong wholly to packages above the kernel and are decided when those are written: an invitation sent while a request to join is open (`ca9hzs`), how wide a project's default focus is (`h0wn1x`), a hidden project's earliest-look date (`kj10z9`), which capability the provenance acts need (`8arjxb`), extracting only what a dimension asks for (`vdpzs8`), whether a new version is a machine suggestion (`vdg7nx`), and how often calibration reruns (`1engdy`).
 
-**Gaps in the contracts themselves.** None blocks approval. Each is an addition or a small edit sent with a notice.
-- The store's lease is keyed by a bundle's id. A consumer that must claim other work will need it widened.
-- Ops and the store name projects by a generic id, because the project id kind is authority's, above them.
-- Grammar defines instants, and the civil-time foundation may too. One should defer to the other.
-- Provenance needs an archive-depth limit the formats foundation does not yet offer.
+**Small gaps in the contracts, each a later addition announced to its users**
+- A claim on work can lock only a record, by its id. A consumer that must claim something else will need the lease widened.
+- Ops and the store refer to a project by a plain id, because the project's own id type belongs to authority, above them.
+- The kernel's grammar defines moments in time, and the civil-time foundation may too. One should be made to use the other.
+- Provenance needs a limit on how deeply archives nest, which the formats foundation does not yet offer.
 
 ## 7. What was checked, and what was not
 
