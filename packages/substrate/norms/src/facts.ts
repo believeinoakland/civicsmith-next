@@ -6,7 +6,7 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CitedPassage, type DocumentId, type EntityKind, entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import {
   FACT_ID,
@@ -350,6 +350,9 @@ export async function recordAdoptionRun(
   } else {
     const event = eventOf(state.given.time, ctx, act.event);
     if (!event.ok || event.value.when === null) return refuse("adopting_act_refused");
+    // The passage stating the adoption lies in a document one of the event's attestations cites.
+    const documents = eventDocuments(state.given.time, ctx, act.event);
+    if (!documents.ok || !documents.value.includes(cites.document)) return refuse("adopting_act_refused");
     if (a.body === null) return refuse("arguments_malformed");
     const named = bodyOf(state, ctx, a.body);
     if (named === null) return refuse("entity_unknown");

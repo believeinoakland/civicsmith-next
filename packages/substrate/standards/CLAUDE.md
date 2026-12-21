@@ -1,6 +1,6 @@
 # `substrate/standards`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 270).
+The contract is `contract.ts`; it is this package's only export, binding the code in `src/`. Tests run in plain Node (`test/detail.test.ts`, the validators' codes) and in workerd through `tools/workers-test` (`test/workers/`).
 
 ## Keys this package implements
 
@@ -19,4 +19,4 @@ Standards over the norms core. `startStandards` registers the kind `standard` (a
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `substrate/entities`, `substrate/norms`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/calc` (a target's figure is judged by its `figureReading`; decision D1 of the port report), `substrate/entities`, `substrate/norms`. No third-party dependency.

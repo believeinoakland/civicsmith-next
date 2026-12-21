@@ -596,10 +596,15 @@ export function inquiry(w: World): Id<string> {
   return made.bundle;
 }
 
-/** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not
- *  see: the dated fact drawn for an inquiry of Ann's that cites the document. */
-export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event> {
-  const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
+ *  for an inquiry of Ann's that cites the document. */
+export async function attestedEvent(
+  w: World,
+  document: string,
+  date = "2026-03-01",
+  kind = "enactment",
+  concerns: readonly string[] = [],
+): Promise<Event> {
   let request: string | undefined;
   value(
     transact(w.inquiry.store, attribution(), (t) => {
@@ -607,7 +612,7 @@ export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event>
         target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null, restrictedTo: [PROJECT_A] },
         writer: { writer: "authored" },
         files: [
-          { held: "inline", path: "bundle.md", text: documentText("inquiry", [{ target: hidden }]), sha256: null },
+          { held: "inline", path: "bundle.md", text: documentText("inquiry", [{ target: document }]), sha256: null },
         ],
         resolves: [],
       });
@@ -618,22 +623,28 @@ export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event>
   );
   const facts = value(
     await call(w.caller, w.ctx.ann, recordDatedFacts, {
-      document: hidden,
+      document,
       requestedBy: request as string,
-      facts: [{ passage: page(hidden, 0), kind: "effective", value: date, method: "a member's reading", grade: "B" }],
+      facts: [{ passage: page(document, 0), kind: "effective", value: date, method: "a member's reading", grade: "B" }],
     }),
   ).written;
   const fact = facts[0];
   if (fact === undefined) assert.fail("a dated fact was drawn");
   const held = await call(w.caller, w.ctx.ann, holdEvent, {
-    kind: "enactment",
+    kind,
     status: "scheduled",
     attestation: { datedFact: fact.id, passage: null },
     where: null,
-    concerns: [],
+    concerns,
     within: null,
   } as never);
   return value(held).written;
+}
+
+/** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not
+ *  see. */
+export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event> {
+  return attestedEvent(w, captured(w, { restrictedTo: [PROJECT_A] }), date);
 }
 
 /** The live version of a document. */
