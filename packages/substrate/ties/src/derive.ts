@@ -1,0 +1,302 @@
+// Connections derived between the documents that resolve to one entity: the derivation, bounded by the pair rule; the
+// scheduler's consumer that derives again for every entity whose resolutions changed; the derivation run again on a
+// checker's request; and a member's choice of the mention on one end.
+import {
+  type Derivation,
+  derivedRelationshipId,
+  type Grade,
+  gradeRank,
+  type RelationshipId,
+  weakerGrade,
+} from "@civicsmith/kernel-dimension";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
+import { sql, transact } from "@civicsmith/kernel-store";
+import {
+  type ConcernedDocument,
+  type EntityId,
+  entityOf,
+  type Resolution,
+  type ResolutionFeedPosition,
+  resolutionsChangedAfter,
+  resolutionsFor,
+  strongestByDocument,
+} from "@civicsmith/substrate-entities";
+import type {
+  ArgumentsMalformed,
+  BoundMalformed,
+  Connection,
+  ConnectionUnknown,
+  Derived,
+  MentionUnknown,
+  NotAMember,
+} from "../contract.ts";
+import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
+import type { ChooseArgs, DeriveArgs } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { currentRule, isPairBound } from "./rules.ts";
+import { asJson, isObject } from "./shapes.ts";
+import { runIn, type TiesState, text } from "./state.ts";
+import { CHOICE, CONNECTION, DERIVATION, FEED } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** How many entities one firing of the consumer derives through. */
+export const DERIVE_BATCH = 100;
+/** The name the consumer's position in entities' feed is kept under. */
+const FEED_NAME = "resolutions";
+/** How many documents a re-derivation reads to find a pair's two ends. */
+const REDERIVE_DOCUMENTS = 100_000;
+
+/** The most documents whose pairs fit in the bound: k documents make k(k−1)/2 pairs. */
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+export function documentsWithin(bound: number): number {
+  let k = 1;
+  while (((k + 1) * k) / 2 <= bound) k += 1;
+  return k;
+}
+
+/** The method a derivation through an entity names: the pair rule's version and the entity, from which a checker
+ *  derives the pair again. */
+const methodOf = (version: number, entity: EntityId): string => `pair/v${version} through ${entity}`;
+
+/** The entity a method names, or `null` when it is not one this derivation wrote. */
+function entityOfMethod(method: string): EntityId | null {
+  const match = /^pair\/v[1-9][0-9]* through (\S+)$/.exec(method);
+  return match === null ? null : (match[1] as EntityId);
+}
+
+/** The key a pair is held under: the two documents in order and the entity. */
+const pairKeyOf = (first: string, second: string, entity: EntityId): string => `${first}|${second}|${entity}`;
+
+/** One pair as derived: its two ends in document order, each end's strongest resolution, and the weaker grade. */
+type Pair = {
+  readonly first: ConcernedDocument;
+  readonly second: ConcernedDocument;
+  readonly ends: { readonly from: Grade; readonly to: Grade; readonly weaker: Grade };
+};
+
+function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
+  const [first, second] = a.document < b.document ? [a, b] : [b, a];
+  const from = first.strongest.grade;
+  const to = second.strongest.grade;
+  return { first, second, ends: { from, to, weaker: weakerGrade(from, to) } };
+}
+
+/** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each
+ *  graded by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the
+ *  call cannot see are left as they are; a pair it sees that no longer resolves to the entity is removed. */
+// canon:zzsjev — Two captured documents that resolve to the same entity are connected
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+// canon:0s66kg — Whether pairs stop being materialized above some number of documents is left to measurement
+// canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+// canon:9rb81p — A connection keeps the reference that determined it on each side
+export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityId, bound: number): Derived {
+  const rule = currentRule(state, "pair");
+  const kind = state.names().mentioned_together;
+  const strongest = strongestByDocument(state.entities, ctx, entity, documentsWithin(bound));
+  if (!strongest.ok) return { entity, documents: 0, pairs: 0, bound, truncated: false };
+  const documents = strongest.value.documents;
+  const pairs: Pair[] = [];
+  for (let i = 0; i < documents.length; i += 1)
+    for (let j = i + 1; j < documents.length; j += 1) {
+      const a = documents[i];
+      const b = documents[j];
+      if (a !== undefined && b !== undefined) pairs.push(pairOf(a, b));
+    }
+  const truncated = strongest.value.more;
+  const derivation: Derivation = { method: methodOf(rule.version, entity), asOf: state.today() };
+  const memo = new Map<string, boolean>();
+  const written = transact(state.store, state.attribution(ctx), (tx) => {
+    const at = state.now();
+    const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
+    for (const row of runIn(
+      tx,
+      sql`SELECT id, from_id, to_id, pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`,
+    ))
+      if (
+        !wanted.has(text(row.pair_key)) &&
+        state.sees(ctx, text(row.from_id), memo) &&
+        state.sees(ctx, text(row.to_id), memo)
+      )
+        runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE id = ${text(row.id)}`);
+    for (const pair of pairs) {
+      const pairKey = pairKeyOf(pair.first.document, pair.second.document, entity);
+      const id = derivedRelationshipId(kind, pair.first.document, pair.second.document, derivation);
+      runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
+      writeConnection(tx, {
+        id,
+        kind: "mentioned_together",
+        from: pair.first.document,
+        to: pair.second.document,
+        assertedBy: { by: "system", rule: "pair", version: rule.version },
+        grade: pair.ends.weaker,
+        through: entity,
+        ends: pair.ends,
+        references: { from: pair.first.strongest.reference, to: pair.second.strongest.reference },
+        cites: [pair.first.strongest.reference.passage, pair.second.strongest.reference.passage],
+        derivation,
+        pairKey,
+        at,
+      });
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${DERIVATION} (entity, documents, pairs, bound, truncated, made_at) VALUES (${entity}, ${documents.length}, ${pairs.length}, ${bound}, ${truncated ? 1 : 0}, ${at}) ON CONFLICT (entity) DO UPDATE SET documents = excluded.documents, pairs = excluded.pairs, bound = excluded.bound, truncated = excluded.truncated, made_at = excluded.made_at`,
+    );
+    return accept({ entity, documents: documents.length, pairs: pairs.length, bound, truncated });
+  });
+  return must(written, "a derivation");
+}
+
+/** Whether the connections through the entity, as the call's sight reaches them, are cut or incomplete: the documents
+ *  the call sees resolving to it are more than the last derivation's bound keeps, or a pair of those kept is not held.
+ *  Judged under each call's own sight, so a derivation made under a narrower or a wider one neither hides a cut from
+ *  this call nor tells it of a document it may not see. */
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function derivationCut(state: TiesState, ctx: CallContext, entity: EntityId): boolean {
+  const [row] = state.rows(sql`SELECT bound FROM ${DERIVATION} WHERE entity = ${entity}`);
+  if (row === undefined) return false;
+  const kept = strongestByDocument(state.entities, ctx, entity, documentsWithin(Number(row.bound)));
+  if (!kept.ok) return true;
+  if (kept.value.more) return true;
+  const held = new Set(
+    state
+      .rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .map((pair) => text(pair.pair_key)),
+  );
+  const documents = kept.value.documents.map((concerned) => concerned.document).sort();
+  for (let i = 0; i < documents.length; i += 1)
+    for (let j = i + 1; j < documents.length; j += 1) {
+      const a = documents[i];
+      const b = documents[j];
+      if (a !== undefined && b !== undefined && !held.has(pairKeyOf(a, b, entity))) return true;
+    }
+  return false;
+}
+
+/** The op: derives now through one entity, under the bound asked or the pair rule's. With the pair rule turned off it
+ *  derives nothing. */
+// canon:zzsjev — Two captured documents that resolve to the same entity are connected
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+export async function deriveRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: DeriveArgs,
+): Answer<Derived, ArgumentsMalformed | BoundMalformed | ForeignCode> {
+  if (args.bound !== null && !isPairBound(args.bound)) return refuse("bound_malformed");
+  const held = entityOf(state.entities, ctx, args.entity);
+  if (!held.ok) return refuse(held.code as ForeignCode);
+  const rule = currentRule(state, "pair");
+  const bound = args.bound ?? rule.pairBound ?? 1;
+  if (!rule.enabled) return accept({ entity: held.value.id, documents: 0, pairs: 0, bound, truncated: false });
+  return accept(deriveEntity(state, ctx, held.value.id, bound));
+}
+
+/** The consumer's position in entities' feed. */
+function feedPosition(state: TiesState): ResolutionFeedPosition | null {
+  const [row] = state.rows(sql`SELECT position FROM ${FEED} WHERE name = ${FEED_NAME}`);
+  return row === undefined ? null : (Number(row.position) as ResolutionFeedPosition);
+}
+
+/** Whether entities' feed holds a change the consumer has not derived from. */
+export function derivationOwed(state: TiesState): boolean {
+  return resolutionsChangedAfter(state.entities, feedPosition(state), 1).entities.length > 0;
+}
+
+/** The consumer's work: derives through each entity whose resolutions changed, at most a batch a firing, and then
+ *  records how far it read. A firing run again derives the same pairs again, under the same ids on the same day. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export async function deriveChanged(state: TiesState, ctx: CallContext): Promise<ConsumerRun> {
+  const changed = resolutionsChangedAfter(state.entities, feedPosition(state), DERIVE_BATCH);
+  if (changed.entities.length === 0 || changed.next === null) return { endedRows: false };
+  const rule = currentRule(state, "pair");
+  if (rule.enabled) for (const entity of changed.entities) deriveEntity(state, ctx, entity, rule.pairBound ?? 1);
+  const next = changed.next;
+  transact(state.store, state.attribution(ctx), (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${FEED} (name, position) VALUES (${FEED_NAME}, ${Number(next)}) ON CONFLICT (name) DO UPDATE SET position = excluded.position`,
+    );
+    return accept(true);
+  });
+  return { endedRows: true };
+}
+
+/** A checker's re-derivation: the pair named, derived again over the resolutions held now, under the derivation it
+ *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+export function rederivePair(
+  state: TiesState,
+  ctx: CallContext,
+  from: string,
+  to: string,
+  derivation: Derivation,
+): { readonly id: RelationshipId; readonly ends: Pair["ends"]; readonly cites: readonly string[] } | null {
+  const entity = entityOfMethod(derivation.method);
+  if (entity === null || from === to) return null;
+  const strongest = strongestByDocument(state.entities, ctx, entity, REDERIVE_DOCUMENTS);
+  if (!strongest.ok) return null;
+  const a = strongest.value.documents.find((held) => held.document === from);
+  const b = strongest.value.documents.find((held) => held.document === to);
+  if (a === undefined || b === undefined) return null;
+  const fromGrade = a.strongest.grade;
+  const toGrade = b.strongest.grade;
+  return {
+    id: derivedRelationshipId(state.names().mentioned_together, a.document, b.document, derivation),
+    ends: { from: fromGrade, to: toGrade, weaker: weakerGrade(fromGrade, toGrade) },
+    cites: [a.document, b.document],
+  };
+}
+
+/** Records a member's choice of the mention on one end of a derived connection: a reference to the entity held in that
+ *  end's document. The choice on that end supersedes any earlier one; the connection's own pair is never rewritten. */
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:9rb81p — A connection keeps the reference that determined it on each side
+export async function chooseRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: ChooseArgs,
+): Answer<Connection, ArgumentsMalformed | NotAMember | ConnectionUnknown | MentionUnknown> {
+  if ((args.end !== "from" && args.end !== "to") || !isObject(args.reference)) return refuse("arguments_malformed");
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const held = standingConnection(state, ctx, args.connection, ["mentioned_together"]);
+  if (held === null || held.through === null) return refuse("connection_unknown");
+  const document = args.end === "from" ? held.from : held.to;
+  const given = asJson(args.reference);
+  const read = await call(state.ops, ctx, resolutionsFor, { document });
+  if (!read.ok || given === undefined) return refuse("mention_unknown");
+  const wanted = canonicalJson(given);
+  const matches = read.value.filter(
+    (item): item is Resolution =>
+      !("unresolved" in item) &&
+      item.entity === held.through &&
+      canonicalJson(item.reference as unknown as JsonValue) === wanted,
+  );
+  const chosen = matches.reduce<Resolution | null>(
+    (best, item) => (best === null || gradeRank(item.grade) > gradeRank(best.grade) ? item : best),
+    null,
+  );
+  if (chosen === null) return refuse("mention_unknown");
+  const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
+  const pairKey = text(row?.pair_key);
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const at: Instant = state.now();
+    runIn(
+      tx,
+      sql`UPDATE ${CHOICE} SET superseded_at = ${at} WHERE pair_key = ${pairKey} AND side = ${args.end} AND superseded_at IS NULL`,
+    );
+    runIn(
+      tx,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${ctx.caller}, ${at})`,
+    );
+    const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
+    if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");
+    return accept(connectionOf(state, current));
+  });
+}

@@ -1,0 +1,298 @@
+// Connections derived between the documents that resolve to one entity: one per pair, graded by the weaker end's
+// strongest resolution, under a deterministic id; bounded by the pair rule; derived by the scheduler's consumer from
+// entities' feed; derived again by a checker; and a member's choice of the mention on one end.
+import assert from "node:assert/strict";
+import { derivedRelationshipId } from "@civicsmith/kernel-dimension";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { fire } from "@civicsmith/kernel-scheduler";
+import { addIdentifier, resolve } from "@civicsmith/substrate-entities";
+import { verifyChain, walk } from "@civicsmith/substrate-traverse";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  assertConnection,
+  chooseMention,
+  connectionKinds,
+  connectionsOf,
+  deriveThrough,
+  editSystemRule,
+  PAIRS_DEFAULT,
+  PAIRS_MAX,
+} from "../../contract.ts";
+import { act, capture, entity, ref, refusedWith, value, type World, world } from "./support.ts";
+
+const AT = "2026-12-21T10:00:00Z" as Instant;
+
+/** An entity, Pat Lee, holding the project number C12345, so a reference by the number resolves at A and one by the
+ *  name at C. */
+async function pat(w: World) {
+  const person = await entity(w, "Pat Lee", "person", ["Pat Lee"]);
+  value(await act(w, addIdentifier, { entity: person, space: "project", value: "C12345", valid: null, basis: null }));
+  return person;
+}
+
+/** Captures a document whose reading names Pat by the texts given. */
+async function naming(w: World, texts: readonly string[], hidden = false) {
+  const document = capture(w, { hidden });
+  value(await act(w, resolve, { document, references: texts.map((text, page) => ref(document, text, page)) }));
+  return document;
+}
+
+const C = { scale: "connection", letter: "C" };
+const A = { scale: "connection", letter: "A" };
+
+export const Cases = casesObject({
+  // canon:zzsjev — Two captured documents that resolve to the same entity are connected
+  // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+  // canon:nyrrff — A connection's one letter is the weaker end's, shown first, with each end's grade beside it; the grade's first part stays who asserts
+  // canon:9rb81p — A connection keeps the reference that determined it on each side
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  "one connection per pair of documents, graded by the weaker end, with each end's grade, reference and derivation":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const strong = await naming(w, ["Pat Lee", "C12345"]);
+      const weak = await naming(w, ["Pat Lee"]);
+      const derived = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+      assert.deepEqual(derived, { entity: person, documents: 2, pairs: 1, bound: PAIRS_DEFAULT, truncated: false });
+      const page = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }));
+      assert.equal(page.items.length, 1);
+      const [connection] = page.items;
+      assert.ok(connection !== undefined);
+      const [from, to] = [strong, weak].sort();
+      assert.deepEqual([connection.from, connection.to, connection.through], [from, to, person]);
+      assert.deepEqual(connection.assertedBy, { by: "system", rule: "pair", version: 1 });
+      assert.deepEqual(connection.grade, C);
+      const strongEnd = connection.from === strong ? connection.ends?.from : connection.ends?.to;
+      assert.deepEqual(strongEnd, A);
+      assert.deepEqual(connection.ends?.weaker, C);
+      const strongRef = connection.from === strong ? connection.references.from : connection.references.to;
+      assert.equal(strongRef?.text, "C12345");
+      assert.deepEqual(connection.derivation, { method: `pair/v1 through ${person}`, asOf: "2026-12-21" });
+      const kind = connectionKinds(w.ties).mentioned_together;
+      assert.equal(
+        connection.id,
+        derivedRelationshipId(kind, from as Id<string>, to as Id<string>, connection.derivation),
+      );
+      assert.equal(page.truncated, false);
+    },
+
+  // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  "the pair bound fixes how many documents are paired, and a cut set says so on every read": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    for (let i = 0; i < 3; i += 1) await naming(w, ["Pat Lee"]);
+    const cut = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
+    assert.deepEqual([cut.documents, cut.pairs, cut.bound, cut.truncated], [2, 1, 1, true]);
+    assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).truncated, true);
+    const whole = value(await act(w, deriveThrough, { entity: person, bound: PAIRS_MAX })).written;
+    assert.deepEqual([whole.documents, whole.pairs, whole.truncated], [3, 3, false]);
+    for (const bound of [0, PAIRS_MAX + 1, 1.5])
+      refusedWith(await act(w, deriveThrough, { entity: person, bound }), "bound_malformed");
+    refusedWith(await act(w, deriveThrough, { entity: "ENT-2026-9999", bound: null }), "entity_unknown");
+    refusedWith(await act(w, deriveThrough, { bound: null }), "arguments_malformed");
+    refusedWith(await act(w, deriveThrough, { entity: person, bound: null }, w.ctx.assistant), "assistant_fenced");
+  },
+
+  // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  "at the default bound thirty-three documents derive thirty-two, cut": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    for (let i = 0; i < 33; i += 1) await naming(w, ["Pat Lee"]);
+    const derived = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+    assert.deepEqual([derived.documents, derived.pairs, derived.truncated], [32, 496, true]);
+  },
+
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+  "with the pair rule turned off a derivation writes nothing, and the next one uses the rule's new bound": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    for (let i = 0; i < 3; i += 1) await naming(w, ["Pat Lee"]);
+    value(await act(w, editSystemRule, { rule: "pair", enabled: false, pairBound: 1, revises: 1, reason: "pause" }));
+    assert.deepEqual(value(await act(w, deriveThrough, { entity: person, bound: null })).written, {
+      entity: person,
+      documents: 0,
+      pairs: 0,
+      bound: 1,
+      truncated: false,
+    });
+    assert.deepEqual(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items, []);
+    value(await act(w, editSystemRule, { rule: "pair", enabled: true, pairBound: 1, revises: 2, reason: "resume" }));
+    const derived = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+    assert.deepEqual([derived.pairs, derived.bound], [1, 1]);
+    const [connection] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    assert.deepEqual(connection?.assertedBy, { by: "system", rule: "pair", version: 3 });
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "resolving only changes the feed; the consumer derives on its firing, and a firing again changes nothing": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    await naming(w, ["Pat Lee"]);
+    await naming(w, ["C12345"]);
+    assert.deepEqual(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items, []);
+    const report = await fire(w.scheduler);
+    assert.ok(report.ran.includes("connection-derive" as never));
+    const first = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    assert.equal(first.length, 1);
+    await fire(w.scheduler);
+    const again = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    assert.deepEqual(again, first);
+  },
+
+  // canon:r5ex3z — Grade is improvable
+  "a derivation after a resolution is raised updates the pair in place, never duplicating it": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const a = await naming(w, ["Pat Lee"]);
+    await naming(w, ["Pat Lee"]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    value(await act(w, resolve, { document: a, references: [ref(a, "C12345", 4)] }));
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    const items = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    assert.equal(items.length, 1);
+    const ends = items[0]?.ends;
+    assert.deepEqual([items[0]?.from === a ? ends?.from : ends?.to, items[0]?.grade], [A, C]);
+  },
+
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "a pair with a document the call cannot see is neither read nor removed by that call's derivation": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    await naming(w, ["Pat Lee"]);
+    await naming(w, ["Pat Lee"]);
+    await naming(w, ["Pat Lee"], true);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items.length, 3);
+    assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, w.ctx.bo)).items.length, 1);
+    value(await act(w, deriveThrough, { entity: person, bound: null }, w.ctx.bo));
+    assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items.length, 3);
+  },
+
+  // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "whether connections through an entity are cut is judged under each reader's sight, whoever derived last": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    await naming(w, ["Pat Lee"], true);
+    await naming(w, ["Pat Lee"]);
+    await naming(w, ["Pat Lee"]);
+    const read = async (ctx = w.ctx.ann) => {
+      const page = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx));
+      return [page.items.length, page.truncated];
+    };
+    const bos = value(await act(w, deriveThrough, { entity: person, bound: null }, w.ctx.bo)).written;
+    assert.deepEqual([bos.documents, bos.pairs, bos.truncated], [2, 1, false]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+    assert.deepEqual(await read(), [1, true]);
+    const anns = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
+    assert.deepEqual([anns.documents, anns.pairs, anns.truncated], [2, 1, true]);
+    assert.deepEqual(await read(), [1, true]);
+    const narrower = value(await act(w, deriveThrough, { entity: person, bound: 1 }, w.ctx.bo)).written;
+    assert.deepEqual([narrower.documents, narrower.pairs, narrower.truncated], [2, 1, false]);
+    assert.deepEqual(await read(), [2, true]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    assert.deepEqual(await read(), [3, false]);
+    assert.deepEqual(await read(w.ctx.bo), [1, false]);
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "the consumer derives through at most a batch of entities a firing, and the rest at the next": async (state) => {
+    const w = await world(state);
+    const names = Array.from({ length: 101 }, (_, i) => `Pat Lee ${i}`);
+    for (const name of names) await entity(w, name, "person", [name]);
+    const pair = [capture(w), capture(w)];
+    for (const document of pair)
+      value(await act(w, resolve, { document, references: names.map((name, page) => ref(document, name, page)) }));
+    const [first] = pair;
+    assert.ok(first !== undefined);
+    const held = async () =>
+      value(await act(w, connectionsOf, { of: first, after: null, limit: 5000 })).items.filter(
+        (connection) => connection.kind === "mentioned_together",
+      ).length;
+    await fire(w.scheduler);
+    assert.equal(await held(), 100);
+    await fire(w.scheduler);
+    assert.equal(await held(), 101);
+  },
+
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
+  "a walk takes the derived hop with its grades and derivation, and a checker derives it again": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const a = await naming(w, ["C12345"]);
+    const b = await naming(w, ["Pat Lee"]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    const kind = connectionKinds(w.ties).mentioned_together;
+    const walked = value(walk(w.traverse, w.ctx.ann, { from: a, to: b, kinds: [kind], at: AT, depth: 1 }));
+    assert.equal(walked.reached, true);
+    const [hop] = walked.paths[0]?.hops ?? [];
+    assert.ok(hop !== undefined && hop.derivation !== null);
+    assert.deepEqual(hop.presented, { presented: "graded", grade: C, ends: { from: A, to: C } });
+    assert.equal(hop.undetermined, true);
+    const chain = [{ derived: true, kind, from: hop.leaves, to: hop.reaches, derivation: hop.derivation, id: hop.id }];
+    assert.equal(value(await act(w, verifyChain, { chain })).matches, true);
+    const forged = [{ ...chain[0], id: "0".repeat(64) }];
+    assert.equal(value(await act(w, verifyChain, { chain: forged })).matches, false);
+    const elsewhere = [{ ...chain[0], derivation: { method: "pair/v1 through ENT-2026-9999", asOf: "2026-12-21" } }];
+    assert.equal(value(await act(w, verifyChain, { chain: elsewhere })).matches, false);
+  },
+
+  // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+  // canon:9rb81p — A connection keeps the reference that determined it on each side
+  "a member's choice of mention answers on its end with its grade, supersedes the earlier one, and outlives a derivation":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const a = await naming(w, ["C12345", "Pat Lee"]);
+      await naming(w, ["C12345"]);
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [machine] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      assert.ok(machine !== undefined);
+      assert.deepEqual(machine.grade, A);
+      const end = machine.from === a ? "from" : "to";
+      const chosen = value(
+        await act(w, chooseMention, { connection: machine.id, end, reference: ref(a, "Pat Lee", 1) }),
+      ).written;
+      assert.equal((end === "from" ? chosen.references.from : chosen.references.to)?.text, "Pat Lee");
+      assert.deepEqual([chosen.grade, chosen.ends?.weaker], [C, C]);
+      assert.equal(chosen.id, machine.id);
+      const back = value(
+        await act(w, chooseMention, { connection: machine.id, end, reference: ref(a, "C12345", 0) }),
+      ).written;
+      assert.deepEqual(back.grade, A);
+      value(await act(w, chooseMention, { connection: machine.id, end, reference: ref(a, "Pat Lee", 1) }));
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [after] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      assert.equal((end === "from" ? after?.references.from : after?.references.to)?.text, "Pat Lee");
+      refusedWith(
+        await act(w, chooseMention, { connection: machine.id, end, reference: ref(a, "Somebody", 1) }),
+        "mention_unknown",
+      );
+      refusedWith(
+        await act(w, chooseMention, { connection: machine.id, end: "middle", reference: ref(a, "Pat Lee", 1) }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, chooseMention, { connection: machine.id, end, reference: ref(a, "Pat Lee", 1) }, w.ctx.operator),
+        "not_a_member",
+      );
+      const other = capture(w);
+      const asserted = value(
+        await act(w, assertConnection, { from: a, to: other, nature: "referential", basis: "x" }),
+      ).written;
+      refusedWith(
+        await act(w, chooseMention, { connection: asserted.id, end, reference: ref(a, "Pat Lee", 1) }),
+        "connection_unknown",
+      );
+    },
+});

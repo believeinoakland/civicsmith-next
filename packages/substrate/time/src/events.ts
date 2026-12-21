@@ -1,0 +1,460 @@
+// Events: a happening held apart from the records that attest it. Each is held from a first attestation and attested
+// further; its when is derived from its governing attestation and rebuilt in the transaction of every change to its
+// attestations; who took part, where, what it concerns and what it is within are held beside it, each cited.
+import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Grade } from "@civicsmith/kernel-dimension";
+import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import type {
+  Attestation,
+  AttestationId,
+  AttestedBy,
+  DatedFactId,
+  Event,
+  EventId,
+  EventKind,
+  EventStatus,
+  Participant,
+  ParticipantId,
+  Role,
+  Where,
+} from "../contract.ts";
+import { plain, readDate } from "./dates.ts";
+import { EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
+import { refuse } from "./outcome.ts";
+import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
+import { rowsIn, runIn, type TimeState } from "./state.ts";
+import { ALIAS, ATTESTATION, CHOICE, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
+
+// ---- ids and lookups ----
+
+/** An event's id from outside, or `null`. */
+export function eventIdOf(value: unknown): EventId | null {
+  const parsed = parseId(EVENT_ID, value);
+  return parsed.ok ? parsed.value : null;
+}
+
+/** The standing event an id names: itself, or, for an absorbed event, the event it was merged into; `null` where no
+ *  event has that id. */
+export function standing(state: TimeState, value: unknown, tx: Transaction | null = null): EventId | null {
+  let id = eventIdOf(value);
+  for (let step = 0; id !== null && step < 64; step++) {
+    const [row] = rowsIn(state, tx, sql`SELECT absorbed_into FROM ${EVENT} WHERE id = ${id}`);
+    if (row === undefined) return null;
+    if (row.absorbed_into === null) return id;
+    id = row.absorbed_into as EventId;
+  }
+  return null;
+}
+
+/** Whether time holds an event of that id, standing or absorbed: what the record asks of an edge's target. The
+ *  record gives the resolver a bare sight, which no item of `kernel/record`'s contract applies to a document's bundle,
+ *  so an event is answered held for any sight; time's own reads and acts apply the call's sight (`seenStanding`). */
+export function eventHeld(state: TimeState, value: string): boolean {
+  return state.rows(sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${value}`).length > 0;
+}
+
+/** Whether time holds a participant of that id, standing or replaced: what the record asks of an edge's target, held
+ *  for any sight as an event is. */
+export function participantHeld(state: TimeState, value: string): boolean {
+  return state.rows(sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE id = ${value}`).length > 0;
+}
+
+/** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
+function attestationsSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  tx: Transaction | null = null,
+): readonly Readonly<Record<string, unknown>>[] {
+  return rowsIn(
+    state,
+    tx,
+    sql`SELECT a.*, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+  ).filter((att) => attestationSeen(state, ctx, att));
+}
+
+/** The standing event an id names, where the call may see it (one of its attestations), or `null`: an event the call
+ *  may not see is answered as unknown, never acted on. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenStanding(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+  tx: Transaction | null = null,
+): EventId | null {
+  const id = standing(state, value, tx);
+  return id === null || attestationsSeen(state, ctx, id, tx).length === 0 ? null : id;
+}
+
+/** Whether the call may see the attestation of that id: one the event holds, where the call may see its documents. */
+export function attestationOfEventSeen(state: TimeState, ctx: CallContext, event: EventId, id: unknown): boolean {
+  return typeof id === "string" && attestationsSeen(state, ctx, event).some((att) => att.id === id);
+}
+
+/** Whether the entity named is one entities holds. */
+export function entityHeld(state: TimeState, ctx: CallContext, value: unknown): EntityId | null {
+  const found = entityOf(state.entities, ctx, value);
+  return found.ok ? found.value.id : null;
+}
+
+/** The next number of a mutable table's sequence, read through the transaction. */
+export function nextSeq(tx: Transaction, table: Parameters<typeof sql>[1]): number {
+  const [row] = runIn(tx, sql`SELECT coalesce(max(seq), 0) + 1 AS n FROM ${table}`);
+  return Number(row?.n ?? 1);
+}
+
+// ---- the hypothesis fence ----
+
+/** Asks the registered test whether any id the act names is a hypothesis, refusing with the first one named; refuses
+ *  every such act while no test is registered. */
+// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+export function hypothesisFence(
+  state: TimeState,
+  ids: readonly (string | null)[],
+): Refused<"hypothesis_cited" | "hypotheses_unreadable", OffendingItems> | null {
+  const test = state.slots.hypothesis;
+  if (test === null) return refuse("hypotheses_unreadable");
+  const cited = ids.find((id): id is string => id !== null && test(id as Id<string>));
+  return cited === undefined ? null : refuse("hypothesis_cited", { items: [cited as Id<string>] });
+}
+
+// ---- attestations as given ----
+
+/** An attestation as given from outside, judged and ready to hold: its form, what it cites, the date it states (a
+ *  source row's or a testimony's; a dated fact's is read from the fact), its directness and grade. */
+export type GivenAttestation = {
+  readonly form: "dated_fact" | "source_row" | "testimony";
+  readonly datedFact: DatedFactId | null;
+  readonly passage: CitedPassage | null;
+  readonly system: string | null;
+  readonly key: string | null;
+  readonly testifier: Actor | null;
+  readonly basis: string | null;
+  readonly date: DateTime | null;
+  readonly directness: "direct" | "reported";
+  readonly grade: Grade;
+};
+
+/** What judging a given attestation can refuse. */
+export type AttestationRefused =
+  "arguments_malformed" | "text_malformed" | "date_malformed" | "part_unknown" | "passage_unknown";
+
+/** A dated fact's document and grade, where it is held and the call may see its document. */
+function datedFactSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: string,
+  tx: Transaction | null,
+): { readonly document: string; readonly grade: Grade } | "part_unknown" | "passage_unknown" {
+  const [row] = rowsIn(state, tx, sql`SELECT document, grade FROM ${DATED_FACT} WHERE id = ${id}`);
+  if (row === undefined) return "part_unknown";
+  if (!state.sees(ctx, text(row.document))) return "passage_unknown";
+  return { document: text(row.document), grade: json<Grade>(row.grade) };
+}
+
+/** Judges an attestation from outside: a dated fact a member cites, with the passage that states the happening (or
+ *  `null`), or a member's testimony with its stated basis and the date it states (or `null`). Each may say whether it
+ *  states the happening directly (the default) or reports it. A captured document attests only through a dated fact;
+ *  a source's row attests only through `importSourceRows`. */
+// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+export function givenAttestation(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+  tx: Transaction | null = null,
+): GivenAttestation | AttestationRefused {
+  if (!isObject(value)) return "arguments_malformed";
+  const directness = value.directness ?? "direct";
+  if (directness !== "direct" && directness !== "reported") return "arguments_malformed";
+  if ("datedFact" in value) {
+    if (!keysAre(value, ["datedFact", "passage"], ["directness"])) return "arguments_malformed";
+    const id = idText(value.datedFact);
+    const at = value.passage === null ? null : passage(value.passage);
+    if (id === null || (value.passage !== null && at === null)) return "arguments_malformed";
+    const fact = datedFactSeen(state, ctx, id, tx);
+    if (typeof fact === "string") return fact;
+    if (at !== null && !state.sees(ctx, at.document)) return "passage_unknown";
+    return {
+      form: "dated_fact",
+      datedFact: id as DatedFactId,
+      passage: at,
+      system: null,
+      key: null,
+      testifier: null,
+      basis: null,
+      date: null,
+      directness,
+      grade: fact.grade,
+    };
+  }
+  if ("testimony" in value) {
+    if (!keysAre(value, ["testimony"], ["directness"]) || !isObject(value.testimony)) return "arguments_malformed";
+    const given = value.testimony;
+    if (!keysAre(given, ["basis"], ["date"])) return "arguments_malformed";
+    const basis = memberText(given.basis);
+    if (basis === null) return "text_malformed";
+    const date = given.date === undefined || given.date === null ? null : readDate(given.date, state.zone());
+    if (date === null && given.date !== undefined && given.date !== null) return "date_malformed";
+    return {
+      form: "testimony",
+      datedFact: null,
+      passage: null,
+      system: null,
+      key: null,
+      testifier: ctx.caller,
+      basis,
+      date,
+      directness,
+      grade: { scale: "testimony", letter: "D", author: ctx.caller },
+    };
+  }
+  return "arguments_malformed";
+}
+
+/** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id. */
+export function holdAttestation(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId | null,
+  given: GivenAttestation,
+): AttestationId {
+  const seq = nextSeq(tx, ATTESTATION);
+  const id = `att-${seq}` as AttestationId;
+  runIn(
+    tx,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
+  );
+  return id;
+}
+
+/** Whether the event already holds an attestation the same as the one given; its id if so. */
+export function sameAttestation(tx: Transaction, event: EventId, given: GivenAttestation): AttestationId | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND testifier IS ${given.testifier} AND basis IS ${given.basis} AND value IS ${given.date?.value ?? null} AND zone IS ${given.date?.zone ?? null} ORDER BY seq LIMIT 1`,
+  );
+  return row === undefined ? null : (text(row.id) as AttestationId);
+}
+
+/** The standing relation of that kind between the two events resting on an attestation the same as the one given;
+ *  its id if so. */
+export function sameRelation(
+  tx: Transaction,
+  relation: { readonly kind: string; readonly from: EventId; readonly to: EventId },
+  given: GivenAttestation,
+): string | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT r.id FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.kind = ${relation.kind} AND r.from_event = ${relation.from} AND r.to_event = ${relation.to} AND r.withdrawn_at IS NULL AND a.form = ${given.form} AND a.dated_fact IS ${given.datedFact} AND a.passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND a.testifier IS ${given.testifier} AND a.basis IS ${given.basis} AND a.value IS ${given.date?.value ?? null} AND a.zone IS ${given.date?.zone ?? null} AND a.directness = ${given.directness} ORDER BY r.seq LIMIT 1`,
+  );
+  return row === undefined ? null : text(row.id);
+}
+
+// ---- where ----
+
+/** Where an event took place, from outside: an entity entities holds, the words a document states, or `null`. */
+export function givenWhere(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+): Where | "arguments_malformed" | "entity_unknown" | "text_malformed" {
+  if (value === null || value === undefined) return null;
+  if (!isObject(value)) return "arguments_malformed";
+  if (keysAre(value, ["entity"])) {
+    const entity = entityHeld(state, ctx, value.entity);
+    return entity === null ? "entity_unknown" : { entity };
+  }
+  if (keysAre(value, ["stated"])) {
+    const stated = memberText(value.stated, NAME_MAX);
+    return stated === null ? "text_malformed" : { stated };
+  }
+  return "arguments_malformed";
+}
+
+// ---- the when ----
+
+/** The governing attestation's id and the when it gives: the latest member's choice still on the event, else the
+ *  first attestation that states a date; both `null` where none does. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function deriveWhen(
+  state: TimeState,
+  tx: Transaction | null,
+  event: EventId,
+): { readonly governing: AttestationId | null; readonly when: DateTime | null } {
+  const dated = rowsIn(
+    state,
+    tx,
+    sql`SELECT a.id, a.seq, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event} ORDER BY a.seq`,
+  ).filter((row) => row.value !== null);
+  const [chosen] = rowsIn(
+    state,
+    tx,
+    sql`SELECT c.attestation FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation WHERE c.event = ${event} AND a.event = ${event} ORDER BY c.seq DESC LIMIT 1`,
+  );
+  const governing = (chosen === undefined ? undefined : dated.find((row) => row.id === chosen.attestation)) ?? dated[0];
+  if (governing === undefined) return { governing: null, when: null };
+  return {
+    governing: text(governing.id) as AttestationId,
+    when: {
+      value: text(governing.value),
+      precision: text(governing.precision) as DateTime["precision"],
+      zone: text(governing.zone),
+    },
+  };
+}
+
+const whenJson = (derived: ReturnType<typeof deriveWhen>): string =>
+  canonicalJson(derived.when === null ? null : (plain(derived.when) as unknown as JsonValue));
+
+/** Rebuilds the event's held when in the transaction, and answers whether its date moved: it moved when the event had
+ *  a when held before and the date it gives now differs. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): { readonly moved: boolean } {
+  const [before] = runIn(tx, sql`SELECT value FROM ${WHEN} WHERE event = ${event}`);
+  const derived = deriveWhen(state, tx, event);
+  const value = whenJson(derived);
+  runIn(
+    tx,
+    sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${event}, ${derived.governing}, ${value}) ON CONFLICT (event) DO UPDATE SET governing = excluded.governing, value = excluded.value`,
+  );
+  return { moved: before !== undefined && before.value !== "null" && before.value !== value };
+}
+
+/** The event's when as held, or `when_stale` where what is held differs from what its attestations give now. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function heldWhen(
+  state: TimeState,
+  event: EventId,
+): { readonly governing: AttestationId | null; readonly when: DateTime | null } | "when_stale" {
+  const [row] = state.rows(sql`SELECT governing, value FROM ${WHEN} WHERE event = ${event}`);
+  const derived = deriveWhen(state, null, event);
+  if (row === undefined || row.value !== whenJson(derived) || row.governing !== derived.governing) return "when_stale";
+  return derived;
+}
+
+// ---- reading an event ----
+
+/** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
+ *  fact's document and the passage's. */
+function attestationSeen(state: TimeState, ctx: CallContext, row: Readonly<Record<string, unknown>>): boolean {
+  if (row.form !== "dated_fact") return true;
+  if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
+  return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
+}
+
+/** An attestation row as the contract's `Attestation`. */
+function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
+  const by: AttestedBy =
+    row.form === "dated_fact"
+      ? {
+          datedFact: text(row.dated_fact) as DatedFactId,
+          passage: row.passage === null ? null : json<CitedPassage>(row.passage),
+        }
+      : row.form === "source_row"
+        ? { sourceRow: { system: text(row.system), key: text(row.source_key) } }
+        : { testimony: { author: text(row.testifier) as Actor, basis: text(row.basis) } };
+  return {
+    id: text(row.id) as AttestationId,
+    by,
+    directness: text(row.directness) as Attestation["directness"],
+    grade: json<Grade>(row.grade),
+    governs: row.id === governing,
+  };
+}
+
+/** A participant row as the contract's `Participant`. */
+export function participantOf(row: Readonly<Record<string, unknown>>): Participant {
+  return {
+    id: text(row.id) as ParticipantId,
+    entity: text(row.entity) as EntityId,
+    role: text(row.role) as Role,
+    attestation: text(row.attestation) as AttestationId,
+    vote: textOrNull(row.vote),
+  };
+}
+
+/** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
+ *  where its held when is stale; a list, which refuses no one item, asks it `lenient`, and is given the when derived
+ *  afresh, never the stale one held. Its when is shown only where the call may see the governing attestation. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function eventView(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  lenient = false,
+): Event | "event_unknown" | "when_stale" {
+  const [row] = state.rows(sql`SELECT * FROM ${EVENT} WHERE id = ${id}`);
+  if (row === undefined) return "event_unknown";
+  const rows = attestationsSeen(state, ctx, id);
+  if (rows.length === 0) return "event_unknown";
+  const held = heldWhen(state, id);
+  if (held === "when_stale" && !lenient) return "when_stale";
+  const when = held === "when_stale" ? deriveWhen(state, null, id) : held;
+  const seen = new Set(rows.map((att) => text(att.id)));
+  const governing = when.governing !== null && seen.has(when.governing) ? when.governing : null;
+  const participants = state
+    .rows(sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${id} AND replaced_by IS NULL ORDER BY seq`)
+    .filter((part) => seen.has(text(part.attestation)))
+    .map(participantOf);
+  const concerns = state
+    .rows(sql`SELECT target FROM ${CONCERN} WHERE event = ${id} ORDER BY target`)
+    .map((c) => text(c.target) as Id<string>);
+  const [inside] = state.rows(
+    sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${id} AND kind = 'within' AND withdrawn_at IS NULL ORDER BY seq DESC LIMIT 1`,
+  );
+  const within = textOrNull(row.within) ?? (inside === undefined ? null : text(inside.to_event));
+  const aliases = [
+    ...state.rows(sql`SELECT act FROM ${ALIAS} WHERE event = ${id} ORDER BY act`).map((a) => text(a.act)),
+    ...state.rows(sql`SELECT id FROM ${EVENT} WHERE absorbed_into = ${id} ORDER BY id`).map((a) => text(a.id)),
+  ];
+  return {
+    id,
+    kind: text(row.kind) as EventKind,
+    status: text(row.status) as EventStatus,
+    when: governing === null || when.when === null ? null : plain(when.when),
+    where: json<Where>(row.place),
+    participants,
+    concerns,
+    within: within === null ? null : (within as EventId),
+    attestations: rows.map((att) => attestationOf(att, governing)),
+    aliases,
+  };
+}
+
+// ---- vocabularies ----
+
+export const isEventKind = (value: string): value is EventKind => (EVENT_KINDS as readonly string[]).includes(value);
+export const isEventStatus = (value: string): value is EventStatus =>
+  (EVENT_STATUSES as readonly string[]).includes(value);
+export const isRole = (value: string): value is Role => (ROLES as readonly string[]).includes(value);
+
+/** Holds a new event row in the transaction, its when rebuilt; returns its id. */
+export function holdEventRow(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: {
+    readonly kind: EventKind;
+    readonly status: EventStatus;
+    readonly where: Where;
+    readonly within: EventId | null;
+  },
+  id: EventId,
+): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${EVENT} (id, kind, status, place, within, absorbed_into, author, made_at) VALUES (${id}, ${event.kind}, ${event.status}, ${canonicalJson(event.where as unknown as JsonValue)}, ${event.within}, ${null}, ${ctx.caller}, ${state.now()})`,
+  );
+}
+
+/** Adds what the event concerns, each once. */
+export function addConcerns(tx: Transaction, event: EventId, targets: readonly string[]): void {
+  for (const target of new Set(targets))
+    runIn(tx, sql`INSERT INTO ${CONCERN} (event, target) VALUES (${event}, ${target}) ON CONFLICT DO NOTHING`);
+}

@@ -1,0 +1,69 @@
+// A document purged outside any act of time's: the whens resting on its dated facts are refused stale, never served,
+// until the rebuild on the scheduler's alarm derives them again and sets off the cascade over each moved date.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { attest, cascadesAfter, eventsFor, holdEvent, readEvent, sequence, whoWasSent } from "../../contract.ts";
+import {
+  act,
+  datedFact,
+  document,
+  entity,
+  event,
+  finding,
+  fireOnce,
+  flagged,
+  refusedWith,
+  testimony,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a purged document's dates are refused stale until rebuilt, and the rebuild flags what rested on them": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const doc = document(w);
+    const fact = await datedFact(w, doc, "2026-11-01");
+    const held = await wrote(w, holdEvent, {
+      kind: "meeting",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: null },
+      where: null,
+      concerns: [council],
+      within: null,
+    });
+    await wrote(w, attest, { event: held.id, attestation: testimony("I was in the room.", "2026-11-03") });
+    const other = await event(w, "vote", "2026-11-02", [council]);
+    const citer = finding(w, [held.id]);
+    await w.purgeBundle(doc);
+    refusedWith(await act(w, readEvent, { event: held.id }), "when_stale", "never served stale");
+    refusedWith(await act(w, sequence, { a: held.id, b: other.id }), "when_stale");
+    const listed = value(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 10 }),
+    );
+    assert.deepEqual(
+      listed.items.map((one) => [one.id, one.when?.value]),
+      [
+        [other.id, "2026-11-02"],
+        [held.id, "2026-11-03"],
+      ],
+      "a list refuses no one item: it shows the when derived afresh",
+    );
+    assert.deepEqual(value(await act(w, whoWasSent, { event: held.id })), { sentTo: [], copied: [], present: [] });
+    const report = await fireOnce(w);
+    assert.ok(report.ran.includes("when-rebuild" as never));
+    const rebuilt = value(await act(w, readEvent, { event: held.id }));
+    assert.deepEqual(rebuilt.when, { value: "2026-11-03", precision: "day", zone: "America/Los_Angeles" });
+    assert.deepEqual(flagged(w), [citer], "the moved date is not silent");
+    assert.deepEqual(
+      cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event]),
+      [["date_moved", held.id]],
+    );
+    const again = await fireOnce(w);
+    assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
+  },
+});

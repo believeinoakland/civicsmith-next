@@ -211,7 +211,8 @@ export type ConflictCode =
   | "records_help"
   /** A records law's stages, first-request window, or who may request under it. */
   | "records_laws"
-  /** A document family's label, cite or normal form (the family is dropped), or a source's level or sector. */
+  /** A document family's label, cite or normal form (the family is dropped), a source's level or sector, or a
+   *  contracts source's publication mark (the mark is withheld). */
   | "standard_sources"
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
@@ -349,9 +350,13 @@ export type StandardSourceKind = (typeof standardSourceKinds)[number];
 
 /** The kinds a `standard_sources` entry may have: every kind of source a standard comes from, and `contract`, a
  *  source of contracts whose citation pattern composes a contract's instrument key. A contract is never a norm, so
- *  `contract` is not a `StandardSourceKind`; like a policy, its source has a level or a sector. */
+ *  `contract` is not a `StandardSourceKind`; like a policy, its source has a level or a sector. A `contract` entry
+ *  alone may carry `publication: { published, basis }`, whether its body publishes its contract or purchase order
+ *  numbers (`published: false` where it does not); on any other kind it is `value_invalid`. Where the profiles
+ *  combined disagree on it, the combined view leaves it out and names the conflict. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const citationSourceKinds = lists.citationSourceKinds;
 /** A kind a `standard_sources` entry may have. */
 export type CitationSourceKind = (typeof citationSourceKinds)[number];

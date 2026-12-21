@@ -1,0 +1,159 @@
+// Ties' tables in the meaning scope, under no project. A withdrawal is written beside what it withdraws, never in its
+// place. A connection joins two ends and so names no one bundle: a single document's purge leaves its rows, which no
+// read answers once the record no longer holds that document; a whole-store purge clears them. A placement names the
+// document its target lies in, so that document's purge takes it.
+import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (
+  name: string,
+  mode: "mutable" | "append-only",
+  key: readonly string[],
+  bundleColumn: string | null,
+  migrations: readonly Migration[],
+): TableDeclaration =>
+  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+
+/** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
+ *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
+ *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON); whether
+ *  it is machine work graded as inferred; a derived one's method and as-of date; the declared relation a step source
+ *  backs; the key the act that writes it again finds it by; when it was made; and its withdrawal. */
+// canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+// canon:9rb81p — A connection keeps the reference that determined it on each side
+export const CONNECTION = table(
+  "connection",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, author_kind TEXT NOT NULL, author TEXT, rule TEXT, rule_version INTEGER, grade TEXT NOT NULL, rank INTEGER NOT NULL, through TEXT, ends TEXT, ref_from TEXT, ref_to TEXT, basis TEXT, cites TEXT NOT NULL, inferred INTEGER NOT NULL, method TEXT, as_of TEXT, relation TEXT, pair_key TEXT, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_from ON ${t} (from_id, kind)`,
+    sql`CREATE INDEX ${t}_by_to ON ${t} (to_id, kind)`,
+    sql`CREATE INDEX ${t}_by_through ON ${t} (through, kind)`,
+    sql`CREATE INDEX ${t}_by_relation ON ${t} (relation)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (kind, pair_key)`,
+  ]),
+);
+
+/** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with who
+ *  chose it and when; a later choice on that end supersedes it, and both are kept. */
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+export const CHOICE = table(
+  "choice",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (pair_key, side)`,
+  ]),
+);
+
+/** Every version of a system rule a member wrote after the shipped one: whether the system asserts on it, the pair
+ *  bound, who wrote it, when and why. */
+// canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+export const RULE = table(
+  "rule",
+  "append-only",
+  ["rule", "version"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (rule TEXT NOT NULL, version INTEGER NOT NULL, enabled INTEGER NOT NULL, pair_bound INTEGER, author TEXT NOT NULL, made_at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every shared-identifier judgment held: the space, the two ends and the judgment (as JSON), the connection it made,
+ *  who asked and when. */
+// canon:r5ex3z — Grade is improvable
+export const SHARED = table(
+  "shared",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, space TEXT NOT NULL, first TEXT NOT NULL, second TEXT NOT NULL, judgment TEXT NOT NULL, connection TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every member's judgment of an inferred file membership, numbered per connection in the order made. */
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+export const FILE_JUDGMENT = table(
+  "file_judgment",
+  "append-only",
+  ["connection", "n"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (connection TEXT NOT NULL, n INTEGER NOT NULL, verdict TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every theme as declared, never rewritten: its id, name and test, the two folded for a search, its declarer and
+ *  when. */
+// canon:gq7zq1 — A theme carries its test, and cannot be declared without one
+export const THEME = table(
+  "theme",
+  "append-only",
+  ["id"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, name TEXT NOT NULL, test TEXT NOT NULL, fold TEXT NOT NULL, declarer TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every placement in a theme: its target (as JSON, with its key and document), whether it stands as membership or a
+ *  hunch, who placed it and who proposed it with their notes, the request a proposal answered and how it was taken
+ *  up, and how it ended (withdrawn or rejected) with who, when and why. At most one stands per theme and target. */
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const PLACEMENT = table(
+  "placement",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_theme ON ${t} (theme, standing, seq)`,
+    sql`CREATE INDEX ${t}_by_target ON ${t} (theme, target_key)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
+  ]),
+);
+
+/** The last derivation through each entity, under the sight of the call that made it: how many documents and pairs,
+ *  the bound applied, whether it cut the set, and when. A read judges a cut under its own sight from the bound alone
+ *  (`derivationCut`); the counts and the flag are that one call's. */
+// canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+export const DERIVATION = table(
+  "derivation",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, documents INTEGER NOT NULL, pairs INTEGER NOT NULL, bound INTEGER NOT NULL, truncated INTEGER NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** How far the consumer has read entities' feed of changed resolutions. */
+export const FEED = table(
+  "feed",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  CONNECTION,
+  CHOICE,
+  RULE,
+  SHARED,
+  FILE_JUDGMENT,
+  THEME,
+  PLACEMENT,
+  DERIVATION,
+  FEED,
+]);

@@ -1,0 +1,318 @@
+// Themes: a member declares one with its test; members place documents and passages in it; a proposal is held as a
+// hunch apart from membership until a member takes it up; a placement is withdrawn or rejected with its act kept. A
+// theme is never an entity and never evidence: its id is its own kind, and no act here writes a bundle or an edge.
+import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, allocateId, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Acceptance, judgeUptake, type Proposed } from "@civicsmith/kernel-work";
+import type { CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type {
+  ArgumentsMalformed,
+  NotAMember,
+  NotThePlacer,
+  PassageUnknown,
+  Placement,
+  PlacementAbsent,
+  ProposalUnknown,
+  TextMalformed,
+  Theme,
+  ThemeId,
+  ThemeProposal,
+  ThemeUnknown,
+} from "../contract.ts";
+import { testimony } from "./connections.ts";
+import {
+  type DeclareThemeArgs,
+  type PlaceArgs,
+  type ReadThemeArgs,
+  THEME_ID,
+  THEME_PLACEMENT_WORK,
+  type ThemesArgs,
+  type WithdrawPlacementArgs,
+} from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { fold, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage } from "./shapes.ts";
+import { runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { PLACEMENT, THEME } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The most themes, or placements in each list, one read answers. */
+const READ_MAX = 2000;
+
+/** A theme as every reading shows it: the declarer's handle always, and the declarer to an administrator's call
+ *  alone. */
+// canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
+function themeOf(ctx: CallContext, row: Row): Theme {
+  const declarer = text(row.declarer) as Actor;
+  return {
+    id: text(row.id) as ThemeId,
+    name: text(row.name),
+    test: text(row.test),
+    declarerHandle: declarer,
+    declarer: ctx.sight.administers ? declarer : null,
+    at: text(row.made_at) as Instant,
+  };
+}
+
+/** A placement as every reading shows it: membership graded at D on its placer's word, or a hunch, ungraded. */
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export function placementOf(row: Row): Placement {
+  const member = row.standing === "member";
+  return {
+    theme: text(row.theme) as ThemeId,
+    target: JSON.parse(text(row.target)) as CitedPassage,
+    standing: member ? "member" : "hunch",
+    grade: member ? testimony(text(row.placed_by) as Actor) : null,
+    byHandle: text(member ? row.placed_by : row.proposed_by),
+    note: textOrNull(member ? row.note : row.proposal_note),
+    at: text(member ? row.placed_at : row.proposed_at) as Instant,
+  };
+}
+
+/** The theme's row, if one of that id is held. */
+function themeRow(state: TiesState, id: string): Row | null {
+  if (!parseId(THEME_ID, id).ok) return null;
+  const [row] = state.rows(sql`SELECT * FROM ${THEME} WHERE id = ${id}`);
+  return row ?? null;
+}
+
+/** The placement standing in the theme at the target, read through the transaction. */
+function standingAt(tx: Transaction, theme: string, targetKey: string): Row | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${theme} AND target_key = ${targetKey} AND ended IS NULL`,
+  );
+  return row ?? null;
+}
+
+/** Declares a theme with its test, as the member's act. */
+// canon:xwvn6w — A theme is declared by a member, never by a machine, and is never anonymous
+// canon:gq7zq1 — A theme carries its test, and cannot be declared without one
+// canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
+export async function declareThemeRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: DeclareThemeArgs,
+): Answer<Theme, ArgumentsMalformed | NotAMember | TextMalformed> {
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const name = memberText(args.name, NAME_MAX);
+  const test = memberText(args.test, PROSE_MAX);
+  if (name === null || test === null) return refuse("text_malformed");
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const id = must(allocateId(tx, THEME_ID, state.year(), null), "a theme's id");
+    const row = { id, name, test, fold: fold(`${name} ${test}`), declarer: ctx.caller, made_at: state.now() };
+    must(append(tx, THEME, row), "a theme");
+    return accept(themeOf(ctx, row));
+  });
+}
+
+/** Places the target in the theme as the member's act, in the transaction: a hunch standing there becomes membership,
+ *  keeping who proposed it; a membership standing there is answered as it is. */
+function placeIn(
+  tx: Transaction,
+  state: TiesState,
+  ctx: CallContext,
+  theme: string,
+  target: CitedPassage,
+  note: string | null,
+  uptake: JsonValue,
+): Placement {
+  const targetKey = keyOf(target);
+  const at = state.now();
+  const standing = standingAt(tx, theme, targetKey);
+  if (standing !== null && standing.standing === "member") return placementOf(standing);
+  if (standing !== null)
+    runIn(
+      tx,
+      sql`UPDATE ${PLACEMENT} SET standing = 'member', placed_by = ${ctx.caller}, placed_at = ${at}, note = ${note}, uptake = ${JSON.stringify(uptake)} WHERE seq = ${Number(standing.seq)}`,
+    );
+  else
+    runIn(
+      tx,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, placed_by, placed_at, note, uptake) VALUES (${theme}, ${targetKey}, ${JSON.stringify(target)}, ${target.document}, 'member', ${ctx.caller}, ${at}, ${note}, ${JSON.stringify(uptake)})`,
+    );
+  const placed = standingAt(tx, theme, targetKey);
+  if (placed === null) throw new TypeError("ties: a placement written was not read back");
+  return placementOf(placed);
+}
+
+/** Places a document or a passage in a theme, as the member's act. */
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+export async function placeRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: PlaceArgs,
+): Answer<Placement, ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed> {
+  const target = passage(args.target);
+  if (target === null) return refuse("arguments_malformed");
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
+  if (!state.sees(ctx, target.document)) return refuse("passage_unknown");
+  const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
+  if (args.note !== null && note === null) return refuse("text_malformed");
+  return transact(state.store, state.attribution(ctx), (tx) =>
+    accept(placeIn(tx, state, ctx, args.theme, target, note, null)),
+  );
+}
+
+/** A proposal's content from outside, or `null`. */
+function proposalOf(value: unknown): ThemeProposal | null {
+  if (!isObject(value) || Object.keys(value).some((key) => !["theme", "target", "note"].includes(key))) return null;
+  const target = passage(value.target);
+  if (typeof value.theme !== "string" || target === null || typeof value.note !== "string") return null;
+  const note = memberText(value.note, PROSE_MAX);
+  return note === null ? null : { theme: value.theme, target, note };
+}
+
+/** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
+ *  is and never demoted; a hunch standing there is answered as it is. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+export async function proposeRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: Proposed<ThemeProposal>,
+): Answer<Placement, ArgumentsMalformed | ThemeUnknown | PassageUnknown> {
+  const proposal = proposalOf(args.proposal);
+  if (proposal === null) return refuse("arguments_malformed");
+  if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
+  if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const targetKey = keyOf(proposal.target);
+    const standing = standingAt(tx, proposal.theme, targetKey);
+    if (standing !== null) return accept(placementOf(standing));
+    runIn(
+      tx,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${args.request})`,
+    );
+    const held = standingAt(tx, proposal.theme, targetKey);
+    if (held === null) throw new TypeError("ties: a hunch written was not read back");
+    return accept(placementOf(held));
+  });
+}
+
+/** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words; the content is placed,
+ *  a hunch standing at its target becoming membership, and how it was taken up is kept on the placement. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: Acceptance<ThemeProposal>,
+): Answer<Placement, ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode> {
+  const taken = args.taken as { readonly uptake?: unknown; readonly content?: unknown };
+  const edited = taken.uptake === "edited" || taken.uptake === "own_words";
+  if (!edited && taken.uptake !== "as_proposed") return refuse("arguments_malformed");
+  const content = edited ? proposalOf(taken.content) : null;
+  if (edited && content === null) return refuse("arguments_malformed");
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const judged = judgeUptake(THEME_PLACEMENT_WORK, args.taken);
+  if (!judged.ok) return refuse(judged.code as ForeignCode);
+  const [proposed] = state.rows(sql`SELECT * FROM ${PLACEMENT} WHERE request = ${args.request} ORDER BY seq LIMIT 1`);
+  if (proposed === undefined) return refuse("proposal_unknown");
+  const placed: ThemeProposal = content ?? {
+    theme: text(proposed.theme),
+    target: JSON.parse(text(proposed.target)) as CitedPassage,
+    note: text(proposed.proposal_note),
+  };
+  if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
+  if (!state.sees(ctx, placed.target.document)) return refuse("passage_unknown");
+  const uptake: JsonValue = { request: args.request, uptake: String(taken.uptake) };
+  return transact(state.store, state.attribution(ctx), (tx) =>
+    accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, uptake)),
+  );
+}
+
+/** Withdraws a membership (its placer, or an administrator) or rejects a hunch (any member), the act kept with who,
+ *  when and why. */
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function withdrawPlacementRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: WithdrawPlacementArgs,
+): Answer<
+  { readonly theme: ThemeId },
+  ArgumentsMalformed | NotAMember | ThemeUnknown | PlacementAbsent | NotThePlacer | TextMalformed
+> {
+  const target = passage(args.target);
+  if (target === null) return refuse("arguments_malformed");
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
+  const reason = memberText(args.reason, PROSE_MAX);
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    const standing = standingAt(tx, args.theme, keyOf(target));
+    if (standing === null || !state.sees(ctx, target.document)) return refuse("placement_absent");
+    const member = standing.standing === "member";
+    if (member && standing.placed_by !== ctx.caller && !ctx.sight.administers) return refuse("not_the_placer");
+    if (reason === null) return refuse("text_malformed");
+    runIn(
+      tx,
+      sql`UPDATE ${PLACEMENT} SET ended = ${member ? "withdrawn" : "rejected"}, ended_by = ${ctx.caller}, ended_at = ${state.now()}, ended_reason = ${reason} WHERE seq = ${Number(standing.seq)}`,
+    );
+    return accept({ theme: args.theme as ThemeId });
+  });
+}
+
+/** A page of the themes whose name or test holds the words, folded, newest first; a position is the last theme's
+ *  id. */
+export async function themesRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: ThemesArgs,
+): Answer<Page<Theme>, ArgumentsMalformed | PositionMalformed> {
+  if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > READ_MAX) return refuse("arguments_malformed");
+  let before = Number.MAX_SAFE_INTEGER;
+  if (args.after !== null) {
+    const row = themeRow(state, args.after);
+    if (row === null) return refuse("position_malformed");
+    before = Number(row.write_order);
+  }
+  const words = args.words === null ? "" : fold(args.words);
+  const rows = state.rows(
+    sql`SELECT * FROM ${THEME} WHERE write_order < ${before} AND instr(fold, ${words}) > 0 ORDER BY write_order DESC LIMIT ${args.limit + 1}`,
+  );
+  const items = rows.slice(0, args.limit).map((row) => themeOf(ctx, row));
+  const last = items[items.length - 1];
+  return accept({ items, next: rows.length > args.limit && last !== undefined ? last.id : null });
+}
+
+/** A theme with its memberships and its hunches apart, each list at most the limit, in the order placed, every
+ *  placement in a document the call cannot see left out uncounted. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function readThemeRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: ReadThemeArgs,
+): Answer<
+  {
+    readonly theme: Theme;
+    readonly members: readonly Placement[];
+    readonly hunches: readonly Placement[];
+    readonly truncated: boolean;
+  },
+  ArgumentsMalformed | ThemeUnknown
+> {
+  if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > READ_MAX) return refuse("arguments_malformed");
+  const row = themeRow(state, args.theme);
+  if (row === null) return refuse("theme_unknown");
+  const memo = new Map<string, boolean>();
+  const list = (standing: "member" | "hunch") =>
+    state
+      .rows(
+        sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${args.theme} AND standing = ${standing} AND ended IS NULL ORDER BY seq`,
+      )
+      .filter((placement) => state.sees(ctx, text(placement.document), memo))
+      .map(placementOf);
+  const members = list("member");
+  const hunches = list("hunch");
+  return accept({
+    theme: themeOf(ctx, row),
+    members: members.slice(0, args.limit),
+    hunches: hunches.slice(0, args.limit),
+    truncated: members.length > args.limit || hunches.length > args.limit,
+  });
+}
