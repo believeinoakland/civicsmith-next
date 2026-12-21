@@ -195,7 +195,15 @@ export type Derivation = { readonly method: string; readonly asOf: string };
 /** A relationship as a dimension's read gives it: its id, its two ends, its kind, its owning package, when it holds,
  *  its grounds, when the read was asked at a moment its validity can neither include nor exclude, that it is
  *  undetermined there, and, exactly when its kind is derived, its derivation, its id then being the one
- *  `derivedRelationshipId` makes. */
+ *  `derivedRelationshipId` makes.
+ *
+ *  `timeless`, present only as `true`, says the relationship holds at all times, as a resolution or a declared relation
+ *  does: its validity then states no bound (`from` and `to` both `null`) and is read as every moment, so it holds at
+ *  any moment asked, is never marked undetermined, and sets no start a path holds from. Absent, a validity that states
+ *  no bound is undetermined at every moment, never "always" (harvest map §6 item 286). A reader reads `timeless`
+ *  before `valid`. */
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+// canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export type Relationship = {
   readonly id: RelationshipId;
   readonly from: Id<string>;
@@ -206,6 +214,7 @@ export type Relationship = {
   readonly grounds: Grounds;
   readonly undeterminedAt: boolean;
   readonly derivation?: Derivation;
+  readonly timeless?: true;
 };
 
 /** Takes a derived relationship's kind, its two ends and its derivation, and returns its id: the SHA-256 of the
@@ -380,7 +389,8 @@ export type AskMalformed = "ask_malformed";
  *  page, or whose set is not over the least hub bound of the kinds asked; or a refusal whose code is not a code or is
  *  one of this registry's own); it is refused whole, never trimmed. A validity that states no zone, which the owner
  *  reads with the team's jurisdiction, is judged in every offset a zone keeps: unmarked, it must hold in one; marked
- *  undetermined, it must hold or be undetermined in one and not hold in another. */
+ *  undetermined, it must hold or be undetermined in one and not hold in another. A relationship marked timeless whose
+ *  validity states a bound, or that is marked undetermined, or whose `timeless` is other than `true`, breaks it. */
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 export type AnswerNonconforming = "answer_nonconforming";
 

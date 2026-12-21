@@ -6,11 +6,15 @@ import { compareInstants, type Id, type Instant, parseInstant } from "@civicsmit
 import type { Hop, Path, Presented } from "../contract.ts";
 import type { KindEntry } from "./handle.ts";
 
-/** A hop with the instant from which it holds, or `null` where its validity does not settle one. */
-export type Step = { readonly hop: Hop; readonly start: Instant | null };
+/** When a hop or a path holds from: an instant; `"always"`, where it holds at all times; or `null`, where its
+ *  validity does not settle a start. */
+export type Start = Instant | "always" | null;
+
+/** A hop with when it holds from: `"always"` for a timeless relationship. */
+export type Step = { readonly hop: Hop; readonly start: Start };
 
 /** A path with what it is ordered by. */
-export type Found = { readonly path: Path; readonly start: Instant | null; readonly key: string };
+export type Found = { readonly path: Path; readonly start: Start; readonly key: string };
 
 /** The grade a declared hop counts as in a path. */
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
@@ -35,7 +39,9 @@ function presented(item: Relationship, kind: KindEntry, forward: boolean): Prese
   };
 }
 
-/** One relationship as a hop leaving `node`, with the instant it holds from. */
+/** One relationship as a hop leaving `node`, with when it holds from: always, where its owner answers it timeless,
+ *  whatever its validity, which then states no bound (harvest map §6 item 286). */
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 export function stepOf(item: Relationship, node: Id<string>, kind: KindEntry): Step {
   const forward = item.from === node;
@@ -50,7 +56,7 @@ export function stepOf(item: Relationship, node: Id<string>, kind: KindEntry): S
     undetermined: item.undeterminedAt,
     derivation: item.derivation ?? null,
   };
-  return { hop, start: startOf(item.valid) };
+  return { hop, start: item.timeless === true ? "always" : startOf(item.valid) };
 }
 
 /** The first instant a validity's start bound covers, or `null` where no start is stated, it states no zone to read it
@@ -76,8 +82,9 @@ function startOf(validity: Validity): Instant | null {
 }
 
 /** A path of steps: its grade, the weakest hop's by the one grade order with a declared hop counting as D, or `null`
- *  through a hunch; a lead through a declared or hunch hop; undetermined where a hop is; and the instant it holds from,
- *  the latest of its hops' starts, or `null` where a hop's start is not settled. */
+ *  through a hunch; a lead through a declared or hunch hop; undetermined where a hop is; and when it holds from, the
+ *  latest of its hops' starts, a timeless hop setting none: `null` where a hop's start is not settled, and always where
+ *  every hop is timeless. */
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 // canon:nvqmnn — Each step of derivation can only weaken a grade
@@ -88,6 +95,7 @@ export function pathOf(steps: readonly Step[]): Found {
   let undetermined = false;
   let start: Instant | null = null;
   let startKnown = true;
+  let timeless = true;
   for (const { hop, start: from } of steps) {
     const shown = hop.presented;
     if (shown.presented === "hunch") hunch = true;
@@ -95,13 +103,15 @@ export function pathOf(steps: readonly Step[]): Found {
     const own = shown.presented === "graded" ? shown.grade : DECLARED_AT;
     grade = grade === null ? own : weakerGrade(grade, own);
     if (hop.undetermined) undetermined = true;
+    if (from === "always") continue;
+    timeless = false;
     if (from === null) startKnown = false;
     else if (start === null || compareInstants(from, start) > 0) start = from;
   }
   const hops = steps.map((step) => step.hop);
   return {
     path: { hops, grade: hunch ? null : grade, lead, undetermined },
-    start: startKnown ? start : null,
+    start: !startKnown ? null : timeless && steps.length > 0 ? "always" : start,
     key: hops.map((hop) => `${hop.id}\u0001${hop.owner}`).join("\u0000"),
   };
 }
@@ -109,8 +119,8 @@ export function pathOf(steps: readonly Step[]): Found {
 const rankOf = (found: Found): number => (found.path.grade === null ? -1 : gradeRank(found.path.grade));
 
 /** The one order of paths: fewest hops; then the strongest weakest hop; then the earliest instant the path holds from,
- *  a path whose start is not settled after those whose is; then the hops' ids (and owners, since an id is unique only
- *  within its owner). A total order over facts, never a score. */
+ *  a path that holds always before every instant and a path whose start is not settled after those whose is; then the
+ *  hops' ids (and owners, since an id is unique only within its owner). A total order over facts, never a score. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:b5a5re — The read writes nothing, asserts nothing, ranks nothing, and logs no one's exploring
 export function comparePaths(a: Found, b: Found): number {
@@ -120,6 +130,8 @@ export function comparePaths(a: Found, b: Found): number {
   if (a.start !== b.start) {
     if (a.start === null) return 1;
     if (b.start === null) return -1;
+    if (a.start === "always") return -1;
+    if (b.start === "always") return 1;
     const order = compareInstants(a.start, b.start);
     if (order !== 0) return order;
   }

@@ -382,3 +382,38 @@ test("a validity stating no zone is left to the owner's mark where some zone bea
   // A bound civil-time refuses is refused, though no zone is stated.
   assert.equal(await judgedAt(zoneless("2026-02-30", "2026-12-31"), false, "2026-06-01T12:00:00Z"), false);
 });
+
+// A relationship that holds at all times, as a resolution or a declared relation does, says so: its validity states
+// no bound and is read as every moment (harvest map §6 item 286).
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+test("a timeless item holds unmarked at any moment asked, or with none asked; an open validity alone stays undetermined", async () => {
+  const OPEN = { valid: { from: null, to: null } };
+  const timeless = (extra: Record<string, unknown> = {}) =>
+    relationship("r-1", "holds_seat", { valid: OPEN, timeless: true, ...extra });
+  for (const moment of [AT_FAR_PAST, "2026-06-01T12:00:00.250Z", AT_FAR_FUTURE, null]) {
+    const answer = page([timeless(), relationship("r-hunch", "suspected_tie", { valid: OPEN, timeless: true })]);
+    assert.deepEqual(await judged(answer, { at: moment === null ? null : at(moment) }), { ok: true, value: answer });
+  }
+  // Without the mark, a validity that states no bound is never "always": it is undetermined and must be marked so.
+  const open = page([relationship("r-1", "holds_seat", { valid: OPEN, undeterminedAt: true })]);
+  assert.deepEqual(await judged(open), { ok: true, value: open });
+  refusedWith(await judged(page([relationship("r-1", "holds_seat", { valid: OPEN })])), {
+    code: "answer_nonconforming",
+  });
+  // A timeless item that states a bound, is marked undetermined, or carries a mark other than `true` breaks the
+  // promise.
+  const broken: [string, Record<string, unknown>][] = [
+    ["a start", { valid: { valid: { from: "2026-01-01", to: null, precision: "day", zone: "UTC" } } }],
+    ["an end", { valid: { valid: { from: null, to: "2026-12-31", precision: "day", zone: "UTC" } } }],
+    ["no validity", { valid: undefined }],
+    ["marked undetermined", { undeterminedAt: true }],
+    ["a mark of false", { timeless: false }],
+    ["a mark that is a text", { timeless: "always" }],
+  ];
+  for (const [label, extra] of broken)
+    refusedWith(await judged(page([timeless(extra)])), { code: "answer_nonconforming" }, label);
+  refusedWith(await judged(page([timeless({ undeterminedAt: true })]), { at: null }), { code: "answer_nonconforming" });
+});
+
+const AT_FAR_PAST = "1800-01-01T00:00:00Z";
+const AT_FAR_FUTURE = "2999-12-31T23:59:59Z";
