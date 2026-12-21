@@ -22,7 +22,7 @@ Ported 21 December 2026 on `claude/sub-l3-law`, mode REDESIGN, from the law kind
 
 ## Notices
 
-Open on `bvq9y4` and taken: ntevqrv3h (`3k3wbp` moved to Questions and findings; nothing here cites it), nxb77jn64 (`qmwstj`'s body; nothing here cites it), nppx2j6c6 (`InstrumentKey` gains a series segment; law uses the type only and compares keys as given). No code change needed. For the coordinator to close.
+Open on `bvq9y4` and taken: ntevqrv3h (`3k3wbp` moved to Questions and findings; nothing here cites it), nxb77jn64 (`qmwstj`'s body; nothing here cites it), nppx2j6c6 (`InstrumentKey` gains a series segment; law uses the type only and compares keys as given). Four more were raised by norms' merged contract and taken with them: nma4ptjcs (`NormUnknown`'s doc: a hidden norm absent everywhere; law reads only through norms' reads, which apply it), nvvrq2mcq (`DetailRefused`: `layerCode`; law's ops drop details), nxd8esdaf (`RegistrationMalformed`'s doc; carried as `kernelCode`), nz9jdk22x (`RelationEndsRefused`'s `end`; dropped by `relateLaw`, an op). No code change needed. For the coordinator to close.
 
 ## Decisions (technical, under items 208 and 243)
 
