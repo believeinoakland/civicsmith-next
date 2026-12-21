@@ -1,6 +1,46 @@
 // The contract of `kernel/grammar`: the record's ids, canonical JSON, front matter and the one hash.
 // Every item is pure: it holds no state, reads no clock and reaches no storage.
 
+import {
+  CORE_FIELDS as CORE_FIELDSImpl,
+  FIELD_ALIASES as FIELD_ALIASESImpl,
+  readDocument as readDocumentImpl,
+  writeDocument as writeDocumentImpl,
+} from "./src/front-matter.ts";
+import {
+  headingsIn as headingsInImpl,
+  parseHeading as parseHeadingImpl,
+  sectionOf as sectionOfImpl,
+} from "./src/headings.ts";
+import {
+  composeAnnotationId as composeAnnotationIdImpl,
+  composeId as composeIdImpl,
+  declareIdKind as declareIdKindImpl,
+  parseAnnotationId as parseAnnotationIdImpl,
+  parseId as parseIdImpl,
+  parseReadSlug as parseReadSlugImpl,
+  parseSlug as parseSlugImpl,
+} from "./src/ids.ts";
+import {
+  compareInstants as compareInstantsImpl,
+  instantAt as instantAtImpl,
+  parseInstant as parseInstantImpl,
+} from "./src/instants.ts";
+import { canonicalJson as canonicalJsonImpl } from "./src/json.ts";
+import {
+  normalizeObjectType as normalizeObjectTypeImpl,
+  parseObjectTypeName as parseObjectTypeNameImpl,
+  parseSchemaStamp as parseSchemaStampImpl,
+  parseTeamSlug as parseTeamSlugImpl,
+  writeSchemaStamp as writeSchemaStampImpl,
+} from "./src/names.ts";
+import {
+  parseSha256 as parseSha256Impl,
+  parseSha256Snapshot as parseSha256SnapshotImpl,
+  sha256 as sha256Impl,
+  startSha256 as startSha256Impl,
+} from "./src/sha256.ts";
+
 declare const brand: unique symbol;
 
 /** A type made distinct from its base type by a name, so that one kind of value cannot be passed for another. A value
@@ -27,7 +67,7 @@ export type JsonValue = null | boolean | number | string | readonly JsonValue[] 
 /** Takes a JSON value and returns its canonical text: object keys sorted by code unit at every depth, no whitespace,
  *  strings and numbers as `JSON.stringify` writes them. Two values equal as JSON give the same text, so the text is
  *  what a digest is taken over. A number that is not finite is written `null`, as JSON has it. */
-export declare function canonicalJson(value: JsonValue): string;
+export const canonicalJson: (value: JsonValue) => string = canonicalJsonImpl;
 
 // ---- the one hash ----
 
@@ -45,7 +85,7 @@ export type SnapshotMalformed = "snapshot_malformed";
 
 /** Takes bytes, or a string hashed over its UTF-8 encoding, and returns their SHA-256 digest. This is the one hash
  *  every digest in the record is taken with. */
-export declare function sha256(input: Uint8Array | string): Sha256Hex;
+export const sha256: (input: Uint8Array | string) => Sha256Hex = sha256Impl;
 
 /** A SHA-256 computation fed in chunks, giving the digest of everything fed as if fed at once. Feeding or snapshotting
  *  after `digest` is a defect and throws. */
@@ -60,13 +100,14 @@ export interface Sha256Stream {
 }
 
 /** Returns a new stream, empty or taken up from a snapshot. */
-export declare function startSha256(from?: Sha256Snapshot): Sha256Stream;
+export const startSha256: (from?: Sha256Snapshot) => Sha256Stream = startSha256Impl;
 
 /** Takes a value from outside and returns it as a digest, or refuses it. */
-export declare function parseSha256(value: unknown): Outcome<Sha256Hex, DigestMalformed>;
+export const parseSha256: (value: unknown) => Outcome<Sha256Hex, DigestMalformed> = parseSha256Impl;
 
 /** Takes a value from outside, such as a stored snapshot, and returns it as a snapshot, or refuses it. */
-export declare function parseSha256Snapshot(value: unknown): Outcome<Sha256Snapshot, SnapshotMalformed>;
+export const parseSha256Snapshot: (value: unknown) => Outcome<Sha256Snapshot, SnapshotMalformed> =
+  parseSha256SnapshotImpl;
 
 // ---- instants ----
 
@@ -81,14 +122,14 @@ export type InstantPrecision = "second" | "millisecond";
 export type InstantMalformed = "instant_malformed";
 
 /** Takes a value from outside and returns it as an instant, or refuses it. */
-export declare function parseInstant(value: unknown): Outcome<Instant, InstantMalformed>;
+export const parseInstant: (value: unknown) => Outcome<Instant, InstantMalformed> = parseInstantImpl;
 
 /** Takes milliseconds since the epoch, as a clock gives them, and a precision, and returns the instant written in it. */
-export declare function instantAt(epochMilliseconds: number, precision: InstantPrecision): Instant;
+export const instantAt: (epochMilliseconds: number, precision: InstantPrecision) => Instant = instantAtImpl;
 
 /** Takes two instants, in either precision, and returns a negative number, zero or a positive number as the first is
  *  earlier than, the same moment as, or later than the second. Instants are compared as moments, never as text. */
-export declare function compareInstants(a: Instant, b: Instant): number;
+export const compareInstants: (a: Instant, b: Instant) => number = compareInstantsImpl;
 
 // ---- ids ----
 
@@ -155,43 +196,41 @@ export type SlugMismatch = "slug_mismatch";
  *  kind, or refuses a malformed prefix. A package declares each of its kinds once, in its contract; the store refuses a
  *  prefix two packages declare. */
 // canon:a7ncz0 — The id grammar
-export declare function declareIdKind<P extends string>(
+export const declareIdKind: <P extends string>(
   prefix: P,
   form: IdForm,
   legacyForm: IdForm | null,
   slugged: boolean,
-): Outcome<IdKind<P>, PrefixMalformed>;
+) => Outcome<IdKind<P>, PrefixMalformed> = declareIdKindImpl;
 
 /** Takes a value from outside and returns it as a new slug, or refuses one that is not two to six words. Every new
  *  slug is made here, so `composeId` and the store's allocation hold to two to six words. */
 // canon:a7ncz0 — The id grammar
-export declare function parseSlug(value: unknown): Outcome<Slug, SlugMalformed>;
+export const parseSlug: (value: unknown) => Outcome<Slug, SlugMalformed> = parseSlugImpl;
 
 /** Takes a value from outside, such as a slug read from an id or a name already written, and returns it in the wider
  *  earlier form, or refuses it. Never refuses a slug for its number of words. */
 // canon:a7ncz0 — The id grammar
 // canon:y3v11t — A canonical id is assigned at creation and never changes
-export declare function parseReadSlug(value: unknown): Outcome<ReadSlug, ReadSlugMalformed>;
+export const parseReadSlug: (value: unknown) => Outcome<ReadSlug, ReadSlugMalformed> = parseReadSlugImpl;
 
 /** Takes a kind and a value from outside, and returns the value as an id of that kind, read in the kind's form or its
  *  earlier form, or refuses it. The slug of an id read is taken in the wider earlier form (`ReadSlug`): an id already
  *  written is never refused for its slug's length. */
 // canon:a7ncz0 — The id grammar
 // canon:y3v11t — A canonical id is assigned at creation and never changes
-export declare function parseId<P extends string>(
-  kind: IdKind<P>,
-  value: unknown,
-): Outcome<Id<P>, IdMalformed | IdOtherKind>;
+export const parseId: <P extends string>(kind: IdKind<P>, value: unknown) => Outcome<Id<P>, IdMalformed | IdOtherKind> =
+  parseIdImpl;
 
 /** Takes a kind, a year, a core and a new slug (or `null`), and returns the id they spell, always in the kind's current
  *  form and with a slug of two to six words. The store's allocation is what makes an id unique; this only writes it. */
 // canon:a7ncz0 — The id grammar
-export declare function composeId<P extends string>(
+export const composeId: <P extends string>(
   kind: IdKind<P>,
   year: number,
   core: string,
   slug: Slug | null,
-): Outcome<Id<P>, YearMalformed | CoreMalformed | SlugMismatch>;
+) => Outcome<Id<P>, YearMalformed | CoreMalformed | SlugMismatch> = composeIdImpl;
 
 /** The id of an annotation, made from the bundle it annotates, its creation instant and its author. */
 // canon:04ms2j — An annotation is identified by its instant and its author
@@ -212,17 +251,17 @@ export type AnnotationIdMalformed = "annotation_id_malformed";
 /** Takes the annotated bundle's id, the creation instant (written to the second) and the author's slug, and returns the
  *  annotation's id. Two authors annotating at the same instant get two ids. */
 // canon:04ms2j — An annotation is identified by its instant and its author
-export declare function composeAnnotationId(parts: AnnotationIdParts): AnnotationId;
+export const composeAnnotationId: (parts: AnnotationIdParts) => AnnotationId = composeAnnotationIdImpl;
 
 /** Takes a value from outside and returns it as an annotation id with its parts, the author's slug read in the wider
  *  earlier form, or refuses it. */
 // canon:04ms2j — An annotation is identified by its instant and its author
-export declare function parseAnnotationId(
+export const parseAnnotationId: (
   value: unknown,
-): Outcome<
+) => Outcome<
   { readonly id: AnnotationId; readonly parts: AnnotationIdParts & { readonly author: ReadSlug } },
   AnnotationIdMalformed
->;
+> = parseAnnotationIdImpl;
 
 // ---- object types and schema stamps ----
 
@@ -234,12 +273,13 @@ export type ObjectTypeName = Branded<string, "ObjectTypeName">;
 export type TypeNameMalformed = "type_name_malformed";
 
 /** Takes a value from outside and returns it as a type name, or refuses it. */
-export declare function parseObjectTypeName(value: unknown): Outcome<ObjectTypeName, TypeNameMalformed>;
+export const parseObjectTypeName: (value: unknown) => Outcome<ObjectTypeName, TypeNameMalformed> =
+  parseObjectTypeNameImpl;
 
 /** Takes a type name and returns the type a document of that name is judged as: a legacy spelling (`focus`,
  *  `problem`) answers `inquiry`, and every other name answers itself. */
 // canon:a7ncz0 — The id grammar
-export declare function normalizeObjectType(name: ObjectTypeName): ObjectTypeName;
+export const normalizeObjectType: (name: ObjectTypeName) => ObjectTypeName = normalizeObjectTypeImpl;
 
 /** A schema stamp: the type and the version of that type's schema a bundle was written under, written
  *  `<type>@<version>`. */
@@ -251,11 +291,11 @@ export type StampMalformed = "stamp_malformed";
 
 /** Takes a value from outside and returns it as a schema stamp, or refuses it. */
 // canon:8hnf6q — Schema stamp
-export declare function parseSchemaStamp(value: unknown): Outcome<SchemaStamp, StampMalformed>;
+export const parseSchemaStamp: (value: unknown) => Outcome<SchemaStamp, StampMalformed> = parseSchemaStampImpl;
 
 /** Takes a schema stamp and returns it written `<type>@<version>`. */
 // canon:8hnf6q — Schema stamp
-export declare function writeSchemaStamp(stamp: SchemaStamp): string;
+export const writeSchemaStamp: (stamp: SchemaStamp) => string = writeSchemaStampImpl;
 
 // ---- the producing team ----
 
@@ -268,7 +308,7 @@ export type TeamSlugMalformed = "team_slug_malformed";
 /** Takes a value from outside and returns it as a team slug, or refuses it. There is no default team: where a value is
  *  absent, the caller has none. */
 // canon:vp9bes — A write that must name its producing team is never given a default
-export declare function parseTeamSlug(value: unknown): Outcome<TeamSlug, TeamSlugMalformed>;
+export const parseTeamSlug: (value: unknown) => Outcome<TeamSlug, TeamSlugMalformed> = parseTeamSlugImpl;
 
 // ---- front matter ----
 
@@ -293,11 +333,11 @@ export type CoreFieldName =
 
 /** Every core field name, in the order they are written. */
 // canon:bvdff6 — Every bundle carries exactly the core fields
-export declare const CORE_FIELDS: readonly CoreFieldName[];
+export const CORE_FIELDS: readonly CoreFieldName[] = CORE_FIELDSImpl;
 
 /** Each known alias of a core field, and the canonical name the gate repairs it to. */
 // canon:067m39 — Field names are canonical and exclusive
-export declare const FIELD_ALIASES: Readonly<Record<string, CoreFieldName>>;
+export const FIELD_ALIASES: Readonly<Record<string, CoreFieldName>> = FIELD_ALIASESImpl;
 
 /** A value front matter holds: a scalar, a list of scalars or of one-level maps, or a one-level map. */
 export type FrontMatterScalar = null | boolean | number | string;
@@ -369,22 +409,25 @@ export type ReadDocument = {
 
 /** Takes a document's whole text and reads its front matter under the restricted grammar: `---` fences, top-level
  *  keys at the first column, one-level maps and lists indented two spaces, list elements' keys four. A buried core
- *  field is recovered for the checks that follow and reported; a key is always an own property, never reaching a
+ *  field is recovered for the checks that follow and reported; a known alias is read under its canonical name unless
+ *  that name is written too, which then keeps its own value; a key is always an own property, never reaching a
  *  prototype. Never refuses: what is wrong is reported in the findings. */
 // canon:0c3kz4 — Front matter
 // canon:nhj8th — Every top-level key starts at the first column
-export declare function readDocument(text: string): ReadDocument;
+export const readDocument: (text: string) => ReadDocument = readDocumentImpl;
 
 /** Takes fields, which must hold every core field under its canonical name, and a body, and returns the document's
  *  text in the canonical layout: core fields first in their order, then the rest in the order given, every top-level
- *  key at the first column. */
+ *  key at the first column. `readDocument` reads the text back to the same fields and body. A value the layout cannot
+ *  carry (a string with a line break, an empty map, a key outside the grammar, a number not written in digits) or a
+ *  field under a known alias is a defect and throws. */
 // canon:bvdff6 — Every bundle carries exactly the core fields
 // canon:067m39 — Field names are canonical and exclusive
 // canon:nhj8th — Every top-level key starts at the first column
-export declare function writeDocument(
+export const writeDocument: (
   fields: { readonly [K in CoreFieldName]: FrontMatterValue } & FrontMatterFields,
   body: string,
-): string;
+) => string = writeDocumentImpl;
 
 // ---- prose headings ----
 
@@ -397,14 +440,14 @@ export type Heading = Branded<string, "Heading">;
 export type HeadingMalformed = "heading_malformed";
 
 /** Takes a value and returns it as a heading, or refuses it. */
-export declare function parseHeading(value: unknown): Outcome<Heading, HeadingMalformed>;
+export const parseHeading: (value: unknown) => Outcome<Heading, HeadingMalformed> = parseHeadingImpl;
 
 /** Takes a document's body and returns every level-two heading in it, in order, exactly as written. */
 // canon:mcxve1 — Prose section headings are literal constants per type
-export declare function headingsIn(body: string): readonly string[];
+export const headingsIn: (body: string) => readonly string[] = headingsInImpl;
 
 /** Takes a body and a heading, and returns that section's text, from the heading to the next level-two heading or the
  *  end, or `null` when the body has no such heading. The one way a section is sliced, so a reader and a check agree on
  *  where it ends. */
 // canon:mcxve1 — Prose section headings are literal constants per type
-export declare function sectionOf(body: string, heading: Heading): string | null;
+export const sectionOf: (body: string, heading: Heading) => string | null = sectionOfImpl;
