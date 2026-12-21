@@ -99,9 +99,11 @@ export type InForceResolver = (
   at: AsJson<DateTime>,
 ) => Outcome<InForce, ForeignCode>;
 
-/** Takes the handle and the in-force resolver, and registers it; there is one. Filled once at startup by the
- *  composition root with `substrate/norms`' core read. Time asks it where a progression definition's basis or a rule a
- *  due date is counted on names a norm; until it is filled, such a basis reads "undetermined". */
+/** Takes the handle and the in-force resolver, and registers it; there is one. Filled once at startup by
+ *  `substrate/norms`' `startNorms`, which is given time's handle, with the core's `inForceResolver`: the core's
+ *  in-force read over a whole norm, in force as "in", not in force as "out", undetermined as "undetermined" (a whole
+ *  norm is never answered overridden), with the version that was. Time asks it where a progression definition's basis
+ *  or a rule a due date is counted on names a norm; until it is filled, such a basis reads "undetermined". */
 export declare function registerInForceResolver(time: Time, resolver: InForceResolver): Outcome<true, SlotClosed>;
 
 /** The timeline's two lanes: what the bodies and people the record is about did, and what the team and the record

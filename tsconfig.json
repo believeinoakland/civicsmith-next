@@ -75,6 +75,18 @@
     },
     {
       "path": "packages/substrate/contracts/test"
+    },
+    {
+      "path": "packages/substrate/norms/test"
+    },
+    {
+      "path": "packages/substrate/law/test"
+    },
+    {
+      "path": "packages/substrate/standards/test"
+    },
+    {
+      "path": "packages/substrate/policies/test"
     }
   ]
 }
