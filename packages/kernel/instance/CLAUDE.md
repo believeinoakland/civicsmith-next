@@ -1,6 +1,6 @@
 # `kernel/instance`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. The code is in `src/`; the tests in `test/`, the cases that need a store and an ops kernel in `test/workers/`, run in workerd.
 
 ## Keys this package implements
 

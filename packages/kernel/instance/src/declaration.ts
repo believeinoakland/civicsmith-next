@@ -1,0 +1,93 @@
+// Instance's tables and its declaration to the store and to ops. Every table is append-only, so each choice is kept
+// with every earlier one and the newest row by write order is the one that stands; none is cleared by purge.
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareTable,
+  type HeadScope,
+  type PackageDeclaration,
+  type PackageName,
+  parsePackageName,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+
+/** Unwraps an outcome that cannot refuse unless this package's own declarations are wrong, which is a defect. */
+export function settled<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
+  if (!outcome.ok) throw new TypeError(`instance: ${what} refused with ${outcome.code}`);
+  return outcome.value;
+}
+
+/** The package's name, as its `package.json` names it. */
+export const INSTANCE_NAME: PackageName = settled(parsePackageName("@civicsmith/kernel-instance"), "its name");
+
+/** The version every write of this package names. Raised with every change to what the package writes. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const INSTANCE_VERSION = "1.0.0";
+
+// The one slot the producing team is written to: the key is held from the first write on, so a second is refused by
+// the store as well as by the op.
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+export const TEAM_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "producing_team",
+    mode: "append-only",
+    key: ["slot"],
+    purge: "exempt",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [sql`CREATE TABLE ${t} (slot INTEGER NOT NULL, team TEXT NOT NULL, by TEXT NOT NULL)`],
+      },
+    ],
+  }),
+  "the producing team's table",
+);
+
+// Each choice of profiles, as JSON text of the ids in order, numbered from 1.
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+export const PROFILES_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "profile_choices",
+    mode: "append-only",
+    key: ["step"],
+    purge: "exempt",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [sql`CREATE TABLE ${t} (step INTEGER NOT NULL, profiles TEXT NOT NULL, by TEXT NOT NULL)`],
+      },
+    ],
+  }),
+  "the profile choices' table",
+);
+
+// Each time zone the team stated, numbered from 1.
+// canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+export const ZONES_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "team_zones",
+    mode: "append-only",
+    key: ["step"],
+    purge: "exempt",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [sql`CREATE TABLE ${t} (step INTEGER NOT NULL, zone TEXT NOT NULL, by TEXT NOT NULL)`],
+      },
+    ],
+  }),
+  "the team zones' table",
+);
+
+/** What instance declares to the store and to ops. It mints no id and reads no other package's tables or ops. */
+export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+  name: INSTANCE_NAME,
+  scope: "head",
+  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE]),
+  idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([]),
+});

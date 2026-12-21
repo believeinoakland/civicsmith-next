@@ -6,6 +6,21 @@ import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { HeadScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import { INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl } from "./src/declaration.ts";
+import {
+  installInstance as installInstanceImpl,
+  startInstance as startInstanceImpl,
+  teamReader as teamReaderImpl,
+} from "./src/instance.ts";
+import {
+  chooseProfiles as chooseProfilesImpl,
+  instanceReport as instanceReportImpl,
+  producingTeam as producingTeamImpl,
+  profiles as profilesImpl,
+  recordTeam as recordTeamImpl,
+  setTeamZone as setTeamZoneImpl,
+  teamZone as teamZoneImpl,
+} from "./src/ops.ts";
 
 // ---- the parts the instance reports on ----
 
@@ -43,7 +58,7 @@ export type PartsProbe = () => Promise<readonly PartReport[]>;
 
 /** What instance declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
  *  composition root binds it once to each. */
-export declare const INSTANCE_PACKAGE: PackageDeclaration<HeadScope>;
+export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = INSTANCE_PACKAGEImpl;
 
 /** Instance's hold for the composition root: where its install act is called and its team reader taken. Held by the
  *  composition root alone. */
@@ -51,11 +66,11 @@ export type InstanceRoot = Branded<object, "InstanceRoot">;
 
 /** Takes instance's store handle, its ops hold and the probe of its parts, provides every op below, and returns its
  *  hold, or refuses as `provideOp` does. Called once, at startup. */
-export declare function startInstance(
+export const startInstance: (
   store: PackageStore,
   ops: PackageOps,
   parts: PartsProbe,
-): Outcome<InstanceRoot, OpNotOwned | OpNameTaken | DryRunMismatch>;
+) => Outcome<InstanceRoot, OpNotOwned | OpNameTaken | DryRunMismatch> = startInstanceImpl;
 
 // ---- codes ----
 
@@ -78,10 +93,10 @@ export type ProfileChoice = readonly ProfileId[];
  *  recorded; when one is, as on an update, it keeps the recorded choice and changes nothing. Returns the choice that
  *  stands. Called by the composition root at install and at every update. */
 // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
-export declare function installInstance(
+export const installInstance: (
   root: InstanceRoot,
   profiles: ProfileChoice,
-): Outcome<ProfileChoice, ProfileUnknown | ProfileRepeated>;
+) => Outcome<ProfileChoice, ProfileUnknown | ProfileRepeated> = installInstanceImpl;
 
 // ---- which team ----
 
@@ -92,7 +107,7 @@ export type ProducingTeam = { readonly team: TeamSlug | null };
 /** Takes nothing, and answers the producing team recorded, or that none is. Every class may ask: the team's slug is
  *  public. */
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
-export declare const producingTeam: Op<Record<never, never>, ProducingTeam, never, "look">;
+export const producingTeam: Op<Record<never, never>, ProducingTeam, never, "look"> = producingTeamImpl;
 
 /** A producing team is already recorded; it is written once. */
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
@@ -102,12 +117,12 @@ export type TeamRecorded = "team_recorded";
  *  session; an update never performs it. */
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
-export declare const recordTeam: Op<
+export const recordTeam: Op<
   { readonly team: TeamSlug },
   { readonly team: TeamSlug },
   ArgumentsMalformed | TeamSlugMalformed | NotAnAdministrator | TeamRecorded,
   "authored"
->;
+> = recordTeamImpl;
 
 /** Reads the producing team recorded, answering `null` while none is recorded; read afresh at every call, never kept.
  *  The same shape as `kernel/record`'s `TeamReader`, which instance does not import. */
@@ -118,22 +133,22 @@ export type ProducingTeamReader = () => TeamSlug | null;
  *  with `kernel/record` (`registerTeamReader`), so the record stamps the team without importing this package. A team
  *  recorded after startup is read from the next call on. */
 // canon:xvg0vd — The store's recorded producing team governs
-export declare function teamReader(root: InstanceRoot): ProducingTeamReader;
+export const teamReader: (root: InstanceRoot) => ProducingTeamReader = teamReaderImpl;
 
 // ---- which profiles ----
 
 /** Takes nothing, and answers the profiles the instance uses. Admitted to every class but the stranger's. */
-export declare const profiles: Op<Record<never, never>, { readonly profiles: ProfileChoice }, never, "look">;
+export const profiles: Op<Record<never, never>, { readonly profiles: ProfileChoice }, never, "look"> = profilesImpl;
 
 /** Takes the profiles the instance is to use, none preselected and none allowed, and records the choice, every
  *  earlier one kept. Admitted to an administrator's session. */
 // canon:a1yezp — Name the team and choose its jurisdiction profiles
-export declare const chooseProfiles: Op<
+export const chooseProfiles: Op<
   { readonly profiles: ProfileChoice },
   { readonly profiles: ProfileChoice },
   ArgumentsMalformed | NotAnAdministrator | ProfileUnknown | ProfileRepeated,
   "authored"
->;
+> = chooseProfilesImpl;
 
 // ---- the team's time zone ----
 
@@ -145,7 +160,7 @@ export type TeamZone = { readonly zone: string | null };
 
 /** Takes nothing, and answers the time zone the team stated, or that it has stated none. Every class may ask. */
 // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
-export declare const teamZone: Op<Record<never, never>, TeamZone, never, "look">;
+export const teamZone: Op<Record<never, never>, TeamZone, never, "look"> = teamZoneImpl;
 
 /** The zone named is not one the runtime's zone database knows. */
 export type ZoneUnknown = "zone_unknown";
@@ -155,12 +170,12 @@ export type ZoneUnknown = "zone_unknown";
  *  session alone: a member who sees a wrong zone asks an administrator. */
 // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export declare const setTeamZone: Op<
+export const setTeamZone: Op<
   { readonly zone: string },
   TeamZone,
   ArgumentsMalformed | NotAnAdministrator | ZoneUnknown,
   "authored"
->;
+> = setTeamZoneImpl;
 
 // ---- what it is ----
 
@@ -168,4 +183,4 @@ export declare const setTeamZone: Op<
  *  Admitted to every class but the stranger's. */
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
 // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
-export declare const instanceReport: Op<Record<never, never>, readonly PartReport[], never, "look">;
+export const instanceReport: Op<Record<never, never>, readonly PartReport[], never, "look"> = instanceReportImpl;
