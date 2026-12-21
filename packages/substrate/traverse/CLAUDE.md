@@ -1,6 +1,6 @@
 # `substrate/traverse`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 270).
+The contract is `contract.ts`; it is this package's only export. It binds each item to its implementation in `src/`; the tests in `test/` reach the package only through the contract, in Node, against small fake owners registered with `kernel/dimension` (traverse touches no storage).
 
 ## Keys this package implements
 
@@ -19,4 +19,4 @@ The one read across every registered owner. `walk` (for the packages that walk w
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, and `found/civil-time` for the instant a path holds from. No third-party dependency.
