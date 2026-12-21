@@ -1,0 +1,159 @@
+// Expunging, and the tombstones it leaves. A tombstone holds what was removed from (table and key), the ground, the
+// member and the instant; the key is kept as the values it was given, each tagged where JSON alone would lose it.
+import { canonicalJson, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type {
+  Actor,
+  ExpungeGround,
+  GroundIncomplete,
+  NothingToExpunge,
+  PackageName,
+  PackageStore,
+  Row,
+  RowMalformed,
+  SqlValue,
+  TableDeclaration,
+  TableName,
+  TableUnreachable,
+  Tombstone,
+  Transaction,
+} from "../contract.ts";
+import { engineValue } from "./engine.ts";
+import { isActor } from "./names.ts";
+import { accept, refuse } from "./outcome.ts";
+import { columnsOf, Handle, Tx, tombstonesOf, withPermit } from "./state.ts";
+import { rowFits } from "./transactions.ts";
+
+// A key's value as JSON: a bigint as its digits and bytes as hexadecimal, each under a tag naming what it was.
+function keyValueJson(value: SqlValue): JsonValue {
+  if (typeof value === "bigint") return { bigint: value.toString() };
+  if (value instanceof Uint8Array)
+    return { bytes: [...value].map((byte) => byte.toString(16).padStart(2, "0")).join("") };
+  return value;
+}
+
+function keyValueOf(json: JsonValue): SqlValue {
+  if (json === null || typeof json === "number" || typeof json === "string") return json;
+  if (typeof json === "object" && !Array.isArray(json)) {
+    const tagged = json as { readonly [key: string]: JsonValue };
+    if (typeof tagged.bigint === "string") return BigInt(tagged.bigint);
+    if (typeof tagged.bytes === "string") {
+      return Uint8Array.from(tagged.bytes.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+    }
+  }
+  throw new Error("a tombstone's key holds a value no key was written with");
+}
+
+const said = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function groundComplete(ground: ExpungeGround): boolean {
+  switch (ground.ground) {
+    case "unlawful_to_hold":
+    case "confidential":
+      return true;
+    case "court_order":
+      return said(ground.order);
+    case "lawful_demand":
+      return said(ground.demandKind) && said(ground.demand);
+    default:
+      return false;
+  }
+}
+
+// The ground as it is kept: its own fields and no other.
+function groundOnly(ground: ExpungeGround): ExpungeGround {
+  switch (ground.ground) {
+    case "court_order":
+      return { ground: ground.ground, order: ground.order };
+    case "lawful_demand":
+      return { ground: ground.ground, demandKind: ground.demandKind, demand: ground.demand };
+    default:
+      return { ground: ground.ground };
+  }
+}
+
+// canon:2fvj3r — Expunging
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export function expunge(
+  tx: Transaction,
+  table: TableDeclaration,
+  key: Row,
+  ground: ExpungeGround,
+  by: Actor,
+): Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> {
+  const { root, handle } = Tx.of(tx);
+  if (!isActor(by)) throw new TypeError("an expunging is a named member's act");
+  if (!handle.owner.tables.includes(table)) return refuse("table_unreachable");
+  const state = handle.store;
+  const physical = handle.physical(table);
+  const columns = Object.keys(key);
+  if (columns.length === 0 || !rowFits(key, columnsOf(state, physical))) return refuse("row_malformed");
+  if (!groundComplete(ground)) return refuse("ground_incomplete");
+  const where = columns.map((column) => `${column} IS ?`).join(" AND ");
+  const values = columns.map((column) => engineValue(key[column] ?? null));
+  const [found] = state.exec(`SELECT count(*) AS found FROM ${physical} WHERE ${where}`, ...values);
+  if (Number(found?.found) === 0) return refuse("nothing_to_expunge");
+  const kept: Row = Object.freeze(Object.fromEntries(columns.map((column) => [column, key[column] ?? null])));
+  const tombstone: Tombstone = {
+    owner: handle.owner.name,
+    table: table.name,
+    key: kept,
+    ground: groundOnly(ground),
+    by,
+    at: instantAt(state.clock.now(), "millisecond"),
+  };
+  withPermit(state, () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
+  state.exec(
+    `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    handle.project,
+    tombstone.owner,
+    tombstone.table,
+    canonicalJson(Object.fromEntries(columns.map((column) => [column, keyValueJson(kept[column] ?? null)]))),
+    canonicalJson(tombstone.ground),
+    by,
+    tombstone.at,
+  );
+  root.wrote = true;
+  return accept(tombstone);
+}
+
+// The most tombstones one page holds, whatever limit is asked.
+const PAGE_LIMIT = 1000;
+
+// A position that is not a whole number of zero or more reads from the start; a limit that is not a positive whole
+// number reads nothing.
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function tombstones(
+  store: PackageStore,
+  after: number,
+  limit: number,
+): { readonly tombstones: readonly Tombstone[]; readonly next: number } {
+  const handle = Handle.of(store);
+  const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
+  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from };
+  const rows = handle.store.exec(
+    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at FROM ${tombstonesOf(handle.scope)} WHERE position > ? AND project IS ? ORDER BY position LIMIT ?`,
+    from,
+    handle.project,
+    Math.min(limit, PAGE_LIMIT),
+  );
+  const read = rows.map(
+    (row): Tombstone => ({
+      owner: String(row.owner) as PackageName,
+      table: String(row.table_name) as TableName,
+      key: Object.fromEntries(
+        Object.entries(JSON.parse(String(row.key_json)) as Record<string, JsonValue>).map(([column, value]) => [
+          column,
+          keyValueOf(value),
+        ]),
+      ),
+      ground: JSON.parse(String(row.ground_json)) as ExpungeGround,
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Tombstone["at"],
+    }),
+  );
+  const last = rows.at(-1);
+  return { tombstones: read, next: last === undefined ? from : Number(last.position) };
+}

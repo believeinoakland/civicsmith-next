@@ -13,6 +13,36 @@ import type {
   SlugMismatch,
   YearMalformed,
 } from "@civicsmith/kernel-grammar";
+import {
+  bindEveryScope as bindEveryScopeImpl,
+  bindPackage as bindPackageImpl,
+  openStore as openStoreImpl,
+  projectStore as projectStoreImpl,
+} from "./src/bind.ts";
+import { expunge as expungeImpl, tombstones as tombstonesImpl } from "./src/expunge.ts";
+import { allocateId as allocateIdImpl, recordId as recordIdImpl } from "./src/ids.ts";
+import { acquireLease as acquireLeaseImpl, releaseLease as releaseLeaseImpl } from "./src/leases.ts";
+import { schedulerMemory as schedulerMemoryImpl } from "./src/memory.ts";
+import {
+  parseActor as parseActorImpl,
+  parsePackageName as parsePackageNameImpl,
+  parseStoreName as parseStoreNameImpl,
+} from "./src/names.ts";
+import {
+  LOCATION_HINTS as LOCATION_HINTSImpl,
+  obtainStorageObject as obtainStorageObjectImpl,
+  storagePlace as storagePlaceImpl,
+} from "./src/place.ts";
+import { purge as purgeImpl, registerHoldCheck as registerHoldCheckImpl } from "./src/purge.ts";
+import { sql as sqlImpl } from "./src/statements.ts";
+import { declareExposure as declareExposureImpl, declareTable as declareTableImpl } from "./src/tables.ts";
+import {
+  append as appendImpl,
+  joinTransaction as joinTransactionImpl,
+  read as readImpl,
+  run as runImpl,
+  transact as transactImpl,
+} from "./src/transactions.ts";
 
 // ---- what the store is given ----
 
@@ -43,19 +73,19 @@ export type StoreName = Branded<string, "StoreName">;
 export type StoreNameMalformed = "store_name_malformed";
 
 /** Takes a value from outside and returns it as a store's name, or refuses it. */
-export declare function parseStoreName(value: unknown): Outcome<StoreName, StoreNameMalformed>;
+export const parseStoreName: (value: unknown) => Outcome<StoreName, StoreNameMalformed> = parseStoreNameImpl;
 
 /** The runtime's storage binding given is not one the store can open. */
 export type BindingUnusable = "binding_unusable";
 
-/** Takes the runtime's storage binding, its name, a clock and randomness, and returns the database handle over it, or
- *  refuses a binding it cannot open. Opening writes nothing. */
-export declare function openStore(
+/** Takes the runtime's storage binding (a storage object's own storage), its name, a clock and randomness, and
+ *  returns the database handle over it, or refuses a binding it cannot open. Opening writes nothing. */
+export const openStore: (
   binding: unknown,
   name: StoreName,
   clock: Clock,
   randomness: Randomness,
-): Outcome<Store, BindingUnusable>;
+) => Outcome<Store, BindingUnusable> = openStoreImpl;
 
 // ---- where the team's storage object is ----
 
@@ -66,7 +96,7 @@ export type LocationHint =
   "wnam" | "enam" | "sam" | "weur" | "eeur" | "apac" | "apac-ne" | "apac-se" | "oc" | "afr" | "me";
 
 /** Every location hint the platform accepts. */
-export declare const LOCATION_HINTS: readonly LocationHint[];
+export const LOCATION_HINTS: readonly LocationHint[] = LOCATION_HINTSImpl;
 
 /** Where a team's storage object is: the hint passed every time it is obtained (or `null` for none), the generation
  *  (1 for the object as it always was, 2 or more for a development copy's new object, the old one left untouched),
@@ -79,25 +109,25 @@ export type StoragePlace = {
 };
 
 /** Takes the runtime's bindings, as given from outside, and a store's name, and returns where that storage object is.
- *  The hint and the generation are read from the bindings; a hint that is not one of `LOCATION_HINTS` is no hint, and
+ *  The hint and the generation are read from the bindings `STORE_LOCATION` and `STORE_GENERATION`, each plain text;
+ *  a hint that is not one of `LOCATION_HINTS` is no hint, and
  *  a generation that is not a whole number of 2 or more, written without a sign, a leading zero or a fraction, is 1.
  *  Pure: it reads only the values given. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
-export declare function storagePlace(bindings: unknown, name: StoreName): StoragePlace;
+export const storagePlace: (bindings: unknown, name: StoreName) => StoragePlace = storagePlaceImpl;
 
 /** The runtime's handle on a team's storage object, through which the Worker's entry routes a request to it. Made only
  *  by `obtainStorageObject`. */
 export type StorageObjectStub = Branded<object, "StorageObjectStub">;
 
 /** Takes the runtime's bindings and a store's name, and returns the handle on that storage object, obtained at its
- *  place with its hint, or refuses bindings that hold no storage-object binding the store can use. The platform
+ *  place with its hint through the storage objects' namespace bound as `STORE`, or refuses bindings that hold no such
+ *  namespace the store can use. The platform
  *  creates the object where it is first obtained and never moves it, so every place that names or obtains the team's
  *  storage object goes through this item. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
-export declare function obtainStorageObject(
-  bindings: unknown,
-  name: StoreName,
-): Outcome<StorageObjectStub, BindingUnusable>;
+export const obtainStorageObject: (bindings: unknown, name: StoreName) => Outcome<StorageObjectStub, BindingUnusable> =
+  obtainStorageObjectImpl;
 
 // ---- scopes ----
 
@@ -133,7 +163,7 @@ export type PackageName = Branded<string, "PackageName">;
 export type PackageNameMalformed = "package_name_malformed";
 
 /** Takes a value from outside and returns it as a package's name, or refuses it. */
-export declare function parsePackageName(value: unknown): Outcome<PackageName, PackageNameMalformed>;
+export const parsePackageName: (value: unknown) => Outcome<PackageName, PackageNameMalformed> = parsePackageNameImpl;
 
 /** A table's name within its package. Unique within the package, never seen outside it. Made only by `declareTable`. */
 export type TableName = Branded<string, "TableName">;
@@ -197,14 +227,14 @@ export type MigrationsOutOfOrder = "migrations_out_of_order";
 
 /** Takes a table's declaration and returns it as one the store accepts, or refuses it. The owner passes the result to
  *  `bindPackage`. */
-export declare function declareTable(table: {
+export const declareTable: (table: {
   readonly name: string;
   readonly mode: MutableTable | AppendOnlyTable;
   readonly key: readonly string[];
   readonly purge: PurgeClears | PurgeExempt;
   readonly bundleColumn: string | null;
   readonly migrations: readonly Migration[];
-}): Outcome<TableDeclaration, NameMalformed | KeyMissing | MigrationsOutOfOrder>;
+}) => Outcome<TableDeclaration, NameMalformed | KeyMissing | MigrationsOutOfOrder> = declareTableImpl;
 
 /** A table its owner exposes to packages that share its scope: the owning package, the table, the columns it promises
  *  to keep stable, and the reason the exposure is justified. The owner declares it as an item of its own contract;
@@ -225,13 +255,13 @@ export type ExposureMalformed = "exposure_malformed";
 
 /** Takes the owner's package name, its scope, one of its table declarations, the columns to expose and the reason, and
  *  returns the exposure, or refuses it. */
-export declare function declareExposure<C extends string>(
+export const declareExposure: <C extends string>(
   owner: PackageName,
   scope: Scope,
   table: TableDeclaration,
   columns: readonly C[],
   reason: string,
-): Outcome<Exposure<C>, ExposureMalformed>;
+) => Outcome<Exposure<C>, ExposureMalformed> = declareExposureImpl;
 
 // ---- binding a package ----
 
@@ -263,7 +293,7 @@ export type BoundStore<S extends Scope> = [S] extends [ProjectScope] ? ProjectSc
  *  reaches other projects' rows, which it does while they share a storage object, is not promised. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:hsyvbz — Scope, of the record
-export declare function projectStore(scopes: ProjectScopes, project: Id<string>): PackageStore;
+export const projectStore: (scopes: ProjectScopes, project: Id<string>) => PackageStore = projectStoreImpl;
 
 /** A package of that name is already bound. */
 export type PackageBound = "package_bound";
@@ -277,14 +307,14 @@ export type MigrationFailed = "migration_failed";
 /** Takes the database handle and a package's declaration, runs the package's outstanding migrations in order, and
  *  returns the package's handle, or refuses. Called once per package by the composition root, at startup. */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
-export declare function bindPackage<S extends Scope>(
+export const bindPackage: <S extends Scope>(
   store: Store,
   declaration: PackageDeclaration<S>,
-): Outcome<
+) => Outcome<
   BoundStore<S>,
   PackageBound | TableDuplicated | MigrationFailed | PrefixTaken,
   { readonly heldBy?: PackageName }
->;
+> = bindPackageImpl;
 
 /** What the one package that lives in every scope declares: its name, its tables (one set, kept in each scope), its id
  *  kinds and the packages it depends on. It names no scope. */
@@ -311,14 +341,14 @@ export type EveryScopeTaken = "every_scope_taken";
  *  at startup. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
-export declare function bindEveryScope(
+export const bindEveryScope: (
   store: Store,
   declaration: EveryScopeDeclaration,
-): Outcome<
+) => Outcome<
   EveryScopeStores,
   EveryScopeTaken | PackageBound | TableDuplicated | MigrationFailed | PrefixTaken,
   { readonly heldBy?: PackageName }
->;
+> = bindEveryScopeImpl;
 
 // ---- statements ----
 
@@ -333,12 +363,14 @@ export type Row = { readonly [column: string]: SqlValue };
 export type Statement = Branded<object, "Statement">;
 
 /** Builds a statement from a template: each interpolated table declaration, exposure or migrating table stands for
- *  that table, and every other interpolated value is bound as a parameter, never spliced into the text. */
+ *  that table, and every other interpolated value is bound as a parameter, never spliced into the text. A table
+ *  stands as a bare identifier, so a name written directly after it (`${table}_by_state`) names an index or a trigger
+ *  of that table's own, distinct in every scope the table is kept in. */
 // canon:mxqax7 — No package issues SQL directly; storage is reached only through the store's handle
-export declare function sql(
+export const sql: (
   text: TemplateStringsArray,
   ...parts: readonly (TableDeclaration | Exposure<string> | MigratingTable | SqlValue)[]
-): Statement;
+) => Statement = sqlImpl;
 
 /** The statement or the table given names a table the handle cannot reach: not the package's own, and not an exposure
  *  of a package it depends on in its scope. */
@@ -349,17 +381,18 @@ export type TableUnreachable = "table_unreachable";
 export type ColumnUnexposed = "column_unexposed";
 /** The statement writes to an exposed table; only its owner writes it. */
 export type ExposureReadOnly = "exposure_read_only";
-/** The statement updates or deletes rows of an append-only table. */
+/** The statement updates or deletes rows of an append-only table, or adds a row to one, which only `append` does. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type TableAppendOnly = "table_append_only";
 /** The engine refused the statement; the detail carries the engine's code. */
 export type StatementRefused = "statement_refused";
 
 /** Takes a package's handle and a statement that only reads, and returns the rows it reads, or refuses. */
-export declare function read(
+export const read: (
   store: PackageStore,
   statement: Statement,
-): Outcome<readonly Row[], TableUnreachable | ColumnUnexposed | StatementRefused, { readonly engineCode?: string }>;
+) => Outcome<readonly Row[], TableUnreachable | ColumnUnexposed | StatementRefused, { readonly engineCode?: string }> =
+  readImpl;
 
 // ---- transactions ----
 
@@ -375,7 +408,7 @@ export type ActorUnnamed = "actor_unnamed";
 
 /** Takes a value and returns it as an actor's name, or refuses it. No hold or write is ever made under no actor. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
-export declare function parseActor(value: unknown): Outcome<Actor, ActorUnnamed>;
+export const parseActor: (value: unknown) => Outcome<Actor, ActorUnnamed> = parseActorImpl;
 
 /** Who and what a transaction's writes are attributed to: the component and version that produced them, and the actor
  *  whose act or operation they are. */
@@ -392,11 +425,11 @@ export type Transaction = Branded<object, "Transaction">;
  *  transaction while one is open on the same storage object is a defect and throws. Joining by value is the one way a
  *  second package's writes share a commit; nothing joins ambiently. */
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
-export declare function transact<T, C extends string>(
+export const transact: <T, C extends string>(
   store: PackageStore,
   attribution: Attribution,
   work: (tx: Transaction) => Outcome<T, C>,
-): Outcome<T, C>;
+) => Outcome<T, C> = transactImpl;
 
 /** Takes a transaction open on one package's handle, which its caller passes on, and another package's handle in the
  *  same scope (for a project scope, on the same project), and returns a transaction through which that package writes
@@ -405,18 +438,18 @@ export declare function transact<T, C extends string>(
  *  join: passing one is a defect and throws. */
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 // canon:p832q6 — No transaction spans two scopes
-export declare function joinTransaction(open: Transaction, store: PackageStore): Transaction;
+export const joinTransaction: (open: Transaction, store: PackageStore) => Transaction = joinTransactionImpl;
 
 /** Takes a transaction and a statement, runs it, and returns the rows it returns, or refuses; a refusal ends nothing
  *  by itself, and the work decides whether to return it. */
-export declare function run(
+export const run: (
   tx: Transaction,
   statement: Statement,
-): Outcome<
+) => Outcome<
   readonly Row[],
   TableUnreachable | ColumnUnexposed | ExposureReadOnly | TableAppendOnly | StatementRefused,
   { readonly engineCode?: string }
->;
+> = runImpl;
 
 /** The row was written. */
 export type Appended = "appended";
@@ -436,11 +469,11 @@ export type RowMalformed = "row_malformed";
  *  `write_order`, so rows read ordered by it come back in the order they were written. */
 // canon:cwtj5p — The write path refuses a history key the bundle already holds
 // canon:k297kf — Of two promotions at the same instant, the first written is the earlier
-export declare function append(
+export const append: (
   tx: Transaction,
   table: TableDeclaration,
   row: Row,
-): Outcome<Appended | AlreadyHeld, NotAppendOnly | KeyHeld | RowMalformed>;
+) => Outcome<Appended | AlreadyHeld, NotAppendOnly | KeyHeld | RowMalformed> = appendImpl;
 
 // ---- ids ----
 
@@ -457,12 +490,12 @@ export type IdsExhausted = "ids_exhausted";
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:bj5zn3 — An id is unique within one instance and never reissued
 // canon:d6fmy1 — The id ledger stays in the head, and an id is minted before the commit that uses it
-export declare function allocateId<P extends string>(
+export const allocateId: <P extends string>(
   tx: Transaction,
   kind: IdKind<P>,
   year: number,
   slug: Slug | null,
-): Outcome<Id<P>, KindUndeclared | IdsExhausted | YearMalformed | SlugMismatch>;
+) => Outcome<Id<P>, KindUndeclared | IdsExhausted | YearMalformed | SlugMismatch> = allocateIdImpl;
 
 /** The id is already in the ledger; it was issued, recorded or seen before. */
 export type IdSpent = "id_spent";
@@ -470,11 +503,11 @@ export type IdSpent = "id_spent";
 /** Takes a transaction and an id this instance did not allocate (one another instance chose), and records it in the
  *  ledger so it is never allocated here, or refuses an id already held. */
 // canon:bj5zn3 — An id is unique within one instance and never reissued
-export declare function recordId<P extends string>(
+export const recordId: <P extends string>(
   tx: Transaction,
   kind: IdKind<P>,
   id: Id<P>,
-): Outcome<Id<P>, KindUndeclared | IdSpent>;
+) => Outcome<Id<P>, KindUndeclared | IdSpent> = recordIdImpl;
 
 // ---- leases ----
 
@@ -492,17 +525,18 @@ export type TermMalformed = "term_malformed";
  *  expires by itself, without its holder. */
 // canon:f0tttn — Lease
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
-export declare function acquireLease(
+export const acquireLease: (
   store: PackageStore,
   bundle: Id<string>,
   actor: Actor,
   termMilliseconds: number,
-): Outcome<Lease, LeaseHeld | TermMalformed, { readonly heldBy?: Actor; readonly until?: Instant }>;
+) => Outcome<Lease, LeaseHeld | TermMalformed, { readonly heldBy?: Actor; readonly until?: Instant }> =
+  acquireLeaseImpl;
 
 /** Takes a package's handle, a bundle's id and the actor, and ends that actor's own lease on the bundle, returning
  *  whether one was ended. A lease another actor holds is left as it is. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
-export declare function releaseLease(store: PackageStore, bundle: Id<string>, actor: Actor): boolean;
+export const releaseLease: (store: PackageStore, bundle: Id<string>, actor: Actor) => boolean = releaseLeaseImpl;
 
 // ---- the scheduler's memory ----
 
@@ -524,9 +558,9 @@ export type SchedulerMemoryHeld = "scheduler_memory_held";
  *  or refuses when another package already holds it. The first package to ask holds it; the scheduler asks once, at
  *  startup. */
 // canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
-export declare function schedulerMemory(
+export const schedulerMemory: (
   store: PackageStore,
-): Outcome<SchedulerMemory, SchedulerMemoryHeld, { readonly heldBy?: PackageName }>;
+) => Outcome<SchedulerMemory, SchedulerMemoryHeld, { readonly heldBy?: PackageName }> = schedulerMemoryImpl;
 
 // ---- expunging ----
 
@@ -567,22 +601,22 @@ export type NothingToExpunge = "nothing_to_expunge";
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare function expunge(
+export const expunge: (
   tx: Transaction,
   table: TableDeclaration,
   key: Row,
   ground: ExpungeGround,
   by: Actor,
-): Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge>;
+) => Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> = expungeImpl;
 
 /** Takes a package's handle, a position to read after (0 for the start) and a limit, and returns the tombstones of the
  *  package's scope in the order written, with the position to read the next page after. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare function tombstones(
+export const tombstones: (
   store: PackageStore,
   after: number,
   limit: number,
-): { readonly tombstones: readonly Tombstone[]; readonly next: number };
+) => { readonly tombstones: readonly Tombstone[]; readonly next: number } = tombstonesImpl;
 
 // ---- purge ----
 
@@ -601,7 +635,8 @@ export type HoldCheckRegistered = "hold_check_registered";
 
 /** Takes the database handle and the hold check, and registers it; there is one. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare function registerHoldCheck(store: Store, check: HoldCheck): Outcome<true, HoldCheckRegistered>;
+export const registerHoldCheck: (store: Store, check: HoldCheck) => Outcome<true, HoldCheckRegistered> =
+  registerHoldCheckImpl;
 
 /** What a purge did: its form, and a count of rows cleared for every declared table, by package and table. */
 export type PurgeReport = {
@@ -625,8 +660,8 @@ export type HoldUnknown = "hold_unknown";
 // canon:0c6kn6 — Purge
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare function purge(
+export const purge: (
   store: Store,
   confirm: StoreName,
   target: WholeStore | OneBundle,
-): Promise<Outcome<PurgeReport, NameMismatch | HoldInPlace | HoldUnknown>>;
+) => Promise<Outcome<PurgeReport, NameMismatch | HoldInPlace | HoldUnknown>> = purgeImpl;

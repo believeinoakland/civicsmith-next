@@ -1,19 +1,24 @@
 // The Worker side of the Workers test runtime: the object a package's test cases run in. A case is given the object's
-// state, whose `storage.sql` is the Durable Object's own SQLite, and asserts with `node:assert`.
+// state, whose `storage.sql` is the Durable Object's own SQLite, and the Worker's bindings, and asserts with
+// `node:assert`.
 
 import { DurableObject } from "cloudflare:workers";
 
+/** The bindings a case is given: `CASES`, the namespace of the objects cases run in, so a case can obtain another
+ *  object and call it. */
+export type CasesEnv = { readonly CASES: DurableObjectNamespace };
+
 /** One test case: it runs inside the object and throws, or rejects, to fail. */
-export type Case = (state: DurableObjectState) => void | Promise<void>;
+export type Case = (state: DurableObjectState, env: CasesEnv) => void | Promise<void>;
 
 /** Takes the cases by name and returns the object class a cases module exports as `Cases`. */
 export function casesObject(
   cases: Readonly<Record<string, Case>>,
 ): new (
   state: DurableObjectState,
-  env: unknown,
-) => DurableObject<unknown> {
-  return class Cases extends DurableObject<unknown> {
+  env: CasesEnv,
+) => DurableObject<CasesEnv> {
+  return class Cases extends DurableObject<CasesEnv> {
     /** Returns the names of the cases, in the order given. */
     names(): string[] {
       return Object.keys(cases);
@@ -23,7 +28,7 @@ export function casesObject(
     async run(name: string): Promise<void> {
       const found = Object.hasOwn(cases, name) ? cases[name] : undefined;
       if (found === undefined) throw new Error(`no case named ${name}`);
-      await found(this.ctx);
+      await found(this.ctx, this.env);
     }
   };
 }

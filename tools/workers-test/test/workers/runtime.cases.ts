@@ -14,6 +14,12 @@ export const Cases = casesObject({
     const tables = state.storage.sql.exec("select name from sqlite_master where name = 't'").toArray();
     assert.deepEqual(tables, []);
   },
+  "a case is given the namespace of the objects cases run in, and can call another of them": async (state, env) => {
+    const other = env.CASES.get(env.CASES.idFromName("another"));
+    assert.notEqual(other.id.toString(), state.id.toString());
+    const names = await (other as unknown as { names(): Promise<string[]> }).names();
+    assert.ok(names.includes("the runtime is workerd"));
+  },
   "the runtime is workerd": () => {
     assert.equal(navigator.userAgent, "Cloudflare-Workers");
   },

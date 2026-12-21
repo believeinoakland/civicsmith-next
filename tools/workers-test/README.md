@@ -12,8 +12,8 @@ Runs a package's test cases inside workerd, the Workers runtime, through Minifla
    import { casesObject } from "@civicsmith/workers-test/cases";
 
    export const Cases = casesObject({
-     "binds a package": (state) => {
-       // state.storage.sql is this object's own SQLite
+     "binds a package": (state, env) => {
+       // state.storage.sql is this object's own SQLite; env.CASES is the namespace of the objects cases run in
        assert.equal(1, 1);
      },
    });
@@ -33,4 +33,4 @@ Each case runs in a fresh object, so no case sees another's storage. A case fail
 
 - Only a case's pass or failure crosses back to Node; assert inside the case.
 - One runtime starts per cases file (about 0.3 s).
-- Alarms, other bindings and several objects per case are not offered yet; add them here when a package needs them.
+- A case is given one binding, `CASES`, the namespace of the objects cases run in; through it a case may obtain other objects and call their `names()`. Alarms and other bindings are not offered yet; add them here when a package needs them.

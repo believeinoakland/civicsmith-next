@@ -1,6 +1,6 @@
 # `kernel/store`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. It binds each item to its implementation in `src/`. The tests in `test/` reach the package only through the contract: the pure items in Node, the rest in workerd through `tools/workers-test`, with the cases under `test/workers/`.
 
 ## Keys this package implements
 
@@ -42,4 +42,4 @@ The database handle (`openStore`, given a clock and randomness), and where the t
 
 ## Dependencies
 
-`kernel/grammar`. No third-party dependency.
+`kernel/grammar`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins), to run the cases in workerd (harvest map §6 item 262).
