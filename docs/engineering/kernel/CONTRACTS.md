@@ -116,6 +116,7 @@ Members, administrators, projects, and the sight every call carries. Every act a
 - `projectStanding`: the check every package asks before acting on a project.
 - `memberFacts`, `roster`, `directory`, `projectHistory`: reads.
 - `MEMBERS_EXPOSURE`: members' handles and active flags, for head-scope dependents.
+- `contributeReader`: whether the call's caller holds contribute, given by the composition root to money, organisations and analysis.
 
 ### `kernel/credentials` (level 4)
 
@@ -129,11 +130,12 @@ Who a presented credential is, and the credentials themselves. It gives the comp
 
 ### `kernel/instance` (level 3)
 
-Which team this instance is, which jurisdiction profiles it uses, the team's time zone, and what it reports about itself. The team is recorded once and never changed by an update.
+Which team this instance is, which jurisdiction profiles it uses, the team's time zone and fiscal year, and what it reports about itself. The team is recorded once and never changed by an update.
 
 - `installInstance`, `recordTeam`, `producingTeam`: the install act and the team.
 - `profiles`, `chooseProfiles`: the chosen profiles.
 - `teamZone`, `setTeamZone`: the team's zone, or none.
+- `teamFiscalYear`, `setTeamFiscalYear`, `teamFiscalYearReader`: the team's stated fiscal year, or none (the profiles' governs); the reader is given to money.
 - `instanceReport`: each part's build and binding health.
 - `teamReader`: the reader record is given.
 

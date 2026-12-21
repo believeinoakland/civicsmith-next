@@ -620,7 +620,7 @@ test("Combine: standard sources unioned; a family's label, cite and normal, and 
 
 test("The first profile holds Oakland's AI, DGO, Special Order and Training Bulletin families and OUSD's BP/AR, each read on its primary pages", () => {
   const f: any = get(FIRST);
-  const fam = f.standard_sources.filter((s: any) => s.series);
+  const fam = f.standard_sources.filter((s: any) => s.series && s.kind !== "contract");
   assert.deepEqual(
     fam.map((s: any) => `${s.key}/${s.series.key}`),
     ["city-administrator/ai", "opd/dgo", "opd/so", "opd/tb", "ousd/bp", "ousd/ar", "calea/standards"],
@@ -674,7 +674,7 @@ test("The first profile holds Oakland's AI, DGO, Special Order and Training Bull
   assert.equal(cites(fam.at(-1), "Ref: CALEA\nStandards 15.1.1;").edition, undefined);
   assert.ok(!f.standard_sources.some((s: any) => s.basis === "UNMEASURED"));
 
-  const v: any = combine([FIRST]).view.standard_sources.filter((s: any) => s.series);
+  const v: any = combine([FIRST]).view.standard_sources.filter((s: any) => s.series && s.kind !== "contract");
   assert.deepEqual(
     v.map((s: any) => [s.series.key, s.profile]),
     fam.map((s: any) => [s.series.key, FIRST]),
@@ -936,4 +936,201 @@ test("A contracts source is a standard_sources entry of kind contract: never a k
     v.filter((s: any) => s.kind === "contract").map((s: any) => [s.source, s.key, s.series.key]),
     [["Port Ellery Contracts", "port-ellery", "contract"]],
   );
+});
+
+test("The first profile holds the City of Oakland's purchase orders as a contracts source, read in the city's own Contract Authority Reports", () => {
+  const f: any = get(FIRST);
+  const c: any = f.standard_sources.filter((s: any) => s.kind === "contract");
+  assert.deepEqual(
+    c.map((s: any) => [s.source, s.key, s.series.key, s.level, s.sector]),
+    [
+      ["City of Oakland purchase orders", "city-of-oakland", "po", "city", undefined],
+      ["Alameda County SOCSA contracts", "alameda-county", "socsa", "county", undefined],
+      ["Alameda County PHSVC contracts", "alameda-county", "phsvc", "county", undefined],
+      ["Alameda County procurement contracts", "alameda-county", "procurement", "county", undefined],
+    ],
+  );
+  const po: any = c[0];
+  assert.ok(
+    po.basis.split("; ").every((b: any) => /^2026-12-21 https:\/\/\S+\.pdf$/.test(b)),
+    "dated readings of the reports",
+  );
+  // Lines as the FY 2019-20 and FY 2020-21 reports' Attachment A print them.
+  for (const [line, number] of [
+    ["PWA CITYWIDE BOLTS AND FITTINGS HARDWARE CPO 2018000068, REQ# 202001745", "2018000068"],
+    ["ADMINP, PWA - FLEET, EQUIPMENT AND PARTS REPAIR SERVICES, CPO 2018004930, NO", "2018004930"],
+    ["PWA OPW 912.00 RFQ ON-CALL CONSTRUCTION SERVICES, CPO 2019001509, REQ 202002742", "2019001509"],
+    ["ADMINS: DHS, PROGRAM EVALUATION SERVICE, REPLACEMENT FOR PO 2019006168, PER", "2019006168"],
+    ["PWA , TO PAY SPO# 2020002152, INV# 087347 ONLY, PER REQ# 202002482", "2020002152"],
+  ] as const) {
+    const m = cites(po, line);
+    assert.ok(m, line);
+    assert.deepEqual([m.number, m.normal], [number, number], line);
+  }
+  // Near-misses from the same reports, and forms one digit or one word away.
+  for (const line of [
+    "ADMINS: HSD, LIFELINE SYSTEMS COMPANY FY19-20 INVOICES, PER REQ# 2021003184",
+    "PER REQ# 202002482",
+    "5050P-2020-0001504",
+    "PROTELESIS CORPORATION Contract Number AR627, PER REQ # 202104038",
+    "DHS, PO TO PAY INVOICES, CITY ADMIN AUTHORISES PAYMENT, REQ 202008797",
+    "FMA SUBSCRIPTION LEASEACCELERATOR NEEDS SPO",
+    "ADMINS, PWA, Agreement #WP12915 - GUARDRAIL work",
+    "Resolution No. 88274 C.M.S.",
+    "PO 201900616",
+    "PO 20190061681",
+    "PO 3019006168",
+    "XPO 2019006168",
+    "po 2019006168",
+    "P.O. Box 2019006168",
+    // From the city's own pages and Single Audit Reports: a State Clearinghouse number, a state agency's contract,
+    // a capital project, the agreement form's empty field, and an unlabelled number in the County awards schedule.
+    "Office of Planning & Research under State Clearinghouse No. 2015022038. The Draft",
+    "Community Center Project SCH#2015022038",
+    "Contract No. 22F-5002, Project No. 1005640-41 (Regular)",
+    "PROJECT NO.: 1003447 BALLFIELD WIRING HAZARD MITIGATION",
+    "Contract Purchase Order No.",
+    "Winter Shelter Program 24632 2023003522 100,000",
+    "Henry J. Robinson Multi-Service Center 900163 2023013345 366,955",
+    "8. Sanctuary Contracting Ordinance – CPO – Annual Report – review and take possible action.",
+  ])
+    assert.equal(cites(po, line), null, line);
+  for (const line of [
+    ...NOT_CITATIONS,
+    ...Object.values<any>(FAMILIES).flatMap((F: any) => F.citations.map((x: any) => x[0])),
+  ])
+    assert.equal(cites(po, line), null, `takes ${line}`);
+  for (const s of f.standard_sources.filter((x: any) => x !== po))
+    assert.equal(rx(s.cite).test("CPO 2018004930"), false, `${s.source} takes a purchase order`);
+
+  const v: any = combine([FIRST]).view.standard_sources.find((s: any) => s.kind === "contract");
+  assert.deepEqual([v.key, v.series, v.profile], ["city-of-oakland", { key: "po", label: "Purchase order" }, FIRST]);
+});
+
+test("The first profile holds Alameda County's SOCSA and PHSVC contracts, read in the city's Single Audit Reports", () => {
+  const f: any = get(FIRST);
+  const [po, socsa, phsvc]: any[] = f.standard_sources.filter((s: any) => s.kind === "contract");
+  for (const s of [socsa, phsvc]) {
+    assert.equal(s.issuer, "Alameda County");
+    assert.ok(
+      s.basis.split("; ").every((b: any) => /^2026-12-21 https:\/\/www\.oaklandca\.gov\/\S+\.pdf$/.test(b)),
+      "dated readings of the reports",
+    );
+  }
+  // Lines of the Supplemental Schedule of Expenditures of Alameda County Awards, FY 2005, 2008, 2009, 2010, 2014, 2016.
+  for (const [s, line, number] of [
+    [socsa, "Senior Companion Program - FY07-08 SOCSA-900163 SE08-141 $ 21,742", "900163"],
+    [socsa, "Henry J. Robinson Multi-Service Center - FY 2006-08 SOCSA-6217 SE06-MO44 278,502", "6217"],
+    [socsa, "Henry J. Robinson Multi-Service Center SOCSA-7418 C-2879 241,444", "7418"],
+    [socsa, "Information and Assistance (Outreach) 13349 SOCSA-900163 $ 48,118", "900163"],
+    [phsvc, "Tobacco Control Program CONTRACT PHSVC-2270 15,000", "2270"],
+    [phsvc, "Tobacco Control Program - FY 2007-08 CONTRACT PHSVC-4305 22,630", "4305"],
+    [phsvc, "Tobacco Control Program N/A PHSVC-2917 16,574", "2917"],
+    [phsvc, "Tobacco Control Program CONTRACT PHSVC-5940 15,000", "5940"],
+  ] as const) {
+    const m = cites(s, line);
+    assert.ok(m, line);
+    assert.deepEqual([m.number, m.normal], [number, number], line);
+  }
+  // The schedules' unlabelled numbers, other bodies' numbers beside them, and forms one character away.
+  for (const line of [
+    "Winter Shelter Program 24632 2023003522 100,000",
+    "Safe Routes to School 900163 20890 $ 34,566",
+    "Henry J. Robinson Multi-Service Center C-12902 3911 113,331",
+    "Linkages/Respite C-93-1058 SE06-206 3,793",
+    "Winter Shelter Program C2004-423 N/A 53,632",
+    "Target Case Management MOU SEO-136 230,591",
+    "CNG Fueling Station, Oakland Program CONTRACT 03-ALA-08 225,569",
+    "Contract No. 23F-4002, Project No. 1005642-43",
+    "Emergency Shelter Grants Program 14.231 E-13-MC-06-0013 430,897 411,045",
+    "SOCSA-900",
+    "SOCSA-9001634",
+    "SOCSA 900163",
+    "socsa-900163",
+    "XSOCSA-900163",
+    "PHSVC-294",
+    "PHSVC-29170",
+    "PHSVC 2917",
+    "phsvc-2917",
+    "CPO 2018004930",
+  ])
+    for (const s of [socsa, phsvc]) assert.equal(cites(s, line), null, `${s.source} takes ${line}`);
+  for (const line of [
+    ...NOT_CITATIONS,
+    ...Object.values<any>(FAMILIES).flatMap((F: any) => F.citations.map((x: any) => x[0])),
+  ])
+    for (const s of [socsa, phsvc]) assert.equal(cites(s, line), null, `${s.source} takes ${line}`);
+  // No other source takes a County number, so instrumentKey's first match is the County's own source.
+  for (const [own, line] of [
+    [socsa, "SOCSA-900163"],
+    [phsvc, "CONTRACT PHSVC-2917"],
+  ] as const)
+    for (const s of f.standard_sources.filter((x: any) => x !== own))
+      assert.equal(rx(s.cite).test(line), false, `${s.source} takes ${line}`);
+  assert.equal(cites(po, "SOCSA-900163"), null);
+
+  const v: any[] = combine([FIRST]).view.standard_sources.filter((s: any) => s.key === "alameda-county");
+  assert.deepEqual(
+    v.map((s: any) => [s.series, s.level]),
+    [
+      [{ key: "socsa", label: "SOCSA contract" }, "county"],
+      [{ key: "phsvc", label: "PHSVC contract" }, "county"],
+      [{ key: "procurement", label: "Procurement contract" }, "county"],
+    ],
+  );
+});
+
+test("The first profile holds Alameda County's procurement contracts, read in the County's own Board letters and contracts", () => {
+  const f: any = get(FIRST);
+  const pc: any = f.standard_sources.find((s: any) => s.source === "Alameda County procurement contracts");
+  assert.deepEqual([pc.kind, pc.issuer, pc.level, pc.key], ["contract", "Alameda County", "county", "alameda-county"]);
+  assert.ok(
+    pc.basis
+      .split("; ")
+      .every((b: any) => /^2026-12-21 https:\/\/agendadocsearch\.acgov\.org\/api\/documents\/[0-9a-f-]+$/.test(b)),
+    "dated readings of the documents",
+  );
+  // Lines as the Board letters of 15 December 2026 and the CBO master contract amendment print them.
+  for (const [line, number] of [
+    ["A. City of Fremont, Procurement Contract No. 30860, in the amount of $40,000, and", "30860"],
+    ["B. City of San Leandro, Procurement Contract No. 30862, in the amount of $40,000.", "30862"],
+    ["(Procurement Contract No. 30891), in the amount of $37,500.", "30891"],
+    ["(Procurement\nContract No. 30894), in the amount of $37,500;", "30894"],
+    ["Contract (Master Contract No. 901416, Procurement Contract No. 25080) with", "25080"],
+    ["Procurement Contract #: 25080", "25080"],
+  ] as const) {
+    const m = cites(pc, line);
+    assert.ok(m, line);
+    assert.deepEqual([m.number, m.normal], [number, number], line);
+  }
+  // Near-misses from the same documents, other County numbers, and forms one character away.
+  for (const line of [
+    "Reference Master Contract #: 901416",
+    "Master Contract No. 901416",
+    "PO #: 19922",
+    "REQUEST FOR PROPOSAL NO. 2026-ACSSA-AAA-SENR",
+    "Resolution No. 2026-625",
+    "Procurement Contract No. 3086",
+    "Procurement Contract No. 308600",
+    "procurement contract no. 30860",
+    "Procurement Contract 30860",
+    "SOCSA-900163",
+    "CONTRACT PHSVC-2917",
+    "CPO 2018004930",
+    ...NOT_CITATIONS,
+    ...Object.values<any>(FAMILIES).flatMap((F: any) => F.citations.map((x: any) => x[0])),
+  ])
+    assert.equal(cites(pc, line), null, line);
+  // No two contracts sources of the profile take the same line.
+  const contracts: any[] = f.standard_sources.filter((s: any) => s.kind === "contract");
+  for (const line of [
+    "CPO 2018004930",
+    "SOCSA-900163",
+    "CONTRACT PHSVC-2917",
+    "Procurement Contract No. 30860",
+    "Procurement Contract #: 25080",
+  ])
+    assert.equal(contracts.filter((s: any) => rx(s.cite).test(line)).length, 1, line);
+  for (const s of f.standard_sources.filter((x: any) => x !== pc))
+    assert.equal(rx(s.cite).test("Procurement Contract No. 30860"), false, `${s.source} takes a procurement contract`);
 });

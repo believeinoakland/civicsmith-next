@@ -3,12 +3,14 @@ import type { Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-gr
 import { type CallerClass, declareOp, type Op } from "@civicsmith/kernel-ops";
 import type {
   ArgumentsMalformed,
+  FiscalYearMalformed,
   NotAnAdministrator,
   PartReport,
   ProducingTeam,
   ProfileChoice,
   ProfileRepeated,
   ProfileUnknown,
+  TeamFiscalYear,
   TeamRecorded,
   TeamZone,
   ZoneUnknown,
@@ -50,6 +52,19 @@ function parseProfiles(input: unknown): Outcome<{ readonly profiles: readonly st
 function parseZone(input: unknown): Outcome<{ readonly zone: string }, ArgumentsMalformed> {
   const zone = memberOf(input, "zone");
   return typeof zone === "string" ? { ok: true, value: { zone } } : { ok: false, code: "arguments_malformed" };
+}
+
+/** The fiscal year as sent, before its values are checked. */
+type SentFiscalYear = { readonly fiscalYear: { readonly start: string; readonly namedBy: string } | null };
+
+function parseFiscalYear(input: unknown): Outcome<SentFiscalYear, ArgumentsMalformed> {
+  const year = memberOf(input, "fiscalYear");
+  if (year === null) return { ok: true, value: { fiscalYear: null } };
+  const start = memberOf(year, "start");
+  const namedBy = memberOf(year, "namedBy");
+  return typeof start === "string" && typeof namedBy === "string"
+    ? { ok: true, value: { fiscalYear: { start, namedBy } } }
+    : { ok: false, code: "arguments_malformed" };
 }
 
 export const producingTeam: Op<Nothing, ProducingTeam, never, "look"> = settled(
@@ -179,6 +194,48 @@ export const setTeamZone: Op<
     parse: parseZone,
   }),
   "set_team_zone",
+);
+
+export const teamFiscalYear: Op<Nothing, TeamFiscalYear, never, "look"> = settled(
+  declareOp<Nothing, "one", TeamFiscalYear, never, "look">({
+    owner: INSTANCE_NAME,
+    name: "team_fiscal_year",
+    classes: EVERY_CLASS,
+    nature: "look",
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: takesNothing,
+  }),
+  "team_fiscal_year",
+);
+
+export const setTeamFiscalYear: Op<
+  SentFiscalYear,
+  TeamFiscalYear,
+  ArgumentsMalformed | NotAnAdministrator | FiscalYearMalformed,
+  "authored"
+> = settled(
+  declareOp<
+    SentFiscalYear,
+    "one",
+    TeamFiscalYear,
+    ArgumentsMalformed | NotAnAdministrator | FiscalYearMalformed,
+    "authored"
+  >({
+    owner: INSTANCE_NAME,
+    name: "set_team_fiscal_year",
+    classes: SESSION,
+    nature: "authored",
+    // No entry assigns this act a rung.
+    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: parseFiscalYear,
+  }),
+  "set_team_fiscal_year",
 );
 
 export const instanceReport: Op<Nothing, readonly PartReport[], never, "look"> = settled(

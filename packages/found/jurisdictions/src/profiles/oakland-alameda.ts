@@ -845,6 +845,64 @@ export const oaklandAlameda: Profile = {
       cite: { re: R`\bCALEA[\s:]+Standards?:?\s+(?<number>\d{1,3}\.\d{1,2}\.\d{1,2})\b` },
       basis: "NOT_YET_REREAD",
     },
+
+    // The city's purchase orders, a term contract's among them, as its own Contract Authority Reports print them:
+    // "CPO 2018004930", "PO 2019006168", "SPO# 2020002152", the number a four-digit year and a six-digit sequence.
+    // Its requisitions ("REQ# 202002482") and other bodies' contract numbers ("Contract Number AR627") are not these.
+    {
+      source: "City of Oakland purchase orders",
+      kind: "contract",
+      issuer: "City of Oakland",
+      level: "city",
+      key: "city-of-oakland",
+      series: { key: "po", label: "Purchase order" },
+      cite: { re: R`\b[CS]?PO(?:\s*#)?\s+(?<number>(?:19|20)\d{8})\b` },
+      basis:
+        "2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-2020-21-CAO-Contract-Authority-Report.pdf; 2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-19-20-CAO-Contract-Authority-Report-with-Attachment.pdf",
+    },
+    // Alameda County's contracts with the city, as the city's Single Audit Reports print them in the "Contract Number"
+    // column of their Supplemental Schedule of Expenditures of Alameda County Awards: "SOCSA-900163", "SOCSA-7418",
+    // "SOCSA-6217". The reports do not say what SOCSA stands for. The same schedules' bare numbers ("900163", "24632"),
+    // "C-" numbers ("C-2879", also printed as an exhibit) and exhibit numbers ("SE08-140") carry no label of their own.
+    {
+      source: "Alameda County SOCSA contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "socsa", label: "SOCSA contract" },
+      cite: { re: R`\bSOCSA-(?<number>\d{4,6})\b` },
+      basis:
+        "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2009.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2014.pdf",
+    },
+    // The County Public Health Department's contracts in the same schedules: "CONTRACT PHSVC-2270", "PHSVC-2917",
+    // "CONTRACT PHSVC-5940", every number seen four digits. The reports do not expand PHSVC either.
+    {
+      source: "Alameda County PHSVC contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "phsvc", label: "PHSVC contract" },
+      cite: { re: R`\bPHSVC-(?<number>\d{4})\b` },
+      basis:
+        "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2005.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2010.pdf",
+    },
+    // The County's own procurement contracts, as its Board letters and contracts print them: "City of Fremont,
+    // Procurement Contract No. 30860", "(Procurement Contract No. 30891)", the contract form's "Procurement Contract #:
+    // 25080". Every number seen five digits. A master contract ("Master Contract No. 901416") is another number, and a
+    // purchase order ("PO #: 19922") a third; each was seen once only, so neither is here.
+    {
+      source: "Alameda County procurement contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "procurement", label: "Procurement contract" },
+      cite: { re: R`\bProcurement\s+Contract\s+(?:No\.|#:)\s*(?<number>\d{5})\b` },
+      basis:
+        "2026-12-21 https://agendadocsearch.acgov.org/api/documents/b9784c3c-80ad-cf3d-8d52-a2390fe00000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/00254f40-d98f-cee3-8c3c-a237dc800001; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/90886359-2c3e-cfc5-9237-a23d4f300000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/a579f858-30c1-c981-857d-a20f68100000",
+    },
   ],
 
   counterparties: [

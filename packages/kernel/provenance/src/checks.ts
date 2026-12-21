@@ -17,15 +17,26 @@ type Judged<C extends string> = {
 
 // The home the register names for the digest, or `null` when it names none.
 function homeNamed(kernel: Kernel, capture: Sha256Hex): string | null {
-  const [row] = rows(kernel, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture}`);
-  return row === undefined ? null : text(row, "document");
+  return homeRow(kernel, capture)?.document ?? null;
+}
+
+// The register's row for the digest: the home it names, and whether that home's sight is limited (recorded under a
+// project, or restricted to projects); `null` when it names none.
+function homeRow(kernel: Kernel, capture: Sha256Hex): { readonly document: string; readonly limited: boolean } | null {
+  const [row] = rows(kernel, sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${capture}`);
+  if (row === undefined) return null;
+  return { document: text(row, "document"), limited: row.project !== null || row.restricted_to !== null };
 }
 
 /** The register check: a file whose bytes the register homes at another document is a second home of them, an error
- *  while that document is held and undetermined, as a warning, when it cannot be resolved. */
+ *  while that document is held, or while its sight is limited, and undetermined, as a warning, when a home seen by
+ *  every caller cannot be resolved. A home whose sight is limited is judged held whatever the reader resolves, so the
+ *  check is fed the same input at the gate, under the writer's sight, and at the audit, and refuses the second home as
+ *  `registerBytes` does, never naming the holder. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+// canon:ta5ckm — A check is fed identical input wherever it runs
 export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unresolved"> {
   return {
     name: "register_one_home",
@@ -37,10 +48,10 @@ export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unr
     judge: (subject, read) => {
       const found: Judged<"home_held" | "home_unresolved">[] = [];
       for (const file of subject.files) {
-        const home = homeNamed(kernel, file.sha256);
-        if (home === null || home === subject.id) continue;
+        const home = homeRow(kernel, file.sha256);
+        if (home === null || home.document === subject.id) continue;
         found.push(
-          read(home as CheckSubject["id"]) === null
+          !home.limited && read(home.document as CheckSubject["id"]) === null
             ? { code: "home_unresolved", severity: "warning", path: file.path }
             : { code: "home_held", severity: "error", path: file.path },
         );

@@ -19,10 +19,30 @@ import type {
   ProfileChoice,
   ProfileRepeated,
   ProfileUnknown,
+  StatedFiscalYear,
+  TeamFiscalYearReader,
 } from "../contract.ts";
-import { checkChoice, checkZone } from "./checks.ts";
-import { INSTANCE_NAME, INSTANCE_VERSION, PROFILES_TABLE, settled, TEAM_TABLE, ZONES_TABLE } from "./declaration.ts";
-import { chooseProfiles, instanceReport, producingTeam, profiles, recordTeam, setTeamZone, teamZone } from "./ops.ts";
+import { checkChoice, checkFiscalYear, checkZone } from "./checks.ts";
+import {
+  FISCAL_YEARS_TABLE,
+  INSTANCE_NAME,
+  INSTANCE_VERSION,
+  PROFILES_TABLE,
+  settled,
+  TEAM_TABLE,
+  ZONES_TABLE,
+} from "./declaration.ts";
+import {
+  chooseProfiles,
+  instanceReport,
+  producingTeam,
+  profiles,
+  recordTeam,
+  setTeamFiscalYear,
+  setTeamZone,
+  teamFiscalYear,
+  teamZone,
+} from "./ops.ts";
 
 /** The actor the install act's write is attributed to: the install is made before any member exists. */
 const INSTALL: Actor = settled(parseActor("install"), "the install's actor");
@@ -79,6 +99,20 @@ function recordedZone(store: PackageStore): string | null {
   return newest(store, sql`SELECT zone FROM ${ZONES_TABLE} ORDER BY write_order DESC LIMIT 1`, "zone");
 }
 
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+function recordedFiscalYear(store: PackageStore): StatedFiscalYear | null {
+  const [row] = settled(
+    read(store, sql`SELECT start, named_by FROM ${FISCAL_YEARS_TABLE} ORDER BY write_order DESC LIMIT 1`),
+    "a read of its own table",
+  );
+  // Written only by `checkFiscalYear`'s answer, or as a withdrawal with neither column.
+  const start = row?.start;
+  const namedBy = row?.named_by;
+  return typeof start === "string" && (namedBy === "start" || namedBy === "end")
+    ? Object.freeze({ start, namedBy })
+    : null;
+}
+
 /** Takes one part's report as the probe gives it, and returns only what `PartReport` names, so nothing else the probe
  *  carries, such as a secret, is answered. */
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
@@ -95,7 +129,7 @@ function reportOf(report: PartReport): PartReport {
 function appendNext(
   tx: Parameters<typeof run>[0],
   table: typeof PROFILES_TABLE,
-  row: { readonly [column: string]: string },
+  row: { readonly [column: string]: string | null },
 ): void {
   const [top] = settled(run(tx, sql`SELECT coalesce(max(step), 0) + 1 AS next FROM ${table}`), "the next step");
   settled(append(tx, table, { step: Number(top?.next ?? 1), ...row }), "an append to its own table");
@@ -194,6 +228,42 @@ export function startInstance(
         null,
         null,
       ),
+    () =>
+      provideOp(
+        ops,
+        teamFiscalYear,
+        async () => ({ ok: true, value: { fiscalYear: recordedFiscalYear(store) } }),
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        setTeamFiscalYear,
+        async (ctx, args) => {
+          // Set as the zone is, by an administrator alone, and checked only once the caller administers.
+          // canon:y830vm — An administrator's powers beyond membership, and nothing else
+          const admin = administers(ctx);
+          if (!admin.ok) return admin;
+          const stated = args.fiscalYear === null ? null : checkFiscalYear(args.fiscalYear);
+          if (stated !== null && !stated.ok) return stated;
+          const fiscalYear = stated === null ? null : stated.value;
+          return transact(
+            store,
+            { producedBy: { component: INSTANCE_NAME, version: INSTANCE_VERSION }, actor: ctx.caller },
+            (tx) => {
+              appendNext(tx, FISCAL_YEARS_TABLE, {
+                start: fiscalYear?.start ?? null,
+                named_by: fiscalYear?.namedBy ?? null,
+                by: ctx.caller,
+              });
+              return { ok: true, value: { fiscalYear } };
+            },
+          );
+        },
+        null,
+        null,
+      ),
     // Asked of the runtime at every call and never kept, so the report is never older than the question.
     // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
     () =>
@@ -235,4 +305,11 @@ export function installInstance(
 export function teamReader(root: InstanceRoot): ProducingTeamReader {
   const store = Root.storeOf(root);
   return () => recordedTeam(store);
+}
+
+/** Returns the reader of the team's stated fiscal year, which reads the store at every call. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+export function teamFiscalYearReader(root: InstanceRoot): TeamFiscalYearReader {
+  const store = Root.storeOf(root);
+  return () => recordedFiscalYear(store);
 }

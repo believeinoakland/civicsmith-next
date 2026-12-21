@@ -1,6 +1,6 @@
 // The record kernel: every bound package with its bundle types, the closed vocabulary of edge kinds, the check
 // catalog, the producing team's reader and the record's handle in each scope; and each package's hold on it.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, IdKind, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type BoundStore,
   type Clock,
@@ -21,11 +21,13 @@ import type {
   MechanicalOperation,
   OperationMalformed,
   OperationTaken,
+  PassageReader,
   ProjectReader,
   ProjectReaderRegistered,
   RecordHold,
   RecordKernel,
   RecordPackageBound,
+  RowResolver,
   TeamReader,
   TeamReaderRegistered,
   TypeDuplicated,
@@ -38,15 +40,19 @@ import { ownChecks } from "./own-checks.ts";
 import { TypeValue } from "./types.ts";
 import { isLowerWords, isStated } from "./words.ts";
 
-/** A package bound to the record: its name and scope, the types it owns, the record's handle it was bound with, and
- *  the mechanical operations it declared. */
+/** A package bound to the record: its name and scope, the id kinds it declares to the store, the types it owns, the
+ *  record's handle it was bound with, and the mechanical operations it declared. */
 export type PackageEntry = {
   readonly name: PackageName;
   readonly scope: Scope;
+  readonly idKinds: readonly IdKind<string>[];
   readonly types: ReadonlyMap<string, TypeValue>;
   readonly bound: PackageStore | ProjectScopes;
   readonly operations: Map<string, OperationValue>;
 };
+
+/** A row kind registered by its owner: the kind, the owner, and the owner's resolver of its ids. */
+export type RowKind = { readonly kind: IdKind<string>; readonly owner: PackageName; readonly resolve: RowResolver };
 
 /** The record kernel at run time. Everything it holds lives as long as the composition root holds it. */
 export class Kernel {
@@ -54,6 +60,9 @@ export class Kernel {
   readonly randomness: Randomness;
   teamReader: TeamReader | null = null;
   projectReader: ProjectReader | null = null;
+  passageReader: PassageReader | null = null;
+  /** Every row kind, by its prefix, which the store keeps unique among packages. */
+  readonly rowKinds = new Map<string, RowKind>();
   /** Every bound package, by name. */
   readonly packages = new Map<string, PackageEntry>();
   /** Every bundle type, by name, with the package that owns it. */
@@ -169,16 +178,17 @@ export function registerTeamReader(record: RecordKernel, reader: TeamReader): Ou
   return accept(true);
 }
 
-// Whether the package declared the kind to the store: the same value, or one equal in every part.
+/** Whether two id kinds are one: the same value, or equal in every part. */
+export const sameKind = (one: IdKind<string>, other: IdKind<string>): boolean =>
+  one === other ||
+  (one.prefix === other.prefix &&
+    one.form === other.form &&
+    one.legacyForm === other.legacyForm &&
+    one.slugged === other.slugged);
+
+// Whether the package declared the kind to the store.
 const declaresKind = (declaration: PackageDeclaration, type: TypeValue): boolean =>
-  declaration.idKinds.some(
-    (kind) =>
-      kind === type.kind ||
-      (kind.prefix === type.kind.prefix &&
-        kind.form === type.kind.form &&
-        kind.legacyForm === type.kind.legacyForm &&
-        kind.slugged === type.kind.slugged),
-  );
+  declaration.idKinds.some((kind) => sameKind(kind, type.kind));
 
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export function bindRecordPackage<S extends Scope>(
@@ -207,6 +217,7 @@ export function bindRecordPackage<S extends Scope>(
   const entry: PackageEntry = {
     name: declaration.name,
     scope: declaration.scope,
+    idKinds: Object.freeze([...declaration.idKinds]),
     types: own,
     bound,
     operations: new Map(),

@@ -1,13 +1,15 @@
 // Starting authority: its ops provided, its hold made, the sight producer given to the composition root; the seam of
-// member secrets registered; and the install act that keeps the claim's one-time password.
+// member secrets registered; the install act that keeps the claim's one-time password; and the reader of the contribute
+// capability given to other packages.
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { CallContext, DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
 import type {
   AuthorityRoot,
   AuthorityStarted,
   ClaimSecretEmpty,
   ClaimSpent,
+  ContributeReader,
   MemberSecrets,
   SecretsRegistered,
 } from "../contract.ts";
@@ -54,4 +56,14 @@ export function registerMemberSecrets(root: AuthorityRoot, secrets: MemberSecret
 
 export function installClaim(root: AuthorityRoot, oneTime: unknown): Outcome<true, ClaimSpent | ClaimSecretEmpty> {
   return keepClaim(Authority.of(root), oneTime);
+}
+
+// The same test every op gating on a capability makes: a member's own session, active, holding it.
+// canon:16bxxq — Capabilities gate a session, not a credential
+export function contributeReader(root: AuthorityRoot): ContributeReader {
+  const auth = Authority.of(root);
+  return (ctx: CallContext) => {
+    const session = auth.session(ctx);
+    return session.ok && auth.holds(session.value, "contribute").ok;
+  };
 }
