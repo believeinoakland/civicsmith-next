@@ -18,6 +18,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attestedEvent,
   captured,
   declaration,
   entity,
@@ -172,7 +173,7 @@ export const Cases = casesObject({
     assert.deepEqual(adopted.act, { norm: resolution.id });
     assert.deepEqual(adopted.from, { date: "2025-01-01" });
     assert.deepEqual(adopted.detail, { edition: "2024" });
-    const vote = await event(w, "2025-02-01", "vote", [board]);
+    const vote = await attestedEvent(w, actDoc, "2025-02-01", "vote", [board]);
     const byEvent = await wrote(w, recordAdoption, {
       norm: code.id,
       body: board,
@@ -219,8 +220,20 @@ export const Cases = casesObject({
     ];
     for (const [over, code0] of cases)
       refusedWith(await act(w, recordAdoption, { ...base, ...over }), code0, JSON.stringify(over));
-    const dated = await event(w, "2025-02-01", "vote");
+    const dated = await attestedEvent(w, actDoc, "2025-02-01", "vote");
     refusedWith(await act(w, recordAdoption, { ...base, act: { event: dated.id } }), "arguments_malformed");
+    // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
+    // An event whose attestations cite no document holding the passage is not the act that states it.
+    const told = await event(w, "2025-02-01", "vote");
+    refusedWith(
+      await act(w, recordAdoption, { ...base, act: { event: told.id }, body: board }),
+      "adopting_act_refused",
+    );
+    refusedWith(
+      await act(w, recordAdoption, { ...base, act: { event: dated.id }, body: board, cites: whole(doc) }),
+      "adopting_act_refused",
+    );
+    value(await act(w, recordAdoption, { ...base, act: { event: dated.id }, body: board }));
     refusedWith(
       await act(w, recordAdoption, { ...base, act: { event: dated.id }, body: "ENT-2026-9999" }),
       "entity_unknown",

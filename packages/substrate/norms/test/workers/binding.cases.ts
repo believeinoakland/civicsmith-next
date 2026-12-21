@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  adoptionsOf,
   binds,
   bindsAt,
   declareBenchmark,
@@ -324,6 +325,27 @@ export const Cases = casesObject({
     });
     assert.equal(value(await act(w, whomItBinds, { norm: code.id })).adoptions.length, 1);
     assert.equal(value(await act(w, whomItBinds, { norm: code.id }, w.ctx.bo)).adoptions.length, 0);
+    // The layers' synchronous read answers the same adoptions, to each as its sight allows.
+    const seen = value(adoptionsOf(w.norms, w.ctx.ann, code.id));
+    assert.deepEqual(
+      seen.map((one) => [one.adoption.act, one.start]),
+      [[{ norm: policy.id }, { first: "2025-01-01", last: "2025-01-01" }]],
+    );
+    assert.deepEqual(value(adoptionsOf(w.norms, w.ctx.bo, code.id)), []);
+    refusedWith(adoptionsOf(w.norms, w.ctx.bo, policy.id), "norm_unknown");
+    const first = seen[0];
+    if (first === undefined) assert.fail("an adoption is read");
+    await wrote(w, withdrawFact, { fact: first.adoption.id, reason: "Recorded in error." });
+    assert.deepEqual(value(adoptionsOf(w.norms, w.ctx.ann, code.id)), []);
+    await wrote(w, recordAdoption, {
+      norm: code.id,
+      body: null,
+      act: { norm: policy.id },
+      cites: whole(hidden),
+      from: { date: "2025-01-01" },
+      detail: null,
+      reason: "Adopted by the confidential order.",
+    });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
     const toBo = value(binds(w.norms, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
     assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }] });

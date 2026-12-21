@@ -51,7 +51,7 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
-import { binds as bindsImpl, isMeasure as isMeasureImpl } from "./src/binding.ts";
+import { adoptionsOf as adoptionsOfImpl, binds as bindsImpl, isMeasure as isMeasureImpl } from "./src/binding.ts";
 import {
   acceptNormsProposal as acceptNormsProposalImpl,
   bindsAt as bindsAtImpl,
@@ -965,7 +965,7 @@ export type Adoption = {
 };
 
 /** The adopting act is neither a held norm nor an event the record holds with a date, or its passage is not part of
- *  the act. */
+ *  the act: of a norm's held text, or of a document an event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
@@ -1127,6 +1127,23 @@ export type WhomItBinds = {
   readonly benchmarks: readonly BenchmarkDeclaration[];
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
 };
+
+/** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a
+ *  date, an event's band of days, each bound inclusive), or `null` where its event has no date the call may read. */
+export type AdoptionHeld = {
+  readonly adoption: Adoption;
+  readonly start: { readonly first: string; readonly last: string } | null;
+};
+
+/** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them
+ *  (an adoption whose act or start the call may not see is neither listed nor counted), oldest first, each with its
+ *  start as `binds` reads it, for the layers' own reads (standards' edition in force). */
+// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+export const adoptionsOf: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
 
 /** Takes a norm, and answers whom it binds. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
