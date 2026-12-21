@@ -40,3 +40,9 @@ Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter pe
 - Notices taken: the grammar's and the store's on record, the store's and ops' on authority and instance, the store's on dimension and scheduler. Raised: record's changes to provenance, authority's to credentials.
 - Contract changes: record added `RECORD_PACKAGE`, `onProject`, `file_oversize`, `base_unknown`, and `auditPage` takes the projects to read; instance's `recordTeam` and `chooseProfiles` take text that their handlers parse; the rest are doc comments. Decisions: §6 item 266.
 - The scheduler extended `tools/workers-test` with Durable Object alarms.
+
+## Level 4: `credentials`, `provenance` (in progress, 21 December 2026)
+
+- Gate: no open notice at or below level 3; all tests passed.
+- `credentials` (RESHAPE from the old `credentials` and `tokens.mjs`, item 237) and `provenance` (RESHAPE from the old `provenance`) were each ported, verified blind and fixed, then merged into branch `claude/kernel-level4`.
+- Then decisions D1-D11 (§6 items 267, 268): sign-in caps under Bob's K1881, the reactivation cut-off, a member's own hidden project as Bob ruled it, and the rest. A completion workflow (`workflows/kernel-level4-completion.js`) folds them into the canon and builds them, then verifies blind and fixes. It was interrupted when Bob ruled item 268, and resumes in the next session (handoff, "Now").

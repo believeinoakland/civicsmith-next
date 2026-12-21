@@ -1,6 +1,35 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date 21 December 2026, with the kernel's contracts merged; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 21 December 2026, with the kernel's levels 0-3 merged and level 4 in progress; the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+
+## Now (21 December 2026, later): the kernel's code
+
+**Levels 0 to 3 of the kernel are merged; level 4 is built and verified but not merged.** The record of every level is `../engineering/kernel/PORT-LEVELS.md`; each package's port report, blind verification and fixes are in `../engineering/kernel/port/`. Decisions: §6 items 262-268. §6's next item is 269.
+
+| Level | Packages | Pull request |
+|---|---|---|
+| tooling | the Workers test runtime, `tools/workers-test` (Miniflare 5 from `node:test`, item 262) | #52 |
+| 0 | `grammar` (58 tests) | #53 |
+| 1 | `store` (100) | #55 |
+| 2 | `ops` (58) | #56 |
+| 3 | `record`, `authority`, `instance`, `dimension`, `work`, `scheduler` (315) | #57 |
+| 4 | `credentials`, `provenance` | branch `claude/kernel-level4`, not merged |
+
+**How each level ran.** One Workflow per level (`../engineering/kernel/workflows/kernel-level.js`, run with the level's packages as `args`), every agent on Opus at medium effort: a porter per package, a blind verifier, a fixer, each package in its own git worktree. The coordinating session then checked the result, decided the porters' questions, recorded the decisions in §6, merged the level's branches (level 3's six were merged into one branch so the lockfile and suite were tested together), opened one pull request with auto-merge, and after the merge raised contract notices to the users of changed items (`canon notice <package-key> <subject> <file> --kind contract --packages <keys>`) and closed the notices the level took (`canon notices-done <ids> --by <pr>`). CI's merge step that would raise notices itself still skips, because the repository secrets `CANON_URL` and `CANON_TOKEN` are not set (waiting on Bob).
+
+**Level 4: where it stands, and what to do next.**
+1. `kernel/credentials` and `kernel/provenance` were each ported, verified blind and fixed, and merged into branch `claude/kernel-level4` (commit `70edc54`).
+2. Decisions D1-D11 followed (§6 items 267, 268): sign-in caps under Bob's K1881, the 12-character minimum, team runs, the administrator's list, the reactivation cut-off, three flaws closed by stated limits, the check-reading rule, and Bob's own ruling on a member's own hidden project (item 268).
+3. A completion workflow (`../engineering/kernel/workflows/kernel-level4-completion.js`) was folding the canon and building the code for them when Bob ruled item 268. It was stopped, its D4 corrected to his ruling, and the script saved; its partial uncommitted code was committed as WIP `1ca6a32` on `claude/kernel-level4` (some of it built under the superseded reading). The canon already holds `y830vm`'s fold (`cjaa9y8t1`, right) and `wg6fqw`'s fold under the superseded reading (`cjejm5d3z`, to be refolded to item 268).
+4. **Next:** make a worktree of `claude/kernel-level4` at `/home/user/wt/level4` (the path the script names), run `pnpm install` there, change the scratchpad path in the script's VERIFY prompt to the new session's, and run the completion workflow from the saved script. Keep the verify baseline at `70edc54`, so the WIP commit is part of what is verified. When it finishes, check it yourself, open the pull request with auto-merge, and after the merge: close the open notices on credentials and provenance and the flaw on authority (`canon notices`); raise notices for any contract change to its users; record the level in `PORT-LEVELS.md`; and report the kernel complete to Bob in a few plain lines, including that the sign-in caps were added under his K1881 (he has been told).
+5. After level 4, the kernel is done. The next tier is the substrate, by dependency level, as the harvest map's waves say; its contracts come first (item 202).
+
+**Lessons from this run.**
+- Parallel porters must not share a root file: give each its own worktree, and allow only one of them to extend `tools/workers-test`.
+- A porter's "question for Bob" usually is not one: three of credentials' were answered by Bob's old rulings (`civicsmith-copy:build/rulings.md`, K1881) and the canon. Check the old rulings log, not only the canon, before asking (item 243).
+- Bob's reading of his own words can differ from the old code's: the old code built "a member's own project" as a project kind, and Bob meant one nobody else has joined. Where a phrase of his is undefined in the canon, a short question to him beats a confident reading.
+- The workflow's saved output can be cut; read each package's port report from its worktree instead.
+- Miniflare's loopback needs `localhost` in `NO_PROXY` (it is), and a compatibility date no later than the workerd binary's.
 
 ## Now (21 December 2026)
 
