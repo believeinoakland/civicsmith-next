@@ -1,0 +1,243 @@
+// The contract of `substrate/standards`: standards, codes conduct is measured against (a building code, a fire code,
+// accounting, audit and accreditation codes, an accreditor's requirements), a thin layer over the norms core. It
+// registers the kind standard with the core, claims the referential relation incorporates (from a law to a standard,
+// with the edition), and validates a standard's own detail (its designation as its issuer writes it, its edition, never
+// defaulted, and its access) and a body's adoption of an edition (which edition, its local amendments, its mode). Its
+// own read answers which edition was in force for a body on a date. A body's own measurable target is not a standard:
+// it is a policy. It owns no table: everything it writes is the core's.
+
+import type { PortionPath } from "@civicsmith/found-passages";
+import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
+import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type {
+  Adoption,
+  ArgumentsMalformed,
+  Claimed,
+  DateMalformed,
+  DetailRefused,
+  EntityUnknown,
+  FactId,
+  KindsClosed,
+  Norm,
+  NormId,
+  Norms,
+  NormUnknown,
+  NotAMember,
+  PortionUnknown,
+  RegistrationMalformed,
+  Relation,
+  RelationEndsRefused,
+  RelationSelf,
+  RelationUncited,
+  Target,
+  TextMalformed,
+} from "@civicsmith/substrate-norms";
+
+// ---- binding ----
+
+/** What standards declares to the store and to ops: its name, the meaning scope, no table and no id kind (what it
+ *  writes is the core's), and its dependencies. */
+export declare const STANDARDS_PACKAGE: PackageDeclaration<MeaningScope>;
+
+/** Standards' handle: given by the composition root to the packages that read its own reads (`slice/action`'s
+ *  filings read the edition in force). */
+export type Standards = Branded<object, "Standards">;
+
+/** The registration with the core was refused; the detail carries the core's code. */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes standards' ops hold and the core's handle; registers with the core the kind `standard` (a benchmark for a
+ *  body nothing puts it in force for; never imposing; never restrictable; its text kept inside the team when its
+ *  access is reading room or paywalled), the role `incorporates` from a statute, regulation or ordinance to a
+ *  standard, and its detail validators (below); provides every op below; and returns the handle, or refuses. Called
+ *  once, at startup, after `startNorms` and before `openNorms`. */
+// canon:23t589 — `substrate/standards`: standards: codes conduct is measured against
+// canon:pcme27 — A standard that binds no body here is still held, as a benchmark
+// canon:thhz5q — Standards keep team-wide sight
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export declare function startStandards(
+  ops: PackageOps,
+  norms: Norms,
+): Outcome<
+  Standards,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  { readonly code?: KindsClosed | Claimed | RegistrationMalformed }
+>;
+
+// ---- a standard's own detail ----
+
+/** How a standard's text may be read: free, in a reading room, or behind a paywall; `null` when not recorded, which
+ *  reads undetermined. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+export type Access = "free" | "reading_room" | "paywalled" | null;
+
+/** The longest designation, in characters. */
+export declare const DESIGNATION_MAX: 200;
+/** The longest edition, in characters. */
+export declare const EDITION_MAX: 50;
+
+/** A standard's detail, which the core holds as its one value: its designation as its issuer writes it, its edition
+ *  as written (never defaulted), its access, and a target set by its issuer, which stays with the standard, or `null`.
+ *  Held whatever is held of the text. */
+// canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
+// canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
+// canon:javr9r — A target set by another, such as an accreditor's or a code's, stays with that standard
+export type StandardDetail = {
+  readonly designation: string;
+  readonly edition: string;
+  readonly access: Access;
+  readonly target: Target | null;
+};
+
+/** The codes standards' validators refuse with, which the core carries as `detail_refused`'s detail. A designation or
+ *  edition is missing or past its limit; the access is not one of the three; a target is malformed; a force is not
+ *  requires, recommends or allows; an incorporation names no edition; an adoption names no edition, a mode not one of
+ *  the three, or a local amendment that is not a portion of the adopting act; or the adopting act is a contract's
+ *  signing. */
+// canon:9qgwr6 — A clause's force is requires, recommends or allows, read from the text and cited
+// canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
+// canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
+export type StandardsDetailCode =
+  | "designation_malformed"
+  | "edition_missing"
+  | "access_unknown"
+  | "target_malformed"
+  | "force_not_a_clause_force"
+  | "incorporation_without_edition"
+  | "mode_unknown"
+  | "amendment_not_in_act"
+  | "signing_not_adoption";
+
+// ---- adoption, the standards' detail ----
+
+/** The mode of a body's adoption: by reference (a law or rule adopts it), voluntary, or by accreditation. */
+// canon:4w31cw — An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode
+export type AdoptionMode = "by_reference" | "voluntary" | "by_accreditation";
+
+/** An adoption's detail, which the core holds as its one value: the edition adopted, its local amendments (portions
+ *  of the adopting act that amend the adopted edition) and the mode. Given to `recordAdoption` as its detail. */
+// canon:4w31cw — An adoption records who adopted which edition, by what act, from when, with which local amendments, and in which mode
+// canon:xy4gby — Local amendments are portions of the adopting act that amend the adopted edition
+// canon:7z5tac — Adoption, of a standard
+export type AdoptionDetail = {
+  readonly edition: string;
+  readonly localAmendments: readonly PortionPath[];
+  readonly mode: AdoptionMode;
+};
+
+// ---- incorporation ----
+
+/** Takes the incorporating law and its portion (or `null`), the standard, the edition incorporated, the passage of the
+ *  law that makes it and the member's reason, and records `law_incorporates` through the core, as the caller's act;
+ *  one with no edition is refused. A standard a binding norm incorporates binds the body (the core's `binds`). */
+// canon:7b2ck1 — Incorporation, of a standard
+// canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
+// canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
+export declare const incorporate: Op<
+  {
+    readonly law: { readonly norm: string; readonly path: string | null };
+    readonly standard: string;
+    readonly edition: string;
+    readonly cites: unknown;
+    readonly reason: string;
+  },
+  Relation,
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | NormUnknown
+  | PortionUnknown
+  | RelationEndsRefused
+  | RelationSelf
+  | RelationUncited
+  | DetailRefused,
+  "authored"
+>;
+
+/** Takes the handle, and answers the name `kernel/dimension` gave `law_incorporates`. */
+export declare function incorporatesKind(standards: Standards): RelationshipKindName;
+
+// ---- reads ----
+
+/** A standard as standards reads it: the core's norm and its detail. Its access is answered as a code; the edge words
+ *  it "Free to read", "Reading room only" or "Behind a paywall". */
+// canon:qczjb6 — What members read of a norm
+export type StandardRead = { readonly norm: Norm; readonly detail: StandardDetail };
+
+/** The norm is not a standard. */
+export type NotAStandard = "not_a_standard";
+
+/** Takes a standard, and answers it with its detail. Its text, when reading room or paywalled, is answered to no
+ *  caller that is not a member. */
+export declare const readStandard: Op<
+  { readonly standard: string },
+  StandardRead,
+  ArgumentsMalformed | NormUnknown | NotAStandard,
+  "look"
+>;
+
+/** Takes a designation as its issuer writes it (or `null`), an edition (or `null`), a position and a limit (at most
+ *  200), and answers a page of the standards held, every edition its own norm. */
+export declare const standardsByDesignation: Op<
+  {
+    readonly designation: string | null;
+    readonly edition: string | null;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  Page<StandardRead>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+
+/** Which edition of a standard was in force for a body on a date: the edition, the adoption it rests on, and the lag
+ *  between the edition's own date and the adoption's start (in days; `null` where the edition's date is not stated);
+ *  or undetermined, naming the adoptions when none decides, two decide, or a start is undetermined. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+export type EditionInForce =
+  | {
+      readonly answer: "edition";
+      readonly standard: NormId;
+      readonly edition: string;
+      readonly adoption: FactId;
+      readonly lagDays: number | null;
+    }
+  | {
+      readonly answer: "undetermined";
+      readonly why: "none_decides" | "two_decide" | "start_undetermined";
+      readonly adoptions: readonly FactId[];
+    };
+
+/** Takes a standard's designation (or one of its editions' norms), a body and a date, and answers which edition was in
+ *  force for that body then, from the body's adoptions; writes nothing. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+export declare const editionInForce: Op<
+  {
+    readonly designation: string | null;
+    readonly standard: string | null;
+    readonly body: string;
+    readonly date: string;
+  },
+  EditionInForce,
+  ArgumentsMalformed | NormUnknown | NotAStandard | EntityUnknown | DateMalformed,
+  "look"
+>;
+
+/** Takes the handle, the call's context, a designation, a body and a date, and answers the edition in force, for the
+ *  packages above. */
+export declare function editionAt(
+  standards: Standards,
+  ctx: CallContext,
+  ask: { readonly designation: string; readonly body: EntityId; readonly date: string },
+): Outcome<EditionInForce, EntityUnknown | DateMalformed>;
+
+/** Takes the handle, the call's context and an adoption the core holds, and answers its detail as standards
+ *  validated it, or `null` when the adopted norm is not a standard. */
+export declare function adoptionDetail(
+  standards: Standards,
+  ctx: CallContext,
+  adoption: Adoption,
+): AdoptionDetail | null;
