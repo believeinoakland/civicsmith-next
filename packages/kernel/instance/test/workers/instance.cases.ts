@@ -20,7 +20,10 @@ import {
   serve,
 } from "@civicsmith/kernel-ops";
 import {
+  append,
   bindPackage,
+  declareTable,
+  type MigratingTable,
   openStore,
   type PackageStore,
   parseActor,
@@ -28,7 +31,10 @@ import {
   parseStoreName,
   purge,
   registerHoldCheck,
+  type Statement,
   type Store,
+  sql,
+  transact,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -484,7 +490,7 @@ export const Cases = casesObject({
   },
 
   // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  // canon:y830vm — An administrator's powers beyond membership, and nothing else
   "an administrator states the fiscal year, corrects it and withdraws it, as their own act, and the newest stands":
     async (state) => {
       const w = world(state);
@@ -526,7 +532,7 @@ export const Cases = casesObject({
       assert.equal(reader(), null);
     },
 
-  // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  // canon:y830vm — An administrator's powers beyond membership, and nothing else
   "a member who is not an administrator, or any other caller, cannot state the fiscal year, and nothing changes":
     async (state) => {
       const w = world(state);
@@ -557,6 +563,7 @@ export const Cases = casesObject({
       assert.deepEqual(await ask(w, "team_fiscal_year"), { ok: true, value: { fiscalYear: null } });
     },
 
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
   "a fiscal year not given as a first day and a naming, or naming no day of the year, is refused and changes nothing":
     async (state) => {
       const w = world(state);
@@ -608,6 +615,65 @@ export const Cases = casesObject({
     );
     assert.deepEqual(teamFiscalYearReader(w.root)(), { start: "02-29", namedBy: "end" });
   },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a store written under 1.0.0, with no fiscal-year table, gains it on restart, states none, and keeps the team, profiles and zone":
+    async (state) => {
+      // The declaration and the rows as 1.0.0 wrote them: three tables, every write naming 1.0.0.
+      const declared = (name: string, key: string, create: (t: MigratingTable) => Statement) =>
+        value(
+          declareTable({
+            name,
+            mode: "append-only",
+            key: [key],
+            purge: "exempt",
+            bundleColumn: null,
+            migrations: [{ step: 1, statements: (t) => [create(t)] }],
+          }),
+        );
+      const team = declared(
+        "producing_team",
+        "slot",
+        (t) => sql`CREATE TABLE ${t} (slot INTEGER NOT NULL, team TEXT NOT NULL, by TEXT NOT NULL)`,
+      );
+      const chosen = declared(
+        "profile_choices",
+        "step",
+        (t) => sql`CREATE TABLE ${t} (step INTEGER NOT NULL, profiles TEXT NOT NULL, by TEXT NOT NULL)`,
+      );
+      const zones = declared(
+        "team_zones",
+        "step",
+        (t) => sql`CREATE TABLE ${t} (step INTEGER NOT NULL, zone TEXT NOT NULL, by TEXT NOT NULL)`,
+      );
+      const earlier = value(
+        openStore(state.storage, STORE_NAME, { now: () => NOW }, { fill: (b) => crypto.getRandomValues(b) }),
+      );
+      const own = value(bindPackage(earlier, { ...INSTANCE_PACKAGE, tables: [team, chosen, zones] }));
+      const attribution = { producedBy: { component: INSTANCE_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") };
+      value(
+        transact(own, attribution, (tx) => {
+          value(append(tx, team, { slot: 1, team: "river-town", by: "ann" }));
+          value(append(tx, chosen, { step: 1, profiles: JSON.stringify([FIRST]), by: "ann" }));
+          value(append(tx, zones, { step: 1, zone: "America/Los_Angeles", by: "ann" }));
+          return { ok: true, value: null };
+        }),
+      );
+
+      // The same store opened under this release: the fourth table is migrated in, and reads none.
+      const w = world(state);
+      assert.deepEqual(await ask(w, "team_fiscal_year", "scheduler"), { ok: true, value: { fiscalYear: null } });
+      assert.equal(teamFiscalYearReader(w.root)(), null);
+      assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
+      assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
+      assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "America/Los_Angeles" } });
+      assert.equal(
+        (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "07-01", namedBy: "end" } })).ok,
+        true,
+      );
+      assert.deepEqual(teamFiscalYearReader(world(state).root)(), { start: "07-01", namedBy: "end" });
+      assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "America/Los_Angeles" } });
+    },
 
   // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
   // canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do

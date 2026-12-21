@@ -55,3 +55,15 @@ The sites were read. Neither package builds a `CallContext` (only `admitCaller` 
 ## Questions
 
 None for Bob. On decision 5, technical: confirm against `86wenk` that an assistant acting for a contributing member must not switch a detector for them. The recommendation is that it must not, as `16bxxq` reads, and the code follows that.
+
+## Fixes
+
+From the blind verifier's findings (`instance-authority-followups-verify.md`).
+
+- **V1, fixed in code; a canon fold is owed.** The finding is real: `y830vm`'s closed list names correcting the zone but not stating the fiscal year, `a7dtpp` is about the zone alone, and `xsghym` does not say who sets it. The `a7dtpp` citations on the fiscal-year sites (contract, the handler, two workerd cases) are dropped. `y830vm` is cited there instead, because it is the entry whose change this code waits on. The administrator-only admission is kept, as FOLLOW-UPS item 5 states it (the founder at setup, an administrator after). The coordinator should fold `y830vm` to list "state the team's fiscal year, which the founder states at setup", and `xsghym` to name who states it. Until then, the code is ahead of the canon.
+- **V2, real; a canon fold is owed, so nothing is changed here.** The key list in `CLAUDE.md` is generated from `vkm3zt`'s `implements` links and is never written by hand. The coordinator should fold `vkm3zt` (title and body: "… the team's time zone and fiscal year"; `implements` → `xsghym`), then run `canon package-keys packages/kernel/instance`.
+- **V3, fixed.** A new workerd case does this: it binds the 1.0.0 declaration (three tables), writes the team, the profiles and the zone as 1.0.0 wrote them, then reopens the store under 1.1.0. It checks that the fourth table is migrated in, that the fiscal year reads none through the op and the reader, that the team, profiles and zone are kept, and that a fiscal year can then be stated (`h6t7f0`).
+- **V4, fixed.** Rewrapped to 120 columns: `kernel/instance` contract head (line 2) and the `FiscalYearMalformed` doc comment, and `kernel/authority`'s `contributeReader` doc comment.
+- **V5, fixed.** `xsghym` is now cited above the `arguments_malformed`/`fiscal_year_malformed` case, matching the `02-29` case.
+
+After the fixes, instance has 39 passing tests (was 38) and authority has 71. Typecheck and tests pass (14 tasks), and `biome check` is clean on both packages.

@@ -1,6 +1,6 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone and fiscal year, and what it reports about itself. Its tables live in the head. Installing the first administrator and
-// arming the alarm are the owners' own install acts; this package installs only its own choices.
+// time zone and fiscal year, and what it reports about itself. Its tables live in the head. Installing the first
+// administrator and arming the alarm are the owners' own install acts; this package installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
@@ -199,7 +199,8 @@ export type TeamFiscalYear = { readonly fiscalYear: StatedFiscalYear | null };
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export const teamFiscalYear: Op<Record<never, never>, TeamFiscalYear, never, "look"> = teamFiscalYearImpl;
 
-/** The first day is not a day of the year as `MM-DD`, or a year is said to be named by neither its start nor its end. */
+/** The first day is not a day of the year as `MM-DD`, or a year is said to be named by neither its start nor its
+ *  end. */
 export type FiscalYearMalformed = "fiscal_year_malformed";
 
 /** Takes a fiscal year, or `null` to withdraw the team's statement so the profiles' fiscal years govern again, and
@@ -208,7 +209,6 @@ export type FiscalYearMalformed = "fiscal_year_malformed";
  *  The fiscal year is taken as text and checked after the caller is found to administer, so a caller refused as not
  *  administering learns nothing of it. A first day of `02-29` is taken, as the profiles take it. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-// canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const setTeamFiscalYear: Op<
   { readonly fiscalYear: { readonly start: string; readonly namedBy: string } | null },

@@ -280,7 +280,8 @@ export const startAuthority: (
 export type ContributeReader = (ctx: CallContext) => boolean;
 
 /** Takes authority's hold, and returns the reader of the contribute capability that the composition root gives the
- *  packages that gate an act on it (`substrate/money`, `substrate/organisations`, `substrate/analysis`) at their start. */
+ *  packages that gate an act on it (`substrate/money`, `substrate/organisations`, `substrate/analysis`) at their
+ *  start. */
 // canon:16bxxq — Capabilities gate a session, not a credential
 export const contributeReader: (root: AuthorityRoot) => ContributeReader = contributeReaderImpl;
 

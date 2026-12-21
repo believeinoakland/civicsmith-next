@@ -242,7 +242,7 @@ export function startInstance(
         setTeamFiscalYear,
         async (ctx, args) => {
           // Set as the zone is, by an administrator alone, and checked only once the caller administers.
-          // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+          // canon:y830vm — An administrator's powers beyond membership, and nothing else
           const admin = administers(ctx);
           if (!admin.ok) return admin;
           const stated = args.fiscalYear === null ? null : checkFiscalYear(args.fiscalYear);
