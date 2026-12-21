@@ -595,17 +595,32 @@ export declare function holderOf(
   at: AsJson<DateTime>,
 ): Outcome<HolderAt, EntityRefused | DateMalformed>;
 
+/** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with
+ *  why, and whether the read was cut. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export type ProceedingParties = Truncated & {
+  readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
+  readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
+};
+
 /** Takes a proceeding (an entity of kind `proceeding`) and a date (or `null` for every party ever held), and answers
  *  its parties, each with its role and line, and those undetermined on the date. */
 export declare const partiesOf: Op<
   { readonly proceeding: string; readonly at: unknown },
-  Truncated & {
-    readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
-    readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
-  },
+  ProceedingParties,
   ArgumentsMalformed | EntityRefused | DateMalformed,
   "look"
 >;
+
+/** Takes the handle, the call's context, a proceeding and a date (or `null`), and answers its parties as `partiesOf`
+ *  does. Read by `substrate/judgments`, whose read of a proceeding carries its parties by role. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export declare function partiesFor(
+  organisations: Organisations,
+  ctx: CallContext,
+  proceeding: EntityId,
+  at: AsJson<DateTime> | null,
+): Outcome<ProceedingParties, EntityRefused | DateMalformed>;
 
 /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */
 export declare const proceedingLinks: Op<

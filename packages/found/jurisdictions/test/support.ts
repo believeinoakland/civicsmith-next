@@ -242,8 +242,17 @@ export const vocabularyKeys = Object.freeze([
   "member_types",
   "policy_headers",
 ]);
-export const sourceKinds = Object.freeze(["statute", "regulation", "ordinance", "court", "policy", "commitment"]);
+export const sourceKinds = Object.freeze([
+  "statute",
+  "regulation",
+  "ordinance",
+  "court",
+  "agency",
+  "policy",
+  "commitment",
+]);
 export const standardSourceKinds = contract.standardSourceKinds;
+export const citationSourceKinds = contract.citationSourceKinds;
 export const issuerSectors = contract.issuerSectors;
 export const lawLevels = contract.lawLevels;
 export const counterpartyLevels = Object.freeze(["state", "county", "city", "district"]);

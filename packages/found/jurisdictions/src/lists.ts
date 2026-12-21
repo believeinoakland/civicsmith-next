@@ -95,10 +95,12 @@ export const sourceKinds = Object.freeze([
   "regulation",
   "ordinance",
   "court",
+  "agency",
   "policy",
   "commitment",
 ] as const);
 export const standardSourceKinds = Object.freeze([...sourceKinds, "standard"] as const);
+export const citationSourceKinds = Object.freeze([...standardSourceKinds, "contract"] as const);
 export const issuerSectors = Object.freeze([
   "government",
   "company",

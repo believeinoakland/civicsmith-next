@@ -118,7 +118,8 @@ export declare function startNorms(
 // ---- what a layer registers ----
 
 /** A kind of norm, a closed list read from `found/jurisdictions`' source kinds: statute, regulation, ordinance, court,
- *  policy, commitment, standard. A kind is declarable only once a layer has registered it. */
+ *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. A contracts source
+ *  in the profiles is no kind of norm. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:5g138k — To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
 export type NormKind = StandardSourceKind;
@@ -391,8 +392,9 @@ export declare const PASSAGES_MAX: 50;
 // canon:01g685 — Issuer, of a norm
 export type Issuer = { readonly entity: EntityId } | { readonly name: string };
 
-/** The source the citation matched among the norms' sources in the team's active profiles (its name, issuer and
- *  level as the profile states them, each `null` where it states none, read undetermined), or why none matched. A
+/** The source the citation matched among the norms' sources in the team's active profiles, those of a kind of norm
+ *  (its name, issuer and level as the profile states them, each `null` where it states none, read undetermined), or
+ *  why none matched; a contracts source is never matched. A
  *  declared kind or issuer that differs from the source's is kept as declared, and the difference named here. */
 // canon:9wvs0a — A norm's citation is matched against the sources of norms in the team's active profiles
 // canon:aw6adz — With no match the source is undetermined with the reason, and the norm is still held

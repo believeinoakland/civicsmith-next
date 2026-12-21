@@ -1,0 +1,28 @@
+{
+  "name": "@civicsmith/substrate-judgments",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@civicsmith/found-court-citations": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}
