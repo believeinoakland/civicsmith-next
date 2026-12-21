@@ -38,6 +38,7 @@ import {
 import {
   amendingRelations,
   budgetColumns,
+  citationSourceKinds,
   classificationKinds,
   codeCopies,
   computationRules,
@@ -711,9 +712,9 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       str(`${at}.source`, s.source);
       str(`${at}.issuer`, s.issuer);
       if (isStr(s.source)) lawNames.add(s.source);
-      if (!oneOf(standardSourceKinds, s.kind)) err(`${at}.kind`, "source_kind_unknown");
+      if (!oneOf(citationSourceKinds, s.kind)) err(`${at}.kind`, "source_kind_unknown");
 
-      const levelled = !["policy", "commitment", "standard"].includes(s.kind);
+      const levelled = !["policy", "commitment", "standard", "contract"].includes(s.kind);
       if (own(s, "level") || levelled) {
         if (!oneOf(lawLevels, s.level)) err(`${at}.level`, "level_unknown");
       }

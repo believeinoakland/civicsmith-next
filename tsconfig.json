@@ -93,6 +93,9 @@
     },
     {
       "path": "packages/substrate/policies/test"
+    },
+    {
+      "path": "packages/substrate/judgments/test"
     }
   ]
 }
