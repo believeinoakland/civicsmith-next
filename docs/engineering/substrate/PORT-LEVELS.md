@@ -23,7 +23,7 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 | 0 | `traverse`, `entities` | #78, #86 | merged (traverse 34 tests; entities 52); §6 item 286; timeless relationships #88 |
 | 1 | `ties`, `time`, `contracts` | #91; follow-ups #95, #96, #97, #98 | merged (ties 55, time 82, contracts 52 cases); §6 items 292-295 |
 | 2 | `money`, `norms` | #100, #101 | merged (money 82, norms 110 cases); §6 items 296, 297 |
-| 3 | `organisations`, `law`, `standards`, `policies` | | |
+| 3 | `organisations`, `law`, `standards`, `policies` | #103, #104 | merged (organisations 72, law 52, standards 40, policies 55 cases; norms 121); §6 items 298, 299 |
 | 4 | `obligations`, `judgments` | | |
 | 5 | `analysis` | | |
 
@@ -35,3 +35,11 @@ Before it, the level-1 follow-ups item 292 owed were checked by the coordinator 
 - `norms` (REDESIGN): ported, verified blind (18 findings, 17 fixed), then the coordinator's decision that project-confidential text cannot be declared team-wide. Reports `port/norms-*.md`.
 - Notices: every notice at or below level 2 is closed, including the contract notices CI raised for #95 and #96 (each already met in its pull request; provenance's wider `readBundle` reach confirmed by reading its use).
 - Owed later: `entityByIdentifier` for the scheduler's class and analysis' fund roles (level 5); debt facts on no dated event (level 4); a time read of an event's attested documents (level 3, with `standards`).
+
+## Level 3 (21 December 2026)
+
+- `law`, `standards`, `policies` (REDESIGN, the norm layers): each ported, verified blind and fixed (14, 11 and 13 findings), then integrated on one branch. The policies port showed the norms core gave a layer's detail out unfiltered; a core follow-up (verified blind, 7 findings) made the passages a detail names the norm's passages for sight and restriction, through one core function. `substrate/time` gained `eventDocuments`, so an event given as an adopting act must attest the adoption's document. #103, §6 item 298.
+- `organisations` (RESHAPE from `lines` and `people`): ported, verified blind (28 findings: 26 fixed, 2 rejected on the canon) and fixed. #104, §6 item 299.
+- Sight, per Bob's words relayed by the discussion session: only confidential source material and a project's own thinking are withheld; a public document is never private because a hidden project captured or cites it.
+- Notices: every notice at or below level 3 is closed, including the contract notices CI raised on the layers for the core's change (met in #103).
+- Limit recorded: `kernel/record`'s `readFile` answers a norm bundle's passage references to anyone who may see the bundle, until the record has a per-file sight rule (owed before a slice gives members a bundle's files).
