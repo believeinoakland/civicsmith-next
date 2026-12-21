@@ -6,7 +6,7 @@ This document is for approving the kernel's contracts as one set. The contracts 
 
 The kernel is the eleven packages that every product package builds on. Grammar reads and writes the record's words. Store holds the database. Ops admits callers and runs acts. Record is the bundle and its one write path. Provenance holds where bytes came from. Authority, credentials and instance say who the members are, who is calling and which team this is. Dimension, work and scheduler are registries that the upper tiers fill.
 
-The packages sit on five dependency levels, numbered 0 to 4. A package uses only packages on lower levels, so there is no cycle. Each level is built and tested before the next one starts. The foundations, the tier below, are ported first (§6 item 207), and their contracts merge before the kernel's.
+The packages sit on five dependency levels, numbered 0 to 4. A package uses only packages on lower levels, so there is no cycle. Each level is built and tested before the next one starts. The foundations, the tier below, are already ported and merged (§6 item 207).
 
 Approving the set means the eleven contracts merge as they stand. Code is then written to them, level by level. From then on a contract is a promise to the packages that use it. Any change to one goes to its users as a contract notice, and each user takes it before the tier above is ported. Adding an item is cheap. Changing or removing one already in use costs every user some work.
 
@@ -319,4 +319,4 @@ These are already decided and recorded in harvest map §6. Each was decided unde
 
 **Checked.** Each group's contracts were written against their canon entries, the survey and the coding standards. Each group was then read blind against its entries and the standards, and the faults found were fixed. Every question raised has been decided and applied. All eleven contracts typecheck, and Biome passes.
 
-**Not checked.** No implementation exists, so no behavior has been tested. The contracts have not met real callers: no product package is written against them, and the foundation contracts they cite have not merged. The startup wiring is a described order, which the end-to-end package will prove. Two promises rest on each owner's tests, because ops cannot check them: that a dry run writes nothing, and that a standing check matches what its handler refuses.
+**Not checked.** No implementation exists, so no behavior has been tested. The contracts have not met real callers: no product package is written against them yet. The foundation contracts they rely on have merged. The startup wiring is a described order, which the end-to-end package will prove. Two promises rest on each owner's tests, because ops cannot check them: that a dry run writes nothing, and that a standing check matches what its handler refuses.
