@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type LineageEntry, parcelStanding, systemOf } from "../contract.ts";
+import { type Jurisdiction, type LineageEntry, parcelStanding, systemOf } from "../contract.ts";
 import { A, HARBOR, JUNK, jurisdiction, LAKESHORE } from "./support.ts";
 
 const H = jurisdiction(HARBOR);
@@ -66,12 +66,12 @@ test("otherwise a parcel is undetermined between retired before the lineage and 
 // canon:zp2dm6 — Two publications of one source are one system
 test("an address names the system at its host and path, and a republication is read as the origin it republishes", () => {
   const cases = [
-    [A.legis, "harbor.legis", false, true],
-    [A.legis2, "harbor.legis", false, true],
-    [A.budget, "harbor.budget", false, true],
+    [A.legis, "harbor.legis", false, null],
+    [A.legis2, "harbor.legis", false, null],
+    [A.budget, "harbor.budget", false, null],
     [A.portal, "county.assessor", true, false],
-    [A.county, "county.assessor", false, true],
-    [A.auditor, "harbor.auditor", false, true],
+    [A.county, "county.assessor", false, null],
+    [A.auditor, "harbor.auditor", false, null],
   ] as const;
   for (const [addr, origin, republication, provenanceStated] of cases) {
     const s: any = systemOf(H, [addr]);
@@ -95,6 +95,56 @@ test("an address names the system at its host and path, and a republication is r
   });
   assert.equal(systemOf(L, ["https://clerk.lakeshore.test/b/1"]).origin, "lake.clerk");
   assert.equal(systemOf(L, [A.legis]).origin, null, "another jurisdiction's view does not know these systems");
+});
+
+// canon:ytteas — Every local fact the judgment needs comes from a jurisdiction profile, never from code
+test("whether a system states its provenance is the profile's fact, and reads as not said where it says nothing", () => {
+  const stated = jurisdiction({
+    ...HARBOR,
+    systems: HARBOR.systems.map((s, i) => (i === 5 ? { ...s, provenance_stated: true } : s)),
+  });
+  assert.equal((systemOf(stated, [A.auditor]) as any).provenanceStated, true);
+  assert.equal((systemOf(H, [A.auditor]) as any).provenanceStated, null, "never supplied as stated by code");
+  assert.equal((systemOf(H, [A.portal]) as any).provenanceStated, false);
+});
+
+// canon:a1xjp6 — Each end's system is read from where the record retrieved the capture, never from the caller
+test("a host written with its trailing dot names the same system", () => {
+  assert.equal(systemOf(H, ["https://auditor.harbor.test./reports/1"]).origin, "harbor.auditor");
+  assert.equal(systemOf(H, ["https://API.legisvendor.test./v1/harbor/matters/1"]).origin, "harbor.legis");
+});
+
+// canon:wwwc20 — A "no" always says which kind it is
+test("an address whose system the profiles disagree on reads withheld, never unknown", () => {
+  const other = {
+    id: "test-dissent-systems",
+    name: "dissent (test)",
+    covers: ["Harbor City"],
+    test: true,
+    systems: [{ origin: "someone.else", name: "another office", hosts: ["harbor.legisvendor.test"], basis: "TEST" }],
+    mixed_hosts: [{ host: "auditor.harbor.test", why: "many offices", basis: "TEST" }],
+  };
+  const j = jurisdiction(HARBOR, other);
+  assert.ok(
+    j.conflicts.some((c) => c.at.startsWith("systems[host=harbor.legisvendor.test")),
+    "the fixture conflicts",
+  );
+  assert.ok(
+    j.conflicts.some((c) => c.at === "mixed_hosts[auditor.harbor.test]"),
+    "the fixture conflicts on a mix",
+  );
+  assert.deepEqual(
+    [(systemOf(j, [A.legis2]) as any).why, (systemOf(j, [A.auditor]) as any).why],
+    ["system_withheld", "system_withheld"],
+  );
+  assert.equal((systemOf(j, ["https://nowhere.test/x"]) as any).why, "host_unknown", "an unrelated host is unknown");
+  assert.equal(systemOf(j, [A.legis]).origin, "harbor.legis", "a host nobody disputes still names its system");
+  const pathOnly: Jurisdiction = {
+    view: H.view,
+    conflicts: [{ code: "systems", at: "systems[host=h.test path=^/a]", values: [] }],
+  };
+  assert.equal((systemOf(pathOnly, ["https://h.test/a/1"]) as any).why, "system_withheld");
+  assert.equal((systemOf(pathOnly, ["https://h.test/b/1"]) as any).why, "host_unknown", "another path is not withheld");
 });
 
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
@@ -131,6 +181,17 @@ test("several addresses name a system only when every one names the same, and ot
     systemOf(H, [A.portal, A.county]).origin,
     "county.assessor",
     "a republication and its source are one system",
+  );
+  const pick = (s: any) => [s.origin, s.name, s.republication, s.provenanceStated, s.basis];
+  assert.deepEqual(
+    pick(systemOf(H, [A.portal, A.county])),
+    pick(systemOf(H, [A.county, A.portal])),
+    "the order the addresses come in never changes the system read",
+  );
+  assert.deepEqual(
+    pick(systemOf(H, [A.portal, A.county])),
+    pick(systemOf(H, [A.county])),
+    "the origin's own publication is read over its republication",
   );
   assert.deepEqual(systemOf(H, []), { origin: null, why: "no_addresses", addresses: [], each: [] });
   const differ: any = systemOf(H, [A.legis, A.budget]);

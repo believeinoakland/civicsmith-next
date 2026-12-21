@@ -172,7 +172,7 @@ test("a family the profiles disagree on is withheld and named, and one the view 
 });
 
 // canon:jpe774 — No place is named in the product's behavior or wording; ranks, series, issuers and citation forms are profile data
-test("an entry naming no key, or whose pattern does not compile, is named unreadable, never dropped", () => {
+test("an entry naming no key, whose pattern does not compile, or whose match's normal form reads empty, is named unreadable, never dropped", () => {
   const bad: Jurisdiction = {
     view: {
       ...H.view,
@@ -193,6 +193,7 @@ test("an entry naming no key, or whose pattern does not compile, is named unread
   assert.deepEqual(r.undetermined?.unreadable, [
     { key: "k", series: null },
     { key: "k", series: "s" },
+    { key: "k", series: "n" },
   ]);
   assert.deepEqual(r.citations, [], "an empty match, or one whose normal form reads empty, is no citation");
 });

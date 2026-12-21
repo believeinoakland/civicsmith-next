@@ -68,9 +68,9 @@ function readMatch(s: Obj, m: RegExpExecArray): SeriesCitation | null {
   const normal = field(s, "normal") === undefined ? number : normalOf(field(s, "normal"), m);
   if (normal === null) return null;
   const sr = field(s, "series") as Obj;
+  const profile = str(field(s, "profile"));
   const portion = m.groups?.["portion"];
   const edition = m.groups?.["edition"];
-  const profile = str(field(s, "profile"));
   return {
     key: str(field(s, "key")) as string,
     series: str(field(sr, "key")) as string,
@@ -85,6 +85,9 @@ function readMatch(s: Obj, m: RegExpExecArray): SeriesCitation | null {
     start: m.index,
     end: m.index + m[0].length,
     basis: field(s, "basis") ?? null,
+    // The combiner tags each entry of its view only with the id of the profile that gave it (a profile it has
+    // already checked), so a string tag here is a profile id; anything else reads as none.
+    // canon:z4kz1j — Product packages are written in strict TypeScript
     profile: profile as SeriesCitation["profile"],
   };
 }
@@ -103,6 +106,12 @@ export function recognizeSeries(j: Jurisdiction, text: string): SeriesReading {
       }
       const r = readMatch(entry, m);
       if (r) found.push(r);
+      else {
+        // A match whose number or normal form cannot be read is named among the unreadable, never dropped unsaid.
+        const key = str(field(entry, "key"));
+        const series = str(field(field(entry, "series") as Obj, "key"));
+        if (!unreadable.some((u) => u.key === key && u.series === series)) unreadable.push({ key, series });
+      }
     }
   found.sort((a, b) => a.start - b.start || b.end - a.end);
   const runs: { start: number; end: number; items: SeriesCitation[] }[] = [];

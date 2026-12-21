@@ -147,14 +147,15 @@ export const parcelStanding: (key: string, evidence: ParcelEvidence) => ParcelSt
 // ---- systems ----
 
 /** A system the profiles name: its origin, its name, whether it is a republication (judged as the origin it
- *  republishes), whether it states its provenance, and the basis of the profile fact. */
+ *  republishes), whether it states its provenance (`null` where the profiles do not say), and the basis of the
+ *  profile fact. */
 // canon:jcdj70 — System
 // canon:zp2dm6 — Two publications of one source are one system
 export interface SystemKnown {
   readonly origin: string;
   readonly name: string;
   readonly republication: boolean;
-  readonly provenanceStated: boolean;
+  readonly provenanceStated: boolean | null;
   readonly basis: JsonValue;
 }
 
@@ -168,6 +169,9 @@ export type SystemUnknown =
   | "mixed_host"
   /** The profiles' systems at the address's host and path have more than one origin, so it names none. */
   | "origin_ambiguous"
+  /** The profiles disagree on the system at the address's host and path (a conflict over its origin, or over whether
+   *  the host is mixed), so the fact is withheld. */
+  | "system_withheld"
   /** No system of the active profiles is published at the host and path. */
   | "host_unknown"
   /** The addresses belong to different systems. */
@@ -193,8 +197,11 @@ export type SystemReading =
 
 /** Takes the jurisdiction and every address the record retrieved a capture from, and returns the system the profiles
  *  read them as: an address gives a system only where the profiles' systems at its host and path have exactly one
- *  origin. This is the profiles' reading; a member's attributed declaration of the document's origin, where one is
- *  held, settles the system instead, and the caller passes that to `judgePair`. Never throws. */
+ *  origin. Where every address names one origin through different systems, the origin's own publication is the
+ *  answer's over a republication, and the address first in sorted order breaks a tie, so the order the addresses are
+ *  given in never changes the system read. This is the profiles' reading; a member's attributed declaration of the
+ *  document's origin, where one is held, settles the system instead, and the caller passes that to `judgePair`. Never
+ *  throws. */
 // canon:1xctnb — A system is the origin that publishes the identifier, never a host
 // canon:a1xjp6 — Each end's system is read from where the record retrieved the capture, never from the caller
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
@@ -236,7 +243,9 @@ export type PairVerdict =
 
 /** A pair judged: the verdict and whether it counts; the crosswalks that joined two forms (or failed to); whether
  *  differing values differ only by leading zeros, a near miss never counted; which end's system is undetermined; and
- *  how the referent was read, labeled as the fund's names or as the caller's reading. */
+ *  how the referent was read, labeled as the fund's names or as the caller's reading. In the fund space the caller's
+ *  reading is used only where the fund's names, compared, differ: whether two names written differently name one
+ *  fund is a reading, never the machine's, so a fund judgment labeled the caller's says the names differed. */
 export interface PairJudgment {
   readonly verdict: PairVerdict;
   readonly counts: boolean;

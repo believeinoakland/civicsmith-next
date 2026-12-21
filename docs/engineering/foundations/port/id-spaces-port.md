@@ -46,3 +46,19 @@
 
 1. `w836t9` — technical. It names contract and purchase-order numbers, but `idSpaces` has no contract space; contracts' numbers are read through a `standard_sources` entry of kind `contract` (FOLLOW-UPS item 10). Where does "unpublished at source" for contract numbers live? Recommended: on that contracts source in the profile (a field like the space's `publication`), read by `substrate/contracts`; no shipped profile marks it until a basis is read (old measurement M-132 says Oakland's contract/PO numbers are unpublished at source).
 2. `s08k24` — technical. It orders the judgment "value, its form, independence, referent"; the contract and the old code check the form first, since two forms' values are comparable only through a crosswalk. Recommended: keep form first and reword `s08k24` as "the form, then the value".
+
+## Fixes (from the blind verification, `id-spaces-verify.md`)
+
+- V1 rejected here: which place carries "unpublished at source" for contract and PO numbers (a contract space, or a mark on a `contract` source) is a choice for the coordinator (question 1 above); `Space.published` is right for the spaces that exist, and no shipped profile has a basis to mark yet.
+- V2 fixed: `systemOf` reads the combiner's `systems[host=…]` and `mixed_hosts[…]` conflicts and answers the new `system_withheld` (contract), never `host_unknown`; tested with both conflicts and a path-only one.
+- V3 fixed: one origin through several systems reads the origin's own publication over a republication, then the first address in sorted order; tested both orders (contract doc of `systemOf` says so).
+- V4 fixed: `provenanceStated` is `boolean | null` (contract), `null` where the profile says nothing (`ytteas`); tested.
+- V5 rejected: the merged contract runs the form first because two forms' values compare only through a crosswalk (`rdc09k`); the canon's wording of `s08k24` is for the coordinator to fold (question 2 above).
+- V6 rejected: whether two fund names written differently name one fund is a referent reading, which `c6f96m` lets only a caller make, labeled the caller's; in the fund space `by: caller_reading` is reached only when the names differ, so the answer does say so. The contract's `PairJudgment` doc now states it.
+- V7 rejected: a normal form like `LS-42` names no number part, and which part a floor compares against is a local fact the profile does not state (`ytteas`); `not_a_number` is a stated kind of no (`wwwc20`). A form field naming its number group would be a profile addition, not code.
+- V8 fixed: a match whose number or normal form cannot be read names its entry among `unreadable`; the test's assertion is extended.
+- V9 fixed: one trailing dot is removed from the host; tested.
+- V10 fixed: notice `ntdxjesaf` taken (`canon notices wr9f4s --take`); to close with `canon notices-done ntdxjesaf --by <pr>` once the pull request exists.
+- V11 fixed: the cast carries a comment that the combiner tags entries only with a checked profile's id (checking against the registry would refuse test profiles' tags).
+
+Contract changes: `SystemUnknown` adds `system_withheld`; `SystemKnown.provenanceStated` becomes `boolean | null`; docs of `systemOf` and `PairJudgment`. No other package's contract uses them. Tests: 39 here, 206 in `found/jurisdictions`; `--filter=...@civicsmith/found-id-spaces` 44 tasks pass; biome clean.
