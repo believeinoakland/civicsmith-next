@@ -1,0 +1,364 @@
+// Projects through authority's ops in workerd: creation and forks, sight and the sight producer, the lifecycle, and
+// the reads of standing, participants, history and the directory.
+import assert from "node:assert/strict";
+import { admitCaller } from "@civicsmith/kernel-ops";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  agreeOwner,
+  createProject,
+  deactivateProject,
+  directory,
+  endorseAdministrator,
+  forkProject,
+  inviteToProject,
+  joinRequests,
+  type ProjectId,
+  type ProjectName,
+  participants,
+  projectHistory,
+  projectStanding,
+  type Remark,
+  reactivateProject,
+  removeParticipant,
+  requestToJoin,
+  setCapabilities,
+  setProjectSight,
+  stepDown,
+} from "../../contract.ts";
+import { actor, PASSWORD, refusedWith, world } from "./support.ts";
+
+const named = (text: string) => text as ProjectName;
+const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
+
+/** A copy with the founder, the members `ann` (who creates projects) and `bea`, and `ann`'s projects. */
+async function team(state: DurableObjectState) {
+  const w = world(state);
+  await w.founded();
+  await w.member("ann", ["contribute", "create_projects"]);
+  await w.member("bea");
+  return w;
+}
+
+export const Cases = casesObject({
+  // canon:fp47h3 — The creator of a project is its sole first owner
+  // canon:fywx56 — With no setting, a project is hidden
+  // canon:dcw5xt — An id carries no count and is never issued again
+  "a project is created with its creator its sole owner, hidden when no setting is given": async (state) => {
+    const w = await team(state);
+    const project = await w.project("ann", "Rent survey", null);
+    assert.match(project, /^PROJ-2026-[a-z0-9]{16}$/);
+    assert.deepEqual(await w.look("session:ann", projectStanding, { project }), {
+      project,
+      name: "Rent survey",
+      position: "owner",
+      administrator: false,
+      sight: "hidden",
+      active: true,
+    });
+    assert.deepEqual(await w.look("session:ann", participants, { project }), [
+      { member: "ann", owner: true, joined: true, leaving: null },
+    ]);
+    assert.deepEqual(await w.look("session:ann", projectHistory, { project }), [], "no setting given, no act recorded");
+    const open = await w.project("ann", "Open data", "discoverable");
+    const history = await w.look("session:ann", projectHistory, { project: open });
+    assert.deepEqual(history, [
+      { kind: "sight_set", sight: "discoverable", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: null },
+    ]);
+  },
+
+  // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+  // canon:67dsks — The system assigns a project's id
+  "creation needs the capability, takes no id, and a name a member could not tell apart is taken": async (state) => {
+    const w = await team(state);
+    refusedWith(await w.act("session:bea", createProject, { name: named("Mine"), sight: null }), "capability_missing");
+    refusedWith(await w.act("bare:ann", createProject, { name: named("Mine"), sight: null }), "not_a_session");
+    await w.project("ann", "Rent  Survey", "hidden");
+    // canon:srj10k — Project names are compared as a member would see them
+    // canon:d1tthf — Name uniqueness is the one thing sight yields to
+    // canon:vdfebq — A project's name is unique across the copy, in every state
+    refusedWith(await w.act("session:fay", createProject, { name: named("rent survey"), sight: null }), "name_taken");
+    for (const id of [NOWHERE, "anything"])
+      refusedWith(
+        await w.door({ op: "create_project", args: { name: "Other", project: id }, credential: "session:ann" }),
+        "id_supplied",
+      );
+    refusedWith(
+      await w.door({ op: "create_project", args: { name: "Other", sight: "secret" }, credential: "session:ann" }),
+      "arguments_malformed",
+    );
+    const answer = await w.door({
+      op: "create_project",
+      args: { name: "Other", sight: null },
+      credential: "session:fay",
+    });
+    assert.ok(answer.ok, "an administrator holds create-projects");
+  },
+
+  // canon:qywyxp — A joined participant with create-projects may fork a project
+  // canon:8q1yq0 — A fork does not disclose the original
+  "a joined participant with create-projects forks a project into a new one they alone own": async (state) => {
+    const w = await team(state);
+    const original = await w.project("fay", "Original", "hidden");
+    await w.joined(original, "fay", "ann");
+    await w.joined(original, "fay", "bea");
+    const { project: clone } = await w.done("session:ann", forkProject, {
+      project: original,
+      name: named("Clone"),
+      sight: null,
+    });
+    assert.deepEqual(await w.look("session:ann", participants, { project: clone }), [
+      { member: "ann", owner: true, joined: true, leaving: null },
+    ]);
+    assert.equal((await w.look("session:ann", projectStanding, { project: clone })).sight, "hidden");
+    refusedWith(
+      await w.act("session:ann", forkProject, { project: original, name: named("clone"), sight: null }),
+      "name_taken",
+    );
+    refusedWith(
+      await w.act("session:bea", forkProject, { project: original, name: named("B"), sight: null }),
+      "capability_missing",
+    );
+    await w.done("session:fay", setCapabilities, { member: actor("bea"), capabilities: ["create_projects"] });
+    const other = await w.project("fay", "Other", "discoverable");
+    refusedWith(
+      await w.act("session:bea", forkProject, { project: other, name: named("B"), sight: null }),
+      "not_a_participant",
+    );
+    await w.done("session:fay", inviteToProject, { project: other, member: actor("bea") });
+    refusedWith(
+      await w.act("session:bea", forkProject, { project: other, name: named("B"), sight: null }),
+      "not_joined",
+    );
+    refusedWith(
+      await w.act("session:ann", forkProject, { project: NOWHERE, name: named("B"), sight: null }),
+      "project_absent",
+    );
+  },
+
+  // canon:16csfn — Only an owner sets a project's sight, as a recorded act
+  // canon:d75pvm — Administrators see a project's sight setting and cannot change it
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  "only an owner sets a project's sight, kept as a history the administrators read": async (state) => {
+    const w = await team(state);
+    const project = await w.project("ann", "Watch", null);
+    await w.joined(project, "ann", "bea");
+    refusedWith(
+      await w.act("session:bea", setProjectSight, { project, sight: "discoverable", reason: null }),
+      "not_an_owner",
+    );
+    refusedWith(
+      await w.act("session:fay", setProjectSight, { project, sight: "discoverable", reason: null }),
+      "not_a_participant",
+    );
+    const reason = "ready to share" as Remark;
+    assert.deepEqual(await w.done("session:ann", setProjectSight, { project, sight: "discoverable", reason }), {
+      project,
+      sight: "discoverable",
+    });
+    const seenByAdmin = await w.look("session:fay", projectHistory, { project });
+    assert.deepEqual(seenByAdmin, [
+      { kind: "sight_set", sight: "discoverable", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: "ready to share" },
+    ]);
+  },
+
+  // canon:c8ww8a — Only owners deactivate and reactivate a project
+  "only an owner closes and reopens a project": async (state) => {
+    const w = await team(state);
+    const project = await w.project("ann", "Lifecycle", "discoverable");
+    await w.joined(project, "ann", "bea");
+    refusedWith(await w.act("session:bea", deactivateProject, { project, reason: null }), "not_an_owner");
+    refusedWith(await w.act("session:ann", reactivateProject, { project }), "lifecycle_unchanged");
+    await w.done("session:ann", deactivateProject, { project, reason: "abandoned" as Remark });
+    assert.equal((await w.look("session:bea", projectStanding, { project })).active, false);
+    refusedWith(await w.act("session:ann", deactivateProject, { project, reason: null }), "lifecycle_unchanged");
+    refusedWith(
+      await w.act("session:ann", createProject, { name: named("lifecycle"), sight: null }),
+      "name_taken",
+      "a closed project keeps its name",
+    );
+    await w.done("session:ann", reactivateProject, { project });
+    assert.equal((await w.look("session:bea", projectStanding, { project })).active, true);
+    // canon:c8ww8a — Only owners deactivate and reactivate a project
+    const lifecycle = (await w.look("session:bea", projectHistory, { project })).filter(
+      (e) => e.kind === "abandoned" || e.kind === "reopened",
+    );
+    assert.deepEqual(lifecycle, [
+      { kind: "abandoned", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: "abandoned" },
+      { kind: "reopened", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: null },
+    ]);
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  // canon:4f53bk — Sight is asked before position
+  "every act and read on a hidden project answers an outsider as an id that names nothing": async (state) => {
+    const w = await team(state);
+    const hidden = await w.project("ann", "Hidden", "hidden");
+    for (const project of [hidden, NOWHERE]) {
+      const outsider = "session:bea";
+      refusedWith(await w.act(outsider, projectStanding, { project }), "project_absent");
+      refusedWith(await w.act(outsider, participants, { project }), "project_absent");
+      refusedWith(await w.act(outsider, projectHistory, { project }), "project_absent");
+      refusedWith(await w.act(outsider, joinRequests, { project }), "project_absent");
+      refusedWith(await w.act(outsider, setProjectSight, { project, sight: "hidden", reason: null }), "project_absent");
+      refusedWith(await w.act(outsider, deactivateProject, { project, reason: null }), "project_absent");
+      refusedWith(await w.act(outsider, requestToJoin, { project, comment: null }), "project_absent");
+    }
+  },
+
+  // canon:f0w48t — A non-participant asking about a discoverable project is told only that
+  // canon:cpep47 — Administrators and the founder see every discoverable project in full
+  // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+  "a discoverable project tells a member outside only that; an administrator sees it in full, a hidden one by its owners":
+    async (state) => {
+      const w = await team(state);
+      const open = await w.project("ann", "Open", "discoverable");
+      const hidden = await w.project("ann", "Hidden", "hidden");
+      await w.joined(open, "ann", "bea");
+      await w.joined(hidden, "ann", "bea");
+      await w.member("cy");
+      assert.deepEqual(await w.look("session:cy", projectStanding, { project: open }), {
+        project: open,
+        name: "Open",
+        position: "uninvited",
+        administrator: false,
+        sight: null,
+        active: null,
+      });
+      refusedWith(await w.act("session:cy", participants, { project: open }), "not_a_participant");
+      refusedWith(await w.act("session:cy", projectHistory, { project: open }), "not_a_participant");
+      assert.equal((await w.look("session:fay", participants, { project: open })).length, 2);
+      assert.deepEqual(await w.look("session:fay", participants, { project: hidden }), [
+        { member: "ann", owner: true, joined: true, leaving: null },
+      ]);
+      const standing = await w.look("session:fay", projectStanding, { project: hidden });
+      assert.deepEqual(
+        [standing.position, standing.administrator, standing.sight, standing.active],
+        ["uninvited", true, "hidden", null],
+        "an administrator not in a hidden project sees its setting, not its lifecycle",
+      );
+      assert.equal((await w.look("session:fay", projectStanding, { project: open })).active, true);
+      // An administrator invited and not joined reads as any administrator does.
+      await w.done("session:ann", inviteToProject, { project: open, member: actor("fay") });
+      await w.done("session:ann", inviteToProject, { project: hidden, member: actor("fay") });
+      assert.equal((await w.look("session:fay", participants, { project: open })).length, 3);
+      assert.deepEqual(
+        (await w.look("session:fay", participants, { project: hidden })).map((p) => p.member),
+        ["ann"],
+      );
+    },
+
+  // canon:a1sssq — An invited member sees the skeleton; a joined one works
+  // canon:7cvd5p — The skeleton excludes the project's own content and participants
+  // canon:pf47py — An invited member who tries a joined member's act is told only joined members may, and to accept the invitation to proceed
+  "an invited member sees the project's standing and its sight's history, never its participants": async (state) => {
+    const w = await team(state);
+    const project = await w.project("ann", "Invite only", "hidden");
+    await w.member("cy");
+    await w.joined(project, "ann", "cy");
+    await w.done("session:ann", agreeOwner, { project, member: actor("cy"), reason: "co-lead" as Remark });
+    await w.member("dee");
+    await w.joined(project, "ann", "dee");
+    await w.done("session:ann", removeParticipant, { project, member: actor("dee"), comment: null });
+    await w.done("session:ann", inviteToProject, { project, member: actor("bea") });
+    assert.equal((await w.look("session:bea", projectStanding, { project })).position, "invited");
+    refusedWith(await w.act("session:bea", participants, { project }), "not_joined");
+    const kinds = async (by: string) => (await w.look(`session:${by}`, projectHistory, { project })).map((e) => e.kind);
+    assert.deepEqual(await kinds("cy"), ["sight_set", "owner_added", "participant_removed"]);
+    assert.deepEqual(await kinds("bea"), ["sight_set"]);
+  },
+
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  // canon:220rgy — The authority kernel produces the caller's sight as a value that travels with the call
+  // canon:cpep47 — Administrators and the founder see every discoverable project in full
+  "a member's sight holds what they joined, the skeleton what they are invited to, and custody every discoverable one":
+    async (state) => {
+      const w = await team(state);
+      const mine = await w.project("ann", "Mine", null);
+      const open = await w.project("ann", "Open", "discoverable");
+      const invited = await w.project("ann", "Invited", null);
+      await w.done("session:ann", inviteToProject, { project: invited, member: actor("bea") });
+      await w.done("session:ann", inviteToProject, { project: open, member: actor("fay") });
+      const sight = async (credential?: string) => (await w.admit(credential)).sight;
+      assert.deepEqual(await sight("session:ann"), {
+        projects: [mine, open, invited].sort(),
+        skeleton: [],
+        administers: false,
+      });
+      assert.deepEqual(await sight("session:bea"), { projects: [], skeleton: [invited], administers: false });
+      assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: true });
+      // canon:86wenk — An AI credential sees no more than the one it acts for
+      assert.deepEqual(await sight("ai:bea"), await sight("session:bea"));
+      assert.deepEqual(await sight("ai:fay"), { projects: [], skeleton: [open], administers: true });
+      // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
+      assert.deepEqual(await sight("ai-team"), { projects: [], skeleton: [], administers: false });
+      // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+      assert.deepEqual(await sight("scheduler"), { projects: "all", skeleton: [], administers: false });
+      // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
+      assert.deepEqual(await sight("operator"), { projects: "all", skeleton: [], administers: false });
+      assert.deepEqual(await sight(), { projects: [], skeleton: [], administers: false });
+      // The founder keeps custody of every discoverable project after stepping down.
+      await w.member("gus");
+      await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
+      await w.done("session:fay", stepDown, { password: PASSWORD });
+      assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: false });
+      refusedWith(await admitCaller(w.ops, "bare:nobody"), "sight_member_absent");
+    },
+
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  "every class reads a project's standing through its sight": async (state) => {
+    const w = await team(state);
+    const hidden = await w.project("ann", "Hidden", null);
+    await w.done("session:ann", inviteToProject, { project: hidden, member: actor("bea") });
+    const position = async (credential: string | undefined) => {
+      const answer = await w.act(credential, projectStanding, { project: hidden });
+      return answer.ok ? (answer.value as { position: string }).position : answer.code;
+    };
+    assert.equal(await position("scheduler"), "uninvited");
+    assert.equal(await position("operator"), "uninvited");
+    assert.equal(await position("ai:ann"), "joined");
+    assert.equal(await position("ai:bea"), "invited");
+    // canon:86wenk — An AI credential sees no more than the one it acts for
+    const open = await w.project("ann", "Open", "discoverable");
+    assert.equal((await w.look("session:fay", projectStanding, { project: open })).position, "uninvited");
+    refusedWith(
+      await w.act("ai:fay", projectStanding, { project: open }),
+      "project_absent",
+      "an assistant carries no custody, so it is never told it works where its member does not",
+    );
+    assert.equal(await position("ai-team"), "project_absent");
+    assert.equal(await position(undefined), "project_absent");
+    refusedWith(
+      await w.door({ op: "project_standing", args: { project: "nope" }, credential: "scheduler" }),
+      "arguments_malformed",
+    );
+  },
+
+  // canon:fsnmfh — Existence reaches outsiders only through the directory and two named exceptions
+  // canon:q57y69 — The directory is paged and says its limit
+  // canon:m3nb22 — A count is a disclosure
+  "the directory pages the discoverable projects the caller is not in, with their own request": async (state) => {
+    const w = await team(state);
+    const projects: ProjectId[] = [];
+    for (const name of ["One", "Two", "Three"]) projects.push(await w.project("ann", name, "discoverable"));
+    await w.project("ann", "Hidden", "hidden");
+    const ordered = [...projects].sort();
+    const [first, second, third] = ordered as [ProjectId, ProjectId, ProjectId];
+    await w.done("session:bea", requestToJoin, { project: second, comment: "may I?" as Remark });
+    const page = await w.look("session:bea", directory, { after: null, limit: 2 });
+    assert.equal(page.limit, 2);
+    assert.equal(page.more, true);
+    assert.deepEqual(
+      page.entries.map((e) => [e.project, e.request]),
+      [
+        [first, null],
+        [second, "open"],
+      ],
+    );
+    const next = await w.look("session:bea", directory, { after: page.after, limit: 500 });
+    assert.deepEqual([next.entries.map((e) => e.project), next.limit, next.more], [[third], 100, false]);
+    assert.deepEqual((await w.look("session:ann", directory, { after: null, limit: 10 })).entries, []);
+    refusedWith(await w.act("session:bea", directory, { after: null, limit: 0 }), "arguments_malformed");
+    refusedWith(await w.act("bare:bea", directory, { after: null, limit: 1 }), "not_a_session");
+  },
+});

@@ -1,6 +1,6 @@
 # `kernel/dimension`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. It binds each item to its implementation in `src/`; the tests in `test/` reach the package only through the contract, in Node and, for a read over a real store, in workerd (`test/workers/`).
 
 ## Keys this package implements
 

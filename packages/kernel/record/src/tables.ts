@@ -1,0 +1,176 @@
+// The record's one set of tables, kept by the store in every scope. Every row names the project its bundle is recorded
+// under (`null` for a team-wide scope), so that statements through a project's handle read only that project's rows.
+import {
+  declareTable,
+  type EveryScopeDeclaration,
+  parsePackageName,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+
+function table(declared: Parameters<typeof declareTable>[0]): TableDeclaration {
+  const outcome = declareTable(declared);
+  if (!outcome.ok) throw new TypeError(`record: a table of its own is refused (${outcome.code})`);
+  return outcome.value;
+}
+
+/** The live record: one row per bundle not deleted, naming its live version, the producing team its creation wrote,
+ *  whether a member has authored any live version of it, its pending annotations as its last write left them, and its
+ *  re-evaluation flag. */
+export const BUNDLES = table({
+  name: "bundles",
+  mode: "mutable",
+  key: ["id"],
+  purge: "clear",
+  bundleColumn: "id",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, stamp INTEGER NOT NULL, state TEXT NOT NULL, version TEXT NOT NULL, versions INTEGER NOT NULL, team TEXT, member_authored INTEGER NOT NULL, open_annotations INTEGER NOT NULL, flag_at TEXT, flag_cause TEXT, flag_source TEXT)`,
+        sql`CREATE INDEX ${t}_by_project ON ${t} (project, id)`,
+        sql`CREATE INDEX ${t}_by_flag ON ${t} (project, flag_at)`,
+      ],
+    },
+  ],
+});
+
+/** Every version a bundle has had, live or kept as a diverged branch, in the order written: its base, how and by whom
+ *  it was written, its instant and stamp, its files (path, how held, digest and size, as JSON), the branches it
+ *  resolved, and a re-evaluation's note. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export const VERSIONS = table({
+  name: "versions",
+  mode: "append-only",
+  key: ["bundle", "version"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, version TEXT NOT NULL, seq INTEGER NOT NULL, base TEXT, kind TEXT NOT NULL, live INTEGER NOT NULL, writer TEXT NOT NULL, operation TEXT, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL, stamp INTEGER NOT NULL, files TEXT NOT NULL, resolves TEXT NOT NULL, note TEXT)`,
+      ],
+    },
+  ],
+});
+
+/** The text of every inline file a bundle's versions hold, once per digest. */
+export const TEXTS = table({
+  name: "texts",
+  mode: "append-only",
+  key: ["bundle", "sha256"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, sha256 TEXT NOT NULL, text TEXT NOT NULL)`],
+    },
+  ],
+});
+
+/** The edges every live bundle's front matter holds, kept beside it so the reverse direction is read, never written by
+ *  hand: rewritten from the document at each of its source's writes. */
+// canon:qa6me6 — An edge is written on the object that depends on its target
+export const EDGES = table({
+  name: "edges",
+  mode: "mutable",
+  key: ["source", "position"],
+  purge: "clear",
+  bundleColumn: "source",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (source TEXT NOT NULL, position INTEGER NOT NULL, project TEXT, target TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY (source, position))`,
+        sql`CREATE INDEX ${t}_by_target ON ${t} (target)`,
+      ],
+    },
+  ],
+});
+
+/** The annotations bundles hold, never edited or deleted. */
+// canon:ddrzt8 — An annotation is never edited or deleted
+export const ANNOTATIONS = table({
+  name: "annotations",
+  mode: "append-only",
+  key: ["id"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (id TEXT NOT NULL, bundle TEXT NOT NULL, project TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle)`,
+      ],
+    },
+  ],
+});
+
+/** How each addressed annotation was answered, beside it: one row per annotation, never replaced. */
+// canon:jzbc4v — Addressing an annotation records the response, when and by whom
+export const ADDRESSINGS = table({
+  name: "addressings",
+  mode: "append-only",
+  key: ["annotation"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (annotation TEXT NOT NULL, bundle TEXT NOT NULL, project TEXT, response TEXT NOT NULL, substantive INTEGER NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL)`,
+      ],
+    },
+  ],
+});
+
+/** The append-only deletion record: one entry per gated deletion. */
+// canon:vts0jw — A deletion needs a reason, preservation and a cascade
+export const DELETIONS = table({
+  name: "deletions",
+  mode: "append-only",
+  key: ["bundle"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
+      ],
+    },
+  ],
+});
+
+/** The change feed: one row per change, written in the change's own commit; its `write_order` is its position. */
+// canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+// canon:g38qjw — The change feed is emitted from the first version
+export const FEED = table({
+  name: "feed",
+  mode: "append-only",
+  key: ["bundle", "change", "entry"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, type TEXT NOT NULL, change TEXT NOT NULL, entry TEXT NOT NULL, version TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, at TEXT NOT NULL)`,
+      ],
+    },
+  ],
+});
+
+const NAME = parsePackageName("@civicsmith/kernel-record");
+if (!NAME.ok) throw new TypeError("record: its own name is refused");
+
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
+export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
+  name: NAME.value,
+  tables: Object.freeze([BUNDLES, VERSIONS, TEXTS, EDGES, ANNOTATIONS, ADDRESSINGS, DELETIONS, FEED]),
+  idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([]),
+});

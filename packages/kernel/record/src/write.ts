@@ -1,0 +1,1117 @@
+// The one write path: a write is prepared (its files checked, its document read, the producing team and the id
+// settled, the record's computed fields written in), judged by the gate, and landed in the caller's transaction as a
+// new live version or, over a base that no longer matches, as a kept branch.
+import {
+  canonicalJson,
+  composeId,
+  type FrontMatterFields,
+  type FrontMatterFinding,
+  type FrontMatterValue,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  normalizeObjectType,
+  type ObjectTypeName,
+  type Outcome,
+  parseSchemaStamp,
+  parseSha256,
+  parseTeamSlug,
+  readDocument,
+  type SchemaStamp,
+  sha256,
+  type TeamSlugMalformed,
+  writeDocument,
+  writeSchemaStamp,
+} from "@civicsmith/kernel-grammar";
+import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
+import {
+  type Actor,
+  allocateId,
+  append,
+  joinTransaction,
+  recordId,
+  run,
+  type Scope,
+  type Statement,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import type {
+  BaseUnknown,
+  BranchUnknown,
+  BundleUnknown,
+  BundleView,
+  CheckReader,
+  CheckSubject,
+  ChecksFailed,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DigestMismatch,
+  Diverged,
+  Divergence,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  FieldsUndeclared,
+  FileOversize,
+  Finding,
+  GivenFile,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  NotAccretive,
+  PathMalformed,
+  Promoted,
+  Promotion,
+  RecordHold,
+  StampChanged,
+  TeamUnreadable,
+  TeamUnstated,
+  TypeNotOwned,
+  VersionKey,
+  Writer,
+} from "../contract.ts";
+import { anyError, runGate, type ScopedReader } from "./checks.ts";
+import { edgesTo, TEAM_WIDE } from "./edges.ts";
+import { Hold, type Kernel } from "./kernel.ts";
+import { OperationValue } from "./operations.ts";
+import { accept, refuse } from "./outcome.ts";
+import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
+import {
+  type BundleRow,
+  bundleRow,
+  DOCUMENT,
+  deleted,
+  edgesIn,
+  query,
+  type Reach,
+  textOf,
+  type VersionRow,
+  versionRow,
+  viewOf,
+  visible,
+  type WriterReader,
+} from "./rows.ts";
+import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, TEXTS, VERSIONS } from "./tables.ts";
+import type { TypeValue } from "./types.ts";
+import { utf8Length } from "./words.ts";
+
+/** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
+ *  of that leaves room for the rest of the row. */
+export const INLINE_MAX = 1_048_576;
+
+/** Core fields the record writes at every write that is not a replay, so a writer may leave them out. */
+const RECORD_WRITTEN: readonly string[] = [
+  "id",
+  "created",
+  "last_updated",
+  "group",
+  "annotations_open",
+  "reeval_pending",
+];
+
+// ---- reaching the record ----
+
+/** The reach of a write: the hold's place, through the caller's transaction joined with the record's handle there. */
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
+// canon:qhey1v — The record's kernel promises a commit and an outbox, not a product-wide transaction
+export function writeReach(hold: Hold, tx: Transaction): Reach {
+  hold.kernel.serve();
+  const place = hold.writePlace;
+  return { ...place, tx: joinTransaction(tx, place.store) };
+}
+
+/** The reach of a read: the hold's place, outside any transaction, or `null` for a hold that reaches no bundle. */
+export function readReach(hold: Hold): Reach | null {
+  hold.kernel.serve();
+  const place = hold.place;
+  return place === null ? null : { ...place, tx: null };
+}
+
+/** Rebuilds the writer a version names, from the operations the kernel holds. */
+export function writerReader(kernel: Kernel): WriterReader {
+  return (stored) => {
+    if (stored.writer !== "mechanical" || stored.operation === null) return { writer: "authored" };
+    const at = stored.operation.lastIndexOf("#");
+    const owner = stored.operation.slice(0, at);
+    const name = stored.operation.slice(at + 1);
+    const known = kernel.packages.get(owner)?.operations.get(name);
+    const operation = known ?? new OperationValue(owner as OperationValue["owner"], name, []);
+    return {
+      writer: "mechanical",
+      operation: operation as unknown as Extract<Writer, { writer: "mechanical" }>["operation"],
+    };
+  };
+}
+
+const storedWriter = (writer: Writer): { readonly writer: string; readonly operation: string | null } => {
+  if (writer.writer === "authored") return { writer: "authored", operation: null };
+  const operation = OperationValue.of(writer.operation);
+  return { writer: "mechanical", operation: `${operation.owner}#${operation.name}` };
+};
+
+/** The live state of a bundle the hold reaches and the caller may see: its row, its live version and its view. */
+export type Live = { readonly row: BundleRow; readonly version: VersionRow; readonly view: BundleView };
+
+/** Reads a bundle's live state, or `null` when the hold does not reach it or the caller may not see it. */
+export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: string): Live | null {
+  if (ctx !== null && !visible(ctx.sight, reach.project)) return null;
+  const row = bundleRow(reach, id);
+  if (row === null) return null;
+  const version = versionRow(reach, id, row.version, writerReader(hold.kernel));
+  if (version === null) throw new Error("record: a live bundle's version is held");
+  return { row, version, view: viewOf(reach, row, version) };
+}
+
+// Reads the live view of a bundle in another scope the kernel holds a handle on, outside the write's transaction.
+function viewElsewhere(kernel: Kernel, scope: Scope, id: string): BundleView | null {
+  const store = kernel.handleOn(scope, null);
+  if (store === null) return null;
+  const reach: Reach = { store, scope, project: null, tx: null };
+  const row = bundleRow(reach, id);
+  if (row === null) return null;
+  const version = versionRow(reach, id, row.version, writerReader(kernel));
+  return version === null ? null : viewOf(reach, row, version);
+}
+
+/** The reader a check is given: a bundle's live view by id in the scopes it declared, looked for first where the
+ *  write is and then in each team-wide scope. A project scope is read only on the write's own project. */
+// canon:ta5ckm — A check is fed identical input wherever it runs
+export function readerFor(kernel: Kernel, reach: Reach): ScopedReader {
+  return (scopes) =>
+    (id): BundleView | null => {
+      const allowed = (scope: Scope): boolean => scopes === "all" || scopes.includes(scope);
+      if (allowed(reach.scope)) {
+        const row = bundleRow(reach, id);
+        if (row !== null) {
+          const version = versionRow(reach, id, row.version, writerReader(kernel));
+          if (version !== null) return viewOf(reach, row, version);
+        }
+      }
+      for (const scope of TEAM_WIDE) {
+        if (scope === reach.scope || !allowed(scope)) continue;
+        const view = viewElsewhere(kernel, scope, id);
+        if (view !== null) return view;
+      }
+      return null;
+    };
+}
+
+/** What the record's own checks are given for a subject written or held where the reach is. */
+export function ownContext(
+  kernel: Kernel,
+  reach: Reach,
+  subject: string,
+  at: Instant | null,
+  legacyReadable: boolean,
+  creating: boolean,
+): OwnContext {
+  const read: CheckReader = readerFor(kernel, reach)("all");
+  return {
+    kernel,
+    at,
+    legacyReadable,
+    creating,
+    // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
+    // canon:aj9ta0 — Every edge's target resolves
+    // canon:vts0jw — A deletion needs a reason, preservation and a cascade
+    resolves: (target) =>
+      read(target as Id<string>) !== null ||
+      deleted(reach, target) ||
+      TEAM_WIDE.some((scope) => {
+        const store = scope === reach.scope ? null : kernel.handleOn(scope, null);
+        return store !== null && deleted({ store, scope, project: null, tx: null }, target);
+      }),
+    citers: () =>
+      edgesTo(kernel, reach, subject)
+        .filter((held) => held.derived.edge.status !== "severed" && held.derived.from !== subject)
+        .map((held) => held.derived.from),
+    citationsElsewhere: () => {
+      if (reach.project === null) return null;
+      const [row] = query(
+        reach,
+        sql`SELECT count(*) AS held FROM ${EDGES} WHERE project IS ${reach.project} AND source <> ${subject}`,
+      );
+      return Number(row?.held ?? 0);
+    },
+  };
+}
+
+/** The annotations on the bundle not yet addressed. */
+export function pendingAnnotations(reach: Reach, bundle: string): number {
+  const [row] = query(
+    reach,
+    sql`SELECT count(*) AS pending FROM ${ANNOTATIONS} AS a WHERE a.bundle = ${bundle} AND NOT EXISTS (SELECT 1 FROM ${ADDRESSINGS} AS d WHERE d.annotation = a.id)`,
+  );
+  return Number(row?.pending ?? 0);
+}
+
+/** Runs a statement that writes the record's own mutable rows; a refusal is a defect of the record's own statements. */
+export function write(reach: Reach, statement: Statement): void {
+  if (reach.tx === null) throw new Error("record: a write goes through a transaction");
+  const outcome = run(reach.tx, statement);
+  if (!outcome.ok) throw new Error(`record: its own statement is refused (${outcome.code})`);
+}
+
+/** Adds a row to one of the record's append-only tables; a row already held whole is a no-op. */
+export function add(reach: Reach, table: Parameters<typeof append>[1], row: Parameters<typeof append>[2]): boolean {
+  if (reach.tx === null) throw new Error("record: a write goes through a transaction");
+  const outcome = append(reach.tx, table, row);
+  if (!outcome.ok) {
+    if (outcome.code === "key_held") return false;
+    throw new Error(`record: its own row is refused (${outcome.code})`);
+  }
+  return true;
+}
+
+/** Adds a change-feed row, in the commit of the change it reports. */
+// canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+// canon:g38qjw — The change feed is emitted from the first version
+export function feed(
+  reach: Reach,
+  ctx: CallContext,
+  change: { readonly bundle: string; readonly type: string; readonly change: string; readonly entry: string },
+  version: string,
+  at: Instant,
+): void {
+  add(reach, FEED, {
+    bundle: change.bundle,
+    project: reach.project,
+    type: change.type,
+    change: change.change,
+    entry: change.entry,
+    version,
+    by_actor: ctx.caller,
+    class: ctx.class,
+    at,
+  });
+}
+
+// ---- files ----
+
+type CheckedFiles = { readonly held: readonly HeldFile[]; readonly texts: ReadonlyMap<string, string> };
+
+// A path within a bundle: not empty or absolute, with no empty, `.` or `..` segment and no backslash.
+const pathMalformed = (path: string): boolean =>
+  typeof path !== "string" ||
+  path === "" ||
+  path.includes("\\") ||
+  path.split("/").some((segment) => segment === "" || segment === "." || segment === "..");
+
+/** Checks the files a write gives and computes each inline file's digest and size; while judging, what a write would
+ *  be refused for is passed over, so the gate's findings are still given. */
+// canon:nh7zae — A stored digest is of the stored bytes
+// canon:ftnt87 — A large file's bytes are not checked for existence at the write
+function checkFiles(
+  files: readonly GivenFile[],
+  judging: boolean,
+): Outcome<CheckedFiles, PathMalformed | FileOversize | DigestMismatch, { readonly paths?: readonly string[] }> {
+  const paths = files.map((file) => file.path);
+  const malformed = paths.filter((path, i) => pathMalformed(path) || paths.indexOf(path) !== i);
+  if (malformed.length > 0 && !judging) return refuse("path_malformed", { paths: malformed });
+  const oversize = files
+    .filter((file) => file.held === "inline" && utf8Length(file.text) > INLINE_MAX)
+    .map((file) => file.path);
+  if (oversize.length > 0 && !judging) return refuse("file_oversize", { paths: oversize });
+  const held: HeldFile[] = [];
+  const texts = new Map<string, string>();
+  const mismatched: string[] = [];
+  for (const file of files) {
+    if (file.held === "inline") {
+      const digest = sha256(file.text);
+      if (file.sha256 !== null && file.sha256 !== digest) mismatched.push(file.path);
+      held.push(Object.freeze({ held: "inline", path: file.path, sha256: digest, bytes: utf8Length(file.text) }));
+      texts.set(file.path, file.text);
+    } else {
+      if (!parseSha256(file.sha256).ok) mismatched.push(file.path);
+      if (!Number.isSafeInteger(file.bytes) || file.bytes < 0)
+        throw new RangeError("record: a large file's size is a whole number");
+      held.push(Object.freeze({ held: "large", path: file.path, sha256: file.sha256, bytes: file.bytes }));
+    }
+  }
+  if (mismatched.length > 0 && !judging) return refuse("digest_mismatch", { paths: mismatched });
+  return accept({ held, texts });
+}
+
+/** The files of a new version: those of the version it starts from, each given file written over its path. */
+// canon:qntnsa — Written files are complete documents, never diffs
+function mergeFiles(base: readonly HeldFile[], given: readonly HeldFile[]): readonly HeldFile[] {
+  const byPath = new Map<string, HeldFile>();
+  for (const file of base) byPath.set(file.path, file);
+  for (const file of given) byPath.set(file.path, file);
+  return Object.freeze([...byPath.values()]);
+}
+
+// ---- the document ----
+
+const second = (at: Instant): Instant => instantAt(Date.parse(at), "second");
+
+/** What the record writes into a document: its id, its creation instant, the write's instant, the producing team,
+ *  the pending annotations and whether a re-evaluation is pending. */
+export type Computed = {
+  readonly id: string;
+  readonly created: Instant | string;
+  readonly at: Instant;
+  readonly team: string | null;
+  readonly openAnnotations: number;
+  readonly reevalPending: boolean;
+};
+
+/** The fields with each state-history entry the write adds past those its base holds given the write's instant and
+ *  the caller as its author, over whatever the writer stated: the record computes both, as it does for every write. */
+// canon:mht3h3 — State history is append-only, each entry with its reason
+// canon:q7cwva — A promotion's instant is the real time of the write
+// canon:ca16ch — The credential that delivers an act decides when the record changes
+export function attributeEntries(
+  fields: FrontMatterFields,
+  baseFields: FrontMatterFields | null,
+  at: Instant,
+  by: Actor,
+): FrontMatterFields {
+  const history = fields.state_history;
+  const held = baseFields?.state_history;
+  if (!Array.isArray(history)) return fields;
+  const kept = Array.isArray(held) ? held.length : 0;
+  const entries = (history as readonly FrontMatterValue[]).map((entry, i) =>
+    i < kept || typeof entry !== "object" || entry === null || Array.isArray(entry)
+      ? entry
+      : { ...entry, at: second(at), by },
+  );
+  return { ...fields, state_history: entries as FrontMatterFields[string] };
+}
+
+/** Writes the document in the canonical layout with the record's computed fields over whatever it stated. */
+// canon:q7cwva — A promotion's instant is the real time of the write
+// canon:xvg0vd — The store's recorded producing team governs
+export function writeComputed(fields: FrontMatterFields, body: string, computed: Computed): string {
+  const out: Record<string, FrontMatterFields[string]> = { ...fields };
+  out.id = computed.id;
+  out.created = computed.created;
+  out.last_updated = second(computed.at);
+  out.group = computed.team;
+  out.annotations_open = computed.openAnnotations;
+  out.reeval_pending = computed.reevalPending;
+  return writeDocument(out as Parameters<typeof writeDocument>[0], body);
+}
+
+/** The subject the gate judges: a bundle as the write would leave it. */
+export function subjectOf(
+  id: string,
+  type: ObjectTypeName,
+  stamp: SchemaStamp,
+  writer: Writer,
+  author: { readonly by: Actor; readonly class: CallerClass },
+  documentText: string,
+  findings: readonly FrontMatterFinding[],
+  files: readonly HeldFile[],
+  text: (path: string) => string | null,
+  replaces: BundleView | null,
+): CheckSubject {
+  const read = readDocument(documentText);
+  const fields = read.fields ?? {};
+  return Object.freeze({
+    id: id as Id<string>,
+    writer,
+    by: author.by,
+    class: author.class,
+    type,
+    stamp,
+    fields,
+    frontMatterFindings: findings,
+    body: read.body,
+    edges: edgesIn(fields).edges,
+    files,
+    text,
+    replaces,
+  });
+}
+
+/** The text of an inline file by path: as given, or carried from the version the write starts from. */
+export function textReader(
+  reach: Reach,
+  bundle: string,
+  files: readonly HeldFile[],
+  given: ReadonlyMap<string, string>,
+): (path: string) => string | null {
+  return (path) => {
+    const own = given.get(path);
+    if (own !== undefined) return own;
+    const file = files.find((one) => one.path === path);
+    if (file === undefined || file.held !== "inline") return null;
+    return textOf(reach, bundle, file.sha256);
+  };
+}
+
+// ---- landing a version ----
+
+/** A version ready to land: everything the gate judged it by, and how it is kept. */
+export type Landing = {
+  readonly id: string;
+  readonly type: TypeValue;
+  readonly row: BundleRow | null;
+  readonly stamp: number;
+  readonly team: string | null;
+  readonly files: readonly HeldFile[];
+  readonly texts: ReadonlyMap<string, string>;
+  readonly subject: CheckSubject;
+  readonly kind:
+    | "created"
+    | "replayed"
+    | "revised"
+    | "accreted"
+    | "migrated"
+    | "diverged"
+    | "state_changed"
+    | "reevaluated";
+  readonly base: VersionKey | null;
+  readonly resolves: readonly VersionKey[];
+  readonly note: string | null;
+  readonly at: Instant;
+  readonly flagCleared: boolean;
+};
+
+const FEED_CHANGE: Readonly<Record<Landing["kind"], string>> = {
+  created: "created",
+  replayed: "created",
+  revised: "revised",
+  accreted: "accreted",
+  migrated: "revised",
+  diverged: "diverged",
+  state_changed: "state_changed",
+  reevaluated: "reevaluated",
+};
+
+/** Lands a version in the write's transaction: its texts, its history row and its change-feed row, and, when it is
+ *  live, the bundle's live row and its edges. Returns the version's key. */
+// canon:5dx1qg — A promotion lands whole or not at all
+// canon:q8xc05 — Promotion
+export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landing): VersionKey {
+  const seq = (landing.row?.versions ?? 0) + 1;
+  const version = `${landing.id}#${seq}` as VersionKey;
+  for (const file of landing.files) {
+    const text = landing.texts.get(file.path);
+    if (file.held === "inline" && text !== undefined) {
+      add(reach, TEXTS, { bundle: landing.id, sha256: file.sha256, text });
+    }
+  }
+  const writer = storedWriter(landing.subject.writer);
+  const live = landing.kind !== "diverged";
+  add(reach, VERSIONS, {
+    bundle: landing.id,
+    project: reach.project,
+    version,
+    seq,
+    base: landing.base,
+    kind: landing.kind,
+    live: live ? 1 : 0,
+    writer: writer.writer,
+    operation: writer.operation,
+    by_actor: ctx.caller,
+    class: ctx.class,
+    at: landing.at,
+    stamp: landing.stamp,
+    files: JSON.stringify(landing.files),
+    resolves: JSON.stringify(landing.resolves),
+    note: landing.note,
+  });
+  const state = typeof landing.subject.fields.current_state === "string" ? landing.subject.fields.current_state : "";
+  // A bundle a member has authored stays a member's whatever writes follow, so no later write lifts the guard.
+  // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
+  const memberAuthored = landing.subject.writer.writer === "authored" && ctx.class === "interface" ? 1 : 0;
+  if (!live) {
+    write(reach, sql`UPDATE ${BUNDLES} SET versions = ${seq} WHERE id = ${landing.id}`);
+  } else if (landing.row === null) {
+    write(
+      reach,
+      sql`INSERT INTO ${BUNDLES} (id, project, owner, type, stamp, state, version, versions, team, member_authored, open_annotations) VALUES (${landing.id}, ${reach.project}, ${hold.pkg.name}, ${landing.type.name}, ${landing.stamp}, ${state}, ${version}, ${seq}, ${landing.team}, ${memberAuthored}, 0)`,
+    );
+  } else {
+    const open = pendingAnnotations(reach, landing.id);
+    write(
+      reach,
+      sql`UPDATE ${BUNDLES} SET stamp = ${landing.stamp}, state = ${state}, version = ${version}, versions = ${seq}, member_authored = max(member_authored, ${memberAuthored}), open_annotations = ${open} WHERE id = ${landing.id}`,
+    );
+    if (landing.flagCleared) {
+      write(
+        reach,
+        sql`UPDATE ${BUNDLES} SET flag_at = NULL, flag_cause = NULL, flag_source = NULL WHERE id = ${landing.id}`,
+      );
+    }
+  }
+  if (live) writeEdges(reach, landing.id, landing.subject.edges);
+  feed(
+    reach,
+    ctx,
+    { bundle: landing.id, type: landing.type.name, change: FEED_CHANGE[landing.kind], entry: version },
+    version,
+    landing.at,
+  );
+  return version;
+}
+
+/** Rewrites the edges kept beside a bundle from what its document now holds. */
+// canon:qa6me6 — An edge is written on the object that depends on its target
+export function writeEdges(reach: Reach, source: string, edges: readonly Edge[]): void {
+  write(reach, sql`DELETE FROM ${EDGES} WHERE source = ${source}`);
+  edges.forEach((edge, position) => {
+    write(
+      reach,
+      sql`INSERT INTO ${EDGES} (source, position, project, target, kind, status, note) VALUES (${source}, ${position}, ${reach.project}, ${edge.target}, ${edge.kind}, ${edge.status}, ${edge.note})`,
+    );
+  });
+}
+
+// ---- divergence ----
+
+// The part of a file a divergence is judged by: a document's fields and body, without the fields the record computes
+// at every write; any other file's digest.
+function partOf(reach: Reach, bundle: string, file: HeldFile | undefined): string | null {
+  if (file === undefined) return null;
+  if (file.path !== DOCUMENT || file.held !== "inline") return file.sha256;
+  const text = textOf(reach, bundle, file.sha256);
+  if (text === null) return file.sha256;
+  const read = readDocument(text);
+  const fields = Object.fromEntries(
+    Object.entries(read.fields ?? {}).filter(([name]) => !COMPUTED_FIELDS.includes(name)),
+  ) as JsonValue;
+  return sha256(canonicalJson({ fields, body: read.body }));
+}
+
+function changedSince(reach: Reach, bundle: string, from: VersionRow, to: VersionRow): ReadonlySet<string> {
+  const paths = new Set([...from.files, ...to.files].map((file) => file.path));
+  const changed = new Set<string>();
+  for (const path of paths) {
+    const before = partOf(
+      reach,
+      bundle,
+      from.files.find((file) => file.path === path),
+    );
+    const after = partOf(
+      reach,
+      bundle,
+      to.files.find((file) => file.path === path),
+    );
+    if (before !== after) changed.add(path);
+  }
+  return changed;
+}
+
+/** Classifies a branch against the live version: the paths both changed since the branch's base. */
+// canon:ytjr6q — The divergence classifier has one implementation
+// canon:91jtw1 — Repairs for history, writes and divergence
+export function divergenceOf(
+  reach: Reach,
+  bundle: string,
+  base: VersionRow,
+  branch: VersionRow,
+  live: VersionRow,
+): Divergence {
+  const ours = changedSince(reach, bundle, base, branch);
+  const theirs = changedSince(reach, bundle, base, live);
+  const paths = [...ours].filter((path) => theirs.has(path)).sort();
+  return paths.length === 0
+    ? Object.freeze({ divergence: "disjoint" })
+    : Object.freeze({ divergence: "overlapping", paths: Object.freeze(paths) });
+}
+
+// ---- promote and judge ----
+
+type PromoteCode =
+  | BundleUnknown
+  | TypeNotOwned
+  | DocumentMissing
+  | DocumentUnreadable
+  | DigestMismatch
+  | PathMalformed
+  | FileOversize
+  | BaseUnknown
+  | BranchUnknown
+  | NotAccretive
+  | FieldsUndeclared
+  | CreationNotLowest
+  | CorrectionUnauthored
+  | StampChanged
+  | IdUnallocated
+  | IdHeld
+  | TeamUnreadable
+  | TeamUnstated
+  | TeamSlugMalformed
+  | ChecksFailed;
+
+type PromoteDetail = {
+  readonly findings?: readonly Finding[];
+  readonly frontMatter?: readonly FrontMatterFinding[];
+  readonly paths?: readonly string[];
+  readonly fields?: readonly string[];
+  readonly storeCode?: string;
+};
+
+type Prepared = { readonly landing: Landing; readonly findings: readonly Finding[]; readonly live: VersionRow | null };
+
+const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
+const sameValue = (a: unknown, b: unknown): boolean =>
+  canonicalJson((a ?? null) as JsonValue) === canonicalJson((b ?? null) as JsonValue);
+
+// What an accretive write changed or removed of what is already held: a field not kept or a list not extended, a body
+// or an inline file not kept as the start of its new text, a large file named anew.
+// canon:m3y9mz — Accretive adds need no base check
+// canon:7k1wtx — Accretive add
+function notAccreted(held: BundleView, subject: CheckSubject, heldText: (path: string) => string | null): string[] {
+  const changed: string[] = [];
+  for (const [name, before] of Object.entries(held.fields)) {
+    if (COMPUTED_FIELDS.includes(name)) continue;
+    const after = subject.fields[name];
+    const extended =
+      isList(before) &&
+      isList(after) &&
+      before.length <= after.length &&
+      before.every((entry, i) => sameValue(entry, after[i]));
+    if (!sameValue(before, after) && !extended) changed.push(name);
+  }
+  if (!subject.body.startsWith(held.body)) changed.push("body");
+  for (const file of held.files) {
+    if (file.path === DOCUMENT) continue;
+    const now = subject.files.find((one) => one.path === file.path);
+    if (now === undefined || now.sha256 === file.sha256) continue;
+    const before = heldText(file.path);
+    const after = subject.text(file.path);
+    if (
+      file.held !== "inline" ||
+      now.held !== "inline" ||
+      before === null ||
+      after === null ||
+      !after.startsWith(before)
+    ) {
+      changed.push(file.path);
+    }
+  }
+  return changed;
+}
+
+// Prepares a write at the instant given: everything `promote` refuses before landing, the subject, and the gate's
+// findings. Nothing is allocated or recorded here: a creation is judged under the id given, or under a placeholder of
+// its kind until the gate has passed it. While judging, what only a landing write is refused for is passed over.
+function prepare(
+  hold: Hold,
+  reach: Reach,
+  judging: boolean,
+  ctx: CallContext,
+  given: Promotion,
+  at: Instant,
+  assigned: string | null,
+): Outcome<Prepared, PromoteCode, PromoteDetail> {
+  const kernel = hold.kernel;
+  const files = checkFiles(given.files, judging);
+  if (!files.ok) return files;
+  const documentFile = files.value.held.find((file) => file.path === DOCUMENT);
+  if (documentFile === undefined) return refuse("document_missing");
+  const documentText = files.value.texts.get(DOCUMENT);
+  if (documentFile.held !== "inline" || documentText === undefined)
+    return refuse("document_unreadable", { frontMatter: [] });
+
+  const target = given.target;
+  let type: TypeValue | undefined;
+  let live: Live | null = null;
+  let kind: "create" | "replay" | "revise" | "accrete" | "migrate";
+  if ("create" in target) {
+    kind = "create";
+    type = hold.pkg.types.get(target.create);
+  } else if ("replay" in target) {
+    kind = "replay";
+    type = hold.pkg.types.get(target.replay);
+  } else {
+    live = liveOf(hold, reach, ctx, target.bundle);
+    if (live === null) return refuse("bundle_unknown");
+    type = hold.pkg.types.get(live.row.type);
+    kind = "accretive" in target ? "accrete" : "migrateTo" in target ? "migrate" : "revise";
+  }
+  if (type === undefined) return refuse("type_not_owned");
+  const creating = kind === "create" || kind === "replay";
+
+  const writerOf = writerReader(kernel);
+  const resolves: VersionKey[] = [];
+  for (const branch of given.resolves) {
+    const kept = live === null ? null : versionRow(reach, live.row.id, branch, writerOf);
+    if (kept === null || kept.live) {
+      if (!judging) return refuse("branch_unknown");
+      continue;
+    }
+    resolves.push(branch);
+  }
+
+  const read = readDocument(documentText);
+  const blocking = read.findings.filter(
+    (finding) =>
+      !finding.repairable &&
+      !(kind !== "replay" && finding.code === "core_field_missing" && RECORD_WRITTEN.includes(finding.key ?? "")),
+  );
+  if (read.fields === null || blocking.length > 0) return refuse("document_unreadable", { frontMatter: read.findings });
+  const fields = read.fields;
+
+  // The version the write starts from: the live one, or for a revision or a migration the base it names.
+  let base: VersionRow | null = null;
+  if (live !== null) {
+    if ("base" in target) {
+      base = versionRow(reach, live.row.id, target.base, writerOf);
+      if (base === null && !judging) return refuse("base_unknown");
+    }
+    base ??= live.version;
+  }
+  const diverged = live !== null && base !== null && base.version !== live.version.version;
+
+  // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
+  let stamp: SchemaStamp;
+  if (live !== null && "migrateTo" in target) {
+    const to = target.migrateTo;
+    stamp = { type: type.name, version: to };
+    const declared = Number.isSafeInteger(to) && to > live.row.stamp && type.schema(to) !== undefined;
+    if (!declared || fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
+  } else if (live !== null) {
+    stamp = { type: type.name, version: live.row.stamp };
+    if (fields.schema !== writeSchemaStamp(stamp)) return refuse("stamp_changed");
+  } else {
+    const stated = parseSchemaStamp(fields.schema);
+    stamp =
+      stated.ok &&
+      normalizeObjectType(stated.value.type) === type.name &&
+      type.schema(stated.value.version) !== undefined
+        ? { type: type.name, version: stated.value.version }
+        : { type: type.name, version: type.latest.version };
+  }
+
+  // canon:xvg0vd — The store's recorded producing team governs
+  // canon:vp9bes — A write that must name its producing team is never given a default
+  // canon:n69qqm — Documents already written under a wrong team are not rewritten
+  let team: string | null = live?.row.team ?? null;
+  if (kind === "create" || kind === "revise" || kind === "migrate") {
+    if (kernel.teamReader === null && !judging) return refuse("team_unreadable");
+  }
+  if (kind === "create") {
+    const recorded = kernel.teamReader?.() ?? null;
+    if (recorded !== null) team = recorded;
+    else if (fields.group === undefined || fields.group === null || fields.group === "") {
+      if (!judging) return refuse("team_unstated");
+      team = null;
+    } else {
+      const stated = parseTeamSlug(fields.group);
+      if (!stated.ok && !judging) return refuse("team_slug_malformed");
+      team = stated.ok ? stated.value : String(fields.group);
+    }
+  }
+  if (kind === "replay") team = typeof fields.group === "string" ? fields.group : null;
+
+  const writer = given.writer;
+  if (writer.writer === "mechanical" && OperationValue.of(writer.operation).owner !== hold.pkg.name) {
+    throw new TypeError("record: a mechanical write names an operation its own package declared");
+  }
+  const machine = type.schema(stamp.version)?.machine;
+  if (kind === "create" && writer.writer === "mechanical" && fields.current_state !== machine?.lowest && !judging) {
+    return refuse("creation_not_lowest");
+  }
+  // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
+  // canon:7k1wtx — Accretive add
+  if (
+    live !== null &&
+    kind !== "accrete" &&
+    writer.writer === "authored" &&
+    live.row.memberAuthored &&
+    ctx.class !== "interface" &&
+    !judging
+  ) {
+    return refuse("correction_unauthored");
+  }
+
+  let id: string;
+  if (live !== null) id = live.row.id;
+  else if ("create" in target) {
+    const core = type.kind.form === "opaque" ? "0".repeat(16) : "0000";
+    const placeholder = composeId(type.kind, target.year, core, target.slug);
+    id = assigned ?? (placeholder.ok ? placeholder.value : `${type.kind.prefix}-${target.year}-${core}`);
+  } else if ("replay" in target) {
+    id = target.id;
+  } else {
+    throw new TypeError("record: a write names a target");
+  }
+
+  // canon:5mzwff — A replayed creation carries the past's bytes verbatim
+  const baseFiles = base?.files ?? [];
+  let finalText = documentText;
+  if (kind !== "replay") {
+    const baseText = base === null ? null : textReader(reach, id, base.files, new Map())(DOCUMENT);
+    const baseFields = baseText === null ? null : readDocument(baseText).fields;
+    const stated = base === null ? fields : attributeEntries(fields, baseFields, at, ctx.caller);
+    finalText = writeComputed(stated, read.body, {
+      id,
+      created: baseFields?.created === undefined ? second(at) : String(baseFields.created),
+      at,
+      team,
+      openAnnotations: live === null ? 0 : pendingAnnotations(reach, id),
+      reevalPending: live !== null && live.row.flagAt !== null,
+    });
+  }
+  const texts = new Map(files.value.texts);
+  texts.set(DOCUMENT, finalText);
+  const finalDocument: HeldFile = Object.freeze({
+    held: "inline",
+    path: DOCUMENT,
+    sha256: sha256(finalText),
+    bytes: utf8Length(finalText),
+  });
+  const givenHeld = files.value.held.map((file) => (file.path === DOCUMENT ? finalDocument : file));
+  const newFiles = mergeFiles(baseFiles, givenHeld);
+  const replaces = live === null || base === null ? null : viewOf(reach, live.row, base);
+  const findings = kind === "replay" ? read.findings : readDocument(finalText).findings;
+  const subject = subjectOf(
+    id,
+    type.name,
+    stamp,
+    writer,
+    { by: ctx.caller, class: ctx.class },
+    finalText,
+    findings,
+    newFiles,
+    textReader(reach, id, newFiles, texts),
+    replaces,
+  );
+
+  if (kind === "accrete" && replaces !== null && !judging) {
+    const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
+    if (changed.length > 0) return refuse("not_accretive", { paths: changed });
+  }
+  if (!creating && !judging) {
+    const undeclared = undeclaredChanges(subject);
+    if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
+  }
+
+  // A replayed creation's instants are the past's, carried verbatim, so the write's own instant judges nothing.
+  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating);
+  const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach), own);
+  const landingKind = diverged
+    ? "diverged"
+    : kind === "create"
+      ? "created"
+      : kind === "replay"
+        ? "replayed"
+        : kind === "accrete"
+          ? "accreted"
+          : kind === "migrate"
+            ? "migrated"
+            : "revised";
+  return accept({
+    landing: {
+      id,
+      type,
+      row: live?.row ?? null,
+      stamp: stamp.version,
+      team,
+      files: newFiles,
+      texts,
+      subject,
+      kind: landingKind,
+      base: kind === "accrete" ? null : (base?.version ?? null),
+      resolves,
+      note: null,
+      at,
+      flagCleared: false,
+    },
+    findings: gate,
+    live: live?.version ?? null,
+  });
+}
+
+// Allocates a creation's id, or records a replayed creation's, once the gate has passed the write, so a refusal spends
+// none; answers `null` for a write to a live bundle, whose id is its own.
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+// canon:5dx1qg — A promotion lands whole or not at all
+function assignId(
+  hold: Hold,
+  tx: Transaction,
+  target: Promotion["target"],
+): Outcome<string | null, IdUnallocated | IdHeld, PromoteDetail> {
+  if ("create" in target) {
+    const type = hold.pkg.types.get(target.create);
+    if (type === undefined) throw new TypeError("record: a prepared creation's type is its owner's");
+    const allocated = allocateId(tx, type.kind, target.year, target.slug);
+    return allocated.ok ? accept(allocated.value) : refuse("id_unallocated", { storeCode: allocated.code });
+  }
+  if ("replay" in target) {
+    const type = hold.pkg.types.get(target.replay);
+    if (type === undefined) throw new TypeError("record: a prepared replay's type is its owner's");
+    const recorded = recordId(tx, type.kind, target.id);
+    if (recorded.ok) return accept(null);
+    if (recorded.code === "id_spent") return refuse("id_held");
+    throw new TypeError("record: a bound type's kind is declared");
+  }
+  return accept(null);
+}
+
+// canon:vnmq1y — Every change to a bundle goes through one write path
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+// canon:rbywqt — Where the gate runs
+// canon:343836 — A write over a stale base is never silently applied
+export function promote(
+  given: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  write: Promotion,
+): Outcome<Promoted | Diverged, PromoteCode, PromoteDetail> {
+  const hold = Hold.of(given);
+  const reach = writeReach(hold, tx);
+  const at = instantAt(hold.kernel.clock.now(), "millisecond");
+  const judged = prepare(hold, reach, false, ctx, write, at, null);
+  if (!judged.ok) return judged;
+  if (anyError(judged.value.findings)) return refuse("checks_failed", { findings: judged.value.findings });
+  const assigned = assignId(hold, tx, write.target);
+  if (!assigned.ok) return assigned;
+  const prepared = assigned.value === null ? judged : prepare(hold, reach, false, ctx, write, at, assigned.value);
+  if (!prepared.ok || anyError(prepared.value.findings)) {
+    throw new Error("record: a creation is judged alike under its placeholder and its allocated id");
+  }
+  const { landing, findings, live } = prepared.value;
+  const version = land(hold, reach, ctx, landing);
+  if (landing.kind === "diverged" && live !== null && landing.base !== null) {
+    const writerOf = writerReader(hold.kernel);
+    const base = versionRow(reach, landing.id, landing.base, writerOf);
+    const branch = versionRow(reach, landing.id, version, writerOf);
+    if (base === null || branch === null) throw new Error("record: a kept branch and its base are held");
+    return accept(
+      Object.freeze({
+        landed: "diverged",
+        bundle: landing.id as Id<string>,
+        branch: version,
+        live: live.version,
+        divergence: divergenceOf(reach, landing.id, base, branch, live),
+        at: landing.at,
+      }),
+    );
+  }
+  return accept(
+    Object.freeze({
+      landed: "promoted",
+      bundle: landing.id as Id<string>,
+      version,
+      at: landing.at,
+      files: landing.files,
+      warnings: findings.filter((finding) => finding.severity === "warning"),
+    }),
+  );
+}
+
+// canon:rbywqt — Where the gate runs
+// canon:2psv4g — There is one check codebase
+export function judge(
+  given: RecordHold,
+  ctx: CallContext,
+  write: Promotion,
+): Outcome<readonly Finding[], BundleUnknown | TypeNotOwned | DocumentMissing | DocumentUnreadable | StampChanged> {
+  const hold = Hold.of(given);
+  const reach = readReach(hold);
+  if (reach === null) return refuse("bundle_unknown");
+  const prepared = prepare(hold, reach, true, ctx, write, instantAt(hold.kernel.clock.now(), "millisecond"), null);
+  if (!prepared.ok) {
+    const code = prepared.code;
+    if (
+      code === "bundle_unknown" ||
+      code === "type_not_owned" ||
+      code === "document_missing" ||
+      code === "stamp_changed"
+    ) {
+      return refuse(code);
+    }
+    if (code === "document_unreadable") return refuse(code);
+    throw new Error(`record: judging passes over ${code}`);
+  }
+  return accept(prepared.value.findings);
+}
+
+// canon:ytjr6q — The divergence classifier has one implementation
+export function classifyDivergence(
+  given: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+  branch: VersionKey,
+): Outcome<Divergence, BundleUnknown | BranchUnknown> {
+  const hold = Hold.of(given);
+  const reach = readReach(hold);
+  const live = reach === null ? null : liveOf(hold, reach, ctx, bundle);
+  if (reach === null || live === null) return refuse("bundle_unknown");
+  const writerOf = writerReader(hold.kernel);
+  const kept = versionRow(reach, bundle, branch, writerOf);
+  if (kept === null || kept.live || kept.base === null) return refuse("branch_unknown");
+  const base = versionRow(reach, bundle, kept.base, writerOf);
+  if (base === null) throw new Error("record: a kept branch's base is held");
+  return accept(divergenceOf(reach, bundle, base, kept, live.version));
+}
+
+/** The view the subject replaces, and what the gate is given, for a write made by the record itself on a live
+ *  bundle: a state change or a re-evaluation. The fields it writes are made from the held ones and the write's one
+ *  instant. */
+// canon:q7cwva — A promotion's instant is the real time of the write
+export function prepareOwnWrite(
+  hold: Hold,
+  reach: Reach,
+  ctx: CallContext,
+  live: Live,
+  fieldsOf: (fields: FrontMatterFields, at: Instant) => FrontMatterFields,
+  kind: "state_changed" | "reevaluated",
+  note: string | null,
+): { readonly landing: Landing; readonly findings: readonly Finding[] } {
+  const kernel = hold.kernel;
+  const type = hold.pkg.types.get(live.row.type);
+  if (type === undefined) throw new Error("record: the bundle's type is its owner's");
+  const at = instantAt(kernel.clock.now(), "millisecond");
+  const writer: Writer = { writer: "authored" };
+  const fields = fieldsOf(live.view.fields, at);
+  const text = writeComputed(fields, live.view.body, {
+    id: live.row.id,
+    created: String(live.view.fields.created ?? second(at)),
+    at,
+    team: live.row.team,
+    openAnnotations: pendingAnnotations(reach, live.row.id),
+    reevalPending: kind === "reevaluated" ? false : live.row.flagAt !== null,
+  });
+  const documentFile: HeldFile = Object.freeze({
+    held: "inline",
+    path: DOCUMENT,
+    sha256: sha256(text),
+    bytes: utf8Length(text),
+  });
+  const files = mergeFiles(live.version.files, [documentFile]);
+  const texts = new Map([[DOCUMENT, text]]);
+  const stamp: SchemaStamp = { type: type.name, version: live.row.stamp };
+  const subject = subjectOf(
+    live.row.id,
+    type.name,
+    stamp,
+    writer,
+    { by: ctx.caller, class: ctx.class },
+    text,
+    readDocument(text).findings,
+    files,
+    textReader(reach, live.row.id, files, texts),
+    live.view,
+  );
+  const own = ownContext(kernel, reach, live.row.id, at, false, false);
+  const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach), own);
+  return {
+    landing: {
+      id: live.row.id,
+      type,
+      row: live.row,
+      stamp: live.row.stamp,
+      team: live.row.team,
+      files,
+      texts,
+      subject,
+      kind,
+      base: live.version.version,
+      resolves: [],
+      note,
+      at,
+      flagCleared: kind === "reevaluated",
+    },
+    findings,
+  };
+}

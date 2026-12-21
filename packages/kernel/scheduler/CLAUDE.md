@@ -1,6 +1,6 @@
 # `kernel/scheduler`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. The implementation is in `src/`; its cases run in workerd (`test/workers/`, through `tools/workers-test`).
 
 ## Keys this package implements
 

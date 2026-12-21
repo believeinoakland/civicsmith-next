@@ -7,6 +7,15 @@
 
 import type { Branded, Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, Op, OpDescription, OpName } from "@civicsmith/kernel-ops";
+import { machineConnectionGrade as machineConnectionGradeImpl } from "./src/grade.ts";
+import {
+  askForWork as askForWorkImpl,
+  bindWorkPackage as bindWorkPackageImpl,
+  createWork as createWorkImpl,
+  registerRoute as registerRouteImpl,
+} from "./src/kernel.ts";
+import { declareWorkKind as declareWorkKindImpl, parseWorkRequestId as parseWorkRequestIdImpl } from "./src/kinds.ts";
+import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
 
 // ---- the work kernel ----
 
@@ -16,7 +25,7 @@ export type WorkKernel = Branded<object, "WorkKernel">;
 
 /** Takes the randomness request ids are drawn from (given, never drawn directly), and returns a work kernel with no
  *  kind and no route. */
-export declare function createWork(randomness: { fill(bytes: Uint8Array): void }): WorkKernel;
+export const createWork: (randomness: { fill(bytes: Uint8Array): void }) => WorkKernel = createWorkImpl;
 
 // ---- requests and proposals ----
 
@@ -28,7 +37,8 @@ export type WorkRequestId = Branded<string, "WorkRequestId">;
 export type WorkRequestIdMalformed = "work_request_id_malformed";
 
 /** Takes a value from outside, as a receiving op's parser reads it, and returns it as a request id, or refuses it. */
-export declare function parseWorkRequestId(value: unknown): Outcome<WorkRequestId, WorkRequestIdMalformed>;
+export const parseWorkRequestId: (value: unknown) => Outcome<WorkRequestId, WorkRequestIdMalformed> =
+  parseWorkRequestIdImpl;
 
 /** What a route sends to a kind's receiving op: the request it answers, and the proposal. Whoever did the work, the
  *  receiving op reads which from its call context's class, and holds what it receives apart from the record until a
@@ -60,15 +70,19 @@ export type WorkKind<Q extends JsonValue, P extends JsonValue> = Branded<
 /** The name is not lower-case words of `[a-z0-9]` joined by underscores. */
 export type WorkKindMalformed = "work_kind_malformed";
 
+/** The receiving op does not admit both the member's class and the assistant's, through which the route that did the
+ *  work sends the result. */
+export type WorkReceiverClosed = "work_receiver_closed";
+
 /** Takes a kind's name, the op that receives its results (an op that proposes, taking a request id and a proposal)
  *  and whether accepting its proposal vouches, and returns the kind, or refuses it. The declaring package states both
  *  types, as `declareWorkKind<Q, P>(…)`: what is asked appears in no argument. Pure: it registers nothing. An
  *  authored op cannot be named as a receiver, so an authored act is never routed. */
-export declare function declareWorkKind<Q extends JsonValue, P extends JsonValue>(
+export const declareWorkKind: <Q extends JsonValue, P extends JsonValue>(
   name: string,
   receiver: Op<Proposed<P>, JsonValue, string, "propose">,
   vouches: boolean,
-): Outcome<WorkKind<Q, P>, WorkKindMalformed>;
+) => Outcome<WorkKind<Q, P>, WorkKindMalformed | WorkReceiverClosed> = declareWorkKindImpl;
 
 // ---- an asking package's hold ----
 
@@ -86,11 +100,15 @@ export type WorkKindTaken = "work_kind_taken";
 /** Takes the work kernel, the asking package's name and the kinds of work it asks for, and returns its hold, or
  *  refuses. Called once per package by the composition root, at startup, which alone holds the work kernel; the hold
  *  is then the package's alone. */
-export declare function bindWorkPackage(
+export const bindWorkPackage: (
   work: WorkKernel,
   owner: OpDescription["owner"],
   kinds: readonly WorkKind<JsonValue, JsonValue>[],
-): Outcome<WorkHold, WorkPackageBound | WorkKindNotOwned | WorkKindTaken, { readonly heldBy?: OpDescription["owner"] }>;
+) => Outcome<
+  WorkHold,
+  WorkPackageBound | WorkKindNotOwned | WorkKindTaken,
+  { readonly heldBy?: OpDescription["owner"] }
+> = bindWorkPackageImpl;
 
 // ---- routes ----
 
@@ -124,7 +142,8 @@ export type AssistantAbsent = "assistant_absent";
 /** How a member hands a request the member's route keeps to the assistant: takes the context of the member's call that
  *  starts the run and the request, and gives the request, with that context, to the assistant's route; or refuses with
  *  work's code or the assistant's route's own. The member's route is given it with every request, and keeps it with
- *  the request; it is the only way a request reaches the assistant's route. */
+ *  the request; it is the only way a request reaches the assistant's route. A request not in the form `askForWork`
+ *  makes, of a bound kind and for its receiving op, is a defect. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type HandOver = (
   ctx: CallContext,
@@ -156,7 +175,7 @@ export type RouteRegistered = "route_registered";
 /** Takes the work kernel and a route its package offers, and registers it, or refuses while one of its kind is
  *  registered. Called by the composition root at startup; a route is never withdrawn, and whether it takes work is its
  *  own, read from durable state. */
-export declare function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered>;
+export const registerRoute: (work: WorkKernel, route: Route) => Outcome<true, RouteRegistered> = registerRouteImpl;
 
 // ---- asking ----
 
@@ -170,13 +189,13 @@ export type RouteAbsent = "route_absent";
  *  assistant's is registered, returning the request's id; or refuses with work's code or the route's own. The asking
  *  package is not told who will do the work, and receives the result only through its receiving op. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare function askForWork<Q extends JsonValue, P extends JsonValue>(
+export const askForWork: <Q extends JsonValue, P extends JsonValue>(
   hold: WorkHold,
   ctx: CallContext,
   kind: WorkKind<Q, P>,
   ask: Q,
   subject: Id<string> | null,
-): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
+) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> = askForWorkImpl;
 
 // ---- taking a proposal up ----
 
@@ -194,7 +213,6 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
 /** The accepting act's arguments, the same for every kind of proposal: the request whose proposal is taken up, and how.
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
  *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. */
-// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly request: WorkRequestId; readonly taken: Uptake<P> };
 
@@ -205,10 +223,10 @@ export type OwnWordsRequired = "own_words_required";
 /** Takes a kind and how its proposal is being taken up, and returns the uptake, or refuses one that would have a
  *  member vouch for words not their own. Pure. Every accepting act asks it before it writes. */
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
-export declare function judgeUptake<Q extends JsonValue, P extends JsonValue>(
+export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
   kind: WorkKind<Q, P>,
   taken: Uptake<P>,
-): Outcome<Uptake<P>, OwnWordsRequired>;
+) => Outcome<Uptake<P>, OwnWordsRequired> = judgeUptakeImpl;
 
 // ---- the grade a machine-proposed connection carries ----
 
@@ -236,4 +254,5 @@ export type MachineConnectionGrade =
 /** Takes how a machine-proposed link is established and whether what is proposed is a reading, and returns the grade
  *  it carries: the grade the record earns, never more, and never A for a reading. Pure. */
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
-export declare function machineConnectionGrade(established: LinkEstablished, reading: boolean): MachineConnectionGrade;
+export const machineConnectionGrade: (established: LinkEstablished, reading: boolean) => MachineConnectionGrade =
+  machineConnectionGradeImpl;

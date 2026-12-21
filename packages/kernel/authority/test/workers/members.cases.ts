@@ -1,0 +1,495 @@
+// Members through authority's ops in workerd: the claim, invitations, enrollment, capabilities, status, expertise, the
+// pairing, the hosting account's holder and what a caller reads of a member.
+import assert from "node:assert/strict";
+import { admitCaller } from "@civicsmith/kernel-ops";
+import { bindPackage, parsePackageName, read, sql } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  AUTHORITY_PACKAGE,
+  type Cover,
+  checkHandle,
+  claim,
+  confirmExpertise,
+  deactivateMember,
+  declareExpertise,
+  type ExpertiseLabel,
+  enroll,
+  type InvitationId,
+  installClaim,
+  inviteMember,
+  MEMBERS_EXPOSURE,
+  type MemberSecrets,
+  memberFacts,
+  membersWithExpertise,
+  ownFacts,
+  type Remark,
+  reactivateMember,
+  recordHostingHolder,
+  registerMemberSecrets,
+  roster,
+  setCapabilities,
+  setPairingPublished,
+  startAuthority,
+  withdrawConfirmation,
+  withdrawInvitation,
+} from "../../contract.ts";
+import { MEMBER_EVENTS } from "../../src/tables.ts";
+import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, standInSecrets, value, world } from "./support.ts";
+
+const cover = (text: string) => text as Cover;
+const label = (text: string) => text as ExpertiseLabel;
+
+export const Cases = casesObject({
+  "a head-scope dependent reads each member's handle and whether active, and nothing else": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    const name = value(parsePackageName("@civicsmith/kernel-credentials"));
+    const credentials = value(
+      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [AUTHORITY_PACKAGE.name] }),
+    );
+    assert.deepEqual(value(read(credentials, sql`SELECT member, active FROM ${MEMBERS_EXPOSURE} ORDER BY member`)), [
+      { member: "ann", active: 0 },
+      { member: "fay", active: 1 },
+    ]);
+    refusedWith(read(credentials, sql`SELECT cover FROM ${MEMBERS_EXPOSURE}`), "column_unexposed");
+  },
+
+  "authority provides its ops once, through its own hold": async (state) => {
+    const w = world(state);
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    refusedWith(startAuthority(w.own, w.desk, w.clock, randomness), "op_not_owned");
+    refusedWith(startAuthority(w.own, w.hold, w.clock, randomness), "op_name_taken");
+  },
+
+  // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
+  // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
+  // canon:hd52ne — One administrator is enough
+  "the claim makes the founder the first member and administrator, once, keeping their password": async (state) => {
+    const w = world(state);
+    refusedWith(installClaim(w.root, "  "), "claim_secret_empty");
+    refusedWith(installClaim(w.root, 7), "claim_secret_empty");
+    value(installClaim(w.root, "lost one"));
+    value(installClaim(w.root, ONE_TIME));
+    const lost = await w.act(undefined, claim, { oneTime: "lost one", handle: "fay", password: PASSWORD });
+    refusedWith(lost, "claim_unusable", "a replaced one-time password is no longer usable");
+    refusedWith(
+      await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "Fay", password: PASSWORD }),
+      "handle_malformed",
+    );
+    refusedWith(
+      await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: "short" }),
+      "password_weak",
+    );
+    assert.deepEqual(await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD }), {
+      member: "fay",
+    });
+    assert.equal(w.kept.get("fay"), PASSWORD);
+    const facts = await w.look("session:fay", ownFacts, {});
+    assert.deepEqual(
+      { administrator: facts.administrator, founder: facts.founder, capabilities: facts.capabilities },
+      { administrator: true, founder: true, capabilities: ["contribute", "publish", "create_projects", "administer"] },
+    );
+    refusedWith(
+      await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "gus", password: PASSWORD }),
+      "claim_unusable",
+    );
+    refusedWith(installClaim(w.root, "another"), "claim_spent");
+  },
+
+  // canon:6ztvcj — At enrollment the member chooses a handle and a password
+  "until the seam of member secrets is registered, enrollment and the claim refuse and write nothing": async (
+    state,
+  ) => {
+    const w = world(state, { register: false });
+    value(installClaim(w.root, ONE_TIME));
+    refusedWith(
+      await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD }),
+      "secrets_unready",
+    );
+    assert.deepEqual(w.rows(sql`SELECT member FROM ${MEMBER_EVENTS}`), []);
+    value(registerMemberSecrets(w.root, standInSecrets().secrets));
+    refusedWith(registerMemberSecrets(w.root, standInSecrets().secrets), "secrets_registered");
+    await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+  },
+
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "the founder may claim the handle admin, which no member may take": async (state) => {
+    const w = world(state);
+    value(installClaim(w.root, ONE_TIME));
+    assert.deepEqual(await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "admin", password: PASSWORD }), {
+      member: "admin",
+    });
+    const made = await w.done("session:admin", inviteMember, { cover: cover("Blue"), capabilities: ["contribute"] });
+    refusedWith(
+      await w.act(undefined, enroll, { invitation: made.secret, handle: "admin", password: PASSWORD }),
+      "handle_reserved",
+    );
+  },
+
+  // canon:6ztvcj — At enrollment the member chooses a handle and a password
+  // canon:a6c3f3 — A member chooses a handle, unique across the copy
+  "a handle is held while its password is kept: a concurrent enrollment or claim choosing it keeps no password": async (
+    state,
+  ) => {
+    const w = world(state, { register: false });
+    const kept = new Map<string, unknown>();
+    const slow: MemberSecrets = {
+      keep: async (member, presented) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        kept.set(member, presented);
+        return { ok: true, value: true };
+      },
+      confirm: async (member, presented) => kept.get(member) === presented,
+    };
+    value(registerMemberSecrets(w.root, slow));
+    value(installClaim(w.root, ONE_TIME));
+    const early = await w.done("operator", inviteMember, { cover: cover("Early"), capabilities: ["contribute"] });
+    const [founder, rival] = await Promise.all([
+      w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: "the founder's password" }),
+      w.act(undefined, enroll, { invitation: early.secret, handle: "fay", password: "a rival's password" }),
+    ]);
+    assert.ok(founder.ok);
+    refusedWith(rival, "handle_taken");
+    assert.equal(kept.get("fay"), "the founder's password");
+    const first = await w.done("session:fay", inviteMember, { cover: cover("One"), capabilities: ["contribute"] });
+    const second = await w.done("session:fay", inviteMember, { cover: cover("Two"), capabilities: ["contribute"] });
+    const [bob, attacker] = await Promise.all([
+      w.act(undefined, enroll, { invitation: first.secret, handle: "bob", password: "bob's own password" }),
+      w.act(undefined, enroll, { invitation: second.secret, handle: "bob", password: "an attacker's password" }),
+    ]);
+    assert.ok(bob.ok);
+    refusedWith(attacker, "handle_taken");
+    assert.equal(kept.get("bob"), "bob's own password");
+    assert.equal((await w.look("session:fay", memberFacts, { member: actor("bob") })).cover, "One");
+    await w.done(undefined, enroll, { invitation: second.secret, handle: "bea", password: PASSWORD });
+  },
+
+  // canon:x29w33 — A cover is required and assigned at invitation
+  // canon:nymgbb — An administrator sets capabilities at invitation and may change them
+  // canon:n7b2zp — Every change to a member's status records its actor
+  "an invitation enrolls one member with its cover and capabilities, and is spent": async (state) => {
+    const w = world(state);
+    await w.founded();
+    const made = await w.done("session:fay", inviteMember, { cover: cover("Blue"), capabilities: ["publish"] });
+    assert.match(made.secret, /^[0-9a-f]{64}$/);
+    await w.done(undefined, enroll, { invitation: made.secret, handle: "ann", password: PASSWORD });
+    const facts = await w.look("session:fay", memberFacts, { member: actor("ann") });
+    assert.deepEqual(facts, {
+      member: "ann",
+      active: true,
+      administrator: false,
+      founder: false,
+      capabilities: ["publish"],
+      expertise: [],
+      cover: "Blue",
+    });
+    refusedWith(
+      await w.act(undefined, enroll, { invitation: made.secret, handle: "bea", password: PASSWORD }),
+      "invitation_unusable",
+    );
+    const events = w.rows(sql`SELECT member, event, by FROM ${MEMBER_EVENTS} ORDER BY write_order`);
+    assert.deepEqual(events.at(-1), { member: "ann", event: "enrolled", by: "ann" });
+  },
+
+  // canon:f726xp — A used or leaked invitation link reveals nothing
+  "a used, withdrawn, lapsed or unknown invitation answers alike": async (state) => {
+    const w = world(state);
+    await w.founded();
+    const caps = ["contribute"] as const;
+    const withdrawn = await w.done("session:fay", inviteMember, { cover: cover("A"), capabilities: caps });
+    assert.deepEqual(await w.done("session:fay", withdrawInvitation, { invitation: withdrawn.invitation }), {
+      invitation: withdrawn.invitation,
+    });
+    refusedWith(
+      await w.act("session:fay", withdrawInvitation, { invitation: withdrawn.invitation }),
+      "invitation_absent",
+    );
+    refusedWith(
+      await w.act("session:fay", withdrawInvitation, { invitation: "0123456789abcdef" as InvitationId }),
+      "invitation_absent",
+    );
+    const lapsing = await w.done("session:fay", inviteMember, { cover: cover("B"), capabilities: caps });
+    w.clock.advance(7 * DAY);
+    for (const invitation of [withdrawn.secret, lapsing.secret, "never issued", 42]) {
+      refusedWith(
+        await w.act(undefined, enroll, { invitation, handle: "ann", password: PASSWORD }),
+        "invitation_unusable",
+      );
+      refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "ann" }), "invitation_unusable");
+    }
+    refusedWith(
+      await w.act("session:fay", withdrawInvitation, { invitation: lapsing.invitation }),
+      "invitation_absent",
+      "a lapsed invitation is no longer open",
+    );
+  },
+
+  "an invitation is made by an administrator's session or the operator, recorded as the operator's": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    const args = { cover: cover("C"), capabilities: ["contribute"] as const };
+    refusedWith(await w.act("session:ann", inviteMember, args), "not_an_administrator");
+    refusedWith(await w.act("bare:fay", inviteMember, args), "not_a_session");
+    refusedWith(await w.act("ai:fay", inviteMember, args), "assistant_fenced");
+    refusedWith(
+      await w.act("session:fay", inviteMember, { cover: cover(""), capabilities: [] }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await w.door({
+        op: "invite_member",
+        args: { cover: "C", capabilities: ["administer"] },
+        credential: "session:fay",
+      }),
+      "arguments_malformed",
+    );
+    const made = await w.done("operator", inviteMember, args);
+    await w.done(undefined, enroll, { invitation: made.secret, handle: "cy", password: PASSWORD });
+    const entry = (await w.look("session:fay", roster, {})).find((e) => e.member === "cy");
+    assert.deepEqual(
+      { invitedBy: entry?.invitedBy, through: entry?.through },
+      { invitedBy: "operator", through: "invitation" },
+    );
+  },
+
+  // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
+  // canon:a6c3f3 — A member chooses a handle, unique across the copy
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "a handle is checked while an invitation is live: free, or taken with free ones close to it": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    await w.member("ann-2");
+    const made = await w.done("session:fay", inviteMember, { cover: cover("D"), capabilities: [] });
+    const invitation = made.secret;
+    assert.deepEqual(await w.look(undefined, checkHandle, { invitation, handle: "bea" }), {
+      handle: "free",
+      suggestions: [],
+    });
+    assert.deepEqual(await w.look(undefined, checkHandle, { invitation, handle: "ann" }), {
+      handle: "taken",
+      suggestions: ["ann-3", "ann-4", "ann-5"],
+    });
+    refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "Ann!" }), "handle_malformed");
+    refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "admin" }), "handle_reserved");
+    refusedWith(await w.act(undefined, enroll, { invitation, handle: "ann", password: PASSWORD }), "handle_taken");
+    // A deactivated member keeps their handle taken.
+    await w.done("session:fay", deactivateMember, { member: actor("ann-2"), reason: null });
+    refusedWith(await w.act(undefined, enroll, { invitation, handle: "ann-2", password: PASSWORD }), "handle_taken");
+    refusedWith(await w.act(undefined, enroll, { invitation, handle: "bea", password: "short" }), "password_weak");
+    assert.equal(w.rows(sql`SELECT member FROM ${MEMBER_EVENTS} WHERE member = 'bea'`).length, 0);
+    await w.done(undefined, enroll, { invitation, handle: "bea", password: PASSWORD });
+  },
+
+  // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
+  // canon:ecaq42 — No operator bearer token delivers an authored act
+  "an administrator sets a member's capabilities, never an administrator's": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann", ["contribute", "publish"]);
+    assert.deepEqual(
+      await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["create_projects"] }),
+      { member: "ann", capabilities: ["create_projects"] },
+    );
+    assert.deepEqual((await w.look("session:ann", ownFacts, {})).capabilities, ["create_projects"]);
+    refusedWith(
+      await w.act("session:fay", setCapabilities, { member: actor("fay"), capabilities: [] }),
+      "capabilities_fixed",
+    );
+    refusedWith(
+      await w.act("session:fay", setCapabilities, { member: actor("zed"), capabilities: [] }),
+      "member_absent",
+    );
+    refusedWith(
+      await w.act("session:ann", setCapabilities, { member: actor("ann"), capabilities: [] }),
+      "not_an_administrator",
+    );
+    refusedWith(await w.act("operator", setCapabilities, { member: actor("ann"), capabilities: [] }), "class_refused");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  // canon:gxq6jx — Deactivating an administrator needs the removal vote
+  // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+  "deactivation ends access on the next call and keeps the member; reactivation restores them": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    refusedWith(
+      await w.act("session:fay", deactivateMember, { member: actor("fay"), reason: null }),
+      "administrator_needs_vote",
+    );
+    refusedWith(
+      await w.act("operator", deactivateMember, { member: actor("fay"), reason: null }),
+      "administrator_needs_vote",
+    );
+    await w.done("operator", deactivateMember, { member: actor("ann"), reason: "left the team" as Remark });
+    refusedWith(
+      await w.act("session:fay", deactivateMember, { member: actor("ann"), reason: null }),
+      "status_unchanged",
+    );
+    refusedWith(await w.act("session:fay", deactivateMember, { member: actor("zed"), reason: null }), "member_absent");
+    refusedWith(await admitCaller(w.ops, "session:ann"), "sight_member_inactive");
+    refusedWith(await admitCaller(w.ops, "session:zed"), "sight_member_absent");
+    assert.equal((await w.look("session:fay", memberFacts, { member: actor("ann") })).active, false);
+    const last = w.rows(sql`SELECT event, by, reason FROM ${MEMBER_EVENTS} WHERE member = 'ann' ORDER BY write_order`);
+    assert.deepEqual(last.at(-1), { event: "deactivated", by: "operator", reason: "left the team" });
+    await w.done("session:fay", reactivateMember, { member: actor("ann") });
+    refusedWith(await w.act("session:fay", reactivateMember, { member: actor("ann") }), "status_unchanged");
+    refusedWith(await w.act("session:fay", reactivateMember, { member: actor("zed") }), "member_absent");
+    refusedWith(await w.act("operator", reactivateMember, { member: actor("ann") }), "class_refused");
+    assert.equal((await w.look("session:ann", ownFacts, {})).member, "ann");
+  },
+
+  // canon:3praea — A member writes the label, an administrator the confirmation
+  // canon:87rkyy — Expertise is declared by the member and confirmed by an administrator
+  // canon:m4mjfe — Withdrawing a confirmation adds an entry; the original stays readable
+  // canon:cr8wwr — Confirmation of expertise gates nothing
+  "a member declares expertise, an administrator confirms it, and a withdrawal keeps the confirmation": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    assert.deepEqual(await w.done("session:ann", declareExpertise, { label: label("Notary  Public") }), {
+      label: "Notary  Public",
+      confirmations: [],
+    });
+    refusedWith(await w.act("session:ann", declareExpertise, { label: label("notary public") }), "expertise_declared");
+    refusedWith(
+      await w.act("session:ann", confirmExpertise, { member: actor("ann"), label: label("notary public") }),
+      "not_an_administrator",
+    );
+    refusedWith(
+      await w.act("session:fay", confirmExpertise, { member: actor("zed"), label: label("x") }),
+      "member_absent",
+    );
+    refusedWith(
+      await w.act("session:fay", confirmExpertise, { member: actor("ann"), label: label("law") }),
+      "expertise_absent",
+    );
+    const confirmed = await w.done("session:fay", confirmExpertise, {
+      member: actor("ann"),
+      label: label("notary public"),
+    });
+    assert.equal(confirmed.confirmations.length, 1);
+    refusedWith(
+      await w.act("session:fay", confirmExpertise, { member: actor("ann"), label: label("Notary Public") }),
+      "expertise_confirmed",
+    );
+    w.clock.advance(1000);
+    const withdrawn = await w.done("session:fay", withdrawConfirmation, {
+      member: actor("ann"),
+      label: label("notary public"),
+    });
+    assert.deepEqual(withdrawn.confirmations, [
+      { by: "fay", at: "2026-12-21T09:30:00.000Z", withdrawnBy: "fay", withdrawnAt: "2026-12-21T09:30:01.000Z" },
+    ]);
+    refusedWith(
+      await w.act("session:fay", withdrawConfirmation, { member: actor("ann"), label: label("notary public") }),
+      "expertise_absent",
+    );
+    refusedWith(
+      await w.act("session:fay", withdrawConfirmation, { member: actor("zed"), label: label("x") }),
+      "member_absent",
+    );
+    refusedWith(
+      await w.act("session:ann", withdrawConfirmation, { member: actor("ann"), label: label("x") }),
+      "not_an_administrator",
+    );
+    // Confirmation gates nothing: the facts read the same capabilities before and after.
+    assert.deepEqual((await w.look("session:ann", ownFacts, {})).capabilities, ["contribute"]);
+    const again = await w.done("session:fay", confirmExpertise, {
+      member: actor("ann"),
+      label: label("notary public"),
+    });
+    assert.equal(again.confirmations.length, 2);
+  },
+
+  // canon:v1cqjq — A project owner may ask for a check by naming an expertise
+  "the members with an expertise are the active ones who declared it, confirmed or not": async (state) => {
+    const w = world(state);
+    await w.founded();
+    for (const handle of ["ann", "bea", "cy"]) {
+      await w.member(handle);
+      await w.done(`session:${handle}`, declareExpertise, { label: label("Surveyor") });
+    }
+    await w.done("session:fay", confirmExpertise, { member: actor("bea"), label: label("surveyor") });
+    await w.done("session:fay", deactivateMember, { member: actor("cy"), reason: null });
+    assert.deepEqual(await w.look("session:ann", membersWithExpertise, { label: label("SURVEYOR") }), ["ann", "bea"]);
+    refusedWith(await w.act("bare:ann", membersWithExpertise, { label: label("x") }), "not_a_session");
+  },
+
+  // canon:0mywrp — Only administrators see cover and handle together
+  // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
+  // canon:t9bwdt — The record shows handles
+  "the cover is shown only to administrators, or where the pairing is published, the member's choice governing": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    await w.member("bea");
+    const coverAsSeen = async (by: string) =>
+      (await w.look(`session:${by}`, memberFacts, { member: actor("ann") })).cover;
+    assert.equal(await coverAsSeen("bea"), null);
+    assert.equal(await coverAsSeen("fay"), "cover of ann");
+    assert.deepEqual(await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true }), {
+      member: "ann",
+      published: true,
+    });
+    assert.equal(await coverAsSeen("bea"), "cover of ann");
+    assert.deepEqual(await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: false }), {
+      member: "ann",
+      published: false,
+    });
+    await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true });
+    assert.equal(await coverAsSeen("bea"), null, "the member's own choice governs");
+    refusedWith(
+      await w.act("session:bea", setPairingPublished, { member: actor("ann"), published: true }),
+      "not_yours",
+    );
+    refusedWith(
+      await w.act("session:bea", setPairingPublished, { member: actor("zed"), published: true }),
+      "member_absent",
+    );
+    refusedWith(await w.act("session:bea", memberFacts, { member: actor("zed") }), "member_absent");
+    assert.equal((await w.look("session:bea", ownFacts, {})).cover, null);
+  },
+
+  // canon:yxpsw8 — Setup asks who holds the hosting account and records it
+  "an administrator records who holds the hosting account": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    assert.deepEqual(
+      await w.done("session:fay", recordHostingHolder, { holder: "Fay, on the team's card" as Remark }),
+      {
+        holder: "Fay, on the team's card",
+      },
+    );
+    refusedWith(await w.act("session:ann", recordHostingHolder, { holder: "me" as Remark }), "not_an_administrator");
+    refusedWith(await w.act("session:fay", recordHostingHolder, { holder: "" as Remark }), "arguments_malformed");
+  },
+
+  // canon:0p9vnr — Names and the roster
+  // canon:dbway1 — Joins by website or link are listed for the administrators
+  "the roster gives every member with the cover and how they came, to administrators only": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    const entries = await w.look("session:fay", roster, {});
+    assert.deepEqual(
+      entries.map((e) => [e.member, e.cover, e.invitedBy, e.through]),
+      [
+        ["ann", "cover of ann", "fay", "invitation"],
+        ["fay", "fay", null, "claim"],
+      ],
+    );
+    refusedWith(await w.act("session:ann", roster, {}), "not_an_administrator");
+    refusedWith(await w.act("bare:fay", roster, {}), "not_a_session");
+    refusedWith(await w.act("bare:fay", ownFacts, {}), "not_a_session");
+  },
+});

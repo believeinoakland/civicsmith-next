@@ -13,6 +13,22 @@ import type {
   SchedulerMemoryHeld,
   Scope,
 } from "@civicsmith/kernel-store";
+import {
+  arm as armImpl,
+  heal as healImpl,
+  health as healthImpl,
+  start as startImpl,
+  watch as watchImpl,
+} from "./src/alarm.ts";
+import { fire as fireImpl } from "./src/firing.ts";
+import {
+  bindSchedulerPackage as bindSchedulerPackageImpl,
+  createScheduler as createSchedulerImpl,
+  parsePhase as parsePhaseImpl,
+  registerConsumer as registerConsumerImpl,
+  registry as registryImpl,
+  SCHEDULER_PACKAGE as SCHEDULER_PACKAGEImpl,
+} from "./src/registry.ts";
 
 // ---- what the scheduler is given ----
 
@@ -33,7 +49,7 @@ export interface AlarmHost {
 /** What the scheduler declares to ops: its name, the head scope, no tables, and its dependencies. The composition root
  *  binds it to ops, whose hold `createScheduler` takes. */
 // canon:hjt309 — The scheduler keeps no table of its own, raises no item for members, and holds no notification kind
-export declare const SCHEDULER_PACKAGE: PackageDeclaration<HeadScope>;
+export const SCHEDULER_PACKAGE: PackageDeclaration<HeadScope> = SCHEDULER_PACKAGEImpl;
 
 /** The scheduler: the registry, the alarm and the firing. Held by the composition root alone, which calls `start`,
  *  `fire`, `watch` and `heal` on it. */
@@ -51,14 +67,14 @@ export type BudgetMalformed = "budget_malformed";
 // canon:vq4ks2 — A firing has a time budget shared by its consumers, and the next firing starts after the last one that ran
 // canon:thky7q — What the scheduler remembers is one value beside the alarm, kept by the store and reached through its handle
 // canon:8eyzpk — What the scheduler remembers between firings is re-derived from storage at every run
-export declare function createScheduler(
+export const createScheduler: (
   ops: PackageOps,
   credential: unknown,
   clock: Clock,
   alarm: AlarmHost,
   store: PackageStore,
   budgetMilliseconds: number,
-): Outcome<Scheduler, BudgetMalformed | SchedulerMemoryHeld, { readonly heldBy?: PackageName }>;
+) => Outcome<Scheduler, BudgetMalformed | SchedulerMemoryHeld, { readonly heldBy?: PackageName }> = createSchedulerImpl;
 
 /** A package's hold on the scheduler: it registers that package's consumers and arms the alarm for them. Held by that
  *  package alone. */
@@ -71,10 +87,10 @@ export type SchedulerPackageBound = "scheduler_package_bound";
  *  or refuses. The scope every consumer registered through the hold names is the declaration's. Called once per
  *  package by the composition root, at startup. */
 // canon:ef105m — One alarm; each registration names its scope
-export declare function bindSchedulerPackage(
+export const bindSchedulerPackage: (
   scheduler: Scheduler,
   declaration: PackageDeclaration,
-): Outcome<SchedulerHold, SchedulerPackageBound>;
+) => Outcome<SchedulerHold, SchedulerPackageBound> = bindSchedulerPackageImpl;
 
 // ---- a consumer ----
 
@@ -91,7 +107,7 @@ export type Phase = Branded<number, "Phase">;
 export type PhaseMalformed = "phase_malformed";
 
 /** Takes a value and returns it as a phase, or refuses it. */
-export declare function parsePhase(value: unknown): Outcome<Phase, PhaseMalformed>;
+export const parsePhase: (value: unknown) => Outcome<Phase, PhaseMalformed> = parsePhaseImpl;
 
 /** The consumer is due at every firing: it is cheap and does nothing on an empty subject. */
 // canon:fgp5z2 — A firing, step by step
@@ -100,7 +116,7 @@ export type EveryFiring = "every_firing";
 /** How long after a firing's moment a consumer's due instant may fall and the consumer still be due at that firing:
  *  an alarm may fire a little early. */
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
-export declare const DUE_GRACE_MILLISECONDS: 250;
+export const DUE_GRACE_MILLISECONDS: 250 = 250;
 
 /** What a consumer's run reports: whether it ended any of its rows. A run that ended rows is not held, even when its
  *  wake did not advance. */
@@ -139,10 +155,14 @@ export type RegistryClosed = "registry_closed";
  *  returns its name, or refuses. Called once per consumer at startup. */
 // canon:4ec1yr — Every consumer registers, and order is kept by declared phase
 // canon:ef105m — One alarm; each registration names its scope
-export declare function registerConsumer(
+export const registerConsumer: (
   hold: SchedulerHold,
   consumer: ConsumerSpec,
-): Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed, { readonly heldBy?: PackageName }>;
+) => Outcome<
+  ConsumerName,
+  ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed,
+  { readonly heldBy?: PackageName }
+> = registerConsumerImpl;
 
 /** A registered consumer as the registry lists it: its name, its owner, its phase and the scope its work belongs to. */
 // canon:ef105m — One alarm; each registration names its scope
@@ -157,7 +177,7 @@ export type ConsumerDescription = {
  *  the authority on what hangs on the alarm. */
 // canon:v685eg — Every consumer registers once, at start, with its phase; the registry is ordered by phase, then by name
 // canon:m7q03v — What hangs on the alarm
-export declare function registry(scheduler: Scheduler): readonly ConsumerDescription[];
+export const registry: (scheduler: Scheduler) => readonly ConsumerDescription[] = registryImpl;
 
 // ---- reconciling and arming ----
 
@@ -170,11 +190,12 @@ export declare function registry(scheduler: Scheduler): readonly ConsumerDescrip
 // canon:2nt1gv — A reconcile weighs every consumer's wake, not only those that just ran
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:18xbfb — An idle instance holds no alarm and spends nothing
-export declare function start(scheduler: Scheduler): Promise<Instant | null>;
+export const start: (scheduler: Scheduler) => Promise<Instant | null> = startImpl;
 
 /** Takes a package's hold, asks the wakes of that package's consumers afresh, releases those of them that are held,
- *  and sets the alarm to the earliest of them when it is earlier than the alarm set, or when none is set; it never
- *  moves the alarm later, and runs and writes no consumer's work. Called by an owner after an act that created work
+ *  and sets the alarm to the earliest of them when it is earlier than the alarm set, or when none is set or the one set
+ *  is spent (one the platform no longer runs); it never moves a live alarm later, and runs and writes no consumer's
+ *  work. Called by an owner after an act that created work
  *  for its consumer. Made inside a firing, it weighs no wake and changes nothing: the firing's own reconcile weighs
  *  every wake. Returns the instant the alarm is set for, or `null`. */
 // canon:h8yhzs — Arming the alarm
@@ -182,7 +203,7 @@ export declare function start(scheduler: Scheduler): Promise<Instant | null>;
 // canon:wmgaph — Arming only schedules: it may pull the alarm earlier, never later, and runs and writes nothing
 // canon:wc98ny — While a firing runs, the alarm is never read or set in the past
 // canon:gcrkad — A consumer whose wake does not advance and is already past is held
-export declare function arm(hold: SchedulerHold): Promise<Instant | null>;
+export const arm: (hold: SchedulerHold) => Promise<Instant | null> = armImpl;
 
 // ---- a firing ----
 
@@ -211,7 +232,9 @@ export type FiringReport = {
  *  already past, unless it ended rows or holds itself; and then sets the alarm outright to the earliest wake any
  *  consumer not held wants, or deletes it. A held consumer's wake is left out of every reconcile, so it cannot keep the
  *  alarm firing; it is released when its wake changes, at an arming made outside a firing, and at a start. A firing
- *  run again, or cut and restarted, leaves the same result. Called by the composition root when the alarm fires. */
+ *  whose own admission is refused runs no consumer, sets the alarm only to a wake still to come, and does not count as
+ *  completed, so the refusal cannot keep the alarm firing and the watchdog sees the stall. A firing run again, or cut
+ *  and restarted, leaves the same result. Called by the composition root when the alarm fires. */
 // canon:06a5jy — Firing
 // canon:mgrwrm — Due
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
@@ -223,7 +246,7 @@ export type FiringReport = {
 // canon:3sp61h — The scheduler tells each consumer the instant its own work began, and records it
 // canon:dvbx9r — A firing is idempotent on re-entry
 // canon:fgp5z2 — A firing, step by step
-export declare function fire(scheduler: Scheduler): Promise<FiringReport>;
+export const fire: (scheduler: Scheduler) => Promise<FiringReport> = fireImpl;
 
 // ---- keeping the alarm alive ----
 
@@ -236,13 +259,13 @@ export type WatchReport = { readonly rearmed: boolean };
  *  from the one fixed-interval trigger. */
 // canon:p1ge9z — Owed work never runs on a fixed-interval trigger; the one allowed is a watchdog that runs no work
 // canon:8v5qqb — The watchdog, and healing the alarm on a request
-export declare function watch(scheduler: Scheduler): Promise<WatchReport>;
+export const watch: (scheduler: Scheduler) => Promise<WatchReport> = watchImpl;
 
 /** Takes the scheduler and, at most once in five seconds, heals a missing or spent alarm, and arms the alarm when a
  *  consumer's wake that has already come is earlier than the alarm set. Returns the instant the alarm is set for, or
  *  `null`. Called by the composition root on any request that reaches the instance. */
 // canon:8v5qqb — The watchdog, and healing the alarm on a request
-export declare function heal(scheduler: Scheduler): Promise<Instant | null>;
+export const heal: (scheduler: Scheduler) => Promise<Instant | null> = healImpl;
 
 /** Whether the scheduler is healthy: whether work is owed with no firing completed in two cycles, and the instant the
  *  last firing completed (or `null`). A signal for operating the instance, logged and never shown to anyone. */
@@ -250,4 +273,4 @@ export type Health = { readonly stalled: boolean; readonly lastCompleted: Instan
 
 /** Takes the scheduler and returns its health, read from its memory. */
 // canon:hkxjfr — Whether the scheduler is healthy is a signal for operating the instance, never shown to anyone; a stall recovers with no person acting
-export declare function health(scheduler: Scheduler): Promise<Health>;
+export const health: (scheduler: Scheduler) => Promise<Health> = healthImpl;

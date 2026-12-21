@@ -30,3 +30,13 @@ Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter pe
 - Tests: 58 (52 in Node, the rest in workerd against a real store). 6 old tests kept, first shown passing on the old code; the rest were whole-product walks, the old central tables or other packages' work.
 - Blind verification: 9 findings; 6 fixed in full, 3 in part, with the rest rejected for reasons.
 - Contract changes: doc comments only (defects that throw; the door's order). Notices raised to authority, credentials and instance. Decisions: §6 item 265.
+
+## Level 3: `record`, `authority`, `instance`, `dimension`, `work`, `scheduler` (21 December 2026)
+
+- Gate: no open notice at or below level 2; all tests passed. Built in parallel, one worktree each, and merged as one branch so the level's lockfile and suite are tested together.
+- Tests: record 86, authority 65, instance 32, dimension 28, work 31 (in Node), scheduler 73. The whole suite passes from a cold cache.
+- Old code: record from `promotion` and record-core's bundle parts; authority from `membership`, `member-roster` and `project-roster`; instance from `setup.mjs`; dimension from `connection-grammar`; scheduler from `scheduler`; work built fresh (the old tree had no router).
+- Blind verification: every finding was fixed or rejected for a stated reason; each package's report has the list.
+- Notices taken: the grammar's and the store's on record, the store's and ops' on authority and instance, the store's on dimension and scheduler. Raised: record's changes to provenance, authority's to credentials.
+- Contract changes: record added `RECORD_PACKAGE`, `onProject`, `file_oversize`, `base_unknown`, and `auditPage` takes the projects to read; instance's `recordTeam` and `chooseProfiles` take text that their handlers parse; the rest are doc comments. Decisions: §6 item 266.
+- The scheduler extended `tools/workers-test` with Durable Object alarms.
