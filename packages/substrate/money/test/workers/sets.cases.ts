@@ -1,0 +1,393 @@
+// Trails and attributions, a fund's type, and what the assistant proposes.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptMoneyProposal,
+  actInSet,
+  createSet,
+  fundTypeOf,
+  proposeToMoney,
+  readFact,
+  readSet,
+  setFundType,
+  setsOf,
+} from "../../contract.ts";
+import {
+  act,
+  document,
+  entity,
+  fact,
+  looked,
+  onPage,
+  PROJECT_A,
+  PROJECT_B,
+  refusedWith,
+  requestId,
+  world,
+  wrote,
+  ZONE,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
+  // canon:te25x3 — An attribution concerns exactly one contract
+  // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+  "a trail may focus on a project the member sees; an attribution concerns one contract": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const city = await entity(w, "body", "Town of Harbor");
+    const trail = await wrote(w, createSet, {
+      purpose: "trail",
+      label: "Paving money",
+      concerns: null,
+      focus: PROJECT_A,
+    });
+    assert.match(trail.set, /^MSR-2026-\d{4}$/);
+    const attribution = await wrote(w, createSet, {
+      purpose: "attribution",
+      label: "Paving payments",
+      concerns: contract,
+      focus: null,
+    });
+    const read = await looked(w, readSet, { set: attribution.set, at: null });
+    assert.deepEqual(
+      [read.purpose, read.label, read.concerns, read.focus, read.by],
+      ["attribution", "Paving payments", contract, null, "ann"],
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "attribution", label: "x", concerns: city, focus: null }),
+      "not_a_contract",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "attribution", label: "x", concerns: null, focus: null }),
+      "not_a_contract",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "attribution", label: "x", concerns: "ENT-2026-9999", focus: null }),
+      "entity_unknown",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "trail", label: "x", concerns: contract, focus: null }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "trail", label: "x", concerns: null, focus: PROJECT_B }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "ledger", label: "x", concerns: null, focus: null }),
+      "vocabulary_unknown",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "trail", label: " ", concerns: null, focus: null }),
+      "text_malformed",
+    );
+    refusedWith(
+      await act(w, createSet, { purpose: "trail", label: "x", concerns: null, focus: null }, w.ctx.sessionless),
+      "not_a_member",
+    );
+    assert.equal((await looked(w, readSet, { set: trail.set, at: null })).focus, PROJECT_A);
+    assert.equal((await looked(w, readSet, { set: trail.set, at: null }, w.ctx.bo)).focus, null);
+  },
+
+  // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
+  // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
+  "each inclusion and exclusion is a member's act with a reason; the latest governs, every act kept and read as of a moment":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const hidden = document(w, true);
+      const a = await fact(w, doc);
+      const b = await fact(w, hidden);
+      const { set } = await wrote(w, createSet, {
+        purpose: "trail",
+        label: "Paving money",
+        concerns: null,
+        focus: null,
+      });
+      const first = await wrote(w, actInSet, { set, fact: a, act: "include", reason: "the same vendor" });
+      assert.deepEqual([first.fact, first.act, first.reason, first.by], [a, "include", "the same vendor", "ann"]);
+      refusedWith(await act(w, actInSet, { set, fact: a, act: "include", reason: "again" }), "act_standing");
+      w.clock.advance(1000);
+      const moment = new Date(w.clock.now() - 1).toISOString();
+      await wrote(w, actInSet, { set, fact: a, act: "exclude", reason: "a different job" });
+      await wrote(w, actInSet, { set, fact: b, act: "include", reason: "the same job" });
+      const now = await looked(w, readSet, { set, at: null });
+      assert.deepEqual(
+        now.included.map((one) => one.fact),
+        [b],
+      );
+      assert.deepEqual(
+        now.acts.map((one) => [one.fact, one.act]),
+        [
+          [a, "include"],
+          [a, "exclude"],
+          [b, "include"],
+        ],
+      );
+      const then = await looked(w, readSet, { set, at: moment });
+      assert.deepEqual(
+        then.included.map((one) => [one.fact, one.reason]),
+        [[a, "the same vendor"]],
+      );
+      const bo = await looked(w, readSet, { set, at: null }, w.ctx.bo);
+      assert.deepEqual([bo.included, bo.acts.map((one) => one.fact)], [[], [a, a]]);
+      refusedWith(await act(w, actInSet, { set, fact: a, act: "count", reason: "x" }), "vocabulary_unknown");
+      refusedWith(await act(w, actInSet, { set, fact: a, act: "include", reason: "" }), "text_malformed");
+      refusedWith(
+        await act(w, actInSet, { set: "MSR-2026-9999", fact: a, act: "include", reason: "x" }),
+        "set_unknown",
+      );
+      refusedWith(await act(w, actInSet, { set, fact: b, act: "exclude", reason: "x" }, w.ctx.bo), "fact_unknown");
+      refusedWith(
+        await act(w, actInSet, { set, fact: a, act: "include", reason: "x" }, w.ctx.sessionless),
+        "not_a_member",
+      );
+      refusedWith(await act(w, readSet, { set, at: "yesterday" }), "period_malformed");
+      refusedWith(await act(w, readSet, { set: "MSR-2026-9999", at: null }), "set_unknown");
+    },
+
+  "the sets concerning a contract or focused on a project are listed by page, narrowed by purpose, as the call may see":
+    async (s) => {
+      const w = await world(s);
+      const contract = await entity(w, "contract", "Paving contract");
+      const made: string[] = [];
+      for (const label of ["one", "two", "three"])
+        made.push((await wrote(w, createSet, { purpose: "trail", label, concerns: null, focus: PROJECT_A })).set);
+      const attribution = (
+        await wrote(w, createSet, { purpose: "attribution", label: "x", concerns: contract, focus: null })
+      ).set;
+      const ask = { concerns: null, focus: PROJECT_A, purpose: null, after: null, limit: 2 };
+      const first = await looked(w, setsOf, ask);
+      assert.deepEqual(
+        first.items.map((one) => one.id),
+        made.slice(0, 2),
+      );
+      const second = await looked(w, setsOf, { ...ask, after: first.next });
+      assert.deepEqual([second.items.map((one) => one.id), second.next], [made.slice(2), null]);
+      assert.deepEqual((await looked(w, setsOf, ask, w.ctx.bo)).items, []);
+      const byContract = await looked(w, setsOf, { ...ask, focus: null, concerns: contract, purpose: "attribution" });
+      assert.deepEqual(
+        byContract.items.map((one) => one.id),
+        [attribution],
+      );
+      assert.deepEqual(
+        (await looked(w, setsOf, { ...ask, focus: null, concerns: contract, purpose: "trail" })).items,
+        [],
+      );
+      refusedWith(await act(w, setsOf, { ...ask, concerns: contract }), "arguments_malformed");
+      refusedWith(await act(w, setsOf, { ...ask, focus: null }), "arguments_malformed");
+      refusedWith(await act(w, setsOf, { ...ask, purpose: "ledger" }), "vocabulary_unknown");
+      refusedWith(await act(w, setsOf, { ...ask, focus: null, concerns: "ENT-2026-9999" }), "entity_unknown");
+      refusedWith(await act(w, setsOf, { ...ask, after: "a b" }), "position_malformed");
+    },
+
+  // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+  "a fund's type is a member's act on an entity of kind fund, citing a passage or none; the latest governs": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const hidden = document(w, true);
+    const general = await entity(w, "fund", "General Fund");
+    const city = await entity(w, "body", "Town of Harbor");
+    refusedWith(await act(w, fundTypeOf, { fund: general }), "fund_type_absent");
+    assert.deepEqual(await wrote(w, setFundType, { fund: general, type: "governmental", basis: onPage(doc) }), {
+      fund: general,
+      type: "governmental",
+    });
+    await wrote(w, setFundType, { fund: general, type: "proprietary", basis: null }, w.ctx.admin);
+    const held = await looked(w, fundTypeOf, { fund: general });
+    assert.deepEqual([held.type, held.by, held.basis], ["proprietary", "ada", { memberWord: true }]);
+    await wrote(w, setFundType, { fund: general, type: "fiduciary", basis: onPage(hidden) });
+    assert.deepEqual((await looked(w, fundTypeOf, { fund: general })).basis, { passage: onPage(hidden) });
+    assert.deepEqual((await looked(w, fundTypeOf, { fund: general }, w.ctx.bo)).basis, null);
+    refusedWith(await act(w, setFundType, { fund: city, type: "governmental", basis: null }), "entity_unknown");
+    refusedWith(await act(w, fundTypeOf, { fund: city }), "entity_unknown");
+    refusedWith(await act(w, setFundType, { fund: general, type: "enterprise", basis: null }), "vocabulary_unknown");
+    refusedWith(
+      await act(w, setFundType, { fund: general, type: "governmental", basis: onPage(hidden) }, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await act(w, setFundType, { fund: general, type: "governmental", basis: "the CAFR" }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, setFundType, { fund: general, type: "governmental", basis: null }, w.ctx.sessionless),
+      "not_a_member",
+    );
+  },
+
+  // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+  // canon:g27nkw — The machine may propose trail inclusions, labeled
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  "the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const a = await fact(w, doc);
+      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const proposed = {
+        figure: "$12,000",
+        kind: "expenditure",
+        phase: "adopted",
+        stage: null,
+        basis: "budgetary",
+        period: { period: { value: "2026", precision: "edtf", zone: ZONE }, fiscal: null },
+        passage: onPage(doc, 3),
+      };
+      assert.deepEqual(
+        await looked(w, proposeToMoney, { request: requestId(1), proposal: { fact: proposed } }, w.ctx.assistant),
+        { held: true },
+      );
+      await looked(
+        w,
+        proposeToMoney,
+        { request: requestId(2), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
+        w.ctx.assistant,
+      );
+      assert.deepEqual(
+        (await looked(w, readSet, { set, at: null })).proposed.map((one) => one.fact),
+        [a],
+      );
+      assert.deepEqual((await looked(w, readSet, { set, at: null })).included, []);
+      refusedWith(
+        await act(
+          w,
+          proposeToMoney,
+          {
+            request: requestId(3),
+            proposal: { inclusion: { set: "MSR-2026-9999", fact: a, reason: "the same paving job" } },
+          },
+          w.ctx.assistant,
+        ),
+        "set_unknown",
+      );
+      refusedWith(
+        await act(
+          w,
+          proposeToMoney,
+          {
+            request: requestId(3),
+            proposal: { inclusion: { set, fact: "MNY-2026-9999", reason: "the same paving job" } },
+          },
+          w.ctx.assistant,
+        ),
+        "fact_unknown",
+      );
+      refusedWith(
+        await act(
+          w,
+          proposeToMoney,
+          { request: requestId(3), proposal: { fact: { ...proposed, passage: onPage("DOC-2026-9999") } } },
+          w.ctx.assistant,
+        ),
+        "passage_unknown",
+      );
+      refusedWith(
+        await act(w, proposeToMoney, { request: requestId(3), proposal: { guess: true } }, w.ctx.assistant),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }, w.ctx.assistant),
+        "assistant_fenced",
+      );
+      refusedWith(
+        await act(
+          w,
+          acceptMoneyProposal,
+          { request: requestId(1), taken: { uptake: "as_proposed" } },
+          w.ctx.sessionless,
+        ),
+        "not_a_member",
+      );
+      const made = await wrote(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      const read = await looked(w, readFact, { fact: made.made });
+      assert.deepEqual([read.fact.figure.asRead, read.fact.method, read.fact.by], ["$12,000", "reader", "ann"]);
+      refusedWith(
+        await act(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
+      assert.deepEqual(
+        await wrote(w, acceptMoneyProposal, { request: requestId(2), taken: { uptake: "as_proposed" } }),
+        { made: null },
+      );
+      const after = await looked(w, readSet, { set, at: null });
+      assert.deepEqual([after.included.map((one) => one.fact), after.proposed], [[a], []]);
+      await looked(w, proposeToMoney, { request: requestId(4), proposal: { fact: proposed } }, w.ctx.assistant);
+      refusedWith(
+        await act(w, acceptMoneyProposal, {
+          request: requestId(4),
+          taken: { uptake: "edited", content: { fact: { ...proposed, kind: "loan" } } },
+        }),
+        "vocabulary_unknown",
+      );
+      await looked(
+        w,
+        proposeToMoney,
+        { request: requestId(5), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
+        w.ctx.assistant,
+      );
+      refusedWith(
+        await act(w, acceptMoneyProposal, { request: requestId(5), taken: { uptake: "as_proposed" } }),
+        "act_standing",
+      );
+    },
+
+  "an exclusion after a proposal decides it as an inclusion would": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const a = await fact(w, doc);
+    const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+    await looked(
+      w,
+      proposeToMoney,
+      { request: requestId(1), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
+      w.ctx.assistant,
+    );
+    w.clock.advance(5);
+    await wrote(w, actInSet, { set, fact: a, act: "exclude", reason: "another job" });
+    const read = await looked(w, readSet, { set, at: null });
+    assert.deepEqual([read.proposed, read.included], [[], []]);
+  },
+
+  // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
+  // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
+  // canon:g27nkw — The machine may propose trail inclusions, labeled
+  "an inclusion taken up from a proposal is held with the reason the member took up, and only a trail takes one":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const a = await fact(w, doc);
+      const b = await fact(w, doc, { figure: "$7.00" });
+      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const propose = (request: number, inclusion: Record<string, unknown>) =>
+        act(w, proposeToMoney, { request: requestId(request), proposal: { inclusion } }, w.ctx.assistant);
+      await propose(1, { set, fact: a, reason: "the same paving job" });
+      await propose(2, { set, fact: b, reason: "the same paving job" });
+      await wrote(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      await wrote(w, acceptMoneyProposal, {
+        request: requestId(2),
+        taken: { uptake: "edited", content: { inclusion: { set, fact: b, reason: "the second invoice of that job" } } },
+      });
+      const read = await looked(w, readSet, { set, at: null });
+      assert.deepEqual(
+        read.included.map((one) => [one.fact, one.reason, one.by]).sort(),
+        [
+          [a, "the same paving job", "ann"],
+          [b, "the second invoice of that job", "ann"],
+        ].sort(),
+      );
+      refusedWith(await propose(3, { set, fact: a }), "arguments_malformed");
+      refusedWith(await propose(3, { set, fact: a, reason: " " }), "arguments_malformed");
+      const contract = await entity(w, "contract", "Paving contract");
+      const attribution = await wrote(w, createSet, {
+        purpose: "attribution",
+        label: "Paving payments",
+        concerns: contract,
+        focus: null,
+      });
+      refusedWith(await propose(3, { set: attribution.set, fact: a, reason: "paid on it" }), "arguments_malformed");
+    },
+});

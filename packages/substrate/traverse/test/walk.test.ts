@@ -214,6 +214,28 @@ test("an end not found by a look that a bound truncated, a hub left unexpanded o
 });
 
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
+test("each hop says which way it walked its relationship: from its first party to its second, or against it", async () => {
+  const answer = value(
+    (await walked(owners([], [held("h-cites", "contribution", F, A, { cites: ["CAP-1"] })]))).answer,
+  );
+  const along = answer.paths.find((path) => ids(path) === "h-ab>h-bc") as Path;
+  assert.deepEqual(
+    along.hops.map((hop) => hop.forward),
+    [true, true],
+  );
+  const against = answer.paths.find((path) => ids(path) === "h-cites") as Path;
+  assert.deepEqual([against.hops[0]?.leaves, against.hops[0]?.forward], [A, false]);
+  const back = value((await walked(owners(), { from: id(C), to: id(A) })).answer);
+  assert.deepEqual(
+    back.paths[0]?.hops.map((hop) => [hop.leaves, hop.reaches, hop.forward]),
+    [
+      [C, B, false],
+      [B, A, false],
+    ],
+  );
+});
+
+// canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 test("each hop is its owner's relationship in the walk's direction, cited and graded, and a path's grade is its weakest hop's", async () => {
   const answer = value(
     (await walked(owners([], [held("h-cites", "contribution", F, A, { cites: ["CAP-1"] })]))).answer,
@@ -225,6 +247,7 @@ test("each hop is its owner's relationship in the walk's direction, cited and gr
     kind: "reports_to",
     leaves: B,
     reaches: C,
+    forward: true,
     cites: [],
     presented: {
       presented: "graded",
