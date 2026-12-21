@@ -1,0 +1,502 @@
+// Progressions: declared flows and their versions, the items placed in an instance's stages, each stage's reading and
+// the instance's grade derived on every read, exception documents, and members' decisions on the questions raised.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  decideQuestion,
+  declareProgression,
+  dischargeStage,
+  instancesFor,
+  placeInStage,
+  readInstance,
+  readProgression,
+  registerInForceResolver,
+} from "../../contract.ts";
+import { act, document, entity, event, onPage, refusedWith, value, whole, world, wrote } from "./support.ts";
+
+const stage = (key: string, after: readonly string[], timing: unknown = null, extra: Record<string, unknown> = {}) => ({
+  key,
+  name: key,
+  after,
+  holds: "any",
+  timing,
+  required: "always",
+  ...extra,
+});
+
+/** A meeting's flow: an agenda due on the meeting date, the meeting, and minutes within 10 days after it. */
+const MEETING = [
+  stage("agenda", ["meeting"], { due: "before" }, { holds: "one", relation: "has agenda", nature: "referential" }),
+  stage("meeting", []),
+  stage(
+    "minutes",
+    ["meeting"],
+    { due: "after", amount: 10, unit: "days" },
+    { relation: "has minutes", nature: "temporal" },
+  ),
+];
+
+const declare = (key: string, stages: readonly unknown[], basis: unknown = null, revises: number | null = null) => ({
+  key,
+  name: `The ${key} flow`,
+  follows: ["body"],
+  stages,
+  basis,
+  revises,
+});
+
+export const Cases = casesObject({
+  // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
+  // canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
+  // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
+  // canon:585v47 — A connection rule is a progression of two stages, in one table
+  "a flow is declared as versions: a first without a basis, a revision only with both parts, a re-declaration that changes nothing writing nothing":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const first = await wrote(w, declareProgression, declare("meetings", MEETING));
+      assert.equal(first.wrote, true);
+      assert.deepEqual(
+        [first.definition.version, first.definition.basis, first.definition.by],
+        [1, { notStated: true }, "ann"],
+      );
+      refusedWith(await act(w, declareProgression, declare("meetings", MEETING)), "version_not_current");
+      refusedWith(await act(w, declareProgression, declare("meetings", MEETING, null, 1)), "basis_missing");
+      refusedWith(
+        await act(w, declareProgression, declare("meetings", MEETING, { statement: "The open meetings act." }, 1)),
+        "basis_missing",
+      );
+      const basis = { statement: "The open meetings act.", cites: onPage(doc, 2) };
+      const same = await wrote(w, declareProgression, declare("meetings", MEETING, basis, 1));
+      assert.deepEqual(same, { definition: first.definition, wrote: false });
+      const rule = [stage("vote", []), stage("record", ["vote"], { due: "after", amount: 5, unit: "business_days" })];
+      const second = await wrote(w, declareProgression, declare("meetings", rule, basis, 1));
+      assert.deepEqual([second.wrote, second.definition.version, second.definition.basis], [true, 2, basis]);
+      refusedWith(await act(w, declareProgression, declare("meetings", MEETING, basis, 1)), "version_not_current");
+      assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: 1 })), first.definition);
+      assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: null })), second.definition);
+      refusedWith(await act(w, readProgression, { key: "meetings", version: 3 }), "progression_unknown");
+      refusedWith(await act(w, readProgression, { key: "audits", version: null }), "progression_unknown");
+    },
+
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  "a declaration refuses a member's absence, a malformed key, stages that name no stage or loop, and an unseen citation":
+    async (s) => {
+      const w = await world(s);
+      const hidden = document(w, true);
+      refusedWith(await act(w, declareProgression, declare("meetings", MEETING), w.ctx.sessionless), "not_a_member");
+      refusedWith(await act(w, declareProgression, declare("Meetings", MEETING)), "arguments_malformed");
+      refusedWith(
+        await act(w, declareProgression, { ...declare("meetings", MEETING), follows: ["theme"] }),
+        "arguments_malformed",
+      );
+      refusedWith(await act(w, declareProgression, declare("meetings", [stage("a", ["b"])])), "stages_malformed");
+      refusedWith(await act(w, declareProgression, declare("meetings", [stage("a", ["a"])])), "stages_malformed");
+      refusedWith(
+        await act(w, declareProgression, declare("meetings", [stage("a", ["b"]), stage("b", ["a"])])),
+        "stages_malformed",
+      );
+      refusedWith(
+        await act(w, declareProgression, declare("meetings", [stage("a", []), stage("a", [])])),
+        "stages_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          declareProgression,
+          declare("meetings", [stage("a", [], { due: "after", amount: 0, unit: "days" })]),
+        ),
+        "stages_malformed",
+      );
+      refusedWith(await act(w, declareProgression, declare("meetings", [])), "stages_malformed");
+      refusedWith(
+        await act(
+          w,
+          declareProgression,
+          declare("meetings", MEETING, { statement: "x", cites: whole(hidden) }),
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+    },
+
+  // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
+  // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+  // canon:wd6bzt — A time limit on an expected document raises a question, never asserts a violation
+  // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
+  // canon:r6qz6p — A statement of absence names the search level it was found at
+  "each stage reads present, not yet due or overdue from the item's own date on the local day, its due counted on the calendar":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const past = await event(w, "meeting", "2026-12-01");
+      const instance = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: past.id,
+      });
+      assert.equal(instance.version, 1);
+      assert.deepEqual(
+        instance.stages.map((r) => [r.stage, r.state, r.due?.value ?? null, r.why, r.level]),
+        [
+          ["agenda", "overdue", "2026-12-01", null, "meaning"],
+          ["meeting", "present", null, null, null],
+          ["minutes", "overdue", "2026-12-11", null, "meaning"],
+        ],
+      );
+      const other = await entity(w, "body", "Parks Board");
+      const coming = await event(w, "meeting", "2027-01-12");
+      const upcoming = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: other,
+        stage: "meeting",
+        item: coming.id,
+      });
+      assert.deepEqual(
+        upcoming.stages.map((r) => [r.stage, r.state, r.due?.value ?? null]),
+        [
+          ["agenda", "not_yet_due", "2027-01-12"],
+          ["meeting", "present", null],
+          ["minutes", "not_yet_due", "2027-01-22"],
+        ],
+      );
+    },
+
+  // canon:xfekpe — A later stage present and an earlier one absent is a finding
+  // canon:7t12ha — A skipped stage is a finding only without an exception document
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+  "an absent stage reads missing beside a later one present, skipped with or without its exception document, owed nothing after a canceled meeting, and undetermined without a date":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const stages = [
+        stage("notice", []),
+        stage("hearing", ["notice"], null, { required: "unless_exception" }),
+        stage("vote", ["hearing"]),
+        stage("record", ["vote"], { due: "after", amount: 3, unit: "days" }),
+      ];
+      await wrote(w, declareProgression, declare("ordinance", stages));
+      const vote = await event(w, "vote", null);
+      const read = await wrote(w, placeInStage, {
+        progression: "ordinance",
+        entity: council,
+        stage: "vote",
+        item: vote.id,
+      });
+      assert.deepEqual(
+        read.stages.map((r) => [r.stage, r.state, r.why, r.level]),
+        [
+          ["notice", "missing", null, "meaning"],
+          ["hearing", "skipped_without_exception", null, "meaning"],
+          ["vote", "present", null, null],
+          ["record", "undetermined", "anchor_undated", null],
+        ],
+      );
+      const waiver = document(w);
+      const discharged = await wrote(w, dischargeStage, {
+        progression: "ordinance",
+        entity: council,
+        stage: "hearing",
+        document: whole(waiver),
+        reason: "An emergency ordinance needs none.",
+      });
+      assert.equal(discharged.stages[1]?.state, "skipped_with_exception");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const canceled = await event(w, "meeting", "2026-12-01", [], "canceled");
+      const owed = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: canceled.id,
+      });
+      assert.deepEqual(
+        owed.stages.map((r) => r.state),
+        ["owes_nothing", "present", "owes_nothing"],
+      );
+    },
+
+  // canon:ywy608 — An instance inherits the weakest connection grade along its chain
+  // canon:1t7tht — An instance is assembled by following one entity
+  "an instance follows one entity and takes the weakest grade of what is placed in it; a stage holds as many as it may":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const meeting = await event(w, "meeting", "2027-01-12");
+      const first = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: meeting.id,
+      });
+      assert.deepEqual(first.grade, { scale: "testimony", letter: "D", author: "ann" });
+      assert.equal(first.entity, council);
+      const agenda = document(w);
+      const placed = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "agenda",
+        item: agenda,
+      });
+      assert.deepEqual(placed.stages[0]?.placed, [agenda]);
+      assert.deepEqual(
+        placed.grade,
+        { scale: "connection", letter: null },
+        "a document resolving nothing to the entity is undetermined",
+      );
+      const again = await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "agenda",
+        item: agenda,
+      });
+      assert.deepEqual(again, placed, "an item placed again is held once");
+      refusedWith(
+        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item: document(w) }),
+        "stage_full",
+      );
+      refusedWith(
+        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "summary", item: agenda }),
+        "stage_unknown",
+      );
+      refusedWith(
+        await act(w, placeInStage, { progression: "audits", entity: council, stage: "agenda", item: agenda }),
+        "progression_unknown",
+      );
+      refusedWith(
+        await act(w, placeInStage, { progression: "meetings", entity: "ENT-2026-9999", stage: "agenda", item: agenda }),
+        "entity_unknown",
+      );
+      refusedWith(
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "minutes",
+          item: "EVT-2026-zzzzzzzzzzzzzzzz",
+        }),
+        "event_unknown",
+      );
+      refusedWith(
+        await act(
+          w,
+          placeInStage,
+          { progression: "meetings", entity: council, stage: "minutes", item: document(w, true) },
+          w.ctx.bo,
+        ),
+        "passage_unknown",
+      );
+      refusedWith(
+        await act(
+          w,
+          placeInStage,
+          { progression: "meetings", entity: council, stage: "minutes", item: agenda },
+          w.ctx.sessionless,
+        ),
+        "not_a_member",
+      );
+      refusedWith(
+        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "minutes", item: "a b" }),
+        "arguments_malformed",
+      );
+      w.hypotheses.add(council);
+      refusedWith(
+        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "minutes", item: agenda }),
+        "hypothesis_cited",
+      );
+      assert.deepEqual(value(await act(w, readInstance, { progression: "meetings", entity: council })), again);
+      refusedWith(await act(w, readInstance, { progression: "audits", entity: council }), "progression_unknown");
+      refusedWith(await act(w, readInstance, { progression: "meetings", entity: "ENT-2026-9999" }), "entity_unknown");
+    },
+
+  "until the hypothesis test is registered, a placement is refused": async (s) => {
+    const w = await world(s, { hypothesisTest: false });
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, declareProgression, declare("meetings", MEETING));
+    refusedWith(
+      await act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item: document(w) }),
+      "hypotheses_unreadable",
+    );
+  },
+
+  // canon:6t0d38 — Exception document
+  "a discharge refuses an unknown flow, entity or stage, an unseen document and a blank reason": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, declareProgression, declare("meetings", MEETING));
+    const doc = document(w);
+    const args = (extra: Record<string, unknown>) => ({
+      progression: "meetings",
+      entity: council,
+      stage: "agenda",
+      document: doc,
+      reason: "Posted late with leave.",
+      ...extra,
+    });
+    assert.equal((await wrote(w, dischargeStage, args({}))).progression, "meetings");
+    refusedWith(await act(w, dischargeStage, args({ progression: "audits" })), "progression_unknown");
+    refusedWith(await act(w, dischargeStage, args({ entity: "ENT-2026-9999" })), "entity_unknown");
+    refusedWith(await act(w, dischargeStage, args({ stage: "summary" })), "stage_unknown");
+    refusedWith(await act(w, dischargeStage, args({ document: document(w, true) }), w.ctx.bo), "passage_unknown");
+    refusedWith(await act(w, dischargeStage, args({ document: 7 })), "arguments_malformed");
+    refusedWith(await act(w, dischargeStage, args({ reason: "" })), "text_malformed");
+    refusedWith(await act(w, dischargeStage, args({}), w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:drcy2j — Derived questions are gathered one per progression and stage
+  // canon:p7atyb — A decision records the definition's version the member saw, and is refused if that version is not current
+  // canon:ykvds9 — After a revision the question reopens at the new version, carrying the earlier decision
+  // canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
+  "a decision names the version the member saw, shows wherever read, never hides the finding, and reopens after a revision":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: (await event(w)).id,
+      });
+      const decided = await wrote(w, decideQuestion, {
+        progression: "meetings",
+        stage: "minutes",
+        version: 1,
+        decision: "dismissed",
+        reason: "Minutes are posted on paper.",
+      });
+      assert.deepEqual(
+        [decided.stage, decided.decision, decided.version, decided.current, decided.by],
+        ["minutes", "dismissed", 1, true, "ann"],
+      );
+      const read = value(await act(w, readInstance, { progression: "meetings", entity: council }));
+      assert.deepEqual(read.decisions, [decided]);
+      assert.equal(read.stages[2]?.state, "overdue", "a decision never hides the finding");
+      refusedWith(
+        await act(w, decideQuestion, {
+          progression: "meetings",
+          stage: "minutes",
+          version: 2,
+          decision: "kept",
+          reason: "x",
+        }),
+        "version_not_current",
+      );
+      const doc = document(w);
+      await wrote(
+        w,
+        declareProgression,
+        declare("meetings", MEETING.slice(1), { statement: "Agendas are not required here.", cites: whole(doc) }, 1),
+      );
+      const reopened = value(await act(w, readInstance, { progression: "meetings", entity: council }));
+      assert.equal(reopened.version, 2);
+      assert.deepEqual(reopened.decisions, [{ ...decided, current: false }]);
+      refusedWith(
+        await act(w, decideQuestion, {
+          progression: "meetings",
+          stage: "agenda",
+          version: 2,
+          decision: "kept",
+          reason: "x",
+        }),
+        "stage_unknown",
+      );
+      refusedWith(
+        await act(w, decideQuestion, {
+          progression: "audits",
+          stage: "minutes",
+          version: 2,
+          decision: "kept",
+          reason: "x",
+        }),
+        "progression_unknown",
+      );
+      refusedWith(
+        await act(w, decideQuestion, {
+          progression: "meetings",
+          stage: "minutes",
+          version: 2,
+          decision: "ignored",
+          reason: "x",
+        }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, decideQuestion, {
+          progression: "meetings",
+          stage: "minutes",
+          version: 2,
+          decision: "kept",
+          reason: " ",
+        }),
+        "text_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          decideQuestion,
+          { progression: "meetings", stage: "minutes", version: 2, decision: "kept", reason: "x" },
+          w.ctx.sessionless,
+        ),
+        "not_a_member",
+      );
+    },
+
+  "a basis naming a norm reads undetermined until the in-force resolver answers it in force": async (s) => {
+    let inForce: "in" | "out" = "out";
+    const w = await world(s, {
+      before: (time) => value(registerInForceResolver(time, () => ({ ok: true, value: { inForce, version: null } }))),
+    });
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(
+      w,
+      declareProgression,
+      declare("meetings", MEETING.slice(1), { statement: "The open meetings act.", cites: { norm: "NORM-2026-0001" } }),
+    );
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: (await event(w)).id,
+    });
+    const read = value(await act(w, readInstance, { progression: "meetings", entity: council }));
+    assert.deepEqual([read.stages[1]?.state, read.stages[1]?.why], ["undetermined", "basis_undetermined"]);
+    inForce = "in";
+    assert.equal(
+      value(await act(w, readInstance, { progression: "meetings", entity: council })).stages[1]?.state,
+      "overdue",
+    );
+  },
+
+  "the instances of a set of entities are read a page at a time": async (s) => {
+    const w = await world(s);
+    const a = await entity(w, "body", "Harbor Council");
+    const b = await entity(w, "body", "Parks Board");
+    await wrote(w, declareProgression, declare("meetings", MEETING));
+    await wrote(w, declareProgression, declare("hearings", MEETING));
+    for (const [who, flow] of [
+      [a, "meetings"],
+      [a, "hearings"],
+      [b, "meetings"],
+    ] as const)
+      await wrote(w, placeInStage, { progression: flow, entity: who, stage: "meeting", item: (await event(w)).id });
+    const first = value(await act(w, instancesFor, { over: [a, b], after: null, limit: 2 }));
+    assert.deepEqual(
+      first.items.map((i) => [i.entity, i.progression]),
+      [
+        [a, "hearings"],
+        [a, "meetings"],
+      ],
+    );
+    const rest = value(await act(w, instancesFor, { over: [a, b], after: first.next, limit: 2 }));
+    assert.deepEqual(
+      rest.items.map((i) => [i.entity, i.progression]),
+      [[b, "meetings"]],
+    );
+    assert.equal(rest.next, null);
+    refusedWith(await act(w, instancesFor, { over: [a], after: "nowhere", limit: 2 }), "position_malformed");
+    refusedWith(await act(w, instancesFor, { over: [a], after: null, limit: 0 }), "arguments_malformed");
+  },
+});

@@ -1,0 +1,400 @@
+// Due dates counted on the governing calendar with members' confirmation of the local facts, the local facts
+// themselves, and the reads over live deadlines: the facts due for confirmation and the rules due for re-reading.
+import assert from "node:assert/strict";
+import type { DueAnswer } from "@civicsmith/found-civil-time";
+import { declareRelation, entityKinds } from "@civicsmith/substrate-entities";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  actOnLocalFact,
+  dueDate,
+  factsDue,
+  localFact,
+  proposeDeadline,
+  registerGoverningLines,
+  registerLiveDeadlines,
+  rulesDue,
+} from "../../contract.ts";
+import { act, DAY, document, entity, event, refusedWith, value, whole, world, wrote } from "./support.ts";
+
+const dueOf = (answer: DueAnswer): unknown => ("due" in answer ? answer.due : answer);
+
+export const Cases = casesObject({
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  // canon:fgdedr — Only a rule may be called a deadline the law sets
+  // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
+  "a due date is counted from a rule, a commitment, a window or a dependency, each with its basis kind, and only a rule set by law":
+    async (s) => {
+      const w = await world(s);
+      const meeting = await event(w, "meeting", "2026-12-01");
+      const doc = document(w);
+      const rule = value(
+        dueDate(w.time, w.ctx.ann, { basis: "rule", rule: "minutes_due", anchor: { event: meeting.id }, office: null }),
+      );
+      assert.deepEqual(
+        [rule.basisKind, rule.lawSet, dueOf(rule)],
+        ["rule", true, { value: "2026-12-11", precision: "day", zone: "America/Los_Angeles" }],
+      );
+      const at = value(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "minutes_due",
+          anchor: { at: { value: "2026-12-05", precision: "day", zone: "America/Los_Angeles" } },
+          office: null,
+        }),
+      );
+      assert.deepEqual(dueOf(at), { value: "2026-12-15", precision: "day", zone: "America/Los_Angeles" });
+      const commitment = value(
+        dueDate(w.time, w.ctx.ann, { basis: "commitment", date: "2027-01-15T00:00:00Z", cites: whole(doc) }),
+      );
+      assert.deepEqual([commitment.basisKind, commitment.lawSet], ["commitment", false]);
+      const window = value(
+        dueDate(w.time, w.ctx.ann, { basis: "window", date: { value: "2027-02-01", precision: "day", zone: "UTC" } }),
+      );
+      assert.deepEqual([window.basisKind, window.lawSet], ["window", false]);
+      const dependency = value(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "dependency",
+          precedes: meeting.id,
+          lead: 3,
+          why: "the report goes out before the vote",
+        }),
+      );
+      assert.deepEqual(
+        [dependency.basisKind, dependency.lawSet, dueOf(dependency)],
+        ["dependency", false, { value: "2026-11-28", precision: "day", zone: "America/Los_Angeles" }],
+      );
+      const undated = await event(w, "meeting", null);
+      const open = value(
+        dueDate(w.time, w.ctx.ann, { basis: "rule", rule: "minutes_due", anchor: { event: undated.id }, office: null }),
+      );
+      assert.ok("undetermined" in open, "an anchor with no when leaves the due undetermined");
+      refusedWith(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "no_such_rule",
+          anchor: { event: meeting.id },
+          office: null,
+        }),
+        "rule_unknown",
+      );
+      refusedWith(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "minutes_due",
+          anchor: { event: "EVT-2026-zzzzzzzzzzzzzzzz" as never },
+          office: null,
+        }),
+        "event_unknown",
+      );
+      refusedWith(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "minutes_due",
+          anchor: { event: meeting.id },
+          office: "ENT-2026-9999" as never,
+        }),
+        "entity_unknown",
+      );
+      refusedWith(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "dependency",
+          precedes: "EVT-2026-zzzzzzzzzzzzzzzz" as never,
+          lead: 1,
+          why: "x",
+        }),
+        "event_unknown",
+      );
+    },
+
+  // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+  "an office's calendar is the office the profiles name, or the nearest the governing lines reach, or none": async (
+    s,
+  ) => {
+    const w = await world(s, {
+      before: (time, entities) => value(registerGoverningLines(time, [entityKinds(entities).declared.member_of])),
+    });
+    const clerk = await entity(w, "office", "Town Clerk");
+    const desk = await entity(w, "office", "Records Desk");
+    const alone = await entity(w, "office", "Harbor Master");
+    await wrote(w, declareRelation, {
+      from: desk,
+      to: clerk,
+      kind: "member_of",
+      justification: "The desk sits in the clerk's office.",
+      cites: null,
+    });
+    const officeOf = (office: string) => {
+      const answer = value(
+        dueDate(w.time, w.ctx.ann, {
+          basis: "rule",
+          rule: "minutes_due",
+          anchor: { at: "2026-12-01T17:00:00Z" },
+          office: office as never,
+        }),
+      );
+      return "trace" in answer ? (answer.trace as { readonly office: unknown }).office : undefined;
+    };
+    assert.equal(officeOf(clerk), "Town Clerk");
+    assert.equal(officeOf(desk), "Town Clerk", "walked through the governing lines");
+    assert.equal(officeOf(alone), null, "no office the profiles name: the jurisdiction's calendar");
+  },
+
+  // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
+  "a deadline is proposed as a look, writing nothing, from what is asked from outside": async (s) => {
+    const w = await world(s);
+    const meeting = await event(w, "meeting", "2026-12-01");
+    const answer = value(
+      await act(
+        w,
+        proposeDeadline,
+        { ask: { basis: "rule", rule: "minutes_due", anchor: { event: meeting.id }, office: null } },
+        w.ctx.assistant,
+      ),
+    );
+    assert.deepEqual((answer as { readonly due: unknown }).due, {
+      value: "2026-12-11",
+      precision: "day",
+      zone: "America/Los_Angeles",
+    });
+    const at = value(
+      await act(w, proposeDeadline, {
+        ask: { basis: "rule", rule: "minutes_due", anchor: { at: "2026-12-05" }, office: null },
+      }),
+    );
+    assert.deepEqual((at as { readonly due: unknown }).due, {
+      value: "2026-12-15",
+      precision: "day",
+      zone: "America/Los_Angeles",
+    });
+    refusedWith(
+      await act(w, proposeDeadline, {
+        ask: { basis: "rule", rule: "minutes_due", anchor: { at: "2026-12-32" }, office: null },
+      }),
+      "date_malformed",
+    );
+    refusedWith(await act(w, proposeDeadline, { ask: { basis: "window", date: "someday" } }), "date_malformed");
+    refusedWith(
+      await act(w, proposeDeadline, {
+        ask: { basis: "rule", rule: "none", anchor: { event: meeting.id }, office: null },
+      }),
+      "rule_unknown",
+    );
+    refusedWith(
+      await act(w, proposeDeadline, {
+        ask: { basis: "rule", rule: "minutes_due", anchor: { event: "EVT-2026-zzzzzzzzzzzzzzzz" }, office: null },
+      }),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, proposeDeadline, {
+        ask: { basis: "rule", rule: "minutes_due", anchor: { event: meeting.id }, office: "ENT-2026-9999" },
+      }),
+      "entity_unknown",
+    );
+    refusedWith(await act(w, proposeDeadline, { ask: { basis: "guess" } }), "arguments_malformed");
+  },
+
+  // canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
+  // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
+  // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  "a local fact is confirmed, corrected or disputed by a member, its status and governing value answered, a confirmation lapsing at its horizon":
+    async (s) => {
+      const w = await world(s);
+      const zone = "test-harbor/time_zone";
+      const fresh = value(await act(w, localFact, { path: zone }));
+      assert.deepEqual(
+        [fresh.status, fresh.governing, fresh.acts, fresh.lapses],
+        ["unconfirmed", "America/Los_Angeles", [], null],
+      );
+      const confirmed = await wrote(w, actOnLocalFact, {
+        path: zone,
+        act: "confirm",
+        value: null,
+        how: "Read the town's charter.",
+      });
+      assert.deepEqual([confirmed.status, confirmed.lapses, confirmed.acts[0]?.by], ["confirmed", "2027-06-22", "ann"]);
+      w.clock.advance(183 * DAY);
+      assert.equal(value(await act(w, localFact, { path: zone })).status, "unconfirmed", "lapsed on the local day");
+      const disputed = await wrote(w, actOnLocalFact, {
+        path: zone,
+        act: "dispute",
+        value: null,
+        how: "The harbor keeps its own time.",
+      });
+      assert.equal(disputed.status, "disputed");
+      const corrected = await wrote(w, actOnLocalFact, {
+        path: zone,
+        act: "correct",
+        value: "America/Denver",
+        how: "The charter was amended.",
+      });
+      assert.deepEqual([corrected.status, corrected.governing], ["corrected", "America/Denver"]);
+      const holidays = "test-harbor/holidays/2026";
+      const year = await wrote(w, actOnLocalFact, {
+        path: "test-harbor/holidays/2027",
+        act: "confirm",
+        value: null,
+        how: "The council's calendar.",
+      });
+      assert.deepEqual([year.status, year.lapses], ["confirmed", "2028-01-01"]);
+      const past = await wrote(w, actOnLocalFact, {
+        path: holidays,
+        act: "confirm",
+        value: null,
+        how: "The council's calendar.",
+      });
+      assert.deepEqual(
+        [past.status, past.lapses],
+        ["unconfirmed", null],
+        "a year's confirmation lapses when the year ends",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, {
+          path: holidays,
+          act: "correct",
+          value: [{ date: "2027-12-25", name: "x" }],
+          how: "x",
+        }),
+        "fact_value_refused",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: zone, act: "correct", value: "Mars/Olympus", how: "x" }),
+        "fact_value_refused",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, {
+          path: "test-harbor/hours/role=Town%20Clerk,body=Town%20of%20Harbor",
+          act: "correct",
+          value: { weekly: [{ day: "mon", open: "17:00", close: "09:00" }] },
+          how: "x",
+        }),
+        "fact_value_refused",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: "test-harbor/holidays/2030", act: "confirm", value: null, how: "x" }),
+        "fact_unknown",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: "../etc", act: "confirm", value: null, how: "x" }),
+        "fact_unknown",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: zone, act: "approve", value: null, how: "x" }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: zone, act: "confirm", value: null, how: " " }),
+        "text_malformed",
+      );
+      refusedWith(
+        await act(w, actOnLocalFact, { path: zone, act: "confirm", value: null, how: "x" }, w.ctx.sessionless),
+        "not_a_member",
+      );
+      refusedWith(await act(w, localFact, { path: "test-harbor/hours/venue=nowhere" }), "fact_unknown");
+      const hours = value(
+        await act(w, localFact, { path: "test-harbor/hours/role=Town%20Clerk,body=Town%20of%20Harbor" }),
+      );
+      assert.equal(hours.status, "unconfirmed");
+    },
+
+  // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+  "a count reads each calendar entry's confirmation and a correction that governs it": async (s) => {
+    const w = await world(s);
+    const ask = {
+      basis: "rule" as const,
+      rule: "records_answer",
+      anchor: { at: { value: "2026-12-20", precision: "day" as const, zone: "America/Los_Angeles" } },
+      office: null,
+    };
+    const before = value(dueDate(w.time, w.ctx.ann, ask));
+    await wrote(w, actOnLocalFact, {
+      path: "test-harbor/holidays/2026",
+      act: "correct",
+      value: [
+        { date: "2026-12-24", name: "Christmas Eve" },
+        { date: "2026-12-25", name: "Christmas Day" },
+      ],
+      how: "The council closed the 24th.",
+    });
+    const after = value(dueDate(w.time, w.ctx.ann, ask));
+    assert.notDeepEqual(dueOf(after), dueOf(before), "the corrected calendar governs the count");
+  },
+
+  "the facts the live deadlines are counted on that are due for confirmation are listed, with what the sources answered":
+    async (s) => {
+      const w = await world(s, {
+        before: (time) => {
+          value(
+            registerLiveDeadlines(time, "obligations", () => ({
+              ok: true,
+              value: [
+                {
+                  deadline: "occ-1",
+                  ask: {
+                    basis: "rule",
+                    rule: "records_answer",
+                    anchor: { at: { value: "2026-12-20", precision: "day", zone: "America/Los_Angeles" } },
+                    office: null,
+                  },
+                },
+                { deadline: "occ-2", ask: { basis: "window", date: "2027-01-05T00:00:00Z" } },
+              ],
+            })),
+          );
+          value(registerLiveDeadlines(time, "action", () => ({ ok: false, code: "clocks_closed" as never })));
+        },
+      });
+      const due = value(await act(w, factsDue, { after: null, limit: 10 }));
+      assert.deepEqual(
+        due.items.map((f) => f.path),
+        ["test-harbor/holidays/2026", "test-harbor/time_zone"],
+      );
+      assert.deepEqual(due.read, { sources: 2, refused: [{ source: "action", code: "clocks_closed" }] });
+      await wrote(w, actOnLocalFact, { path: "test-harbor/time_zone", act: "confirm", value: null, how: "Checked." });
+      const page = value(await act(w, factsDue, { after: null, limit: 1 }));
+      assert.deepEqual([page.items.map((f) => f.path), page.next], [["test-harbor/holidays/2026"], null]);
+      refusedWith(await act(w, factsDue, { after: "nowhere", limit: 1 }), "position_malformed");
+      refusedWith(await act(w, factsDue, { after: null, limit: 0 }), "arguments_malformed");
+    },
+
+  "with no live deadline registered, the reads say no source is registered": async (s) => {
+    const w = await world(s);
+    assert.deepEqual(value(await act(w, factsDue, { after: null, limit: 10 })), {
+      items: [],
+      next: null,
+      read: { sources: 0, refused: [] },
+    });
+    assert.deepEqual(value(await act(w, rulesDue, { after: null, limit: 10 }, w.ctx.admin)), {
+      items: [],
+      next: null,
+      read: { sources: 0, refused: [] },
+    });
+  },
+
+  // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
+  "an administrator sees the rules due for re-reading that live deadlines rest on, with the deadlines resting on each":
+    async (s) => {
+      const w = await world(s, {
+        before: (time) =>
+          value(
+            registerLiveDeadlines(time, "obligations", () => ({
+              ok: true,
+              value: [
+                {
+                  deadline: "occ-1",
+                  ask: { basis: "rule", rule: "records_answer", anchor: { at: "2026-12-01T17:00:00Z" }, office: null },
+                },
+                {
+                  deadline: "occ-2",
+                  ask: { basis: "rule", rule: "records_answer", anchor: { at: "2026-12-02T17:00:00Z" }, office: null },
+                },
+              ],
+            })),
+          ),
+      });
+      const due = value(await act(w, rulesDue, { after: null, limit: 10 }, w.ctx.admin));
+      assert.deepEqual(due.items, [{ rule: "records_answer", dueSince: "2026-12-21", deadlines: ["occ-1", "occ-2"] }]);
+      refusedWith(await act(w, rulesDue, { after: null, limit: 10 }), "not_an_administrator");
+      refusedWith(await act(w, rulesDue, { after: "", limit: 10 }, w.ctx.admin), "position_malformed");
+    },
+});

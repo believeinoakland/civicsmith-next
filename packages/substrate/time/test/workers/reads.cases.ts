@@ -1,0 +1,512 @@
+// The reads of dated facts and events: a document's dated facts, one event under the call's sight, an entity's events
+// and statements, who was sent, the order of two events, the timeline's two lanes, and time's relationships as the
+// one exploration walks them.
+import assert from "node:assert/strict";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { walk } from "@civicsmith/substrate-traverse";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addParticipant,
+  datedFactsFor,
+  eventKinds,
+  eventOf,
+  eventsFor,
+  holdEvent,
+  readEvent,
+  recordDatedFacts,
+  registerTimelineSource,
+  relateEvents,
+  sequence,
+  statementsOf,
+  timeline,
+  whoWasSent,
+} from "../../contract.ts";
+import {
+  act,
+  datedFact,
+  document,
+  entity,
+  event,
+  onPage,
+  refusedWith,
+  testimony,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  // canon:gfac3f — A dated fact is one of a closed list of kinds
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "dated facts are held for a document a member requested, each once, with precision, zone, method and grade": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const request = document(w);
+    const facts = await wrote(w, recordDatedFacts, {
+      document: doc,
+      requestedBy: request,
+      facts: [
+        {
+          passage: onPage(doc, 1),
+          kind: "adopted",
+          value: "2026-11-04",
+          method: "the reader's heading field",
+          grade: "A",
+        },
+        {
+          passage: onPage(doc, 1),
+          kind: "effective",
+          value: { value: "2027-01~", precision: "edtf", zone: "America/New_York" },
+          method: "a member's reading",
+        },
+      ],
+    });
+    assert.deepEqual(
+      facts.map((f) => [f.kind, f.value, f.method, f.grade]),
+      [
+        [
+          "adopted",
+          { value: "2026-11-04", precision: "day", zone: "America/Los_Angeles" },
+          "the reader's heading field",
+          { scale: "capture", letter: "A" },
+        ],
+        [
+          "effective",
+          { value: "2027-01~", precision: "edtf", zone: "America/New_York" },
+          "a member's reading",
+          { scale: "capture", letter: null },
+        ],
+      ],
+    );
+    const again = await wrote(w, recordDatedFacts, {
+      document: doc,
+      requestedBy: request,
+      facts: [
+        {
+          passage: onPage(doc, 1),
+          kind: "adopted",
+          value: "2026-11-04",
+          method: "the reader's heading field",
+          grade: "A",
+        },
+      ],
+    });
+    assert.deepEqual(again, [facts[0]], "a fact already held is answered, not held twice");
+    assert.deepEqual(value(await act(w, datedFactsFor, { document: doc })), facts);
+  },
+
+  // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
+  "drawing refuses an unseen document, an unrequested one, a date not real, and a fact not of its shape": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const hidden = document(w, true);
+    const request = document(w);
+    const fact = (value: unknown, extra: Record<string, unknown> = {}) => ({
+      passage: onPage(doc, 1),
+      kind: "signed",
+      value,
+      method: "read",
+      ...extra,
+    });
+    refusedWith(await act(w, recordDatedFacts, { document: doc, requestedBy: request }), "arguments_malformed");
+    refusedWith(
+      await act(w, recordDatedFacts, { document: hidden, requestedBy: request, facts: [] }, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: doc, facts: [] }),
+      "document_not_requested",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: "DOC-2026-9999", facts: [] }),
+      "document_not_requested",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: request, facts: [fact("2026-02-31")] }),
+      "date_malformed",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: request, facts: [fact("2026-02-01T25:00")] }),
+      "date_malformed",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, {
+        document: doc,
+        requestedBy: request,
+        facts: [fact("2026-02-01", { kind: "birthday" })],
+      }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, {
+        document: doc,
+        requestedBy: request,
+        facts: [fact("2026-02-01", { grade: "D" })],
+      }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        recordDatedFacts,
+        { document: doc, requestedBy: request, facts: [fact("2026-02-01", { passage: onPage(hidden, 1) })] },
+        w.ctx.bo,
+      ),
+      "passage_unknown",
+    );
+    refusedWith(await act(w, datedFactsFor, { document: hidden }, w.ctx.bo), "passage_unknown");
+    refusedWith(await act(w, datedFactsFor, { document: "DOC 1" }), "arguments_malformed");
+  },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "an event is read only through attestations the call may see; one it may see none of is unknown to it": async (s) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const fact = await datedFact(w, hidden, "2026-12-01");
+    const held = await wrote(w, holdEvent, {
+      kind: "meeting",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: null },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    assert.equal(value(await act(w, readEvent, { event: held.id })).id, held.id);
+    refusedWith(await act(w, readEvent, { event: held.id }, w.ctx.bo), "event_unknown");
+    refusedWith(eventOf(w.time, w.ctx.bo, held.id), "event_unknown");
+    assert.equal(value(eventOf(w.time, w.ctx.ann, held.id)).id, held.id);
+    refusedWith(eventOf(w.time, w.ctx.ann, 4), "arguments_malformed");
+    refusedWith(await act(w, readEvent, { event: "EVT-2026-zzzzzzzzzzzzzzzz" }), "event_unknown");
+    const shared = await wrote(w, holdEvent, {
+      kind: "meeting",
+      status: "scheduled",
+      attestation: testimony("I was there.", "2026-12-02"),
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    const both = await wrote(w, relateEvents, {
+      from: shared.id,
+      to: held.id,
+      kind: "answers",
+      attestation: testimony("x"),
+    });
+    assert.equal(both.kind, "answers");
+    const seen = value(await act(w, readEvent, { event: shared.id }, w.ctx.bo));
+    assert.equal(seen.attestations.length, 1);
+  },
+
+  // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+  "an entity's events, of the kinds and days asked, come in the order of their whens, a page at a time": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const later = await event(w, "meeting", "2026-12-08", [council]);
+    const earlier = await event(w, "vote", "2026-12-01", [council]);
+    const undated = await event(w, "statement", null, [council]);
+    await event(w, "meeting", "2026-12-03");
+    const all = value(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 2 }),
+    );
+    assert.deepEqual(
+      all.items.map((e) => e.id),
+      [earlier.id, later.id],
+    );
+    assert.equal(all.asOf, "2026-12-21T17:30:00.250Z" as Instant);
+    const rest = value(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: all.next, limit: 2 }),
+    );
+    assert.deepEqual(
+      rest.items.map((e) => e.id),
+      [undated.id],
+      "an undated event comes last",
+    );
+    assert.equal(rest.next, null);
+    const meetings = value(
+      await act(w, eventsFor, {
+        entity: council,
+        kinds: ["meeting"],
+        from: "2026-12-02",
+        to: "2026-12-31",
+        after: null,
+        limit: 10,
+      }),
+    );
+    assert.deepEqual(
+      meetings.items.map((e) => e.id),
+      [later.id],
+    );
+    assert.deepEqual([meetings.from, meetings.to], ["2026-12-02", "2026-12-31"]);
+    refusedWith(
+      await act(w, eventsFor, { entity: council, kinds: ["party"], from: null, to: null, after: null, limit: 10 }),
+      "vocabulary_unknown",
+    );
+    refusedWith(
+      await act(w, eventsFor, {
+        entity: council,
+        kinds: null,
+        from: "2026-12-31",
+        to: "2026-12-01",
+        after: null,
+        limit: 10,
+      }),
+      "date_malformed",
+    );
+    refusedWith(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: "page two", limit: 10 }),
+      "position_malformed",
+    );
+    refusedWith(
+      await act(w, eventsFor, { entity: "ENT-2026-9999", kinds: null, from: null, to: null, after: null, limit: 10 }),
+      "entity_unknown",
+    );
+    refusedWith(
+      await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 501 }),
+      "arguments_malformed",
+    );
+  },
+
+  // canon:2jtrhx — Who was sent or shown something is stated as "sent to", "copied" or "present", never "knew"
+  // canon:aat24v — How far events reach: six rungs
+  "who was sent, copied or present, and an entity's statements in order": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w, "person", "Robin Clerk");
+    const mayor = await entity(w, "person", "Alex Mayor");
+    const letter = await event(w, "communication", "2026-12-02");
+    const att = letter.attestations[0]?.id;
+    for (const [who, role] of [
+      [clerk, "sender"],
+      [mayor, "recipient"],
+      [clerk, "copied"],
+    ] as const)
+      await wrote(w, addParticipant, { event: letter.id, entity: who, role, attestation: att, vote: null });
+    const sent = value(await act(w, whoWasSent, { event: letter.id }));
+    assert.deepEqual(
+      sent.sentTo.map((p) => p.entity),
+      [mayor],
+    );
+    assert.deepEqual(
+      sent.copied.map((p) => p.entity),
+      [clerk],
+    );
+    assert.deepEqual(sent.present, []);
+    refusedWith(await act(w, whoWasSent, { event: "EVT-2026-zzzzzzzzzzzzzzzz" }), "event_unknown");
+    const speech = await event(w, "statement", "2026-11-20");
+    await wrote(w, addParticipant, {
+      event: speech.id,
+      entity: clerk,
+      role: "speaker",
+      attestation: speech.attestations[0]?.id,
+      vote: null,
+    });
+    const said = value(await act(w, statementsOf, { entity: clerk, from: null, to: null, limit: 10 }));
+    assert.deepEqual(
+      said.items.map((e) => e.id),
+      [speech.id, letter.id],
+    );
+    refusedWith(
+      await act(w, statementsOf, { entity: clerk, from: "2026-02-30", to: null, limit: 10 }),
+      "date_malformed",
+    );
+    refusedWith(
+      await act(w, statementsOf, { entity: "ENT-2026-9999", from: null, to: null, limit: 10 }),
+      "entity_unknown",
+    );
+  },
+
+  // canon:89d5wc — Sequence is never stored; it is computed from the events' dates each time
+  // canon:25jh66 — Comparison is three-valued: before, after or undetermined
+  // canon:tfvt4k — Where dates leave a pair undetermined, a standing "precedes" joining the two directly answers the order as cited
+  "sequence is computed from dates each time; a direct precedes answers only where the dates do not, two that disagree answering undetermined":
+    async (s) => {
+      const w = await world(s);
+      const a = await event(w, "meeting", "2026-12-01");
+      const b = await event(w, "meeting", "2026-12-03");
+      assert.deepEqual(value(await act(w, sequence, { a: a.id, b: b.id })), {
+        order: "before",
+        by: "dates",
+        precedes: null,
+      });
+      assert.deepEqual(value(await act(w, sequence, { a: b.id, b: a.id })), {
+        order: "after",
+        by: "dates",
+        precedes: null,
+      });
+      const band = await event(w, "statement", "2026-12-01T10:00");
+      assert.deepEqual(
+        value(await act(w, sequence, { a: a.id, b: band.id })),
+        { order: "undetermined", by: null, precedes: null },
+        "a day against a minute in it",
+      );
+      const p = await wrote(w, relateEvents, {
+        from: band.id,
+        to: a.id,
+        kind: "precedes",
+        attestation: testimony("The statement opened the meeting."),
+      });
+      assert.deepEqual(value(await act(w, sequence, { a: a.id, b: band.id })), {
+        order: "after",
+        by: "precedes",
+        precedes: { relation: p.id, agrees: null },
+      });
+      const q = await wrote(w, relateEvents, {
+        from: a.id,
+        to: band.id,
+        kind: "precedes",
+        attestation: testimony("No, the other way."),
+      });
+      assert.deepEqual(value(await act(w, sequence, { a: a.id, b: band.id })), {
+        order: "undetermined",
+        by: null,
+        precedes: { relation: p.id, agrees: null },
+      });
+      assert.ok(q.id !== p.id);
+      refusedWith(await act(w, sequence, { a: a.id, b: "EVT-2026-zzzzzzzzzzzzzzzz" }), "event_unknown");
+    },
+
+  // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+  // canon:v6yft8 — The two lanes are never interleaved as one
+  // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
+  "a timeline reads its set's events and every source's items in their two lanes, undated items last, refusing sources named":
+    async (s) => {
+      let asked: unknown = null;
+      const w = await world(s, {
+        before: (time) => {
+          value(
+            registerTimelineSource(time, "team_acts", (_ctx, ask) => {
+              asked = ask;
+              return {
+                ok: true,
+                value: [
+                  {
+                    id: "NOTE-2026-0001" as Id<string>,
+                    lane: "what_we_did",
+                    kind: "note",
+                    when: { value: "2026-12-02", precision: "day", zone: "UTC" },
+                    cites: [],
+                    concerns: [],
+                    source: "team_acts",
+                  },
+                  {
+                    id: "FACT-2026-0001" as Id<string>,
+                    lane: "what_they_did",
+                    kind: "payment",
+                    when: null,
+                    cites: [],
+                    concerns: [],
+                    source: "team_acts",
+                  },
+                ],
+              };
+            }),
+          );
+          value(registerTimelineSource(time, "broken", () => ({ ok: false, code: "money_closed" as never })));
+        },
+      });
+      const council = await entity(w, "body", "Harbor Council");
+      const meeting = await event(w, "meeting", "2026-12-08", [council]);
+      const vote = await event(w, "vote", "2026-12-01");
+      await wrote(w, relateEvents, {
+        from: vote.id,
+        to: meeting.id,
+        kind: "within",
+        attestation: testimony("Item 3."),
+      });
+      const undated = await event(w, "statement", null, [council]);
+      const read = value(await act(w, timeline, { over: [council], from: null, to: null, limit: 10 }));
+      assert.equal(read.whatTheyDid[0]?.id, meeting.id);
+      assert.deepEqual(new Set(read.whatTheyDid.slice(1).map((i) => i.id)), new Set(["FACT-2026-0001", undated.id]));
+      assert.deepEqual(
+        read.whatWeDid.map((i) => i.id),
+        ["NOTE-2026-0001"],
+      );
+      assert.deepEqual(read.refused, [{ source: "broken", code: "money_closed" }]);
+      assert.deepEqual(asked, { over: [council], from: null, to: null });
+      assert.equal(read.whatTheyDid[0]?.source, "time");
+      assert.equal(read.whatTheyDid[0]?.lane, "what_they_did");
+      const around = value(
+        await act(w, timeline, { over: [meeting.id], from: "2026-11-01", to: "2026-11-30", limit: 10 }),
+      );
+      assert.deepEqual(
+        around.whatTheyDid.map((i) => i.id),
+        ["FACT-2026-0001"],
+        "the days bound the placed items only",
+      );
+      const within = value(await act(w, timeline, { over: [meeting.id], from: null, to: null, limit: 1 }));
+      assert.deepEqual(
+        within.whatTheyDid.map((i) => i.id),
+        [vote.id],
+        "the limit is per lane, the earliest first",
+      );
+      refusedWith(await act(w, timeline, { over: [council], from: "2026-1-1", to: null, limit: 10 }), "date_malformed");
+      refusedWith(await act(w, timeline, { over: ["a b"], from: null, to: null, limit: 10 }), "arguments_malformed");
+    },
+
+  // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
+  "time's participations and concerns are walked by the one exploration, each hop graded on the connection scale":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const member = await entity(w, "person", "Sam Ortiz");
+      const doc = document(w, true);
+      const fact = await datedFact(w, doc, "2026-12-01");
+      const held = await wrote(w, holdEvent, {
+        kind: "vote",
+        status: "scheduled",
+        attestation: { datedFact: fact.id, passage: null },
+        where: null,
+        concerns: [council],
+        within: null,
+      });
+      await wrote(w, addParticipant, {
+        event: held.id,
+        entity: member,
+        role: "voted",
+        attestation: held.attestations[0]?.id,
+        vote: "aye",
+      });
+      const kinds = eventKinds(w.time);
+      const walked = value(
+        walk(w.traverse, w.ctx.ann, {
+          from: member as Id<string>,
+          to: council as Id<string>,
+          kinds: [kinds.roles.voted, kinds.concerns],
+          at: "2026-12-21T00:00:00Z" as Instant,
+          depth: 3,
+        }),
+      );
+      assert.equal(walked.reached, true);
+      const [path] = walked.paths;
+      assert.deepEqual(
+        path?.hops.map((hop) => [hop.kind, hop.leaves, hop.reaches, hop.cites, hop.presented]),
+        [
+          [
+            kinds.roles.voted,
+            member,
+            held.id,
+            [doc],
+            { presented: "graded", grade: { scale: "connection", letter: "B" }, ends: null },
+          ],
+          [
+            kinds.concerns,
+            held.id,
+            council,
+            [],
+            { presented: "graded", grade: { scale: "connection", letter: "B" }, ends: null },
+          ],
+        ],
+      );
+      const hidden = value(
+        walk(w.traverse, w.ctx.bo, {
+          from: member as Id<string>,
+          to: null,
+          kinds: [kinds.roles.voted],
+          at: "2026-12-21T00:00:00Z" as Instant,
+          depth: 1,
+        }),
+      );
+      assert.deepEqual(hidden.paths, [], "a hop resting on a document the call may not see is withheld");
+    },
+});

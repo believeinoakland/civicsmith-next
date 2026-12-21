@@ -1,0 +1,696 @@
+// The acts on events: holding one, attesting it, choosing what governs its when, its status and where, its
+// participants, merging and splitting, relating two events, and aliasing an old act's identifier. Each is a member's
+// act in their own session, writes in one transaction, and rebuilds every when it touches there.
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import type {
+  AttestationId,
+  CascadeReach,
+  Event,
+  EventId,
+  EventRelation,
+  Participant,
+  ParticipantId,
+} from "../contract.ts";
+import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { order } from "./dates.ts";
+import {
+  EVENT_ID,
+  PRODUCED_BY,
+  parseAddParticipant,
+  parseAliasAct,
+  parseAttest,
+  parseChooseGoverning,
+  parseCorrectParticipant,
+  parseHoldEvent,
+  parseMerge,
+  parseRelate,
+  parseSetStatus,
+  parseSetWhere,
+  parseSplit,
+  parseWithdrawRelation,
+  RELATION_KINDS,
+} from "./declare.ts";
+import {
+  addConcerns,
+  deriveWhen,
+  entityHeld,
+  eventView,
+  type GivenAttestation,
+  givenAttestation,
+  givenWhere,
+  holdAttestation,
+  holdEventRow,
+  hypothesisFence,
+  isEventKind,
+  isEventStatus,
+  isRole,
+  nextSeq,
+  participantOf,
+  rebuildWhen,
+  sameAttestation,
+  standing,
+} from "./events.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { relationOf } from "./relations.ts";
+import { idText, LIST_MAX, memberText, text } from "./shapes.ts";
+import { runIn, type TimeState } from "./state.ts";
+import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** Whether the caller is a member acting in their own session: a machine never holds, confirms or decides. */
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
+/** Runs the work, which refuses nothing, as one transaction in time's scope, attributed to the caller. */
+export function inTransaction<T>(
+  state: TimeState,
+  ctx: CallContext,
+  work: (tx: Transaction) => Outcome<T, never>,
+): Outcome<T, never> {
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
+}
+
+/** The event as it now reads, after an act that wrote it; a refusal here is a defect. */
+export function readBack(state: TimeState, ctx: CallContext, id: EventId): Event {
+  const view = eventView(state, ctx, id);
+  if (typeof view === "string") throw new TypeError(`time: an event just written reads ${view}`);
+  return view;
+}
+
+/** Writes a change to the event's history. */
+export function logChange(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId,
+  kind: string,
+  other: string | null,
+  reason: string,
+): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${CHANGE} (event, kind, other, reason, author, made_at) VALUES (${event}, ${kind}, ${other}, ${reason}, ${ctx.caller}, ${state.now()})`,
+  );
+}
+
+/** Allocates a new event's id in the transaction. */
+export function newEventId(state: TimeState, tx: Transaction): EventId {
+  return must(allocateId(tx, EVENT_ID, state.year(), null), "an event's id") as EventId;
+}
+
+// ---- holding and attesting ----
+
+/** Holds an event from its first attestation as the member's act. */
+// canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
+// canon:588ywb — No event is created only to join two readings or to stand for an aggregate
+export async function holdEventRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Event,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "vocabulary_unknown"
+  | "passage_unknown"
+  | "part_unknown"
+  | "entity_unknown"
+  | "text_malformed"
+  | "event_unknown"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+  | "when_stale"
+  | "date_malformed"
+> {
+  const args = parseHoldEvent(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { kind, status } = args.value;
+  if (args.value.concerns.length > LIST_MAX) return refuse("arguments_malformed");
+  if (!isEventKind(kind) || !isEventStatus(status)) return refuse("vocabulary_unknown");
+  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  if (typeof attestation === "string") return refuse(attestation);
+  const where = givenWhere(state, ctx, args.value.where);
+  if (typeof where === "string") return refuse(where);
+  const concerns: string[] = [];
+  for (const target of args.value.concerns) {
+    const event = standing(state, target);
+    const entity = event === null ? entityHeld(state, ctx, target) : null;
+    if (event === null && entity === null) return refuse(eventLike(target) ? "event_unknown" : "entity_unknown");
+    concerns.push(event ?? (entity as string));
+  }
+  const within = args.value.within === null ? null : standing(state, args.value.within);
+  if (args.value.within !== null && within === null) return refuse("event_unknown");
+  const fence = hypothesisFence(state, [
+    ...args.value.concerns,
+    args.value.within,
+    attestation.passage?.document ?? null,
+  ]);
+  if (fence !== null) return fence;
+  const id = inTransaction(state, ctx, (tx) => {
+    const id = newEventId(state, tx);
+    holdEventRow(state, tx, ctx, { kind, status, where, within }, id);
+    holdAttestation(state, tx, ctx, id, attestation);
+    addConcerns(tx, id, concerns);
+    rebuildWhen(state, tx, id);
+    return accept(id);
+  });
+  return id.ok ? accept(readBack(state, ctx, id.value)) : id;
+}
+
+const eventLike = (value: string): boolean => value.startsWith("EVT-");
+
+/** Adds a further attestation to an event, rebuilding its when in the same transaction; one the event already holds
+ *  is not held twice. A date it moves is not cascaded: it moves only by a governing change, a merge, a split or a
+ *  re-import. */
+// canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
+export async function attestRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Event,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "event_unknown"
+  | "passage_unknown"
+  | "part_unknown"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+  | "when_stale"
+  | "text_malformed"
+  | "date_malformed"
+> {
+  const args = parseAttest(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  if (typeof attestation === "string") return refuse(attestation);
+  const fence = hypothesisFence(state, [attestation.passage?.document ?? null]);
+  if (fence !== null) return fence;
+  const done = inTransaction(state, ctx, (tx) => {
+    if (sameAttestation(tx, event, attestation) === null) {
+      holdAttestation(state, tx, ctx, event, attestation);
+      rebuildWhen(state, tx, event);
+    }
+    return accept(true);
+  });
+  return done.ok ? accept(readBack(state, ctx, event)) : done;
+}
+
+/** An attestation named or given: an id of one the event holds, or one given from outside, held in the transaction. */
+function namedOrGiven(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+  value: unknown,
+): { readonly id: AttestationId } | GivenAttestation | ReturnType<typeof givenAttestation> {
+  if (typeof value === "string") {
+    const [row] = state.rows(sql`SELECT id FROM ${ATTESTATION} WHERE id = ${value} AND event = ${event}`);
+    return row === undefined ? "part_unknown" : { id: text(row.id) as AttestationId };
+  }
+  return givenAttestation(state, ctx, value);
+}
+
+/** Records where an event took place, with the attestation that states it: one the event holds, or a further one. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export async function setWhereRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Event,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "event_unknown"
+  | "entity_unknown"
+  | "passage_unknown"
+  | "part_unknown"
+  | "text_malformed"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+  | "date_malformed"
+> {
+  const args = parseSetWhere(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const where = givenWhere(state, ctx, args.value.where);
+  if (typeof where === "string") return refuse(where);
+  const attestation = namedOrGiven(state, ctx, event, args.value.attestation);
+  if (typeof attestation === "string") return refuse(attestation);
+  const fence = hypothesisFence(state, [
+    where !== null && "entity" in where ? where.entity : null,
+    "form" in attestation ? (attestation.passage?.document ?? null) : null,
+  ]);
+  if (fence !== null) return fence;
+  const done = inTransaction(state, ctx, (tx) => {
+    if ("form" in attestation && sameAttestation(tx, event, attestation) === null) {
+      holdAttestation(state, tx, ctx, event, attestation);
+      rebuildWhen(state, tx, event);
+    }
+    runIn(tx, sql`UPDATE ${EVENT} SET place = ${canonicalJson(where as unknown as JsonValue)} WHERE id = ${event}`);
+    return accept(true);
+  });
+  return done.ok ? accept(readBack(state, ctx, event)) : done;
+}
+
+/** Records an event's status, with the attestation that states it. */
+// canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
+export async function setStatusRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Event,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "event_unknown"
+  | "vocabulary_unknown"
+  | "passage_unknown"
+  | "part_unknown"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+  | "text_malformed"
+  | "date_malformed"
+> {
+  const args = parseSetStatus(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  if (!isEventStatus(args.value.status)) return refuse("vocabulary_unknown");
+  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  if (typeof attestation === "string") return refuse(attestation);
+  const fence = hypothesisFence(state, [attestation.passage?.document ?? null]);
+  if (fence !== null) return fence;
+  const status = args.value.status;
+  const done = inTransaction(state, ctx, (tx) => {
+    if (sameAttestation(tx, event, attestation) === null) {
+      holdAttestation(state, tx, ctx, event, attestation);
+      rebuildWhen(state, tx, event);
+    }
+    runIn(tx, sql`UPDATE ${EVENT} SET status = ${status} WHERE id = ${event}`);
+    return accept(true);
+  });
+  return done.ok ? accept(readBack(state, ctx, event)) : done;
+}
+
+/** Makes one of an event's dated attestations the governing one, kept with the member's reason; where the date moves,
+ *  the cascade is set off over the event's direct dependents. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+export async function chooseGoverningRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly event: Event; readonly cascade: CascadeReach },
+  "arguments_malformed" | "not_a_member" | "event_unknown" | "part_unknown" | "text_malformed" | "when_stale"
+> {
+  const args = parseChooseGoverning(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const choosable = state.rows(
+    sql`SELECT a.id FROM ${ATTESTATION} a WHERE a.id = ${args.value.attestation} AND a.event = ${event} AND (a.value IS NOT NULL OR a.dated_fact IS NOT NULL)`,
+  );
+  if (choosable.length === 0) return refuse("part_unknown");
+  const attestation = args.value.attestation;
+  const reached = inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${event}, ${attestation}, ${reason}, ${ctx.caller}, ${state.now()})`,
+    );
+    const { moved } = rebuildWhen(state, tx, event);
+    return accept(moved ? setOff(state, tx, ctx, [{ fact: event, event, cause: "date_moved" }]) : NOTHING_MOVED);
+  });
+  return reached.ok ? accept({ event: readBack(state, ctx, event), cascade: reached.value }) : reached;
+}
+
+// ---- participants ----
+
+/** Adds a participant, an entity in a role, citing an attestation the event holds; a vote's value where stated. */
+// canon:369ryw — A participant is an entity with a role, as a document states it, never text
+// canon:vehp3e — Each participant cites the attestation that states it
+// canon:j67j3p — A participant is never filled in from who held the office on the date
+export async function addParticipantRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Participant,
+  "arguments_malformed" | "not_a_member" | "event_unknown" | "entity_unknown" | "vocabulary_unknown" | "part_unknown"
+> {
+  const args = parseAddParticipant(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const entity = entityHeld(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  if (!isRole(args.value.role)) return refuse("vocabulary_unknown");
+  const vote = args.value.vote === null ? null : memberText(args.value.vote, 100);
+  if (args.value.vote !== null && vote === null) return refuse("arguments_malformed");
+  const [attestation] = state.rows(
+    sql`SELECT id FROM ${ATTESTATION} WHERE id = ${args.value.attestation} AND event = ${event}`,
+  );
+  if (attestation === undefined) return refuse("part_unknown");
+  const role = args.value.role;
+  const made = inTransaction(state, ctx, (tx) => {
+    const [held] = runIn(
+      tx,
+      sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} AND entity = ${entity} AND role = ${role} AND attestation = ${text(attestation.id)} AND vote IS ${vote} AND replaced_by IS NULL`,
+    );
+    if (held !== undefined) return accept(participantOf(held));
+    const seq = nextSeq(tx, PARTICIPANT);
+    const id = `par-${seq}`;
+    runIn(
+      tx,
+      sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${event}, ${entity}, ${role}, ${text(attestation.id)}, ${vote}, ${ctx.caller}, ${state.now()})`,
+    );
+    const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
+    return accept(participantOf(row ?? {}));
+  });
+  return made;
+}
+
+/** Corrects a participant forward to the entity it now resolves to: the corrected participant stays, replaced, with
+ *  who, when and why; the cascade is set off over its event's dependents. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+export async function correctParticipantRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly participant: Participant; readonly cascade: CascadeReach },
+  "arguments_malformed" | "not_a_member" | "part_unknown" | "entity_unknown" | "text_malformed"
+> {
+  const args = parseCorrectParticipant(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [old] = state.rows(
+    sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${args.value.participant} AND replaced_by IS NULL`,
+  );
+  if (old === undefined) return refuse("part_unknown");
+  const entity = entityHeld(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  return inTransaction(state, ctx, (tx) => {
+    const seq = nextSeq(tx, PARTICIPANT);
+    const id = `par-${seq}`;
+    const now = state.now();
+    runIn(
+      tx,
+      sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${text(old.event)}, ${entity}, ${text(old.role)}, ${text(old.attestation)}, ${old.vote ?? null}, ${ctx.caller}, ${now})`,
+    );
+    runIn(
+      tx,
+      sql`UPDATE ${PARTICIPANT} SET replaced_by = ${id}, replaced_author = ${ctx.caller}, replaced_at = ${now}, replaced_reason = ${reason} WHERE id = ${text(old.id)}`,
+    );
+    const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
+    const cascade = setOff(state, tx, ctx, [
+      { fact: text(old.id) as ParticipantId, event: text(old.event) as EventId, cause: "participant_corrected" },
+    ]);
+    return accept({ participant: participantOf(row ?? {}), cascade });
+  });
+}
+
+// ---- merge and split ----
+
+/** The when each event holds now, read through the transaction. */
+function heldWhenIn(tx: Transaction, event: EventId): string | null {
+  const [row] = runIn(tx, sql`SELECT value FROM ${WHEN} WHERE event = ${event}`);
+  return row === undefined || row.value === "null" ? null : text(row.value);
+}
+
+/** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
+ *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
+ *  governing. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set off. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+export async function mergeEventsRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly event: Event; readonly cascade: CascadeReach },
+  "arguments_malformed" | "not_a_member" | "event_unknown" | "text_malformed" | "when_stale"
+> {
+  const args = parseMerge(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const keep = standing(state, args.value.keep);
+  const absorb = standing(state, args.value.absorb);
+  if (keep === null || absorb === null) return refuse("event_unknown");
+  if (keep === absorb) return refuse("arguments_malformed");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const reached = inTransaction(state, ctx, (tx) => {
+    const now = state.now();
+    const absorbedWhen = heldWhenIn(tx, absorb);
+    const governing = deriveWhen(state, tx, keep).governing;
+    if (governing !== null)
+      runIn(
+        tx,
+        sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${keep}, ${governing}, ${reason}, ${ctx.caller}, ${now})`,
+      );
+    runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${CHOICE} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(
+      tx,
+      sql`INSERT INTO ${CONCERN} (event, target) SELECT ${keep}, target FROM ${CONCERN} WHERE event = ${absorb} AND target <> ${keep} ON CONFLICT DO NOTHING`,
+    );
+    runIn(tx, sql`DELETE FROM ${CONCERN} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE OR IGNORE ${CONCERN} SET target = ${keep} WHERE target = ${absorb}`);
+    runIn(tx, sql`UPDATE ${RELATION} SET from_event = ${keep} WHERE from_event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${RELATION} SET to_event = ${keep} WHERE to_event = ${absorb}`);
+    runIn(
+      tx,
+      sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
+    );
+    runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${EVENT} SET within = ${keep} WHERE within = ${absorb}`);
+    runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
+    runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
+    logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
+    logChange(state, tx, ctx, absorb, "merged_into", keep, reason);
+    const { moved } = rebuildWhen(state, tx, keep);
+    const now2 = heldWhenIn(tx, keep);
+    const facts: Moved[] = [];
+    if (moved) facts.push({ fact: keep, event: keep, cause: "date_moved" });
+    if (absorbedWhen !== null && absorbedWhen !== now2)
+      facts.push({ fact: absorb, event: absorb, cause: "date_moved" });
+    return accept(facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts));
+  });
+  return reached.ok ? accept({ event: readBack(state, ctx, keep), cascade: reached.value }) : reached;
+}
+
+/** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
+ *  the same kind, status, place and concerns; both whens are rebuilt; where the kept event's date moves, the cascade
+ *  is set off. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export async function splitEventRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly kept: Event; readonly split: Event; readonly cascade: CascadeReach },
+  | "arguments_malformed"
+  | "not_a_member"
+  | "event_unknown"
+  | "part_unknown"
+  | "split_empty"
+  | "text_malformed"
+  | "when_stale"
+> {
+  const args = parseSplit(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const moving = [...new Set(args.value.attestations)];
+  if (moving.length === 0 || moving.length > LIST_MAX) return refuse("arguments_malformed");
+  const held = state.rows(sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event}`).map((row) => text(row.id));
+  const unknown = moving.filter((id) => !held.includes(id));
+  if (unknown.length > 0) return refuse("part_unknown", { items: unknown as never[] });
+  if (held.length <= moving.length) return refuse("split_empty");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const list = canonicalJson(moving);
+  const done = inTransaction(state, ctx, (tx) => {
+    const id = newEventId(state, tx);
+    const now = state.now();
+    runIn(
+      tx,
+      sql`INSERT INTO ${EVENT} (id, kind, status, place, within, absorbed_into, author, made_at) SELECT ${id}, kind, status, place, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+    );
+    runIn(tx, sql`INSERT INTO ${CONCERN} (event, target) SELECT ${id}, target FROM ${CONCERN} WHERE event = ${event}`);
+    runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
+    runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
+    runIn(tx, sql`UPDATE ${CHOICE} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
+    logChange(state, tx, ctx, event, "split_out", id, reason);
+    logChange(state, tx, ctx, id, "split_from", event, reason);
+    const { moved } = rebuildWhen(state, tx, event);
+    rebuildWhen(state, tx, id);
+    const cascade = moved ? setOff(state, tx, ctx, [{ fact: event, event, cause: "date_moved" }]) : NOTHING_MOVED;
+    return accept({ id, cascade });
+  });
+  if (!done.ok) return done;
+  return accept({
+    kept: readBack(state, ctx, event),
+    split: readBack(state, ctx, done.value.id),
+    cascade: done.value.cascade,
+  });
+}
+
+// ---- relations ----
+
+/** Relates two events by a kind of the closed list, resting on an attestation; `precedes` only where the dates leave
+ *  the order undetermined, and `within` never so that an event lies within itself. A relation already standing with
+ *  the same attestation is answered, not held twice. */
+// canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
+// canon:rbda4a — "Precedes" is a cited order a member records only where the dates leave the order undetermined
+// canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
+// canon:xhc8th — Event relations are kept apart from the lines between organizations and from the relations between laws
+export async function relateEventsRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  EventRelation,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "event_unknown"
+  | "vocabulary_unknown"
+  | "passage_unknown"
+  | "part_unknown"
+  | "order_settled"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+  | "text_malformed"
+  | "date_malformed"
+> {
+  const args = parseRelate(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const from = standing(state, args.value.from);
+  const to = standing(state, args.value.to);
+  if (from === null || to === null) return refuse("event_unknown");
+  if (from === to) return refuse("arguments_malformed");
+  const kind = args.value.kind;
+  if (!(RELATION_KINDS as readonly string[]).includes(kind)) return refuse("vocabulary_unknown");
+  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  if (typeof attestation === "string") return refuse(attestation);
+  // A stated cause is held only as a source's claim, so it rests on a dated fact of the document that states it.
+  // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
+  if (kind === "stated_cause" && attestation.form !== "dated_fact") return refuse("arguments_malformed");
+  const fence = hypothesisFence(state, [args.value.from, args.value.to, attestation.passage?.document ?? null]);
+  if (fence !== null) return fence;
+  if (
+    kind === "precedes" &&
+    order(deriveWhen(state, null, from).when, deriveWhen(state, null, to).when) !== "undetermined"
+  )
+    return refuse("order_settled");
+  if (kind === "within" && withinLoops(state, from, to)) return refuse("arguments_malformed");
+  return inTransaction(state, ctx, (tx) => {
+    const att = holdAttestation(state, tx, ctx, null, attestation);
+    const seq = nextSeq(tx, RELATION);
+    const id = `rel-${seq}`;
+    runIn(
+      tx,
+      sql`INSERT INTO ${RELATION} (seq, id, kind, from_event, to_event, attestation, author, made_at) VALUES (${seq}, ${id}, ${kind}, ${from}, ${to}, ${att}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept(relationOf(state, tx, id));
+  });
+}
+
+/** Whether `from within to` would close a loop: `from` is reached walking up from `to`. */
+function withinLoops(state: TimeState, from: EventId, to: EventId): boolean {
+  const seen = new Set<string>([to]);
+  let frontier: string[] = [to];
+  for (let depth = 0; frontier.length > 0 && depth < 64; depth++) {
+    const next: string[] = [];
+    for (const node of frontier)
+      for (const row of state.rows(
+        sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${node} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT within AS to_event FROM ${EVENT} WHERE id = ${node} AND within IS NOT NULL`,
+      )) {
+        const up = text(row.to_event);
+        if (up === from) return true;
+        if (!seen.has(up)) {
+          seen.add(up);
+          next.push(up);
+        }
+      }
+    frontier = next;
+  }
+  return false;
+}
+
+/** Withdraws a standing relation, the withdrawal kept with who, when and why. */
+export async function withdrawEventRelationRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly relation: EventRelation["id"] },
+  "arguments_malformed" | "not_a_member" | "part_unknown" | "text_malformed"
+> {
+  const args = parseWithdrawRelation(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [row] = state.rows(sql`SELECT id FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`);
+  if (row === undefined) return refuse("part_unknown");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  return inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE id = ${text(row.id)}`,
+    );
+    return accept({ relation: text(row.id) as EventRelation["id"] });
+  });
+}
+
+// ---- aliases ----
+
+/** Makes an old act's identifier an alias of an event; the same alias given again is answered, one aliasing another
+ *  event refused. */
+// canon:ca7gvc — The act a determination judges is an event
+export async function aliasActRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Event, "arguments_malformed" | "not_a_member" | "event_unknown" | "act_aliased"> {
+  const args = parseAliasAct(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const act = idText(args.value.act);
+  if (act === null) return refuse("arguments_malformed");
+  const event = standing(state, args.value.event);
+  if (event === null) return refuse("event_unknown");
+  const [held] = state.rows(sql`SELECT event FROM ${ALIAS} WHERE act = ${act}`);
+  if (held !== undefined && standing(state, held.event) !== event) return refuse("act_aliased");
+  if (held === undefined) {
+    const done = inTransaction(state, ctx, (tx) => {
+      runIn(
+        tx,
+        sql`INSERT INTO ${ALIAS} (act, event, author, made_at) VALUES (${act}, ${event}, ${ctx.caller}, ${state.now()})`,
+      );
+      return accept(true);
+    });
+    if (!done.ok) return done;
+  }
+  return accept(readBack(state, ctx, event));
+}

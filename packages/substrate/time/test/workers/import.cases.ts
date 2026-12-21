@@ -1,0 +1,136 @@
+// Importing a followed body's own rows: the one way the machine writes events by itself, matched by the source's own
+// identifier on a re-import, a moved date flagging each direct dependent.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { importSourceRows, readEvent } from "../../contract.ts";
+import { act, entity, finding, flagged, refusedWith, value, world, wrote } from "./support.ts";
+
+const row = (key: string, date: unknown, extra: Record<string, unknown> = {}) => ({
+  system: "legistar",
+  key,
+  kind: "meeting",
+  date,
+  ...extra,
+});
+
+export const Cases = casesObject({
+  // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
+  "a followed body's rows become events attested by those rows, each concerning the body, items within their meeting":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const member = await entity(w, "person", "Sam Ortiz");
+      w.follows.bodies.add(council);
+      const imported = value(
+        await act(
+          w,
+          importSourceRows,
+          {
+            body: council,
+            from: "2026-12-01",
+            to: "2026-12-31",
+            rows: [
+              row("E-100", "2026-12-08T18:00", { where: "Council Chamber" }),
+              row("I-7", null, {
+                kind: "vote",
+                within: "E-100",
+                participants: [{ entity: member, role: "voted", vote: "aye" }],
+              }),
+            ],
+          },
+          w.ctx.scheduler,
+        ),
+      );
+      assert.equal(imported.by, "scheduler");
+      const [meeting, item] = imported.written.written;
+      assert.deepEqual(imported.written.moved, []);
+      assert.deepEqual(imported.written.cascade, { flagged: [], unreached: [] });
+      const read = value(await act(w, readEvent, { event: meeting }));
+      assert.deepEqual(read.when, { value: "2026-12-08T18:00", precision: "minute", zone: "America/Los_Angeles" });
+      assert.deepEqual(read.where, { stated: "Council Chamber" });
+      assert.deepEqual(read.concerns, [council]);
+      assert.deepEqual(read.attestations[0]?.by, { sourceRow: { system: "legistar", key: "E-100" } });
+      const vote = value(await act(w, readEvent, { event: item }));
+      assert.equal(vote.within, meeting);
+      assert.deepEqual(
+        vote.participants.map((p) => [p.entity, p.role, p.vote]),
+        [[member, "voted", "aye"]],
+      );
+    },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "a re-import matches each row by its identifier, writes nothing twice, and flags what rests on a moved date": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const first = await wrote(w, importSourceRows, {
+      body: council,
+      from: "2026-12-01",
+      to: "2026-12-31",
+      rows: [row("E-1", "2026-12-08"), row("E-2", "2026-12-15")],
+    });
+    const [moving, staying] = first.written;
+    const citer = finding(w, [moving ?? ""]);
+    const second = await wrote(w, importSourceRows, {
+      body: council,
+      from: "2026-12-01",
+      to: "2026-12-31",
+      rows: [row("E-1", "2026-12-09"), row("E-2", "2026-12-15")],
+    });
+    assert.deepEqual(second.written, []);
+    assert.deepEqual(second.moved, [moving]);
+    assert.deepEqual(second.cascade, { flagged: [citer], unreached: [{ fact: moving, why: "other_scope" }] });
+    assert.deepEqual(flagged(w), [citer]);
+    assert.equal(value(await act(w, readEvent, { event: moving })).when?.value, "2026-12-09");
+    assert.equal(value(await act(w, readEvent, { event: staying })).when?.value, "2026-12-15");
+  },
+
+  "importing refuses an unknown body, a period not of days, malformed rows, and a body or period not followed": async (
+    s,
+  ) => {
+    const w = await world(s, { followReader: false });
+    const council = await entity(w, "body", "Harbor Council");
+    const args = (rows: readonly unknown[], extra: Record<string, unknown> = {}) => ({
+      body: council,
+      from: "2026-12-01",
+      to: "2026-12-31",
+      rows,
+      ...extra,
+    });
+    refusedWith(await act(w, importSourceRows, args([row("E-1", "2026-12-08")])), "follows_unreadable");
+    refusedWith(await act(w, importSourceRows, args([]), w.ctx.assistant), "assistant_fenced");
+    refusedWith(await act(w, importSourceRows, args([], { body: "ENT-2026-9999" })), "entity_unknown");
+    refusedWith(await act(w, importSourceRows, args([], { to: "2026-11-01" })), "date_malformed");
+    refusedWith(await act(w, importSourceRows, args([row("E 1", "2026-12-08")])), "arguments_malformed");
+    refusedWith(
+      await act(w, importSourceRows, args([row("E-1", "2026-12-08", { kind: "party" })])),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, importSourceRows, args([row("E-1", "2026-12-08"), row("E-1", "2026-12-08")])),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, importSourceRows, args([row("E-1", "2026-12-32")])), "date_malformed");
+    refusedWith(
+      await act(
+        w,
+        importSourceRows,
+        args([row("E-1", null, { participants: [{ entity: "ENT-2026-9999", role: "present" }] })]),
+      ),
+      "entity_unknown",
+    );
+  },
+
+  "a reader that refuses, a body not followed, and a row dated outside the period are refused": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const args = (rows: readonly unknown[]) => ({ body: council, from: "2026-12-01", to: "2026-12-31", rows });
+    refusedWith(await act(w, importSourceRows, args([row("E-1", "2026-12-08")])), "body_not_followed");
+    w.follows.bodies.add(council);
+    refusedWith(await act(w, importSourceRows, args([row("E-1", "2027-01-08")])), "body_not_followed");
+    w.follows.refuses = true;
+    refusedWith(await act(w, importSourceRows, args([row("E-1", "2026-12-08")])), "follows_unreadable");
+  },
+});

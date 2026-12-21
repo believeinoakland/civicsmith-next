@@ -1,0 +1,301 @@
+// Time's tables in the meaning scope, under no project. Dated facts name the document they were read from as their
+// bundle column, so purging that document takes them; every other row is team data a whole-store purge clears. A
+// withdrawal or a correction is written beside what it ends, never in its place.
+import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (
+  name: string,
+  mode: "mutable" | "append-only",
+  key: readonly string[],
+  bundleColumn: string | null,
+  migrations: readonly Migration[],
+): TableDeclaration =>
+  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+
+/** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
+ *  it was read, its grade (as JSON), the request it answers, who drew it and when. */
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+export const DATED_FACT = table(
+  "dated_fact",
+  "append-only",
+  ["id"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, document TEXT NOT NULL, passage TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, precision TEXT NOT NULL, zone TEXT NOT NULL, method TEXT NOT NULL, grade TEXT NOT NULL, requested_by TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document, id)`,
+  ]),
+);
+
+/** Every event: its id, kind, status, where (as JSON), the event it is within, the event it was absorbed into (`null`
+ *  while it stands), who held it and when. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export const EVENT = table(
+  "event",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, place TEXT NOT NULL, within TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
+  ]),
+);
+
+/** Every attestation, numbered in the order held: the event it attests (or, for a relation's citation, `null`), its
+ *  form (`dated_fact`, `source_row` or `testimony`), the dated fact and the passage stating the happening (as JSON),
+ *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
+ *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON), who
+ *  held it and when. */
+// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+export const ATTESTATION = table(
+  "attestation",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT, form TEXT NOT NULL, dated_fact TEXT, passage TEXT, system TEXT, source_key TEXT, testifier TEXT, basis TEXT, value TEXT, precision TEXT, zone TEXT, directness TEXT NOT NULL, grade TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (system, source_key)`,
+  ]),
+);
+
+/** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
+ *  event governs. */
+export const CHOICE = table(
+  "choice",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, attestation TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
+  ]),
+);
+
+/** Each event's when, rebuilt from its governing attestation in the transaction of every change to it: the governing
+ *  attestation and the when (as JSON), both `null` where none states a date. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export const WHEN = table(
+  "event_when",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]),
+);
+
+/** What each event concerns: an entity or another event. */
+export const CONCERN = table(
+  "concern",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
+    sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
+  ]),
+);
+
+/** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
+ *  and, once corrected, the participant that replaced it with who, when and why. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+export const PARTICIPANT = table(
+  "participant",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT NOT NULL, entity TEXT NOT NULL, role TEXT NOT NULL, attestation TEXT NOT NULL, vote TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, replaced_by TEXT, replaced_author TEXT, replaced_at TEXT, replaced_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, event)`,
+  ]),
+);
+
+/** Every relation between events: its id, kind, ends, the attestation it rests on, who related them and when, and
+ *  its withdrawal. */
+// canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
+export const RELATION = table(
+  "relation",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, from_event TEXT NOT NULL, to_event TEXT NOT NULL, attestation TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_from ON ${t} (from_event, seq)`,
+    sql`CREATE INDEX ${t}_by_to ON ${t} (to_event, seq)`,
+  ]),
+);
+
+/** Every old identifier of an act held as an alias of an event. */
+// canon:ca7gvc — The act a determination judges is an event
+export const ALIAS = table(
+  "act_alias",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, event TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event)`,
+  ]),
+);
+
+/** Every merge, split and other change to an event, in the order made, with its reason. */
+export const CHANGE = table(
+  "event_change",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, kind TEXT NOT NULL, other TEXT, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every cascade time set off, in the order set off: the cause, the event it is about and when. Read by the package
+ *  that opens holds on projects, so a moved date reaches the dependents held in each project's scope. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+export const CASCADE = table(
+  "cascade",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, cause TEXT NOT NULL, event TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
+ *  basis (as JSON), who wrote it and when. */
+// canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
+export const DEFINITION = table(
+  "definition",
+  "append-only",
+  ["progression", "version"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (progression TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, follows TEXT NOT NULL, stages TEXT NOT NULL, basis TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every placement of an event or a document in a stage of an instance, with its grade (as JSON) as placed. */
+// canon:1t7tht — An instance is assembled by following one entity
+export const PLACEMENT = table(
+  "placement",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, item TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, UNIQUE (progression, entity, stage, item))`,
+    sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
+  ]),
+);
+
+/** Every exception document that discharges a stage's skip, with its reason. */
+// canon:7t12ha — A skipped stage is a finding only without an exception document
+export const DISCHARGE = table(
+  "discharge",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, document TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every decision on a derived question, gathered per progression and stage, with the version the member saw. */
+// canon:drcy2j — Derived questions are gathered one per progression and stage
+export const DECISION = table(
+  "decision",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, stage TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every member's act on a local fact, in the order made: its path, the act, the value (as JSON), how they checked,
+ *  who and when. */
+// canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
+export const FACT_ACT = table(
+  "fact_act",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, path TEXT NOT NULL, act TEXT NOT NULL, value TEXT NOT NULL, how TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_path ON ${t} (path, seq)`,
+  ]),
+);
+
+/** Every body's recurrence held: its id, body, rule, start, zone, where it comes from (as JSON), who held it and when,
+ *  and its withdrawal. */
+// canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
+export const RECURRENCE = table(
+  "recurrence",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, body TEXT NOT NULL, rule TEXT NOT NULL, start TEXT NOT NULL, zone TEXT NOT NULL, origin TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_body ON ${t} (body, seq)`,
+  ]),
+);
+
+/** Every proposal received, by the request it answers, held apart until a member takes it up; and its uptake. */
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+export const PROPOSAL = table(
+  "proposal",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+  ]),
+);
+
+/** Every stage the overdue scan raised, once each, keyed by instance, stage and due day; and the last local day the
+ *  scan read. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export const RAISED = table(
+  "overdue_raised",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, due TEXT NOT NULL, day TEXT NOT NULL, derivation TEXT NOT NULL, UNIQUE (progression, entity, stage, due))`,
+  ]),
+);
+
+/** The local days the overdue scan has read, one row each. */
+export const SCANNED = table(
+  "scanned",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (day TEXT PRIMARY KEY)`]),
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  DATED_FACT,
+  EVENT,
+  ATTESTATION,
+  CHOICE,
+  WHEN,
+  CONCERN,
+  PARTICIPANT,
+  RELATION,
+  ALIAS,
+  CHANGE,
+  CASCADE,
+  DEFINITION,
+  PLACEMENT,
+  DISCHARGE,
+  DECISION,
+  FACT_ACT,
+  RECURRENCE,
+  PROPOSAL,
+  RAISED,
+  SCANNED,
+]);
