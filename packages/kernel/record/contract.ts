@@ -265,7 +265,7 @@ export type PassagesUnreadable = "passages_unreadable";
  *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
  *  `readBundle` applies it, a restriction included; then the passage reader judges the version cited and, when one is
  *  held, the newest later capture. A document held in another project's scope is reached only through a hold opened on that
- *  project. Writes nothing. */
+ *  project, and a project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -398,7 +398,9 @@ export const registerEdgeKind: (
  *  bundle target is resolved there. It reads the owner's tables through the owner's handle, which it closes over, at
  *  each use, and may judge the documents a row is seen through under the same context with `heldAndVisible` on the
  *  owner's hold, so a row follows its document's sight, a restriction included. An id it does not hold, and one the
- *  context may not see, are both `false`. */
+ *  context may not see, are both `false`. A resolver that asks `heldAndVisible` about a row asks that row's resolver
+ *  in turn; one that asks again about a row whose answer it is judging is its owner's defect, and the record throws
+ *  rather than recursing without end. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type RowResolver = (id: Id<string>, ctx: CallContext) => boolean;
@@ -608,8 +610,9 @@ export type IdUnknown = "id_unknown";
 /** Takes a package's hold, the call's context and any id, and answers whether it is held and the call's sight may see
  *  it: a bundle looked for where the hold is and then in each team-wide scope, with the sight applied as `readBundle`
  *  applies it, a restriction included; or a row of a registered row kind, through its owner's resolver given the
- *  call's sight. Writes nothing. A bundle held in another project's scope is reached only through a hold opened on
- *  that project. */
+ *  call's context. Writes nothing. A bundle held in another project's scope is reached only through a hold opened on
+ *  that project, and a project-scoped hold not opened on one reaches no bundle, as `onProject` promises; a row is
+ *  answered through any hold. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const heldAndVisible: (
@@ -1367,9 +1370,11 @@ export type Cascaded = {
  *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle held
  *  where the hold is with a live or severed edge to the source, one hop and no further, a restricted bundle the caller
  *  may not see included; returns what it reached (`Cascaded`), or refuses. The source is a bundle held where the hold
- *  is that the caller may see, or a row of a row kind any package registered that its owner's resolver answers held
- *  and seen by the call's sight; otherwise it refuses and nothing is flagged. Which
- *  cause fits which source is the caller's to say: the record judges none. */
+ *  is that the caller may see; a row of a row kind another package registered that its owner's resolver answers held
+ *  and seen under the call's context; or any row of a kind the hold's own package registered, which its owner names
+ *  whether or not the call sees it, since an act on what the caller sees, or a purge, can leave a moved row seen
+ *  through nothing the caller sees. Otherwise it refuses and nothing is flagged. Which cause fits which source is the
+ *  caller's to say: the record judges none. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection

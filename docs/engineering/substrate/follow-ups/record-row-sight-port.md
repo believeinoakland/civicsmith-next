@@ -40,3 +40,24 @@ None open on `3va2xz` (kernel/record). Time's open notice `ngnry1awp` is not thi
 ## Questions (none raised; recommendation followed meanwhile)
 1. Technical, `ckmj2n`/`p80hn5`: should a theme (`2swc10`) ever be narrowed by sight? Recommend no (themes are team-wide and read by all); the resolver answers held for every context.
 2. Technical, `s12nnt`: `heldAndVisible` reaches team-wide bundles through an unopened project hold while the reads do not. Recommend aligning `heldAndVisible` with `onProject` (reach nothing) in a later change, as a contract notice to analysis and the substrate packages that call it.
+
+## Fixes (from `record-row-sight-verify.md`)
+- **V1 fixed.** Two parts. (a) `kernel/record` `cascade`: a row of a kind the hold's own package registered is its owner's to name whether or not the call sees it (cqpe2q, tnxf4b), since a purge (or any act) can leave a moved event seen by no one; another package still needs the owner's resolver to answer it held and seen. Test: time `purge.cases.ts` "an event attested only by a purged document's fact..." (fails without (a): the rebuild throws); record `held.cases.ts` cascade cases now assert the owner names an unseen or unheld row, and another package is refused. (b) `substrate/time` `splitEvent`: `split_empty` when no attestation the caller sees would stay (jppjc8: what the caller may not see is answered as absent), so Bo cannot leave an event he sees through nothing, nor learn that a hidden attestation stays. Test: `sight.cases.ts` "splitting off every attestation of an event the call sees is refused as empty..." (failed with the verifier's TypeError before).
+- **V2 fixed.** `heldAndVisible` and `readPassage` (one helper, `bundleSeen`) reach no bundle through a project-scoped hold not opened on a project, as `onProject` and `readBundle` state; a row is still answered. Tests in `held.cases.ts` (held-and-visible case, and the project passage case).
+- **V3 fixed.** `heldAndVisible`'s doc says the resolver is given the call's context; `heldAndVisible` is listed below as changed.
+- **V4 fixed.** The record throws a defect error when a resolver asks again, through `heldAndVisible`, about a row it is judging (`src/row-kinds.ts`), instead of recursing without end; `RowResolver`'s doc states it. Test: `held.cases.ts` "a resolver that asks again about a row it is judging...".
+- **V5 fixed.** `reads.cases.ts`: `annotationsOf` across scopes now reads a real annotation; `readFile` `file_large` and `file_unknown` across a scope.
+- **V6 fixed.** ties `reads.cases.ts` "a document held in a project's scope shows no link, even to a caller who sees the project" (a project-scoped package added to ties' test world, `workingDocument`).
+- **V7 fixed.** ties `src/start.ts`: 2swc10 now cites why the theme id is a row kind (the check refuses an edge to it by name); the sight comment cites zhpgtn and ckmj2n.
+- **V8 fixed.** `dependentsOf` refuses when the hold reaches nothing before reading; the dead fallback is gone (behavior unchanged, covered by the unopened-hold case).
+
+### Contract changes in this round
+| Item | Change | Users |
+|---|---|---|
+| record `cascade` | the hold's own row kind is named by its owner whether or not the call sees it | substrate/time (src) |
+| record `heldAndVisible` | doc: resolver given the context; an unopened project hold reaches no bundle | substrate/contracts, substrate/entities, substrate/ties, substrate/time (all team-wide holds: unaffected) |
+| record `readPassage` | an unopened project hold reaches no document | none outside record |
+| record `RowResolver` | doc: reentry on a row being judged throws | substrate/time, substrate/ties (via `registerRowKind`; neither reenters) |
+| time `SplitEmpty` | "with an attestation the caller may see" | none outside time |
+
+Tests: record 117, time 79, ties 55 (was 116, 77, 54); `pnpm turbo run typecheck test --filter=...@civicsmith/kernel-record` 44/44; biome clean on record, time, ties.

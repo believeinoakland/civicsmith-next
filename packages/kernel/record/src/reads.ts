@@ -228,10 +228,9 @@ export function dependentsOf(
   bundle: Id<string>,
 ): Outcome<readonly DerivedEdge[], BundleUnknown> {
   const hold = Hold.of(given);
-  const found = seen(hold, ctx, bundle);
-  if (found === null) return refuse("bundle_unknown");
   // Read from where the hold is, so a dependent in the hold's own project is found beside those team-wide.
-  const own = readReach(hold) ?? found.reach;
+  const own = readReach(hold);
+  if (own === null || seen(hold, ctx, bundle) === null) return refuse("bundle_unknown");
   return accept(
     edgesTo(hold.kernel, own, bundle, ctx.sight)
       .filter((held) => visible(ctx.sight, held.project))

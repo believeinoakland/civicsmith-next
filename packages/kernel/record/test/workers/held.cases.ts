@@ -262,9 +262,16 @@ export const Cases = casesObject({
         inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.bo, write([cites(attested)]))),
       ) as Promoted;
       refusedWith(
-        inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: attested })),
+        inTx(w.notesStore, (tx) => cascade(w.notes, tx, w.ctx.ann, { cause: "date_moved", source: attested })),
         "bundle_unknown",
-        "a cascade's source ann may not see",
+        "a cascade's source ann may not see, named by a package that does not own it",
+      );
+      assert.deepEqual(
+        value(
+          inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: attested })),
+        ),
+        { flagged: [], unreached: [bos.bundle], projectsRead: [] },
+        "its owner names its own row whether or not ann sees it; ann is told only of the dependent she sees",
       );
       assert.deepEqual(
         value(
@@ -358,7 +365,8 @@ export const Cases = casesObject({
     },
 
   // canon:aef3q8 — What sets off a cascade
-  "a cascade from a row nothing rests on flags nothing and writes nothing; one its owner does not answer is refused":
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a cascade from a row nothing rests on flags nothing and writes nothing; one its owner does not answer is refused to another package, never to its owner":
     async (s) => {
       const w = await world(s);
       const events = bindEvents(w);
@@ -376,12 +384,26 @@ export const Cases = casesObject({
         [id("ZZZ-2026-0001"), "of no registered row kind"],
       ] as const) {
         refusedWith(
-          inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source })),
+          inTx(terms.store, (tx) => cascade(terms.hold, tx, w.ctx.ann, { cause: "date_moved", source })),
           "bundle_unknown",
-          why,
+          `named by a package that does not own it: ${why}`,
         );
       }
+      refusedWith(
+        inTx(events.store, (tx) =>
+          cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: id("ZZZ-2026-0001") }),
+        ),
+        "bundle_unknown",
+        "of no registered row kind, named by the package that declares the kind",
+      );
       assert.deepEqual(flagsOf(w, terms.hold), [], "a refused cascade flags nothing");
+      assert.equal(
+        value(inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: BS })))
+          .flagged.length,
+        1,
+        "its owner names a row ann does not see, and the dependent ann sees is flagged",
+      );
+      assert.equal(flagsOf(w, terms.hold).length, 1);
       assert.deepEqual(
         value(inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.bo, { cause: "date_moved", source: BS })))
           .flagged.length,
@@ -468,6 +490,14 @@ export const Cases = casesObject({
       });
       refusedWith(heldAndVisible(w.cases, w.ctx.bo, kase.bundle), "id_unknown", "a project bo does not see");
       refusedWith(heldAndVisible(w.notes, w.ctx.ann, kase.bundle), "id_unknown", "not through a hold on the project");
+      // A project-scoped hold not opened on a project reaches no bundle, as `onProject` promises; a row is answered.
+      for (const [bundle, why] of [
+        [shown.bundle, "a team-wide bundle"],
+        [kase.bundle, "the project's own"],
+      ] as const) {
+        refusedWith(heldAndVisible(w.casesHold, w.ctx.ann, bundle), "id_unknown", `a hold not opened: ${why}`);
+      }
+      assert.equal(value(heldAndVisible(w.casesHold, w.ctx.ann, HELD)).held, "row", "a row, through any hold");
       value(
         inTx(w.notesStore, (tx) =>
           deleteBundle(w.notes, tx, w.ctx.ann, { bundle: shown.bundle, base: shown.version, reason: "A duplicate." }),
@@ -678,5 +708,46 @@ export const Cases = casesObject({
     });
     refusedWith(await readPassage(w.cases, w.ctx.bo, passage, null), "passage_unknown", "a project bo does not see");
     refusedWith(await readPassage(w.notes, w.ctx.ann, passage, null), "passage_unknown", "not through the project");
+    const shown = value(note(w)) as Promoted;
+    for (const document of [kase.bundle, shown.bundle]) {
+      refusedWith(
+        await readPassage(w.casesHold, w.ctx.ann, { document, extent: { kind: "document" } }, null),
+        "passage_unknown",
+        "a project-scoped hold not opened on a project reaches no document",
+      );
+    }
+    assert.equal(
+      value(await readPassage(w.notes, w.ctx.ann, { document: shown.bundle, extent: { kind: "document" } }, null))
+        .holds,
+      true,
+    );
+  },
+
+  // canon:aj9ta0 — Every edge's target resolves
+  "a resolver that asks again about a row it is judging is its owner's defect, thrown rather than recursed": async (
+    s,
+  ) => {
+    const w = await world(s);
+    let hold: RecordHold | null = null;
+    // Each of two rows is judged through the other: a loop with no end but the record's.
+    const through: Readonly<Record<string, Id<string>>> = { [HELD]: OTHER, [OTHER]: HELD };
+    const events = bindEvents(w, {
+      resolve: (fact, ctx) => {
+        const other = through[fact];
+        return other === undefined || hold === null ? resolver(fact, ctx) : heldAndVisible(hold, ctx, other).ok;
+      },
+    });
+    hold = events.hold;
+    for (const fact of [HELD, OTHER]) {
+      assert.throws(
+        () => heldAndVisible(w.notes, w.ctx.ann, fact),
+        new RegExp(`record: a row resolver asked again about the row ${fact} it is judging`),
+      );
+    }
+    assert.equal(
+      value(heldAndVisible(w.notes, w.ctx.bo, BS)).held,
+      "row",
+      "after a throw, the next row is judged afresh",
+    );
   },
 });

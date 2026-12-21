@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { type ObjectTypeName, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  annotate,
   annotationsOf,
   bundleHistory,
   changesForProjection,
@@ -120,7 +121,10 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const terms = bindTerms(w);
-      const source = note(w, {}, [inline("notes.txt", "seen")]);
+      const source = note(w, {}, [
+        inline("notes.txt", "seen"),
+        { held: "large", path: "scan.pdf", sha256: sha256("not held anywhere"), bytes: 123_456 },
+      ]);
       const view = value(readBundle(terms.hold, w.ctx.bo, source.bundle));
       assert.deepEqual(
         [view.id, view.type, view.project],
@@ -128,7 +132,17 @@ export const Cases = casesObject({
         "a corpus bundle, from meaning",
       );
       assert.equal(value(readFile(terms.hold, w.ctx.bo, source.bundle, "notes.txt")).text, "seen");
+      refusedWith(readFile(terms.hold, w.ctx.bo, source.bundle, "scan.pdf"), "file_large", "from another scope");
+      refusedWith(readFile(terms.hold, w.ctx.bo, source.bundle, "absent.txt"), "file_unknown", "from another scope");
       assert.deepEqual(value(annotationsOf(terms.hold, w.ctx.bo, source.bundle)), []);
+      const annotation = value(
+        inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, source.bundle, "Check the date.")),
+      );
+      assert.deepEqual(
+        value(annotationsOf(terms.hold, w.ctx.bo, source.bundle)),
+        [annotation],
+        "the annotation held beside the bundle, read from another scope",
+      );
       assert.deepEqual(
         value(bundleHistory(terms.hold, w.ctx.bo, source.bundle, 0, 10)).revisions.map((one) => one.version),
         [source.version],

@@ -179,6 +179,26 @@ export const Cases = casesObject({
     assert.equal(value(heldAndVisible(w.findings.hold, w.ctx.bo, open.id)).held, "row", "a public document's event");
   },
 
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "splitting off every attestation of an event the call sees is refused as empty, whatever it may not see stays":
+    async (s) => {
+      const w = await world(s);
+      const held = await hiddenEvent(w);
+      const told = await wrote(w, attest, { event: held.id, attestation: testimony("I was there.", "2026-11-05") });
+      const own = told.attestations[2]?.id;
+      await wrote(w, chooseGoverning, { event: held.id, attestation: own, reason: "Ann was in the room." });
+      const before = value(await act(w, readEvent, { event: held.id }));
+      refusedWith(
+        await act(w, splitEvent, { event: held.id, attestations: [own], reason: "Two meetings." }, w.ctx.bo),
+        "split_empty",
+        "Bo would keep an event he sees through nothing, and is not told that anything stays",
+      );
+      assert.deepEqual(value(await act(w, readEvent, { event: held.id })), before, "nothing is written");
+      const split = await wrote(w, splitEvent, { event: held.id, attestations: [own], reason: "Two meetings." });
+      assert.equal(split.split.when?.value, "2026-11-05", "Ann, who sees what stays, may split it off");
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "an attestation the call may not see is no part of the event to it, and its date orders nothing": async (s) => {
     const w = await world(s);

@@ -35,7 +35,7 @@ import {
   visible,
   type WriterReader,
 } from "./rows.ts";
-import { readReaches, writerReader } from "./write.ts";
+import { readReach, readReaches, writerReader } from "./write.ts";
 
 // canon:aj9ta0 — Every edge's target resolves
 // canon:e7h6gf — The cascade
@@ -69,10 +69,13 @@ export function registerPassageReader(
 }
 
 /** A live bundle the sight may see, looked for where the hold is and then in each team-wide scope: its reach and row,
- *  or `null`. A deleted bundle has no live row and so is not found. */
+ *  or `null`. A deleted bundle has no live row and so is not found; a project-scoped hold not opened on a project
+ *  reaches none, as `onProject` promises. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
 function bundleSeen(hold: Hold, sight: Sight, id: string): { readonly reach: Reach; readonly row: BundleRow } | null {
+  if (readReach(hold) === null) return null;
   for (const reach of readReaches(hold)) {
     if (!visible(sight, reach.project)) continue;
     const row = bundleRow(reach, id);

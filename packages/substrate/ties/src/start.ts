@@ -127,8 +127,11 @@ export function startTies(
   const edge = registerEdgeKind(start.record, "links_to", LINKS_TO_MEANING);
   if (!edge.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: edge.code });
   state.linksTo = edge.value;
-  // A theme is held team-wide and read by every caller, so no call's context narrows whether it is seen.
+  // A theme's id is a row kind, so an edge to a theme resolves and the check below refuses it by name.
   // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
+  // A theme is held in meaning, team-wide, and read by every caller, so no call's context narrows whether it is seen.
+  // canon:zhpgtn — Meaning: the dimensions, the norms, and the questions and findings projects share
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
   const rows = registerRowKind(start.record, THEME_ID, (id) => state.holdsTheme(id));
   if (!rows.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: rows.code });
   const check = registerCheck(start.record, {

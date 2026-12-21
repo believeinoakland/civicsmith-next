@@ -23,7 +23,7 @@ import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PAGE_LIMIT } from "./reads.ts";
-import { rowSeen } from "./row-kinds.ts";
+import { rowKindOf, rowSeen } from "./row-kinds.ts";
 import { bundleRow, bundleRows, inSight, query, type Reach, restrictionOf, statement, visible } from "./rows.ts";
 import { BUNDLES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
@@ -107,11 +107,18 @@ export function cascade(
 ): Outcome<Cascaded, BundleUnknown> {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx);
-  // The source is a bundle where the hold is, or a row its owner answers held and seen; the record holds no row.
+  // The source is a bundle where the hold is, or a row its owner answers held and seen; the record holds no row. A row
+  // of the hold's own package's kind is its owner's to name, seen or not: an act on what the caller sees (an event's
+  // every attestation the caller sees split off) or a purge can leave a moved row seen through nothing the caller
+  // sees, and what rests on it is flagged all the same.
   // canon:aj9ta0 — Every edge's target resolves
+  // canon:cqpe2q — A cascade flags every direct dependent
+  // canon:tnxf4b — The removal of cited material is never silent
   const source = typeof event.source === "string" ? event.source : "";
+  const kind = rowKindOf(hold.kernel, source);
   const held =
     liveOf(hold, reach, ctx, source) !== null ||
+    (kind !== null && kind.owner === hold.pkg.name) ||
     (visible(ctx.sight, reach.project) && rowSeen(hold.kernel, source, ctx) !== null);
   if (!held) return refuse("bundle_unknown");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
