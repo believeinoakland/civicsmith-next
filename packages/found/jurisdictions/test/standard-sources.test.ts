@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { FAMILIES, NOT_CITATIONS, NOT_HEADERS } from "./fixtures/policies.ts";
 import {
   applyForm,
+  citationSourceKinds,
   combine,
   get,
   isLocale,
@@ -50,16 +51,18 @@ function cites(entry: any, text: any): any {
   return { number: g.number, normal, portion: g.portion, edition: g.edition };
 }
 
-test("A standard source's kind is one of the seven, standard among them; the six kinds without standard stay distinct", () => {
-  assert.deepEqual([...sourceKinds], ["statute", "regulation", "ordinance", "court", "policy", "commitment"]);
+test("A standard source's kind is one of the eight, standard among them; the seven kinds without standard stay distinct", () => {
+  assert.deepEqual([...sourceKinds], ["statute", "regulation", "ordinance", "court", "agency", "policy", "commitment"]);
   assert.deepEqual([...standardSourceKinds], [...sourceKinds, "standard"]);
+  assert.deepEqual([...citationSourceKinds], [...standardSourceKinds, "contract"]);
   assert.ok(Object.isFrozen(sourceKinds) && Object.isFrozen(standardSourceKinds));
+  assert.ok(Object.isFrozen(citationSourceKinds));
   const i: any = at(get(TEST), "coc");
-  for (const kind of standardSourceKinds) {
+  for (const kind of citationSourceKinds) {
     const ok = breakT((p: any) => {
       const s = p.standard_sources[i];
       s.kind = kind;
-      if (["statute", "regulation", "ordinance", "court"].includes(kind)) {
+      if (["statute", "regulation", "ordinance", "court", "agency"].includes(kind)) {
         s.level = "city";
         s.sector = "government";
       }
@@ -102,11 +105,11 @@ test("A standard source's kind is one of the seven, standard among them; the six
   );
 });
 
-test("Statute, regulation, ordinance and court carry a level; policy, commitment and standard one only for a government at one, never read as local", () => {
+test("Statute, regulation, ordinance, court and agency carry a level; policy, commitment and standard one only for a government at one, never read as local", () => {
   assert.deepEqual([...lawLevels], ["federal", "state", "county", "city"], "the four levels are not widened");
   const i: any = at(get(TEST), "coc"),
     A = `standard_sources[${i}]`;
-  for (const kind of ["statute", "regulation", "ordinance", "court"] as any[]) {
+  for (const kind of ["statute", "regulation", "ordinance", "court", "agency"] as any[]) {
     assert.ok(
       hasError(
         breakT((p: any) => {
@@ -849,4 +852,88 @@ test("isLocale(value) is true exactly when validate accepts it as locale.value; 
   );
   assert.equal(isLocale(trap), false);
   assert.equal((isLocale as any)(), false);
+});
+
+test("An agency's decisions are a source kind beside a court's, a kind of norm with a level, ranked like any other", () => {
+  assert.ok(standardSourceKinds.includes("agency"), "agency is a kind of norm");
+  const t: any = get(TEST);
+  const a: any = t.standard_sources.find((s: any) => s.kind === "agency");
+  assert.equal(a.level, "county");
+  assert.ok(rx(a.cite).test("as held in MHC Decision 24-117, the berth fee"));
+  const i: any = t.standard_sources.indexOf(a);
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.standard_sources[i].level;
+      }),
+      "level_unknown",
+      `standard_sources[${i}].level`,
+    ),
+    "an agency's source has a level",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      p.law_ranks.push({ kind: "agency", level: "county", rank: 5, basis: "TEST" });
+    }).ok,
+  );
+  const v: any = combine([TEST]).view.standard_sources;
+  assert.deepEqual(
+    v.filter((s: any) => s.kind === "agency").map((s: any) => [s.source, s.level]),
+    [["Marlow Harbour Commission decisions", "county"]],
+  );
+});
+
+test("A contracts source is a standard_sources entry of kind contract: never a kind of norm, never ranked, keyed with its series", () => {
+  assert.ok(!(standardSourceKinds as readonly string[]).includes("contract"), "a contract is not a kind of norm");
+  const t: any = get(TEST);
+  const c: any = src(t, "contract");
+  assert.equal(c.kind, "contract");
+  assert.equal(c.key, "port-ellery");
+  assert.deepEqual(cites(c, "under Port Ellery Contract No. 2025-031, clause 4"), {
+    number: "2025-031",
+    normal: "2025-031",
+    portion: undefined,
+    edition: undefined,
+  });
+  const i: any = at(t, "contract");
+  assert.ok(
+    breakT((p: any) => {
+      delete p.standard_sources[i].level;
+      p.standard_sources[i].sector = "company";
+    }).ok,
+    "like a policy's, a contracts source has a level or a sector",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.standard_sources[i].level;
+      }),
+      "sector_unknown",
+      `standard_sources[${i}].sector`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.law_ranks.push({ kind: "contract", level: "city", rank: 6, basis: "TEST" });
+      }),
+      "rank_invalid",
+    ),
+    "a contract has no rank among the law",
+  );
+  const asLaw: any = (source: any) =>
+    breakT((p: any) => {
+      p.action_kinds[0].laws = [source];
+    });
+  assert.ok(
+    hasError(asLaw(c.source), "law_unknown", "action_kinds[0].laws[0]"),
+    "a kind's law never names a contracts source",
+  );
+  const agency: any = t.standard_sources.find((s: any) => s.kind === "agency");
+  assert.equal(asLaw(agency.source).ok, true, "control: a kind's law may name a standard source of a kind of norm");
+  const v: any = combine([TEST]).view.standard_sources;
+  assert.deepEqual(
+    v.filter((s: any) => s.kind === "contract").map((s: any) => [s.source, s.key, s.series.key]),
+    [["Port Ellery Contracts", "port-ellery", "contract"]],
+  );
 });

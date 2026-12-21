@@ -475,6 +475,24 @@ export const portEllery: Profile = {
       cite: { re: R`\bMCBC\s+\d{4}-\d+` },
       basis: "TEST",
     },
+    {
+      source: "Marlow Harbour Commission decisions",
+      kind: "agency",
+      issuer: "Marlow Harbour Commission",
+      level: "county",
+      cite: { re: R`\bMHC\s+Decision\s+\d{2}-\d{2,3}\b`, flags: "i" },
+      basis: "TEST",
+    },
+    {
+      source: "Port Ellery Contracts",
+      kind: "contract",
+      issuer: "Port Ellery Selectboard",
+      level: "city",
+      key: "port-ellery",
+      series: { key: "contract", label: "Contract" },
+      cite: { re: R`\bPort\s+Ellery\s+Contract\s+No\.?\s*(?<number>\d{4}-\d{2,4})\b`, flags: "i" },
+      basis: "TEST",
+    },
 
     {
       source: "Port Ellery Harbour Standing Orders",

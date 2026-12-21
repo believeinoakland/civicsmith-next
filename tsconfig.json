@@ -60,6 +60,48 @@
     },
     {
       "path": "packages/kernel/scheduler/test"
+    },
+    {
+      "path": "packages/substrate/entities/test"
+    },
+    {
+      "path": "packages/substrate/traverse/test"
+    },
+    {
+      "path": "packages/substrate/ties/test"
+    },
+    {
+      "path": "packages/substrate/time/test"
+    },
+    {
+      "path": "packages/substrate/contracts/test"
+    },
+    {
+      "path": "packages/substrate/money/test"
+    },
+    {
+      "path": "packages/substrate/organisations/test"
+    },
+    {
+      "path": "packages/substrate/norms/test"
+    },
+    {
+      "path": "packages/substrate/law/test"
+    },
+    {
+      "path": "packages/substrate/standards/test"
+    },
+    {
+      "path": "packages/substrate/policies/test"
+    },
+    {
+      "path": "packages/substrate/obligations/test"
+    },
+    {
+      "path": "packages/substrate/analysis/test"
+    },
+    {
+      "path": "packages/substrate/judgments/test"
     }
   ]
 }

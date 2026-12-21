@@ -108,7 +108,7 @@ export type ProfileFaultCode =
   | "duplicate_kind"
   /** A tier that is not 1, 2 or 3. */
   | "tier_invalid"
-  /** A kind's law names no records law or standard source of this profile. */
+  /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
   | "law_unknown"
   /** A template lacks a field of its attribution. */
   | "template_unattributed"
@@ -338,10 +338,23 @@ export const idSpaces = lists.idSpaces;
 /** An id space a profile's forms are written for. */
 export type IdSpace = (typeof idSpaces)[number];
 
-/** The kinds of source a standard comes from. */
+/** The kinds of source a standard comes from: each a kind of norm. `court` is a court's decisions and orders, and
+ *  `agency` a regulator's, commission's or agency's decisions and orders in its proceedings, never its rules of
+ *  general application, which are `regulation` or `standard`. */
+// canon:ztny68 — A regulator's or agency's decision in a proceeding is a judgment, with the agency as its forum
+// canon:dq009p — An agency's rules of general application are law or standards, not judgments
 export const standardSourceKinds = lists.standardSourceKinds;
 /** A kind of source a standard comes from. */
 export type StandardSourceKind = (typeof standardSourceKinds)[number];
+
+/** The kinds a `standard_sources` entry may have: every kind of source a standard comes from, and `contract`, a
+ *  source of contracts whose citation pattern composes a contract's instrument key. A contract is never a norm, so
+ *  `contract` is not a `StandardSourceKind`; like a policy, its source has a level or a sector. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+// canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+export const citationSourceKinds = lists.citationSourceKinds;
+/** A kind a `standard_sources` entry may have. */
+export type CitationSourceKind = (typeof citationSourceKinds)[number];
 
 /** The sectors an issuer may be in. */
 export const issuerSectors = lists.issuerSectors;
