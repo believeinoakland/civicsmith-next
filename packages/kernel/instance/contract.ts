@@ -189,8 +189,9 @@ export const setTeamZone: Op<
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type StatedFiscalYear = { readonly start: string; readonly namedBy: "start" | "end" };
 
-/** The fiscal year the team stated, or `null` while it states none, when the fiscal year of a body is read from the
- *  jurisdiction profile that holds it. Written only by `setTeamFiscalYear`. */
+/** The fiscal year the team stated, or `null` while it states none. A fiscal label naming a body is placed by that
+ *  body's year from the jurisdiction profile that holds it, whatever the team states; the team's statement places only
+ *  a label that names no body. Written only by `setTeamFiscalYear`. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type TeamFiscalYear = { readonly fiscalYear: StatedFiscalYear | null };
 
@@ -203,7 +204,8 @@ export const teamFiscalYear: Op<Record<never, never>, TeamFiscalYear, never, "lo
  *  end. */
 export type FiscalYearMalformed = "fiscal_year_malformed";
 
-/** Takes a fiscal year, or `null` to withdraw the team's statement so the profiles' fiscal years govern again, and
+/** Takes a fiscal year, or `null` to withdraw the team's statement so a label naming no body falls to the profile of
+ *  the team's own jurisdiction again, and
  *  records it as the team's, as the caller's act, every earlier one kept. Kept beside the zone and set as it is: the
  *  founder at setup and an administrator afterward, through this op, admitted to an administrator's session alone.
  *  The fiscal year is taken as text and checked after the caller is found to administer, so a caller refused as not
