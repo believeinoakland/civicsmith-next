@@ -112,8 +112,9 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = MONEY_PACKAGEImpl
 export type Money = Branded<object, "Money">;
 
 /** The fiscal year a team itself states, kept by `kernel/instance` beside its time zone: the first day (`MM-DD`) and
- *  whether a year is named by its start or its end; or `null` while the team states none, when the body's fiscal year
- *  is read from the jurisdiction profile that holds it. Given by the composition root; read afresh at every call. */
+ *  whether a year is named by its start or its end; or `null` while the team states none. It places only a fiscal
+ *  label that names no body; a label naming a body is placed by that body's fiscal year in the jurisdiction profile
+ *  that holds it, whatever the team states. Given by the composition root; read afresh at every call. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
@@ -292,13 +293,16 @@ export const STAGE_FAMILIES: Readonly<Record<MoneyKind, readonly Stage[]>> = STA
 export type Basis = "budgetary" | "cash" | "modified_accrual" | "accrual" | "undetermined";
 
 /** The accounting period a figure belongs to, with its precision and zone (a band for a span of days), and, where the
- *  source names a fiscal year, its label and the body whose fiscal year it is. Never the date of the occurrence. */
+ *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
+ *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
+ *  naming no body by the team's own statement, else by the fiscal year of the team's own jurisdiction, and refused
+ *  where that holds none. Never the date of the occurrence. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type AccountingPeriod = {
   readonly period: AsJson<DateTime>;
-  readonly fiscal: { readonly label: string; readonly body: EntityId } | null;
+  readonly fiscal: { readonly label: string; readonly body: EntityId | null } | null;
 };
 
 /** For a fact of kind debt, the part of debt service it states: principal or interest; `null` for any other kind or
@@ -481,7 +485,8 @@ export type InquiryUnseen = "inquiry_unseen";
 
 /** Takes a fact's figure as printed, its axes, period, debt part, parties, balance class, what it buys, what it
  *  concerns, its one source and how it was read, and the inquiry it is recorded while asking (or `null`), and records
- *  it as the caller's act; its grade is earned from its source and method, never given. A member's typed figure from a
+ *  it as the caller's act. A period's fiscal label is placed as `AccountingPeriod` states: by the fiscal year of the
+ *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's. Its grade is earned from its source and method, never given. A member's typed figure from a
  *  PDF enters at once, at a single typing's grade. Written at one site, in money's own transaction, which keeps one home
  *  per fact, one source, an exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the
  *  record's gate does not judge. */
@@ -693,12 +698,16 @@ export const summable: Op<
   "look"
 > = summableImpl;
 
-/** A dimension two readings may differ in. */
+/** A dimension two readings may differ in: `amount` where two figures stated at the same precision differ, `rounding`
+ *  where two stated at different precisions differ beyond the coarser one's. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
-export type ReconcileDimension = "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties";
+export type ReconcileDimension =
+  "amount" | "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties";
 
 /** Two readings set side by side: consistent (equal, or equal within the coarser one's precision), or each dimension
- *  that differs with the value on each side. Never a contradiction, and no event is made to join them. */
+ *  that differs with the value on each side: figures stated at the same precision that differ are named `amount`, and
+ *  `rounding` only where the two are stated at different precisions and differ beyond the coarser one's. Never a
+ *  contradiction, and no event is made to join them. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
@@ -846,8 +855,8 @@ export type AuthorityChain = {
 };
 
 /** Takes a fact, and answers its chain of authority, walking upward the `authorizes` relations `substrate/time` holds
- *  on each event the fact concerns, through traverse's `walk` within its bounds. Traverse's hops do not state a
- *  relation's own direction, so until they do, a relation in which the event authorizes another is walked as well. */
+ *  on each event the fact concerns, through traverse's `walk` within its bounds: only from an event authorized to the
+ *  event authorizing it, never to an event it authorizes. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, ArgumentsMalformed | FactUnknown, "look"> =
   authorityChainImpl;

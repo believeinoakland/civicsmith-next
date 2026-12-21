@@ -51,6 +51,7 @@ export function stepOf(item: Relationship, node: Id<string>, kind: KindEntry): S
     kind: item.kind,
     leaves: node,
     reaches: forward ? item.to : item.from,
+    forward,
     cites: item.grounds.basis.cites,
     presented: presented(item, kind, forward),
     undetermined: item.undeterminedAt,

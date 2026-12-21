@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { DEPTH_DEFAULT } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { authorityChain, flowKind, followFlow, moneyLane, withdrawFact } from "../../contract.ts";
 import {
@@ -109,6 +110,47 @@ export const Cases = casesObject({
       refusedWith(await act(w, followFlow, { from: city, to: null, at: "March", depth: null }), "arguments_malformed");
       refusedWith(await act(w, followFlow, { from: city, to: null, at: AT, depth: 11 }), "depth_over");
     },
+
+  // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+  "a chain of authority walks only toward the events authorizing, never to an event a link in it authorizes": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const resolution = await event(w, "adoption", "2026-01-10");
+    const award = await event(w, "award", "2026-01-20");
+    const payment = await event(w, "payment", "2026-03-01");
+    const refund = await event(w, "payment", "2026-04-01");
+    const sibling = await event(w, "payment", "2026-03-05");
+    await relate(w, resolution.id, award.id, "authorizes");
+    await relate(w, award.id, payment.id, "authorizes");
+    await relate(w, payment.id, refund.id, "authorizes");
+    await relate(w, award.id, sibling.id, "authorizes");
+    const paid = await fact(w, doc, { concerns: [payment.id] });
+    const [one] = (await looked(w, authorityChain, { fact: paid })).chains;
+    assert.deepEqual(
+      one?.hops.map((hop) => [hop.to, hop.from]),
+      [
+        [payment.id, award.id],
+        [award.id, resolution.id],
+      ],
+    );
+    const atRefund = await fact(w, doc, { concerns: [refund.id] });
+    const [fromRefund] = (await looked(w, authorityChain, { fact: atRefund })).chains;
+    assert.deepEqual(
+      fromRefund?.hops.map((hop) => hop.from),
+      [payment.id, award.id, resolution.id],
+    );
+    const atResolution = await fact(w, doc, { concerns: [resolution.id] });
+    const [top] = (await looked(w, authorityChain, { fact: atResolution })).chains;
+    assert.deepEqual([top?.held, top?.hops, top?.cut], [false, [], null]);
+    const links: string[] = [];
+    for (let n = 1; n <= 10; n++) links.push((await event(w, "adoption", `2025-02-${String(n).padStart(2, "0")}`)).id);
+    for (let n = 1; n < links.length; n++) await relate(w, links[n] as string, links[n - 1] as string, "authorizes");
+    const deep = await fact(w, doc, { concerns: [links[0] as string] });
+    const [long] = (await looked(w, authorityChain, { fact: deep })).chains;
+    assert.deepEqual([long?.hops.length, long?.cut], [DEPTH_DEFAULT, "depth"]);
+  },
 
   // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
   // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded

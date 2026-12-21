@@ -1,7 +1,7 @@
 // The summation rule: facts are summed only within one kind, phase or stage, basis, currency and period (periods equal,
 // never one containing another), each differing axis named with its values; and two readings reconciled by naming each
 // dimension that differs. Money computes a sum only where a reader of its own needs one, and never stores it.
-import { add, type Figure, relate, sumRule } from "@civicsmith/found-calc";
+import { add, addDecimals, compareDecimals, type Figure, figureReading, relate, sumRule } from "@civicsmith/found-calc";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type {
@@ -95,9 +95,21 @@ const loose = (figure: Figure): Figure => {
   return bare.precision === "approximate" ? { ...bare, precision: "rounded" } : (bare as Figure);
 };
 
+/** Whether two figures are stated at the same precision: the intervals they may stand for (an approximate one read as
+ *  rounded) are equally wide, so two exact figures, or two rounded to the same unit, are. A figure `found/calc` cannot
+ *  read stands at no precision another shares. */
+// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+function samePrecision(a: Figure, b: Figure): boolean {
+  const ra = figureReading(a);
+  const rb = figureReading(b);
+  if (!ra.ok || !rb.ok) return false;
+  return compareDecimals(addDecimals(ra.hi, rb.lo), addDecimals(rb.hi, ra.lo)) === 0;
+}
+
 /** Two readings set side by side: consistent where every dimension agrees and the figures are equal or equal within
  *  the coarser one's precision (their readings overlap); otherwise each dimension that differs with the value on each
- *  side. A difference in the figures that no precision covers is named `rounding`, with each figure as printed. */
+ *  side. Figures that differ beyond the coarser one's precision are named `amount` where both are stated at the same
+ *  precision, else `rounding`, with each figure as printed. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
@@ -115,7 +127,12 @@ export function reconciled(a: Row, b: Row): Reconciled {
     const related = relate(loose(fa), loose(fb));
     const within =
       related === "equal" || (typeof related === "object" && "why" in related && related.why === "readings_overlap");
-    if (!within) differs.push({ dimension: "rounding", a: fa.asRead ?? fa.precision, b: fb.asRead ?? fb.precision });
+    if (!within)
+      differs.push({
+        dimension: samePrecision(loose(fa), loose(fb)) ? "amount" : "rounding",
+        a: fa.asRead ?? fa.precision,
+        b: fb.asRead ?? fb.precision,
+      });
   }
   return differs.length === 0 ? { consistent: true } : { consistent: false, differs };
 }

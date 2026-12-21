@@ -85,6 +85,22 @@ export const Cases = casesObject({
       refusedWith(reader.money(w.ctx.ann, city as never), "not_a_contract");
     },
 
+  // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
+  "a change order is an event that amends the award, never one the award amends": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const { contract, award, order } = await awarded(w);
+    const earlier = await event(w, "other", "2025-11-01", [contract]);
+    await relate(w, award, earlier.id, "amends");
+    const atAward = await fact(w, doc, { ...encumbered, figure: "$2,000,000", concerns: [award] });
+    const byOrder = await fact(w, doc, { ...encumbered, figure: "$600,000", concerns: [order] });
+    await fact(w, doc, { ...encumbered, figure: "$50,000", concerns: [earlier.id] });
+    assert.deepEqual(value(contractMoneyReader(w.money).money(w.ctx.ann, contract as never)).committed, {
+      sum: { value: "2600000", sign: "+", precision: "exact", currency: "USD" },
+      facts: [atAward, byOrder],
+    });
+  },
+
   // canon:m6svhy — A money fact follows its source's visibility
   // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
   // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart

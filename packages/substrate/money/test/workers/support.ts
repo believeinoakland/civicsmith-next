@@ -265,6 +265,8 @@ export type Options = {
   readonly bindingResolver?: boolean;
   /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
   readonly zone?: boolean;
+  /** The town's profile as changed for the case (the town's own unless given). */
+  readonly profile?: (town: typeof HARBOR) => object;
   readonly before?: (money: Money, start: MoneyStart) => void;
 };
 
@@ -304,7 +306,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
-  const current = jurisdiction(options.zone === false ? zoneless : HARBOR);
+  const town = options.profile === undefined ? HARBOR : options.profile(HARBOR);
+  const current = jurisdiction(options.zone === false ? zoneless : town);
   const entities = value(
     startEntities(
       value(bindPackage(store, ENTITIES_PACKAGE)),

@@ -16,7 +16,7 @@ import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kerne
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type EventId, eventKinds, eventOf } from "@civicsmith/substrate-time";
-import { type Walked, walk } from "@civicsmith/substrate-traverse";
+import { DEPTH_DEFAULT, type Hop, NODES_MAX, type Walked, walk } from "@civicsmith/substrate-traverse";
 import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from "../contract.ts";
 import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
 import { concernsOf, factSeen, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
@@ -126,8 +126,9 @@ export function eventsConcerning(state: MoneyState, ctx: CallContext, entity: st
   return { events: [...out].sort(), cut: cutOf(found) };
 }
 
-/** The events joined to an event by one of time's relation kinds, one hop either way, that the call may see. Traverse
- *  does not say a hop's own direction, so an event the given one stands in that relation to is listed too. */
+/** The events that stand in one of time's relation kinds to an event (the relation's first party, the event its
+ *  second), one hop, that the call may see: the hops walked against their relationship. */
+// canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 export function eventsRelated(
   state: MoneyState,
   ctx: CallContext,
@@ -136,7 +137,11 @@ export function eventsRelated(
 ): Reached {
   const kind = eventKinds(state.time).relations[relation];
   const found = walked(state, ctx, { from: event as Id<string>, to: null, kinds: [kind], at: state.now(), depth: 1 });
-  const events = [...new Set(found.paths.flatMap((path) => path.hops.map((hop) => hop.reaches as EventId)))]
+  const events = [
+    ...new Set(
+      found.paths.flatMap((path) => path.hops.filter((hop) => !hop.forward).map((hop) => hop.reaches as EventId)),
+    ),
+  ]
     .filter((id) => id !== event && eventOf(state.time, ctx, id).ok)
     .sort();
   return { events, cut: cutOf(found) };
@@ -148,9 +153,65 @@ export const factEvents = (state: MoneyState, ctx: CallContext, fact: string): r
     .filter((id) => id.startsWith("EVT-") && eventOf(state.time, ctx, id).ok)
     .map((id) => id as EventId);
 
-/** The chain of authority from each event the fact concerns: the authorizing events held toward it, through traverse's
- *  walk over time's `authorizes` kind within its bounds, each hop cited and graded, with the level searched. Traverse
- *  does not say a hop's own direction, so an event the fact's event authorizes is walked as well. */
+/** The authorizing hops held toward one event: walked level by level, one hop at a time through traverse's walk over
+ *  time's `authorizes` kind, following only hops walked against their relationship (from the event authorized to the
+ *  one authorizing it), so an event the chain's events authorize is never part of it. A one-hop walk cannot be cut by
+ *  depth, so the walk's own bounds are kept here: `DEPTH_DEFAULT` levels, `NODES_MAX` nodes, and the hub and fan-out
+ *  bounds each one-hop walk reports. */
+// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+function chainOf(
+  state: MoneyState,
+  ctx: CallContext,
+  event: EventId,
+): { readonly hops: readonly AuthorityHop[]; readonly cut: "depth" | "fanout" | "nodes" | null } {
+  const kind = eventKinds(state.time).relations.authorizes;
+  const hops = new Map<string, AuthorityHop>();
+  const visited = new Set<string>([event]);
+  let level: readonly string[] = [event];
+  let cut: "depth" | "fanout" | "nodes" | null = null;
+  for (let depth = 0; level.length > 0 && cut === null; depth++) {
+    if (depth === DEPTH_DEFAULT) {
+      cut = "depth";
+      break;
+    }
+    const next: string[] = [];
+    for (const node of level) {
+      const found = walked(state, ctx, {
+        from: node as Id<string>,
+        to: null,
+        kinds: [kind],
+        at: state.now(),
+        depth: 1,
+      });
+      if (cutOf(found)) cut = found.truncated?.bound === "nodes" ? "nodes" : "fanout";
+      const against = found.paths.flatMap((path) => path.hops).filter((hop: Hop) => !hop.forward);
+      for (const hop of against) {
+        if (!hops.has(hop.id))
+          hops.set(hop.id, {
+            to: hop.leaves as EventId,
+            from: hop.reaches as EventId,
+            relation: hop.id as unknown as Id<string>,
+            cites: hop.cites,
+            grade: hop.presented.presented === "graded" ? hop.presented.grade : { scale: "connection", letter: null },
+          });
+        if (visited.has(hop.reaches)) continue;
+        if (visited.size >= NODES_MAX) {
+          cut = "nodes";
+          break;
+        }
+        visited.add(hop.reaches);
+        next.push(hop.reaches);
+      }
+      if (cut !== null) break;
+    }
+    level = next;
+  }
+  return { hops: [...hops.values()], cut };
+}
+
+/** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and
+ *  graded, with the level searched. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
 // canon:1h5dck — Chain of authority
@@ -163,23 +224,9 @@ export async function authorityChainRun(
   if (!args.ok) return args;
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
-  const kind = eventKinds(state.time).relations.authorizes;
   const chains = factEvents(state, ctx, text(row.id)).map((event) => {
-    const found = walked(state, ctx, { from: event, to: null, kinds: [kind], at: state.now(), depth: null });
-    const hops = new Map<string, AuthorityHop>();
-    for (const path of found.paths)
-      for (const hop of path.hops)
-        if (!hops.has(hop.id))
-          hops.set(hop.id, {
-            to: hop.leaves as EventId,
-            from: hop.reaches as EventId,
-            relation: hop.id as unknown as Id<string>,
-            cites: hop.cites,
-            grade: hop.presented.presented === "graded" ? hop.presented.grade : { scale: "connection", letter: null },
-          });
-    const cut: "depth" | "fanout" | "nodes" | null =
-      found.truncated?.bound ?? (found.atDepth.length > 0 ? "depth" : null);
-    return { event, hops: [...hops.values()], held: hops.size > 0, cut };
+    const { hops, cut } = chainOf(state, ctx, event);
+    return { event, hops, held: hops.length > 0, cut };
   });
   return accept({ fact: text(row.id) as MoneyFactId, chains, level: "meaning" });
 }

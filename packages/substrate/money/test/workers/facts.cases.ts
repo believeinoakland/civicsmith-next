@@ -134,60 +134,108 @@ export const Cases = casesObject({
 
   // canon:cypkr2 — Period, of an amount
   // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-  "a period is a date-time with its zone, or a fiscal year placed by the body's profile, or by the team's own statement":
+  "a period is a date-time with its zone, or a fiscal year placed by the body's profile": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const town = await entity(w, "body", "Town of Harbor");
+    const fy = await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body: town } } });
+    assert.deepEqual((await looked(w, readFact, { fact: fy })).fact.period, {
+      period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
+      fiscal: { label: "FY2026", body: town },
+    });
+    const both = {
+      period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
+      fiscal: { label: "FY2026", body: town },
+    };
+    await fact(w, doc, { period: both });
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { period: { ...both, period: { ...both.period, value: "2026" } } })),
+      "period_malformed",
+    );
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: { label: "FY1066x", body: town } } })),
+      "period_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        recordFact,
+        factArgs(doc, { period: { period: { value: "2026-02-30", precision: "day", zone: ZONE } } }),
+      ),
+      "period_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        recordFact,
+        factArgs(doc, { period: { period: { value: "2026-02-01", precision: "day", zone: "Mars/Base" } } }),
+      ),
+      "period_malformed",
+    );
+    refusedWith(
+      await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: null } })),
+      "period_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        recordFact,
+        factArgs(doc, { period: { period: null, fiscal: { label: "FY2026", body: "ENT-2026-9999" } } }),
+      ),
+      "entity_unknown",
+    );
+  },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "a fiscal label naming a body keeps that body's year whatever the team states; one naming no body takes the team's statement, else its jurisdiction's":
     async (s) => {
       const w = await world(s);
       const doc = document(w);
       const town = await entity(w, "body", "Town of Harbor");
-      const fy = await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body: town } } });
-      assert.deepEqual((await looked(w, readFact, { fact: fy })).fact.period, {
+      const placed = async (body: string | null) =>
+        (
+          await looked(w, readFact, {
+            fact: await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body } } }),
+          })
+        ).fact.period;
+      assert.deepEqual(await placed(null), {
         period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
-        fiscal: { label: "FY2026", body: town },
+        fiscal: { label: "FY2026", body: null },
       });
-      const both = {
-        period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
-        fiscal: { label: "FY2026", body: town },
+      const bare = await world(s, { profile: ({ fiscal_year: _years, ...rest }) => rest });
+      refusedWith(
+        await act(
+          bare,
+          recordFact,
+          factArgs(document(bare), { period: { period: null, fiscal: { label: "FY2026", body: null } } }),
+        ),
+        "period_malformed",
+      );
+      const port = {
+        role: "Port Clerk",
+        body: "Port of Harbor",
+        level: "county",
+        elected: false,
+        basis: "TEST",
       };
-      await fact(w, doc, { period: both });
-      refusedWith(
-        await act(w, recordFact, factArgs(doc, { period: { ...both, period: { ...both.period, value: "2026" } } })),
-        "period_malformed",
-      );
-      refusedWith(
-        await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: { label: "FY1066x", body: town } } })),
-        "period_malformed",
-      );
+      const two = await world(s, {
+        profile: (h) => ({
+          ...h,
+          counterparties: [...h.counterparties, port],
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "Port of Harbor", start: "10-01" }],
+        }),
+      });
       refusedWith(
         await act(
-          w,
+          two,
           recordFact,
-          factArgs(doc, { period: { period: { value: "2026-02-30", precision: "day", zone: ZONE } } }),
+          factArgs(document(two), { period: { period: null, fiscal: { label: "FY2026", body: null } } }),
         ),
         "period_malformed",
-      );
-      refusedWith(
-        await act(
-          w,
-          recordFact,
-          factArgs(doc, { period: { period: { value: "2026-02-01", precision: "day", zone: "Mars/Base" } } }),
-        ),
-        "period_malformed",
-      );
-      refusedWith(
-        await act(w, recordFact, factArgs(doc, { period: { period: null, fiscal: null } })),
-        "period_malformed",
-      );
-      refusedWith(
-        await act(
-          w,
-          recordFact,
-          factArgs(doc, { period: { period: null, fiscal: { label: "FY2026", body: "ENT-2026-9999" } } }),
-        ),
-        "entity_unknown",
       );
       value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
-      const team = await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body: town } } });
-      assert.equal((await looked(w, readFact, { fact: team })).fact.period.period.value, "2026-01-01/2026-12-31");
+      assert.equal((await placed(town)).period.value, "2025-07-01/2026-06-30");
+      assert.equal((await placed(null)).period.value, "2026-01-01/2026-12-31");
     },
 
   // canon:6cneqw — A party the source does not state reads "not stated in this source"
@@ -665,6 +713,25 @@ export const Cases = casesObject({
       const id = await fact(w, doc, { concerns: ["LIN-2026-0001", contract] });
       assert.deepEqual((await looked(w, readFact, { fact: id })).fact.concerns, ["LIN-2026-0001", contract]);
       assert.deepEqual((await looked(w, readFact, { fact: id }, w.ctx.bo)).fact.concerns, [contract]);
+    },
+
+  // canon:m6svhy — A money fact follows its source's visibility
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a fact resolves through the record only to a call that may see its root document, a restriction included, or its table's binding":
+    async (s) => {
+      const w = await world(s);
+      const hidden = document(w, true);
+      const restricted = await fact(w, hidden);
+      const onIt = await fact(w, document(w), { source: { fact: restricted } });
+      for (const id of [restricted, onIt]) {
+        assert.equal(value(heldAndVisible(w.docs.hold, w.ctx.ann, id as never)).held, "row");
+        refusedWith(heldAndVisible(w.docs.hold, w.ctx.bo, id as never), "id_unknown");
+      }
+      w.bindings.set(`${hex("a")}:${hex("b")}`, { by: "ann", seenBy: ["ann"] });
+      const source = { tableRow: { table: hex("a"), row: "7", binding: hex("b") } };
+      const fromTable = await fact(w, document(w), { source, method: "table_binding" });
+      assert.equal(value(heldAndVisible(w.docs.hold, w.ctx.ann, fromTable as never)).held, "row");
+      refusedWith(heldAndVisible(w.docs.hold, w.ctx.bo, fromTable as never), "id_unknown");
     },
 
   // canon:aj9ta0 — Every edge's target resolves

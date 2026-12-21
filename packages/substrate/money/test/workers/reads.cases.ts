@@ -284,6 +284,35 @@ export const Cases = casesObject({
     },
 
   // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+  "figures stated at the same precision that differ name the amount; rounding is named only across precisions": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const one = await fact(w, doc, { figure: "$2,000,000" });
+    const two = await fact(w, doc, { figure: "$2,000,001" });
+    assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), {
+      consistent: false,
+      differs: [{ dimension: "amount", a: "$2,000,000", b: "$2,000,001" }],
+    });
+    const low = await fact(w, doc, { figure: "$2.1 million" });
+    const high = await fact(w, doc, { figure: "$2.5 million" });
+    assert.deepEqual(await looked(w, reconcile, { a: low, b: high }), {
+      consistent: false,
+      differs: [{ dimension: "amount", a: "$2.1 million", b: "$2.5 million" }],
+    });
+    const about = await fact(w, doc, { figure: "about $3 million" });
+    assert.deepEqual(await looked(w, reconcile, { a: low, b: about }), {
+      consistent: false,
+      differs: [{ dimension: "rounding", a: "$2.1 million", b: "about $3 million" }],
+    });
+    assert.deepEqual(await looked(w, reconcile, { a: one, b: high }), {
+      consistent: false,
+      differs: [{ dimension: "rounding", a: "$2,000,000", b: "$2.5 million" }],
+    });
+  },
+
+  // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
   // canon:vg7kd8 — Amounts at different precision are not a contradiction
   // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
   "an approximate reading is consistent only within half a unit of its last stated digit; phase, stage, kind, currency and parties are named":

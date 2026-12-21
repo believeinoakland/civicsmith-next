@@ -24,7 +24,7 @@ import {
   recordGateRun,
   switchDetectorRun,
 } from "./detectors.ts";
-import { factRow } from "./facts.ts";
+import { seenRow } from "./facts.ts";
 import { authorityChainRun, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -56,7 +56,10 @@ export function startMoney(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new MoneyState(start);
-  const row = registerRowKind(state.record, D.MONEY_FACT_ID, (id) => factRow(state, id) !== null);
+  // A fact resolves to a call only where the call may see what it rests on, the root document's sight or the binding.
+  // canon:m6svhy — A money fact follows its source's visibility
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  const row = registerRowKind(state.record, D.MONEY_FACT_ID, (id, ctx) => seenRow(state, ctx, id) !== null);
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const registered = registerDimension(state.dimension, {
     recordTypes: [],
