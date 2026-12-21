@@ -1,6 +1,6 @@
 # `kernel/grammar`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. It binds each item to its implementation in `src/`; the tests in `test/` run in Node and reach the package only through the contract.
 
 ## Keys this package implements
 
