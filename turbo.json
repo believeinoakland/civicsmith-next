@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": ["contract.ts", "src/**", "test/**", "tsconfig.json", "test/tsconfig.json", "package.json"],
+      "outputs": ["dist/**"]
+    },
+    "test": {
+      "dependsOn": ["typecheck"],
+      "inputs": ["contract.ts", "src/**", "test/**", "package.json"],
+      "outputs": []
+    }
+  }
+}

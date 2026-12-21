@@ -1,0 +1,20 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/found/jurisdictions/test"
+    },
+    {
+      "path": "packages/found/runtime-limits/test"
+    },
+    {
+      "path": "packages/found/signatures/test"
+    },
+    {
+      "path": "packages/found/civil-time/test"
+    },
+    {
+      "path": "packages/found/formats-container/test"
+    }
+  ]
+}
