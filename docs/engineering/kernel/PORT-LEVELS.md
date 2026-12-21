@@ -1,0 +1,15 @@
+# The kernel's code, level by level
+
+Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter per package writes the code to its contract and ports the old module's behaviour and tests, a blind verifier reads it against its canon entries, contract and standards, and a fixer folds the findings. Every agent runs on Opus at medium effort, each package in its own git worktree. A level starts only when no notice is open at or below the level before and their tests pass. Per-package reports are in `port/`.
+
+## Level 0: `kernel/grammar` (21 December 2026, pull request #53)
+
+- Gate: no open notice on any foundation; all foundation tests passed (32 tasks).
+- Ported in RESHAPE mode from the old `record-grammar`: canonical JSON, the one SHA-256 (streamed, resumable), instants, ids, type names and stamps, the team slug, front matter and the section slicer. Machine identity, grades, labels, type lists and state machines stayed out; they belong to other packages.
+- Tests: 58 in Node. The kept old tests were first shown passing on the old code.
+- Blind verification: 8 findings, 7 fixed, 1 rejected with reasons.
+- Contract change: `FrontMatterMap` widened for inline lists already written; notice raised to `kernel/record` (level 3, open until record's code takes it). Decisions: §6 item 263.
+
+## Before level 1: the Workers test runtime (pull request #52)
+
+`tools/workers-test` runs a package's cases inside workerd through Miniflare 5, each in a fresh Durable Object with SQLite storage, reported through `node:test` (§6 item 262).
