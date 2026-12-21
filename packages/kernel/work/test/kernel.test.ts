@@ -1,0 +1,209 @@
+// Binding asking packages, registering routes, asking for work and handing it over to the assistant.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { askForWork, bindWorkPackage, parseWorkRequestId, registerRoute } from "../contract.ts";
+import {
+  assistantRoute,
+  contexts,
+  kernel,
+  kindOf,
+  memberRoute,
+  pkg,
+  refusedWith,
+  type Taken,
+  value,
+} from "./support.ts";
+
+const ctxs = await contexts();
+const SUBJECT = "FND-2026-0001" as Id<string>;
+
+/** A kernel with `finds` bound to its one kind, and the routes given registered. */
+function ready(...routes: Parameters<typeof registerRoute>[1][]) {
+  const work = kernel();
+  const kind = kindOf(pkg("finds"), "find_records");
+  const hold = value(bindWorkPackage(work, pkg("finds"), [kind]));
+  for (const route of routes) value(registerRoute(work, route));
+  return { work, kind, hold };
+}
+
+function only(taken: readonly Taken[]): Taken {
+  assert.equal(taken.length, 1);
+  const [first] = taken;
+  assert.ok(first !== undefined);
+  return first;
+}
+
+// ---- binding ----
+
+test("a package is bound once; a second binding of the same name is refused", () => {
+  const work = kernel();
+  value(bindWorkPackage(work, pkg("finds"), [kindOf(pkg("finds"), "find_records")]));
+  refusedWith(bindWorkPackage(work, pkg("finds"), []), "work_package_bound");
+  value(bindWorkPackage(work, pkg("checks"), []));
+});
+
+test("a kind whose receiving op is another package's is refused, and nothing of the binding is kept", async () => {
+  const work = kernel();
+  const own = kindOf(pkg("finds"), "find_records");
+  refusedWith(bindWorkPackage(work, pkg("finds"), [own, kindOf(pkg("checks"), "check_claims")]), "work_kind_not_owned");
+  // The refused binding left neither the package nor its own kind behind.
+  value(bindWorkPackage(work, pkg("finds"), [own]));
+});
+
+test("a kind's name another kind holds is refused, naming its owner, whether in another package or the same list", () => {
+  const work = kernel();
+  value(bindWorkPackage(work, pkg("finds"), [kindOf(pkg("finds"), "find_records")]));
+  const taken = bindWorkPackage(work, pkg("checks"), [kindOf(pkg("checks"), "find_records")]);
+  refusedWith(taken, "work_kind_taken");
+  assert.equal(!taken.ok && taken.heldBy, pkg("finds"));
+  const twice = bindWorkPackage(work, pkg("pursuits"), [
+    kindOf(pkg("pursuits"), "pursue_lead"),
+    kindOf(pkg("pursuits"), "pursue_lead"),
+  ]);
+  refusedWith(twice, "work_kind_taken");
+  assert.equal(!twice.ok && twice.heldBy, pkg("pursuits"));
+  // Neither refused binding kept its package.
+  value(bindWorkPackage(work, pkg("checks"), []));
+  value(bindWorkPackage(work, pkg("pursuits"), []));
+});
+
+// ---- routes ----
+
+test("one route of each kind is registered; a second of either kind is refused", () => {
+  const work = kernel();
+  value(registerRoute(work, memberRoute().route));
+  value(registerRoute(work, assistantRoute().route));
+  refusedWith(registerRoute(work, memberRoute().route), "route_registered");
+  refusedWith(registerRoute(work, assistantRoute().route), "route_registered");
+});
+
+// ---- asking ----
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("a request goes to the member's route with the asking call's context, even with the assistant's route registered", async () => {
+  const member = memberRoute();
+  const assistant = assistantRoute();
+  const { kind, hold } = ready(member.route, assistant.route);
+  const asked = value(await askForWork(hold, ctxs.interface, kind, { question: "who signed?" }, SUBJECT));
+  const taken = only(member.taken);
+  assert.equal(taken.ctx, ctxs.interface);
+  assert.deepEqual(taken.request, {
+    id: asked.request,
+    kind: "find_records",
+    receiver: "find_records_receive",
+    ask: { question: "who signed?" },
+    subject: SUBJECT,
+  });
+  assert.equal(typeof taken.handOver, "function");
+  assert.equal(assistant.taken.length, 0);
+});
+
+test("a request is answered by its id, which reads back as a request id, and each request has its own", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route);
+  const ids = new Set<string>();
+  for (let i = 0; i < 5; i++) {
+    const { request } = value(await askForWork(hold, ctxs.scheduler, kind, { question: `q${i}` }, null));
+    assert.equal(value(parseWorkRequestId(request)), request);
+    ids.add(request);
+  }
+  assert.equal(ids.size, 5);
+  assert.equal(member.taken.length, 5);
+  assert.equal(member.taken[0]?.request.subject, null);
+});
+
+test("a request's id is drawn from the randomness given", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route);
+  const { request } = value(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null));
+  assert.equal(request, "work-000102030405060708090a0b0c0d0e0f");
+});
+
+test("a request is plain data that does not change when the asker changes what it asked", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route);
+  // Parsed from outside, so `__proto__` is an own key, as JSON carries it.
+  const ask = JSON.parse('{"question":"who signed?","__proto__":{"polluted":true}}') as { question: string };
+  value(await askForWork(hold, ctxs.interface, kind, ask, null));
+  ask.question = "changed";
+  const { request } = only(member.taken);
+  assert.deepEqual(JSON.parse(JSON.stringify(request)), request);
+  assert.equal((request.ask as { question: string }).question, "who signed?");
+  assert.deepEqual(Object.keys(request.ask as object), ["question", "__proto__"]);
+  assert.equal(Object.getPrototypeOf(request.ask), Object.prototype);
+});
+
+test("a kind the package did not bind is not asked, and no route is reached", async () => {
+  const member = memberRoute();
+  const { work, hold } = ready(member.route);
+  const other = kindOf(pkg("checks"), "check_claims");
+  value(bindWorkPackage(work, pkg("checks"), [other]));
+  refusedWith(await askForWork(hold, ctxs.interface, other, { question: "q" }, null), "kind_not_asked");
+  // A kind of the same name declared again with another receiver is not the bound kind either.
+  const lookalike = kindOf(pkg("checks"), "find_records");
+  refusedWith(await askForWork(hold, ctxs.interface, lookalike, { question: "q" }, null), "kind_not_asked");
+  assert.equal(member.taken.length, 0);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("with no member's route a request is refused, even with the assistant's route registered", async () => {
+  const assistant = assistantRoute();
+  const { kind, hold } = ready(assistant.route);
+  refusedWith(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null), "route_absent");
+  assert.equal(assistant.taken.length, 0);
+});
+
+test("the member's route's refusal reaches the asker as its own code", async () => {
+  const { kind, hold } = ready(memberRoute("inbox_full").route);
+  refusedWith(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null), "inbox_full" as never);
+});
+
+test("once a request is made, binding a package or registering a route is a defect", async () => {
+  const { work, kind, hold } = ready(memberRoute().route);
+  value(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null));
+  assert.throws(() => bindWorkPackage(work, pkg("checks"), []), TypeError);
+  assert.throws(() => registerRoute(work, assistantRoute().route), TypeError);
+});
+
+// ---- handing over ----
+
+/** Asks for one piece of work and returns the hand-over and the request the member's route was given. */
+async function asked(...routes: Parameters<typeof registerRoute>[1][]) {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route, ...routes);
+  value(await askForWork(hold, ctxs.scheduler, kind, { question: "q" }, SUBJECT));
+  const { request, handOver } = only(member.taken);
+  assert.ok(handOver !== undefined);
+  return { request, handOver };
+}
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("a member starting a run hands the request, with the run's context, to the assistant's route", async () => {
+  const assistant = assistantRoute();
+  const { request, handOver } = await asked(assistant.route);
+  value(await handOver(ctxs.interface, request));
+  const taken = only(assistant.taken);
+  assert.equal(taken.ctx, ctxs.interface);
+  assert.deepEqual(taken.request, request);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("only a call of the interface's class starts a run: every other class is refused and the assistant takes nothing", async () => {
+  const assistant = assistantRoute();
+  const { request, handOver } = await asked(assistant.route);
+  const others: CallContext[] = [ctxs.assistant, ctxs.scheduler, ctxs.stranger, ctxs.operator];
+  for (const ctx of others) refusedWith(await handOver(ctx, request), "run_not_members", ctx.class);
+  assert.equal(assistant.taken.length, 0);
+});
+
+test("with no assistant's route a hand-over is refused", async () => {
+  const { request, handOver } = await asked();
+  refusedWith(await handOver(ctxs.interface, request), "assistant_absent");
+});
+
+test("the assistant's route's refusal, as while the team has it disabled, reaches the member as its own code", async () => {
+  const { request, handOver } = await asked(assistantRoute(false).route);
+  refusedWith(await handOver(ctxs.interface, request), "assistant_disabled" as never);
+});
