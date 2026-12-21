@@ -38,8 +38,7 @@ type Code =
   | "claim_unknown"
   | "fact_unknown"
   | "source_unknown"
-  | "ground_incomplete"
-  | "nothing_to_expunge";
+  | "ground_incomplete";
 
 /** One table's rows under the key, removed through the store, where any is held. */
 type Removal = { readonly table: TableDeclaration; readonly key: Row; readonly held: boolean };
@@ -109,7 +108,9 @@ export async function expungeRun(
       if (!removal.held) continue;
       const done = expunge(tx, removal.table, removal.key, ground as unknown as ExpungeGround, ctx.caller);
       if (!done.ok) {
-        if (done.code === "ground_incomplete" || done.code === "nothing_to_expunge") return refuse(done.code);
+        // Every removal names a row read in this same call with nothing awaited between, so the store's
+        // `nothing_to_expunge` cannot arise: it would be a defect here.
+        if (done.code === "ground_incomplete") return refuse(done.code);
         throw new TypeError(`organisations: an expunging was refused (${done.code})`);
       }
     }

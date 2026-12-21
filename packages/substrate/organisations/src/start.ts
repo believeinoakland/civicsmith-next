@@ -37,7 +37,7 @@ import { claimIdentityRun, identityOfRun, samePersonCandidatesRun, withdrawIdent
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
-import { seedOfficesRun, setSectorRun } from "./offices.ts";
+import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   factView,
@@ -142,6 +142,7 @@ export function startOrganisations(
     provide(D.withdrawLine, withdrawLineRun),
     provide(D.importSourceLines, importSourceLinesRun),
     provide(D.setSector, setSectorRun),
+    provide(D.sectorsOf, sectorsOfRun),
     provide(D.seedOffices, seedOfficesRun),
     provide(D.readLine, readLineRun),
     provide(D.linesOf, linesOfRun),

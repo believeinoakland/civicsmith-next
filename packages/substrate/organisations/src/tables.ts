@@ -54,14 +54,15 @@ export const SECTOR = table(
   ]),
 );
 
-/** Every office seeded from a profile, keyed by the profile and its entry, which keeps seeding idempotent. */
+/** Every office seeded from a profile, keyed by the profile and its entry, which keeps seeding idempotent: claimed
+ *  before its entity is created (`office` null, the claim's time in `made_at`), then filled with the entity. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const SEEDED_OFFICE = table(
   "seeded_office",
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (profile TEXT NOT NULL, entry TEXT NOT NULL, office TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (profile, entry))`,
+    sql`CREATE TABLE ${t} (profile TEXT NOT NULL, entry TEXT NOT NULL, office TEXT, made_at TEXT NOT NULL, PRIMARY KEY (profile, entry))`,
     sql`CREATE INDEX ${t}_by_office ON ${t} (office)`,
   ]),
 );
@@ -91,7 +92,8 @@ export const TIE_DISCLOSURE = table(
 );
 
 /** What the machine noticed matching a declared tie against a project, held apart: one row per tie, project and way
- *  the project names the entity (`through`, as JSON), with the denominator and when it was first noticed. */
+ *  the project names the entity (`through`, as JSON), with the denominator, when it was first noticed and the pass that
+ *  last raised it. */
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const TIE_NOTICED = table(
@@ -99,20 +101,23 @@ export const TIE_NOTICED = table(
   "mutable",
   ["tie"],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, match_key TEXT NOT NULL UNIQUE, tie TEXT NOT NULL, project TEXT NOT NULL, member TEXT NOT NULL, entity TEXT NOT NULL, through TEXT NOT NULL, denominator TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, match_key TEXT NOT NULL UNIQUE, tie TEXT NOT NULL, project TEXT NOT NULL, member TEXT NOT NULL, entity TEXT NOT NULL, through TEXT NOT NULL, denominator TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
   ]),
 );
 
-/** When each of the machine's periodic runs last ran, and whether one is due at once (a change since). */
+/** When each of the machine's periodic runs last finished a pass, whether one is due at once (a change since), the
+ *  pass under way (its number, and the last unit it finished, `null` between passes). */
 export const RUN = table(
   "run",
   "mutable",
   [],
-  created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, due INTEGER NOT NULL)`]),
+  created((t) => [
+    sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, last_ms INTEGER NOT NULL, due INTEGER NOT NULL, pass INTEGER NOT NULL DEFAULT 0, cursor TEXT)`,
+  ]),
 );
 
-/** Every identity claim: its two records, kind, basis and grade (as JSON), note, derived validity (as JSON), who made
+/** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON), note, derived validity (as JSON), who made
  *  it and when, and its withdrawal. */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
@@ -121,13 +126,13 @@ export const IDENTITY_CLAIM = table(
   "mutable",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
     sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
   ]),
 );
 
-/** Every person fact: the person, kind and value as the document states it, its validity and citation (as JSON) with
+/** Every person fact, in the order recorded (`seq`; its id is opaque): the person, kind and value as the document states it, its validity and citation (as JSON) with
  *  the cited document, who recorded it and when, and its withdrawal. */
 // canon:b9k6ym — Person fact
 export const PERSON_FACT = table(
@@ -135,7 +140,7 @@ export const PERSON_FACT = table(
   "mutable",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_person ON ${t} (person, kind)`,
   ]),
 );
@@ -200,26 +205,28 @@ export const CHECK_GATE = table(
 );
 
 /** What the checks noticed, held apart: one row per check version and derivation (keyed by both, so a run over
- *  unchanged inputs writes nothing), the derivation (as JSON) and when it was first noticed. A result whose inputs no
- *  longer raise it is removed by the next run. */
+ *  unchanged inputs adds nothing; pages read in the key's order), the derivation with each input's owner and the
+ *  documents the sector read rests on (as JSON), when it was first noticed and the pass that last raised it. A result
+ *  no pass raises again is removed when that pass ends. */
 // canon:h98657 — A check's results go to their own table, never stored on the person
 export const CHECK_RESULT = table(
   "check_result",
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, check_id TEXT NOT NULL, version INTEGER NOT NULL, derivation TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, check_id TEXT NOT NULL, version INTEGER NOT NULL, derivation TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_check ON ${t} (check_id, version)`,
   ]),
 );
 
-/** Each check version's denominator as the last completed run counted it. */
+/** Each check version's denominator as the last completed pass counted it (`null` before one has), and the count
+ *  of the pass under way. */
 export const CHECK_COUNT = table(
   "check_count",
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER NOT NULL, PRIMARY KEY (check_id, version))`,
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER, counting INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (check_id, version))`,
   ]),
 );
 

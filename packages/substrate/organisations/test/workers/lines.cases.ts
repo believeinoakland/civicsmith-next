@@ -8,6 +8,8 @@ import {
   linesOf,
   readLine,
   recordLine,
+  type SectorHeld,
+  sectorsOf,
   seededOffice,
   seedOffices,
   setSector,
@@ -329,6 +331,26 @@ export const Cases = casesObject({
       "passage_unknown",
     );
     refusedWith(await act(w, setSector, { entity: firm, sector: "company", basis: 3 }), "arguments_malformed");
+    await wrote(w, setSector, { entity: firm, sector: "political", basis: onPage(hidden) });
+    const sectors = async (ctx = w.ctx.ann) =>
+      (await looked<unknown, readonly SectorHeld[], string>(w, sectorsOf, { entity: firm }, ctx)).map((one) => [
+        one.sector,
+        one.basis === null ? null : one.basis.document,
+      ]);
+    assert.deepEqual(await sectors(), [
+      ["political", hidden],
+      ["nonprofit", null],
+      ["company", doc],
+    ]);
+    assert.deepEqual(
+      await sectors(w.ctx.bo),
+      [
+        ["nonprofit", null],
+        ["company", doc],
+      ],
+      "an act from a document Bo may not see is not his, and the next governs for him",
+    );
+    refusedWith(await act(w, sectorsOf, { entity: person }), "entity_refused");
     refusedWith(
       await act(w, setSector, { entity: firm, sector: "company", basis: null }, w.ctx.sessionless),
       "not_a_member",
@@ -351,5 +373,15 @@ export const Cases = casesObject({
     assert.deepEqual(seededOffice(w.organisations, w.ctx.ann, clerk?.office as never), clerk);
     const own = await entity(w, "office", "Deputy Clerk");
     assert.equal(seededOffice(w.organisations, w.ctx.ann, own), null);
+  },
+
+  // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
+  "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {
+    const w = await world(s);
+    const both = await Promise.all([wrote(w, seedOffices, {}, w.ctx.admin), wrote(w, seedOffices, {}, w.ctx.admin)]);
+    const created = both.flatMap((one) => one.created);
+    assert.equal(created.length, 2, "each office once");
+    assert.equal(new Set(created.map((one) => one.rule.entry)).size, 2);
+    assert.deepEqual(await wrote(w, seedOffices, {}, w.ctx.admin), { created: [], held: 2 });
   },
 });

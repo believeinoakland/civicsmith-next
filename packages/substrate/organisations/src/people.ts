@@ -55,7 +55,7 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
 /** A person's facts as the call sees them, withdrawn ones included. */
 export function factsOfPerson(state: OrgState, ctx: CallContext, person: string): readonly PersonFact[] {
   return state
-    .rows(sql`SELECT * FROM ${PERSON_FACT} WHERE person = ${person} ORDER BY id`)
+    .rows(sql`SELECT * FROM ${PERSON_FACT} WHERE person = ${person} ORDER BY seq`)
     .map((row) => factView(state, ctx, row))
     .filter((fact): fact is PersonFact => fact !== null);
 }

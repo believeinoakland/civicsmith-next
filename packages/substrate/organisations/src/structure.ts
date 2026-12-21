@@ -18,6 +18,7 @@ import type {
   Structure,
 } from "../contract.ts";
 import {
+  ORGANISATION_KINDS,
   oneOf,
   PROCEEDING_LINKS,
   parseCareerOf,
@@ -29,7 +30,7 @@ import {
   parseStructureAt,
   STRUCTURE_KINDS,
 } from "./declare.ts";
-import { bare, entityAt, linesAt } from "./lines.ts";
+import { bare, entityAt, isTie, lineRow, linesAt, lineView } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { pageLimit } from "./shapes.ts";
@@ -77,12 +78,13 @@ export async function structureAtRun(
   return accept({ entity: entity.id, at, ...sorted, truncated: read.more });
 }
 
-/** Who held an office on a date, over its `holds` lines alone: the one line that covers the date; or undetermined
- *  where none covers it (a line whose end is not stated never covers a later date), two may overlap, or the read was
- *  cut, naming the lines read. */
+/** Who held an office on a date, over its `holds` lines alone: the one line that covers the date; or undetermined,
+ *  naming the lines read, where none covers it, two cover it, a line may cover it but its validity neither includes
+ *  nor excludes the date (a line whose end is not stated, read after its start), or the read was cut. */
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
 // canon:0nexhf — From a name to a holder
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function holderFor(
   state: OrgState,
   ctx: CallContext,
@@ -100,8 +102,9 @@ export function holderFor(
   if (read.more) return accept({ holder: null, undetermined: "read_truncated", lines: named });
   if (only !== undefined && held.length === 1 && undetermined.length === 0 && "entity" in only.from)
     return accept({ holder: only.from.entity, line: only });
-  if (held.length === 0) return accept({ holder: null, undetermined: "no_line_covers", lines: named });
-  return accept({ holder: null, undetermined: "lines_overlap", lines: named });
+  if (held.length > 1) return accept({ holder: null, undetermined: "lines_overlap", lines: named });
+  if (undetermined.length > 0) return accept({ holder: null, undetermined: "line_undetermined", lines: named });
+  return accept({ holder: null, undetermined: "no_line_covers", lines: named });
 }
 
 export async function holderAtRun(
@@ -204,25 +207,33 @@ export async function careerOfRun(
   const person = entityAt(state, ctx, args.value.person);
   if (person === null || person.kind !== "person") return refuse("entity_refused");
   const after = args.value.after;
-  if (after !== null && !/^\d+$/.test(after)) return refuse("position_malformed");
-  const lines = linesAt(state, ctx, person.id, CAREER_KINDS, "from", false, Number.MAX_SAFE_INTEGER).lines.map(bare);
-  const keyed = lines.map((line, i) => ({ line, start: startOf(line.valid), i }));
-  keyed.sort((x, y) =>
-    x.start === null && y.start === null
-      ? x.i - y.i
-      : x.start === null
-        ? 1
-        : y.start === null
-          ? -1
-          : x.start < y.start
-            ? -1
-            : x.start > y.start
-              ? 1
-              : x.i - y.i,
-  );
-  const from = after === null ? 0 : Number(after);
-  const items = keyed.slice(from, from + limit).map((one) => one.line);
-  return accept({ items, next: from + limit < keyed.length ? String(from + limit) : null });
+  // Ordered by a key of the line itself, its start and then its id, and paged after the last line answered, so a line
+  // recorded between pages moves no other. Reading a person's career lines whole is one indexed read of that
+  // person's lines, what any order by validity needs.
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  const keyOf = (line: Line): string =>
+    `${startOf(line.valid) === null ? "1" : `0${startOf(line.valid)}`}\u0000${line.id}`;
+  let from = "";
+  if (after !== null) {
+    const anchor = lineRow(state, after);
+    const seen = anchor === null || isTie(anchor) ? null : lineView(state, ctx, anchor, "no ties");
+    if (
+      seen === null ||
+      !("entity" in seen.from) ||
+      seen.from.entity !== person.id ||
+      !CAREER_KINDS.includes(seen.kind)
+    )
+      return refuse("position_malformed");
+    from = keyOf(seen);
+  }
+  const keyed = linesAt(state, ctx, person.id, CAREER_KINDS, "from", false, Number.MAX_SAFE_INTEGER)
+    .lines.map(bare)
+    .map((line) => ({ line, key: keyOf(line) }))
+    .filter((one) => one.key > from)
+    .sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
+  const items = keyed.slice(0, limit).map((one) => one.line);
+  const last = items[items.length - 1];
+  return accept({ items, next: keyed.length > limit && last !== undefined ? last.id : null });
 }
 
 /** An organisation's staffing as of a date: the `holds` lines to it and to its parts (as `part_of` lines hold then),
@@ -238,14 +249,17 @@ export async function staffingAtRun(
   const args = parseStaffingAt(given);
   if (!args.ok) return args;
   const organisation = entityAt(state, ctx, args.value.organisation);
-  if (organisation === null) return refuse("entity_refused");
+  if (organisation === null || !ORGANISATION_KINDS.includes(organisation.kind)) return refuse("entity_refused");
   const at = readDate(state, args.value.at);
   if (at === null) return refuse("date_malformed");
+  // Every line read counts against the fan-out bound, parts and posts alike; past it the read stops and says so.
+  // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
   const units: EntityId[] = [organisation.id];
+  let budget = FANOUT;
   let truncated = false;
-  for (let i = 0; i < units.length && units.length <= FANOUT; i += 1) {
-    const unit = units[i] as EntityId;
-    const parts = linesAt(state, ctx, unit, ["part_of"], "to", false, FANOUT);
+  for (let i = 0; i < units.length && !truncated; i += 1) {
+    const parts = linesAt(state, ctx, units[i] as EntityId, ["part_of"], "to", false, budget);
+    budget -= parts.lines.length;
     truncated ||= parts.more;
     for (const line of sortAt(parts.lines.map(bare), at).held)
       if ("entity" in line.from && !units.includes(line.from.entity)) units.push(line.from.entity);
@@ -253,7 +267,9 @@ export async function staffingAtRun(
   const staff: Line[] = [];
   const undetermined: { line: Line; why: string }[] = [];
   for (const unit of units) {
-    const read = linesAt(state, ctx, unit, ["holds"], "to", false, FANOUT);
+    if (truncated) break;
+    const read = linesAt(state, ctx, unit, ["holds"], "to", false, budget);
+    budget -= read.lines.length;
     truncated ||= read.more;
     const sorted = sortAt(read.lines.map(bare), at);
     staff.push(...sorted.held);
@@ -295,7 +311,8 @@ export async function personAtRun(
   if (person === null || person.kind !== "person") return refuse("entity_refused");
   const at = readDate(state, args.value.at);
   if (at === null) return refuse("date_malformed");
-  const lines = sortAt(linesAt(state, ctx, person.id, POSTS, "from", false, FANOUT).lines.map(bare), at).held;
+  const read = linesAt(state, ctx, person.id, POSTS, "from", false, FANOUT);
+  const lines = sortAt(read.lines.map(bare), at).held;
   const facts = factsOfPerson(state, ctx, person.id).filter((fact) => factValidAt(fact, at));
   const reader = state.slots.bindings;
   let bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
@@ -304,7 +321,7 @@ export async function personAtRun(
     const read = reader(ctx, person.id, at);
     bound = read.ok ? read.value : { undetermined: read.code as ForeignCode };
   }
-  return accept({ person: person.id, at, lines, facts, bound });
+  return accept({ person: person.id, at, lines, facts, bound, truncated: read.more });
 }
 
 /** Whether a person fact holds at a date: a birth or a death that began before the date's own span ends; any other

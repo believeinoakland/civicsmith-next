@@ -43,6 +43,7 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerEdgeKind,
   registerProjectReader,
   registerTeamReader,
 } from "@civicsmith/kernel-record";
@@ -89,8 +90,10 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
+  type DatedFact,
   type Event,
   holdEvent,
+  recordDatedFacts,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -130,17 +133,23 @@ export function refusedWith<T, C extends string, D extends object>(
   assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
 }
 
-/** A clock that stands still until a case moves it. */
-export type TestClock = Clock & { advance(milliseconds: number): void };
+/** A clock that stands still until a case moves it, or moves on by `tick` milliseconds at each reading. */
+export type TestClock = Clock & { advance(milliseconds: number): void; tick: number };
 
 function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
   let now = start;
-  return {
-    now: () => now,
+  const clock: TestClock = {
+    tick: 0,
+    now: () => {
+      const read = now;
+      now += clock.tick;
+      return read;
+    },
     advance(milliseconds) {
       now += milliseconds;
     },
   };
+  return clock;
 }
 
 const T = "TEST";
@@ -254,6 +263,8 @@ export type World = {
   readonly contributors: Set<string>;
   /** Covers given to members. */
   readonly covers: Map<string, string>;
+  /** Called each time the project reader is asked what a project concerns, where set. */
+  readonly hooks: { concerns: (() => void) | null };
 };
 
 export type Options = {
@@ -300,6 +311,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  value(registerEdgeKind(docsHold, "cites", "the document rests on what it names"));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
   const current = jurisdiction(options.zone === false ? zoneless : HARBOR);
@@ -382,6 +394,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const sources = new Map<string, readonly string[]>();
   const projects: World["projects"] = new Map();
   const bindings = new Map<string, readonly Binding[]>();
+  const hooks: World["hooks"] = { concerns: null };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(organisations, (id) => hypotheses.has(id)));
   if (options.bindingReader !== false)
     value(
@@ -399,6 +412,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
             .filter(([, one]) => one.seenBy === undefined || one.seenBy.includes(ctx.caller))
             .map(([id]) => id as Id<string>),
         concerns: (ctx, project) => {
+          hooks.concerns?.();
           const one = projects.get(project);
           if (one === undefined || (one.seenBy !== undefined && !one.seenBy.includes(ctx.caller))) return null;
           return { entities: one.entities, moneyFacts: one.moneyFacts, published: one.published };
@@ -451,6 +465,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     contributors,
     covers,
+    hooks,
   };
 }
 
@@ -499,7 +514,7 @@ export async function legistar(w: World, entity: string, number: string, valid: 
   value(await act(w, addIdentifier, { entity, space: "person", value: number, valid, basis: null }));
 }
 
-function bundleText(): string {
+function bundleText(cites: readonly string[]): string {
   return writeDocument(
     {
       id: "X-2026-0000",
@@ -512,7 +527,7 @@ function bundleText(): string {
       last_updated: "2020-01-01T00:00:00Z",
       produced_by: "tester",
       group: "harbor-team",
-      references: [],
+      references: cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
       state_history: [],
       annotations_open: 0,
       reeval_pending: false,
@@ -522,8 +537,9 @@ function bundleText(): string {
   );
 }
 
-/** A captured document held in the corpus, restricted to project A where asked; answers its id. */
-export function document(w: World, restricted = false): string {
+/** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its
+ *  id. */
+export function document(w: World, restricted = false, cites: readonly string[] = []): string {
   let made: string | null = null;
   value(
     transact(
@@ -538,7 +554,7 @@ export function document(w: World, restricted = false): string {
             ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
           },
           writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text: bundleText(), sha256: null }],
+          files: [{ held: "inline", path: "bundle.md", text: bundleText(cites), sha256: null }],
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };
@@ -550,6 +566,33 @@ export function document(w: World, restricted = false): string {
   );
   if (made === null) throw new Error("no bundle was made");
   return made;
+}
+
+/** Holds a document's own date as time holds it (a dated fact of kind `issued`), drawn for a member's request, a
+ *  second document citing it. */
+export async function dated(w: World, doc: string, date: string): Promise<DatedFact> {
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document: doc,
+    requestedBy: document(w, false, [doc]),
+    facts: [{ passage: onPage(doc), kind: "issued", value: date, method: "a member's reading", grade: "B" }],
+  });
+  if (fact === undefined) throw new Error("no dated fact was held");
+  return fact;
+}
+
+/** Holds an event of the kind given attested by a dated fact of a document restricted to project A, so Bo may not see
+ *  it; answers it. */
+export async function hiddenEvent(w: World, kind: string, date: string): Promise<Event> {
+  const doc = document(w, true);
+  const fact = await dated(w, doc, date);
+  return wrote(w, holdEvent, {
+    kind,
+    status: "scheduled",
+    attestation: { datedFact: fact.id, passage: onPage(doc) },
+    where: null,
+    concerns: [],
+    within: null,
+  });
 }
 
 /** A passage of one page of the document. */

@@ -184,6 +184,11 @@ export const Cases = casesObject({
         [{ project: true }, { cover: "Harbor Watcher" }],
       );
       assert.ok(shown.every((one) => !("basis" in one)));
+      assert.deepEqual(
+        shown.map((one) => one.tie),
+        [null, null],
+        "the tie's id, the same in every project, is shown only beside the member's handle",
+      );
       assert.deepEqual(await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.bo), [], "not joined");
       assert.deepEqual(
         await looked(w, disclosedTies, { project: PROJECT_A }, w.ctx.invited),
@@ -205,6 +210,58 @@ export const Cases = casesObject({
       await wrote(w, withdrawLine, { line: later, reason: "Ended." });
       refusedWith(await act(w, discloseTie, ask({ tie: later })), "line_withdrawn");
     },
+
+  // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  "a declared tie is a line, so one naming a hypothesis is refused, and every one until the test is registered": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    w.hypotheses.add("HYP-2026-0004");
+    refusedWith(await act(w, declareTie, tie(firm, { note: "HYP-2026-0004" })), "hypothesis_cited");
+    const unread = await world(s, { hypothesisTest: false });
+    const other = await entity(unread, "institution", "Paving Co");
+    refusedWith(await act(unread, declareTie, tie(other)), "hypotheses_unreadable");
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
+  "the match works within its budget at each firing and resumes where it stopped, removing nothing early": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    for (const project of [PROJECT_A, PROJECT_B])
+      w.projects.set(project, { entities: [firm], moneyFacts: [], published: false });
+    await wrote(w, declareTie, tie(firm));
+    const held = async () =>
+      (
+        await looked<unknown, Page<TieNoticed>, string>(
+          w,
+          tieMatches,
+          { member: "ann", after: null, limit: 10 },
+          w.ctx.admin,
+        )
+      ).items
+        .map((one) => one.project)
+        .sort();
+    // Each project's unit spends more than the budget, so a firing stops after one.
+    w.hooks.concerns = () => w.clock.advance(1500);
+    await fireOnce(w);
+    assert.deepEqual(await held(), [PROJECT_A], "one project's unit, then the budget was spent");
+    w.clock.advance(1000);
+    await fireOnce(w);
+    assert.deepEqual(await held(), [PROJECT_A, PROJECT_B], "resumed at the next firing");
+    const PROJECT_C = "PRJ-2026-0003";
+    w.projects.delete(PROJECT_A);
+    w.projects.set(PROJECT_C, { entities: [firm], moneyFacts: [], published: false });
+    await wrote(w, declareTie, tie(await entity(w, "body", "Town of Harbor")));
+    await fireOnce(w);
+    assert.deepEqual(await held(), [PROJECT_A, PROJECT_B], "nothing removed before its pass ends");
+    w.clock.advance(1000);
+    await fireOnce(w);
+    assert.deepEqual(await held(), [PROJECT_B, PROJECT_C], "removed as the pass ends");
+  },
 
   "until the project reader is registered no tie is disclosed or matched": async (s) => {
     const w = await world(s, { projectReader: false });
@@ -315,6 +372,7 @@ export const Cases = casesObject({
     await wrote(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "name" });
     const [shown] = await looked<unknown, readonly DisclosedTie[], string>(w, disclosedTies, { project: PROJECT_A });
     assert.deepEqual(shown?.shownAs, { member: "ann" });
+    assert.equal(shown?.tie, line, "by name, the tie's own id");
     await fireOnce(w);
     await wrote(w, expunge, { item: { line }, ground: { ground: "confidential" } });
     refusedWith(await act(w, readLine, { line }), "line_unknown");

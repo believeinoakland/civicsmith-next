@@ -69,6 +69,16 @@ export const Cases = casesObject({
       await wrote(w, acceptOrganisationsProposal, { request: requestId(3), taken: { uptake: "as_proposed" } }),
       { made: null },
     );
+    await propose(8, { line: lineProposal });
+    const own = await wrote(w, acceptOrganisationsProposal, {
+      request: requestId(8),
+      taken: { uptake: "own_words", content: { line: { ...lineProposal, capacity: "acting" } } },
+    });
+    assert.equal(
+      (await looked<unknown, Line, string>(w, readLine, { line: own.made })).capacity,
+      "acting",
+      "no kind here vouches, so a member's own words are taken as any uptake",
+    );
     await propose(7, { line: { ...lineProposal, capacity: "boss" } });
     refusedWith(await accept(7), "vocabulary_unknown", "accepting refuses as recordLine does");
   },

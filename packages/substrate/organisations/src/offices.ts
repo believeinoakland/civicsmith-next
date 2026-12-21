@@ -3,13 +3,13 @@
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
-import type { SectorHeld, SeededOffice } from "../contract.ts";
+import { type CitedPassage, createEntity, type EntityId } from "@civicsmith/substrate-entities";
+import type { Sector, SectorHeld, SeededOffice } from "../contract.ts";
 import { administers, inTransaction, isMember } from "./acts.ts";
-import { ORGANISATION_KINDS, oneOf, parseNothing, parseSetSector, SECTORS } from "./declare.ts";
-import { entityAt } from "./lines.ts";
+import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
+import { entityAt, markDue } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, passage, text } from "./shapes.ts";
+import { isObject, json, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { SECTOR, SEEDED_OFFICE } from "./tables.ts";
 
@@ -44,14 +44,51 @@ export async function setSectorRun(
       tx,
       sql`INSERT INTO ${SECTOR} (entity, sector, basis, author, made_at) VALUES (${entity.id}, ${sector}, ${basis === null ? null : JSON.stringify(basis)}, ${ctx.caller}, ${at})`,
     );
+    // A check end may read the sector, so the checks run again.
+    markDue(tx, state.nowMs(), ["interest-checks"]);
     return accept({ entity: entity.id, sector, basis, by: ctx.caller as Actor, at });
   });
 }
 
-/** An organisation's sector as the latest act set it, or `null` where none has. */
-export function sectorOf(state: OrgState, entity: string): string | null {
-  const [row] = state.rows(sql`SELECT sector FROM ${SECTOR} WHERE entity = ${entity} ORDER BY seq DESC LIMIT 1`);
-  return row === undefined ? null : text(row.sector);
+/** An organisation's sector as the latest act set it, whoever may see it, with the document its passage lies in (or
+ *  `null` for a member's word); `null` where no act has set one. The machine reads it, and the reader of what it
+ *  derives is asked for that document. */
+export function sectorOf(
+  state: OrgState,
+  entity: string,
+): { readonly sector: string; readonly document: string | null } | null {
+  const [row] = state.rows(sql`SELECT sector, basis FROM ${SECTOR} WHERE entity = ${entity} ORDER BY seq DESC LIMIT 1`);
+  if (row === undefined) return null;
+  const basis = row.basis === null ? null : json<CitedPassage>(row.basis);
+  return { sector: text(row.sector), document: basis === null ? null : basis.document };
+}
+
+/** An organisation's sector acts as the call may see them (an act from a passage only where it sees the document),
+ *  latest first; the first governs for the call. */
+// canon:kk7x03 — Every organization carries a sector from a closed list
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function sectorsOfRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly SectorHeld[], "arguments_malformed" | "entity_refused"> {
+  const args = parseSectorsOf(given);
+  if (!args.ok) return args;
+  const entity = entityAt(state, ctx, args.value.entity);
+  if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
+  const out: SectorHeld[] = [];
+  for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
+    const basis = row.basis === null ? null : json<CitedPassage>(row.basis);
+    if (basis !== null && !state.sees(ctx, basis.document)) continue;
+    out.push({
+      entity: entity.id,
+      sector: text(row.sector) as Sector,
+      basis,
+      by: text(row.author) as Actor,
+      at: text(row.made_at) as Instant,
+    });
+  }
+  return accept(out);
 }
 
 /** The office entries the active profiles hold: each counterparty's role and body, keyed by the profile that first
@@ -69,6 +106,9 @@ function officeEntries(
   }
   return out;
 }
+
+/** How long a claim on an entry stands before a later call takes it over: far longer than one entity's creation. */
+const CLAIM_STALE_MS = 60_000;
 
 /** Creates an office entity, with its row, for each office entry the active profiles hold that no row keys yet:
  *  machine-written and asserted by the profile's rule; idempotent. An administrator's act at setup and after a profile
@@ -89,21 +129,42 @@ export async function seedOfficesRun(
   const created: SeededOffice[] = [];
   let held = 0;
   for (const entry of officeEntries(state)) {
-    const [row] = state.rows(
-      sql`SELECT office FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
-    );
-    if (row !== undefined) {
+    // The entry is claimed before its entity is created, in a call of its own to entities, so a second call meanwhile
+    // finds it held and never creates the office twice; a claim left by a call that stopped is taken over once stale.
+    const claimed = inTransaction(state, ctx, (tx) => {
+      const [row] = runIn(
+        tx,
+        sql`SELECT office, made_at FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
+      );
+      if (row !== undefined && (row.office !== null || Date.parse(text(row.made_at)) > state.nowMs() - CLAIM_STALE_MS))
+        return accept(false);
+      runIn(
+        tx,
+        sql`INSERT INTO ${SEEDED_OFFICE} (profile, entry, office, made_at) VALUES (${entry.profile}, ${entry.entry}, NULL, ${state.now()}) ON CONFLICT (profile, entry) DO UPDATE SET made_at = excluded.made_at`,
+      );
+      return accept(true);
+    });
+    if (!claimed.ok || !claimed.value) {
       held += 1;
       continue;
     }
     const made = await call(state.ops, ctx, createEntity, { kind: "office", label: entry.label, aliases: [] });
-    if (!made.ok) return refuse("text_malformed", { detail: entry.entry });
+    if (!made.ok) {
+      inTransaction(state, ctx, (tx) => {
+        runIn(tx, sql`DELETE FROM ${SEEDED_OFFICE} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`);
+        return accept(true);
+      });
+      // The label is the profile's words; any other refusal of these fixed arguments is a defect here.
+      // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+      if (made.code === "text_malformed") return refuse("text_malformed", { detail: entry.entry });
+      throw new TypeError(`organisations: seeding an office was refused (${made.code})`);
+    }
     const office = made.value.written.entity;
     const at = state.now();
     inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${SEEDED_OFFICE} (profile, entry, office, made_at) VALUES (${entry.profile}, ${entry.entry}, ${office}, ${at})`,
+        sql`UPDATE ${SEEDED_OFFICE} SET office = ${office}, made_at = ${at} WHERE profile = ${entry.profile} AND entry = ${entry.entry}`,
       );
       return accept(true);
     });

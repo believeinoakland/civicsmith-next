@@ -3,7 +3,7 @@
 // of a tie to a project; and the machine's match of ties against projects, seen by the same narrow sight.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { type Actor, parseActor, type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -18,7 +18,7 @@ import type {
   TieDisclosure,
   TieNoticed,
 } from "../contract.ts";
-import { inTransaction, isMember, joined, seesTiesOf } from "./acts.ts";
+import { hypothesisIn, inTransaction, isMember, joined, seesTiesOf } from "./acts.ts";
 import {
   ATTRIBUTIONS,
   CAPACITIES,
@@ -32,10 +32,11 @@ import {
   TIE_KINDS,
 } from "./declare.ts";
 import { entityAt, holdLine, isTie, lineRow, lineView, testimony } from "./lines.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
+import { periodic, runPass } from "./passes.ts";
 import { json, memberText, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, RUN, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
+import { LINE, LINE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
 import { NOT_STATED } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -52,7 +53,13 @@ export async function declareTieRun(
   given: unknown,
 ): Answer<
   { readonly line: LineId },
-  "arguments_malformed" | "not_a_member" | "entity_refused" | "vocabulary_unknown" | "text_malformed"
+  | "arguments_malformed"
+  | "not_a_member"
+  | "entity_refused"
+  | "vocabulary_unknown"
+  | "text_malformed"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
 > {
   const args = parseDeclareTie(given);
   if (!args.ok) return args;
@@ -68,6 +75,10 @@ export async function declareTieRun(
   const attribution = args.value.attribution;
   const note = memberText(args.value.note);
   if (note === null) return refuse("text_malformed", { detail: "note" });
+  // A declared tie is a line, and no line names a hypothesis.
+  // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
+  const hypothesis = hypothesisIn(state, args.value);
+  if (!hypothesis.ok) return hypothesis;
   const member = ctx.caller as Actor;
   return inTransaction(state, ctx, (tx) =>
     accept({
@@ -318,8 +329,11 @@ export async function disclosedTiesRun(
             ? { cover: text(row.cover) }
             : { member: text(tie.from_member) as Actor };
     const line = lineViewOfTie(state, tie);
+    // The tie's id is the same in every project, so it is shown only where the member's handle is: at another
+    // attribution it would join this disclosure to the member's disclosure by name elsewhere.
+    // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
     out.push({
-      tie: text(tie.id) as LineId,
+      tie: attribution === "name" ? (text(tie.id) as LineId) : null,
       kind: line.kind,
       capacity: line.capacity,
       entity: text(tie.to_entity) as EntityId,
@@ -396,94 +410,63 @@ export async function tieMatchesRun(
 const MATCH_EVERY_MS = 60 * 60 * 1000;
 
 /** Matches every standing declared tie against every project the scheduler's call may see, through the project reader
- *  and money's `factOf`, fetching nothing; each match held once, in its own table, and a match no longer raised
- *  removed. Writes nothing over unchanged inputs. */
+ *  and money's `factOf`, fetching nothing: one project per unit of a pass, within its budget, each match held once in
+ *  its own table and one no longer raised removed as the pass ends. Answers whether the pass ended. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export function matchTies(state: OrgState, ctx: CallContext): void {
+export function matchTies(state: OrgState, ctx: CallContext, began: number): Promise<boolean> {
   const reader = state.slots.projects;
-  const ties = state
-    .rows(sql`SELECT * FROM ${LINE} WHERE from_member IS NOT NULL ORDER BY seq`)
-    .filter((row) => state.rows(sql`SELECT 1 AS w FROM ${LINE_WITHDRAWAL} WHERE line = ${text(row.id)}`).length === 0);
-  const wanted = new Map<
-    string,
-    { tie: string; project: string; member: string; entity: string; through: string; denominator: string }
-  >();
-  if (reader !== null && ties.length > 0)
-    for (const project of reader.projects(ctx)) {
-      const concerns = reader.concerns(ctx, project);
-      if (concerns === null) continue;
-      for (const tie of ties) {
-        const member = text(tie.from_member);
-        const standing = ties.filter((one) => text(one.from_member) === member).length;
-        const denominator = `ties=${standing};entities=${concerns.entities.length};money_facts=${concerns.moneyFacts.length}`;
-        for (const through of namedBy(state, ctx, concerns, text(tie.to_entity) as EntityId)) {
-          const throughJson = canonicalJson(through as unknown as JsonValue);
-          const key = canonicalJson({ tie: text(tie.id), project, through: throughJson });
-          wanted.set(key, {
-            tie: text(tie.id),
-            project,
-            member,
-            entity: text(tie.to_entity),
-            through: throughJson,
-            denominator,
-          });
-        }
-      }
-    }
-  inTransaction(state, ctx, (tx) => {
-    const held = new Map(
-      runIn(tx, sql`SELECT match_key, denominator FROM ${TIE_NOTICED}`).map((row) => [
-        text(row.match_key),
-        text(row.denominator),
-      ]),
-    );
-    for (const key of held.keys())
-      if (!wanted.has(key)) runIn(tx, sql`DELETE FROM ${TIE_NOTICED} WHERE match_key = ${key}`);
-    for (const [key, one] of wanted)
-      if (held.has(key) && held.get(key) !== one.denominator)
-        runIn(tx, sql`UPDATE ${TIE_NOTICED} SET denominator = ${one.denominator} WHERE match_key = ${key}`);
-      else if (!held.has(key))
-        runIn(
-          tx,
-          sql`INSERT INTO ${TIE_NOTICED} (match_key, tie, project, member, entity, through, denominator, made_at) VALUES (${key}, ${one.tie}, ${one.project}, ${one.member}, ${one.entity}, ${one.through}, ${one.denominator}, ${state.now()})`,
+  return runPass(state, ctx, began, {
+    name: "tie-matches",
+    units: reader === null ? [] : reader.projects(ctx),
+    begin: () => {},
+    unit: async (project, pass) => {
+      const concerns = reader === null ? null : reader.concerns(ctx, project as Id<string>);
+      const ties = state
+        .rows(sql`SELECT * FROM ${LINE} WHERE from_member IS NOT NULL ORDER BY seq`)
+        .filter(
+          (row) => state.rows(sql`SELECT 1 AS w FROM ${LINE_WITHDRAWAL} WHERE line = ${text(row.id)}`).length === 0,
         );
-    runIn(
-      tx,
-      sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES ('tie-matches', ${state.nowMs()}, 0) ON CONFLICT (name) DO UPDATE SET last_ms = excluded.last_ms, due = 0`,
-    );
-    return accept(true);
-  });
-}
-
-/** The consumer of a periodic run: due at once after a change marks it, else an interval after its last run while
- *  anything it reads is held. */
-export function periodic(
-  state: OrgState,
-  name: string,
-  phase: number,
-  every: number,
-  holds: () => boolean,
-  work: (ctx: CallContext) => Promise<void> | void,
-): ConsumerSpec {
-  const due = (now: Instant): Instant | null => {
-    if (!holds()) return null;
-    const [row] = state.rows(sql`SELECT last_ms, due FROM ${RUN} WHERE name = ${name}`);
-    if (row === undefined || Number(row.due) === 1) return now;
-    return new Date(Number(row.last_ms) + every).toISOString() as Instant;
-  };
-  return {
-    name,
-    phase: must(parsePhase(phase), `the phase of ${name}`),
-    wake: due,
-    due,
-    run: async (ctx) => {
-      await work(ctx);
-      return { endedRows: false };
+      const wanted: {
+        key: string;
+        tie: string;
+        member: string;
+        entity: string;
+        through: string;
+        denominator: string;
+      }[] = [];
+      if (concerns !== null)
+        for (const tie of ties) {
+          const member = text(tie.from_member);
+          const standing = ties.filter((one) => text(one.from_member) === member).length;
+          const denominator = `ties=${standing};entities=${concerns.entities.length};money_facts=${concerns.moneyFacts.length}`;
+          for (const through of namedBy(state, ctx, concerns, text(tie.to_entity) as EntityId)) {
+            const throughJson = canonicalJson(through as unknown as JsonValue);
+            const key = canonicalJson({ tie: text(tie.id), project, through: throughJson });
+            wanted.push({
+              key,
+              tie: text(tie.id),
+              member,
+              entity: text(tie.to_entity),
+              through: throughJson,
+              denominator,
+            });
+          }
+        }
+      const at = state.now();
+      return (tx) => {
+        for (const one of wanted)
+          runIn(
+            tx,
+            sql`INSERT INTO ${TIE_NOTICED} (match_key, tie, project, member, entity, through, denominator, made_at, pass) VALUES (${one.key}, ${one.tie}, ${project}, ${one.member}, ${one.entity}, ${one.through}, ${one.denominator}, ${at}, ${pass}) ON CONFLICT (match_key) DO UPDATE SET denominator = excluded.denominator, pass = excluded.pass`,
+          );
+      };
     },
-    holdsItself: false,
-  };
+    end: (tx, pass) => {
+      runIn(tx, sql`DELETE FROM ${TIE_NOTICED} WHERE pass < ${pass}`);
+    },
+  });
 }
 
 /** The consumer `tie-matches`. */
@@ -496,6 +479,6 @@ export function tieMatchesConsumer(state: OrgState): ConsumerSpec {
     () =>
       state.slots.projects !== null &&
       state.rows(sql`SELECT 1 AS t FROM ${LINE} WHERE from_member IS NOT NULL LIMIT 1`).length > 0,
-    (ctx) => matchTies(state, ctx),
+    (ctx, began) => matchTies(state, ctx, began),
   );
 }

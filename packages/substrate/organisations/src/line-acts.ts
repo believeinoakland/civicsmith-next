@@ -130,7 +130,14 @@ export async function importSourceLinesRun(
       .rows(sql`SELECT id FROM ${LINE} WHERE source_key = ${sourceKey} ORDER BY seq`)
       .find((one) => withdrawalOf(state, text(one.id)) === null);
     if (held !== undefined) {
-      out.push({ key, held: text(held.id) as LineId });
+      // A held line the call may not see (an event bounding it is out of its sight) is not named to it.
+      // canon:p80hn5 — A fact from a public document follows that document's visibility
+      const row = lineRow(state, text(held.id));
+      out.push(
+        row !== null && lineView(state, ctx, row, "no ties") !== null
+          ? { key, held: text(held.id) as LineId }
+          : { key, refused: "event_unknown", detail: null },
+      );
       continue;
     }
     const basis = { sourceRow: { system: String(row.system), key, identifier: String(row.identifier) } };
@@ -196,12 +203,22 @@ export async function linesOfRun(
   if (entity === null) return refuse("entity_refused");
   const kinds = args.value.kinds ?? LINE_KINDS;
   if (!kinds.every((kind) => oneOf(LINE_KINDS, kind))) return refuse("vocabulary_unknown", { detail: "kind" });
-  const after = args.value.after === null ? 0 : Number(args.value.after);
-  if (!Number.isSafeInteger(after) || after < 0 || (args.value.after !== null && !/^\d+$/.test(args.value.after)))
-    return refuse("position_malformed");
+  // The position is the last line answered, by its opaque id: a count in it would tell how many lines the caller may
+  // not see, and declared ties, were recorded between two it sees.
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  let after = 0;
+  if (args.value.after !== null) {
+    const anchor = lineRow(state, args.value.after);
+    const atEntity =
+      anchor !== null && (text(anchor.from_entity ?? "") === entity.id || text(anchor.to_entity) === entity.id);
+    if (anchor === null || isTie(anchor) || !atEntity || lineView(state, ctx, anchor, "no ties") === null)
+      return refuse("position_malformed");
+    after = Number(anchor.seq);
+  }
   const read = linesAt(state, ctx, entity.id, kinds as LineKind[], direction, args.value.withdrawn, limit, after);
   const last = read.lines[read.lines.length - 1];
-  return accept({ items: read.lines.map(bare), next: read.more && last !== undefined ? String(last.seq) : null });
+  return accept({ items: read.lines.map(bare), next: read.more && last !== undefined ? last.id : null });
 }
 
 /** Whether a row is a standing line, not a declared tie, held and seen by the call. */

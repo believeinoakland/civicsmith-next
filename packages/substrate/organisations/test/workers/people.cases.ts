@@ -22,6 +22,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  dated,
   days,
   document,
   entity,
@@ -68,11 +69,66 @@ export const Cases = casesObject({
     );
     await legistar(w, b, "P-7", days("2011-01-01", "2020-12-31"));
     assert.equal((await wrote(w, claimIdentity, claim(a, b, { basis: ids, grade: "A" }))).grade.letter, "A");
-    const corroborated = { corroborated: { a: onPage(doc, 1), b: onPage(doc, 2), fact: "the same filer number" } };
-    assert.equal((await wrote(w, claimIdentity, claim(a, b, { basis: corroborated, grade: "B" }))).grade.letter, "B");
     const word = await wrote(w, claimIdentity, claim(a, b));
     assert.deepEqual(word.grade, { scale: "testimony", letter: "D", author: "ann" });
     assert.deepEqual(word.valid, { valid: { from: null, to: null, precision: "day", zone: ZONE } });
+  },
+
+  // canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
+  "a member's word earns D: a higher letter asked on it is refused, never lowered": async (s) => {
+    const w = await world(s);
+    const a = await entity(w, "person", "Pat Lee");
+    const b = await entity(w, "person", "Patricia Lee");
+    for (const grade of ["A", "B", "C"]) {
+      const asked = await act(w, claimIdentity, claim(a, b, { grade }));
+      refusedWith(asked, "grade_above_basis", grade);
+    }
+    assert.equal((await wrote(w, claimIdentity, claim(a, b))).grade.letter, "D");
+  },
+
+  // canon:ff5qgg — What earns an identity claim's grade
+  // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+  "a corroborated name earns B only where one post holds for each record at its own document's date": async (s) => {
+    const w = await world(s);
+    const early = document(w);
+    const late = document(w);
+    const undated = document(w);
+    await dated(w, early, "2015-03-01");
+    await dated(w, late, "2016-03-01");
+    const a = await entity(w, "person", "Pat Lee");
+    const b = await entity(w, "person", "Patricia Lee");
+    const clerk = await entity(w, "office", "Town Clerk");
+    const mayor = await entity(w, "office", "Mayor");
+    const postA = await line(w, a, clerk, { valid: days("2014-01-01", "2015-12-31") });
+    const postB = await line(w, b, clerk, { valid: days("2016-01-01", "2017-12-31") });
+    const otherB = await line(w, b, mayor, { valid: days("2016-01-01", "2017-12-31") });
+    const laterB = await line(w, b, clerk, { valid: days("2017-01-01", "2017-12-31") });
+    const basis = (fact: { a: string; b: string }, one = early, two = late) => ({
+      corroborated: { a: onPage(one), b: onPage(two), fact },
+    });
+    const made = await wrote(w, claimIdentity, claim(a, b, { basis: basis({ a: postA, b: postB }), grade: "B" }));
+    assert.deepEqual(made.grade, { scale: "connection", letter: "B" });
+    assert.deepEqual(made.valid.valid.from, { value: "2015-03-01", precision: "day", zone: ZONE });
+    const refused = async (given: unknown, label: string) => {
+      const asked = await act(w, claimIdentity, claim(a, b, { basis: given, grade: "B" }));
+      refusedWith(asked, "grade_above_basis", label);
+      const named = await wrote(w, claimIdentity, claim(a, b, { basis: given, grade: "C" }));
+      assert.deepEqual(named.grade, { scale: "connection", letter: "C" }, `${label}: a name alone`);
+    };
+    await refused(basis({ a: postA, b: otherB }), "another post");
+    await refused(basis({ a: postA, b: laterB }), "not holding at the document's date");
+    await refused(basis({ a: postB, b: postA }), "each line from its own record");
+    await refused(basis({ a: postA, b: postB }, early, undated), "a document with no date of its own");
+    await refused(basis({ a: postA, b: "LIN-2026-unknown" }), "a line not held");
+    refusedWith(
+      await act(
+        w,
+        claimIdentity,
+        claim(a, b, { basis: { corroborated: { a: onPage(early), b: onPage(late), fact: "the same post" } } }),
+      ),
+      "arguments_malformed",
+      "a fact named in words is not checked",
+    );
   },
 
   // canon:dk21v7 — Identity claims link records and never merge them

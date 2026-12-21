@@ -39,14 +39,18 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // A line's id is opaque, so a counter tells nothing of the declared ties minted between two lines a caller sees.
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const LINE_ID: IdKind<"LIN"> = must(declareIdKind("LIN", "opaque", null, false), "the line id kind");
+// A claim and a person fact are seen through their documents, so their ids are opaque too: a counter would tell how
+// many rest on documents a caller may not see.
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const IDENTITY_CLAIM_ID: IdKind<"IDC"> = must(
-  declareIdKind("IDC", "sequential", null, false),
+  declareIdKind("IDC", "opaque", null, false),
   "the identity claim id kind",
 );
 export const PERSON_FACT_ID: IdKind<"PFA"> = must(
-  declareIdKind("PFA", "sequential", null, false),
+  declareIdKind("PFA", "opaque", null, false),
   "the person fact id kind",
 );
+// Every check is answered to every caller (`interestChecks`), so a counter tells nothing hidden.
 export const CHECK_ID: IdKind<"CHK"> = must(declareIdKind("CHK", "sequential", null, false), "the check id kind");
 
 // canon:3yeakw — The registry of people is team-wide
@@ -136,7 +140,8 @@ export const CAPACITIES: readonly C.Capacity[] = Object.freeze([
   "other",
 ]);
 
-/** The roles a contracting party takes: the open contracting party-role codelist, as the old record held it. */
+/** The roles a contracting party takes: the Open Contracting Data Standard's party-role codelist, so a source system's
+ *  row in that standard is taken as written. */
 const CONTRACTING_ROLES = Object.freeze([
   "buyer",
   "procuringEntity",
@@ -150,7 +155,7 @@ const CONTRACTING_ROLES = Object.freeze([
   "interestedParty",
 ]);
 
-/** A party's role in a proceeding, as the old record held it. */
+/** The roles a party takes in a proceeding, a `party_to` line's role. */
 const PARTY_ROLES = Object.freeze([
   "plaintiff",
   "defendant",
@@ -373,6 +378,8 @@ export const importSourceLines: typeof C.importSourceLines = authoredOp("import_
 
 export const parseSetSector = parser<Args<typeof C.setSector>>({ entity: "text", sector: "text", basis: "any" });
 export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector);
+export const parseSectorsOf = parser<Args<typeof C.sectorsOf>>({ entity: "text" });
+export const sectorsOf: typeof C.sectorsOf = lookOp("sectors_of", parseSectorsOf);
 
 /** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
 export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });

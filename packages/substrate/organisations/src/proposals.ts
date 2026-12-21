@@ -87,7 +87,6 @@ export async function acceptOrganisationsProposalRun(
   | "arguments_malformed"
   | "not_a_member"
   | "proposal_unknown"
-  | "own_words_required"
   | "entity_refused"
   | "passage_unknown"
   | LineCode
@@ -101,7 +100,8 @@ export async function acceptOrganisationsProposalRun(
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
   const uptake = judgeUptake(kindOf(held), args.value.taken);
-  if (!uptake.ok) return refuse("own_words_required");
+  // None of organisations' kinds vouches, so `judgeUptake` refusing one would be a defect here.
+  if (!uptake.ok) throw new TypeError(`organisations: an uptake was refused (${uptake.code})`);
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
   let made: EntityId | LineId | null = null;
@@ -111,7 +111,12 @@ export async function acceptOrganisationsProposalRun(
       label: content.person.label,
       aliases: [],
     });
-    if (!created.ok) return refuse(created.code === "text_malformed" ? "text_malformed" : "arguments_malformed");
+    // Refused as `createEntity` refuses; the kind is fixed, so its kind refusal is a defect here.
+    // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+    if (!created.ok) {
+      if (created.code === "kind_unknown") throw new TypeError("organisations: a person is not an entity kind");
+      return refuse(created.code);
+    }
     made = created.value.written.entity;
   } else if ("line" in content) {
     const p = content.line;

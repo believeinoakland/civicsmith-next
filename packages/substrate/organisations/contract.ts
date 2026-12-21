@@ -29,11 +29,10 @@ import type {
   ExpungeGround,
   GroundIncomplete,
   MeaningScope,
-  NothingToExpunge,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, OwnWordsRequired, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
+import type { Acceptance, Proposed, WorkHold, WorkKind } from "@civicsmith/kernel-work";
 import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -82,6 +81,7 @@ import {
   recordLine as recordLineImpl,
   recordPersonFact as recordPersonFactImpl,
   samePersonCandidates as samePersonCandidatesImpl,
+  sectorsOf as sectorsOfImpl,
   seedOffices as seedOfficesImpl,
   setSector as setSectorImpl,
   sourceLinksOf as sourceLinksOfImpl,
@@ -123,19 +123,24 @@ export const LINE_ID: IdKind<"LIN"> = LINE_IDImpl;
 /** A line's id. */
 export type LineId = Id<"LIN">;
 
-/** An identity claim's id kind: prefix `IDC`, sequential, the old record's form. */
+/** An identity claim's id kind: prefix `IDC`, opaque, so a counter tells nothing of the claims resting on documents a
+ *  caller may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const IDENTITY_CLAIM_ID: IdKind<"IDC"> = IDENTITY_CLAIM_IDImpl;
 
 /** An identity claim's id. */
 export type IdentityClaimId = Id<"IDC">;
 
-/** A person fact's id kind: prefix `PFA`, sequential, the old record's form. */
+/** A person fact's id kind: prefix `PFA`, opaque, so a counter tells nothing of the facts resting on documents a caller
+ *  may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const PERSON_FACT_ID: IdKind<"PFA"> = PERSON_FACT_IDImpl;
 
 /** A person fact's id. */
 export type PersonFactId = Id<"PFA">;
 
-/** An interest check's id kind: prefix `CHK`, sequential, the old record's form. */
+/** An interest check's id kind: prefix `CHK`, sequential: every check is answered to every caller, so a counter tells
+ *  nothing hidden. */
 export const CHECK_ID: IdKind<"CHK"> = CHECK_IDImpl;
 
 /** An interest check's id. */
@@ -184,10 +189,11 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity, and
  *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
  *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), the
- *  consumer `interest-checks` with `kernel/scheduler` (it evaluates the checks within its budget over what the record
- *  already holds, fetching nothing, and holds their results, idempotently), the consumer `tie-matches` (it matches each
- *  member's standing declared ties against every project's concerns, read through the project reader and money's
- *  `factOf`, fetching nothing, and holds each match, idempotently, in its own table), and its work kinds (a proposed person, line
+ *  consumer `interest-checks` with `kernel/scheduler` (it evaluates the checks over what the record already holds,
+ *  fetching nothing, and holds their results, idempotently), the consumer `tie-matches` (it matches each member's
+ *  standing declared ties against every project's concerns, read through the project reader and money's `factOf`,
+ *  fetching nothing, and holds each match, idempotently, in its own table), each a pass that works within its budget
+ *  at a firing and resumes where it stopped at the next, and its work kinds (a proposed person, line
  *  or identity match) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
  *  startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -280,8 +286,8 @@ export const registerRosterSource: (
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. A line, an identity claim, a person fact or a check naming a hypothesis anywhere is refused
- *  `hypothesis_cited`; until the test is filled, such writes are refused `hypotheses_unreadable`. */
+ *  `slice/inquiry`'s test. A line (a member's declared tie included), an identity claim, a person fact or a check naming
+ *  a hypothesis anywhere is refused, and until the test is filled every such write is refused. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (organisations: Organisations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -292,7 +298,7 @@ export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
  *  with the reader of `intake/capture`, which holds sources. Until it is filled, linking a source to a person is
- *  refused `sources_unreadable`. */
+ *  refused. */
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export const registerSourceReader: (organisations: Organisations, reader: SourceReader) => Outcome<true, SlotClosed> =
   registerSourceReaderImpl;
@@ -314,8 +320,8 @@ export type ProjectConcernsReader = {
 };
 
 /** Takes the handle and the reader of the package above that holds projects' subjects and money facts, and registers
- *  it; there is one. Until it is filled, no tie is matched (`tieMatches` refuses `projects_unreadable`) and no tie is
- *  disclosed to a project (`discloseTie` refuses the same). */
+ *  it; there is one. Until it is filled, no tie is matched and no tie is disclosed to a project: `tieMatches` and
+ *  `discloseTie` refuse. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 export const registerProjectConcerns: (
@@ -663,6 +669,18 @@ export const setSector: Op<
   "authored"
 > = setSectorImpl;
 
+/** Takes an organisation, and answers its sector acts as the call's sight allows (an act from a passage only where the
+ *  call may see its document), latest first, every earlier one kept; the first governs for the call, and none is
+ *  answered where none is set. */
+// canon:kk7x03 — Every organization carries a sector from a closed list
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const sectorsOf: Op<
+  { readonly entity: string },
+  readonly SectorHeld[],
+  ArgumentsMalformed | EntityRefused,
+  "look"
+> = sectorsOfImpl;
+
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own): the office entity, the system rule that asserts it (the profile and its entry, the key that keeps seeding
  *  idempotent), machine-written, and when. */
@@ -675,8 +693,10 @@ export type SeededOffice = {
 };
 
 /** Takes nothing, and creates, for each office entry the active profiles hold that no `SeededOffice` row keys yet, an
- *  office entity in `substrate/entities` and its `SeededOffice` row, in one act; idempotent. Admitted to an
- *  administrator's session, at setup and after a profile changes. */
+ *  office entity in `substrate/entities` and its `SeededOffice` row; idempotent: each entry is claimed before its
+ *  entity is created, so two calls never create one twice, and a call stopped partway is completed by the next. The
+ *  entity's creation refuses as `createEntity` does. Admitted to an administrator's session, at setup and after a
+ *  profile changes. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 // canon:r4ymb1 — An office is an entity distinct from its holder
 export const seedOffices: Op<
@@ -697,8 +717,9 @@ export const seededOffice: (organisations: Organisations, ctx: CallContext, offi
 export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | LineUnknown, "look"> = readLineImpl;
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
- *  are listed, a position and a limit (at most 500), and answers a page of its lines, never a member's declared tie
- *  (`LineEnd`). Lines are not walked here: a chain is a preset of the one exploration. */
+ *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
+ *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are
+ *  not walked here: a chain is a preset of the one exploration. */
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
   {
@@ -737,15 +758,17 @@ export const structureAt: Op<
   "look"
 > = structureAtImpl;
 
-/** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, when no
- *  line covers it, two overlap, or the read was cut, naming the lines it read. */
+/** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
+ *  the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither
+ *  includes nor excludes the date (`line_undetermined`), or the read was cut. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
 export type HolderAt =
   | { readonly holder: EntityId; readonly line: Line }
   | {
       readonly holder: null;
-      readonly undetermined: "no_line_covers" | "lines_overlap" | "read_truncated";
+      readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated";
       readonly lines: readonly LineId[];
     };
 
@@ -815,7 +838,9 @@ export const proceedingLinks: Op<
 > = proceedingLinksImpl;
 
 /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line
- *  from them, in the order of their validity, undated ones last; never a member's declared tie (`LineEnd`). */
+ *  from them, in the order of their validity's start (lines starting together by id), undated ones last; never a
+ *  member's declared tie (`LineEnd`). The position is the last line answered, so a line recorded between pages moves
+ *  no other. */
 // canon:f85s4t — Every fact about a person lives with its one owner
 export const careerOf: Op<
   { readonly person: string; readonly after: string | null; readonly limit: number },
@@ -839,7 +864,8 @@ export type Staffing = Truncated & {
   readonly rostersRead: boolean;
 };
 
-/** Takes an organisation and a date, and answers its staffing then. */
+/** Takes an organisation (an entity of kind institution, body or movement) and a date, and answers its staffing then:
+ *  its parts and their `holds` lines read up to the fan-out bound in all, saying so where cut. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const staffingAt: Op<
   { readonly organisation: string; readonly at: unknown },
@@ -867,7 +893,13 @@ export const declareTie: Op<
     readonly attribution: string;
   },
   { readonly line: LineId },
-  ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | TextMalformed,
+  | ArgumentsMalformed
+  | NotAMember
+  | EntityRefused
+  | VocabularyUnknown
+  | TextMalformed
+  | HypothesisCited
+  | HypothesesUnreadable,
   "authored"
 > = declareTieImpl;
 
@@ -938,13 +970,14 @@ export type TieDisclosure = {
 export type ShownAs =
   { readonly team: true } | { readonly project: true } | { readonly cover: string } | { readonly member: Actor };
 
-/** A disclosed tie as a project's participants read it: the tie's id, kind, capacity (`holds` alone), the tied entity
- *  and validity; who it is shown as; the project; when it was disclosed; and when the tie was withdrawn, or `null`. It
- *  carries no handle but at the attribution "name", and never the tie's basis. */
+/** A disclosed tie as a project's participants read it: the tie's id at the attribution "name" (else `null`, since
+ *  the id is the same in every project and would join this disclosure to one by name elsewhere), its kind, capacity
+ *  (`holds` alone), the tied entity and validity; who it is shown as; the project; when it was disclosed; and when the
+ *  tie was withdrawn, or `null`. It carries no handle but at the attribution "name", and never the tie's basis. */
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export type DisclosedTie = {
-  readonly tie: LineId;
+  readonly tie: LineId | null;
   readonly kind: LineKind;
   readonly capacity: Capacity | null;
   readonly entity: EntityId;
@@ -1043,14 +1076,22 @@ export const tieMatches: Op<
 export type ClaimKind = "same_as" | "not_same_as" | "unsure";
 
 /** What an identity claim rests on, which earns its grade: an identifier at both ends (A); a name corroborated by a
- *  cited fact true at both documents' dates, the same post, license or filer number (B); a name alone (C), a name read
+ *  cited fact true at both documents' dates, the same post, license or filer number (B), named as two lines, one from
+ *  each record, of one kind to one entity (a license or filer number held as a credential line to its issuer), each
+ *  holding at its own passage's document's date, else earning what a name alone earns; a name alone (C), a name read
  *  from a staff directory never above it; or a member's word alone with no captured document (D). Never a relation. */
 // canon:ff5qgg — What earns an identity claim's grade
 // canon:ry51qt — A name from a staff directory matches a person only at grade C
 // canon:a345cf — Identity resolution never passes through a relation
 export type ClaimBasis =
   | { readonly identifiers: { readonly space: string; readonly value: string } }
-  | { readonly corroborated: { readonly a: CitedPassage; readonly b: CitedPassage; readonly fact: string } }
+  | {
+      readonly corroborated: {
+        readonly a: CitedPassage;
+        readonly b: CitedPassage;
+        readonly fact: { readonly a: LineId; readonly b: LineId };
+      };
+    }
   | { readonly name: { readonly a: CitedPassage; readonly b: CitedPassage; readonly directory: boolean } }
   | { readonly memberWord: string };
 
@@ -1220,13 +1261,13 @@ export const personFactsOf: Op<
 /** Obligations' binding reader is not registered yet, so what binds a person is undetermined. */
 export type ObligationsUnread = "obligations_unread";
 
-/** A person as of a date: the posts and memberships that hold then (never a member's declared tie, `LineEnd`), the
- *  person facts valid then, and the obligations binding them then, or undetermined with why where obligations cannot
+/** A person as of a date: the posts and memberships that hold then (never a member's declared tie, `LineEnd`), read up
+ *  to the fan-out bound and saying so where cut, the person facts valid then, and the obligations binding them then, or undetermined with why where obligations cannot
  *  be read. What each owner holds, copied
  *  nowhere; the person's page is gathered from these and the other owners' reads. */
 // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
 // canon:f85s4t — Every fact about a person lives with its one owner
-export type PersonAt = {
+export type PersonAt = Truncated & {
   readonly person: EntityId;
   readonly at: AsJson<DateTime>;
   readonly lines: readonly Line[];
@@ -1296,14 +1337,7 @@ export const sourceLinksOf: Op<
 export const expunge: Op<
   { readonly item: unknown; readonly ground: ExpungeGround },
   { readonly expunged: true },
-  | ArgumentsMalformed
-  | NotAMember
-  | LineUnknown
-  | ClaimUnknown
-  | FactUnknown
-  | SourceUnknown
-  | GroundIncomplete
-  | NothingToExpunge,
+  ArgumentsMalformed | NotAMember | LineUnknown | ClaimUnknown | FactUnknown | SourceUnknown | GroundIncomplete,
   "authored"
 > = expungeImpl;
 
@@ -1374,7 +1408,8 @@ export type InterestCheck = {
 };
 
 /** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the
- *  cited derivation (the lines, events and money facts it matched), and the denominator. Held in the checks' own
+ *  cited derivation (the lines, events and money facts it matched), the denominator as its check states it, and how
+ *  many the last completed run counted in it (`null` before a run has counted that version). Held in the checks' own
  *  table, never on the person; never a fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
@@ -1383,6 +1418,7 @@ export type CheckNoticed = {
   readonly version: number;
   readonly derivation: readonly Id<string>[];
   readonly denominator: string;
+  readonly counted: number | null;
 };
 
 /** No check has that id, or that version. */
@@ -1439,8 +1475,9 @@ export const recordCheckGate: Op<
 export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], never, "look"> = interestChecksImpl;
 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what the checks switched on for it
- *  noticed: only from a version whose gate is recorded, only where the call may see every input cited, never from
- *  members' declared ties or source links. */
+ *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and the
+ *  document each sector the check read rests on, never from members' declared ties or source links. The position is
+ *  the last result's key, so it counts nothing withheld. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const checkResults: Op<
@@ -1495,7 +1532,6 @@ export const acceptOrganisationsProposal: Op<
   | ArgumentsMalformed
   | NotAMember
   | ProposalUnknown
-  | OwnWordsRequired
   | TextMalformed
   | VocabularyUnknown
   | EntityRefused

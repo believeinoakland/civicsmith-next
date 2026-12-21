@@ -7,7 +7,17 @@ import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entitiesByAlias, entityByIdentifier } from "@civicsmith/substrate-entities";
 import { datedFactsFor } from "@civicsmith/substrate-time";
-import type { Candidate, ClaimBasis, ClaimKind, IdentityClaim, IdentityClaimId, IdentityCluster } from "../contract.ts";
+import type {
+  Candidate,
+  ClaimBasis,
+  ClaimKind,
+  IdentityClaim,
+  IdentityClaimId,
+  IdentityCluster,
+  Line,
+  LineId,
+  LineKind,
+} from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import {
   CLAIM_KINDS,
@@ -18,12 +28,13 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
-import { connection, entityAt, linesAt, markDue, testimony } from "./lines.ts";
+import { connection, entityAt, isTie, lineRow, linesAt, lineView, markDue, testimony } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { IDENTITY_CLAIM } from "./tables.ts";
+import { standsAt } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -38,8 +49,10 @@ function readClaimBasis(value: unknown): ClaimBasis | null {
   if (isObject(value.corroborated) && keysAre(value.corroborated, ["a", "b", "fact"])) {
     const a = passage(value.corroborated.a);
     const b = passage(value.corroborated.b);
-    const fact = memberText(value.corroborated.fact);
-    return a === null || b === null || fact === null ? null : { corroborated: { a, b, fact } };
+    const fact = value.corroborated.fact;
+    if (a === null || b === null || !isObject(fact) || !keysAre(fact, ["a", "b"])) return null;
+    if (typeof fact.a !== "string" || typeof fact.b !== "string") return null;
+    return { corroborated: { a, b, fact: { a: fact.a as LineId, b: fact.b as LineId } } };
   }
   if (isObject(value.name) && keysAre(value.name, ["a", "b", "directory"])) {
     const a = passage(value.name.a);
@@ -62,19 +75,55 @@ const documentsOf = (basis: ClaimBasis): readonly string[] =>
       ? [basis.name.a.document, basis.name.b.document]
       : [];
 
-/** The letter a basis earns: an identifier both records hold, A; a name corroborated by a cited fact, B; a name alone,
- *  C, a name from a staff directory never above it; a member's word alone, D. Identifiers not held by both records
- *  earn no more than a member's word. */
+/** The kinds of line a corroborating fact is: a post, or a license or filer number held as a credential. */
+const CORROBORATING: readonly LineKind[] = ["holds", "credentialed_by"];
+
+/** Whether two lines corroborate a name: each standing and seen, one from each record, of one corroborating kind to
+ *  one entity, and each holding at its own passage's document's date. What civil time does not settle does not. */
+// canon:ff5qgg — What earns an identity claim's grade
+async function corroborates(
+  state: OrgState,
+  ctx: CallContext,
+  basis: Extract<ClaimBasis, { corroborated: unknown }>["corroborated"],
+  a: EntityId,
+  b: EntityId,
+): Promise<boolean> {
+  const seen = (id: string, from: EntityId): Line | null => {
+    const row = lineRow(state, id);
+    const line = row === null || isTie(row) ? null : lineView(state, ctx, row, "no ties");
+    return line !== null && line.withdrawn === null && "entity" in line.from && line.from.entity === from ? line : null;
+  };
+  const one = seen(basis.fact.a, a);
+  const two = seen(basis.fact.b, b);
+  if (one === null || two === null || one.kind !== two.kind || one.to.entity !== two.to.entity) return false;
+  if (!CORROBORATING.includes(one.kind)) return false;
+  const first = await documentDate(state, ctx, basis.a.document);
+  const second = await documentDate(state, ctx, basis.b.document);
+  return (
+    first !== null && second !== null && standsAt(one.valid, first) === "in" && standsAt(two.valid, second) === "in"
+  );
+}
+
+/** The letter a basis earns: an identifier both records hold, A; a name corroborated by a fact true at both documents'
+ *  dates, B, else what the name alone earns; a name alone, C, a name from a staff directory never above it; a member's
+ *  word alone, D. Identifiers not held by both records earn no more than a member's word. */
 // canon:ff5qgg — What earns an identity claim's grade
 // canon:ry51qt — A name from a staff directory matches a person only at grade C
-function earned(state: OrgState, ctx: CallContext, basis: ClaimBasis, a: EntityId, b: EntityId): "A" | "B" | "C" | "D" {
+// canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+async function earned(
+  state: OrgState,
+  ctx: CallContext,
+  basis: ClaimBasis,
+  a: EntityId,
+  b: EntityId,
+): Promise<"A" | "B" | "C" | "D"> {
   if ("identifiers" in basis) {
     const { space, value } = basis.identifiers;
     const holds = (id: EntityId) =>
       entityAt(state, ctx, id)?.identifiers.some((one) => one.space === space && one.value === value.trim()) ?? false;
     return holds(a) && holds(b) ? "A" : "D";
   }
-  if ("corroborated" in basis) return "B";
+  if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, a, b)) ? "B" : "C";
   if ("name" in basis) return "C";
   return "D";
 }
@@ -125,7 +174,7 @@ const claimSeen = (state: OrgState, ctx: CallContext, row: Row): boolean =>
 export function claimsOn(state: OrgState, ctx: CallContext, person: string): readonly IdentityClaim[] {
   return state
     .rows(
-      sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${person} OR b = ${person}) AND withdrawn_at IS NULL ORDER BY id`,
+      sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${person} OR b = ${person}) AND withdrawn_at IS NULL ORDER BY seq`,
     )
     .filter((row) => claimSeen(state, ctx, row))
     .map(claimOf);
@@ -167,8 +216,9 @@ export async function claimIdentityRun(
     return refuse("vocabulary_unknown", { detail: "grade" });
   const documents = documentsOf(basis);
   if (!documents.every((document) => state.sees(ctx, document))) return refuse("passage_unknown");
-  const earns = earned(state, ctx, basis, a.id, b.id);
-  const grade: Grade = "memberWord" in basis || letter === "D" ? testimony(ctx.caller) : connection(letter);
+  const earns = await earned(state, ctx, basis, a.id, b.id);
+  // The letter asked is the member's, and is refused where it is above what the basis earns, never lowered to it.
+  const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
   if (gradeRank(grade) > gradeRank(connection(earns))) return refuse("grade_above_basis", { earns });
   const note = memberText(args.value.note);
   if (note === null) return refuse("text_malformed", { detail: "note" });

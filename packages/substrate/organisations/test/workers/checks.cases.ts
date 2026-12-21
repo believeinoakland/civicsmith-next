@@ -189,7 +189,7 @@ export const Cases = casesObject({
       await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
       const shown = await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, ask);
       assert.deepEqual(shown.items, [
-        { check, version: 1, derivation: [post, next, contract], denominator: "posts in government: 1" },
+        { check, version: 1, derivation: [post, next, contract], denominator: "posts in government", counted: 1 },
       ]);
       const bo = await looked<unknown, Page<CheckNoticed>, string>(
         w,
@@ -215,5 +215,79 @@ export const Cases = casesObject({
       refusedWith(await act(w, checkResults, { ...ask, after: "x" }), "position_malformed");
       refusedWith(await act(w, checkResults, { ...ask, limit: 0 }), "arguments_malformed");
       assert.ok(!JSON.stringify(shown).includes("conflict"));
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a result that holds only by a sector read from a document the reader may not see is withheld from them": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const pat = await entity(w, "person", "Pat Lee");
+    const town = await entity(w, "body", "Town of Harbor");
+    const firm = await entity(w, "institution", "Paving Co");
+    await wrote(w, setSector, { entity: town, sector: "government", basis: onPage(hidden) });
+    const post = await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+    const next = await line(w, pat, firm, { valid: days("2021-06-01", null) });
+    const contract = await line(w, town, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
+    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
+    await fireOnce(w);
+    const read = async (ctx: typeof w.ctx.ann, project: string) =>
+      (await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx))
+        .items;
+    assert.deepEqual(
+      (await read(w.ctx.ann, PROJECT_A)).map((one) => one.derivation),
+      [[post, next, contract]],
+    );
+    assert.deepEqual(await read(w.ctx.bo, PROJECT_B), [], "every line is Bo's to see, the sector's document is not");
+    await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+    await fireOnce(w);
+    assert.equal((await read(w.ctx.bo, PROJECT_B)).length, 1, "on a member's word the sector rests on no document");
+  },
+
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
+  "the checks work within their budget at each firing, resuming where they stopped, and count once the pass ends":
+    async (s) => {
+      const w = await world(s);
+      const town = await entity(w, "body", "Town of Harbor");
+      const firm = await entity(w, "institution", "Paving Co");
+      await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+      await line(w, town, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
+      for (const name of ["Pat Lee", "Kim Ray"]) {
+        const person = await entity(w, "person", name);
+        await line(w, person, town, { valid: days("2018-01-01", "2020-12-31") });
+        await line(w, person, firm, { valid: days("2021-06-01", null) });
+      }
+      const { check } = await wrote(w, defineCheck, {
+        check: null,
+        name: "Door",
+        condition: DOOR,
+        denominator: "posts",
+      });
+      await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
+      const read = async () =>
+        (
+          await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, {
+            project: PROJECT_A,
+            after: null,
+            limit: 10,
+          })
+        ).items;
+      w.clock.tick = 400;
+      await fireOnce(w);
+      w.clock.tick = 0;
+      const partway = await read();
+      assert.equal(partway.length, 1, "one person's unit, then the budget was spent");
+      assert.equal(partway[0]?.counted, null, "not counted before a pass ends");
+      w.clock.advance(1000);
+      await fireOnce(w);
+      const done = await read();
+      assert.equal(done.length, 2, "resumed at the next firing");
+      assert.ok(done.every((one) => one.counted === 2));
+      w.clock.advance(1000);
+      await fireOnce(w);
+      assert.deepEqual(await read(), done, "a firing over unchanged inputs changes nothing");
     },
 });

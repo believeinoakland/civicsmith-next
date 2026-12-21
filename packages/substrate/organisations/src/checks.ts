@@ -26,6 +26,7 @@ import { standingLine } from "./line-acts.ts";
 import { entityAt, linesAt } from "./lines.ts";
 import { sectorOf } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { periodic, runPass } from "./passes.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import {
@@ -37,9 +38,7 @@ import {
   IDENTITY_CLAIM,
   LINE,
   PERSON_FACT,
-  RUN,
 } from "./tables.ts";
-import { periodic } from "./ties.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -47,41 +46,45 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 const HOP_KINDS: readonly LineKind[] = ["related_to", "associate_of"];
 
-const ROLES: readonly Role[] = [
-  "actor",
-  "organizer",
-  "mover",
-  "seconder",
-  "voted",
-  "present",
-  "speaker",
-  "sender",
-  "recipient",
-  "copied",
-  "signatory",
-  "decider",
-  "author",
-  "implementer",
-  "party",
-  "subject",
-];
+/** Time's roles and money's kinds, as their contracts' types close them: keyed by every member of the type, so a value
+ *  added there fails to compile here until it is added, never refused as unknown. */
+const ROLE_KEYS: Readonly<Record<Role, true>> = {
+  actor: true,
+  organizer: true,
+  mover: true,
+  seconder: true,
+  voted: true,
+  present: true,
+  speaker: true,
+  sender: true,
+  recipient: true,
+  copied: true,
+  signatory: true,
+  decider: true,
+  author: true,
+  implementer: true,
+  party: true,
+  subject: true,
+};
+const ROLES = Object.keys(ROLE_KEYS) as readonly Role[];
 
-const MONEY_KINDS: readonly MoneyKind[] = [
-  "revenue",
-  "expenditure",
-  "transfer",
-  "allocation",
-  "payment",
-  "contribution",
-  "gift",
-  "income",
-  "behested",
-  "settlement",
-  "debt",
-  "balance",
-  "fee_charged",
-  "other",
-];
+const MONEY_KIND_KEYS: Readonly<Record<MoneyKind, true>> = {
+  revenue: true,
+  expenditure: true,
+  transfer: true,
+  allocation: true,
+  payment: true,
+  contribution: true,
+  gift: true,
+  income: true,
+  behested: true,
+  settlement: true,
+  debt: true,
+  balance: true,
+  fee_charged: true,
+  other: true,
+};
+const MONEY_KINDS = Object.keys(MONEY_KIND_KEYS) as readonly MoneyKind[];
 
 /** One end from outside, or why it is refused. */
 function readEnd(value: unknown): CheckEnd | "arguments_malformed" | "vocabulary_unknown" {
@@ -297,20 +300,31 @@ export async function interestChecksRun(
   return accept(currentChecks(state));
 }
 
-/** A result as held: its check, version and cited derivation. */
-type Held = { readonly check: CheckId; readonly version: number; readonly derivation: readonly Id<string>[] };
+/** The owner of an input a derivation cites, recorded as the check read it. */
+type Owner = "line" | "event" | "money";
 
-/** Whether the call may see an input a derivation cites: a line, an event or a money fact. */
-function inputSeen(state: OrgState, ctx: CallContext, id: string): boolean {
-  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
-  if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
-  return standingLine(state, ctx, id);
+/** A result as held: its check and version, each input it cites with its owner, and the documents the sectors it read
+ *  rest on. */
+type Held = {
+  readonly check: CheckId;
+  readonly version: number;
+  readonly inputs: readonly { readonly owner: Owner; readonly id: string }[];
+  readonly rests: readonly string[];
+};
+
+/** Whether the call may see an input a derivation cites, asked of its owner. */
+function inputSeen(state: OrgState, ctx: CallContext, input: Held["inputs"][number]): boolean {
+  if (input.owner === "event") return eventOf(state.time, ctx, input.id).ok;
+  if (input.owner === "money") return factOf(state.money, ctx, input.id).ok;
+  return standingLine(state, ctx, input.id);
 }
 
 /** A page of what the checks switched on for a project noticed: only from a version whose gate is recorded, only where
- *  the call may see every input cited; every other result withheld and not counted. */
+ *  the call may see every input cited and every document a sector it read rests on; every other result withheld and
+ *  not counted. Pages run in the order of the results' keys, so a position tells nothing of those withheld. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function checkResultsRun(
   state: OrgState,
   ctx: CallContext,
@@ -321,18 +335,19 @@ export async function checkResultsRun(
   const limit = pageLimit(args.value.limit);
   if (limit === null) return refuse("arguments_malformed");
   const after = args.value.after;
-  if (after !== null && !/^\d+$/.test(after)) return refuse("position_malformed");
+  if (after !== null && !isPosition(after)) return refuse("position_malformed");
   const project = args.value.project;
   if (!joined(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
   const items: CheckNoticed[] = [];
-  let last = 0;
+  let last = "";
   for (const row of state.rows(
-    sql`SELECT * FROM ${CHECK_RESULT} WHERE seq > ${after === null ? 0 : Number(after)} ORDER BY seq`,
+    sql`SELECT * FROM ${CHECK_RESULT} WHERE result_key > ${after ?? ""} ORDER BY result_key`,
   )) {
     const held = json<Held>(row.derivation);
     if (gateOf(state, held.check, held.version) === null || !switchedOn(state, held.check, project)) continue;
-    if (!held.derivation.every((id) => inputSeen(state, ctx, id))) continue;
-    if (items.length === limit) return accept({ items, next: String(last) });
+    if (!held.inputs.every((input) => inputSeen(state, ctx, input))) continue;
+    if (!held.rests.every((document) => state.sees(ctx, document))) continue;
+    if (items.length === limit) return accept({ items, next: last });
     const [version] = state.rows(
       sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${held.check} AND version = ${held.version}`,
     );
@@ -340,19 +355,33 @@ export async function checkResultsRun(
       sql`SELECT counted FROM ${CHECK_COUNT} WHERE check_id = ${held.check} AND version = ${held.version}`,
     );
     items.push({
-      ...held,
-      denominator: `${text(version?.denominator ?? "")}: ${count === undefined ? "not counted" : Number(count.counted)}`,
+      check: held.check,
+      version: held.version,
+      derivation: held.inputs.map((input) => input.id as Id<string>),
+      denominator: text(version?.denominator ?? ""),
+      counted: count === undefined || count.counted === null ? null : Number(count.counted),
     });
-    last = Number(row.seq);
+    last = text(row.result_key);
   }
   return accept({ items, next: null });
 }
 
+/** Whether a position from outside is of the form a page answers: a result's key, a JSON object. */
+function isPosition(value: string): boolean {
+  try {
+    return isObject(JSON.parse(value));
+  } catch {
+    return false;
+  }
+}
+
 // ---- evaluation ----
 
-/** A fact at one end: the row it is, its counterparty, and the moments it starts and ends (`null` where not read). */
+/** A fact at one end: the row it is and its owner, the documents a sector read for it rests on, its counterparty, and the moments it starts and ends (`null` where not read). */
 type EndFact = {
   readonly id: string;
+  readonly owner: Owner;
+  readonly rests: readonly string[];
   readonly counterparty: string | null;
   readonly start: When | null;
   readonly end: When | null;
@@ -381,14 +410,22 @@ function boundMoment(
 /** The facts at one end for an entity, as the scheduler's call reads them. */
 async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd): Promise<readonly EndFact[]> {
   if ("line" in end) {
-    return linesAt(state, ctx, entity, [end.line], "from", false, 500)
-      .lines.filter((line) => end.sector === null || sectorOf(state, line.to.entity) === end.sector)
-      .map((line) => ({
+    const out: EndFact[] = [];
+    for (const line of linesAt(state, ctx, entity, [end.line], "from", false, 500).lines) {
+      // The governing sector act is part of what the result rests on: a reader who may not see its document is not
+      // shown the result.
+      const sector = end.sector === null ? null : sectorOf(state, line.to.entity);
+      if (end.sector !== null && sector?.sector !== end.sector) continue;
+      out.push({
         id: line.id,
+        owner: "line",
+        rests: sector?.document === null || sector === null ? [] : [sector.document],
         counterparty: line.to.entity,
         start: boundMoment(line.valid, "from"),
         end: boundMoment(line.valid, "to"),
-      }));
+      });
+    }
+    return out;
   }
   if ("eventRole" in end) {
     const read = await call(state.ops, ctx, eventsFor, {
@@ -404,6 +441,8 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
       .filter((event) => event.participants.some((one) => one.entity === entity && one.role === end.eventRole))
       .map((event) => ({
         id: event.id,
+        owner: "event" as const,
+        rests: [],
         counterparty: event.id,
         start: event.when as DateTime | null,
         end: event.when as DateTime | null,
@@ -419,6 +458,8 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
       const period = fact.period.period as DateTime | null;
       return {
         id: fact.id,
+        owner: "money" as const,
+        rests: [],
         counterparty: other.stated ? other.entity : null,
         start: period,
         end: period,
@@ -499,60 +540,80 @@ function people(state: OrgState, ctx: CallContext): readonly string[] {
   return [...ids].sort().filter((id) => entityAt(state, ctx, id)?.kind === "person");
 }
 
-/** Evaluates every check's current version over the people the record holds, holding each match once and removing
- *  those no longer raised, with each version's denominator: the people holding a fact of its first end. Reads only
- *  what the record holds, through the owners' reads; never a declared tie or a source link. */
+/** A unit of the checks' pass: one check version over one person, keyed so units sort by check, then version. */
+const unitKey = (check: InterestCheck, person: string): string =>
+  `${check.id}|${String(check.version).padStart(9, "0")}|${person}`;
+
+/** Evaluates every check's current version over the people the record holds, one check and person per unit of a
+ *  pass, within its budget, resuming where the last firing stopped: each match held once, stamped with the pass, and
+ *  each version's denominator counted (the people holding a fact of its first end) and kept as the pass ends, when
+ *  the results it did not raise again are removed. Reads only what the record holds, through the owners' reads; never
+ *  a declared tie or a source link. Answers whether the pass ended. */
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export async function runChecks(state: OrgState, ctx: CallContext): Promise<void> {
+export function runChecks(state: OrgState, ctx: CallContext, began: number): Promise<boolean> {
   const checks = currentChecks(state);
   const persons = people(state, ctx);
-  const wanted = new Map<string, Held>();
-  const counts = new Map<string, number>();
-  for (const check of checks) {
-    let counted = 0;
-    const condition = check.condition;
-    for (const person of persons) {
+  const byKey = new Map<string, { check: InterestCheck; person: string }>();
+  for (const check of checks) for (const person of persons) byKey.set(unitKey(check, person), { check, person });
+  return runPass(state, ctx, began, {
+    name: "interest-checks",
+    units: [...byKey.keys()],
+    begin: (tx) => {
+      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET counting = 0`);
+    },
+    unit: async (key, pass) => {
+      const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
+      const condition = check.condition;
       const firsts = await factsAt(state, ctx, person, condition.from);
-      if (firsts.length === 0) continue;
-      counted += 1;
-      for (const [other, via] of reach(state, ctx, person, condition.hops)) {
-        const seconds = await factsAt(state, ctx, other, condition.to);
-        for (const first of firsts)
-          for (const second of seconds) {
-            if (first.id === second.id || !ordered(first, second, condition.order)) continue;
-            const joining = joinOf(state, ctx, first.counterparty, second.counterparty, condition.join);
-            if (joining === null) continue;
-            const derivation = [first.id, ...via, second.id, ...joining] as Id<string>[];
-            const held: Held = { check: check.id, version: check.version, derivation };
-            wanted.set(canonicalJson(held as unknown as JsonValue), held);
-          }
-      }
-    }
-    counts.set(`${check.id}\u0000${check.version}`, counted);
-  }
-  inTransaction(state, ctx, (tx) => {
-    const held = runIn(tx, sql`SELECT result_key FROM ${CHECK_RESULT}`).map((row) => text(row.result_key));
-    for (const key of held) if (!wanted.has(key)) runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE result_key = ${key}`);
-    for (const [key, one] of wanted)
-      if (!held.includes(key))
+      const found: Held[] = [];
+      if (firsts.length > 0)
+        for (const [other, via] of reach(state, ctx, person, condition.hops)) {
+          const seconds = await factsAt(state, ctx, other, condition.to);
+          for (const first of firsts)
+            for (const second of seconds) {
+              if (first.id === second.id || !ordered(first, second, condition.order)) continue;
+              const joining = joinOf(state, ctx, first.counterparty, second.counterparty, condition.join);
+              if (joining === null) continue;
+              const line = (id: string) => ({ owner: "line" as const, id });
+              found.push({
+                check: check.id,
+                version: check.version,
+                inputs: [
+                  { owner: first.owner, id: first.id },
+                  ...via.map(line),
+                  { owner: second.owner, id: second.id },
+                  ...joining.map(line),
+                ],
+                rests: [...new Set([...first.rests, ...second.rests])].sort(),
+              });
+            }
+        }
+      const at = state.now();
+      return (tx) => {
+        for (const one of found) {
+          const result = canonicalJson(one as unknown as JsonValue);
+          runIn(
+            tx,
+            sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, derivation, made_at, pass) VALUES (${result}, ${one.check}, ${one.version}, ${result}, ${at}, ${pass}) ON CONFLICT (result_key) DO UPDATE SET pass = excluded.pass`,
+          );
+        }
         runIn(
           tx,
-          sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, derivation, made_at) VALUES (${key}, ${one.check}, ${one.version}, ${key}, ${state.now()})`,
+          sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted, counting) VALUES (${check.id}, ${check.version}, NULL, ${firsts.length > 0 ? 1 : 0}) ON CONFLICT (check_id, version) DO UPDATE SET counting = counting + excluded.counting`,
         );
-    for (const [key, counted] of counts) {
-      const [check, version] = key.split("\u0000");
-      runIn(
-        tx,
-        sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted) VALUES (${check ?? ""}, ${Number(version)}, ${counted}) ON CONFLICT (check_id, version) DO UPDATE SET counted = excluded.counted`,
-      );
-    }
-    runIn(
-      tx,
-      sql`INSERT INTO ${RUN} (name, last_ms, due) VALUES ('interest-checks', ${state.nowMs()}, 0) ON CONFLICT (name) DO UPDATE SET last_ms = excluded.last_ms, due = 0`,
-    );
-    return accept(true);
+      };
+    },
+    end: (tx, pass) => {
+      runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE pass < ${pass}`);
+      for (const check of checks)
+        runIn(
+          tx,
+          sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted, counting) VALUES (${check.id}, ${check.version}, 0, 0) ON CONFLICT (check_id, version) DO NOTHING`,
+        );
+      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET counted = counting`);
+    },
   });
 }
 
@@ -568,6 +629,6 @@ export function checksConsumer(state: OrgState): ConsumerSpec {
     60,
     CHECKS_EVERY_MS,
     () => state.rows(sql`SELECT 1 AS c FROM ${CHECK_VERSION} LIMIT 1`).length > 0,
-    (ctx) => runChecks(state, ctx),
+    (ctx, began) => runChecks(state, ctx, began),
   );
 }
