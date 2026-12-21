@@ -1,6 +1,21 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date 19 December 2026, at the end of the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date 21 December 2026, with the kernel's contracts merged; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+
+## Now (21 December 2026)
+
+**The foundations' wave 0 is ported and the kernel's contracts are merged.** The next work is the kernel's code, level by level from level 0 (`kernel/grammar`).
+
+- **Toolchain** (pull request #38): pnpm workspaces over `packages/<tier>/<name>`, TypeScript 7 strict with project references, tests under `node:test` with Node's own type stripping (no test dependency), Turborepo (local cache only: the R2 remote cache of item 123 is not set up), Biome on changed files, CI's package suite in `.github/workflows/ci.yml`. A package's `CLAUDE.md` key list is written by `canon package-keys <dir>`.
+- **Foundations, wave 0** (item 207; pull requests #40 and #44; `../engineering/foundations/PORT-WAVE0.md`): `found/jurisdictions`, `runtime-limits`, `signatures`, `civil-time`, `formats-container`, ported in LIFT mode, verified blind and fixed, then brought to the decisions below. All tests pass.
+- **Notices, part 2** (pull request #39; `../engineering/NOTICES-DESIGN.md`): the citation and uses extraction, `canon stale`, `canon uses`, and the merge-time check (`canon merged`). Migration `0002` is applied and the Worker redeployed. **Waiting on Bob:** the repository secrets `CANON_URL` and `CANON_TOKEN`, without which CI's step on `main` skips with a notice.
+- **Kernel contracts** (items 202-206, 261; pull request #46): `packages/kernel/*/contract.ts`, eleven packages on five dependency levels (0 grammar; 1 store; 2 ops; 3 record, authority, instance, dimension, work, scheduler; 4 credentials, provenance). The overview, decisions and what is left open are in `../engineering/kernel/CONTRACTS.md`; the working notes per group in `../engineering/kernel/contracts/`. No implementation yet. Each package declares only the dependencies its contract uses; add others with the code that needs them.
+- **How questions are decided now** (items 208 and 243): a session decides technical questions itself and records them in §6 as decided under Bob's delegation, with tradeoffs; before anything goes to Bob it checks whether the canon, his rulings and the code answer it, and only his intent behind a term he coined, a conflict between two of his principles, a new product direction, or information only he holds goes to him. Never put canon keys in front of him without plain words (item 261's lesson). Items 209-259 are the 50 questions decided this way; item 260 is Bob's one ruling. The canon has no open question.
+- **§6's next item is 262.**
+
+**For the kernel's code.** Follow the building skill. Port by level with a workflow per level (port, verify blind, fix), every agent on Opus at medium effort, each prompt saying the work is Bob's approved plan. The kernel runs in Workers: tests there need a Workers runtime (`workerd`/Miniflare), which the toolchain does not have yet; set it up with the first level that needs it (grammar is pure and can test in Node).
+
+**Practical.** Agents working in parallel must not share a checkout's root files: use one git worktree per branch and remove each worktree when done (a stray `.claude/worktrees/*` with its own `biome.json` stops Biome at the root). Four population maps that cite the old repository as `civicsmith-copy:<path>` (`ux-*`) make `check.mjs` fail on the path form; that is the check's limit, not a disagreement, and was not fixed.
 
 ## Now (19 December 2026)
 
