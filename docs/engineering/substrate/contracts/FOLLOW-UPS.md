@@ -4,6 +4,8 @@ The 14 substrate contracts were written in three levels (`l01`, `l23a`/`l23b`, `
 
 ## What the kernel, the foundation and the canon owe
 
+Done (21 December 2026): items 1-6 (harvest map §6 item 282; `../follow-ups/`), item 10 for Oakland's purchase orders (pull request #75). Items 7 and 8 are optional and not made.
+
 | # | Package or canon key | The change | Which contract relies on it | The stated limit until it is made |
 |---|---|---|---|---|
 | 1 | `kernel/record`, the cascade | `CascadeEvent.cause` gains `date_moved` and `participant_corrected`; `cascade` accepts as its source a row-held fact id of an owner's registered id kind (an event, a participant), flagging every bundle with an edge to it; it answers the dependents it saw in another scope and could not flag, as `deleteBundle`'s `unreached` does, and says whether it reaches project-scope dependents. (l01 A1, cross-level 1, Q1; `fn7snk`, `vydbpq`, `e7h6gf`.) | `substrate/time`: `chooseGoverning`, `correctParticipant`, `mergeEvents`, `splitEvent`, `importSourceRows` and their `CascadeReach`. | Every moved event and corrected participant is answered unreached (`cascade_unsupported`), never dropped. |
