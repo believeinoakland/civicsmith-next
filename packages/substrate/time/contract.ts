@@ -95,6 +95,7 @@ import {
 import {
   cascadesAfter as cascadesAfterImpl,
   dueDate as dueDateImpl,
+  EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
   eventKinds as eventKindsImpl,
   eventOf as eventOfImpl,
@@ -924,12 +925,15 @@ export const eventDocuments: (
  *  were held than the limit let through. */
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
+/** The largest limit `eventsConcerning` takes. */
+export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
+
 /** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all) and a
- *  limit (at most 500), and answers, synchronously, the events concerning the entity: those it takes part in through a
- *  participant the call may see, or that are said to concern it, each as the call may see it; an event the call may
- *  not see, or sees only through attestations that do not name the entity, is not answered. Or refuses: a malformed
- *  limit or kinds, an entity the call may not see, a kind not of the list. Read by `substrate/organisations`' party
- *  reader, which looks for a contract's signatories in its signing events. */
+ *  limit (at most `EVENTS_CONCERNING_MAX`), and answers, synchronously, the events concerning the entity: those it
+ *  takes part in through a participant the call may see, or that an attestation the call may see says concern it,
+ *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
+ *  entity, is not answered. Read by `substrate/organisations`' party reader, which looks for a contract's signatories
+ *  in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (

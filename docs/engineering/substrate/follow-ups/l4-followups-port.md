@@ -37,3 +37,21 @@ None open: `canon notices substrate/time` and `canon notices substrate/organisat
 ## Questions
 
 None.
+
+## Fixes
+
+From the blind verifier's report (`l4-followups-verify.md`).
+
+- **V1, fixed.** A concern now cites the attestation stating it (`concern.attestation`, migration step 2, earlier rows taking the event's first attestation), as a participant does (`vehp3e`); `eventView` shows a concern only where the call sees that attestation (`p80hn5`), so `eventsConcerning` and the party reader no longer answer Bo's signing as concerning the contract. Merge and split carry each concern with its attestation; the exploration's concern hops are withheld the same way.
+- **V2, fixed.** Organisations case: a signing the call sees whose signatory cites a hidden document's attestation (Ann true, Bo false); with V1's case, a signing tied to the contract only by a hidden document (failed before the fix).
+- **V3, fixed.** Time cases: a hidden concern on an event attested publicly (read, `eventsConcerning`, the exploration), a split keeping each concern's sight, and the migration's backfill; the first two failed before the fix.
+- **V4, fixed.** Cases for the contract named as its own signatory (false) and a signatory found within a cut read (true).
+- **V5, fixed in part.** Every candidate is now only placed in time (its seen attestations and when, for the exact order); full views are built for the limit's first only. Rejected for the rest: the contract bounds the answer, not the scan, and an exact order by when needs every candidate's when. `eventsFor` keeps its shape (not this change).
+- **V6, fixed.** The doc comment no longer enumerates refusals (`xh1y8s`); the bound is named by `EVENTS_CONCERNING_MAX`.
+- **V7, fixed.** `SignatoriesUnread` is declared in organisations' contract (`19f91f`); the party reader reads with time's `EVENTS_CONCERNING_MAX` (`rzqj80`), passes on only time's `entity_unknown`, and treats its other refusals, of arguments it forms itself, as a defect.
+
+Contract changes: time adds `EVENTS_CONCERNING_MAX` (additive; used by `substrate/organisations`) and rewords `eventsConcerning`'s doc comment; organisations adds `SignatoriesUnread` and rewords `partyReader`'s doc comment (type unchanged; used by `substrate/contracts`).
+
+Open (not a finding): `eventsFor` and a timeline over an entity still list an event whose only link to the entity is a participant or concern the call may not see (the event itself is shown as the call sees it). Filtering there would change `purge.cases.ts`' assertion that a purged document's event stays listed, so it is left for a decision.
+
+Totals: time 92 cases, organisations 79; `pnpm turbo run typecheck test --filter=...@civicsmith/substrate-time` 41/41 tasks, 521 tests; biome clean.

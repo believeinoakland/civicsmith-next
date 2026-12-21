@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import { registry } from "@civicsmith/kernel-scheduler";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { addParticipant, type Event, holdEvent } from "@civicsmith/substrate-time";
+import { addParticipant, attest, type Event, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   EXPORT_CLASSES,
@@ -225,6 +225,85 @@ export const Cases = casesObject({
     const read = partyReader(w.organisations);
     assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
     assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+  },
+
+  // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a signing the call sees is no party where the signatory rests on a document it may not see": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const firm = await entity(w, "institution", "Paving Co");
+    const signing = await event(w, "signing", "2026-03-04", [contract]);
+    const doc = document(w, true);
+    const fact = await dated(w, doc, "2026-03-04");
+    const attested = await wrote(w, attest, {
+      event: signing.id,
+      attestation: { datedFact: fact.id, passage: onPage(doc) },
+    });
+    const hidden = attested.attestations.find((one) => "datedFact" in one.by)?.id;
+    await wrote(w, addParticipant, {
+      event: signing.id,
+      entity: firm,
+      role: "signatory",
+      attestation: hidden,
+      vote: null,
+    });
+    const read = partyReader(w.organisations);
+    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
+    assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+  },
+
+  // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a signing tied to the contract only by a document the call may not see is no party of it": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const firm = await entity(w, "institution", "Paving Co");
+    const doc = document(w, true);
+    const fact = await dated(w, doc, "2026-03-04");
+    const signing = await wrote(w, holdEvent, {
+      kind: "signing",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: onPage(doc) },
+      where: null,
+      concerns: [contract],
+      within: null,
+    });
+    const attested = await wrote(w, attest, {
+      event: signing.id,
+      attestation: { testimony: { basis: "I was there.", date: "2026-03-04" } },
+    });
+    const open = attested.attestations.find((one) => "testimony" in one.by)?.id;
+    await wrote(w, addParticipant, {
+      event: signing.id,
+      entity: firm,
+      role: "signatory",
+      attestation: open,
+      vote: null,
+    });
+    const read = partyReader(w.organisations);
+    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
+    assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+  },
+
+  // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  "the contract named as its own signatory is no party of it": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const signing = await event(w, "signing", "2026-03-04", [contract]);
+    await signs(w, signing, contract, "signatory");
+    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), { ok: true, value: false });
+  },
+
+  // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  "a signatory found among the signings read is a party, though the read was cut": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const firm = await entity(w, "institution", "Paving Co");
+    const first = await event(w, "signing", "2026-01-01", [contract]);
+    await signs(w, first, firm, "signatory");
+    for (let n = 0; n < 500; n++) await event(w, "signing", "2026-03-01", [contract]);
+    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), { ok: true, value: true });
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract

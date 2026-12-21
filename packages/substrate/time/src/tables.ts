@@ -87,7 +87,9 @@ export const WHEN = table(
   created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]),
 );
 
-/** What each event concerns: an entity or another event. */
+/** What each event concerns, an entity or another event, and the attestation stating it, whose sight it keeps. A
+ *  concern held before the attestation was named takes the event's first attestation, the one it was held from. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const CONCERN = table(
   "concern",
   "mutable",
@@ -96,7 +98,13 @@ export const CONCERN = table(
   created((t) => [
     sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN attestation TEXT`,
+      sql`UPDATE ${t} SET attestation = (SELECT a.id FROM ${ATTESTATION} a WHERE a.event = ${t}.event ORDER BY a.seq LIMIT 1)`,
+    ],
+  }),
 );
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,

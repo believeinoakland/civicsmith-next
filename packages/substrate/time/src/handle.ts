@@ -22,7 +22,7 @@ import type {
 } from "../contract.ts";
 import { cascadesAfterRun } from "./cascade.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun, eventsConcerningRun } from "./event-reads.ts";
+import { eventDocumentsRun, eventOfRun, eventsConcerningRun, PAGE_MAX } from "./event-reads.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -110,6 +110,8 @@ export function eventDocuments(
 ): Outcome<readonly DocumentId[], "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventDocumentsRun(TimeState.of(time).serve(), ctx, id);
 }
+
+export const EVENTS_CONCERNING_MAX = PAGE_MAX;
 
 export function eventsConcerning(
   time: Time,
