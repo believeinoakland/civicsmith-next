@@ -6,6 +6,7 @@ import {
   composeId,
   type FrontMatterFields,
   type FrontMatterFinding,
+  type FrontMatterValue,
   type Id,
   type Instant,
   instantAt,
@@ -37,6 +38,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type {
+  BaseUnknown,
   BranchUnknown,
   BundleUnknown,
   BundleView,
@@ -71,6 +73,7 @@ import type {
   Writer,
 } from "../contract.ts";
 import { anyError, runGate, type ScopedReader } from "./checks.ts";
+import { edgesTo, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -108,21 +111,20 @@ const RECORD_WRITTEN: readonly string[] = [
   "reeval_pending",
 ];
 
-/** The team-wide scopes, in the order the record reads them. */
-export const TEAM_WIDE: readonly Scope[] = ["head", "corpus", "meaning", "published"];
-
 // ---- reaching the record ----
 
 /** The reach of a write: the hold's place, through the caller's transaction joined with the record's handle there. */
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 // canon:qhey1v — The record's kernel promises a commit and an outbox, not a product-wide transaction
 export function writeReach(hold: Hold, tx: Transaction): Reach {
+  hold.kernel.serve();
   const place = hold.writePlace;
   return { ...place, tx: joinTransaction(tx, place.store) };
 }
 
 /** The reach of a read: the hold's place, outside any transaction, or `null` for a hold that reaches no bundle. */
 export function readReach(hold: Hold): Reach | null {
+  hold.kernel.serve();
   const place = hold.place;
   return place === null ? null : { ...place, tx: null };
 }
@@ -221,6 +223,10 @@ export function ownContext(
         const store = scope === reach.scope ? null : kernel.handleOn(scope, null);
         return store !== null && deleted({ store, scope, project: null, tx: null }, target);
       }),
+    citers: () =>
+      edgesTo(kernel, reach, subject)
+        .filter((held) => held.derived.edge.status !== "severed" && held.derived.from !== subject)
+        .map((held) => held.derived.from),
     citationsElsewhere: () => {
       if (reach.project === null) return null;
       const [row] = query(
@@ -351,6 +357,29 @@ export type Computed = {
   readonly openAnnotations: number;
   readonly reevalPending: boolean;
 };
+
+/** The fields with each state-history entry the write adds past those its base holds given the write's instant and
+ *  the caller as its author, over whatever the writer stated: the record computes both, as it does for every write. */
+// canon:mht3h3 — State history is append-only, each entry with its reason
+// canon:q7cwva — A promotion's instant is the real time of the write
+// canon:ca16ch — The credential that delivers an act decides when the record changes
+export function attributeEntries(
+  fields: FrontMatterFields,
+  baseFields: FrontMatterFields | null,
+  at: Instant,
+  by: Actor,
+): FrontMatterFields {
+  const history = fields.state_history;
+  const held = baseFields?.state_history;
+  if (!Array.isArray(history)) return fields;
+  const kept = Array.isArray(held) ? held.length : 0;
+  const entries = (history as readonly FrontMatterValue[]).map((entry, i) =>
+    i < kept || typeof entry !== "object" || entry === null || Array.isArray(entry)
+      ? entry
+      : { ...entry, at: second(at), by },
+  );
+  return { ...fields, state_history: entries as FrontMatterFields[string] };
+}
 
 /** Writes the document in the canonical layout with the record's computed fields over whatever it stated. */
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -487,6 +516,8 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     note: landing.note,
   });
   const state = typeof landing.subject.fields.current_state === "string" ? landing.subject.fields.current_state : "";
+  // A bundle a member has authored stays a member's whatever writes follow, so no later write lifts the guard.
+  // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
   const memberAuthored = landing.subject.writer.writer === "authored" && ctx.class === "interface" ? 1 : 0;
   if (!live) {
     write(reach, sql`UPDATE ${BUNDLES} SET versions = ${seq} WHERE id = ${landing.id}`);
@@ -499,7 +530,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     const open = pendingAnnotations(reach, landing.id);
     write(
       reach,
-      sql`UPDATE ${BUNDLES} SET stamp = ${landing.stamp}, state = ${state}, version = ${version}, versions = ${seq}, member_authored = ${memberAuthored}, open_annotations = ${open} WHERE id = ${landing.id}`,
+      sql`UPDATE ${BUNDLES} SET stamp = ${landing.stamp}, state = ${state}, version = ${version}, versions = ${seq}, member_authored = max(member_authored, ${memberAuthored}), open_annotations = ${open} WHERE id = ${landing.id}`,
     );
     if (landing.flagCleared) {
       write(
@@ -594,6 +625,7 @@ type PromoteCode =
   | DigestMismatch
   | PathMalformed
   | FileOversize
+  | BaseUnknown
   | BranchUnknown
   | NotAccretive
   | FieldsUndeclared
@@ -658,18 +690,19 @@ function notAccreted(held: BundleView, subject: CheckSubject, heldText: (path: s
   return changed;
 }
 
-// Prepares a write: everything `promote` refuses before landing, the subject, and the gate's findings. While judging,
-// nothing is allocated or recorded and what only a landing write is refused for is passed over.
+// Prepares a write at the instant given: everything `promote` refuses before landing, the subject, and the gate's
+// findings. Nothing is allocated or recorded here: a creation is judged under the id given, or under a placeholder of
+// its kind until the gate has passed it. While judging, what only a landing write is refused for is passed over.
 function prepare(
   hold: Hold,
   reach: Reach,
-  tx: Transaction | null,
+  judging: boolean,
   ctx: CallContext,
   given: Promotion,
+  at: Instant,
+  assigned: string | null,
 ): Outcome<Prepared, PromoteCode, PromoteDetail> {
-  const judging = tx === null;
   const kernel = hold.kernel;
-  const at = instantAt(kernel.clock.now(), "millisecond");
   const files = checkFiles(given.files, judging);
   if (!files.ok) return files;
   const documentFile = files.value.held.find((file) => file.path === DOCUMENT);
@@ -722,8 +755,9 @@ function prepare(
   if (live !== null) {
     if ("base" in target) {
       base = versionRow(reach, live.row.id, target.base, writerOf);
-      if (base === null) throw new TypeError("record: a write's base is a version of its bundle");
-    } else base = live.version;
+      if (base === null && !judging) return refuse("base_unknown");
+    }
+    base ??= live.version;
   }
   const diverged = live !== null && base !== null && base.version !== live.version.version;
 
@@ -777,8 +811,10 @@ function prepare(
     return refuse("creation_not_lowest");
   }
   // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
+  // canon:7k1wtx — Accretive add
   if (
     live !== null &&
+    kind !== "accrete" &&
     writer.writer === "authored" &&
     live.row.memberAuthored &&
     ctx.class !== "interface" &&
@@ -790,25 +826,11 @@ function prepare(
   let id: string;
   if (live !== null) id = live.row.id;
   else if ("create" in target) {
-    if (judging) {
-      const core = type.kind.form === "opaque" ? "0".repeat(16) : "0000";
-      const placeholder = composeId(type.kind, target.year, core, target.slug);
-      id = placeholder.ok ? placeholder.value : `${type.kind.prefix}-${target.year}-${core}`;
-    } else {
-      // canon:y3v11t — A canonical id is assigned at creation and never changes
-      const allocated = allocateId(tx, type.kind, target.year, target.slug);
-      if (!allocated.ok) return refuse("id_unallocated", { storeCode: allocated.code });
-      id = allocated.value;
-    }
+    const core = type.kind.form === "opaque" ? "0".repeat(16) : "0000";
+    const placeholder = composeId(type.kind, target.year, core, target.slug);
+    id = assigned ?? (placeholder.ok ? placeholder.value : `${type.kind.prefix}-${target.year}-${core}`);
   } else if ("replay" in target) {
     id = target.id;
-    if (!judging) {
-      const recorded = recordId(tx, type.kind, target.id);
-      if (!recorded.ok) {
-        if (recorded.code === "id_spent") return refuse("id_held");
-        throw new TypeError("record: a bound type's kind is declared");
-      }
-    }
   } else {
     throw new TypeError("record: a write names a target");
   }
@@ -819,7 +841,8 @@ function prepare(
   if (kind !== "replay") {
     const baseText = base === null ? null : textReader(reach, id, base.files, new Map())(DOCUMENT);
     const baseFields = baseText === null ? null : readDocument(baseText).fields;
-    finalText = writeComputed(fields, read.body, {
+    const stated = base === null ? fields : attributeEntries(fields, baseFields, at, ctx.caller);
+    finalText = writeComputed(stated, read.body, {
       id,
       created: baseFields?.created === undefined ? second(at) : String(baseFields.created),
       at,
@@ -898,6 +921,32 @@ function prepare(
   });
 }
 
+// Allocates a creation's id, or records a replayed creation's, once the gate has passed the write, so a refusal spends
+// none; answers `null` for a write to a live bundle, whose id is its own.
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+// canon:5dx1qg — A promotion lands whole or not at all
+function assignId(
+  hold: Hold,
+  tx: Transaction,
+  target: Promotion["target"],
+): Outcome<string | null, IdUnallocated | IdHeld, PromoteDetail> {
+  if ("create" in target) {
+    const type = hold.pkg.types.get(target.create);
+    if (type === undefined) throw new TypeError("record: a prepared creation's type is its owner's");
+    const allocated = allocateId(tx, type.kind, target.year, target.slug);
+    return allocated.ok ? accept(allocated.value) : refuse("id_unallocated", { storeCode: allocated.code });
+  }
+  if ("replay" in target) {
+    const type = hold.pkg.types.get(target.replay);
+    if (type === undefined) throw new TypeError("record: a prepared replay's type is its owner's");
+    const recorded = recordId(tx, type.kind, target.id);
+    if (recorded.ok) return accept(null);
+    if (recorded.code === "id_spent") return refuse("id_held");
+    throw new TypeError("record: a bound type's kind is declared");
+  }
+  return accept(null);
+}
+
 // canon:vnmq1y — Every change to a bundle goes through one write path
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
@@ -910,10 +959,17 @@ export function promote(
 ): Outcome<Promoted | Diverged, PromoteCode, PromoteDetail> {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx);
-  const prepared = prepare(hold, reach, tx, ctx, write);
-  if (!prepared.ok) return prepared;
+  const at = instantAt(hold.kernel.clock.now(), "millisecond");
+  const judged = prepare(hold, reach, false, ctx, write, at, null);
+  if (!judged.ok) return judged;
+  if (anyError(judged.value.findings)) return refuse("checks_failed", { findings: judged.value.findings });
+  const assigned = assignId(hold, tx, write.target);
+  if (!assigned.ok) return assigned;
+  const prepared = assigned.value === null ? judged : prepare(hold, reach, false, ctx, write, at, assigned.value);
+  if (!prepared.ok || anyError(prepared.value.findings)) {
+    throw new Error("record: a creation is judged alike under its placeholder and its allocated id");
+  }
   const { landing, findings, live } = prepared.value;
-  if (anyError(findings)) return refuse("checks_failed", { findings });
   const version = land(hold, reach, ctx, landing);
   if (landing.kind === "diverged" && live !== null && landing.base !== null) {
     const writerOf = writerReader(hold.kernel);
@@ -953,7 +1009,7 @@ export function judge(
   const hold = Hold.of(given);
   const reach = readReach(hold);
   if (reach === null) return refuse("bundle_unknown");
-  const prepared = prepare(hold, reach, null, ctx, write);
+  const prepared = prepare(hold, reach, true, ctx, write, instantAt(hold.kernel.clock.now(), "millisecond"), null);
   if (!prepared.ok) {
     const code = prepared.code;
     if (
@@ -990,13 +1046,15 @@ export function classifyDivergence(
 }
 
 /** The view the subject replaces, and what the gate is given, for a write made by the record itself on a live
- *  bundle: a state change or a re-evaluation. */
+ *  bundle: a state change or a re-evaluation. The fields it writes are made from the held ones and the write's one
+ *  instant. */
+// canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
   hold: Hold,
   reach: Reach,
   ctx: CallContext,
   live: Live,
-  fieldsOf: (fields: FrontMatterFields) => FrontMatterFields,
+  fieldsOf: (fields: FrontMatterFields, at: Instant) => FrontMatterFields,
   kind: "state_changed" | "reevaluated",
   note: string | null,
 ): { readonly landing: Landing; readonly findings: readonly Finding[] } {
@@ -1005,7 +1063,7 @@ export function prepareOwnWrite(
   if (type === undefined) throw new Error("record: the bundle's type is its owner's");
   const at = instantAt(kernel.clock.now(), "millisecond");
   const writer: Writer = { writer: "authored" };
-  const fields = fieldsOf(live.view.fields);
+  const fields = fieldsOf(live.view.fields, at);
   const text = writeComputed(fields, live.view.body, {
     id: live.row.id,
     created: String(live.view.fields.created ?? second(at)),

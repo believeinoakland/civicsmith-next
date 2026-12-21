@@ -44,3 +44,34 @@ From old `bio-plane/src/promotion` and the bundle, file and history parts of `re
 ## Notices
 
 `n75d0t5mz` (FrontMatterMap) is met: every walk over front matter allows a list inside a map, and comparisons go through `canonicalJson`. `n4wp90x79` (the store's rules) is met: every append-only row goes through `append`, migrations touch only their own table and indexes, and inline values stay under the limit. The coordinator closes both.
+
+## Fixes
+
+From the blind verification (`record-verify.md`). Checks after: `pnpm turbo run typecheck test --filter=@civicsmith/kernel-record` (86 node:test entries, all pass) and `npx biome check packages/kernel/record` (clean). Each fix has a case that fails on the code before it, except V12 (the test clock stands still within a call) and the coverage findings.
+
+- V1 fixed: the gate runs first under a placeholder id; the id is allocated (or a replay's recorded) only once it passes, then the write is prepared again under that id, so a refusal spends no id even if the caller commits.
+- V2 fixed: new own check `retirement_uncited` (code `retirement_cited`) refuses entering a retired state through any write while a live edge cites the bundle.
+- V3 fixed: the record writes the instant and the caller into each state-history entry a write adds; `state_legal` refuses a transition with no new entry (`state_entry_missing`), with no one-sentence reason (`state_reason_missing`), or naming another author or instant (`state_entry_unattributed`).
+- V4 partly fixed, rest open: team-wide citers (any team-wide scope) refuse retirement, tested; citers in project scopes cannot be read without a cross-scope read model (p832q6, pksm4g), so the limit is stated in the contract and raised as question `qfw8h7f2x` on gse9ge.
+- V5 partly fixed, rest open: dependents seen in another scope are no longer dropped silently but named in `Deleted.unreached`; project-scope dependents are the same open question `qfw8h7f2x`.
+- V6 fixed: `member_authored` is sticky (`max` of held and new), so no machine landing lifts the guard; the contract's wording now matches wy73wr ("a member's bundle").
+- V7 fixed: the correction guard applies to authored revisions and migrations, not accretive adds.
+- V8 fixed: `ReevaluationFlag.later` lists every event that reached a flagged bundle after the one that set the flag, from its feed rows.
+- V9 fixed: an edge to a bundle removed by gated deletion resolves only if held before; a new one is refused with `edge_target_deleted`.
+- V10 fixed: every registration (packages, team reader, checks, audit checks, edge kinds, operations) throws once the record has served a read or a write (a defect, 19f91f), stated once in `createRecord`'s doc.
+- V11 fixed: a base that is not a version of the bundle is refused with the new code `base_unknown`; `judge` passes over it.
+- V12 fixed: `changeState` reads the clock once; the entry's instant is the version's, to the second.
+- V13 rejected in substance, wording fixed: the log entry of invariant 13 is the version row the write path adds to history in the same commit, not something a check over the document can see; `write_complete` judges the refreshed last-updated instant, and `createRecord`'s doc now says so.
+- V14 fixed: a case commits the caller's work after a refused creation and a refused replay.
+- V15 fixed: the assertion is kept and labelled as the stated limit; cases added for retirement and deletion of material cited from another team-wide scope.
+- V16 fixed: a case shows a write through a transaction in another scope, or on another project, throws.
+- V17 fixed: a case shows an owner refusing after a landed `promote` leaves no version, history or feed row.
+- V18 fixed: cases show a flag kept and written pending through a revision, an annotation and a state change, and `recordReevaluation` refusing `type_not_owned` and `checks_failed`.
+- V19 fixed: the stray spaces removed and the overlong comment lines wrapped (citation lines keep their full titles).
+
+Contract changes (no other package's contract uses these items; `kernel/provenance` uses only `Edge` and `RecordHold`):
+
+1. `BaseUnknown` (`base_unknown`) added to `promote`'s refusals (V11).
+2. `Deleted.unreached` added; `deleteBundle`'s doc states which dependents its cascade reaches (V5).
+3. `ReevaluationFlag.later` added (V8).
+4. Doc only: `CorrectionUnauthored` (V6, V7), `RetirementCited` (V2, V4), `createRecord` (own checks, the log entry, registrations at startup; V3, V9, V10, V13), and the typos (V19).

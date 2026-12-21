@@ -19,9 +19,9 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { anyError } from "./checks.ts";
+import { edgesTo } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { edgesTo } from "./reads.ts";
 import { visible } from "./rows.ts";
 import { isOneSentence } from "./words.ts";
 import { land, liveOf, prepareOwnWrite, writeReach } from "./write.ts";
@@ -72,19 +72,25 @@ export function changeState(
       return refuse("retirement_cited", { citedBy });
     }
   }
-  const at = instantAt(hold.kernel.clock.now(), "second");
   const { landing, findings } = prepareOwnWrite(
     hold,
     reach,
     ctx,
     live,
-    (fields) => {
+    (fields, at) => {
       const history = Array.isArray(fields.state_history) ? fields.state_history : [];
+      const entry = {
+        at: instantAt(Date.parse(at), "second"),
+        from,
+        to: change.to,
+        by: ctx.caller,
+        reason: change.reason,
+      };
       return {
         ...fields,
         current_state: change.to,
         prior_state: from,
-        state_history: [...history, { at, from, to: change.to, by: ctx.caller, reason: change.reason }],
+        state_history: [...history, entry],
       };
     },
     "state_changed",

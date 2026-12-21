@@ -2,6 +2,7 @@
 // producing team, and every refusal `promote` names, each leaving nothing written.
 import assert from "node:assert/strict";
 import { type ObjectTypeName, readDocument, type Slug, sha256 } from "@civicsmith/kernel-grammar";
+import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bundleHistory,
@@ -17,7 +18,21 @@ import {
   registerCheck,
   type VersionKey,
 } from "../../contract.ts";
-import { cites, documentOf, type Fields, id, inline, inTx, refusedWith, value, type World, world } from "./support.ts";
+import {
+  attribution,
+  caseStore,
+  cites,
+  documentOf,
+  type Fields,
+  id,
+  inline,
+  inTx,
+  PROJECT_B,
+  refusedWith,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const create = (w: World, fields: Fields = {}, extra: Promotion["files"] = [], body?: string): Promoted => {
   const landed = value(
@@ -35,6 +50,8 @@ const create = (w: World, fields: Fields = {}, extra: Promotion["files"] = [], b
 };
 
 const NOTE_NAME = "note" as ObjectTypeName;
+
+const writer = { writer: "authored" } as const;
 
 const revise = (w: World, bundle: string, base: VersionKey, fields: Fields = {}, ctx = w.ctx.ann, body?: string) =>
   inTx(w.notesStore, (tx) =>
@@ -168,7 +185,7 @@ export const Cases = casesObject({
         promote(w.notes, tx, w.ctx.ann, {
           target: { replay: NOTE_NAME, id: created.bundle },
           writer: { writer: "authored" },
-          files: [inline("bundle.md", past)],
+          files: [inline("bundle.md", documentOf("note", { id: created.bundle, group: "old-team" }))],
           resolves: [],
         }),
       ),
@@ -630,5 +647,142 @@ export const Cases = casesObject({
     const fine = value(judge(w.notes, w.ctx.ann, { ...write, files: [inline("bundle.md", documentOf())] }));
     assert.deepEqual(fine, []);
     assert.equal(readDocument(documentOf()).fields?.id, "NOTE-2026-0000");
+  },
+  // canon:5dx1qg — A promotion lands whole or not at all
+  // canon:y3v11t — A canonical id is assigned at creation and never changes
+  "a refused creation spends no id even when its caller commits its own work": async (state) => {
+    const w = await world(state);
+    const commitAfter = (write: Promotion) => {
+      let refused: ReturnType<typeof promote> | undefined;
+      value(
+        transact(w.notesStore, attribution(), (tx) => {
+          refused = promote(w.notes, tx, w.ctx.ann, write);
+          return { ok: true as const, value: null };
+        }),
+      );
+      return refused;
+    };
+    const dangling = [inline("bundle.md", documentOf("note", { references: [cites("NOTE-2026-0099")] }))];
+    const created = commitAfter({
+      target: { create: NOTE_NAME, year: 2026, slug: null },
+      writer,
+      files: dangling,
+      resolves: [],
+    });
+    refusedWith(created as ReturnType<typeof promote>, "checks_failed");
+    assert.equal(create(w).bundle, "NOTE-2026-0001", "the refused creation spent no id");
+    const replay = (files: Promotion["files"]): Promotion => ({
+      target: { replay: NOTE_NAME, id: id("NOTE-2025-0007") },
+      writer,
+      files,
+      resolves: [],
+    });
+    const past = documentOf("note", { id: "NOTE-2025-0007", references: [cites("NOTE-2026-0099")] });
+    refusedWith(commitAfter(replay([inline("bundle.md", past)])) as ReturnType<typeof promote>, "checks_failed");
+    const corrected = documentOf("note", { id: "NOTE-2025-0007" });
+    const landed = value(
+      inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, replay([inline("bundle.md", corrected)]))),
+    );
+    assert.equal(landed.landed, "promoted", "the refused replay recorded no id");
+  },
+
+  // canon:5dx1qg — A promotion lands whole or not at all
+  // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+  "an owner refusing after a write landed leaves neither the version nor its feed row": async (state) => {
+    const w = await world(state);
+    let landed: Promoted | undefined;
+    const outcome = transact(w.notesStore, attribution(), (tx) => {
+      landed = value(
+        promote(w.notes, tx, w.ctx.ann, {
+          target: { create: NOTE_NAME, year: 2026, slug: null },
+          writer,
+          files: [inline("bundle.md", documentOf())],
+          resolves: [],
+        }),
+      ) as Promoted;
+      return { ok: false as const, code: "owner_refused" as const };
+    });
+    refusedWith(outcome, "owner_refused");
+    assert.ok(landed !== undefined);
+    refusedWith(readBundle(w.notes, w.ctx.ann, landed.bundle), "bundle_unknown");
+    refusedWith(bundleHistory(w.notes, w.ctx.ann, landed.bundle, 0, 10), "bundle_unknown");
+    assert.deepEqual(changesAfter(w.notes, null, 10).changes, []);
+  },
+
+  // canon:s12nnt — The record keeps one set of bundle tables in each scope
+  // canon:p832q6 — No transaction spans two scopes
+  "a write through a transaction opened in another scope or on another project throws": async (state) => {
+    const w = await world(state);
+    const write: Promotion = {
+      target: { create: "case" as ObjectTypeName, year: 2026, slug: null },
+      writer,
+      files: [inline("bundle.md", documentOf("case", { schema: "case@1" }))],
+      resolves: [],
+    };
+    assert.throws(() => transact(w.notesStore, attribution(), (tx) => promote(w.cases, tx, w.ctx.ann, write)));
+    assert.throws(() =>
+      transact(caseStore(w, PROJECT_B), attribution(), (tx) => promote(w.cases, tx, w.ctx.ann, write)),
+    );
+    assert.deepEqual(changesAfter(w.cases, null, 10).changes, []);
+  },
+
+  // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
+  "a machine's landing on a member's bundle does not lift the guard against authored corrections": async (state) => {
+    const w = await world(state);
+    const operation = value(declareMechanicalOperation(w.notes, "refresh_title", ["title"]));
+    const landed = create(w);
+    const refreshed = value(
+      inTx(w.notesStore, (tx) =>
+        promote(w.notes, tx, w.ctx.scheduler, {
+          target: { bundle: landed.bundle, base: landed.version },
+          writer: { writer: "mechanical", operation },
+          files: [inline("bundle.md", documentOf("note", { title: "Refreshed" }))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    const corrected = revise(
+      w,
+      landed.bundle,
+      refreshed.version,
+      { title: "Refreshed" },
+      w.ctx.assistant,
+      "## Question\nCorrected.\n",
+    );
+    refusedWith(corrected, "correction_unauthored");
+  },
+
+  // canon:7k1wtx — Accretive add
+  // canon:m3y9mz — Accretive adds need no base check
+  "an accretive add by a machine onto a member's bundle is not refused as a correction": async (state) => {
+    const w = await world(state);
+    const landed = create(w);
+    const added = inTx(w.notesStore, (tx) =>
+      promote(w.notes, tx, w.ctx.assistant, {
+        target: { bundle: landed.bundle, accretive: true },
+        writer,
+        files: [inline("bundle.md", documentOf("note", {}, "## Question\nWhy is the sky blue?\nAnd at dusk?\n"))],
+        resolves: [],
+      }),
+    );
+    assert.equal(value(added).landed, "promoted");
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a base that is not a version of its bundle is refused, and judging passes over it": async (state) => {
+    const w = await world(state);
+    const landed = create(w);
+    const other = create(w);
+    refusedWith(revise(w, landed.bundle, other.version, { title: "Moved" }), "base_unknown");
+    refusedWith(revise(w, landed.bundle, "nothing#1" as VersionKey, { title: "Moved" }), "base_unknown");
+    const findings = value(
+      judge(w.notes, w.ctx.ann, {
+        target: { bundle: landed.bundle, base: other.version },
+        writer,
+        files: [inline("bundle.md", documentOf())],
+        resolves: [],
+      }),
+    );
+    assert.deepEqual(findings, []);
   },
 });

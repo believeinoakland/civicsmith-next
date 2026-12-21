@@ -14,7 +14,19 @@ import {
   type StateName,
   type VersionKey,
 } from "../../contract.ts";
-import { cites, documentOf, type Fields, id, inline, inTx, refusedWith, value, type World, world } from "./support.ts";
+import {
+  bindTerms,
+  cites,
+  documentOf,
+  type Fields,
+  id,
+  inline,
+  inTx,
+  refusedWith,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
 const state = (name: string) => name as StateName;
@@ -31,6 +43,22 @@ function create(w: World, fields: Fields = {}, ctx = w.ctx.ann): Promoted {
     ),
   ) as Promoted;
 }
+
+const revise = (w: World, bundle: string, base: VersionKey, fields: Fields, ctx = w.ctx.ann) =>
+  inTx(w.notesStore, (tx) =>
+    promote(w.notes, tx, ctx, {
+      target: { bundle: id(bundle), base },
+      writer: { writer: "authored" },
+      files: [inline("bundle.md", documentOf("note", fields))],
+      resolves: [],
+    }),
+  );
+
+const retiring = (reason: string): Fields => ({
+  current_state: "retired",
+  prior_state: "draft",
+  state_history: [{ at: "2026-12-21T09:30:00Z", from: "draft", to: "retired", by: "ann", reason }],
+});
 
 const move = (w: World, bundle: string, base: VersionKey, to: string, ctx = w.ctx.ann, reason = "It was checked.") =>
   inTx(w.notesStore, (tx) => changeState(w.notes, tx, ctx, { bundle: id(bundle), base, to: state(to), reason }));
@@ -193,5 +221,82 @@ export const Cases = casesObject({
     const refused = move(w, landed.bundle, landed.version, "verified");
     refusedWith(refused, "checks_failed");
     assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["untitled_verified"]);
+  },
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+  "retirement through promote is refused by the gate while a live edge cites the bundle": async (s) => {
+    const w = await world(s);
+    const cited = create(w);
+    create(w, { references: [cites(cited.bundle)] });
+    const refused = revise(w, cited.bundle, cited.version, retiring("It is withdrawn."));
+    refusedWith(refused, "checks_failed");
+    assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["retirement_cited"]);
+  },
+
+  // canon:mht3h3 — State history is append-only, each entry with its reason
+  // canon:ca16ch — The credential that delivers an act decides when the record changes
+  // canon:q7cwva — A promotion's instant is the real time of the write
+  "a transition through promote needs a history entry with its reason, and the record names its author and instant":
+    async (s) => {
+      const w = await world(s);
+      const landed = create(w);
+      const codes = (fields: Fields) => {
+        const refused = revise(w, landed.bundle, landed.version, fields);
+        refusedWith(refused, "checks_failed");
+        return !refused.ok && refused.findings?.map((finding) => finding.code);
+      };
+      assert.deepEqual(codes({ current_state: "retired", prior_state: "draft" }), ["state_entry_missing"]);
+      assert.deepEqual(
+        codes({
+          current_state: "retired",
+          prior_state: "draft",
+          state_history: [{ at: "1999-01-01T00:00:00Z", from: "draft", to: "retired", by: "bo" }],
+        }),
+        ["state_reason_missing"],
+      );
+      w.clock.advance(3000);
+      const moved = value(
+        revise(w, landed.bundle, landed.version, {
+          current_state: "retired",
+          prior_state: "draft",
+          state_history: [{ at: "1999-01-01T00:00:00Z", from: "draft", to: "retired", by: "bo", reason: "Gone." }],
+        }),
+      ) as Promoted;
+      assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, landed.bundle)).fields.state_history, [
+        { at: "2026-12-21T09:30:03Z", from: "draft", to: "retired", by: "ann", reason: "Gone." },
+      ]);
+      assert.equal(moved.at, "2026-12-21T09:30:03.250Z");
+    },
+
+  // canon:q7cwva — A promotion's instant is the real time of the write
+  "a state change's history entry carries the instant its version was written at": async (s) => {
+    const w = await world(s);
+    const landed = create(w);
+    w.clock.advance(1999);
+    const moved = value(move(w, landed.bundle, landed.version, "verified"));
+    const view = value(readBundle(w.notes, w.ctx.ann, landed.bundle));
+    const [entry] = view.fields.state_history as readonly { readonly at: string }[];
+    assert.equal(Date.parse(entry?.at ?? ""), Math.floor(Date.parse(moved.at) / 1000) * 1000);
+    assert.equal(view.fields.last_updated, entry?.at);
+  },
+
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  "retirement is refused while a bundle in another team-wide scope cites it": async (s) => {
+    const w = await world(s);
+    const terms = bindTerms(w);
+    const cited = create(w);
+    const term = value(
+      inTx(terms.store, (tx) =>
+        promote(terms.hold, tx, w.ctx.ann, {
+          target: { create: "term" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("term", { references: [cites(cited.bundle)] }))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    const refused = move(w, cited.bundle, cited.version, "retired");
+    refusedWith(refused, "retirement_cited");
+    assert.deepEqual(!refused.ok && refused.citedBy, [term.bundle]);
   },
 });

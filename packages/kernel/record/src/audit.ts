@@ -14,10 +14,11 @@ import type {
   ScopesEmpty,
 } from "../contract.ts";
 import { addCheck, applies, findingOf, runGate } from "./checks.ts";
+import { TEAM_WIDE } from "./edges.ts";
 import { Kernel } from "./kernel.ts";
 import { bundleRows, DOCUMENT, query, type Reach, versionRow } from "./rows.ts";
 import { BUNDLES } from "./tables.ts";
-import { ownContext, readerFor, subjectOf, TEAM_WIDE, textReader, writerReader } from "./write.ts";
+import { ownContext, readerFor, subjectOf, textReader, writerReader } from "./write.ts";
 
 // canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
 export function registerAuditCheck<C extends string>(
@@ -51,6 +52,7 @@ export async function auditPage(
   limit: number,
 ): Promise<{ readonly findings: readonly AuditFinding[]; readonly next: number | null }> {
   const kernel = Kernel.of(record);
+  kernel.serve();
   let skip = Number.isSafeInteger(after) && after > 0 ? after : 0;
   let left = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 200) : 0;
   let position = skip;

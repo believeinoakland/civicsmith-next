@@ -128,6 +128,26 @@ export const NOTES = (): PackageDeclaration<"corpus"> => ({
   dependsOn: [],
 });
 
+export const TERM = value(declareIdKind("TERM", "sequential", null, false));
+export const TERM_TYPE = typeOf("term", TERM);
+
+/** A package keeping its bundles team-wide in the meaning scope. */
+export const TERMS = (): PackageDeclaration<"meaning"> => ({
+  name: pkg("slice-terms"),
+  scope: "meaning",
+  tables: [],
+  idKinds: [TERM],
+  dependsOn: [],
+});
+
+/** Binds the terms package to the store and the record, as the composition root would at startup. */
+export function bindTerms(w: World): { readonly store: PackageStore; readonly hold: RecordHold } {
+  return {
+    store: value(bindPackage(w.store, TERMS())),
+    hold: value(bindRecordPackage(w.record, w.stores.meaning, TERMS(), [TERM_TYPE])),
+  };
+}
+
 export const MEMOS = (): PackageDeclaration<"corpus"> => ({
   name: pkg("slice-memos"),
   scope: "corpus",

@@ -29,6 +29,7 @@ export function addCheck(
   judge: Judge,
 ): Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> {
   const hold = Hold.of(given);
+  hold.kernel.starting();
   if (!isLowerWords(check.name) || check.codes.length === 0 || !check.codes.every(isLowerWords)) {
     return refuse("check_malformed");
   }

@@ -17,17 +17,20 @@ import { type CatalogEntry, checkId, type Judged } from "./catalog.ts";
 import type { Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
 import { DOCUMENT, edgesIn } from "./rows.ts";
+import { isOneSentence } from "./words.ts";
 
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
  *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged
- *  (a replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves, and how many citations the project's other
- *  bundles hold (`null` for a bundle recorded under no project). */
+ *  (a replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves, the
+ *  other bundles whose live edges cite the subject, and how many citations the project's other bundles hold (`null`
+ *  for a bundle recorded under no project). */
 export type OwnContext = {
   readonly kernel: Kernel;
   readonly at: Instant | null;
   readonly legacyReadable: boolean;
   readonly creating: boolean;
   readonly resolves: (target: string) => boolean;
+  readonly citers: () => readonly string[];
   readonly citationsElsewhere: () => number | null;
 };
 
@@ -124,7 +127,15 @@ const stateLegal = (): CatalogEntry =>
   own(
     "state_legal",
     4,
-    ["state_illegal", "transition_illegal", "prior_state_inconsistent", "creation_not_lowest"],
+    [
+      "state_illegal",
+      "transition_illegal",
+      "prior_state_inconsistent",
+      "creation_not_lowest",
+      "state_entry_missing",
+      "state_reason_missing",
+      "state_entry_unattributed",
+    ],
     (subject, _read, context) => {
       const machine = machineOf(context, subject);
       const state = stateOf(subject);
@@ -143,6 +154,7 @@ const stateLegal = (): CatalogEntry =>
         const legal = machine.transitions.some((edge) => edge.from === before && edge.to === state);
         if (!legal) found.push(error("transition_illegal"));
         if (subject.fields.prior_state !== before) found.push(error("prior_state_inconsistent"));
+        found.push(...transitionEntry(subject, context));
       }
       const last = listOf(subject.fields.state_history).at(-1);
       if (typeof last === "object" && last !== null && !Array.isArray(last)) {
@@ -154,6 +166,38 @@ const stateLegal = (): CatalogEntry =>
       return found;
     },
   );
+
+// A transition's state-history entry: added by the write, with one sentence saying why, and naming the write's author
+// and instant.
+// canon:mht3h3 — State history is append-only, each entry with its reason
+// canon:q7cwva — A promotion's instant is the real time of the write
+function transitionEntry(subject: CheckSubject, context: OwnContext): Judged[] {
+  const held = listOf(subject.replaces?.fields.state_history).length;
+  const history = listOf(subject.fields.state_history);
+  const last = history.at(-1);
+  if (history.length <= held || typeof last !== "object" || last === null || Array.isArray(last)) {
+    return [error("state_entry_missing")];
+  }
+  const entry = last as Readonly<Record<string, unknown>>;
+  const found: Judged[] = [];
+  if (typeof entry.reason !== "string" || !isOneSentence(entry.reason)) found.push(error("state_reason_missing"));
+  const second = context.at === null ? null : Math.floor(Date.parse(context.at) / 1000) * 1000;
+  const stated = typeof entry.at === "string" ? Date.parse(entry.at) : Number.NaN;
+  if (entry.by !== subject.by || (second !== null && stated !== second)) found.push(error("state_entry_unattributed"));
+  return found;
+}
+
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+const retirementUncited = (): CatalogEntry =>
+  own("retirement_uncited", 4, ["retirement_cited"], (subject, _read, context) => {
+    const state = stateOf(subject);
+    const retired =
+      state !== null &&
+      (machineOf(context, subject)?.retired as readonly string[] | undefined)?.includes(state) === true;
+    if (!retired || subject.replaces?.state === state) return [];
+    return context.citers().length > 0 ? [error("retirement_cited")] : [];
+  });
 
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:28aawv — The append-only surfaces
@@ -192,31 +236,41 @@ const edgeKindsRegistered = (): CatalogEntry =>
     return found;
   });
 
+// A bundle removed by gated deletion still resolves for the edges held before it, which its history keeps; it is never
+// newly cited, being neither live nor a preserved retired one.
 // canon:aj9ta0 — Every edge's target resolves
 // canon:1zq178 — A retired object is not citable by any path
 const edgeTargetsResolve = (): CatalogEntry =>
-  own("edge_targets_resolve", 6, ["edge_target_unresolved", "edge_target_retired"], (subject, read, context) => {
-    const found: Judged[] = [];
-    const citedBefore = new Set(
-      (subject.replaces?.edges ?? []).filter((edge) => edge.status !== "severed").map((edge) => edge.target),
-    );
-    for (const edge of subject.edges) {
-      if (edge.target === subject.id) continue;
-      if (!context.resolves(edge.target)) {
-        found.push(error("edge_target_unresolved"));
-        continue;
+  own(
+    "edge_targets_resolve",
+    6,
+    ["edge_target_unresolved", "edge_target_retired", "edge_target_deleted"],
+    (subject, read, context) => {
+      const found: Judged[] = [];
+      const citedBefore = new Set(
+        (subject.replaces?.edges ?? []).filter((edge) => edge.status !== "severed").map((edge) => edge.target),
+      );
+      for (const edge of subject.edges) {
+        if (edge.target === subject.id) continue;
+        if (!context.resolves(edge.target)) {
+          found.push(error("edge_target_unresolved"));
+          continue;
+        }
+        if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
+        const target = read(edge.target);
+        if (target === null) {
+          found.push(error("edge_target_deleted"));
+          continue;
+        }
+        const retired = context.kernel.types
+          .get(target.type)
+          ?.type.schema(target.stamp.version)
+          ?.machine.retired.includes(target.state);
+        if (retired === true) found.push(error("edge_target_retired"));
       }
-      if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
-      const target = read(edge.target);
-      if (target === null) continue;
-      const retired = context.kernel.types
-        .get(target.type)
-        ?.type.schema(target.stamp.version)
-        ?.machine.retired.includes(target.state);
-      if (retired === true) found.push(error("edge_target_retired"));
-    }
-    return found;
-  });
+      return found;
+    },
+  );
 
 // canon:z4nmy2 — A project's citations are bounded by the size of its state surface
 const citationsBounded = (): CatalogEntry =>
@@ -309,6 +363,7 @@ export function ownChecks(): readonly CatalogEntry[] {
     frontMatterReadable(),
     headingsPresent(),
     stateLegal(),
+    retirementUncited(),
     stateHistoryKept(),
     bindingAuthored(),
     edgeKindsRegistered(),

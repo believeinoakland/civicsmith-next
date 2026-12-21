@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindRecordPackage,
+  changesAfter,
   createRecord,
   declareMechanicalOperation,
   RECORD_PACKAGE,
@@ -115,5 +116,17 @@ export const Cases = casesObject({
     refusedWith(declareMechanicalOperation(w.notes, "empty", []), "operation_malformed");
     refusedWith(declareMechanicalOperation(w.notes, "bad_field", ["Title"]), "operation_malformed");
     assert.ok(value(declareMechanicalOperation(w.casesHold, "refresh", ["title"])));
+  },
+  // canon:w090xd — The catalog is added to, never changed in place
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "every registration is made at startup: once the record serves a call, one throws": async (s) => {
+    const w = await world(s);
+    assert.ok(changesAfter(w.notes, null, 10));
+    assert.throws(() => registerCheck(w.notes, check), TypeError);
+    assert.throws(() => registerAuditCheck(w.notes, { ...check, judge: async () => [] }), TypeError);
+    assert.throws(() => registerEdgeKind(w.notes, "supports", "the dependent leans on it"), TypeError);
+    assert.throws(() => declareMechanicalOperation(w.notes, "refresh", ["title"]), TypeError);
+    assert.throws(() => bindRecordPackage(w.record, w.stores.corpus, MEMOS(), [MEMO_TYPE]), TypeError);
+    assert.throws(() => registerTeamReader(w.record, () => null), TypeError);
   },
 });

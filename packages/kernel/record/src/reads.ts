@@ -1,7 +1,7 @@
 // Reads, open to every package: each applies the caller's sight, and reaches only where the hold's handle does.
 import { type AnnotationId, type Id, type Instant, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, read, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   Annotation,
   Branch,
@@ -11,8 +11,6 @@ import type {
   ChangeKind,
   DeletionEntry,
   DerivedEdge,
-  EdgeKind,
-  EdgeStatus,
   FeedPosition,
   FileLarge,
   FileUnknown,
@@ -23,11 +21,12 @@ import type {
   StateName,
   VersionKey,
 } from "../contract.ts";
-import { Hold, type Kernel } from "./kernel.ts";
+import { edgesTo } from "./edges.ts";
+import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { query, type Reach, textOf, versionRows, visible } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, DELETIONS, EDGES, FEED } from "./tables.ts";
-import { liveOf, readReach, TEAM_WIDE, writerReader } from "./write.ts";
+import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED } from "./tables.ts";
+import { liveOf, readReach, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
 export const PAGE_LIMIT = 200;
@@ -162,46 +161,6 @@ export function bundleHistory(
     deletion,
     next: from + page.length,
   });
-}
-
-/** An edge held by a live bundle, read from its target's side, with the project its holder is recorded under. */
-export type HeldEdge = { readonly derived: DerivedEdge; readonly project: string | null };
-
-/** Every edge whose target the bundle is, held where the reach is and in each team-wide scope the kernel reaches. */
-// canon:qa6me6 — An edge is written on the object that depends on its target
-export function edgesTo(kernel: Kernel, reach: Reach, bundle: string): readonly HeldEdge[] {
-  const held: HeldEdge[] = [];
-  const collect = (rows: readonly Row[]) => {
-    for (const row of rows) {
-      held.push({
-        project: row.project === null ? null : String(row.project),
-        derived: Object.freeze({
-          from: String(row.source) as Id<string>,
-          edge: Object.freeze({
-            kind: String(row.kind) as EdgeKind,
-            target: bundle as Id<string>,
-            status: String(row.status) as EdgeStatus,
-            note: String(row.note),
-          }),
-        }),
-      });
-    }
-  };
-  collect(
-    query(
-      reach,
-      sql`SELECT * FROM ${EDGES} WHERE target = ${bundle} AND project IS ${reach.project} ORDER BY source, position`,
-    ),
-  );
-  for (const scope of TEAM_WIDE) {
-    if (scope === reach.scope) continue;
-    const store = kernel.handleOn(scope, null);
-    if (store === null) continue;
-    const rows = read(store, sql`SELECT * FROM ${EDGES} WHERE target = ${bundle} ORDER BY source, position`);
-    if (!rows.ok) throw new Error(`record: its own statement is refused (${rows.code})`);
-    collect(rows.value);
-  }
-  return held;
 }
 
 // canon:qa6me6 — An edge is written on the object that depends on its target

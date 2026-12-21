@@ -15,7 +15,7 @@ function table(declared: Parameters<typeof declareTable>[0]): TableDeclaration {
 }
 
 /** The live record: one row per bundle not deleted, naming its live version, the producing team its creation wrote,
- *  whether a member authored the live version, its pending annotations as its last write left them, and its
+ *  whether a member has authored any live version of it, its pending annotations as its last write left them, and its
  *  re-evaluation flag. */
 export const BUNDLES = table({
   name: "bundles",

@@ -95,7 +95,7 @@ export function addressAnnotation(
     at,
   );
   const flagged = substantive
-    ? flagDependents(hold.kernel, reach, ctx, { cause: "substantive_annotation", source: held.target }, at)
+    ? flagDependents(hold.kernel, reach, ctx, { cause: "substantive_annotation", source: held.target }, at).flagged
     : [];
   return accept({
     annotation: Object.freeze({

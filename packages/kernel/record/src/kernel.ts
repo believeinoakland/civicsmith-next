@@ -59,6 +59,8 @@ export class Kernel {
   readonly catalog: CatalogEntry[];
   /** The record's handle in each scope a package was bound in. */
   readonly scopes = new Map<Scope, PackageStore | ProjectScopes>();
+  /** Whether the record has served a read or a write, after which nothing more is registered. */
+  private serving = false;
 
   constructor(clock: Clock) {
     this.clock = clock;
@@ -69,6 +71,19 @@ export class Kernel {
   static of(value: RecordKernel): Kernel {
     if (value instanceof Kernel) return value;
     throw new TypeError("record: a record kernel is made only by createRecord");
+  }
+
+  /** Marks the record as serving: its startup is over. */
+  serve(): void {
+    this.serving = true;
+  }
+
+  /** Throws once the record serves: a registration is made at startup, and a catalog, vocabulary or binding changed
+   *  while calls are served would judge the next write by what the last one was not. */
+  // canon:w090xd — The catalog is added to, never changed in place
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  starting(): void {
+    if (this.serving) throw new TypeError("record: a registration is made at startup, before the record serves a call");
   }
 
   /** The record's handle on the scope, or `null` when no package of that scope is bound; for the project scope, on the
@@ -127,6 +142,7 @@ export function createRecord(clock: Clock): RecordKernel {
 // canon:xvg0vd — The store's recorded producing team governs
 export function registerTeamReader(record: RecordKernel, reader: TeamReader): Outcome<true, TeamReaderRegistered> {
   const kernel = Kernel.of(record);
+  kernel.starting();
   if (kernel.teamReader !== null) return refuse("team_reader_registered");
   if (typeof reader !== "function") throw new TypeError("record: a team reader is a function");
   kernel.teamReader = reader;
@@ -156,6 +172,7 @@ export function bindRecordPackage<S extends Scope>(
   { readonly heldBy?: PackageName }
 > {
   const kernel = Kernel.of(record);
+  kernel.starting();
   if (kernel.packages.has(declaration.name)) return refuse("record_package_bound");
   const own = new Map<string, TypeValue>();
   for (const given of types) {
@@ -201,6 +218,7 @@ export function registerEdgeKind(
   meaning: string,
 ): Outcome<EdgeKind, EdgeKindMalformed | EdgeKindTaken, { readonly heldBy?: PackageName }> {
   const hold = Hold.of(given);
+  hold.kernel.starting();
   if (!isLowerWords(name) || !isStated(meaning)) return refuse("edge_kind_malformed");
   const held = hold.kernel.edgeKinds.get(name);
   if (held !== undefined) return refuse("edge_kind_taken", { heldBy: held.owner });
@@ -215,6 +233,7 @@ export function declareMechanicalOperation(
   fields: readonly string[],
 ): Outcome<MechanicalOperation, OperationMalformed | OperationTaken> {
   const hold = Hold.of(given);
+  hold.kernel.starting();
   if (!isLowerWords(name) || fields.length === 0 || !fields.every(isLowerWords)) return refuse("operation_malformed");
   if (hold.pkg.operations.has(name)) return refuse("operation_taken");
   const operation = new OperationValue(hold.pkg.name, name, fields);

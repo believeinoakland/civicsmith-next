@@ -1,23 +1,41 @@
 // Gated deletion, annotations and the cascade: what each records, what it flags, and what it refuses.
 import assert from "node:assert/strict";
-import type { AnnotationId, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import type { AnnotationId, Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addressAnnotation,
   agedFlags,
   annotate,
   annotationsOf,
+  bindRecordPackage,
   bundleHistory,
   cascade,
+  changeState,
   changesAfter,
   deleteBundle,
   type Promoted,
   promote,
   readBundle,
   recordReevaluation,
+  registerCheck,
+  type StateName,
   type VersionKey,
 } from "../../contract.ts";
-import { cites, documentOf, type Fields, id, inline, inTx, refusedWith, value, type World, world } from "./support.ts";
+import {
+  bindTerms,
+  cites,
+  documentOf,
+  type Fields,
+  id,
+  inline,
+  inTx,
+  MEMO_TYPE,
+  MEMOS,
+  refusedWith,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
 
@@ -42,6 +60,11 @@ function graph(w: World) {
   const far = create(w, { references: [cites(citer.bundle)] });
   return { source, citer, severed, far };
 }
+
+const remove = (w: World, bundle: { readonly bundle: Id<string>; readonly version: VersionKey }) =>
+  inTx(w.notesStore, (tx) =>
+    deleteBundle(w.notes, tx, w.ctx.ann, { bundle: bundle.bundle, base: bundle.version, reason: "A duplicate." }),
+  );
 
 // Every flag set before now: the clock moves on a millisecond, so a flag set at this instant is older than no time.
 const flagsOf = (w: World) => {
@@ -73,6 +96,7 @@ export const Cases = casesObject({
           reason: "A duplicate.",
         },
         flagged: [citer.bundle, severed.bundle].sort(),
+        unreached: [],
       });
       refusedWith(readBundle(w.notes, w.ctx.ann, source.bundle), "bundle_unknown");
       const history = value(bundleHistory(w.notes, w.ctx.ann, source.bundle, 0, 10));
@@ -245,11 +269,13 @@ export const Cases = casesObject({
           bundle: citer.bundle,
           setAt: "2026-12-21T09:30:00.250Z",
           event: { cause: "upstream_retraction", source: source.bundle },
+          later: [],
         },
         {
           bundle: severed.bundle,
           setAt: "2026-12-21T09:30:00.250Z",
           event: { cause: "upstream_retraction", source: source.bundle },
+          later: [],
         },
       ].sort((a, b) => a.bundle.localeCompare(b.bundle)),
     );
@@ -309,5 +335,142 @@ export const Cases = casesObject({
       [severed.bundle],
     );
     assert.deepEqual(agedFlags(w.notes, w.ctx.ann, 5_000, second.next, 1).flags, []);
+  },
+  // canon:aj9ta0 — Every edge's target resolves
+  // canon:1zq178 — A retired object is not citable by any path
+  "a bundle removed by gated deletion is never newly cited": async (s) => {
+    const w = await world(s);
+    const source = create(w);
+    value(remove(w, source));
+    const refused = inTx(w.notesStore, (tx) =>
+      promote(w.notes, tx, w.ctx.ann, {
+        target: { create: NOTE, year: 2026, slug: null },
+        writer: { writer: "authored" },
+        files: [inline("bundle.md", documentOf("note", { references: [cites(source.bundle)] }))],
+        resolves: [],
+      }),
+    );
+    refusedWith(refused, "checks_failed");
+    assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["edge_target_deleted"]);
+  },
+
+  // canon:vts0jw — A deletion needs a reason, preservation and a cascade
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a gated deletion names the dependents held in another team-wide scope, which its commit cannot flag": async (s) => {
+    const w = await world(s);
+    const terms = bindTerms(w);
+    const source = create(w);
+    const citer = create(w, { references: [cites(source.bundle)] });
+    const term = value(
+      inTx(terms.store, (tx) =>
+        promote(terms.hold, tx, w.ctx.ann, {
+          target: { create: "term" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("term", { references: [cites(source.bundle)] }))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    const deleted = value(remove(w, source));
+    assert.deepEqual(deleted.flagged, [citer.bundle]);
+    assert.deepEqual(deleted.unreached, [term.bundle]);
+  },
+
+  // canon:cqpe2q — A cascade flags every direct dependent
+  // canon:tnxf4b — The removal of cited material is never silent
+  "an event reaching a bundle already flagged is read beside the event that set the flag": async (s) => {
+    const w = await world(s);
+    const { source, citer } = graph(w);
+    value(
+      inTx(w.notesStore, (tx) =>
+        cascade(w.notes, tx, w.ctx.scheduler, { cause: "source_status", source: source.bundle }),
+      ),
+    );
+    w.clock.advance(7);
+    const deleted = value(remove(w, source));
+    assert.ok(deleted.flagged.includes(citer.bundle));
+    const flag = flagsOf(w).find((one) => one.bundle === citer.bundle);
+    assert.deepEqual(flag?.event, { cause: "source_status", source: source.bundle });
+    assert.equal(flag?.setAt, "2026-12-21T09:30:00.250Z");
+    assert.deepEqual(flag?.later, [
+      { at: "2026-12-21T09:30:00.257Z", event: { cause: "gated_deletion", source: source.bundle } },
+    ]);
+  },
+
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "a revision, a state change or an annotation of a flagged bundle keeps its flag and writes it pending": async (s) => {
+    const w = await world(s);
+    const { source, citer } = graph(w);
+    value(
+      inTx(w.notesStore, (tx) =>
+        cascade(w.notes, tx, w.ctx.scheduler, { cause: "source_status", source: source.bundle }),
+      ),
+    );
+    const revised = value(
+      inTx(w.notesStore, (tx) =>
+        promote(w.notes, tx, w.ctx.ann, {
+          target: { bundle: citer.bundle, base: citer.version },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("note", { references: [cites(source.bundle)], title: "Revised" }))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    assert.equal(value(readBundle(w.notes, w.ctx.ann, citer.bundle)).fields.reeval_pending, true);
+    value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, citer.bundle, "Does this still hold?")));
+    const moved = value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: citer.bundle,
+          base: revised.version,
+          to: "verified" as StateName,
+          reason: "It was checked.",
+        }),
+      ),
+    );
+    const view = value(readBundle(w.notes, w.ctx.ann, citer.bundle));
+    assert.equal(view.version, moved.version);
+    assert.equal(view.fields.reeval_pending, true);
+    assert.ok(
+      flagsOf(w).some((flag) => flag.bundle === citer.bundle),
+      "only a recorded re-evaluation clears it",
+    );
+  },
+
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "a re-evaluation of a bundle another package owns, or one the gate finds an error in, is refused": async (s) => {
+    const w = await world(s);
+    value(
+      registerCheck(w.notes, {
+        name: "revision_titled",
+        invariant: 9,
+        appliesTo: "every",
+        scopes: ["corpus"],
+        readsAcross: [],
+        codes: ["untitled"],
+        judge: (subject) =>
+          subject.replaces !== null && subject.fields.title === "Untitled"
+            ? [{ code: "untitled" as const, severity: "error" as const, path: null }]
+            : [],
+      }),
+    );
+    const memos = value(bindRecordPackage(w.record, w.stores.corpus, MEMOS(), [MEMO_TYPE]));
+    const source = create(w);
+    const citer = create(w, { references: [cites(source.bundle)], title: "Untitled" });
+    value(
+      inTx(w.notesStore, (tx) =>
+        cascade(w.notes, tx, w.ctx.scheduler, { cause: "source_status", source: source.bundle }),
+      ),
+    );
+    refusedWith(
+      inTx(w.notesStore, (tx) => recordReevaluation(memos, tx, w.ctx.ann, citer.bundle, citer.version, "Looked.")),
+      "type_not_owned",
+    );
+    const refused = inTx(w.notesStore, (tx) =>
+      recordReevaluation(w.notes, tx, w.ctx.ann, citer.bundle, citer.version, "Looked."),
+    );
+    refusedWith(refused, "checks_failed");
+    assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["untitled"]);
+    assert.ok(flagsOf(w).some((flag) => flag.bundle === citer.bundle));
   },
 });

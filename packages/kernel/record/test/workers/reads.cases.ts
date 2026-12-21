@@ -99,6 +99,8 @@ export const Cases = casesObject({
     const w = await world(s);
     const source = note(w);
     const landed = value(caseOf(w, { references: [cites(source.bundle)] })) as Promoted;
+    // A citation held in a project's scope is not yet read from its target's side: the record lists no project, and a
+    // read across scopes waits on a read model fed by the change feed (question raised on gse9ge).
     assert.deepEqual(value(dependentsOf(w.notes, w.ctx.scheduler, source.bundle)), []);
     const citer = note(w, { references: [cites(source.bundle)] });
     assert.deepEqual(value(dependentsOf(w.notes, w.ctx.bo, source.bundle)), [

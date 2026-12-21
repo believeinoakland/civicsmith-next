@@ -38,7 +38,13 @@ export function deleteBundle(
   if (deletion.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isStated(deletion.reason)) return refuse("reason_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
-  const flagged = flagDependents(hold.kernel, reach, ctx, { cause: "gated_deletion", source: deletion.bundle }, at);
+  const { flagged, unreached } = flagDependents(
+    hold.kernel,
+    reach,
+    ctx,
+    { cause: "gated_deletion", source: deletion.bundle },
+    at,
+  );
   const entry: DeletionEntry = Object.freeze({
     bundle: deletion.bundle,
     version: live.row.version,
@@ -65,5 +71,5 @@ export function deleteBundle(
     live.row.version,
     at,
   );
-  return accept(Object.freeze({ landed: "deleted", entry, flagged }));
+  return accept(Object.freeze({ landed: "deleted", entry, flagged, unreached }));
 }

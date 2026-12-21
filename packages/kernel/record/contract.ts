@@ -75,12 +75,17 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** Takes the clock every write's instant is read from, and returns a record kernel holding no package yet and only
  *  the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and front
- *  matter readable; state and transitions legal for the type at the bundle's stamp; a binding transition authored by
- *  a member; every edge's kind registered and its target resolving to a held or a preserved retired bundle; a
- *  project's citations within the bound on its state surface, refused before anything is written; written files
- *  complete, with a log entry and a refreshed last-updated instant; base coherence; and a mechanical write changing
- *  only its operation's fields. Required edges, being a type's, are checks its owner registers. Every guarantee the
- *  store states about a bundle is enforced here, on the write side, whatever gate the producing surface ran first. */
+ *  matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
+ *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
+ *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every
+ *  edge's kind registered and its target resolving to a held or a preserved retired bundle, a bundle removed by gated
+ *  deletion resolving only for edges held before; a project's citations within the bound on its state surface,
+ *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
+ *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
+ *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
+ *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
+ *  ran first. Every registration (packages, the team reader, checks, audit checks, edge kinds and mechanical
+ *  operations) is made at startup: once the record has served a read or a write, one is a defect and throws. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -598,8 +603,9 @@ export type Accreting = { readonly bundle: Id<string>; readonly accretive: true 
 export type Migrating = { readonly bundle: Id<string>; readonly base: VersionKey; readonly migrateTo: number };
 
 /** What a write is asked to do: its target (a creation, a replayed creation, a revision, an accretive add or a
- *  migration), how it was written, its files, and the diverged branches (each of this bundle) it resolves, if any. The bundle's document is the file
- *  `bundle.md`; its front matter is the record's word on the bundle's type, state and edges, never a field beside it. */
+ *  migration), how it was written, its files, and the diverged branches (each of this bundle) it resolves, if any. The
+ *  bundle's document is the file `bundle.md`; its front matter is the record's word on the bundle's type, state and
+ *  edges, never a field beside it. */
 // canon:3sxgpd — The document's own bytes are the record's word on what it is
 export type Promotion = {
   readonly target: Creation | Replaying | Revising | Accreting | Migrating;
@@ -662,6 +668,9 @@ export type FileOversize = "file_oversize";
 export const INLINE_MAX: number = INLINE_MAXImpl;
 /** The write names a resolved branch that is not one of this bundle's kept branches. */
 export type BranchUnknown = "branch_unknown";
+/** A revision or a migration names a base that is not a version of its bundle. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type BaseUnknown = "base_unknown";
 /** The accretive write changes or removes something already held. */
 // canon:m3y9mz — Accretive adds need no base check
 export type NotAccretive = "not_accretive";
@@ -675,8 +684,10 @@ export type StampChanged = "stamp_changed";
 /** A mechanical creation names a state other than its type's lowest. */
 // canon:ja743p — A mechanical write changes only its operation's declared fields
 export type CreationNotLowest = "creation_not_lowest";
-/** An authored revision of a bundle whose live version a member authored is made by a call that is not a member's own:
- *  the context's class is not the interface's. A machine never writes an authored correction onto a member's bundle. */
+/** An authored revision or migration of a bundle a member has authored (any live version of it, whatever writes came
+ *  after) is made by a call that is not a member's own: the context's class is not the interface's. A machine never
+ *  writes an authored correction onto a member's bundle; an accretive add, which corrects nothing, is not refused
+ *  so. */
 // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
 export type CorrectionUnauthored = "correction_unauthored";
 /** The id could not be allocated; the detail carries the store's code. */
@@ -726,6 +737,7 @@ export const promote: (
   | DigestMismatch
   | PathMalformed
   | FileOversize
+  | BaseUnknown
   | BranchUnknown
   | NotAccretive
   | FieldsUndeclared
@@ -795,7 +807,9 @@ export type TransitionUnauthored = "transition_unauthored";
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export type ReasonMissing = "reason_missing";
 /** The state entered is retired and a live edge cites the bundle; the detail names the citing bundles the caller may
- *  see. The citation is withdrawn first, by the path its kind has. */
+ *  see. The citation is withdrawn first, by the path its kind has. The edges read are those held where the hold is and
+ *  in each team-wide scope; a citation held in another project's scope is not yet seen. A revision through `promote`
+ *  that enters a retired state is refused by the gate alike, with `checks_failed`. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export type RetirementCited = "retirement_cited";
 
@@ -846,19 +860,25 @@ export type DeletionEntry = {
   readonly reason: string;
 };
 
-/** What a gated deletion answers: its deletion-record entry, and the bundles its cascade flagged. */
+/** What a gated deletion answers: its deletion-record entry, the bundles its cascade flagged, and the dependents it saw
+ *  held in another scope, which its commit cannot flag and which it names so that their removal is not silent. */
+// canon:tnxf4b — The removal of cited material is never silent
 export type Deleted = {
   readonly landed: "deleted";
   readonly entry: DeletionEntry;
   readonly flagged: readonly Id<string>[];
+  readonly unreached: readonly Id<string>[];
 };
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and a deletion, and, as an authored act in that transaction, adds the reason to the record's
  *  append-only deletion record, removes the bundle from the live record while every version it had stays in its
- *  history, and runs the cascade with the cause `gated_deletion` over every bundle that refers to it, by an edge of any
- *  kind, citations included. Returns what landed, or refuses; a refusal writes nothing. The deleted bundle's id is
- *  never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own op. */
+ *  history, and runs the cascade with the cause `gated_deletion` over every bundle held where the hold is that refers
+ *  to it, by an edge of any kind, citations included; a dependent held in another team-wide scope, which this commit
+ *  cannot flag, is named in `unreached`, and one held in another project's scope is not yet seen. Returns what landed,
+ *  or refuses; a refusal writes nothing. The deleted bundle's id is
+ *  never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own
+ *  op. */
 // canon:y4j8sg — Gated deletion
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 // canon:tnxf4b — The removal of cited material is never silent
@@ -914,7 +934,7 @@ export type AnnotationEmpty = "annotation_empty";
 export type AnnotationHeld = "annotation_held";
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
- *  call's context , the bundle annotated and the annotation's text, and adds the annotation, pending, to the
+ *  call's context, the bundle annotated and the annotation's text, and adds the annotation, pending, to the
  *  append-only annotations its target holds: its id composed from the target, the record's instant and the context's
  *  author. The add is accretive: the target gets no new version and its state surface is not promoted. Returns the
  *  annotation, or refuses. */
@@ -939,7 +959,7 @@ export type AnnotationAddressed = "annotation_addressed";
 export type ResponseMissing = "response_missing";
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
- *  call's context , a pending annotation, the response and whether the change it answers with is substantive, and adds
+ *  call's context, a pending annotation, the response and whether the change it answers with is substantive, and adds
  *  the addressing, with the record's instant and the context's author, beside the annotation, which is itself never
  *  changed. The annotation is addressed from then on. A substantive answer runs the cascade with the cause
  *  `substantive_annotation` over the annotated bundle's dependents in the same transaction. Returns the annotation as
@@ -986,9 +1006,16 @@ export type CascadeEvent = {
   readonly source: Id<string>;
 };
 
-/** A bundle's re-evaluation flag: when it was set and the event that set it. */
+/** A bundle's re-evaluation flag: when it was set and the event that set it, and every event that reached the bundle
+ *  after it while the flag stood, oldest first, each with its instant. */
 // canon:cqpe2q — A cascade flags every direct dependent
-export type ReevaluationFlag = { readonly bundle: Id<string>; readonly setAt: Instant; readonly event: CascadeEvent };
+// canon:tnxf4b — The removal of cited material is never silent
+export type ReevaluationFlag = {
+  readonly bundle: Id<string>;
+  readonly setAt: Instant;
+  readonly event: CascadeEvent;
+  readonly later: readonly { readonly at: Instant; readonly event: CascadeEvent }[];
+};
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle with a
@@ -1010,7 +1037,7 @@ export const cascade: (
 export type NotFlagged = "not_flagged";
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
- *  call's context , a flagged bundle, the version it starts from and the re-evaluation's note, and records the
+ *  call's context, a flagged bundle, the version it starts from and the re-evaluation's note, and records the
  *  re-evaluation, which alone clears the flag; returns what landed, or refuses. Whether anything is re-run by itself,
  *  and how far, is not promised. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
