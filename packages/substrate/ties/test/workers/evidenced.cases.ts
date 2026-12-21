@@ -370,7 +370,11 @@ export const Cases = casesObject({
     const again = value(
       await act(w, attachStepSource, { relation, entity: person, passage: onPage(document, 2) }),
     ).written;
-    value(await act(w, withdrawStepSource, { connection: again.id, reason: "an administrator's" }, w.ctx.ada));
+    refusedWith(
+      await act(w, withdrawStepSource, { connection: again.id, reason: "an administrator's" }, w.ctx.ada),
+      "not_the_author",
+    );
+    value(await act(w, withdrawStepSource, { connection: again.id, reason: "misread too" }));
     assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ann, relation), []);
   },
 

@@ -191,7 +191,11 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, withdrawConnection, { connection: made.id, reason: "mistaken" })).written, {
       connection: made.id,
     });
-    value(await act(w, withdrawConnection, { connection: bos.id, reason: "an administrator's" }, w.ctx.ada));
+    refusedWith(
+      await act(w, withdrawConnection, { connection: bos.id, reason: "an administrator's" }, w.ctx.ada),
+      "not_the_author",
+    );
+    value(await act(w, withdrawConnection, { connection: bos.id, reason: "mine" }, w.ctx.bo));
     refusedWith(await act(w, withdrawConnection, { connection: made.id, reason: "again" }), "connection_unknown");
     const listed = value(await act(w, connectionsOf, { of: b, after: null, limit: 10 }));
     assert.deepEqual(listed.items, []);

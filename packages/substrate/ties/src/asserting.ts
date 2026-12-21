@@ -88,8 +88,9 @@ export async function assertRun(
 }
 
 /** Withdraws a standing connection of one of the kinds given, as the act of the member who asserted or attached it,
- *  or of an administrator, the withdrawal kept beside it. Another member's connection stands on their word until they
- *  withdraw it, as a placement in a theme does. */
+ *  the withdrawal kept beside it. Another member's connection stands on their word until they withdraw it; an
+ *  administrator's powers do not include withdrawing it. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:xx89t3 — Every authored act is attributed
 export async function withdrawRun(
@@ -105,7 +106,7 @@ export async function withdrawRun(
   const held = standingConnection(state, ctx, args.connection, kinds);
   if (held === null) return refuse("connection_unknown");
   const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;
-  if (author !== ctx.caller && !ctx.sight.administers) return refuse("not_the_author");
+  if (author !== ctx.caller) return refuse("not_the_author");
   const reason = memberText(args.reason, PROSE_MAX);
   if (reason === null) return refuse("text_malformed");
   return transact(state.store, state.attribution(ctx), (tx) => {

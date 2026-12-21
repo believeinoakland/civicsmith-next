@@ -319,7 +319,7 @@ export const assertConnection: Op<
 /** The caller neither asserted (or attached) the connection nor administers. */
 export type NotTheAuthor = "not_the_author";
 
-/** Takes a member's connection and a reason, and withdraws it (its author, or an administrator), the withdrawal
+/** Takes a member's connection and a reason, and withdraws it (its author alone), the withdrawal
  *  kept. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const withdrawConnection: Op<
@@ -473,7 +473,7 @@ export const attachStepSource: Op<
   "authored"
 > = attachStepSourceImpl;
 
-/** Takes an attached source and a reason, and withdraws it (the member who attached it, or an administrator); the
+/** Takes an attached source and a reason, and withdraws it (the member who attached it alone); the
  *  declared hop is walked as declared again. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const withdrawStepSource: Op<
