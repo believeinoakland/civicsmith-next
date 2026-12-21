@@ -1,0 +1,493 @@
+// The contract of `found/calc`: the pure engine of calculations. Figures read exactly as printed and worked on as
+// exact decimals, never floating point; recipes written as data in one closed grammar, checked before anything runs
+// and evaluated over their bound inputs with a trace of every step; the key a result is kept under; and recorded
+// random draws with their exact interval. It reads nothing but its arguments: the one hash and the canonical JSON it
+// keys and draws with are the caller's, given as a `Hashing`.
+
+import type { Jurisdiction, Office } from "@civicsmith/found-civil-time";
+import type { JsonValue } from "@civicsmith/found-jurisdictions";
+
+// ---- exact decimals ----
+
+declare const decimalBrand: unique symbol;
+
+/** An exact decimal: a whole number scaled by a power of ten. Made only by `parseDecimal` and this package's
+ *  arithmetic. */
+export type Decimal = { readonly n: bigint; readonly s: number } & { readonly [decimalBrand]: true };
+
+/** Takes a signed decimal string (digits, at most one point, no exponent) and returns it as a decimal, or `null`. */
+export declare function parseDecimal(text: string): Decimal | null;
+
+/** Takes a decimal and returns its signed decimal string, written to its own number of places. */
+export declare function decimalText(d: Decimal): string;
+
+/** Takes two decimals and returns their exact sum. */
+export declare function addDecimals(a: Decimal, b: Decimal): Decimal;
+
+/** Takes two decimals and returns -1, 0 or 1 as the first is less than, equal to or greater than the second. */
+export declare function compareDecimals(a: Decimal, b: Decimal): -1 | 0 | 1;
+
+// ---- figures ----
+
+/** How exactly a figure is known: as printed, rounded in print ("4.2 million"), approximate ("about 40"), or a range. */
+export type Precision = "exact" | "rounded" | "approximate" | "range";
+
+/** A single figure: its value as unsigned decimal digits, its sign, its unit (`percent`, say) and its ISO currency
+ *  code when it has them, its precision, and the text it was read from. */
+export interface SingleFigure {
+  readonly value: string;
+  readonly sign: "+" | "-";
+  readonly precision: "exact" | "rounded" | "approximate";
+  readonly unit?: string;
+  readonly currency?: string;
+  readonly asRead?: string;
+}
+
+/** A range: its low and high bounds as signed decimal strings, the sign of its low bound, whether it was qualified
+ *  as approximate, its unit and currency, and the text it was read from. */
+export interface RangeFigure {
+  readonly low: string;
+  readonly high: string;
+  readonly sign: "+" | "-";
+  readonly precision: "range";
+  readonly approximate?: boolean;
+  readonly unit?: string;
+  readonly currency?: string;
+  readonly asRead?: string;
+}
+
+/** A figure, held exactly as digits: `$4.2 million` is `4200000`, never a float of it. */
+export type Figure = SingleFigure | RangeFigure;
+
+/** Why a text or value is not a figure. */
+export type FigureFault =
+  /** No figure is stated. */
+  | "empty"
+  /** The text is not a figure this engine reads. */
+  | "not_a_figure"
+  /** A parenthesis is opened and not closed, or the reverse. */
+  | "parenthesis_unbalanced"
+  /** The figure carries two signs. */
+  | "two_signs"
+  /** A word after the digits is not a scale word. */
+  | "scale_word_unknown"
+  /** The figure carries two currency marks. */
+  | "two_currencies"
+  /** The figure is both a currency amount and a percentage. */
+  | "currency_and_percent"
+  /** A range's two figures name different currencies. */
+  | "range_currencies_differ"
+  /** A range mixes a percentage and an amount. */
+  | "range_mixes_percent"
+  /** A range's first figure is above its second. */
+  | "range_inverted"
+  /** A value given as a figure does not have a figure's fields. */
+  | "fields_invalid";
+
+/** The value is not a figure, with which fault. */
+export interface FigureInvalid {
+  readonly ok: false;
+  readonly code: "figure_invalid";
+  readonly fault: FigureFault;
+}
+
+/** Takes a figure as printed (digits with separators and a decimal point, a currency sign or code, a minus sign or
+ *  parentheses, a percent sign, a scale word, a qualifier such as "about", or two figures joined as a range) and
+ *  returns it, or refuses it. */
+export declare function parseFigure(text: string): ({ readonly ok: true } & Figure) | FigureInvalid;
+
+/** The interval a figure may stand for: its bounds, its precision, whether it is approximate, its unit and currency.
+ *  A rounded figure stands for half its printed unit either side. */
+export interface FigureReading {
+  readonly lo: Decimal;
+  readonly hi: Decimal;
+  readonly precision: Precision;
+  readonly approximate: boolean;
+  readonly unit?: string;
+  readonly currency?: string;
+}
+
+/** Takes a figure and returns the interval it may stand for, or refuses it when it is not a figure. */
+export declare function figureReading(figure: Figure): ({ readonly ok: true } & FigureReading) | FigureInvalid;
+
+/** The operands differ in unit or currency where the operation needs them alike. */
+export interface UnitMismatch {
+  readonly ok: false;
+  readonly code: "unit_mismatch";
+}
+
+/** No number of places or no rounding mode is stated, or one stated is outside its list. */
+export interface RoundingUnstated {
+  readonly ok: false;
+  readonly code: "rounding_unstated";
+}
+
+/** Why an answer is undetermined: a code a reader binds to words. */
+export type UndeterminedCode =
+  /** The divisor is zero. */
+  | "division_by_zero"
+  /** The divisor is a range that includes zero. */
+  | "divisor_spans_zero"
+  /** An approximate figure settles no comparison. */
+  | "approximate_unsettled"
+  /** The two figures' readings overlap. */
+  | "readings_overlap"
+  /** A cell is empty. */
+  | "cell_empty"
+  /** A cell does not read as its field's type; it is never coerced. */
+  | "cell_mistyped"
+  /** A condition cannot be decided for the row. */
+  | "condition_undecided"
+  /** A range cannot be placed in an ordering. */
+  | "range_unordered"
+  /** Civil time could not count or compare the row's dates. */
+  | "time_undetermined"
+  /** No resolver for the join's identifier space was given. */
+  | "resolver_absent"
+  /** The resolver does not recognize the identifier in its space. */
+  | "identifier_unresolved"
+  /** The crosswalk lists no partner for the value. */
+  | "crosswalk_unmatched"
+  /** A total over rows of which some are undetermined. */
+  | "total_undetermined"
+  /** An input of the step is undetermined. */
+  | "input_undetermined";
+
+/** An undetermined answer, with why. */
+export interface Undetermined {
+  readonly undetermined: true;
+  readonly why: UndeterminedCode;
+}
+
+/** How a rounding is stated: whole places from 0 to 64, and the mode. */
+export interface Rounding {
+  readonly places: number;
+  readonly mode: "half_even" | "half_up" | "down" | "up";
+}
+
+/** The rounding a ratio is taken to when the recipe states none: 12 places, half to even. */
+export declare const ratioDefault: { readonly places: 12; readonly mode: "half_even" };
+
+/** Takes two figures of one unit and currency and returns their exact sum, or refuses. */
+export declare function add(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+
+/** Takes two figures of one unit and currency and returns their exact difference, the first less the second. */
+export declare function subtract(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+
+/** Takes two figures, of which at most one carries a unit or currency (which the product keeps), and returns their
+ *  exact product. */
+export declare function multiply(a: Figure, b: Figure): Figure | FigureInvalid | UnitMismatch;
+
+/** Takes two figures and a stated rounding, and returns the quotient to those places under that mode; a range's
+ *  bounds are rounded outward so the result still bounds every reading. Division by zero is undetermined. */
+// canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
+export declare function divide(
+  a: Figure,
+  b: Figure,
+  rounding: Rounding,
+): Figure | Undetermined | FigureInvalid | UnitMismatch | RoundingUnstated;
+
+/** Takes two figures of one unit and currency and returns how the first stands to the second as a labeled computed
+ *  fact: `equal` only for two exact figures of one value, a rounded figure standing for half a unit either side, an
+ *  approximate one settling nothing. */
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+export declare function relate(
+  a: Figure,
+  b: Figure,
+): "lower" | "equal" | "higher" | Undetermined | FigureInvalid | UnitMismatch;
+
+/** The fields whose values must agree across a sum of money facts, each with the code a sum over disagreeing values
+ *  is refused with: kind, phase and stage, basis, currency, and period. */
+export declare const sumRule: readonly (readonly [
+  "kind" | "phase" | "stage" | "basis" | "currency" | "period",
+  "sum_mixed_kind" | "sum_mixed_stage" | "sum_mixed_basis" | "sum_mixed_currency" | "sum_mixed_period",
+])[];
+
+// ---- recipes ----
+
+/** The version of the grammar a recipe is written in and evaluated under. */
+// canon:xhchyn — Method version
+// canon:xkehs3 — A new kind of step is a change of method version
+export type MethodVersion = "bio-calc/1";
+
+/** The method version this engine evaluates. */
+export declare const methodVersion: MethodVersion;
+
+/** The types a table's field is declared with. */
+export type FieldType = "string" | "number" | "integer" | "date" | "datetime" | "boolean";
+
+/** The types a table's field is declared with, in order. */
+export declare const fieldTypes: readonly FieldType[];
+
+/** A table's field: its name and type, and, for a value composed from more than one quantity, whether it is a
+ *  combined measure under the rule on combined measures. */
+export interface TableField {
+  readonly name: string;
+  readonly type: FieldType;
+  readonly composed?: "combined_measure" | "other";
+}
+
+/** A condition on a row: a field, a test, and a literal (two for `between`, one or more for `in`). */
+export interface Condition {
+  readonly field: string;
+  readonly test: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "between";
+  readonly value: string | boolean | number | readonly (string | boolean | number)[];
+}
+
+/** One step of a recipe, named by `as` for the steps after it, of one of the closed grammar's forms. `group` keeps the
+ *  identifier the grammar has always had. */
+export type Step = { readonly as: string } & (
+  | { readonly op: "select"; readonly from: string; readonly where: readonly Condition[] }
+  | { readonly op: "count"; readonly from: string }
+  | { readonly op: "sum"; readonly from: string; readonly field: string }
+  | { readonly op: "difference"; readonly a: string; readonly b: string }
+  | {
+      readonly op: "ratio";
+      readonly numerator: string;
+      readonly denominator: string;
+      readonly places?: number;
+      readonly mode?: Rounding["mode"];
+    }
+  | {
+      readonly op: "share";
+      readonly part: string;
+      readonly whole: string;
+      readonly field?: string;
+      readonly places?: number;
+      readonly mode?: Rounding["mode"];
+    }
+  | {
+      readonly op: "group";
+      readonly from: string;
+      readonly by: readonly string[];
+      readonly measure: { readonly op: "count" } | { readonly op: "sum"; readonly field: string };
+    }
+  | {
+      readonly op: "span";
+      readonly from: string;
+      readonly start: string;
+      readonly end: string;
+      readonly unit: "days" | "business days" | "hours" | "months" | "years";
+      readonly into?: string;
+    }
+  | { readonly op: "compare"; readonly a: string; readonly b: string }
+  | { readonly op: "round"; readonly of: string; readonly places: number; readonly mode: Rounding["mode"] }
+  | {
+      readonly op: "join";
+      readonly left: string;
+      readonly right: string;
+      readonly on: { readonly left: string; readonly right: string };
+      readonly space?: string;
+      readonly crosswalk?: { readonly input: string; readonly left: string; readonly right: string };
+    }
+  | { readonly op: "sort"; readonly from: string; readonly by: string; readonly order: "asc" | "desc" }
+);
+
+/** A recipe: the steps of a calculation, as data in the closed grammar. Its method version, its named inputs (tables
+ *  or figures), its steps in order, and the step whose value is its output. Nothing in it is ever run as code. */
+// canon:z55cag — Recipe
+// canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
+export interface Recipe {
+  readonly method: MethodVersion;
+  readonly inputs: readonly { readonly name: string; readonly kind: "table" | "figure" }[];
+  readonly steps: readonly Step[];
+  readonly output: string;
+}
+
+/** Why a recipe is not in the grammar. */
+export type RecipeFaultCode =
+  /** A field or value is not of its form; any other step is refused naming the step. */
+  | "recipe_invalid"
+  /** The recipe names another method version. */
+  | "method_unknown"
+  /** A step names an input or step not defined before it. */
+  | "name_undefined"
+  /** A join names neither an identifier space nor a crosswalk. */
+  | "join_unkeyed";
+
+/** One fault of a recipe: its code, the step (by `as`, or index when it has none; `null` for the recipe itself) and
+ *  the field it is in. */
+export interface RecipeFault {
+  readonly code: RecipeFaultCode;
+  readonly step: string | number | null;
+  readonly field: string | null;
+}
+
+/** Takes a value and returns whether it is a recipe in the closed grammar, with every fault found. */
+// canon:0fw818 — The grammar is closed, and any other step is refused by name
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+// canon:nc5nfq — Rounding states its mode, and rounding with no stated mode is refused
+export declare function checkRecipe(
+  recipe: unknown,
+): { readonly ok: true; readonly recipe: Recipe } | { readonly ok: false; readonly errors: readonly RecipeFault[] };
+
+/** A table bound to an input: its fields, and its rows as row objects keyed by field name, or as a function that
+ *  returns a new iterator over arrays of cells in field order on each pass, so a large table is streamed. */
+export interface TableInput {
+  readonly fields: readonly TableField[];
+  readonly rows: readonly { readonly [field: string]: JsonValue }[] | (() => Iterator<readonly JsonValue[]>);
+}
+
+/** What a recipe is evaluated over: each input's name bound to a table or a figure. */
+export type Bindings = { readonly [input: string]: TableInput | Figure };
+
+/** What the caller gives an evaluation besides its bindings: the normalizer of identifiers a join through a space
+ *  reads (`found/id-spaces`' recognition, given by the caller); the jurisdiction and office business days are
+ *  counted on; and the table inputs whose rows are people, which no composed value may order. */
+export interface EvaluateOptions {
+  readonly resolveId?: (space: string, value: string) => string | null;
+  readonly jurisdiction?: Jurisdiction;
+  readonly office?: Office;
+  readonly peopleInputs?: readonly string[];
+}
+
+/** A row a step set aside as undetermined, and why. */
+export interface SetAside {
+  readonly row: number;
+  readonly why: UndeterminedCode;
+}
+
+/** One step of an evaluation's trace: the step, its op, its input row count (`null` for a value), its output (a
+ *  value, a table's row count, or undetermined), the rows it set aside, and the method version. */
+// canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
+export interface TraceStep {
+  readonly step: string;
+  readonly op: Step["op"];
+  readonly inputRows: number | null;
+  readonly output: Figure | Undetermined | "lower" | "equal" | "higher" | { readonly rows: number };
+  readonly setAside: readonly SetAside[];
+  readonly method: MethodVersion;
+}
+
+/** What an evaluation refuses. */
+export type EvaluationRefusalCode =
+  | RecipeFaultCode
+  /** An input of the recipe is not bound. */
+  | "input_unbound"
+  /** A bound input is not a table or figure of its kind, or a streamed table reads differently on a later pass. */
+  | "input_invalid"
+  /** A step's operands differ in unit or currency. */
+  | "unit_mismatch"
+  /** A sort names a text field, or a composed value that is not a combined measure, or one over people. */
+  | "sort_not_quantity"
+  /** A sum's rows disagree on a field of `sumRule`. */
+  | "sum_mixed_kind"
+  | "sum_mixed_stage"
+  | "sum_mixed_basis"
+  | "sum_mixed_currency"
+  | "sum_mixed_period";
+
+/** An evaluation refused: its code, the step it stopped at (or `null`), the recipe's faults when it was not in the
+ *  grammar, and the trace up to the step that stopped it. */
+export interface EvaluationRefused {
+  readonly ok: false;
+  readonly code: EvaluationRefusalCode;
+  readonly step: string | null;
+  readonly errors?: readonly RecipeFault[];
+  readonly trace: readonly TraceStep[];
+}
+
+/** An evaluation: the output step's value (a table is answered as its source was bound), the count of rows set aside,
+ *  and the trace. */
+export interface Evaluation {
+  readonly ok: true;
+  readonly result: Figure | Undetermined | "lower" | "equal" | "higher" | TableInput;
+  readonly undeterminedRows: number;
+  readonly trace: readonly TraceStep[];
+}
+
+/** Takes a recipe, its bindings and the options, checks the recipe, and evaluates each step in order over the bound
+ *  inputs. The same recipe over the same inputs gives the same result: nothing but the arguments is read. Every row
+ *  it cannot decide is set aside and named, never coerced and never read as zero. A sort orders by one numeric or
+ *  date field, ties kept in input order. Never throws for a refusal. */
+// canon:2gfktb — The same recipe over the same inputs gives the same result
+// canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+// canon:36ne80 — A sort orders by one numeric or date field, or by a combined measure only for things other than people
+export declare function evaluate(
+  recipe: Recipe,
+  bindings: Bindings,
+  options: EvaluateOptions,
+): Evaluation | EvaluationRefused;
+
+// ---- the one hash, given ----
+
+/** The hash and canonical JSON the caller gives, so the engine keys and draws with the record's one hash
+ *  (`kernel/grammar`'s, which a foundation cannot import): SHA-256 of a string's UTF-8 as 64 lower-case hexadecimal
+ *  characters, a SHA-256 fed in chunks, and the canonical text of a JSON value. */
+export interface Hashing {
+  readonly sha256: (text: string) => string;
+  readonly startSha256: () => { update(chunk: Uint8Array): unknown; digest(): string };
+  readonly canonicalJson: (value: JsonValue) => string;
+}
+
+/** Takes a recipe, the hashes of its inputs by name, the method version (this engine's when not given) and the
+ *  hashing, and returns the key its result is kept under: the hash of the canonical JSON of the recipe, the inputs
+ *  and the method version together, so an old result stays reproducible under its own version. */
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+export declare function resultKey(
+  recipe: Recipe,
+  inputHashes: { readonly [input: string]: string },
+  hashing: Hashing,
+  method?: string,
+): string;
+
+// ---- recorded draws ----
+
+/** A draw's frame is not a list of distinct strings. */
+export interface FrameInvalid {
+  readonly ok: false;
+  readonly code: "frame_invalid";
+}
+
+/** A draw's seed is empty. */
+export interface SeedInvalid {
+  readonly ok: false;
+  readonly code: "seed_invalid";
+}
+
+/** A draw asks for more keys than the frame holds, or fewer than none. */
+export interface DrawTooLarge {
+  readonly ok: false;
+  readonly code: "draw_too_large";
+  readonly n: number;
+  readonly frameSize: number;
+}
+
+/** A draw: the keys drawn, in rank order; the hash of the frame's sorted keys; the seed; and the method, so anyone
+ *  with the frame, the seed and any SHA-256 tool can reproduce it. */
+export interface Draw {
+  readonly ok: true;
+  readonly sample: readonly string[];
+  readonly frameHash: string;
+  readonly seed: string;
+  readonly method: string;
+}
+
+/** Takes a frame of distinct keys, how many to draw and the caller's recorded seed, and returns the `n` keys whose
+ *  SHA-256 of the seed, a newline and the key ranks lowest (ties by key). It reads no clock and no randomness of its
+ *  own. */
+export declare function draw(
+  frame: readonly string[],
+  n: number,
+  seed: string,
+  hashing: Hashing,
+): Draw | FrameInvalid | SeedInvalid | DrawTooLarge;
+
+/** The counts given for an interval are not whole numbers with 0 ≤ successes ≤ sample ≤ frame and a sample of at
+ *  least one, or the confidence is not a decimal strictly between 0 and 1. */
+export interface IntervalInvalid {
+  readonly ok: false;
+  readonly code: "interval_invalid";
+}
+
+/** Takes a frame's size, a sample's size, the successes found in the sample and a confidence (a decimal such as
+ *  `0.95`), and returns the counts in the frame bounding the proportion at that confidence: the exact hypergeometric
+ *  interval with equal tails, computed in whole numbers. */
+export declare function interval(
+  frameSize: number,
+  sampleSize: number,
+  successes: number,
+  confidence: string,
+): { readonly ok: true; readonly low: number; readonly high: number; readonly method: string } | IntervalInvalid;
