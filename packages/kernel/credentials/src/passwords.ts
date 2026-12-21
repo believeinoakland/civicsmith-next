@@ -101,9 +101,15 @@ type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown;
 type LiveLink = { readonly link: string; readonly member: Actor };
 
 /** The open link a presented secret names, or why it cannot be used. A link whose member is no longer active cannot
- *  be used either: deactivation withdraws it. */
+ *  be used either: deactivation withdraws it, and `inactive` (which outside a transaction withdraws it for good) says
+ *  whether the member is. */
 // canon:91cyry — Choose a new password
-function liveLink(cr: Credentials, presented: string): Outcome<LiveLink, LinkCode> {
+// canon:szpcqh — A member is never deleted
+function liveLink(
+  cr: Credentials,
+  presented: string,
+  inactive: (member: string) => boolean,
+): Outcome<LiveLink, LinkCode> {
   if (!RESET_FORM.test(presented)) return refuse("reset_unknown");
   const row = cr.one(
     sql`SELECT link, member, state, lapses_at FROM ${RESET_LINKS} WHERE digest = ${digestOf(presented)}`,
@@ -112,7 +118,7 @@ function liveLink(cr: Credentials, presented: string): Outcome<LiveLink, LinkCod
   if (row.state === "used") return refuse("reset_used");
   if (row.state === "withdrawn") return refuse("reset_withdrawn");
   if (cr.past(row.lapses_at)) return refuse("reset_expired");
-  if (!cr.active(String(row.member))) return refuse("reset_withdrawn");
+  if (inactive(String(row.member))) return refuse("reset_withdrawn");
   return accept({ link: String(row.link), member: row.member as Actor });
 }
 
@@ -202,6 +208,9 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
     provide(ops, H.withdrawResetLink, args.memberArg, (ctx, { member }) => {
       const admin = cr.administrator(ctx);
       if (!admin.ok) return admin;
+      // A deactivated member's link was withdrawn with their access, so none is left to withdraw.
+      // canon:szpcqh — A member is never deleted
+      cr.stillActive(member);
       return cr.write(ctx.caller, (tx) => {
         const now = cr.now();
         const withdrawn = exec(
@@ -215,14 +224,14 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
     // canon:91cyry — Choose a new password
     provide(ops, H.resetPassword, args.unknownArgs("link", "password"), async (_ctx, input) => {
       if (typeof input.link !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
-      const found = liveLink(cr, input.link);
+      const found = liveLink(cr, input.link, (member) => !cr.stillActive(member));
       if (!found.ok) return found;
       if (!strong(input.password)) return refuse("password_weak");
       const kept = await cr.prepare(input.password);
       const { member } = found.value;
       return cr.write(member, (tx) => {
         // Asked again in the one transaction that spends it, so a link is spent once whatever ran meanwhile.
-        const live = liveLink(cr, String(input.link));
+        const live = liveLink(cr, String(input.link), (member) => !cr.active(member));
         if (!live.ok) return live;
         cr.keepPassword(tx, member, kept);
         exec(
@@ -250,6 +259,15 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
           );
         return accept({ codes });
       });
+    }) ??
+    // canon:btggfk — Recovery codes
+    provide(ops, H.recoveryCodesLeft, args.noArgs, (ctx) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      const row = cr.one(
+        sql`SELECT COUNT(*) AS n FROM ${RECOVERY_CODES} WHERE member = ${session.value.member} AND spent_at IS NULL`,
+      );
+      return accept({ left: Number(row?.n ?? 0) });
     }) ??
     // canon:4bdaaa — Forgot your password
     provide(ops, H.recover, args.unknownArgs("handle", "code", "password"), async (_ctx, input) => {

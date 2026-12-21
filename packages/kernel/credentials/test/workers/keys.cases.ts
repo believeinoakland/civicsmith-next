@@ -7,6 +7,7 @@ import {
   type KeyEntry,
   keyRoster,
   keyStanding,
+  mintAiCredential,
   registerMemberKey,
   registerOwnKey,
   revokeOwnKey,
@@ -125,6 +126,7 @@ export const Cases = casesObject({
     assert.equal(await set(fay, "approved"), "member_not_active");
   },
 
+  // canon:3k91tn — Members
   "a member revokes their own key in any state; another's key and no key answer alike, and only an administrator restores it":
     async (state) => {
       const w = world(state);
@@ -199,7 +201,8 @@ export const Cases = casesObject({
       w.look(who, keyStanding, { member: actor(member), key });
     assert.deepEqual(await standing(ann), { accepted: false, why: "key_pending" });
     await w.done(fay, setKeyStatus, { member: actor("ann"), key: keyFor(1), status: "approved" });
-    for (const who of [ann, fay, OPERATOR_TOKEN, w.started.scheduler])
+    const assistant = (await w.done(ann, mintAiCredential, { principal: "self", scope: "read", days: 1 })).secret;
+    for (const who of [ann, fay, assistant, OPERATOR_TOKEN, w.started.scheduler])
       assert.deepEqual(await standing(who), { accepted: true, why: null });
     assert.deepEqual(await standing(fay, "fay"), { accepted: false, why: "key_absent" }, "another member's key");
     assert.deepEqual(await standing(fay, "ann", keyFor(2)), { accepted: false, why: "key_absent" });

@@ -1,14 +1,13 @@
 // AI credentials and runs through credentials' ops in workerd: minting, revoking and listing credentials, what sight
 // each carries, and opening, reading and closing runs.
 import assert from "node:assert/strict";
-import { deactivateMember, type ProjectId } from "@civicsmith/kernel-authority";
+import { deactivateMember, type ProjectId, reactivateMember } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   aiCredentials,
   closeRun,
-  keyStanding,
   mintAiCredential,
   openRun,
   type RunContext,
@@ -17,7 +16,7 @@ import {
   runOf,
 } from "../../contract.ts";
 import { AI_CREDENTIALS } from "../../src/tables.ts";
-import { actor, DAY, keyFor, refusedWith, world } from "./support.ts";
+import { actor, DAY, refusedWith, world } from "./support.ts";
 
 const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
 
@@ -102,6 +101,25 @@ export const Cases = casesObject({
     const anns = await mint(ann);
     await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
     refusedWith(await w.admitted(anns.secret), "sight_member_inactive", "deactivation ends her credential's access");
+    await w.done(fay, reactivateMember, { member: actor("ann") });
+    refusedWith(await w.admitted(anns.secret), "credential_revoked", "and it stays revoked once she is reactivated");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "a deactivated member's credential is revoked at its next call, and the team's credentials they minted stay": async (
+    state,
+  ) => {
+    const { w, fay, ann, mint } = await team(state);
+    const own = await mint(ann);
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    const teams = await mint(fay, "team");
+    refusedWith(await w.admitted(own.secret), "sight_member_inactive");
+    assert.notEqual(
+      w.rows(sql`SELECT revoked_at FROM ${AI_CREDENTIALS} WHERE credential = ${own.credential.id}`)[0]?.revoked_at,
+      null,
+    );
+    refusedWith(await w.admitted(own.secret), "credential_revoked");
+    assert.equal((await w.admit(teams.secret)).class, "assistant");
   },
 
   "a credential past its term is refused as expired, and a revoked one as revoked": async (state) => {
@@ -149,10 +167,6 @@ export const Cases = casesObject({
     assert.deepEqual(await w.look(fay, aiCredentials, {}), [fays.credential, teams.credential]);
     assert.ok(!JSON.stringify(await w.look(fay, aiCredentials, {})).includes("csa_"));
     refusedWith(await w.act(anns.secret, aiCredentials, {}), "class_refused");
-    assert.deepEqual(await w.look(anns.secret, keyStanding, { member: actor("ann"), key: keyFor(1) }), {
-      accepted: false,
-      why: "key_absent",
-    });
   },
 
   // canon:4d7cme — A run names its context, a question or a project

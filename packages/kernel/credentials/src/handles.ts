@@ -67,6 +67,13 @@ export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({
   parse: args.noArgs,
 });
 
+// canon:btggfk — Recovery codes
+export const recoveryCodesLeft: typeof C.recoveryCodesLeft = lookOp({
+  name: "recovery_codes_left",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
 export const recover: typeof C.recover = authoredOp({
   name: "recover",
   classes: STRANGER,

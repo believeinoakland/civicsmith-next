@@ -2,7 +2,7 @@
 // returns the op's own arguments, or one of the op's codes.
 
 import { normalizeKey } from "@civicsmith/found-signatures";
-import { PROJECT_ID } from "@civicsmith/kernel-authority";
+import { PROJECT_ID, parseHandle } from "@civicsmith/kernel-authority";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor } from "@civicsmith/kernel-store";
@@ -22,15 +22,15 @@ export function fieldsOf(input: unknown): ((name: string) => unknown) | null {
   return (name) => (Object.hasOwn(record, name) ? record[name] : undefined);
 }
 
-// A handle as authority judges one: two to forty-one lower-case letters, digits and hyphens, beginning with a letter
-// or a digit (`admin`, which only the founder may hold, among them).
-const HANDLE = /^[a-z0-9][a-z0-9-]{1,40}$/;
-
-/** Takes a value from outside and returns it as a handle a member may hold, or `null`. */
+/** Takes a value from outside and returns it as a handle a member may hold, or `null`: judged by authority's own rule,
+ *  the handle reserved for the founder among them, since the founder may hold it. */
+// canon:7xvwe8 — The id admin is reserved for the founder
 export function handleOf(value: unknown): Actor | null {
-  if (typeof value !== "string" || !HANDLE.test(value)) return null;
-  const handle = parseActor(value);
-  return handle.ok ? handle.value : null;
+  const handle = parseHandle(value);
+  if (handle.ok) return handle.value;
+  if (handle.code !== "handle_reserved") return null;
+  const reserved = parseActor(value);
+  return reserved.ok ? reserved.value : null;
 }
 
 /** Takes a value from outside and returns it as an ssh-ed25519 public key's bare base64, or `null`. */
@@ -130,7 +130,9 @@ export function runArg(input: unknown): Outcome<{ readonly run: C.RunId }, Malfo
 
 /** Takes a context from outside, and returns it, or refuses an item of another kind than the context alike with one
  *  the caller cannot see, or a value that is not a context of the closed list naming an id. A question's id is read
- *  as any id that is not a project's, since no contract below declares the question's kind. */
+ *  as any id that is not a project's: no contract below credentials declares the question's id kind or answers
+ *  whether the principal can see one, so the question's kind is not matched to its item (a flaw raised on this
+ *  contract). */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
 export function contextArg(input: unknown): Outcome<ArgsOf<typeof C.openRun>, Malformed | C.ContextAbsent> {

@@ -19,7 +19,7 @@ import {
 import type { SessionId } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KeptPassword, prepare } from "./secrets.ts";
-import { PASSWORDS, PRODUCED_BY, SESSIONS } from "./tables.ts";
+import { AI_CREDENTIALS, PASSWORDS, PRODUCED_BY, RESET_LINKS, SESSIONS } from "./tables.ts";
 
 export const DAY = 86_400_000;
 
@@ -73,6 +73,32 @@ export class Credentials {
   active(member: string): boolean {
     const row = this.one(sql`SELECT active FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
     return row !== null && Number(row.active) === 1;
+  }
+
+  /** Whether the member is active. Where a member holds the handle and is not, it first ends what their credentials
+   *  still hold open: their sessions, the AI credentials minted to act for them, and their open reset links, none of
+   *  them named for an actor's act. Deactivation ends access, and no contract item tells credentials of a deactivation
+   *  when it happens, so this runs wherever credentials finds the member inactive, and what it ends stays ended once
+   *  they are reactivated. Not for use inside a transaction. */
+  // canon:szpcqh — A member is never deleted
+  stillActive(member: string): boolean {
+    if (this.active(member)) return true;
+    if (!this.held(member)) return false;
+    const now = this.now();
+    this.write(member as Actor, (tx) => {
+      exec(tx, sql`UPDATE ${SESSIONS} SET ended_at = ${now} WHERE member = ${member} AND ended_at IS NULL`);
+      exec(
+        tx,
+        sql`UPDATE ${AI_CREDENTIALS} SET revoked_at = ${now} WHERE principal = ${member} AND revoked_at IS NULL`,
+      );
+      exec(
+        tx,
+        sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_at = ${now} WHERE member = ${member}
+          AND state = 'open'`,
+      );
+      return accept(true);
+    });
+    return false;
   }
 
   /** Whether any member holds the handle, active or not. */

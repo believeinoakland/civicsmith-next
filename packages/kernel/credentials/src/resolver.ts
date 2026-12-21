@@ -18,28 +18,33 @@ const machine = (caller: Actor, which: "stranger" | "scheduler" | "operator"): R
   session: null,
 });
 
-/** A session presented: its member in the interface class, its term renewed by the use. */
+/** A session presented: its member in the interface class, its term renewed by the use. A deactivated member's session
+ *  is ended, not renewed, and resolves this once more, so that sight refuses the call for the reason it has. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:szpcqh — A member is never deleted
 function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, ResolveCode> {
   const row = cr.one(sql`SELECT * FROM ${SESSIONS} WHERE digest = ${digestOf(presented)}`);
   if (row === null) return refuse("credential_unknown");
   if (row.ended_at !== null) return refuse("credential_revoked");
   if (cr.past(row.ends_at)) return refuse("credential_expired");
   const member = row.member as Actor;
-  renewSession(cr, String(row.session), member, String(row.issued_at), String(row.used_at));
+  if (cr.stillActive(member)) renewSession(cr, String(row.session), member, String(row.issued_at), String(row.used_at));
   return accept({ caller: member, class: "interface", actsFor: member, session: row.session as SessionId });
 }
 
 /** An AI credential presented: the credential itself in the assistant's class, carrying its principal's sight, or no
- *  member's for the team. */
+ *  member's for the team. One whose member is deactivated is revoked, and resolves this once more, so that sight
+ *  refuses the call for the reason it has. */
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
+// canon:szpcqh — A member is never deleted
 function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCaller, ResolveCode> {
   const row = cr.one(sql`SELECT * FROM ${AI_CREDENTIALS} WHERE digest = ${digestOf(presented)}`);
   if (row === null) return refuse("credential_unknown");
   if (row.revoked_at !== null) return refuse("credential_revoked");
   if (cr.past(row.expires_at)) return refuse("credential_expired");
+  if (row.principal !== null) cr.stillActive(String(row.principal));
   return accept({
     caller: aiCaller(String(row.credential)),
     class: "assistant",

@@ -22,6 +22,18 @@ export function startCredentials(
   randomness: Randomness,
   operatorToken: unknown,
 ): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> {
+  return startJudgingTokens(store, ops, clock, randomness, operatorToken, liveToken);
+}
+
+/** Starts credentials as `startCredentials` does, judging the operator's token by the live-token test given. */
+export function startJudgingTokens(
+  store: PackageStore,
+  ops: PackageOps,
+  clock: Clock,
+  randomness: Randomness,
+  operatorToken: unknown,
+  live: (value: unknown) => boolean,
+): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> {
   const cr = new Credentials(store, ops, clock, randomness);
   const refused = provideSessions(cr, ops) ?? provideKeys(cr, ops) ?? provideAi(cr, ops);
   if (refused !== null) {
@@ -34,7 +46,7 @@ export function startCredentials(
   const scheduler = Object.freeze({}) as SchedulerCredential;
   // The operator's token is read from the environment, so it passes the live-token test, and is held only as its
   // digest.
-  const operator = liveToken(operatorToken) ? digestOf(operatorToken as string) : null;
+  const operator = live(operatorToken) ? digestOf(operatorToken as string) : null;
   return accept({
     resolver: classResolver(cr, scheduler, operator),
     secrets: memberSecrets(cr),

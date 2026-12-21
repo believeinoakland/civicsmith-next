@@ -41,14 +41,18 @@ function keyRow(cr: Credentials, member: string, key: string): Row | null {
   return cr.one(sql`SELECT * FROM ${KEYS} WHERE signing_key = ${key} AND member = ${member}`);
 }
 
-/** Registers a key to a member, pending an administrator's approval; every administrator reads it on the roster. */
+/** Registers a key to a member, pending an administrator's approval. The contract's promise that every administrator
+ *  is told is not kept here: no item below credentials lists the administrators or reaches their feed (a flaw raised
+ *  on the contract); the pending key stands on every administrator's roster meanwhile. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 function register(cr: Credentials, member: Actor, given: unknown, by: Actor) {
   const key = signingKeyOf(given);
   if (key === null) return refuse("key_malformed");
   if (!cr.active(member)) return refuse("member_not_active");
   return cr.write(by, (tx) => {
-    // A key is held once, by one member, whatever its status: a held key is never rebound.
+    // A key is held once, by one member, whatever its status: a held key is never rebound, so a member cannot bring
+    // back their own revoked key by registering it again; only an administrator's `setKeyStatus` does.
+    // canon:3k91tn — Members
     if (cr.one(sql`SELECT member FROM ${KEYS} WHERE signing_key = ${key}`) !== null) return refuse("key_held");
     const now = cr.now();
     const written = exec(

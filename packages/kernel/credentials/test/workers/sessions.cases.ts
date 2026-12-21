@@ -10,6 +10,7 @@ import {
   issueRecoveryCodes,
   issueResetLink,
   recover,
+  recoveryCodesLeft,
   resetPassword,
   signIn,
   signOut,
@@ -20,6 +21,26 @@ import { PASSWORDS, RECOVERY_CODES, RESET_LINKS, SESSIONS } from "../../src/tabl
 import { actor, DAY, HOUR, OTHER_PASSWORD, PASSWORD, refusedWith, world } from "./support.ts";
 
 const SECRET = /^css_[0-9a-f]{64}$/;
+
+// The platform's derivation, counted while one attempt runs and restored after it: how many PBKDF2 derivations the
+// attempt makes, which is what its time costs.
+type Derive = (...given: unknown[]) => Promise<ArrayBuffer>;
+const platform = crypto.subtle as unknown as { deriveBits: Derive };
+
+async function derivations(attempt: () => Promise<unknown>): Promise<number> {
+  const original = platform.deriveBits;
+  let made = 0;
+  platform.deriveBits = function (this: unknown, ...given: unknown[]) {
+    made += 1;
+    return original.apply(this, given);
+  };
+  try {
+    await attempt();
+    return made;
+  } finally {
+    platform.deriveBits = original;
+  }
+}
 
 export const Cases = casesObject({
   // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
@@ -232,6 +253,8 @@ export const Cases = casesObject({
     const bobs = (await w.done(fay, issueResetLink, { member: actor("bob") })).link;
     await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
     assert.equal(await use(bobs), "reset_withdrawn", "deactivation withdraws the member's link");
+    await w.done(fay, reactivateMember, { member: actor("bob") });
+    assert.equal(await use(bobs), "reset_withdrawn", "and it stays withdrawn once the member is reactivated");
 
     const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
     const other = await w.signedIn("ann");
@@ -242,6 +265,37 @@ export const Cases = casesObject({
     assert.equal((await w.admit(fay)).caller, "fay", "another member's sessions stay");
     assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET);
     assert.equal(await use(live), "reset_used");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  // canon:91cyry — Choose a new password
+  "deactivation ends a member's sessions and withdraws their reset link for good, renewing nothing": async (state) => {
+    const w = world(state);
+    let fay = await w.founded();
+    await w.member("ann", fay);
+    const bob = await w.member("bob", fay);
+    const anns = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    for (const handle of ["ann", "bob"]) await w.done(fay, deactivateMember, { member: actor(handle), reason: null });
+    assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent", "none left open");
+
+    const term = () => w.rows(sql`SELECT ends_at, ended_at FROM ${SESSIONS} WHERE member = 'bob'`)[0];
+    const ends = term()?.ends_at;
+    w.clock.advance(11 * HOUR);
+    refusedWith(await w.admitted(bob), "sight_member_inactive", "the call after deactivation is refused for it");
+    assert.equal(term()?.ends_at, ends, "a deactivated member's session is not renewed");
+    assert.notEqual(term()?.ended_at, null, "it is ended");
+    w.clock.advance(11 * HOUR);
+    refusedWith(await w.admitted(bob), "credential_revoked");
+
+    fay = await w.signedIn("fay");
+    for (const handle of ["ann", "bob"]) await w.done(fay, reactivateMember, { member: actor(handle) });
+    refusedWith(await w.admitted(bob), "credential_revoked", "a session from before stays ended");
+    assert.equal(
+      await w.code(undefined, resetPassword, { link: anns, password: OTHER_PASSWORD }),
+      "reset_withdrawn",
+      "a link from before stays withdrawn",
+    );
+    assert.equal((await w.admit(await w.signedIn("bob"))).caller, "bob", "a new sign-in works");
   },
 
   // canon:91cyry — Choose a new password
@@ -259,6 +313,67 @@ export const Cases = casesObject({
     await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent", "used");
     assert.equal(await w.code(fay, withdrawResetLink, { member: 7 as unknown as never }), "arguments_malformed");
+  },
+
+  // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
+  // canon:4bdaaa — Forgot your password
+  "a sign-in or a recovery refused costs one password derivation, as one accepted does, whatever did not match": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    await w.member("bob", fay);
+    const bobs = (await w.done(await w.signedIn("bob"), issueRecoveryCodes, {})).codes;
+    const anns = (await w.done(await w.signedIn("ann"), issueRecoveryCodes, {})).codes;
+    await w.done(fay, deactivateMember, { member: actor("bob"), reason: null });
+    const tried: [string, number][] = [];
+    for (const [handle, password] of [
+      ["nobody", PASSWORD],
+      ["Not A Handle", PASSWORD],
+      ["bob", PASSWORD],
+      ["ann", "wrong password entirely"],
+      ["ann", PASSWORD],
+    ] as const)
+      tried.push([`sign in ${handle}`, await derivations(() => w.act(undefined, signIn, { handle, password }))]);
+    for (const [label, handle, code] of [
+      ["no member", "nobody", anns[0] as string],
+      ["inactive", "bob", bobs[0] as string],
+      ["wrong code", "ann", "AAAAA-AAAAA-AAAAA-AAAAA"],
+      ["accepted", "ann", anns[0] as string],
+    ] as const)
+      tried.push([
+        `recover: ${label}`,
+        await derivations(() => w.act(undefined, recover, { handle, code, password: OTHER_PASSWORD })),
+      ]);
+    for (const [label, count] of tried) assert.equal(count, 1, label);
+  },
+
+  // canon:btggfk — Recovery codes
+  "a member is told how many of their own recovery codes are left": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const left = async (session: string) => (await w.look(session, recoveryCodesLeft, {})).left;
+    assert.equal(await left(ann), 0, "none issued yet");
+    const { codes } = await w.done(ann, issueRecoveryCodes, {});
+    assert.equal(await left(ann), 10);
+    await w.done(undefined, recover, { handle: "ann", code: codes[0] as string, password: OTHER_PASSWORD });
+    const again = await w.signedIn("ann", OTHER_PASSWORD);
+    assert.equal(await left(again), 9, "a spent code is not left");
+    assert.equal(await left(fay), 0, "only the caller's own");
+    await w.done(again, issueRecoveryCodes, {});
+    assert.equal(await left(again), 10, "a new set voids the old");
+    refusedWith(await w.act(undefined, recoveryCodesLeft, {}), "class_refused");
+  },
+
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "the founder may hold the reserved handle and signs in with it, as no other member may take it": async (state) => {
+    const w = world(state);
+    const admin = await w.founded("admin");
+    assert.equal((await w.admit(admin)).caller, "admin");
+    assert.equal((await w.done(admin, issueResetLink, { member: actor("admin") })).link.startsWith("csr_"), true);
+    refusedWith(await w.act(undefined, signIn, { handle: "admin", password: OTHER_PASSWORD }), "sign_in_refused");
   },
 
   // canon:4bdaaa — Forgot your password

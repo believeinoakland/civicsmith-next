@@ -1,16 +1,12 @@
 // The class resolver in workerd: which class each presented credential reaches the ops as, and what resolves to
 // nothing.
 import assert from "node:assert/strict";
-import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, createOps, type ResolvedCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  CREDENTIALS_PACKAGE,
-  liveToken,
-  mintAiCredential,
-  PUBLISHED_TOKENS,
-  startCredentials,
-} from "../../contract.ts";
+import { CREDENTIALS_PACKAGE, liveToken, mintAiCredential, startCredentials } from "../../contract.ts";
+import { startJudgingTokens } from "../../src/start.ts";
+import { liveAgainst } from "../../src/tokens.ts";
 import { OPERATOR_TOKEN, PASSWORD, refusedWith, testClock, value, world } from "./support.ts";
 
 const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
@@ -70,19 +66,15 @@ export const Cases = casesObject({
   "an operator's token that is blank, absent, not text or published is not set, and then no bearer token resolves":
     async (state) => {
       const w = world(state);
-      // The published list is a set at run time; this token's digest is listed for this case alone.
-      const listed = PUBLISHED_TOKENS as Set<Sha256Hex>;
-      listed.add(sha256(OPERATOR_TOKEN));
-      try {
-        assert.equal(liveToken(OPERATOR_TOKEN), false);
-        for (const operatorToken of ["", undefined, null, 42, OPERATOR_TOKEN]) {
-          const { resolver } = restarted(w, operatorToken);
-          for (const presented of ["", "42", OPERATOR_TOKEN])
-            assert.equal((await resolver(presented)).ok, false, `${String(operatorToken)}/${presented}`);
-        }
-      } finally {
-        listed.delete(sha256(OPERATOR_TOKEN));
+      // The operator's token judged against a published list that holds its digest, as a newly published token's.
+      const published = (value: unknown) => liveAgainst(new Set([sha256(OPERATOR_TOKEN)]), value);
+      assert.equal(published(OPERATOR_TOKEN), false);
+      for (const operatorToken of ["", undefined, null, 42, OPERATOR_TOKEN]) {
+        const { resolver } = restarted(w, operatorToken, published);
+        for (const presented of ["", "42", OPERATOR_TOKEN])
+          assert.equal((await resolver(presented)).ok, false, `${String(operatorToken)}/${presented}`);
       }
+      assert.equal((await restarted(w, OPERATOR_TOKEN, liveToken).resolver(OPERATOR_TOKEN)).ok, true, "unlisted");
     },
 
   // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
@@ -107,7 +99,7 @@ export const Cases = casesObject({
 });
 
 /** Credentials started again over the same tables, on an ops kernel of its own, with the operator's token given. */
-function restarted(w: ReturnType<typeof world>, operatorToken: unknown) {
+function restarted(w: ReturnType<typeof world>, operatorToken: unknown, live: (value: unknown) => boolean) {
   const hold = value(bindOpsPackage(createOps(testClock()), CREDENTIALS_PACKAGE));
-  return value(startCredentials(w.own, hold, w.clock, randomness, operatorToken));
+  return value(startJudgingTokens(w.own, hold, w.clock, randomness, operatorToken, live));
 }

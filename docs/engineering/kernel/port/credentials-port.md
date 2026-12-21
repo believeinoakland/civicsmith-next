@@ -51,3 +51,18 @@ None to any signature or promise. `export declare` items are now bound (`export 
 ## Notices
 
 `ncejzxrcr` (store), `n586mp41z` (ops) and `nqbxv3m2r` (authority) are written to. Every op is provided in `startCredentials` with a weight. Statements follow the store's rules. Handles are judged by authority's rule. Assistant sight comes from authority's producer. `keep` runs inside enrollment's hold. Checks: `pnpm turbo run typecheck test --filter=@civicsmith/kernel-credentials` passes 44/44; `npx biome check packages/kernel/credentials` is clean; `canon stale --local` reports none.
+
+## Fixes
+
+From the blind verifier's findings (`credentials-verify.md`). The checks now pass 50/50, and biome is clean.
+
+- **V1, fixed in part.** A deactivated member's open reset link is now withdrawn for good the first time credentials finds the member inactive (`Credentials.stillActive`, from `resetPassword` and `withdrawResetLink`). It stays withdrawn after reactivation, and `withdrawResetLink` answers `reset_absent`. A link nobody touches while the member is inactive cannot be caught without a deactivation signal; flaw `ny6pdnqfq` is raised on authority.
+- **V2, fixed in part.** The resolver no longer renews a deactivated member's session. It ends all of that member's sessions and revokes the AI credentials minted for them, then resolves this once so that sight still refuses `sight_member_inactive`. After reactivation they answer `credential_revoked`. The residual gap is the same as V1's, under the same notice `ny6pdnqfq`.
+- **V3, fixed as a flaw.** Credentials cannot list administrators or reach the feed from its tier. Flaw `nw1snd24z` is raised on this contract. The code comment no longer narrows the promise.
+- **V4, fixed as a flaw.** No contract at or below credentials declares a question's id kind or its sight. Flaw `nqwyxr2d0` is raised on this contract. The comment states the gap.
+- **V5, fixed.** `handleOf` now uses authority's `parseHandle`, and reads `handle_reserved` as the founder's handle. A new case has the founder holding `admin`.
+- **V6, fixed.** `PUBLISHED_TOKENS` is now a frozen set with no way to change it. The rule is tested through `liveAgainst` (a pure helper that takes the list), and in workerd through `startJudgingTokens`. A new test shows that the list cannot be changed.
+- **V7, fixed.** A new case counts `deriveBits` calls: one each for an unknown handle, a malformed handle, an inactive member, a wrong password and a right one, at sign-in and at recovery. It fails if the `NO_SALT` derivation is removed.
+- **V8, fixed.** The assistant's admission to `keyStanding` moved into the standing case's loop over classes. The restore test and the `key_held` check in `register` cite 3k91tn.
+- **V9, fixed (contract addition).** The new op `recoveryCodesLeft` (a look, admitted to a session) answers how many of the caller's codes are unspent, for btggfk. No other package's contract uses credentials.
+- **V10, fixed (contract wording).** `keyRoster`'s doc comment now states that a non-administrator who names another member is answered no keys. No other package's contract uses it.

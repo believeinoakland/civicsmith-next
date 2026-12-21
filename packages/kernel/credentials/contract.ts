@@ -24,6 +24,7 @@ import {
   mintAiCredential as mintAiCredentialImpl,
   openRun as openRunImpl,
   recover as recoverImpl,
+  recoveryCodesLeft as recoveryCodesLeftImpl,
   registerMemberKey as registerMemberKeyImpl,
   registerOwnKey as registerOwnKeyImpl,
   resetPassword as resetPasswordImpl,
@@ -253,6 +254,15 @@ export const issueRecoveryCodes: Op<
   "authored"
 > = issueRecoveryCodesImpl;
 
+/** Takes nothing, and answers how many of the caller's recovery codes are left unspent. Admitted to a session. */
+// canon:btggfk — Recovery codes
+export const recoveryCodesLeft: Op<
+  Record<never, never>,
+  { readonly left: number },
+  NotASession,
+  "look"
+> = recoveryCodesLeftImpl;
+
 /** Takes a handle, one of its member's recovery codes and a new password, keeps the password, spends the code and ends
  *  the member's sessions. Admitted to a caller with no credential. */
 // canon:4bdaaa — Forgot your password
@@ -336,7 +346,7 @@ export const setKeyStatus: Op<
 > = setKeyStatusImpl;
 
 /** Takes a member, or none for every member, and answers the roster of keys: every member's to an administrator, the
- *  caller's own to anyone else. Admitted to a session. */
+ *  caller's own to anyone else, and none to anyone else who names another member. Admitted to a session. */
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
 export const keyRoster: Op<
   { readonly member: Actor | null },
