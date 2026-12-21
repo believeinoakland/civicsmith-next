@@ -25,7 +25,12 @@ const problems = [];
 const say = (m) => problems.push(m);
 
 function units(doc) {
-  const text = readFileSync(ROOT + doc, "utf8");
+  // A source in the old repository is written "civicsmith-copy:<path>"; it is read from that repository's clone
+  // (OLD_REPO, else the session's read-only clone beside this repository).
+  const old = doc.match(/^civicsmith-copy:(.+)$/);
+  const text = old
+    ? readFileSync(`${process.env.OLD_REPO || new URL("../../../../neobobkrause/civicsmith-copy/", import.meta.url).pathname}${old[1]}`, "utf8")
+    : readFileSync(ROOT + doc, "utf8");
   let sections = [...text.matchAll(/^## (\d+[a-z]?)\./gm)].map((m) => m[1]);
   let rules = [];
   if (doc.startsWith("docs/specs/")) {
