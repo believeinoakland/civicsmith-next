@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { acceptNormsProposal, declareNorm, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { judgeNorm } from "../../src/detail.ts";
-import { PoliciesState } from "../../src/state.ts";
+import { judgeDetail } from "../../contract.ts";
 import {
   act,
   captured,
@@ -21,7 +20,7 @@ import {
 
 /** Judges a commitment's declaration as the core would, its text the passages given. */
 const judge = (w: World, text: readonly CitedPassage[]) =>
-  judgeNorm(PoliciesState.of(w.policies), w.ctx.ann, {
+  judgeDetail(w.policies, w.ctx.ann, {
     kind: "commitment",
     citation: "Harbour Master's letter of 3 May",
     held: "text",
@@ -72,7 +71,6 @@ export const Cases = casesObject({
       assert.equal((await declared(w, [sent, heard, letter])).ok, true);
     },
 
-  // canon:fdzy70 — An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly
   "a policy is not judged by where its text came from": async (s) => {
     const w = await world(s);
     const heard = captured(w);
@@ -82,13 +80,40 @@ export const Cases = casesObject({
   },
 
   "an answer a check should not give is read as its own name, so it refuses": async (s) => {
-    const w = await world(s, { checks: ["member_account"] });
-    const doc = captured(w);
-    const state = PoliciesState.of(w.policies);
-    state.checks.set("team_sending", () => "unheard_of" as never);
-    refusedWith(judge(w, [whole(doc)]), "own_sending_only");
-    state.checks.set("team_sending", () => null);
-    assert.equal(judge(w, [whole(doc)]).ok, true, "a document neither check knows is the body's");
+    const faulty = await world(s, { checkAs: { team_sending: () => "unheard_of" as never } });
+    refusedWith(judge(faulty, [whole(captured(faulty))]), "own_sending_only");
+  },
+
+  "a document neither check knows is the body's": async (s) => {
+    const w = await world(s, { checkAs: { team_sending: () => null, member_account: () => null } });
+    assert.equal(judge(w, [whole(captured(w))]).ok, true);
+  },
+
+  // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
+  // canon:fdzy70 — An official's spoken commitment becomes a norm only once the body confirms it in writing or states it publicly
+  "a commitment held cited is refused, since its citing passage, maybe a member's account, cannot be judged": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const heard = captured(w);
+    w.origins.set(heard, "member_account");
+    const cited = { state: "cited", citedBy: whole(heard) };
+    refusedWith(
+      await act(w, declareNorm, policyDeclaration([], { kind: "commitment", held: cited })),
+      "detail_refused",
+    );
+    refusedWith(
+      judgeDetail(w.policies, w.ctx.ann, {
+        kind: "commitment",
+        citation: "Harbour Master's remarks of 3 May",
+        held: "cited",
+        text: [],
+        issuer: { name: "Harbour Master" },
+        detail: null,
+      }),
+      "text_origin_unreadable",
+    );
+    assert.equal((await act(w, declareNorm, policyDeclaration([], { held: cited }))).ok, true, "a policy held cited");
   },
 
   // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused

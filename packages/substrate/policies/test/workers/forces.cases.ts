@@ -6,9 +6,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordForce, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { discretionOf } from "../../contract.ts";
-import { judgeForce } from "../../src/detail.ts";
-import { PoliciesState } from "../../src/state.ts";
+import { discretionOf, judgeForce } from "../../contract.ts";
 import {
   act,
   captured,
@@ -30,7 +28,7 @@ const path = (p: string) => p as PortionPath;
 
 /** Judges a policy provision's force as the core would. */
 const judge = (w: World, force: string, detail: JsonValue, ctx: CallContext = w.ctx.ann) =>
-  judgeForce(PoliciesState.of(w.policies), ctx, { kind: "policy", force: force as never, detail });
+  judgeForce(w.policies, ctx, { kind: "policy", force: force as never, detail });
 
 export const Cases = casesObject({
   // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
@@ -82,10 +80,14 @@ export const Cases = casesObject({
     const master = await entity(w, "office", "Harbour Master");
     for (const force of ["requires", "recommends", "allows"])
       refusedWith(judge(w, force, null), "force_not_a_policy_force", force);
+    const contract = await entity(w, "contract", "Port Ellery Contract No. 2024-117");
+    const parcel = await entity(w, "parcel", "Lot 12, Harbour Road");
     for (const detail of [
       { criteria: { stated: false } },
       { holder: null, criteria: { stated: false } },
       { holder: "ENT-2026-9999", criteria: { stated: false } },
+      { holder: contract, criteria: { stated: false } },
+      { holder: parcel, criteria: { stated: false } },
     ])
       refusedWith(judge(w, "discretionary", detail), "holder_missing", JSON.stringify(detail));
     for (const detail of [
@@ -113,6 +115,58 @@ export const Cases = casesObject({
       reason: "It says shall.",
     });
     refusedWith(refused, "detail_refused");
+    refusedWith(
+      await act(w, recordForce, {
+        norm: p.id,
+        path: "3",
+        force: "discretionary",
+        cites: whole(doc),
+        detail: { holder: contract, criteria: { stated: false } },
+        reason: "It says may.",
+      }),
+      "detail_refused",
+      "a contract holds no discretion",
+    );
+    refusedWith(
+      judgeForce(w.policies, w.ctx.ann, { kind: "ordinance", force: "requires", detail: null }),
+      "not_a_policy",
+    );
+  },
+
+  // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+  "an office, a body or an institution may hold a discretion": async (s) => {
+    const w = await world(s);
+    for (const kind of ["office", "body", "institution"]) {
+      const holder = await entity(w, kind, `The ${kind}`);
+      const judged = value(judge(w, "discretionary", { holder, criteria: { stated: false } }));
+      assert.deepEqual(judged, { holder, criteria: { stated: false } }, kind);
+    }
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "discretionOf leaves out a criterion in a document the viewer may not see": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const master = await entity(w, "office", "Harbour Master");
+    const p = await policy(w, {}, doc);
+    await portion(w, p, "3");
+    await wrote(w, recordForce, {
+      norm: p.id,
+      path: "3",
+      force: "discretionary",
+      cites: whole(doc),
+      detail: { holder: master, criteria: [page(doc, 2), whole(hidden)] },
+      reason: "It says may.",
+    });
+    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))), {
+      holder: master,
+      criteria: [page(doc, 2), whole(hidden)],
+    });
+    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.bo, p.id, path("3"))), {
+      holder: master,
+      criteria: [page(doc, 2)],
+    });
   },
 
   "discretionOf answers null for another kind's provision, and refuses an unknown norm or portion": async (s) => {

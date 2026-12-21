@@ -123,6 +123,7 @@ import {
   releasePolicy,
   startPolicies,
   type TextOrigin,
+  type TextOriginCheck,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -283,6 +284,8 @@ export type Options = {
   readonly before?: (policies: Policies, norms: Norms, start: NormsStart) => void;
   /** The origin checks to register; both by default. */
   readonly checks?: readonly ("team_sending" | "member_account")[];
+  /** A check to register under its name in place of the test check that reads `origins`. */
+  readonly checkAs?: Partial<Record<"team_sending" | "member_account", TextOriginCheck>>;
   /** Registers no project reader with the record, so no project can be read. */
   readonly projectsUnread?: boolean;
 };
@@ -394,7 +397,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     return origin === name ? origin : "body";
   };
   for (const name of options.checks ?? ["team_sending", "member_account"])
-    value(registerTextOriginCheck(policies, name, check(name)));
+    value(registerTextOriginCheck(policies, name, options.checkAs?.[name] ?? check(name)));
   const layers: Layers = { law: value(registerLayer(norms, LAW)) };
   value(openNorms(norms));
   await startScheduler(scheduler);
@@ -710,6 +713,15 @@ export const policyDeclaration = (text: CitedPassage | readonly CitedPassage[], 
     reason: "The harbour is run by its standing orders.",
     ...over,
   });
+
+/** A policy's detail of its four fields, each `null` unless given. */
+export const fields = (over: Record<string, unknown> = {}) => ({
+  family: null,
+  forceSource: null,
+  owner: null,
+  target: null,
+  ...over,
+});
 
 /** Declares a policy as Ann from a fresh document unless one is given, and answers it. */
 export async function policy(

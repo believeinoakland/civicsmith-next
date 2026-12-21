@@ -1,6 +1,7 @@
 // Policies' acts through the core: a policy implementing a norm, a policy's portion overriding another policy's until an
 // event or its own next revision, and the release of a policy captured from confidential material.
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { inForce, normsIn, relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { readPolicy, recordImplements, recordOverride, releasePolicy } from "../../contract.ts";
@@ -27,8 +28,8 @@ const period = (doc: string, start: string, end: string) => ({
   end: on(end, whole(doc)),
 });
 
-const at = (w: World, id: string, date: string, path: string | null) =>
-  value(inForce(w.norms, w.ctx.ann, { norm: id as never, path: path as never, date }));
+const at = (w: World, id: string, date: string, path: string | null, ctx: CallContext = w.ctx.ann) =>
+  value(inForce(w.norms, ctx, { norm: id as never, path: path as never, date }));
 
 export const Cases = casesObject({
   // canon:y9gv9v — The referential set: refers to, defines, excepts, implements, incorporates
@@ -194,8 +195,72 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordOverride, { ...args, by: { norm: law.id, path: "1" } }), "not_a_policy");
     refusedWith(await act(w, recordOverride, { ...args, target: { norm: base.id, path: "9" } }), "portion_unknown");
     refusedWith(await act(w, recordOverride, { ...args, target: args.by }), "relation_self");
+    await portion(w, over, "4");
+    refusedWith(
+      await act(w, recordOverride, { ...args, target: { norm: over.id, path: "4" } }),
+      "same_policy",
+      "another portion of the same policy",
+    );
+    const version = await policy(w, {}, captured(w));
+    await portion(w, version, "5");
+    refusedWith(
+      await act(w, recordOverride, { ...args, target: { norm: version.id, path: "5" } }),
+      "same_policy",
+      "a portion of another version of the same policy",
+    );
     refusedWith(await act(w, recordOverride, { ...args, cites: whole(doc) }), "relation_uncited");
     refusedWith(await act(w, recordOverride, { ...args, until: { event: "EVT-2026-9999" } }), "event_unknown");
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "an override by a restricted policy, and acts naming one, are absent to a viewer who may not see it": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const hiddenDoc = captured(w, { restrictedTo: [PROJECT_A] });
+    const base = await policy(w, { citation: "HSO 1/10", period: period(doc, "2010-01-01", "2040-12-31") }, doc);
+    await portion(w, base, "12");
+    const secret = await policy(
+      w,
+      { restrictedTo: [PROJECT_A], period: period(hiddenDoc, "2024-01-01", "2040-12-31") },
+      hiddenDoc,
+    );
+    await portion(w, secret, "3");
+    const ends = await event(w, "2030-01-01");
+    const args = {
+      by: { norm: secret.id, path: "3" },
+      target: { norm: base.id, path: "12" },
+      until: { event: ends.id },
+      cites: whole(hiddenDoc),
+      reason: "The order displaces paragraph 12.",
+    };
+    refusedWith(await act(w, recordOverride, args, w.ctx.bo), "norm_unknown", "Bo may not see the overriding policy");
+    await wrote(w, recordOverride, args);
+    assert.equal(at(w, base.id, "2025-06-01", "12").answer, "overridden");
+    const toBo = at(w, base.id, "2025-06-01", "12", w.ctx.bo);
+    assert.deepEqual([toBo.answer, toBo.version], ["in_force", base.id]);
+    assert.equal(JSON.stringify(toBo).includes(secret.id), false, "the overriding policy is named nowhere");
+    const implementsArgs = {
+      policy: { norm: base.id, path: null },
+      implemented: { norm: secret.id, path: null },
+      cites: whole(doc),
+      reason: "It carries the order out.",
+    };
+    refusedWith(await act(w, recordImplements, implementsArgs, w.ctx.bo), "norm_unknown", "an implemented end unseen");
+    refusedWith(
+      await act(
+        w,
+        recordImplements,
+        {
+          ...implementsArgs,
+          policy: { norm: secret.id, path: null },
+          implemented: { norm: base.id, path: null },
+          cites: whole(hiddenDoc),
+        },
+        w.ctx.bo,
+      ),
+      "norm_unknown",
+      "a policy end unseen",
+    );
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

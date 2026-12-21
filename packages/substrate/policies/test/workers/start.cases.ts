@@ -5,6 +5,7 @@ import { binds, declareNorm, registerLayer, roleKinds } from "@civicsmith/substr
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   implementsKind,
+  judgeDetail,
   POLICIES_PACKAGE,
   readPolicy,
   registerTextOriginCheck,
@@ -90,7 +91,6 @@ export const Cases = casesObject({
     refusedWith(registerLayer(w.norms, { ...LAW, layer: pkg("substrate-late"), kinds: [] }), "kinds_closed");
   },
 
-  // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
   "a check is registered once under each name": async (s) => {
     const w = await world(s);
     refusedWith(
@@ -118,10 +118,17 @@ export const Cases = casesObject({
       `with the checks [${checks.join(", ")}] registered, every commitment is refused, and a policy is not`,
       async (s: DurableObjectState) => {
         const w = await world(s, { checks });
-        refusedWith(
-          await act(w, declareNorm, policyDeclaration(whole(captured(w)), { kind: "commitment" })),
-          "detail_refused",
-        );
+        const doc = captured(w);
+        refusedWith(await act(w, declareNorm, policyDeclaration(whole(doc), { kind: "commitment" })), "detail_refused");
+        const judged = judgeDetail(w.policies, w.ctx.ann, {
+          kind: "commitment",
+          citation: "HSO 4/21",
+          held: "text",
+          text: [whole(doc)],
+          issuer: { name: "Harbour Master" },
+          detail: null,
+        });
+        refusedWith(judged, "text_origin_unreadable");
         const cited = await act(
           w,
           declareNorm,

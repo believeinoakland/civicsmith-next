@@ -1,19 +1,18 @@
 // A policy's own detail as its validator judges it and the core holds it: the family read from the citation, the
 // source of its force, its owner and its target. An op's refusal carries no detail, so each of policies' own codes is
-// shown on the validator the core is given, and the op's `detail_refused` beside it.
+// shown through `judgeDetail`, and the op's `detail_refused` beside it.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { type DeclarationJudged, declareNorm, normOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { policyDetail, readPolicy } from "../../contract.ts";
-import { judgeNorm } from "../../src/detail.ts";
-import { PoliciesState } from "../../src/state.ts";
+import { judgeDetail, policyDetail, readPolicy } from "../../contract.ts";
 import {
   act,
   captured,
   entity,
+  fields,
   norm,
   PROJECT_A,
   page,
@@ -34,7 +33,7 @@ function judge(
   over: Partial<DeclarationJudged> = {},
   ctx: CallContext = w.ctx.ann,
 ) {
-  return judgeNorm(PoliciesState.of(w.policies), ctx, {
+  return judgeDetail(w.policies, ctx, {
     kind: "policy",
     citation: "HSO 4/21",
     held: "text",
@@ -81,7 +80,7 @@ export const Cases = casesObject({
       const doc = captured(w);
       const given = await policy(
         w,
-        { detail: { family: { series: "HSO", issuer: "Harbour-Master", number: "HSO-4/21" } } },
+        { detail: fields({ family: { series: "HSO", issuer: "Harbour-Master", number: "HSO-4/21" } }) },
         doc,
       );
       assert.deepEqual((given.detail as { family: unknown }).family, HSO_4_21);
@@ -89,24 +88,40 @@ export const Cases = casesObject({
         { series: "hso", issuer: "harbour-master", number: "hso-9-99" },
         { series: "rule", issuer: "harbour-master", number: "hso-4-21" },
       ]) {
-        refusedWith(await act(w, declareNorm, policyDeclaration(whole(doc), { detail: { family } })), "detail_refused");
-        refusedWith(judge(w, { family }, [whole(doc)]), "family_mismatched");
+        refusedWith(
+          await act(w, declareNorm, policyDeclaration(whole(doc), { detail: fields({ family }) })),
+          "detail_refused",
+        );
+        refusedWith(judge(w, fields({ family }), [whole(doc)]), "family_mismatched");
       }
       refusedWith(
-        judge(w, { family: HSO_4_21 }, [whole(doc)], { citation: "Harbour memo of 3 May" }),
+        judge(w, fields({ family: HSO_4_21 }), [whole(doc)], { citation: "Harbour memo of 3 May" }),
         "family_mismatched",
       );
       const none = await policy(w, { citation: "Harbour memo of 3 May" }, doc);
       assert.equal((none.detail as { family: unknown }).family, null);
-      refusedWith(judge(w, { family: { series: "hso" } }, [whole(doc)]), "detail_malformed");
+      refusedWith(judge(w, fields({ family: { series: "hso" } }), [whole(doc)]), "detail_malformed");
     },
 
   "a detail of another shape is refused detail_malformed": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    for (const detail of ["policy", [], { family: null, extra: 1 }, { owner: { name: " " } }, { owner: "Ann" }])
+    for (const detail of [
+      "policy",
+      [],
+      fields({ extra: 1 }),
+      fields({ owner: { name: " " } }),
+      fields({ owner: "Ann" }),
+      {},
+      { family: null, forceSource: null, owner: null },
+    ])
       refusedWith(judge(w, detail as JsonValue, [whole(doc)]), "detail_malformed", JSON.stringify(detail));
-    refusedWith(await act(w, declareNorm, policyDeclaration(whole(doc), { detail: { extra: 1 } })), "detail_refused");
+    refusedWith(
+      await act(w, declareNorm, policyDeclaration(whole(doc), { detail: fields({ extra: 1 }) })),
+      "detail_refused",
+    );
+    refusedWith(await act(w, declareNorm, policyDeclaration(whole(doc), { detail: {} })), "detail_refused", "{}");
+    refusedWith(judge(w, null, [whole(doc)], { kind: "ordinance" }), "not_a_policy");
   },
 
   // canon:06pbe4 — Where a policy's force comes from is recorded and cited
@@ -117,14 +132,18 @@ export const Cases = casesObject({
     const other = captured(w);
     const contract = await entity(w, "contract", "Port Ellery Contract No. 2024-117");
     const body = await entity(w, "body", "Port Ellery Selectboard");
-    const order = await policy(w, { detail: { forceSource: { source: "court_order", cites: page(doc, 1) } } }, doc);
+    const order = await policy(
+      w,
+      { detail: fields({ forceSource: { source: "court_order", cites: page(doc, 1) } }) },
+      doc,
+    );
     assert.deepEqual((order.detail as { forceSource: unknown }).forceSource, {
       source: "court_order",
       cites: page(doc, 1),
     });
     const under = await policy(
       w,
-      { detail: { forceSource: { source: "contract", contract, cites: page(doc, 1) } } },
+      { detail: fields({ forceSource: { source: "contract", contract, cites: page(doc, 1) } }) },
       doc,
     );
     assert.deepEqual((under.detail as { forceSource: unknown }).forceSource, {
@@ -141,9 +160,17 @@ export const Cases = casesObject({
       { source: "contract", contract: "ENT-2026-9999", cites: page(doc, 1) },
       { source: "delegation", contract, cites: page(doc, 1) },
     ])
-      refusedWith(judge(w, { forceSource }, [whole(doc)]), "force_source_malformed", JSON.stringify(forceSource));
+      refusedWith(
+        judge(w, fields({ forceSource }), [whole(doc)]),
+        "force_source_malformed",
+        JSON.stringify(forceSource),
+      );
     refusedWith(
-      await act(w, declareNorm, policyDeclaration(whole(doc), { detail: { forceSource: { source: "edict" } } })),
+      await act(
+        w,
+        declareNorm,
+        policyDeclaration(whole(doc), { detail: fields({ forceSource: { source: "edict" } }) }),
+      ),
       "detail_refused",
     );
   },
@@ -154,25 +181,24 @@ export const Cases = casesObject({
     const master = await entity(w, "office", "Harbour Master");
     const issued = await policy(w);
     assert.deepEqual(value(await act(w, readPolicy, { policy: issued.id })).owner, { name: "Harbour Master" });
-    const owned = await policy(w, { detail: { owner: { entity: master } } });
+    const owned = await policy(w, { detail: fields({ owner: { entity: master } }) });
     const read = value(await act(w, readPolicy, { policy: owned.id }));
     assert.deepEqual([read.owner, read.detail.owner], [{ entity: master }, { entity: master }]);
-    const named = await policy(w, { detail: { owner: { name: " Port Authority " } } });
+    const named = await policy(w, { detail: fields({ owner: { name: " Port Authority " } }) });
     assert.deepEqual(value(await act(w, readPolicy, { policy: named.id })).owner, { name: "Port Authority" });
-    refusedWith(judge(w, { owner: { entity: "ENT-2026-9999" } }, [whole(captured(w))]), "owner_unknown");
+    refusedWith(judge(w, fields({ owner: { entity: "ENT-2026-9999" } }), [whole(captured(w))]), "owner_unknown");
   },
 
   // canon:vnbvjn — A body's own measurable target is a policy, a commitment, carrying its metric, threshold and period
   // canon:re06jy — A target is a norm with a metric, a threshold, a period and the body's own definition of the metric
   // canon:xxjdjy — Whether a target was met is a calculation, and the norm holds the target and never computes it
-  "a target carries its metric, threshold and period cited in the text, and a definition or none": async (s) => {
+  "a target carries its metric, threshold, period and definition or none, each cited in the text": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    const definition = captured(w);
-    const held = await policy(w, { kind: "commitment", detail: { target: target(doc) } }, doc);
+    const held = await policy(w, { kind: "commitment", detail: fields({ target: target(doc) }) }, doc);
     assert.deepEqual((held.detail as { target: unknown }).target, target(doc));
-    const defined = target(doc, { definition: { cites: whole(definition) } });
-    const withDefinition = await policy(w, { detail: { target: defined } }, doc);
+    const defined = target(doc, { definition: { cites: page(doc, 3) } });
+    const withDefinition = await policy(w, { detail: fields({ target: defined }) }, doc);
     assert.deepEqual((withDefinition.detail as { target: unknown }).target, defined);
     const range = target(doc, {
       threshold: {
@@ -181,7 +207,10 @@ export const Cases = casesObject({
         cites: page(doc, 1),
       },
     });
-    assert.equal((await act(w, declareNorm, policyDeclaration(whole(doc), { detail: { target: range } }))).ok, true);
+    assert.equal(
+      (await act(w, declareNorm, policyDeclaration(whole(doc), { detail: fields({ target: range }) }))).ok,
+      true,
+    );
   },
 
   "a target is refused target_malformed on each of its grounds": async (s) => {
@@ -210,19 +239,47 @@ export const Cases = casesObject({
       ["period", target(doc, { period: "2025" })],
       ["definition", target(doc, { definition: null })],
       ["definition stated", target(doc, { definition: { stated: true } })],
+      ["definition outside the text", target(doc, { definition: { cites: whole(other) } })],
       ["extra", { ...good, extra: 1 }],
     ] as const)
-      refusedWith(judge(w, { target: bad as JsonValue }, [whole(doc)]), "target_malformed", label);
+      refusedWith(judge(w, fields({ target: bad as JsonValue }), [whole(doc)]), "target_malformed", label);
     refusedWith(
-      judge(w, { target: target(doc, { definition: { cites: whole(hidden) } }) }, [whole(doc)], {}, w.ctx.bo),
+      judge(w, fields({ target: target(doc, { definition: { cites: whole(hidden) } }) }), [whole(doc)], {}, w.ctx.bo),
       "target_malformed",
       "a definition the caller may not see",
     );
     refusedWith(
-      await act(w, declareNorm, policyDeclaration(whole(doc), { detail: { target: { ...good, extra: 1 } } })),
+      await act(w, declareNorm, policyDeclaration(whole(doc), { detail: fields({ target: { ...good, extra: 1 } }) })),
       "detail_refused",
     );
   },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+  "a team-wide policy's target cannot define its metric by a hidden project's passage, which no one could then read":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+      const defined = target(doc, { definition: { cites: whole(hidden) } });
+      refusedWith(judge(w, fields({ target: defined }), [whole(doc)]), "target_malformed");
+      refusedWith(
+        await act(w, declareNorm, policyDeclaration(whole(doc), { detail: fields({ target: defined }) })),
+        "detail_refused",
+      );
+      const restricted = await policy(
+        w,
+        {
+          restrictedTo: [PROJECT_A],
+          detail: fields({ target: target(hidden, { definition: { cites: page(hidden, 3) } }) }),
+        },
+        hidden,
+      );
+      refusedWith(await act(w, readPolicy, { policy: restricted.id }, w.ctx.bo), "norm_unknown");
+      assert.deepEqual(value(await act(w, readPolicy, { policy: restricted.id })).detail.target?.definition, {
+        cites: page(hidden, 3),
+      });
+    },
 
   "policyDetail answers a policy's detail, null for another kind, and norm_unknown for one unseen": async (s) => {
     const w = await world(s);

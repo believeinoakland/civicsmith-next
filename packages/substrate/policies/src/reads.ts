@@ -6,7 +6,7 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import type { PositionMalformed } from "@civicsmith/substrate-entities";
-import { type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import {
   type ArgumentsMalformed,
   type EntityUnknown,
@@ -60,36 +60,48 @@ export async function readPolicyRun(
   return accept(policyRead(norm.value));
 }
 
-/** The most policies one page of a family holds. */
-const FAMILY_PAGE_MAX = 200;
+/** The most items one page of a family, or of targets, holds. */
+const PAGE_MAX = 200;
 /** The most norms the core answers to one listing call. */
 const KINDS_PAGE_MAX = 500;
+/** The most policies and commitments one call reads. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const SCAN_MAX = 1000 as const;
 
 /** Reads the policies and commitments the call may see, in id order after a position, keeping those `keep` admits,
- *  until `limit` and one past it are found or none is left. */
+ *  until `limit` and one past it are found, none is left, or `SCAN_MAX` are read; `next` is the position to go on
+ *  from, or `null` at the end. */
 function listed(
   state: PoliciesState,
   ctx: CallContext,
   after: NormId | null,
   limit: number,
   keep: (norm: Norm) => boolean,
-): Outcome<{ readonly items: readonly Norm[]; readonly more: boolean }, PositionMalformed> {
+): Outcome<{ readonly items: readonly Norm[]; readonly next: NormId | null }, PositionMalformed> {
   const items: Norm[] = [];
   let position = after;
+  let read = 0;
   for (;;) {
-    const page = normsOfKinds(state.norms, ctx, { kinds: POLICY_KINDS, after: position, limit: KINDS_PAGE_MAX });
+    const page = normsOfKinds(state.norms, ctx, {
+      kinds: POLICY_KINDS,
+      after: position,
+      limit: Math.min(KINDS_PAGE_MAX, SCAN_MAX - read),
+    });
     if (!page.ok) {
       // Both kinds are policies' own and registered before any call, so only the position can be refused.
       if (page.code === "position_malformed") return refuse("position_malformed");
       throw new TypeError(`policies: the core refused a listing (${page.code})`);
     }
     for (const norm of page.value.items) {
-      if (!keep(norm)) continue;
-      if (items.length === limit) return accept({ items, more: true });
-      items.push(norm);
+      if (keep(norm)) {
+        if (items.length === limit) return accept({ items, next: position });
+        items.push(norm);
+      }
+      read += 1;
+      position = norm.id;
     }
-    if (page.value.next === null) return accept({ items, more: false });
-    position = page.value.next as NormId;
+    if (page.value.next === null) return accept({ items, next: null });
+    if (read >= SCAN_MAX) return accept({ items, next: position });
   }
 }
 
@@ -117,7 +129,7 @@ export async function policiesInFamilyRun(
     (args.value.number !== null && number === null)
   )
     return refuse("arguments_malformed");
-  if (limit < 1 || limit > FAMILY_PAGE_MAX) return refuse("arguments_malformed");
+  if (limit < 1 || limit > PAGE_MAX) return refuse("arguments_malformed");
   const found = listed(state, ctx, args.value.after as NormId | null, limit, (norm) => {
     const family = detailOf(norm.detail).family;
     return (
@@ -128,9 +140,7 @@ export async function policiesInFamilyRun(
     );
   });
   if (!found.ok) return found;
-  const items = found.value.items;
-  const last = items[items.length - 1];
-  return accept({ items: items.map(policyRead), next: found.value.more && last !== undefined ? last.id : null });
+  return accept({ items: found.value.items.map(policyRead), next: found.value.next });
 }
 
 /** The entity of an issuer or owner, or `null` for a name. */
@@ -142,22 +152,24 @@ export function targetsOf(
   policies: C.Policies,
   ctx: CallContext,
   body: EntityId | null,
-): Outcome<readonly C.HeldTarget[], EntityUnknown> {
+  after: string | null,
+  limit: number,
+): Outcome<Page<C.HeldTarget>, EntityUnknown | ArgumentsMalformed | PositionMalformed> {
   const state = PoliciesState.of(policies).serve();
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > PAGE_MAX) return refuse("arguments_malformed");
   if (body !== null && !entityOf(state.entities, ctx, body).ok) return refuse("entity_unknown");
-  const found = listed(state, ctx, null, Number.MAX_SAFE_INTEGER, (norm) => {
+  const found = listed(state, ctx, after as NormId | null, limit, (norm) => {
     const detail = detailOf(norm.detail);
     if (detail.target === null) return false;
     return body === null || entityIn(norm.issuer) === body || entityIn(detail.owner) === body;
   });
-  // The listing starts at no position, so it cannot be refused.
-  if (!found.ok) throw new TypeError(`policies: the core refused a listing (${found.code})`);
+  if (!found.ok) return found;
   const targets: C.HeldTarget[] = [];
   for (const norm of found.value.items) {
     const target = detailOf(norm.detail).target;
     if (target !== null) targets.push({ norm: norm.id, target, figure: target.threshold.figure });
   }
-  return accept(targets);
+  return accept({ items: targets, next: found.value.next });
 }
 
 export function policyDetail(
@@ -189,5 +201,12 @@ export async function discretionOf(
   if (!isPolicyKind(read.value.norm.kind)) return accept(null);
   const force = read.value.forces.find((one) => one.path === portion.value.path && one.withdrawn === null);
   if (force === undefined || force.force !== "discretionary") return accept(null);
-  return accept(force.detail as unknown as C.DiscretionDetail);
+  const held = force.detail as unknown as C.DiscretionDetail;
+  // A criterion in a document the context may not see is left out, as the core leaves out such passages.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  if (Array.isArray(held.criteria)) {
+    const criteria = (held.criteria as readonly CitedPassage[]).filter((one) => state.sight(ctx, one.document));
+    return accept({ holder: held.holder, criteria });
+  }
+  return accept(held);
 }

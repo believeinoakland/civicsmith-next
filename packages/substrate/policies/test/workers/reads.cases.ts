@@ -2,8 +2,8 @@
 // policies and commitments for a body; each answers only what the call may see, and counts nothing else.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { policiesInFamily, readPolicy, targetsOf } from "../../contract.ts";
-import { act, captured, entity, norm, PROJECT_A, page, policy, refusedWith, value, world } from "./support.ts";
+import { policiesInFamily, readPolicy, SCAN_MAX, targetsOf } from "../../contract.ts";
+import { act, captured, entity, fields, norm, PROJECT_A, page, policy, refusedWith, value, world } from "./support.ts";
 
 /** A target over the document's pages, the threshold's figure as given. */
 const target = (doc: string, value_ = "48") => ({
@@ -97,19 +97,22 @@ export const Cases = casesObject({
     const doc = captured(w);
     const issued = await policy(
       w,
-      { kind: "commitment", issuer: { entity: port }, detail: { target: target(doc) } },
+      { kind: "commitment", issuer: { entity: port }, detail: fields({ target: target(doc) }) },
       doc,
     );
-    const owned = await policy(w, { detail: { owner: { entity: master }, target: target(doc, "24") } }, doc);
+    const owned = await policy(w, { detail: fields({ owner: { entity: master }, target: target(doc, "24") }) }, doc);
     await policy(w, { issuer: { entity: port } }, doc);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const secret = await policy(
       w,
-      { issuer: { entity: port }, restrictedTo: [PROJECT_A], detail: { target: target(hidden, "12") } },
+      { issuer: { entity: port }, restrictedTo: [PROJECT_A], detail: fields({ target: target(hidden, "12") }) },
       hidden,
     );
     const of = (body: typeof port | null, ctx = w.ctx.ann) =>
-      value(targetsOf(w.policies, ctx, body)).map((one) => [one.norm, "value" in one.figure ? one.figure.value : null]);
+      value(targetsOf(w.policies, ctx, body, null, 200)).items.map((one) => [
+        one.norm,
+        "value" in one.figure ? one.figure.value : null,
+      ]);
     assert.deepEqual(of(null), [
       [issued.id, "48"],
       [owned.id, "24"],
@@ -121,9 +124,45 @@ export const Cases = casesObject({
     ]);
     assert.deepEqual(of(port, w.ctx.bo), [[issued.id, "48"]]);
     assert.deepEqual(of(master), [[owned.id, "24"]]);
-    const held = value(targetsOf(w.policies, w.ctx.ann, port))[0];
+    const held = value(targetsOf(w.policies, w.ctx.ann, port, null, 200)).items[0];
     assert.deepEqual(held?.target, target(doc));
     assert.equal(Object.keys(held ?? {}).includes("met"), false);
-    refusedWith(targetsOf(w.policies, w.ctx.ann, "ENT-2026-9999" as never), "entity_unknown");
+    refusedWith(targetsOf(w.policies, w.ctx.ann, "ENT-2026-9999" as never, null, 200), "entity_unknown");
+  },
+
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "targetsOf answers page by page, never past its limit, and refuses a limit or a position out of bounds": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const made = [];
+    for (const n of ["48", "24", "12"]) made.push(await policy(w, { detail: fields({ target: target(doc, n) }) }, doc));
+    await policy(w, {}, doc);
+    const ids = made.map((one) => one.id);
+    const first = value(targetsOf(w.policies, w.ctx.ann, null, null, 2));
+    assert.deepEqual([first.items.map((one) => one.norm), first.next], [ids.slice(0, 2), ids[1]]);
+    const second = value(targetsOf(w.policies, w.ctx.ann, null, first.next, 2));
+    assert.deepEqual([second.items.map((one) => one.norm), second.next], [ids.slice(2), null]);
+    for (const limit of [0, 201, 1.5])
+      refusedWith(targetsOf(w.policies, w.ctx.ann, null, null, limit), "arguments_malformed", String(limit));
+    refusedWith(targetsOf(w.policies, w.ctx.ann, null, "not a position", 2), "position_malformed");
+  },
+
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "one call reads at most SCAN_MAX policies, and names where to go on": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    for (let n = 0; n < SCAN_MAX; n += 1) await policy(w, { citation: "Harbour memo of 3 May" }, doc);
+    const last = await policy(w, { detail: fields({ target: target(doc) }) }, doc);
+    const scanned = value(await act(w, policiesInFamily, family()));
+    assert.equal(scanned.items.length, 0);
+    assert.notEqual(scanned.next, null);
+    const after = value(await act(w, policiesInFamily, family({ after: scanned.next })));
+    assert.deepEqual([after.items.map((one) => one.norm.id), after.next], [[last.id], null]);
+    const targets = value(targetsOf(w.policies, w.ctx.ann, null, null, 200));
+    assert.deepEqual([targets.items.length, targets.next], [0, scanned.next]);
+    const rest = value(targetsOf(w.policies, w.ctx.ann, null, targets.next, 200));
+    assert.deepEqual([rest.items.map((one) => one.norm), rest.next], [[last.id], null]);
   },
 });

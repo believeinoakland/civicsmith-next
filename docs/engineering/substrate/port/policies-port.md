@@ -33,3 +33,33 @@ Ported 21 December 2026 on `claude/sub-l3-policies`, mode REDESIGN, from `bio-pl
 - Q1 (technical, `a78c7q`, `xjcen7`): a commitment held cited whose citing passage is a member's account was refused by the old code; `DeclarationJudged` does not carry the citing passage, so it is admitted. Recommend the core add `citedBy` to `DeclarationJudged`, and policies judge it as text.
 - Q2 (technical, `jppjc8`, item 297 (d)): passages a detail names (force source, target, criteria) are checked for the caller's sight, but the core's restriction rule does not see them, and `Norm.detail` is answered as held. A team-wide policy's detail may so name a passage of a hidden project that its declarer sees. Recommend the core let a validator answer the passages its detail names, apply 297 (d) to them, and leave them out of reads as it does its own.
 - Q3 (technical, `d0epzv`): the force validator is not shown the norm or the provision, so criteria cannot be held to the policy's text as the old code held them. Recommend the core show the provision's passage to the force validator.
+
+## Fixes (from the blind verification, `policies-verify.md`)
+
+- V1, fixed: a target's definition must lie within the policy's held text (`target_malformed` otherwise), so the core's rule on confidential material, which it applies to that text, covers it; a team-wide policy defining its metric by a hidden project's passage is refused (test in `detail.cases.ts`).
+- V2, fixed in part: `discretionOf` leaves out a criterion in a document the viewer may not see, as the core leaves out such passages; the core's own `readNorm` still answers the force's detail as held, and the force validator cannot judge the restriction (it is shown neither the norm nor its provision), which needs the core (Q2, Q3 above).
+- V3, fixed: `recordOverride` refuses two portions of one policy (the same norm, or versions of one instrument) with the new code `same_policy`; one portion to itself stays the core's `relation_self`.
+- V4, fixed: a discretion's holder must be an office, a body or an institution (`holder_missing` otherwise).
+- V5, fixed: a policy's detail given must hold its four fields (`detail_malformed` otherwise), as the contract said; `null` still holds the family read.
+- V6, fixed by failing closed: a commitment held cited is refused `text_origin_unreadable`, since the core does not show policies its citing passage; admitting it again as the old code did needs `citedBy` in `DeclarationJudged` (Q1).
+- V7, fixed: `text_origin_unreadable` is asserted, through `judgeDetail`, with each set of checks short of both.
+- V8, fixed: cases for an override by a restricted policy read by a viewer who may not see it (answered in force, naming it nowhere), and `recordOverride`/`recordImplements` refused `norm_unknown` to a caller who may not see an end; hidden detail passages under V1 and V2.
+- V9, fixed: `targetsOf` is paged (position, limit at most 200), and both it and `policiesInFamily` read at most `SCAN_MAX` (1,000) policies per call, answering a next position when the scan is spent (tested at size).
+- V10, fixed: the tests reach the codes only through the contract (`judgeDetail`, `judgeForce`, new), and a faulty origin check is registered through the slot (`checkAs` in the test support), never by setting the handle's state.
+- V11, fixed: each `PoliciesDetailCode` has its own declaration and doc comment; the union's doc enumerates none.
+- V12, fixed: each op's run is typed `Run<T, Codes>` and provided without a cast; the origin check takes the passage's `DocumentId` uncast.
+- V13, fixed: the two citations are removed; those tests prove the contract's slot and its limit to commitments, not `a78c7q` or `fdzy70`.
+
+### Contract changes (each with its users: `grep packages/*/*/contract.ts`; only `substrate/analysis` imports policies, and only the `Policies` type)
+
+4. `PoliciesDetailCode`: one declaration per code (`FamilyMismatched` … `DetailMalformed`); docs now say a detail holds its four fields and names passages only within the held text, a holder is an office, body or institution, and a commitment held cited is `text_origin_unreadable` (V1, V4, V5, V6, V11). `DiscretionDetail` and `PolicyDetail` docs follow. Users: none.
+5. `judgeDetail` and `judgeForce` (new): the validators the core is given, answered with policies' own codes and writing nothing, so a member can be told why a detail was refused and the tests stay on the contract (V10). Users: none.
+6. `recordOverride` adds `SamePolicy` (`same_policy`) (V3). Users: none.
+7. `targetsOf` takes a position and a limit and answers `Page<HeldTarget>`, refusing `arguments_malformed` and `position_malformed` too; `SCAN_MAX` (new) bounds it and `policiesInFamily` (V9). Users: none (`substrate/analysis` is not built).
+8. `discretionOf`'s doc: a criterion the context may not see is left out (V2). Users: none.
+
+### Decisions (technical, under items 208 and 243)
+
+- D7. A target's definition lies in the policy's held text (replacing D3 for the definition), the old rule for criteria and the only way the layer can keep item 297 (d) for its detail while the core does not read into it.
+- D8. A commitment held cited is refused until the core shows its citing passage (fail closed, as with unregistered checks).
+- D9. A discretion's holder is an office, a body or an institution.

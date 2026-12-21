@@ -16,7 +16,7 @@ import {
   writeOverride,
   writeRelation,
 } from "@civicsmith/substrate-norms";
-import type { NotAPolicy } from "../contract.ts";
+import type { NotAPolicy, SamePolicy } from "../contract.ts";
 import { parseRecordImplements, parseRecordOverride, parseReleasePolicy } from "./declare.ts";
 import { isPolicyKind } from "./detail.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -98,6 +98,13 @@ function until(value: unknown): Until | null {
   return null;
 }
 
+/** Whether two norms are one policy: the same norm, or versions of one instrument. */
+// canon:nx4h7x — A portion may override another policy's portion until an event, and an undated event leaves the answer undetermined
+function samePolicy(one: N.Norm, other: N.Norm): boolean {
+  if (one.id === other.id) return true;
+  return "key" in one.instrument && "key" in other.instrument && one.instrument.key === other.instrument.key;
+}
+
 /** Records an override of another policy's portion, through the core. */
 // canon:nx4h7x — A portion may override another policy's portion until an event, and an undated event leaves the answer undetermined
 export async function recordOverrideRun(
@@ -111,6 +118,7 @@ export async function recordOverrideRun(
   | N.NotAMember
   | N.NormUnknown
   | NotAPolicy
+  | SamePolicy
   | N.PortionUnknown
   | N.RelationSelf
   | N.RelationUncited
@@ -124,9 +132,14 @@ export async function recordOverrideRun(
   const cites = passage(args.value.cites);
   if (by === null || target === null || by.path === null || target.path === null || lasts === null || cites === null)
     return refuse("arguments_malformed");
-  // The overridden portion is another policy's; the core checks only the overriding norm's kind.
+  // The overridden portion is another policy's; the core checks only the overriding norm's kind, and only that the two
+  // ends are not one portion (`relation_self`). A norm the call may not see is left to the core, which answers it unknown.
   const overridden = normOf(state.norms, ctx, target.norm);
   if (overridden.ok && !isPolicyKind(overridden.value.kind)) return refuse("not_a_policy");
+  const overriding = normOf(state.norms, ctx, by.norm);
+  const onePortion = by.norm === target.norm && by.path === target.path;
+  if (overridden.ok && overriding.ok && !onePortion && samePolicy(overriding.value, overridden.value))
+    return refuse("same_policy");
   const written = writeOverride(state.layer(), ctx, {
     by: { norm: by.norm, path: by.path },
     target: { norm: target.norm, path: target.path },
