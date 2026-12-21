@@ -1,0 +1,92 @@
+// Provenance's handle: its store handle, its hold on the record and the clock, made once at startup; and the reads
+// every item shares, each applying the caller's sight to the project a row names.
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import { type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import {
+  type Clock,
+  type PackageStore,
+  type Row,
+  read,
+  run,
+  type Statement,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import type { Provenance } from "../contract.ts";
+
+/** What a provenance handle holds. */
+export class Kernel {
+  readonly store: PackageStore;
+  readonly hold: RecordHold;
+  readonly clock: Clock;
+
+  constructor(store: PackageStore, hold: RecordHold, clock: Clock) {
+    this.store = store;
+    this.hold = hold;
+    this.clock = clock;
+  }
+
+  static of(provenance: Provenance): Kernel {
+    if (!(provenance instanceof Kernel)) throw new TypeError("provenance: not a handle startProvenance made");
+    return provenance;
+  }
+
+  /** The present, written to the millisecond, as every row is stamped. */
+  now(): Instant {
+    return instantAt(this.clock.now(), "millisecond");
+  }
+}
+
+/** Reads through provenance's own handle; a refusal is a defect in a statement of this package's own. */
+export function rows(kernel: Kernel, statement: Statement): readonly Row[] {
+  const outcome = read(kernel.store, statement);
+  if (!outcome.ok) throw new Error(`provenance: a read of its own tables was refused (${outcome.code})`);
+  return outcome.value;
+}
+
+/** Runs a statement in a joined transaction; a refusal is a defect in a statement of this package's own. */
+export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
+  const outcome = run(tx, statement);
+  if (!outcome.ok) throw new Error(`provenance: a statement on its own tables was refused (${outcome.code})`);
+  return outcome.value;
+}
+
+/** Whether a caller of that sight may see a row about a document recorded under the project (`null` for team-wide
+ *  material, which every caller sees). A project seen only as a skeleton is out of sight: provenance holds no skeleton
+ *  material. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function visible(sight: Sight, project: string | null): boolean {
+  if (project === null || sight.projects === "all") return true;
+  return sight.projects.includes(project as Id<string>);
+}
+
+/** The two values a statement binds to apply sight: whether every project is seen, and the projects seen, as JSON. */
+export function sightValues(sight: Sight): { readonly all: number; readonly seen: string } {
+  return sight.projects === "all"
+    ? { all: 1, seen: "[]" }
+    : { all: 0, seen: JSON.stringify(sight.projects.map((project) => String(project))) };
+}
+
+/** Reads the document the call names as the context sees it: the project it is recorded under, or `null` when it is
+ *  not held where provenance's hold reaches or the caller may not see it. */
+export function documentProject(
+  kernel: Kernel,
+  ctx: CallContext,
+  document: Id<string>,
+): { readonly project: Id<string> | null } | null {
+  const view = readBundle(kernel.hold, ctx, document);
+  return view.ok ? { project: view.value.project } : null;
+}
+
+/** Answers the outcome's value, or throws: for an outcome only a defect refuses. */
+export function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
+  if (!outcome.ok) throw new Error(`provenance: ${what} refused (${outcome.code})`);
+  return outcome.value;
+}
+
+/** A whole number at least the least given, or the least. */
+export const wholeAtLeast = (value: unknown, least: number): number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= least ? value : least;
+
+/** A page's size: at least none and at most two hundred. */
+export const pageSize = (limit: number): number => Math.min(wholeAtLeast(limit, 0), 200);

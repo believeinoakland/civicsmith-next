@@ -16,6 +16,7 @@ import {
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
@@ -88,7 +89,7 @@ export function standInSecrets() {
   const kept = new Map<string, string>();
   const secrets: MemberSecrets = {
     keep: async (member, presented) => {
-      if (typeof presented !== "string" || presented.length < 8) return { ok: false, code: "password_weak" };
+      if (typeof presented !== "string" || presented.length < 12) return { ok: false, code: "password_weak" };
       kept.set(member, presented);
       return { ok: true, value: true };
     },
@@ -154,6 +155,7 @@ export function world(state: DurableObjectState, options: { readonly register?: 
   const root: AuthorityRoot = started.root;
   value(registerClassResolver(ops, async (presented) => resolve(presented)));
   value(registerSightProducer(ops, started.sight));
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const { secrets, kept } = standInSecrets();
   if (options.register !== false) value(registerMemberSecrets(root, secrets));
 

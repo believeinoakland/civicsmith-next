@@ -53,7 +53,17 @@ export const MEMBERS = table({
       administrator INTEGER NOT NULL, founder INTEGER NOT NULL, capabilities TEXT NOT NULL,
       pairing_member INTEGER, pairing_administrator INTEGER, invited_by TEXT, through TEXT NOT NULL,
       joined_at TEXT NOT NULL, status_by TEXT, status_at TEXT)`,
-  ]),
+  ]).concat({
+    // The instant of the member's latest deactivation, or `NULL` for a member never deactivated. A member kept before
+    // this step takes the instant of their latest deactivation that the events (migrated first) hold.
+    // canon:szpcqh — A member is never deleted
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN deactivated_at TEXT`,
+      sql`UPDATE ${t} SET deactivated_at = (SELECT MAX(e.at) FROM ${MEMBER_EVENTS} e WHERE e.member = ${t}.member
+        AND e.event = 'deactivated')`,
+    ],
+  }),
 });
 
 /** Each change to a member's status, as its own entry: who acted, the deciders of a vote and its reason. */
@@ -195,7 +205,13 @@ export const PROJECTS = table({
       closed_by TEXT, closed_at TEXT, closed_reason TEXT)`,
     sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name_key)`,
     sql`CREATE INDEX ${t}_by_sight ON ${t} (sight, project)`,
-  ]),
+  ]).concat({
+    // When a member other than the project's creator first joined it (`null` while none has): from then on it is shared
+    // work and never again its member's own hidden project.
+    // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN shared_at TEXT`],
+  }),
 });
 
 export const PARTICIPANTS = table({
@@ -258,9 +274,10 @@ export const REQUESTS = table({
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
+  // The events before the members, whose migration reads them.
   tables: [
-    MEMBERS,
     MEMBER_EVENTS,
+    MEMBERS,
     INVITATIONS,
     CLAIM,
     EXPERTISE,
@@ -279,13 +296,13 @@ export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   dependsOn: [],
 });
 
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active"> = must(
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = must(
   declareExposure(
     PACKAGE_NAME,
     "head",
     MEMBERS,
-    ["member", "active"],
-    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller",
+    ["member", "active", "deactivated_at"],
+    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
   ),
   "the members' exposure",
 );

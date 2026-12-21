@@ -14,6 +14,7 @@ import {
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   type Sight,
   serve,
@@ -118,6 +119,7 @@ function world(state: DurableObjectState, report: readonly PartReport[] = PROBED
       return { ok: true, value: sight };
     }),
   );
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const hold = value(bindOpsPackage(ops, INSTANCE_PACKAGE));
   const desk = value(
     bindOpsPackage(ops, {

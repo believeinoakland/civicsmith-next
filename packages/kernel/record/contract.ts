@@ -482,9 +482,13 @@ export type EveryStamp = "every";
 
 /** A check as its owner declares it: its name (unique within the owner), its invariant, the schema stamps it applies
  *  to (each type at each version listed, or every stamp), the scopes whose writes it judges, the other scopes it reads
- *  across, the codes its findings carry, and its predicate, which reads only what it is given. */
+ *  across, the codes its findings carry, and its predicate, which reads only what it is given, and its own package's
+ *  tables. A check may read its owner's tables through the owner's handle, which it closes over: the gate and the audit
+ *  run the same check through the same handle, so it is fed the same input wherever it runs. When the scopes are split,
+ *  such reads stay in the owner's scope. */
 // canon:6xqrws — The check catalog's families
 // canon:9dh0gq — Checks are versioned with schema stamps
+// canon:ta5ckm — A check is fed identical input wherever it runs
 export type CheckSpec<C extends string> = {
   readonly name: string;
   readonly invariant: Invariant;

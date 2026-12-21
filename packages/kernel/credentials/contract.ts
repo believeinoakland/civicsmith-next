@@ -13,6 +13,33 @@ import type {
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ClassResolver, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Actor, Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import {
+  aiCredentials as aiCredentialsImpl,
+  changePassword as changePasswordImpl,
+  closeRun as closeRunImpl,
+  issueRecoveryCodes as issueRecoveryCodesImpl,
+  issueResetLink as issueResetLinkImpl,
+  keyRoster as keyRosterImpl,
+  keyStanding as keyStandingImpl,
+  mintAiCredential as mintAiCredentialImpl,
+  openRun as openRunImpl,
+  recover as recoverImpl,
+  recoveryCodesLeft as recoveryCodesLeftImpl,
+  registerMemberKey as registerMemberKeyImpl,
+  registerOwnKey as registerOwnKeyImpl,
+  resetPassword as resetPasswordImpl,
+  revokeAiCredential as revokeAiCredentialImpl,
+  revokeOwnKey as revokeOwnKeyImpl,
+  runOf as runOfImpl,
+  setKeyStatus as setKeyStatusImpl,
+  signIn as signInImpl,
+  signOutEverywhere as signOutEverywhereImpl,
+  signOut as signOutImpl,
+  withdrawResetLink as withdrawResetLinkImpl,
+} from "./src/handles.ts";
+import { startCredentials as startCredentialsImpl } from "./src/start.ts";
+import { CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl } from "./src/tables.ts";
+import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } from "./src/tokens.ts";
 
 // ---- issued secrets and ids ----
 
@@ -52,19 +79,19 @@ export type SigningKey = Branded<string, "SigningKey">;
 
 /** The digest, through `kernel/grammar`'s `sha256`, of every token value ever published: a value whose digest is listed
  *  can never authenticate. Listed as digests, so the list does not publish the values again. */
-export declare const PUBLISHED_TOKENS: ReadonlySet<Sha256Hex>;
+export const PUBLISHED_TOKENS: ReadonlySet<Sha256Hex> = PUBLISHED_TOKENSImpl;
 
 /** Takes a credential's value as read from the environment, and answers whether it is live: a non-empty string whose
  *  digest is not on `PUBLISHED_TOKENS`. A value that is not live is treated as not set, so a credential left blank or
  *  published refuses every call that presents it rather than letting one through. Every credential this package reads
  *  from the environment passes this test at its boundary. */
-export declare function liveToken(value: unknown): boolean;
+export const liveToken: (value: unknown) => boolean = liveTokenImpl;
 
 // ---- binding and the resolver ----
 
 /** What credentials declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
  *  composition root binds it once to each. */
-export declare const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope>;
+export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = CREDENTIALS_PACKAGEImpl;
 
 /** The value presented is not one of this package's credentials in form. */
 export type CredentialMalformed = "credential_malformed";
@@ -72,7 +99,7 @@ export type CredentialMalformed = "credential_malformed";
 export type CredentialUnknown = "credential_unknown";
 /** The credential's term is over. */
 export type CredentialExpired = "credential_expired";
-/** The credential was revoked, or its session ended. */
+/** The credential was revoked, or its session ended, or it was issued before its member's latest deactivation. */
 export type CredentialRevoked = "credential_revoked";
 
 /** The codes the class resolver refuses with. */
@@ -86,7 +113,9 @@ export type ResolveCode = CredentialMalformed | CredentialUnknown | CredentialEx
  *  scheduler's credential, the scheduler, in its class; the operator's bearer token, the operator, in the operator's
  *  class, carrying no member's sight (`actsFor` is `null`). A credential resolves only to its own class, and no other
  *  credential is resolved: a probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a member's name, so a member's credential is only a session,
- *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). */
+ *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). A session, or an AI credential
+ *  minted for a member, issued before that member's latest deactivation is refused `credential_revoked` once they
+ *  are active again, whether or not it was presented meanwhile. */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -107,13 +136,13 @@ export type CredentialsStarted = {
  *  Whether a member exists and is active it reads through `kernel/authority`'s `MEMBERS_EXPOSURE`, in the head with it.
  *  Called once, at startup. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export declare function startCredentials(
+export const startCredentials: (
   store: PackageStore,
   ops: PackageOps,
   clock: Clock,
   randomness: Randomness,
   operatorToken: unknown,
-): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch>;
+) => Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startCredentialsImpl;
 
 // ---- refusal codes shared by the ops ----
 
@@ -129,13 +158,26 @@ export type ResetUsed = "reset_used";
 /** The reset link's term is over. */
 // canon:91cyry — Choose a new password
 export type ResetExpired = "reset_expired";
-/** The reset link was withdrawn. */
+/** The reset link was withdrawn, or was issued before its member's latest deactivation. */
 // canon:91cyry — Choose a new password
 export type ResetWithdrawn = "reset_withdrawn";
 /** The value given is no reset link that was ever issued. */
 export type ResetUnknown = "reset_unknown";
 /** The handle and recovery code do not match an active member's unspent code; the answer says none of which. */
 export type RecoveryRefused = "recovery_refused";
+/** Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this
+ *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, or a reset link's member)
+ *  or from one caller (the call's `CallerSource`, callers that carry none counted together) in any ten minutes pause
+ *  the next attempt there; signing in, recovery and using a reset link share the counts, a paused attempt is not
+ *  counted, and an accepted one empties neither. An attempt is counted before it is judged and taken back if accepted,
+ *  so attempts made at once are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which count was full nor
+ *  for how long, takes as long as any other refused attempt of its kind (one password derivation for signing in and
+ *  recovery, none for a reset link, which is refused before any), and is given alike whether a member holds the
+ *  handle. */
+// canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
+export type SignInPaused = "sign_in_paused";
 
 // ---- sessions and passwords ----
 
@@ -148,29 +190,34 @@ export type SessionIssued = {
 };
 
 /** Takes a handle and a password, and issues a session for the active member they name, or refuses alike whatever did
- *  not match. Admitted to a caller with no credential. */
+ *  not match; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-export declare const signIn: Op<
+export const signIn: Op<
   { readonly handle: unknown; readonly password: unknown },
   SessionIssued,
-  ArgumentsMalformed | SignInRefused,
+  ArgumentsMalformed | SignInRefused | SignInPaused,
   "authored"
->;
+> = signInImpl;
 
 /** Takes nothing, and ends the caller's own session. Admitted to a session. */
-export declare const signOut: Op<Record<never, never>, { readonly ended: number }, NotASession, "authored">;
+export const signOut: Op<Record<never, never>, { readonly ended: number }, NotASession, "authored"> = signOutImpl;
 
 /** Takes nothing, and ends every session of the caller's member, this one included. Admitted to a session. */
-export declare const signOutEverywhere: Op<Record<never, never>, { readonly ended: number }, NotASession, "authored">;
+export const signOutEverywhere: Op<
+  Record<never, never>,
+  { readonly ended: number },
+  NotASession,
+  "authored"
+> = signOutEverywhereImpl;
 
 /** Takes the caller's current password and a new one, keeps the new one, and ends the member's other sessions.
  *  Admitted to a session. */
-export declare const changePassword: Op<
+export const changePassword: Op<
   { readonly current: unknown; readonly password: unknown },
   { readonly member: Actor },
   ArgumentsMalformed | NotASession | PasswordWrong | PasswordWeak,
   "authored"
->;
+> = changePasswordImpl;
 
 /** A one-time reset link issued: its secret, answered this once to the administrator, who sends it by their own
  *  channel, and when it lapses. */
@@ -182,12 +229,12 @@ export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant
 // canon:rj5yxh — Civicsmith sends no email
 // canon:4bdaaa — Forgot your password
 // canon:2dn2ej — An administrator's powers over membership
-export declare const issueResetLink: Op<
+export const issueResetLink: Op<
   { readonly member: Actor },
   ResetIssued,
   ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent,
   "authored"
->;
+> = issueResetLinkImpl;
 
 /** The member has no unused, unexpired reset link. */
 export type ResetAbsent = "reset_absent";
@@ -196,41 +243,51 @@ export type ResetAbsent = "reset_absent";
  *  administrator's session. */
 // canon:91cyry — Choose a new password
 // canon:2dn2ej — An administrator's powers over membership
-export declare const withdrawResetLink: Op<
+export const withdrawResetLink: Op<
   { readonly member: Actor },
   { readonly member: Actor },
   ArgumentsMalformed | NotASession | NotAnAdministrator | ResetAbsent,
   "authored"
->;
+> = withdrawResetLinkImpl;
 
 /** Takes a reset link's secret and a new password, keeps the password, spends the link and ends the member's sessions;
- *  a link that cannot be used says which way. Admitted to a caller with no credential. */
+ *  a link that cannot be used says which way; paused after too many refusals (`sign_in_paused`). Admitted to a caller
+ *  with no credential. */
 // canon:91cyry — Choose a new password
-export declare const resetPassword: Op<
+export const resetPassword: Op<
   { readonly link: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak,
+  ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak | SignInPaused,
   "authored"
->;
+> = resetPasswordImpl;
 
 /** Takes nothing, and issues the caller a new set of recovery codes, answered this once, voiding any earlier set.
  *  Admitted to a session. */
-export declare const issueRecoveryCodes: Op<
+export const issueRecoveryCodes: Op<
   Record<never, never>,
   { readonly codes: readonly RecoveryCode[] },
   NotASession,
   "authored"
->;
+> = issueRecoveryCodesImpl;
+
+/** Takes nothing, and answers how many of the caller's recovery codes are left unspent. Admitted to a session. */
+// canon:btggfk — Recovery codes
+export const recoveryCodesLeft: Op<
+  Record<never, never>,
+  { readonly left: number },
+  NotASession,
+  "look"
+> = recoveryCodesLeftImpl;
 
 /** Takes a handle, one of its member's recovery codes and a new password, keeps the password, spends the code and ends
- *  the member's sessions. Admitted to a caller with no credential. */
+ *  the member's sessions; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
 // canon:4bdaaa — Forgot your password
-export declare const recover: Op<
+export const recover: Op<
   { readonly handle: unknown; readonly code: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | RecoveryRefused | PasswordWeak,
+  ArgumentsMalformed | RecoveryRefused | PasswordWeak | SignInPaused,
   "authored"
->;
+> = recoverImpl;
 
 // ---- signing keys ----
 
@@ -263,67 +320,69 @@ export type KeyAbsent = "key_absent";
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export type MemberNotActive = "member_not_active";
 
-/** Takes a public key and registers it to the caller, pending an administrator's approval; every administrator is
- *  told. Admitted to a session. */
+/** Takes a public key and registers it to the caller, pending an administrator's approval. Every administrator is
+ *  told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key as pending, and
+ *  tells no one itself. Admitted to a session. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
-export declare const registerOwnKey: Op<
+export const registerOwnKey: Op<
   { readonly key: unknown },
   KeyEntry,
   ArgumentsMalformed | NotASession | KeyMalformed | KeyHeld | MemberNotActive,
   "authored"
->;
+> = registerOwnKeyImpl;
 
-/** Takes a member and a public key, and registers the key to them, pending an administrator's approval; every
- *  administrator is told. Admitted to the operator's class alone, and recorded as the operator's. */
+/** Takes a member and a public key, and registers the key to them, pending an administrator's approval. Every
+ *  administrator is told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key
+ *  as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
-export declare const registerMemberKey: Op<
+export const registerMemberKey: Op<
   { readonly member: Actor; readonly key: unknown },
   KeyEntry,
   ArgumentsMalformed | KeyMalformed | KeyHeld | MemberNotActive,
   "authored"
->;
+> = registerMemberKeyImpl;
 
 /** Takes one of the caller's keys and revokes it. Admitted to a session. */
-export declare const revokeOwnKey: Op<
+export const revokeOwnKey: Op<
   { readonly key: SigningKey },
   KeyEntry,
   ArgumentsMalformed | NotASession | KeyAbsent,
   "authored"
->;
+> = revokeOwnKeyImpl;
 
 /** Takes a member's key and the status it is to have, approved or revoked, and sets it. Admitted to an administrator's
  *  session, and to the operator's class, which may only revoke: an approval it asks for is refused
  *  `not_an_administrator`. The operator's revocation is recorded as the operator's. */
 // canon:2dn2ej — An administrator's powers over membership
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
-export declare const setKeyStatus: Op<
+export const setKeyStatus: Op<
   { readonly member: Actor; readonly key: SigningKey; readonly status: "approved" | "revoked" },
   KeyEntry,
   ArgumentsMalformed | NotASession | NotAnAdministrator | KeyAbsent | MemberNotActive,
   "authored"
->;
+> = setKeyStatusImpl;
 
 /** Takes a member, or none for every member, and answers the roster of keys: every member's to an administrator, the
- *  caller's own to anyone else. Admitted to a session. */
+ *  caller's own to anyone else, and none to anyone else who names another member. Admitted to a session. */
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
-export declare const keyRoster: Op<
+export const keyRoster: Op<
   { readonly member: Actor | null },
   readonly KeyEntry[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = keyRosterImpl;
 
 /** Takes a member and a key, and answers whether a signature under that key would be accepted as the member's now, and
  *  why not where it would not. What a signature is over and whether it verifies is the signing package's; this answers
  *  only for the key. Admitted to every class but the stranger's. */
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
-export declare const keyStanding: Op<
+export const keyStanding: Op<
   { readonly member: Actor; readonly key: SigningKey },
   { readonly accepted: boolean; readonly why: KeyUnaccepted | KeyAbsent | null },
   ArgumentsMalformed,
   "look"
->;
+> = keyStandingImpl;
 
 // ---- AI credentials ----
 
@@ -352,32 +411,34 @@ export type TermMalformed = "term_malformed";
  *  administrator. Admitted to a member's session, never to the assistant. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:2rav70 — Mint an AI credential
-export declare const mintAiCredential: Op<
+export const mintAiCredential: Op<
   { readonly principal: ForSelf | ForTeam; readonly scope: string; readonly days: number },
   { readonly credential: AiCredential; readonly secret: AiSecret },
   ArgumentsMalformed | NotASession | NotAnAdministrator | TermMalformed,
   "authored"
->;
+> = mintAiCredentialImpl;
 
 /** No such AI credential is the caller's to revoke. */
 export type AiCredentialAbsent = "ai_credential_absent";
 
 /** Takes an AI credential the caller minted, or, for an administrator, one minted for the team, and revokes it; its
  *  next call is refused. Admitted to a session. */
-export declare const revokeAiCredential: Op<
+export const revokeAiCredential: Op<
   { readonly credential: AiCredentialId },
   AiCredential,
   ArgumentsMalformed | NotASession | AiCredentialAbsent,
   "authored"
->;
+> = revokeAiCredentialImpl;
 
 /** Takes nothing, and answers the AI credentials the caller minted, and to an administrator also the team's. Admitted
  *  to a session. */
-export declare const aiCredentials: Op<Record<never, never>, readonly AiCredential[], NotASession, "look">;
+export const aiCredentials: Op<Record<never, never>, readonly AiCredential[], NotASession, "look"> = aiCredentialsImpl;
 
 // ---- runs ----
 
-/** A run over a question: it consults no project. */
+/** A run over a question: it consults no project. Until the package that owns questions registers a check of its
+ *  ids, `openRun` accepts as a question's any well-formed id that is not a project's, so it judges neither that the id
+ *  names a question nor that the principal can see it. */
 // canon:4d7cme — A run names its context, a question or a project
 export type QuestionContext = { readonly kind: "question"; readonly item: Id<string> };
 /** A run over a project: its principal must be a joined participant. */
@@ -403,7 +464,8 @@ export type Run = {
 export type ContextAbsent = "context_absent";
 /** The run's context is a project the principal has not joined. */
 export type NotJoinedParticipant = "not_joined_participant";
-/** No such run is the caller's: it is another principal's, or was opened under another credential. */
+/** No such run is the caller's: it is another principal's, or was opened under another credential, or its principal
+ *  is the team and the caller is not the credential that opened it. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 export type RunAbsent = "run_absent";
@@ -414,19 +476,22 @@ export type RunClosed = "run_closed";
  *  class; the op proposes, holding the run apart from the record's state. */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
-export declare const openRun: Op<
+export const openRun: Op<
   { readonly context: RunContext },
   Run,
   ArgumentsMalformed | ContextAbsent | NotJoinedParticipant,
   "propose"
->;
+> = openRunImpl;
 
-/** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it.
+/** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A
+ *  run whose principal is the team has no member's session for a principal, so only its credential reads it.
  *  Admitted to a session and to the assistant's class. */
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
-export declare const runOf: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent, "look">;
+export const runOf: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent, "look"> = runOfImpl;
 
 /** Takes a run, and closes it. Only its principal's session, or the credential that opened it, closes it; no other
- *  member, administrators included. Admitted to a session and to the assistant's class. */
+ *  member, administrators included. A run whose principal is the team is driven and closed only by the credential that
+ *  opened it. Admitted to a session and to the assistant's class. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
-export declare const closeRun: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent | RunClosed, "propose">;
+export const closeRun: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent | RunClosed, "propose"> =
+  closeRunImpl;

@@ -2,7 +2,18 @@
 // pairing, the hosting account's holder and what a caller reads of a member.
 import assert from "node:assert/strict";
 import { admitCaller } from "@civicsmith/kernel-ops";
-import { bindPackage, parsePackageName, read, sql } from "@civicsmith/kernel-store";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parsePackageName,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   AUTHORITY_PACKAGE,
@@ -33,7 +44,7 @@ import {
   withdrawConfirmation,
   withdrawInvitation,
 } from "../../contract.ts";
-import { MEMBER_EVENTS } from "../../src/tables.ts";
+import { MEMBER_EVENTS, MEMBERS } from "../../src/tables.ts";
 import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, standInSecrets, value, world } from "./support.ts";
 
 const cover = (text: string) => text as Cover;
@@ -54,6 +65,114 @@ export const Cases = casesObject({
       { member: "fay", active: 1 },
     ]);
     refusedWith(read(credentials, sql`SELECT cover FROM ${MEMBERS_EXPOSURE}`), "column_unexposed");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "the exposure gives when each member was last deactivated, kept through a reactivation, and nothing else": async (
+    state,
+  ) => {
+    const w = world(state);
+    const at = () => new Date(w.clock.now()).toISOString();
+    await w.founded();
+    await w.member("ann");
+    const name = value(parsePackageName("@civicsmith/kernel-credentials"));
+    const credentials = value(
+      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [AUTHORITY_PACKAGE.name] }),
+    );
+    const since = () =>
+      value(read(credentials, sql`SELECT member, active, deactivated_at FROM ${MEMBERS_EXPOSURE} ORDER BY member`));
+    assert.deepEqual(since(), [
+      { member: "ann", active: 1, deactivated_at: null },
+      { member: "fay", active: 1, deactivated_at: null },
+    ]);
+    w.clock.advance(DAY);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    const deactivated = at();
+    w.clock.advance(DAY);
+    await w.member("bea");
+    await w.done("session:fay", setCapabilities, { member: actor("bea"), capabilities: ["publish"] });
+    assert.deepEqual(since()[0], { member: "ann", active: 0, deactivated_at: deactivated });
+    w.clock.advance(DAY);
+    await w.done("session:fay", reactivateMember, { member: actor("ann") });
+    w.clock.advance(DAY);
+    await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["publish"] });
+    assert.deepEqual(since()[0], { member: "ann", active: 1, deactivated_at: deactivated });
+    w.clock.advance(DAY);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    assert.deepEqual(since()[0], { member: "ann", active: 0, deactivated_at: at() }, "the latest deactivation");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "members kept before the exposure gave the instant take that of their latest deactivation": (state) => {
+    const clock = { now: () => Date.UTC(2026, 11, 21, 9, 30) };
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const storeOver = () => value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
+    // The members' table as its first step made it, before the instant was kept.
+    const early = value(
+      declareTable({
+        name: "members",
+        mode: "mutable",
+        key: ["member"],
+        purge: "exempt",
+        bundleColumn: null,
+        migrations: [
+          {
+            step: 1,
+            statements: (t) => [
+              sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, active INTEGER NOT NULL, cover TEXT NOT NULL,
+                administrator INTEGER NOT NULL, founder INTEGER NOT NULL, capabilities TEXT NOT NULL,
+                pairing_member INTEGER, pairing_administrator INTEGER, invited_by TEXT, through TEXT NOT NULL,
+                joined_at TEXT NOT NULL, status_by TEXT, status_at TEXT)`,
+            ],
+          },
+        ],
+      }),
+    );
+    const before = value(bindPackage(storeOver(), { ...AUTHORITY_PACKAGE, tables: [MEMBER_EVENTS, early] }));
+    const joined = "2026-12-01T09:30:00.000Z";
+    const events: readonly (readonly [string, string, string])[] = [
+      ["ann", "enrolled", joined],
+      ["ann", "deactivated", "2026-12-02T09:30:00.000Z"],
+      ["ann", "reactivated", "2026-12-03T09:30:00.000Z"],
+      ["ann", "deactivated", "2026-12-05T09:30:00.000Z"],
+      ["ann", "reactivated", "2026-12-07T09:30:00.000Z"],
+      ["ann", "capabilities_set", "2026-12-09T09:30:00.000Z"],
+      ["bea", "enrolled", joined],
+      ["bea", "deactivated", "2026-12-06T09:30:00.000Z"],
+      ["cal", "enrolled", joined],
+    ];
+    value(
+      transact(
+        before,
+        { producedBy: { component: AUTHORITY_PACKAGE.name, version: "test" }, actor: actor("fay") },
+        (tx) => {
+          for (const [member, active] of [
+            ["ann", 1],
+            ["bea", 0],
+            ["cal", 1],
+          ] as const)
+            value(
+              run(
+                tx,
+                sql`INSERT INTO ${early} (member, active, cover, administrator, founder, capabilities, through, joined_at)
+                VALUES (${member}, ${active}, ${member}, 0, 0, '[]', 'invitation', ${joined})`,
+              ),
+            );
+          events.forEach(([member, event, at], n) =>
+            value(
+              append(tx, MEMBER_EVENTS, { entry: `e${n}`, member, event, by: "fay", deciders: null, reason: null, at }),
+            ),
+          );
+          return { ok: true, value: true };
+        },
+      ),
+    );
+    const after = value(bindPackage(storeOver(), AUTHORITY_PACKAGE));
+    assert.deepEqual(value(read(after, sql`SELECT member, deactivated_at FROM ${MEMBERS} ORDER BY member`)), [
+      { member: "ann", deactivated_at: "2026-12-05T09:30:00.000Z" },
+      { member: "bea", deactivated_at: "2026-12-06T09:30:00.000Z" },
+      { member: "cal", deactivated_at: null },
+    ]);
   },
 
   "authority provides its ops once, through its own hold": async (state) => {

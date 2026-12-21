@@ -12,7 +12,7 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
-import { OWNER_VOTES, PARTICIPANTS, REQUESTS } from "./tables.ts";
+import { OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
  *  since ended no longer counts. */
@@ -49,12 +49,25 @@ function invite(auth: Authority, tx: Transaction, project: string, member: strin
   );
 }
 
-/** Whether a project is a member's own hidden project: hidden, with one owner and no other participant. */
-// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+/** Whether a project is a member's own hidden project: hidden, and joined by nobody but its creator, ever. An
+ *  invitation never accepted does not count; one who joined and has since left does. A project kept before the
+ *  first-joined instant was recorded counts as shared while anyone but its creator takes part in it. */
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 function ownHidden(auth: Authority, project: string): boolean {
-  const row = projectRow(auth, project);
-  const taking = participantsOf(auth, project);
-  return row !== null && row.sight === "hidden" && taking.length === 1 && taking[0]?.owner === true;
+  const row = auth.one(sql`SELECT sight, created_by, shared_at FROM ${PROJECTS} WHERE project = ${project}`);
+  if (row === null || row.sight !== "hidden" || row.shared_at !== null) return false;
+  return !participantsOf(auth, project).some((taking) => taking.joined && taking.member !== row.created_by);
+}
+
+/** Records, on the first time a member other than the project's creator joins it, that it is shared work from then on:
+ *  no longer its member's own, whatever happens after. */
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+function markShared(auth: Authority, tx: Transaction, project: string, member: string): void {
+  exec(
+    tx,
+    sql`UPDATE ${PROJECTS} SET shared_at = ${auth.now()}
+      WHERE project = ${project} AND shared_at IS NULL AND created_by <> ${member}`,
+  );
 }
 
 export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovided | null {
@@ -143,6 +156,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
             sql`UPDATE ${PARTICIPANTS} SET state = 'joined', joined_at = ${auth.now()}
               WHERE project = ${project} AND member = ${member}`,
           );
+          markShared(auth, tx, project, member);
           return accept({ project });
         });
       },
@@ -305,6 +319,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
               ON CONFLICT (project, member) DO UPDATE SET state = 'joined', owner = 1,
               joined_at = coalesce(joined_at, ${now})`,
           );
+          markShared(auth, tx, project, member);
           recordHistory(auth, tx, project, { kind: "rescued", member, by, reason });
           return accept({ project, member });
         });

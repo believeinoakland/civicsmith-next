@@ -101,6 +101,9 @@ importers:
 
   packages/kernel/credentials:
     dependencies:
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../authority
@@ -114,6 +117,12 @@ importers:
         specifier: workspace:*
         version: link:../store
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -210,6 +219,9 @@ importers:
 
   packages/kernel/provenance:
     dependencies:
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
@@ -223,6 +235,12 @@ importers:
         specifier: workspace:*
         version: link:../store
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8
