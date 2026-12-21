@@ -72,7 +72,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/notices/groups": return json(await core.noticeGroups(db, { by: q("by") || "state", ...noticeFilters(url) }));
       case "GET /api/notices":
         // With a limit: a page of one group's notices, newest first, for the viewer. Without: as the command reads them.
-        if (url.searchParams.has("limit")) return json(await core.noticePage(db, { limit: q("limit"), cursor: q("cursor"), ...noticeFilters(url) }));
+        if (url.searchParams.has("limit")) return json(await core.noticePage(db, { limit: q("limit"), cursor: q("cursor"), order: q("order") || undefined, ...noticeFilters(url) }));
         return json(await core.notices(db, { package: q("package") || null, state: q("state") || "open" }));
       case "POST /api/notice": return json(await core.raiseNotice(db, body, who));
       case "POST /api/notices/take": return json(await core.takeNotices(db, body, who));

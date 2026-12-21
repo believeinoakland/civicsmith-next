@@ -59,7 +59,7 @@
   .ngroup { margin:.35rem 0; }
   button.ghead { display:flex; width:100%; align-items:baseline; gap:.4rem; text-align:left; background:#f2f5f9; border-color:var(--line); padding:.4rem .6rem; }
   button.ghead:hover { background:#e7edf5; } button.ghead[aria-expanded="true"] { background:#dde8f4; }
-  .glabel { flex:1; min-width:0; overflow-wrap:anywhere; font-weight:600; }
+  .glabel { flex:0 1 auto; min-width:0; overflow-wrap:anywhere; font-weight:600; }
   .gcount { flex:none; font-size:.8rem; padding:0 .45rem; border-radius:9px; background:#fff; border:1px solid var(--line); }
   .gbody { padding:0 0 0 .4rem; }
   .nh { font-weight:400; margin-bottom:.15rem; overflow-wrap:anywhere; } .nh q { font-style:italic; } .nh code { font-size:.88em; }
@@ -525,7 +525,7 @@ const KIND_HEAD = { requirement: "Requirement changes", contract: "Contract chan
 const nv = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("canon-notices") || "{}") || {}; } catch {}
-  return { by: NOTICE_BY[saved.by] ? saved.by : "state", pkg: saved.pkg || "", open: saved.open && typeof saved.open === "object" ? saved.open : { state: ["open"] } };
+  return { by: NOTICE_BY[saved.by] ? saved.by : "state", pkg: saved.pkg || "", order: saved.order === "oldest" ? "oldest" : "newest", gorder: saved.gorder === "count" ? "count" : "listed", open: saved.open && typeof saved.open === "object" ? saved.open : { state: ["open"] } };
 })();
 const saveNv = () => { try { localStorage.setItem("canon-notices", JSON.stringify(nv)); } catch {} };
 const openGroups = () => new Set(nv.open[nv.by + "|" + nv.pkg] ?? nv.open[nv.by] ?? (nv.by === "state" ? ["open"] : []));
@@ -592,7 +592,7 @@ function groupLabel(g) {
 async function loadGroup(st, more) {
   const gen = noticeGen;
   const limit = more ? NOTICE_PAGE : Math.min(100, Math.max(NOTICE_PAGE, st.notices.length));
-  const page = await api(groupQuery(st.value) + "&limit=" + limit + (more && st.next ? "&cursor=" + encodeURIComponent(st.next) : ""));
+  const page = await api(groupQuery(st.value) + "&limit=" + limit + "&order=" + nv.order + (more && st.next ? "&cursor=" + encodeURIComponent(st.next) : ""));
   if (gen !== noticeGen) return;
   st.notices = more ? st.notices.concat(page.notices) : page.notices;
   st.next = page.next;
@@ -602,7 +602,7 @@ function groupSection(g) {
   const body = el("div", { class: "gbody" });
   const st = { value: g.value, count: g.count, notices: [], next: null, body, loaded: false };
   const tw = el("span", { class: "tw" }, "▸");
-  const cnt = el("span", { class: "gcount" }, String(g.count));
+  const cnt = el("span", { class: "gcount", title: g.count + (g.count === 1 ? " notice" : " notices") }, String(g.count));
   const headBtn = el("button", { class: "ghead", "aria-expanded": "false" }, tw, el("span", { class: "glabel" }, groupLabel(g)), cnt);
   const sec = el("section", { class: "ngroup" }, headBtn, body);
   const setOpen = (open) => {
@@ -626,7 +626,14 @@ function noticeControls() {
   const pk = el("select", { id: "npkg", "aria-label": "Only notices sent or received by a package" }, el("option", { value: "" }, "Every package"),
     noticePackages.map((p) => { const o = el("option", { value: p.key }, pkgOption(p)); if (p.key === nv.pkg) o.selected = true; return o; }));
   pk.addEventListener("change", () => { nv.pkg = pk.value; saveNv(); showNotices().catch((e) => alert(e.message)); });
-  return el("div", { class: "nctl" }, el("label", null, "Group by ", by), el("label", null, "Package ", pk));
+  const sel = (id, label, opts, key) => {
+    const x = el("select", { id, "aria-label": label }, Object.entries(opts).map(([v, t]) => { const o = el("option", { value: v }, t); if (v === nv[key]) o.selected = true; return o; }));
+    x.addEventListener("change", () => { nv[key] = x.value; saveNv(); showNotices().catch((e) => alert(e.message)); });
+    return x;
+  };
+  const groups = sel("ngorder", "Order of the groups", { listed: "in their own order", count: "most notices first" }, "gorder");
+  const order = sel("norder", "Order of the notices in a group", { newest: "newest first", oldest: "oldest first" }, "order");
+  return el("div", { class: "nctl" }, el("label", null, "Group by ", by), el("label", null, "Package ", pk), el("label", null, "Groups ", groups), el("label", null, "Notices ", order));
 }
 const noticeTotal = (data) => data.total + (data.total === 1 ? " notice" : " notices") + (nv.pkg ? " sent or received by " + pkgName(noticePackages.find((p) => p.key === nv.pkg)?.title, nv.pkg) : "");
 async function fetchGroups() {
@@ -641,9 +648,10 @@ async function showNotices() {
   if (nv.pkg && !data.packages.some((p) => p.key === nv.pkg)) { nv.pkg = ""; saveNv(); return showNotices(); }
   noticeGroupEls.clear();
   const list = el("div", { id: "ngroups" });
-  for (const g of data.groups) { const st = groupSection(g); noticeGroupEls.set(g.value, st); list.append(st.sec); }
+  const groups = nv.gorder === "count" ? [...data.groups].sort((a, b) => b.count - a.count) : data.groups;
+  for (const g of groups) { const st = groupSection(g); noticeGroupEls.set(g.value, st); list.append(st.sec); }
   $("detail").replaceChildren(el("div", null, el("h2", null, "Update notices"),
-    el("p", { class: "meta" }, "What each package's builder owes because the canon or a contract changed. Open a group to see its notices, newest first; each shows what happened, who raised it and for whom. Builders take and close them; nothing here needs your action."),
+    el("p", { class: "meta" }, "What each package's builder owes because the canon or a contract changed. Open a group to see its notices; each shows what happened, who raised it and for whom. Builders take and close them; nothing here needs your action."),
     noticeControls(), el("p", { class: "meta", id: "ntotal" }, noticeTotal(data)),
     data.groups.length ? list : el("p", { class: "meta" }, "None.")));
 }
@@ -652,7 +660,8 @@ async function refreshNotices() {
   const gen = noticeGen;
   const data = await fetchGroups();
   if (panel !== "notices" || gen !== noticeGen) return;
-  const vals = data.groups.map((g) => g.value);
+  const ordered = nv.gorder === "count" ? [...data.groups].sort((a, b) => b.count - a.count) : data.groups;
+  const vals = ordered.map((g) => g.value);
   if (vals.length !== noticeGroupEls.size || vals.some((v, i) => [...noticeGroupEls.keys()][i] !== v)
     || data.packages.map((p) => p.key).join() !== noticePackages.map((p) => p.key).join()) return showNotices();
   for (const p of data.packages) { const o = document.querySelector('#npkg option[value="' + p.key + '"]'); if (o) o.textContent = pkgOption(p); }
