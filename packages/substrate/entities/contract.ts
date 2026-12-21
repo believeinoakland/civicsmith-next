@@ -88,7 +88,6 @@ export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = ENTITIES_PACKA
 
 /** The jurisdiction the active profiles read as, at the moment asked: given by the composition root, which reads the
  *  chosen profiles from `kernel/instance` and combines them with `found/jurisdictions`. Never kept between calls. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export type JurisdictionReader = () => Jurisdiction;
 
 /** Answers whether the record holds the document and the call's sight may see it: given by the composition root,
@@ -149,8 +148,7 @@ export const ENTITY_KINDS: readonly EntityKind[] = ENTITY_KINDSImpl;
 
 /** One scheme identifier an entity holds: its space, its value in the space's normal form, the period it holds over
  *  (a person's may carry one; `null` for none stated), and the passage it was read from, or `null` for a member's
- *  entry with no document. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+ *  entry with no document or where the call's sight may not see its document. */
 export type SchemeIdentifier = {
   readonly space: IdSpace;
   readonly value: string;
@@ -225,7 +223,8 @@ export type RelationKind = "proxy_for" | "member_of" | "overlaps";
 export const RELATION_KINDS: readonly RelationKind[] = RELATION_KINDSImpl;
 
 /** A declared relation: its id, its two entities, its kind, its author, when it was declared, its justification, and
- *  the passage it cites, or `null`. It carries no grade: a citation does not make it evidence. */
+ *  the passage it cites, or `null` for none or where the call's sight may not see its document. It carries no grade:
+ *  a citation does not make it evidence. */
 // canon:ydnysg — Constitutive relation
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:rzgax3 — The registry holds relations no source identifier could derive
@@ -260,7 +259,7 @@ export const declareRelation: Op<
     readonly cites: unknown;
   },
   { readonly relation: RelationId },
-  ArgumentsMalformed | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
   "authored"
 > = declareRelationImpl;
 
@@ -287,7 +286,6 @@ export type IdentifierAbsent = "identifier_absent";
 /** Takes an entity, a space, a value as written, the period it holds over (or `null`) and the passage it was read
  *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. A later
  *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const addIdentifier: Op<
   {
     readonly entity: string;
@@ -297,13 +295,12 @@ export const addIdentifier: Op<
     readonly basis: unknown;
   },
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
   "authored"
 > = addIdentifierImpl;
 
 /** Takes an entity, a space, a value and a reason, and withdraws the identifier, the withdrawal kept with its
  *  author. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const withdrawIdentifier: Op<
   { readonly entity: string; readonly space: string; readonly value: string; readonly reason: string },
   { readonly entity: EntityId },
@@ -336,8 +333,8 @@ export type Disputed = { readonly by: Actor; readonly at: Instant; readonly reas
 /** A resolution: the reference, the entity, the method, the grade it earns (the connection scale's A, B or C, or a
  *  testimony at D naming its author), the text that matched, when it was made, the basis the member stated (a
  *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade
- *  only rises: a stronger method raises it in place, and a weaker one is not kept. A disputed resolution keeps its
- *  grade and is read with its report. */
+ *  only rises: a stronger method raises it in place, and an equal or weaker one is not kept, except that each member's
+ *  testimony is held beside every other member's. A disputed resolution keeps its grade and is read with its report. */
 // canon:xb8dz7 — Resolution
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:r5ex3z — Grade is improvable
@@ -369,7 +366,6 @@ export type ReferencesOver = "references_over";
 // canon:9h9mg8 — From readings to entities
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const resolve: Op<
   { readonly document: string; readonly references: readonly unknown[] },
   readonly (Resolution | Unresolved)[],
@@ -378,7 +374,8 @@ export const resolve: Op<
 > = resolveImpl;
 
 /** Takes a document, a reference in it, an entity and the member's stated basis, and holds the member's testimony
- *  that the reference names the entity, at D, with its author and date. */
+ *  that the reference names the entity, at D, with its author and date; answers it, or the stronger resolution held,
+ *  which is kept in its place. */
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export const testify: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly basis: string },
@@ -397,7 +394,7 @@ export type ResolutionUnknown = "resolution_unknown";
 export const reportWrongResolution: Op<
   { readonly document: string; readonly reference: unknown; readonly entity: string; readonly reason: string },
   { readonly reported: true },
-  ArgumentsMalformed | ResolutionUnknown | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | ResolutionUnknown | TextMalformed,
   "authored"
 > = reportWrongResolutionImpl;
 
@@ -432,7 +429,6 @@ export type IdentifierFound =
  *  what holds that identifier on that date. A space is unpublished at source only where the active profiles mark it
  *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
  *  `unpublished_at_source`, never `none` or `undetermined`. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },

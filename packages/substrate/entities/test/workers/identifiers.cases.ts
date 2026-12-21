@@ -2,7 +2,7 @@
 // beside what they withdraw, and read back by space, value and date.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { addIdentifier, entityByIdentifier, readEntity, withdrawIdentifier } from "../../contract.ts";
+import { addIdentifier, entityByIdentifier, entityOf, readEntity, withdrawIdentifier } from "../../contract.ts";
 import { act, entity, HARBOR, jurisdiction, refusedWith, value, whole, world } from "./support.ts";
 
 const period = (from: string | null, to: string | null) => ({ valid: { from, to, precision: "day" } });
@@ -108,6 +108,29 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "an identifier's basis must name a document the caller may see, and is read only by a call that may see it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const e = await entity(w, "fund", "Sewer Fund");
+    const base = { entity: e, space: "fund", value: "2310", valid: null, basis: whole("DOC-2026-0002") };
+    refusedWith(
+      await act(w, addIdentifier, { ...base, basis: whole("DOC-2099-0001") }),
+      "document_unknown",
+      undefined,
+      "a document the record does not hold",
+    );
+    w.hidden.add("DOC-2026-0002");
+    refusedWith(await act(w, addIdentifier, base, w.ctx.bo), "document_unknown", undefined, "an unseen document");
+    value(await act(w, addIdentifier, base));
+    const seen = { space: "fund", value: "2310", valid: null, basis: whole("DOC-2026-0002") };
+    assert.deepEqual(value(await act(w, readEntity, { entity: e })).identifiers, [seen]);
+    assert.deepEqual(value(await act(w, readEntity, { entity: e }, w.ctx.bo)).identifiers, [{ ...seen, basis: null }]);
+    assert.deepEqual(value(entityOf(w.entities, w.ctx.bo, e)).identifiers, [{ ...seen, basis: null }]);
+    assert.deepEqual(value(entityOf(w.entities, w.ctx.ann, e)).identifiers, [seen]);
+  },
+
   "a withdrawn identifier is kept out of the entity and of every read by value; withdrawing refuses in order": async (
     s,
   ) => {
@@ -115,6 +138,7 @@ export const Cases = casesObject({
     const e = await entity(w, "fund", "Sewer Fund");
     value(await act(w, addIdentifier, { entity: e, space: "fund", value: "2310", valid: null, basis: null }));
     const base = { entity: e, space: "fund", value: "2310", reason: "a typo" };
+    refusedWith(await act(w, withdrawIdentifier, { entity: e, space: "fund", value: "2310" }), "arguments_malformed");
     refusedWith(await act(w, withdrawIdentifier, { ...base, entity: "ENT-2026-0404" }), "entity_unknown");
     refusedWith(await act(w, withdrawIdentifier, { ...base, space: "galaxy" }), "space_unknown");
     refusedWith(await act(w, withdrawIdentifier, { ...base, value: "9999" }), "identifier_absent");
@@ -180,6 +204,7 @@ export const Cases = casesObject({
         await act(w, entityByIdentifier, { space: "project", value: "C11111", at: "June 2022" }),
         "arguments_malformed",
       );
+      refusedWith(await act(w, entityByIdentifier, { space: "project", value: "C11111" }), "arguments_malformed");
       refusedWith(
         await act(w, entityByIdentifier, { space: "galaxy", value: "C11111", at: "2022-06-01" }),
         "space_unknown",

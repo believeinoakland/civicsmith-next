@@ -45,3 +45,24 @@ Taken (`canon notices ngy87k --take`): `npqj4pbj8` (`dnkf6v`, proceeding among t
 1. Technical, `fhtf5y` / `tehk02`: a declared relation and a resolution have no period, and `Validity` cannot say "always", so every entities hop is undetermined at any moment a walk states. Recommend `kernel/dimension` gain a timeless validity for such kinds; meanwhile hops are marked undetermined.
 2. Technical, `8wq9qp`: whether `Reference.text` matching an alias earns A (the old composite key) or B. Recommend A, as now, with `Reference`'s doc saying the text is the source's own key where it has one.
 3. Technical, `k6ra6a`: identifier periods at resolve need the document's date; recommend `resolve` take it when the reading slice is built.
+
+## Fixes
+
+From the blind verification (`entities-verify.md`). 9 fixed, 2 fixed in part with the rest rejected (V9, V11).
+
+- **V1 fixed.** An alias is a name (`phsvyt`), so a text, key or name folding as an alias earns C (`8wq9qp`, `mh3xgg`); A comes only from a scheme identifier, B only from the source's key written exactly as a standing alias. The key part is kept: the contract's `Reference.key` is the key the source gives, so its exact match is `8wq9qp`'s exact identifier match. Cases: the tiers, and two people sharing "Pat Lee" both at C.
+- **V2 fixed.** At resolve an identifier earns A only where one entity holds it; held by several over different periods, it earns nothing, since a reference carries no date. Case added.
+- **V3 fixed.** `relationsOf`'s citation, an identifier's basis (`readEntity`, `entityOf`, `entitiesByAlias`, `subjectsNamed`) and a declared hop's `cites` are left out where the call may not see the document. Cases on each.
+- **V4 fixed.** `declareRelation` (cites) and `addIdentifier` (basis) ask the sight and refuse `document_unknown`; `reportWrongResolution` refuses `document_unknown` for an unknown or unseen document. Contract change below.
+- **V5 fixed.** Formatted with Biome.
+- **V6 fixed.** A position must name what the read's own positions name (a rank and a document's id, a document's id, an entity's id); a forged one refuses `position_malformed`. Cases added.
+- **V7 fixed.** Each member's testimony is held beside every other's (the resolution table keys testimony by its testifier); `testify` answers the caller's own testimony, or the stronger resolution kept. Case changed to assert it.
+- **V8 fixed.** `k6ra6a` is cited only in `CLAUDE.md`; its citations on declarations are removed (tests keep theirs, `c5whws`).
+- **V9 fixed in part.** Cases added: sight on `relationsOf`, `readEntity`, `entityOf`, a declared hop's citation and `strongestByDocument`; the traversal read's malformed cursor; `withdrawIdentifier`'s and `entityByIdentifier`'s `arguments_malformed`; `startEntities`' `op_not_owned`. Rejected: `entityByIdentifier`'s "several entities hold it on the date" and `dry_run_mismatch` cannot be reached through the contract (`addIdentifier` refuses a meeting period; every op declares no dry run and is given none), so no test can prove them (`2nzkzj`).
+- **V10 fixed.** A reference pushed twice in one call is answered once. Case added.
+- **V11 fixed in part.** The traversal read counts each asked set before reading it (declared relations by one count; resolutions by one count per document) and reads rows only for a node within the hub bound. Rejected in part: a hub's size is measured with the sight applied, and the sight is a function the contract gives (`DocumentSight`), so it is still asked once per document of a hub; `n3kccs` names a hub by its measured size.
+
+### Contract changes
+
+1. `declareRelation`, `addIdentifier` and `reportWrongResolution` list `DocumentUnknown`. Reason: V4; the package's `CLAUDE.md` promises `document_unknown` for an op naming a document. Users: none (no other contract names them).
+2. Docs: `SchemeIdentifier.basis` and `DeclaredRelation.cites` are `null` also where the call may not see the document; `Resolution` and `testify` say each member's testimony is held. Users: none.

@@ -64,60 +64,71 @@ export const Cases = casesObject({
     });
   },
 
-  "starting refuses kinds the registry will not take, naming its code, and a second start of the same ops": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const clock = testClock();
-    const store = value(
-      openStore(s.storage, value(parseStoreName("other-team")), clock, { fill: (b) => crypto.getRandomValues(b) }),
-    );
-    const own = value(bindPackage(store, ENTITIES_PACKAGE));
-    const registry = createDimensions();
-    const squatter = value(bindDimensionPackage(registry, { ...ENTITIES_PACKAGE, name: pkg("squatter") }));
-    value(
-      registerDimension(squatter, {
-        recordTypes: [],
-        relationshipKinds: [{ name: "overlaps", graded: false, hubBound: 5 }],
-        neighbours: () => ({ ok: true, value: { items: [], next: null, hub: null } }),
-      }),
-    );
-    const hold = value(bindDimensionPackage(registry, ENTITIES_PACKAGE));
-    const ops = value(bindOpsPackage(createOps(clock), ENTITIES_PACKAGE));
-    const refused = startEntities(
-      own,
-      ops,
-      hold,
-      () => jurisdiction(HARBOR),
-      () => true,
-      clock,
-    );
-    assert.deepEqual(refused, { ok: false, code: "kinds_unregistered", dimensionCode: "kind_taken" });
-    const fresh = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
-    value(
-      startEntities(
+  "starting refuses kinds the registry will not take, naming its code, a second start of the same ops, and ops bound to another package":
+    async (s) => {
+      const w = await world(s);
+      const clock = testClock();
+      const store = value(
+        openStore(s.storage, value(parseStoreName("other-team")), clock, { fill: (b) => crypto.getRandomValues(b) }),
+      );
+      const own = value(bindPackage(store, ENTITIES_PACKAGE));
+      const registry = createDimensions();
+      const squatter = value(bindDimensionPackage(registry, { ...ENTITIES_PACKAGE, name: pkg("squatter") }));
+      value(
+        registerDimension(squatter, {
+          recordTypes: [],
+          relationshipKinds: [{ name: "overlaps", graded: false, hubBound: 5 }],
+          neighbours: () => ({ ok: true, value: { items: [], next: null, hub: null } }),
+        }),
+      );
+      const hold = value(bindDimensionPackage(registry, ENTITIES_PACKAGE));
+      const ops = value(bindOpsPackage(createOps(clock), ENTITIES_PACKAGE));
+      const refused = startEntities(
         own,
         ops,
-        fresh,
+        hold,
         () => jurisdiction(HARBOR),
         () => true,
         clock,
-      ),
-    );
-    const again = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
-    refusedWith(
-      startEntities(
-        own,
-        ops,
-        again,
-        () => jurisdiction(HARBOR),
-        () => true,
-        clock,
-      ),
-      "op_name_taken",
-    );
-    assert.ok(w.entities);
-  },
+      );
+      assert.deepEqual(refused, { ok: false, code: "kinds_unregistered", dimensionCode: "kind_taken" });
+      const fresh = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
+      value(
+        startEntities(
+          own,
+          ops,
+          fresh,
+          () => jurisdiction(HARBOR),
+          () => true,
+          clock,
+        ),
+      );
+      const again = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
+      refusedWith(
+        startEntities(
+          own,
+          ops,
+          again,
+          () => jurisdiction(HARBOR),
+          () => true,
+          clock,
+        ),
+        "op_name_taken",
+      );
+      const foreign = value(bindOpsPackage(createOps(clock), { ...ENTITIES_PACKAGE, name: pkg("squatter") }));
+      refusedWith(
+        startEntities(
+          own,
+          foreign,
+          value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE)),
+          () => jurisdiction(HARBOR),
+          () => true,
+          clock,
+        ),
+        "op_not_owned",
+      );
+      assert.ok(w.entities);
+    },
 
   // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
   // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
@@ -178,6 +189,31 @@ export const Cases = casesObject({
       unseen.items.map((r) => r.from),
       [a, D2],
       "a document the call may not see is left out",
+    );
+    w.hidden.add(D2);
+    const uncited = value(
+      neighbours(w.reader, w.ctx.bo, ENTITIES_PACKAGE.name, {
+        node: a,
+        kinds: null,
+        at: null,
+        after: null,
+        limit: 100,
+      }),
+    );
+    assert.deepEqual(
+      uncited.items.map((r) => [r.kind, r.grounds.basis]),
+      [["proxy_for", { cites: [] }]],
+      "a declared hop's citation is left out for a call that may not see its document",
+    );
+    refusedWith(
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+        node: a,
+        kinds: null,
+        at: null,
+        after: "not a cursor" as Parameters<typeof neighbours>[3]["after"],
+        limit: 100,
+      }),
+      "position_malformed",
     );
   },
 
@@ -243,7 +279,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const a = await entity(w, "person", "Pat", ["pat:1"]);
-      value(await act(w, resolve, { document: D2, references: [ref(D2, "x", null, "Pat"), ref(D2, "pat:1")] }));
+      value(await act(w, resolve, { document: D2, references: [ref(D2, "x", null, "Pat"), ref(D2, "p", "pat:1")] }));
       value(await act(w, resolve, { document: D1, references: [ref(D1, "y", null, "Pat")] }));
       value(
         await act(w, testify, {
@@ -258,7 +294,7 @@ export const Cases = casesObject({
         [all.documents.map((d) => [d.document, d.strongest.grade.letter]), all.more],
         [
           [
-            [D2, "A"],
+            [D2, "B"],
             [D1, "C"],
             ["DOC-2026-0003", "D"],
           ],
@@ -267,6 +303,13 @@ export const Cases = casesObject({
       );
       const two = value(strongestByDocument(w.entities, w.ctx.ann, a, 2));
       assert.deepEqual([two.documents.length, two.more], [2, true]);
+      w.hidden.add(D2);
+      const unseen = value(strongestByDocument(w.entities, w.ctx.bo, a, 10));
+      assert.deepEqual(
+        [unseen.documents.map((d) => d.document), unseen.more],
+        [[D1, "DOC-2026-0003"], false],
+        "a document the call may not see is left out",
+      );
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, a, 0), "arguments_malformed");
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, "ENT-2026-0404" as typeof a, 10), "entity_unknown");
     },

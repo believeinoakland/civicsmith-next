@@ -76,6 +76,33 @@ export const Cases = casesObject({
       assert.deepEqual(value(await act(w, relationsOf, { entity: a })), []);
     },
 
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "a citation must name a document the record holds and the caller may see, and is read only by a call that may see it":
+    async (s) => {
+      const w = await world(s);
+      const a = await entity(w, "person", "A");
+      const b = await entity(w, "person", "B");
+      const base = { from: a, to: b, kind: "overlaps", justification: "why", cites: whole("DOC-2026-0002") };
+      refusedWith(
+        await act(w, declareRelation, { ...base, cites: whole("DOC-2099-0001") }),
+        "document_unknown",
+        undefined,
+        "a document the record does not hold",
+      );
+      w.hidden.add("DOC-2026-0002");
+      refusedWith(await act(w, declareRelation, base, w.ctx.bo), "document_unknown", undefined, "an unseen document");
+      value(await act(w, declareRelation, base));
+      assert.deepEqual(
+        value(await act(w, relationsOf, { entity: a })).map((r) => r.cites),
+        [whole("DOC-2026-0002")],
+      );
+      assert.deepEqual(
+        value(await act(w, relationsOf, { entity: a }, w.ctx.bo)).map((r) => r.cites),
+        [null],
+        "the citation is left out for a call that may not see its document",
+      );
+    },
+
   // canon:me5rsg — Registry entries carry aliases and authored, justified relations
   "a withdrawn relation stops being read and reaching; it cannot be withdrawn twice": async (s) => {
     const w = await world(s);

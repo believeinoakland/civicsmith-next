@@ -61,7 +61,6 @@ export const RELATION = table(
 
 /** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
  *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`), and its withdrawal. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const IDENTIFIER = table(
   "identifier",
   "mutable",
@@ -89,8 +88,9 @@ export const REFERENCE = table(
   ]),
 );
 
-/** Every resolution, one per reference and entity: its method and the rank of the grade it earns (raised in place,
- *  never lowered), the testimony's author and stated basis, the text that matched, and when it was made. */
+/** Every resolution, one per reference and entity, or for testimony one per reference, entity and member who testified
+ *  (`testifier`, empty for the recognizer's): its method and the rank of the grade it earns (raised in place, never
+ *  lowered), the testimony's author and stated basis, the text that matched, and when it was made. */
 // canon:r5ex3z — Grade is improvable
 export const RESOLUTION = table(
   "resolution",
@@ -98,7 +98,7 @@ export const RESOLUTION = table(
   [],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, entity TEXT NOT NULL, method TEXT NOT NULL, rank INTEGER NOT NULL, author TEXT, matched TEXT NOT NULL, basis TEXT, made_at TEXT NOT NULL, PRIMARY KEY (document, ref_key, entity))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, entity TEXT NOT NULL, method TEXT NOT NULL, rank INTEGER NOT NULL, author TEXT, matched TEXT NOT NULL, basis TEXT, made_at TEXT NOT NULL, testifier TEXT NOT NULL, PRIMARY KEY (document, ref_key, entity, testifier))`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, document, rank)`,
   ]),
 );

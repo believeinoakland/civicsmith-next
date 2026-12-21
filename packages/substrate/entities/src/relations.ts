@@ -12,8 +12,9 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql, transact } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
-  CitedPassage,
   DeclaredRelation,
+  DocumentId,
+  DocumentUnknown,
   EntityId,
   EntityUnknown,
   RelationId,
@@ -26,14 +27,16 @@ import type {
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity } from "./registry.ts";
-import { memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
+import { citedIfSeen, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, runIn, text } from "./state.ts";
 import { RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** One relation row as the contract's `DeclaredRelation`. */
-export function relationOf(row: Row): DeclaredRelation {
+/** One relation row as the contract's `DeclaredRelation`, its citation left out where the call may not see its
+ *  document. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function relationOf(row: Row, sees: (document: DocumentId) => boolean): DeclaredRelation {
   return {
     id: text(row.id) as RelationId,
     from: text(row.from_entity) as EntityId,
@@ -42,7 +45,7 @@ export function relationOf(row: Row): DeclaredRelation {
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
     justification: text(row.justification),
-    cites: row.cites === null ? null : (JSON.parse(text(row.cites)) as CitedPassage),
+    cites: citedIfSeen(row.cites, sees),
   };
 }
 
@@ -57,12 +60,13 @@ export async function declareRelationRun(
   given: unknown,
 ): Answer<
   { readonly relation: RelationId },
-  ArgumentsMalformed | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed
 > {
   const args = parseDeclareRelation(given);
   if (!args.ok) return args;
   const cites = passageOrNone(args.value.cites);
   if (cites === undefined) return refuse("arguments_malformed");
+  if (cites !== null && !state.sees(ctx, cites.document as DocumentId)) return refuse("document_unknown");
   type Code = EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed;
   return transact(
     state.store,
@@ -115,13 +119,17 @@ export async function withdrawRelationRun(
   });
 }
 
-/** The entity's standing declared relations, both directions, in id order. */
-export function standingRelations(state: EntitiesState, entity: EntityId): readonly DeclaredRelation[] {
+/** The entity's standing declared relations, both directions, in id order, as the call's sight allows. */
+export function standingRelations(
+  state: EntitiesState,
+  ctx: CallContext,
+  entity: EntityId,
+): readonly DeclaredRelation[] {
   return state
     .rows(
       sql`SELECT * FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND withdrawn_at IS NULL ORDER BY id`,
     )
-    .map(relationOf);
+    .map((row) => relationOf(row, (document) => state.sees(ctx, document)));
 }
 
 /** The entities a statement about the entity reaches: those its standing declared relations join to it, one step,
@@ -129,9 +137,10 @@ export function standingRelations(state: EntitiesState, entity: EntityId): reado
 // canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares
 export function reachOf(
   state: EntitiesState,
+  ctx: CallContext,
   entity: EntityId,
 ): readonly { readonly entity: EntityId; readonly through: RelationId }[] {
-  return standingRelations(state, entity).map((relation) => ({
+  return standingRelations(state, ctx, entity).map((relation) => ({
     entity: relation.from === entity ? relation.to : relation.from,
     through: relation.id,
   }));

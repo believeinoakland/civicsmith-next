@@ -296,7 +296,7 @@ export const withdrawAlias: Op<
 export const declareRelation: Op<
   DeclareRelationArgs,
   { readonly relation: RelationId },
-  ArgumentsMalformed | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed,
   "authored"
 > = authoredOp("declare_relation", parseDeclareRelation);
 
@@ -308,15 +308,13 @@ export const withdrawRelation: Op<
   "authored"
 > = authoredOp("withdraw_relation", parseWithdrawRelation);
 
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const addIdentifier: Op<
   AddIdentifierArgs,
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld,
   "authored"
 > = authoredOp("add_identifier", parseAddIdentifier);
 
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export const withdrawIdentifier: Op<
   WithdrawIdentifierArgs,
   { readonly entity: EntityId },
@@ -344,7 +342,7 @@ export const testify: Op<
 export const reportWrongResolution: Op<
   ReportArgs,
   { readonly reported: true },
-  ArgumentsMalformed | ResolutionUnknown | TextMalformed,
+  ArgumentsMalformed | DocumentUnknown | ResolutionUnknown | TextMalformed,
   "authored"
 > = authoredOp("report_wrong_resolution", parseReport);
 

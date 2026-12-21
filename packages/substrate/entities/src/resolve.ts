@@ -82,12 +82,24 @@ function byAlias(tx: Transaction, folded: string): readonly EntityId[] {
   ).map((row) => text(row.entity) as EntityId);
 }
 
-/** The recognizer, in its fixed order, stopping at the first tier any entity matches at: a scheme identifier an
- *  entity holds, recognized in the reference's text or key, or the reference's text as an alias, is the source's own
- *  identifier (A); the key, where it folds otherwise than the text, as an alias is an identifier matched exactly (B);
- *  the name as an alias is a correspondence (C). It never reaches through a declared relation and never mints D. */
+/** The entities holding a standing alias written exactly as the text is, after trimming. */
+function byAliasExactly(tx: Transaction, written: string): readonly EntityId[] {
+  const trimmed = written.trim();
+  if (fold(trimmed).length === 0) return [];
+  return runIn(
+    tx,
+    sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${fold(trimmed)} AND alias = ${trimmed} AND withdrawn_at IS NULL ORDER BY entity`,
+  ).map((row) => text(row.entity) as EntityId);
+}
+
+/** The recognizer, in its fixed order, stopping at the first tier any entity matches at. A scheme identifier,
+ *  recognized in the reference's text or key and held by one entity alone, is the source's own identifier (A); where
+ *  several entities hold it over different periods, the identifier alone cannot say which the reference names, and it
+ *  earns nothing. The key the source gives the reference, written exactly as a standing alias, is an identifier the
+ *  source uses matched exactly (B). The text, key or name folding as a standing alias is a correspondence (C): an alias
+ *  is a name, and a name never earns more. It never reaches through a declared relation and never mints D. */
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+// canon:phsvyt — Alias
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 export function recognizeReference(context: RecognizerContext, tx: Transaction, ref: Reference): Recognition | null {
   const source = new Map<EntityId, string>();
@@ -96,17 +108,17 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
       if (!source.has(entity)) source.set(entity, value);
     }
   }
-  for (const entity of byAlias(tx, fold(ref.text))) if (!source.has(entity)) source.set(entity, ref.text);
   if (source.size > 0) return { method: "source_identifier", hits: source };
-  if (ref.key !== null && fold(ref.key) !== fold(ref.text)) {
-    const exact = byAlias(tx, fold(ref.key));
+  if (ref.key !== null) {
+    const exact = byAliasExactly(tx, ref.key);
     if (exact.length > 0) return { method: "exact_identifier", hits: new Map(exact.map((e) => [e, ref.key ?? ""])) };
   }
-  if (ref.name !== null) {
-    const named = byAlias(tx, fold(ref.name));
-    if (named.length > 0) return { method: "correspondence", hits: new Map(named.map((e) => [e, ref.name ?? ""])) };
+  const named = new Map<EntityId, string>();
+  for (const written of [ref.text, ref.key, ref.name]) {
+    if (written === null) continue;
+    for (const entity of byAlias(tx, fold(written))) if (!named.has(entity)) named.set(entity, written);
   }
-  return null;
+  return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
 /** Keeps the reference as read in the document, once. */
@@ -132,10 +144,12 @@ function changed(tx: Transaction, entity: EntityId): void {
   must(append(tx, CHANGE, { position: Number(last?.position ?? 0) + 1, entity }), "a change's row");
 }
 
-/** Holds one resolution, raising a held one in place only where the new method is stronger; an equal or weaker one is
- *  not kept, and a grade never falls. */
+/** Holds one resolution. The recognizer's raises what is held for the reference and entity in place only where its
+ *  method is stronger, and an equal or weaker one is not kept, so a grade never falls. A member's testimony is held
+ *  beside each other member's, one each, unless a stronger resolution is held. */
 // canon:r5ex3z — Grade is improvable
 // canon:v3sqap — A resolution is a judgment with a method, and the method is the grade
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 function hold(
   state: EntitiesState,
   tx: Transaction,
@@ -150,23 +164,26 @@ function hold(
   },
 ): void {
   const rank = RANK[made.method];
-  const [held] = runIn(
+  const held = runIn(
     tx,
-    sql`SELECT rank FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
+    sql`SELECT rank, testifier FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
   );
-  if (held !== undefined && Number(held.rank) >= rank) return;
-  const at = state.now();
-  if (held === undefined) {
+  const testifier = made.method === "testimony" ? (made.author ?? "") : "";
+  const strongest = Math.max(0, ...held.map((row) => Number(row.rank)));
+  if (
+    strongest > rank ||
+    (strongest === rank && (rank !== RANK.testimony || held.some((row) => text(row.testifier) === testifier)))
+  )
+    return;
+  if (rank !== RANK.testimony && held.length > 0)
     runIn(
       tx,
-      sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${at})`,
+      sql`DELETE FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
     );
-  } else {
-    runIn(
-      tx,
-      sql`UPDATE ${RESOLUTION} SET method = ${made.method}, rank = ${rank}, author = ${made.author}, matched = ${made.matched}, basis = ${made.basis}, made_at = ${at} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
-    );
-  }
+  runIn(
+    tx,
+    sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${state.now()}, ${testifier})`,
+  );
   changed(tx, made.entity);
 }
 
@@ -232,7 +249,7 @@ function heldFor(
     sql`SELECT ref_key, body FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
   );
   const rows = read(
-    sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity`,
+    sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
   );
   const resolutions = resolutionsOfRows(read, rows);
   return references.flatMap((ref): readonly (Resolution | Unresolved)[] => {
@@ -244,7 +261,8 @@ function heldFor(
 }
 
 /** Resolves each reference with the recognizer and holds what it finds, in one transaction; answers, reference by
- *  reference, every resolution held for it, or that it is unresolved. */
+ *  reference, every resolution held for it, or that it is unresolved, each reference once however often it was
+ *  pushed. */
 // canon:9h9mg8 — From readings to entities
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
@@ -284,12 +302,13 @@ export async function resolveRun(
       const key = referenceKey(item.reference);
       byKey.set(key, [...(byKey.get(key) ?? []), item]);
     }
-    return accept(keys.flatMap((key) => byKey.get(key) ?? []));
+    return accept([...new Set(keys)].flatMap((key) => byKey.get(key) ?? []));
   });
 }
 
 /** Holds a member's testimony that the reference names the entity, at D, with the member as its author and the basis
- *  they stated; a stronger resolution held is kept. Answers the resolution as held. */
+ *  they stated, beside any other member's; a stronger resolution held is kept. Answers the member's own testimony, or
+ *  the stronger resolution kept in its place. */
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export async function testifyRun(
   state: EntitiesState,
@@ -311,7 +330,7 @@ export async function testifyRun(
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
     const read = (statement: Statement) => runIn(tx, statement);
     const rows = read(
-      sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.ref_key = ${refKey} AND r.entity = ${entity}`,
+      sql`SELECT r.*, f.body FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND r.ref_key = ${refKey} AND r.entity = ${entity} ORDER BY r.testifier = ${ctx.caller} DESC, r.rank DESC LIMIT 1`,
     );
     const [held] = resolutionsOfRows(read, rows);
     if (held === undefined) throw new TypeError("entities: a testimony was not held");
@@ -326,14 +345,15 @@ export async function reportRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly reported: true }, ArgumentsMalformed | ResolutionUnknown | TextMalformed> {
+): Answer<{ readonly reported: true }, ArgumentsMalformed | DocumentUnknown | ResolutionUnknown | TextMalformed> {
   const args = parseReport(given);
   if (!args.ok) return args;
   const document = documentId(args.value.document);
   const ref = document === null ? null : reference(args.value.reference, document);
   if (document === null || ref === null) return refuse("arguments_malformed");
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
   const entity = entityIdOf(args.value.entity);
-  if (entity === null || !state.sees(ctx, document)) return refuse("resolution_unknown");
+  if (entity === null) return refuse("resolution_unknown");
   const refKey = referenceKey(ref);
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const held = runIn(

@@ -29,7 +29,7 @@ export const Cases = casesObject({
       value(
         await act(w, resolve, {
           document: doc(2),
-          references: [ref(doc(2), "a", null, "Sewer Fund"), ref(doc(2), "fund:2310", null, null)],
+          references: [ref(doc(2), "a", null, "Sewer Fund"), ref(doc(2), "fund:2310", "2310", null)],
         }),
       );
       value(await act(w, testify, { document: doc(4), reference: ref(doc(4), "z"), entity: fund, basis: "seen" }));
@@ -74,6 +74,8 @@ export const Cases = casesObject({
       refusedWith(await read({ entity: e, after: null, limit: 501 }), "arguments_malformed");
       refusedWith(await read({ entity: e, after: null, limit: 1.5 }), "arguments_malformed");
       refusedWith(await read({ entity: e, after: "somewhere", limit: 10 }), "position_malformed");
+      for (const forged of ["c:3:anything at all", "c:3:", "n:anything at all", "n:"])
+        refusedWith(await read({ entity: e, after: forged, limit: 10 }), "position_malformed", undefined, forged);
       assert.deepEqual(value(await read({ entity: e, limit: 500 })), { items: [], next: null });
     }
   },
@@ -91,13 +93,13 @@ export const Cases = casesObject({
       assert.deepEqual(page.items, [doc(2)]);
       const rest = value(await act(w, namingDocuments, { entity: office, after: page.next, limit: 10 }));
       assert.deepEqual([rest.items, rest.next], [[doc(5)], null], "a key is neither text nor name");
-    w.hidden.add(doc(2));
-    assert.deepEqual(
-      value(await act(w, namingDocuments, { entity: office, after: null, limit: 10 }, w.ctx.bo)).items,
-      [doc(5)],
-      "a document the call may not see is left out",
-    );
-    w.hidden.clear();
+      w.hidden.add(doc(2));
+      assert.deepEqual(
+        value(await act(w, namingDocuments, { entity: office, after: null, limit: 10 }, w.ctx.bo)).items,
+        [doc(5)],
+        "a document the call may not see is left out",
+      );
+      w.hidden.clear();
       value(await act(w, withdrawAlias, { entity: office, alias: "The Clerk", reason: "ambiguous" }));
       assert.deepEqual(value(await act(w, namingDocuments, { entity: office, after: null, limit: 10 })).items, [
         doc(2),
@@ -145,6 +147,13 @@ export const Cases = casesObject({
         await act(w, subjectsNamed, { words: "x", kinds: null, after: "ENT-1", limit: 10 }),
         "position_malformed",
       );
+      for (const forged of ["s:anything at all", "s:", "s:ENT-1"])
+        refusedWith(
+          await act(w, subjectsNamed, { words: "x", kinds: null, after: forged, limit: 10 }),
+          "position_malformed",
+          undefined,
+          forged,
+        );
     },
 
   "labels of up to 500 ids of any kind, null for an id that names no entity, in the order asked": async (s) => {

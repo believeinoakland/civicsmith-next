@@ -2,6 +2,7 @@
 import { type DimensionHold, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
+  type CallContext,
   type DryRunMismatch,
   type OpNameTaken,
   type OpNotOwned,
@@ -92,10 +93,13 @@ export function startEntities(
   const kinds: KindNames = { declared: { proxy_for: proxyFor, member_of: memberOf, overlaps }, resolvesTo };
   state.kinds = kinds;
   const looked =
-    <A, T, C extends string>(parse: (input: unknown) => Outcome<A, C>, run: (args: A) => Outcome<T, C>) =>
-    async (_ctx: unknown, given: unknown) => {
+    <A, T, C extends string>(
+      parse: (input: unknown) => Outcome<A, C>,
+      run: (ctx: CallContext, args: A) => Outcome<T, C>,
+    ) =>
+    async (ctx: CallContext, given: unknown) => {
       const args = parse(given);
-      return args.ok ? run(args.value) : args;
+      return args.ok ? run(ctx, args.value) : args;
     };
   const provisions: readonly Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">[] = [
     provideOp(ops, createEntity, (ctx, args) => createEntityRun(state, ctx, args), null, null),
@@ -111,9 +115,9 @@ export function startEntities(
     provideOp(
       ops,
       readEntity,
-      (_ctx, given) => {
+      (ctx, given) => {
         const args = parseEntity(given);
-        return args.ok ? readEntityRun(state, args.value.entity) : Promise.resolve(args);
+        return args.ok ? readEntityRun(state, ctx, args.value.entity) : Promise.resolve(args);
       },
       null,
       null,
@@ -121,7 +125,7 @@ export function startEntities(
     provideOp(
       ops,
       entitiesByAlias,
-      looked(parseByAlias, (args) => accept(entitiesByFold(state, args.alias))),
+      looked(parseByAlias, (ctx, args) => accept(entitiesByFold(state, ctx, args.alias))),
       null,
       null,
     ),
@@ -138,13 +142,13 @@ export function startEntities(
     ),
     provideOp(ops, concerns, (ctx, args) => concernsRun(state, ctx, args), null, null),
     provideOp(ops, namingDocuments, (ctx, args) => namingDocumentsRun(state, ctx, args), null, null),
-    provideOp(ops, subjectsNamed, (_ctx, args) => subjectsNamedRun(state, args), null, null),
+    provideOp(ops, subjectsNamed, (ctx, args) => subjectsNamedRun(state, ctx, args), null, null),
     provideOp(
       ops,
       relationsOf,
-      looked(parseEntity, (args) => {
+      looked(parseEntity, (ctx, args) => {
         const entity = heldEntity(state, args.entity);
-        return entity === null ? refuse("entity_unknown") : accept(standingRelations(state, entity));
+        return entity === null ? refuse("entity_unknown") : accept(standingRelations(state, ctx, entity));
       }),
       null,
       null,
@@ -152,9 +156,9 @@ export function startEntities(
     provideOp(
       ops,
       declaredReach,
-      looked(parseEntity, (args) => {
+      looked(parseEntity, (ctx, args) => {
         const entity = heldEntity(state, args.entity);
-        return entity === null ? refuse("entity_unknown") : accept({ entity, reaches: reachOf(state, entity) });
+        return entity === null ? refuse("entity_unknown") : accept({ entity, reaches: reachOf(state, ctx, entity) });
       }),
       null,
       null,
@@ -162,7 +166,7 @@ export function startEntities(
     provideOp(
       ops,
       labelsOf,
-      looked(parseLabels, (args) =>
+      looked(parseLabels, (_ctx, args) =>
         args.ids.length > LABELS_MAX ? refuse("ids_over") : accept(labelsOfIds(state, args.ids)),
       ),
       null,

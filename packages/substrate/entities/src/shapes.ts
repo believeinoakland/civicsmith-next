@@ -104,6 +104,13 @@ export function passage(value: unknown): CitedPassage | null {
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 
+/** A citation as a read answers it: the passage, or `null` where it is none or the call may not see its document. */
+export function citedIfSeen(json: unknown, sees: (document: DocumentId) => boolean): CitedPassage | null {
+  if (json === null || json === undefined) return null;
+  const cited = JSON.parse(String(json)) as CitedPassage;
+  return sees(cited.document as DocumentId) ? cited : null;
+}
+
 /** A passage from outside where `null` stands for none, or `undefined` where the value is neither. */
 export function passageOrNone(value: unknown): CitedPassage | null | undefined {
   if (value === null || value === undefined) return null;

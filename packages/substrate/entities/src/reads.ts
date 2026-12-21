@@ -16,9 +16,9 @@ import type {
 } from "../contract.ts";
 import { ENTITY_KINDS, parsePage, parseSubjects } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { entitiesOf, heldEntity } from "./registry.ts";
+import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { resolutionsOfRows } from "./resolve.ts";
-import { fold } from "./shapes.ts";
+import { documentId, fold } from "./shapes.ts";
 import { type EntitiesState, text } from "./state.ts";
 import { ALIAS, ENTITY, REFERENCE, RESOLUTION } from "./tables.ts";
 
@@ -33,7 +33,8 @@ const BATCH = 200;
 
 const whole = (limit: number, max: number): boolean => Number.isInteger(limit) && limit >= 1 && limit <= max;
 
-/** A position in the strongest-first order: a grade's rank and a document. */
+/** A position in the strongest-first order: a grade's rank and a document. A position names what the read's own
+ *  positions name (a rank and a document's id, a document's id, an entity's id), or it is not one the read made. */
 type Strongest = { readonly rank: number; readonly document: string };
 
 const START: Strongest = { rank: 5, document: "" };
@@ -41,7 +42,8 @@ const START: Strongest = { rank: 5, document: "" };
 function strongestPosition(position: string | null): Strongest | null {
   if (position === null) return START;
   const match = /^c:([1-4]):(.+)$/.exec(position);
-  return match === null ? null : { rank: Number(match[1]), document: match[2] ?? "" };
+  const document = match === null ? null : documentId(match[2]);
+  return match === null || document === null ? null : { rank: Number(match[1]), document };
 }
 
 /** For each document holding a resolution to the entity and seen by the call, its strongest resolution, strongest
@@ -116,7 +118,8 @@ export async function namingDocumentsRun(
   const entity = heldEntity(state, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
   const position = args.value.after;
-  if (position !== null && !/^n:.+$/.test(position)) return refuse("position_malformed");
+  if (position !== null && !(position.startsWith("n:") && documentId(position.slice(2)) !== null))
+    return refuse("position_malformed");
   let cursor = position === null ? "" : position.slice(2);
   const kept: DocumentId[] = [];
   const limit = args.value.limit;
@@ -143,6 +146,7 @@ export async function namingDocumentsRun(
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export async function subjectsNamedRun(
   state: EntitiesState,
+  ctx: CallContext,
   given: unknown,
 ): Answer<Page<Entity>, ArgumentsMalformed | KindUnknown | PositionMalformed> {
   const args = parseSubjects(given);
@@ -159,7 +163,8 @@ export async function subjectsNamedRun(
   if (kinds !== null && kinds.some((kind) => !(ENTITY_KINDS as readonly string[]).includes(kind)))
     return refuse("kind_unknown");
   const position = args.value.after;
-  if (position !== null && !/^s:.+$/.test(position)) return refuse("position_malformed");
+  if (position !== null && !(position.startsWith("s:") && entityIdOf(position.slice(2)) !== null))
+    return refuse("position_malformed");
   const after = position === null ? "" : position.slice(2);
   const terms = canonicalJson(words);
   const kindList = canonicalJson(kinds === null ? [...ENTITY_KINDS] : [...kinds]);
@@ -171,7 +176,7 @@ export async function subjectsNamedRun(
   const page = ids.slice(0, args.value.limit);
   const last = page[page.length - 1];
   return accept({
-    items: entitiesOf(state, page),
+    items: entitiesOf(state, ctx, page),
     next: ids.length > args.value.limit && last !== undefined ? `s:${last}` : null,
   });
 }

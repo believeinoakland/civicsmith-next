@@ -24,12 +24,12 @@ const FEED_BATCH = 500;
 
 export function entityOf(
   entities: Entities,
-  _ctx: CallContext,
+  ctx: CallContext,
   id: unknown,
 ): Outcome<Entity, ArgumentsMalformed | EntityUnknown> {
   const state = EntitiesState.of(entities);
   if (typeof id !== "string") return refuse("arguments_malformed");
-  const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, [id]);
+  const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
 }
 
@@ -46,7 +46,7 @@ export function strongestByDocument(
 > {
   const state = EntitiesState.of(entities);
   if (!Number.isInteger(limit) || limit < 1) return refuse("arguments_malformed");
-  if (entityIdOf(entity) === null || entitiesOf(state, [entity]).length === 0) return refuse("entity_unknown");
+  if (entityIdOf(entity) === null || entitiesOf(state, ctx, [entity]).length === 0) return refuse("entity_unknown");
   return accept(strongestAfter(state, ctx, entity, { rank: 5, document: "" }, limit));
 }
 

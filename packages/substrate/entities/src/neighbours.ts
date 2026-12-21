@@ -17,6 +17,7 @@ import type { DocumentId, RelationKind, ResolutionMethod } from "../contract.ts"
 import { PACKAGE_NAME, RELATION_KINDS } from "./declare.ts";
 import { refuse } from "./outcome.ts";
 import { gradeOf } from "./resolve.ts";
+import { citedIfSeen } from "./shapes.ts";
 import { type EntitiesState, type KindNames, text } from "./state.ts";
 import { RELATION, RESOLUTION } from "./tables.ts";
 
@@ -41,30 +42,54 @@ function afterCursor(
   return match === null ? undefined : { order: Number(match[1]), id: match[2] ?? "" };
 }
 
-/** The declared relations of one kind with the node at one end, standing, as hops ungraded and undated. */
+/** How many standing declared relations of one kind have the node at one end. */
+function declaredCount(state: EntitiesState, node: string, kind: RelationKind): number {
+  const [row] = state.rows(
+    sql`SELECT count(*) AS n FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL`,
+  );
+  return Number(row?.n ?? 0);
+}
+
+/** The declared relations of one kind with the node at one end, standing, as hops ungraded and undated, each citing
+ *  its document where the call may see it. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
-function declared(state: EntitiesState, node: string, kind: RelationKind, name: RelationshipKindName, at: boolean) {
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+function declared(
+  state: EntitiesState,
+  ctx: CallContext,
+  node: string,
+  kind: RelationKind,
+  name: RelationshipKindName,
+  at: boolean,
+) {
   return state
     .rows(
       sql`SELECT id, from_entity, to_entity, cites FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL ORDER BY id`,
     )
-    .map(
-      (row): Relationship => ({
+    .map((row): Relationship => {
+      const cited = citedIfSeen(row.cites, (document) => state.sees(ctx, document));
+      return {
         id: text(row.id) as RelationshipId,
         from: text(row.from_entity) as Id<string>,
         to: text(row.to_entity) as Id<string>,
         kind: name,
         owner: PACKAGE_NAME,
         valid: UNDATED,
-        grounds: {
-          basis: {
-            cites: row.cites === null ? [] : [(JSON.parse(text(row.cites)) as { document: Id<string> }).document],
-          },
-          grade: null,
-        },
+        grounds: { basis: { cites: cited === null ? [] : [cited.document as Id<string>] }, grade: null },
         undeterminedAt: at,
-      }),
-    );
+      };
+    });
+}
+
+/** How many documents and entities the node is joined to by resolution, for documents the call may see: read as one
+ *  count per document, so the rows themselves are read only for a node within the hub bound. */
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+function resolvesCount(state: EntitiesState, ctx: CallContext, node: string): number {
+  return state
+    .rows(
+      sql`SELECT document, count(DISTINCT entity) AS n FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node} GROUP BY document`,
+    )
+    .reduce((sum, row) => sum + (state.sees(ctx, text(row.document) as DocumentId) ? Number(row.n) : 0), 0);
 }
 
 /** The resolutions with the node at one end, one hop per document and entity at the strongest grade held, from the
@@ -95,7 +120,8 @@ function resolves(state: EntitiesState, ctx: CallContext, node: string, name: Re
 }
 
 /** One page of the node's relationships of the kinds asked, by kind in the order registered and then by id; or, when
- *  the node's set of any kind asked is over the hub bound, the size of its set of the kinds asked, with no items. */
+ *  the node's set of any kind asked is over the hub bound, the size of its set of the kinds asked, with no items, each
+ *  set counted before any is read. */
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export function neighboursOf(
@@ -108,11 +134,20 @@ export function neighboursOf(
   if (after === undefined) return refuse("position_malformed" as ForeignCode);
   const undetermined = ask.at !== null;
   const wanted = (name: RelationshipKindName) => ask.kinds === null || ask.kinds.includes(name);
+  const sizes: number[] = [];
+  RELATION_KINDS.forEach((kind) => {
+    if (wanted(kinds.declared[kind])) sizes.push(declaredCount(state, ask.node, kind));
+  });
+  if (wanted(kinds.resolvesTo)) sizes.push(resolvesCount(state, ctx, ask.node));
+  if (sizes.some((size) => size > HUB_BOUND))
+    return { ok: true, value: { items: [], next: null, hub: { setSize: sizes.reduce((n, size) => n + size, 0) } } };
   const sets: Item[][] = [];
   RELATION_KINDS.forEach((kind, order) => {
     const name = kinds.declared[kind];
     if (wanted(name))
-      sets.push(declared(state, ask.node, kind, name, undetermined).map((relationship) => ({ order, relationship })));
+      sets.push(
+        declared(state, ctx, ask.node, kind, name, undetermined).map((relationship) => ({ order, relationship })),
+      );
   });
   if (wanted(kinds.resolvesTo))
     sets.push(
@@ -121,8 +156,6 @@ export function neighboursOf(
         relationship,
       })),
     );
-  if (sets.some((set) => set.length > HUB_BOUND))
-    return { ok: true, value: { items: [], next: null, hub: { setSize: sets.reduce((n, set) => n + set.length, 0) } } };
   const byId = (a: Item, b: Item) =>
     a.relationship.id < b.relationship.id ? -1 : a.relationship.id > b.relationship.id ? 1 : 0;
   const ordered = sets

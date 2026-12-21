@@ -7,7 +7,7 @@ import type {
   AliasAbsent,
   AliasHeld,
   ArgumentsMalformed,
-  CitedPassage,
+  DocumentId,
   Entity,
   EntityId,
   EntityKind,
@@ -18,7 +18,7 @@ import type {
 } from "../contract.ts";
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { ALIASES_MAX, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
+import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
 import { type EntitiesState, runIn, text } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER } from "./tables.ts";
 
@@ -46,7 +46,7 @@ const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonVal
 
 /** The entities of the ids given, as the registry holds them, in the order given; an id it does not hold is left out.
  *  Each carries its standing aliases and its standing identifiers, each in the order given. */
-export function entitiesOf(state: EntitiesState, ids: readonly string[]): readonly Entity[] {
+export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly string[]): readonly Entity[] {
   if (ids.length === 0) return [];
   const list = canonicalJson([...new Set(ids)]);
   const rows = state.rows(
@@ -65,7 +65,7 @@ export function entitiesOf(state: EntitiesState, ids: readonly string[]): readon
     sql`SELECT entity, space, normal, valid, basis FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
   )) {
     const held = identifiers.get(text(row.entity)) ?? [];
-    held.push(identifierOf(row));
+    held.push(identifierOf(row, (document) => state.sees(ctx, document)));
     identifiers.set(text(row.entity), held);
   }
   const byId = new Map(
@@ -87,13 +87,18 @@ export function entitiesOf(state: EntitiesState, ids: readonly string[]): readon
   });
 }
 
-/** One identifier row as the contract's `SchemeIdentifier`. */
-export function identifierOf(row: { readonly [column: string]: unknown }): SchemeIdentifier {
+/** One identifier row as the contract's `SchemeIdentifier`, its basis left out where the call may not see its
+ *  document. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function identifierOf(
+  row: { readonly [column: string]: unknown },
+  sees: (document: DocumentId) => boolean,
+): SchemeIdentifier {
   return {
     space: text(row.space) as SchemeIdentifier["space"],
     value: text(row.normal),
     valid: row.valid === null ? null : (parsed(row.valid) as unknown as SchemeIdentifier["valid"]),
-    basis: row.basis === null ? null : (parsed(row.basis) as unknown as CitedPassage),
+    basis: citedIfSeen(row.basis, sees),
   };
 }
 
@@ -211,21 +216,22 @@ export async function withdrawAliasRun(
 /** The entity, as the registry holds it. */
 export async function readEntityRun(
   state: EntitiesState,
+  ctx: CallContext,
   id: string,
 ): Answer<Entity, ArgumentsMalformed | EntityUnknown> {
-  const [entity] = entitiesOf(state, entityIdOf(id) === null ? [] : [id]);
+  const [entity] = entitiesOf(state, ctx, entityIdOf(id) === null ? [] : [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
 }
 
 /** Every entity holding a standing alias that folds as the text does, in id order; none for a text that folds to
  *  nothing. */
-export function entitiesByFold(state: EntitiesState, alias: string): readonly Entity[] {
+export function entitiesByFold(state: EntitiesState, ctx: CallContext, alias: string): readonly Entity[] {
   const folded = fold(alias);
   if (folded.length === 0) return [];
   const ids = state
     .rows(sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${folded} AND withdrawn_at IS NULL ORDER BY entity`)
     .map((row) => text(row.entity));
-  return entitiesOf(state, ids);
+  return entitiesOf(state, ctx, ids);
 }
 
 /** The label and kind of each id given, or `null` for both where the registry holds no entity of that id. */

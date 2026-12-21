@@ -27,40 +27,113 @@ const unresolved = (items: readonly (Resolution | Unresolved)[]) =>
 export const Cases = casesObject({
   // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
   // canon:v3sqap — A resolution is a judgment with a method, and the method is the grade
-  "the recognizer: A on the reference's text, else B on its key, else C on its name, else unresolved; every entity at the first tier any matches":
+  // canon:phsvyt — Alias
+  "the recognizer: A on a scheme identifier, else B on the key written exactly as an alias, else C on the text, key or name folding as an alias, else unresolved; every entity at the first tier any matches":
     async (s) => {
       const w = await world(s);
-      const byText = await entity(w, "ordinance", "Ord One", ["ord:26-1"]);
+      const held = await entity(w, "contract", "Paving");
+      value(await act(w, addIdentifier, { entity: held, space: "project", value: "C11111", valid: null, basis: null }));
       const byKey = await entity(w, "ordinance", "Ord Two", ["26-2"]);
       const byKey2 = await entity(w, "fund", "Other", ["26-2"]);
+      const byText = await entity(w, "ordinance", "Ord One", ["ord:26-1"]);
       const byName = await entity(w, "office", "Harbour Office");
       const loser = await entity(w, "office", "Clerk");
       const answer = value(
         await act(w, resolve, {
           document: D1,
           references: [
-            ref(D1, "ORD:26-1", "26-1", "Clerk"),
+            ref(D1, "C11111", null, "Clerk"),
             ref(D1, "ord:26-2", "26-2", "Harbour Office"),
+            ref(D1, "ORD:26-1", "x-1", null),
             ref(D1, "doc:9", "9", "harbour  OFFICE"),
             ref(D1, "doc:10", "10", "nobody"),
-            ref(D1, "file:7", "file:7", null),
+            ref(D1, "doc:11", "26 2", null),
           ],
         }),
       ).written;
       const got = resolved(answer).map((r) => [r.reference.text, r.entity, r.method, r.grade.letter, r.matched]);
       assert.deepEqual(got, [
-        ["ORD:26-1", byText, "source_identifier", "A", "ORD:26-1"],
+        ["C11111", held, "source_identifier", "A", "C11111"],
         ["ord:26-2", byKey, "exact_identifier", "B", "26-2"],
         ["ord:26-2", byKey2, "exact_identifier", "B", "26-2"],
+        ["ORD:26-1", byText, "correspondence", "C", "ORD:26-1"],
         ["doc:9", byName, "correspondence", "C", "harbour  OFFICE"],
+        ["doc:11", byKey, "correspondence", "C", "26 2"],
+        ["doc:11", byKey2, "correspondence", "C", "26 2"],
       ]);
       assert.ok(!got.some(([, e]) => e === loser), "an A on one entity leaves no C for another");
-      assert.deepEqual(unresolved(answer), ["doc:10", "file:7"], "a key folding as the text gives no B tier");
+      assert.deepEqual(unresolved(answer), ["doc:10"]);
       for (const r of resolved(answer)) {
         assert.equal(r.grade.scale, "connection");
         assert.deepEqual([r.basis, r.disputed, r.at], [null, null, "2026-12-21T09:30:00.250Z"]);
       }
     },
+
+  // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+  // canon:phsvyt — Alias
+  "a name is a correspondence: a reference whose text is a name two entities share resolves to both at C, never A":
+    async (s) => {
+      const w = await world(s);
+      const one = await entity(w, "person", "Pat Lee");
+      const two = await entity(w, "person", "Patricia Lee", ["Pat Lee"]);
+      const answer = value(await act(w, resolve, { document: D1, references: [ref(D1, "Pat Lee")] })).written;
+      assert.deepEqual(
+        resolved(answer).map((r) => [r.entity, r.method, r.grade.letter]),
+        [
+          [one, "correspondence", "C"],
+          [two, "correspondence", "C"],
+        ],
+      );
+    },
+
+  // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+  "an identifier held by two entities over different periods resolves a reference to neither at A, since the reference states no date":
+    async (s) => {
+      const w = await world(s);
+      const early = await entity(w, "contract", "Paving 2010");
+      const late = await entity(w, "contract", "Paving 2013");
+      const period = (from: string, to: string) => ({ valid: { from, to } });
+      value(
+        await act(w, addIdentifier, {
+          entity: early,
+          space: "project",
+          value: "C12345",
+          valid: period("2010-01-01", "2012-12-31"),
+          basis: null,
+        }),
+      );
+      value(
+        await act(w, addIdentifier, {
+          entity: late,
+          space: "project",
+          value: "C12345",
+          valid: period("2013-01-01", "2030-12-31"),
+          basis: null,
+        }),
+      );
+      const answer = value(await act(w, resolve, { document: D1, references: [ref(D1, "x", "C12345", null)] })).written;
+      assert.deepEqual(unresolved(answer), ["x"]);
+      const named = value(
+        await act(w, resolve, { document: D1, references: [ref(D1, "y", "C12345", "Paving 2013")] }),
+      ).written;
+      assert.deepEqual(
+        resolved(named).map((r) => [r.entity, r.grade.letter]),
+        [[late, "C"]],
+        "the name may still correspond",
+      );
+    },
+
+  // canon:9h9mg8 — From readings to entities
+  "the same reference pushed twice in one call is answered once": async (s) => {
+    const w = await world(s);
+    const fund = await entity(w, "fund", "Alpha");
+    const reading = ref(D1, "alpha");
+    const answer = value(await act(w, resolve, { document: D1, references: [reading, reading] })).written;
+    assert.deepEqual(
+      answer.map((item) => ("unresolved" in item ? null : item.entity)),
+      [fund],
+    );
+  },
 
   // canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
   "a scheme identifier an entity holds, recognized in the reference's text or key, resolves it at A; a withdrawn one does not":
@@ -124,20 +197,16 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       const same = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
       assert.deepEqual(same, first, "an equal grade is kept as it was");
-      value(await act(w, addAlias, { entity: office, alias: "po:1" }));
+      value(await act(w, addAlias, { entity: office, alias: "1" }));
       const raised = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
       assert.deepEqual(
         raised.map((r) => [r.grade.letter, r.method, r.at]),
-        [["A", "source_identifier", "2026-12-21T09:30:01.250Z"]],
+        [["B", "exact_identifier", "2026-12-21T09:30:01.250Z"]],
       );
       const kept = value(
         await act(w, testify, { document: D1, reference: reading, entity: office, basis: "I was there" }),
       );
-      assert.deepEqual(
-        [kept.written.grade.letter, kept.written.basis],
-        ["A", null],
-        "testimony after an A keeps the A",
-      );
+      assert.deepEqual([kept.written.grade.letter, kept.written.basis], ["B", null], "testimony after a B keeps the B");
       assert.equal(
         resolved(value(await act(w, resolutionsFor, { document: D1 }))).length,
         1,
@@ -146,7 +215,7 @@ export const Cases = casesObject({
     },
 
   // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
-  "a member's testimony is held at D with its author, date and stated basis, and only a stronger method raises it":
+  "a member's testimony is held at D with its author, date and stated basis, beside each other member's, and only a stronger method raises it":
     async (s) => {
       const w = await world(s);
       const person = await entity(w, "person", "Pat");
@@ -173,13 +242,15 @@ export const Cases = casesObject({
         basis: "I saw it",
         disputed: null,
       });
-      const again = value(await act(w, testify, { ...base, basis: "again" }, w.ctx.bo));
+      const bos = value(await act(w, testify, { ...base, basis: "minutes, page 3" }, w.ctx.bo));
       assert.deepEqual(
-        [again.written.grade, again.written.basis],
-        [held.written.grade, "I saw it"],
-        "an equal one is not kept",
+        [bos.written.grade, bos.written.basis],
+        [{ scale: "testimony", letter: "D", author: "bo" }, "minutes, page 3"],
+        "another member's testimony is held as theirs",
       );
-      assert.deepEqual(resolved(value(await act(w, resolutionsFor, { document: D1 }))), [held.written]);
+      const again = value(await act(w, testify, { ...base, basis: "again" }));
+      assert.deepEqual(again.written, held.written, "the same member's again is not kept");
+      assert.deepEqual(resolved(value(await act(w, resolutionsFor, { document: D1 }))), [held.written, bos.written]);
     },
 
   "resolving refuses malformed references, a document the call may not see, then more than 500 references": async (
@@ -209,7 +280,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const clerk = await entity(w, "office", "Clerk");
       const other = await entity(w, "person", "Pat");
-      const reading = ref(D1, "c:1", null, "Clerk");
+      const reading = ref(D1, "c:1", "k-1", "Clerk");
       value(await act(w, resolve, { document: D1, references: [reading] }));
       const base = { document: D1, reference: reading, entity: clerk, reason: "a different clerk" };
       refusedWith(await act(w, reportWrongResolution, { ...base, entity: other }), "resolution_unknown");
@@ -228,14 +299,24 @@ export const Cases = casesObject({
       w.hidden.add(D1);
       refusedWith(
         await act(w, reportWrongResolution, base, w.ctx.bo),
-        "resolution_unknown",
+        "document_unknown",
         undefined,
         "an unseen document",
       );
+      refusedWith(
+        await act(w, reportWrongResolution, {
+          ...base,
+          document: "DOC-2099-0001",
+          reference: ref("DOC-2099-0001", "c:1"),
+        }),
+        "document_unknown",
+        undefined,
+        "a document the record does not hold",
+      );
       w.clock.advance(1000);
-      value(await act(w, addAlias, { entity: clerk, alias: "c:1" }));
+      value(await act(w, addAlias, { entity: clerk, alias: "k-1" }));
       const [remade] = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
-      assert.deepEqual([remade?.grade.letter, remade?.disputed], ["A", null], "made again by a stronger method");
+      assert.deepEqual([remade?.grade.letter, remade?.disputed], ["B", null], "made again by a stronger method");
     },
 
   "a report stands until a member testifies after it that the reference names another entity": async (s) => {

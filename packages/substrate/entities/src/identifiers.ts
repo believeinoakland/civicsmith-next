@@ -8,6 +8,8 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  DocumentId,
+  DocumentUnknown,
   EntityId,
   EntityUnknown,
   IdentifierAbsent,
@@ -29,7 +31,6 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The space of that name the active profiles supply (one with a form, or one they mark as published or not), or
  *  `null`. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export function suppliedSpace(jurisdiction: Jurisdiction, name: string): Space | null {
   const found = spaces(jurisdiction).find((space) => space.space === name);
   return found !== undefined && (found.forms.length > 0 || found.published !== null) ? found : null;
@@ -80,7 +81,6 @@ const periodOfRow = (row: Row): Validity | null =>
 
 /** Gives an entity a scheme identifier, recognized in the space's forms and held in its normal form, as the caller's
  *  act. The entity's own standing identifier given again is answered as held, and nothing is written. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
 export async function addIdentifierRun(
   state: EntitiesState,
@@ -88,7 +88,7 @@ export async function addIdentifierRun(
   given: unknown,
 ): Answer<
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld
+  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld
 > {
   const args = parseAddIdentifier(given);
   if (!args.ok) return args;
@@ -96,6 +96,7 @@ export async function addIdentifierRun(
   const period = periodOf(args.value.valid, jurisdiction);
   const basis = passageOrNone(args.value.basis);
   if (period === undefined || basis === undefined) return refuse("arguments_malformed");
+  if (basis !== null && !state.sees(ctx, basis.document as DocumentId)) return refuse("document_unknown");
   type Code = EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld;
   type Added = { readonly entity: EntityId; readonly identifier: SchemeIdentifier };
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx): Outcome<Added, Code> => {
@@ -107,7 +108,8 @@ export async function addIdentifierRun(
     if (recognized === null) return refuse("identifier_unrecognized");
     const holders = standingHolders((statement) => runIn(tx, statement), recognized);
     const own = holders.find((row) => text(row.entity) === entity);
-    if (own !== undefined) return accept({ entity, identifier: identifierOf(own) });
+    if (own !== undefined)
+      return accept({ entity, identifier: identifierOf(own, (document) => state.sees(ctx, document)) });
     const zone = zoneOf(jurisdiction);
     const taken = holders.find((row) => meets(periodOfRow(row), period, zone));
     if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
@@ -119,7 +121,7 @@ export async function addIdentifierRun(
     );
     return accept({
       entity,
-      identifier: identifierOf({ space: recognized.space, normal: recognized.normal, valid, basis: cited }),
+      identifier: identifierOf({ space: recognized.space, normal: recognized.normal, valid, basis: cited }, () => true),
     });
   });
 }
@@ -134,7 +136,6 @@ function standingHolders(read: (statement: Statement) => readonly Row[], recogni
 
 /** Withdraws a standing identifier of the entity, named by its value as written or in any form the space recognizes,
  *  keeping it with who withdrew it, when and why; it matches nothing new. */
-// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
 export async function withdrawIdentifierRun(
   state: EntitiesState,
   ctx: CallContext,
@@ -227,7 +228,9 @@ export function heldSpaces(state: EntitiesState, tx: Transaction): readonly stri
 }
 
 /** The entities holding a standing identifier the value is recognized as in one of the spaces given, read through
- *  the transaction. */
+ *  the transaction: in each space, the one entity holding it, and none where several hold it over different periods,
+ *  since a reference carries no date to say which of them it names. */
+// canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 export function identifierHolders(
   jurisdiction: Jurisdiction,
   tx: Transaction,
@@ -240,8 +243,11 @@ export function identifierHolders(
     if (space === null) continue;
     const recognized = recognize(jurisdiction, space.space, value);
     if (recognized === null) continue;
-    for (const row of standingHolders((statement) => runIn(tx, statement), recognized))
-      out.add(text(row.entity) as EntityId);
+    const holders = new Set(
+      standingHolders((statement) => runIn(tx, statement), recognized).map((row) => text(row.entity) as EntityId),
+    );
+    const [only] = holders;
+    if (holders.size === 1 && only !== undefined) out.add(only);
   }
   return [...out].sort();
 }
