@@ -1,0 +1,291 @@
+// Authority's tables in the head, the members' exposure, the project's id kind and the declaration the composition root
+// binds. Every table is created by its first migration; a change to one ships with the next.
+import { declareIdKind, type IdKind, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareExposure,
+  declareTable,
+  type Exposure,
+  type HeadScope,
+  type Migration,
+  type PackageDeclaration,
+  parsePackageName,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+import type { ProjectPrefix } from "../contract.ts";
+
+function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
+  if (!outcome.ok) throw new TypeError(`authority: ${what} refused (${outcome.code})`);
+  return outcome.value;
+}
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+type Spec = {
+  readonly name: string;
+  readonly mode: "mutable" | "append-only";
+  readonly key: readonly string[];
+  readonly purge: "clear" | "exempt";
+  readonly bundleColumn: string | null;
+  readonly migrations: readonly Migration[];
+};
+const table = (spec: Spec): TableDeclaration => must(declareTable(spec), `the table ${spec.name}`);
+
+export const PACKAGE_NAME = must(parsePackageName("@civicsmith/kernel-authority"), "the package's name");
+
+/** The version every write names as its producer. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+// canon:dcw5xt — An id carries no count and is never issued again
+export const PROJECT_ID: IdKind<ProjectPrefix> = must(declareIdKind("PROJ", "opaque", null, false), "the project id");
+
+// Members are identity: purge keeps them, as it keeps every table of the roster and its governance.
+// canon:szpcqh — A member is never deleted
+export const MEMBERS = table({
+  name: "members",
+  mode: "mutable",
+  key: ["member"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, active INTEGER NOT NULL, cover TEXT NOT NULL,
+      administrator INTEGER NOT NULL, founder INTEGER NOT NULL, capabilities TEXT NOT NULL,
+      pairing_member INTEGER, pairing_administrator INTEGER, invited_by TEXT, through TEXT NOT NULL,
+      joined_at TEXT NOT NULL, status_by TEXT, status_at TEXT)`,
+  ]),
+});
+
+/** Each change to a member's status, as its own entry: who acted, the deciders of a vote and its reason. */
+// canon:n7b2zp — Every change to a member's status records its actor
+export const MEMBER_EVENTS = table({
+  name: "member_events",
+  mode: "append-only",
+  key: ["entry"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (entry TEXT NOT NULL, member TEXT NOT NULL, event TEXT NOT NULL, by TEXT NOT NULL,
+      deciders TEXT, reason TEXT, at TEXT NOT NULL)`,
+  ]),
+});
+
+// An invitation keeps only the digest of its secret, and loses even that once it is used or withdrawn.
+// canon:f726xp — A used or leaked invitation link reveals nothing
+export const INVITATIONS = table({
+  name: "invitations",
+  mode: "mutable",
+  key: ["invitation"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (invitation TEXT PRIMARY KEY, digest TEXT, cover TEXT NOT NULL, capabilities TEXT NOT NULL,
+      administrator INTEGER NOT NULL, invited_by TEXT NOT NULL, through TEXT NOT NULL, door TEXT,
+      made_at TEXT NOT NULL, expires_at TEXT NOT NULL, state TEXT NOT NULL, closed_by TEXT, closed_at TEXT,
+      member TEXT)`,
+    sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
+    sql`CREATE INDEX ${t}_by_door ON ${t} (door, made_at)`,
+  ]),
+});
+
+/** The founder's claim: the digest of the one-time password, and whether it is spent. One row at most. */
+export const CLAIM = table({
+  name: "claim",
+  mode: "mutable",
+  key: ["slot"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (slot INTEGER PRIMARY KEY, digest TEXT NOT NULL, spent INTEGER NOT NULL)`,
+  ]),
+});
+
+// canon:m4mjfe — Withdrawing a confirmation adds an entry; the original stays readable
+export const EXPERTISE = table({
+  name: "expertise",
+  mode: "append-only",
+  key: ["entry"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (entry TEXT NOT NULL, member TEXT NOT NULL, label TEXT NOT NULL, label_key TEXT NOT NULL,
+      event TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, label_key)`,
+  ]),
+});
+
+/** An administrator's addition: its candidate (a member, or a cover to invite), who proposed it, and whether done. */
+export const ADDITIONS = table({
+  name: "additions",
+  mode: "mutable",
+  key: ["addition"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (addition TEXT PRIMARY KEY, member TEXT, cover TEXT, proposed_by TEXT NOT NULL,
+      state TEXT NOT NULL, made_at TEXT NOT NULL, closed_at TEXT, invitation TEXT)`,
+  ]),
+});
+
+export const ENDORSEMENTS = table({
+  name: "endorsements",
+  mode: "mutable",
+  key: ["addition", "voter"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (addition TEXT NOT NULL, voter TEXT NOT NULL, at TEXT NOT NULL,
+      PRIMARY KEY (addition, voter))`,
+  ]),
+});
+
+/** Votes to remove an administrator; a carried removal closes its votes, which stay as the deciders' record. */
+// canon:xnd1m9 — A removal is recorded with the deciders and a reason
+export const REMOVAL_VOTES = table({
+  name: "removal_votes",
+  mode: "mutable",
+  key: ["vote"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (vote TEXT PRIMARY KEY, target TEXT NOT NULL, voter TEXT NOT NULL, reason TEXT NOT NULL,
+      at TEXT NOT NULL, open INTEGER NOT NULL)`,
+  ]),
+});
+
+// canon:yxpsw8 — Setup asks who holds the hosting account and records it
+export const HOSTING = table({
+  name: "hosting",
+  mode: "append-only",
+  key: ["entry"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (entry TEXT NOT NULL, holder TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
+  ]),
+});
+
+/** The website keys and the join link: each issued secret's digest, what its invitations carry, and whether live. */
+export const DOORS = table({
+  name: "doors",
+  mode: "mutable",
+  key: ["door"],
+  purge: "exempt",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (door TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, capabilities TEXT NOT NULL,
+      daily_cap INTEGER NOT NULL, days INTEGER NOT NULL, set_by TEXT NOT NULL, at TEXT NOT NULL,
+      live INTEGER NOT NULL)`,
+  ]),
+});
+
+// A project's own rows are cleared with it by a purge of its bundle; the name is kept unique by the index, in every
+// state of the project.
+// canon:vdfebq — A project's name is unique across the copy, in every state
+// canon:b7323f — Name uniqueness is enforced where the record is written
+export const PROJECTS = table({
+  name: "projects",
+  mode: "mutable",
+  key: ["project"],
+  purge: "clear",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, sight TEXT NOT NULL,
+      active INTEGER NOT NULL, forked_from TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL,
+      closed_by TEXT, closed_at TEXT, closed_reason TEXT)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name_key)`,
+    sql`CREATE INDEX ${t}_by_sight ON ${t} (sight, project)`,
+  ]),
+});
+
+export const PARTICIPANTS = table({
+  name: "participants",
+  mode: "mutable",
+  key: ["project", "member"],
+  purge: "clear",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, member TEXT NOT NULL, state TEXT NOT NULL, owner INTEGER NOT NULL,
+      invited_by TEXT, at TEXT NOT NULL, joined_at TEXT, leave_comment TEXT, leave_at TEXT,
+      PRIMARY KEY (project, member))`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
+  ]),
+});
+
+/** A project's history of authority acts: sight settings, removals, ownership changes and rescues. */
+// canon:16csfn — Only an owner sets a project's sight, as a recorded act
+// canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+export const HISTORY = table({
+  name: "history",
+  mode: "append-only",
+  key: ["project", "entry"],
+  purge: "clear",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, entry TEXT NOT NULL, kind TEXT NOT NULL, member TEXT, by TEXT,
+      deciders TEXT, reason TEXT, sight TEXT, at TEXT NOT NULL)`,
+  ]),
+});
+
+/** Open votes on a project's ownership; a carried change deletes them, its deciders kept in the history. */
+export const OWNER_VOTES = table({
+  name: "owner_votes",
+  mode: "mutable",
+  key: ["project", "kind", "target", "voter"],
+  purge: "clear",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, voter TEXT NOT NULL,
+      reason TEXT, at TEXT NOT NULL, PRIMARY KEY (project, kind, target, voter))`,
+  ]),
+});
+
+// A request's asking fields are written once, and its closing fields once, by the one statement that closes it.
+// canon:q00jv7 — Requests and their answers are recorded and never edited
+export const REQUESTS = table({
+  name: "requests",
+  mode: "mutable",
+  key: ["request"],
+  purge: "clear",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, project TEXT NOT NULL, member TEXT NOT NULL, comment TEXT,
+      at TEXT NOT NULL, state TEXT NOT NULL, answered_by TEXT, answer_comment TEXT, closed_at TEXT)`,
+    sql`CREATE INDEX ${t}_by_asker ON ${t} (project, member)`,
+  ]),
+});
+
+export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+  name: PACKAGE_NAME,
+  scope: "head",
+  tables: [
+    MEMBERS,
+    MEMBER_EVENTS,
+    INVITATIONS,
+    CLAIM,
+    EXPERTISE,
+    ADDITIONS,
+    ENDORSEMENTS,
+    REMOVAL_VOTES,
+    HOSTING,
+    DOORS,
+    PROJECTS,
+    PARTICIPANTS,
+    HISTORY,
+    OWNER_VOTES,
+    REQUESTS,
+  ],
+  idKinds: [PROJECT_ID],
+  dependsOn: [],
+});
+
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active"> = must(
+  declareExposure(
+    PACKAGE_NAME,
+    "head",
+    MEMBERS,
+    ["member", "active"],
+    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller",
+  ),
+  "the members' exposure",
+);

@@ -1,0 +1,287 @@
+// The parsers authority's ops take their arguments by, from outside: each checks every argument where it enters and
+// returns the op's own arguments, or one of the op's codes.
+import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { Op } from "@civicsmith/kernel-ops";
+import type { Actor } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { PROJECT_ID } from "./tables.ts";
+import {
+  coverOf,
+  fieldsOf,
+  labelOf,
+  optionalRemark,
+  parseHandle,
+  positiveOf,
+  projectNameOf,
+  remarkOf,
+  sightOf,
+  workingOf,
+} from "./values.ts";
+
+/** The arguments an op takes. */
+export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+
+type Malformed = C.ArgumentsMalformed;
+const malformed = (): Outcome<never, Malformed> => refuse("arguments_malformed");
+
+const projectOf = (value: unknown): C.ProjectId | null => {
+  const parsed = parseId(PROJECT_ID, value);
+  return parsed.ok ? parsed.value : null;
+};
+
+/** A member named as an argument: any handle the grammar allows; whether one holds it is the op's to answer. */
+const memberOf = (value: unknown): Actor | null => {
+  const parsed = parseHandle(value);
+  return parsed.ok ? parsed.value : null;
+};
+
+export function noArgs(input: unknown): Outcome<Record<never, never>, never> {
+  void input;
+  return accept({});
+}
+
+/** Arguments of a stranger's op, every one entering as `unknown` for the op to judge; anything not an object reads as
+ *  arguments that are all absent. */
+export function unknownArgs<K extends string>(...names: readonly K[]) {
+  return (input: unknown): Outcome<{ readonly [P in K]: unknown }, never> => {
+    const field = fieldsOf(input);
+    return accept(Object.fromEntries(names.map((name) => [name, field?.(name)])) as { readonly [P in K]: unknown });
+  };
+}
+
+export function coverAndCapabilities(input: unknown): Outcome<ArgsOf<typeof C.inviteMember>, Malformed> {
+  const field = fieldsOf(input);
+  const cover = coverOf(field?.("cover"));
+  const capabilities = workingOf(field?.("capabilities"));
+  return cover === null || capabilities === null ? malformed() : accept({ cover, capabilities });
+}
+
+export function invitationArg(input: unknown): Outcome<ArgsOf<typeof C.withdrawInvitation>, Malformed> {
+  const invitation = fieldsOf(input)?.("invitation");
+  return typeof invitation === "string" && /^[0-9a-f]{16}$/u.test(invitation)
+    ? accept({ invitation: invitation as C.InvitationId })
+    : malformed();
+}
+
+export function memberArg(input: unknown): Outcome<{ readonly member: Actor }, Malformed> {
+  const member = memberOf(fieldsOf(input)?.("member"));
+  return member === null ? malformed() : accept({ member });
+}
+
+export function memberAndCapabilities(input: unknown): Outcome<ArgsOf<typeof C.setCapabilities>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const capabilities = workingOf(field?.("capabilities"));
+  return member === null || capabilities === null ? malformed() : accept({ member, capabilities });
+}
+
+export function memberAndReason(input: unknown): Outcome<ArgsOf<typeof C.deactivateMember>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const reason = optionalRemark(field?.("reason"));
+  return member === null || reason === null ? malformed() : accept({ member, reason: reason.remark });
+}
+
+export function labelArg(input: unknown): Outcome<ArgsOf<typeof C.declareExpertise>, Malformed> {
+  const label = labelOf(fieldsOf(input)?.("label"));
+  return label === null ? malformed() : accept({ label });
+}
+
+export function memberAndLabel(input: unknown): Outcome<ArgsOf<typeof C.confirmExpertise>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const label = labelOf(field?.("label"));
+  return member === null || label === null ? malformed() : accept({ member, label });
+}
+
+export function pairingArgs(input: unknown): Outcome<ArgsOf<typeof C.setPairingPublished>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const published = field?.("published");
+  return member === null || typeof published !== "boolean" ? malformed() : accept({ member, published });
+}
+
+export function holderArg(input: unknown): Outcome<ArgsOf<typeof C.recordHostingHolder>, Malformed> {
+  const holder = remarkOf(fieldsOf(input)?.("holder"));
+  return holder === null ? malformed() : accept({ holder });
+}
+
+function candidateOf(value: unknown): C.MemberCandidate | C.InviteeCandidate | null {
+  const field = fieldsOf(value);
+  if (field === null) return null;
+  const member = field("member");
+  const cover = field("cover");
+  if (member !== undefined && cover === undefined) {
+    const handle = memberOf(member);
+    return handle === null ? null : { member: handle };
+  }
+  if (cover !== undefined && member === undefined) {
+    const label = coverOf(cover);
+    return label === null ? null : { cover: label };
+  }
+  return null;
+}
+
+export function endorseArgs(input: unknown): Outcome<ArgsOf<typeof C.endorseAdministrator>, Malformed> {
+  const field = fieldsOf(input);
+  const candidate = candidateOf(field?.("candidate"));
+  return candidate === null || field === null ? malformed() : accept({ candidate, password: field("password") });
+}
+
+export function candidateArg(input: unknown): Outcome<ArgsOf<typeof C.proposeAdministrator>, Malformed> {
+  const candidate = candidateOf(fieldsOf(input)?.("candidate"));
+  return candidate === null ? malformed() : accept({ candidate });
+}
+
+export function removalArgs(input: unknown): Outcome<ArgsOf<typeof C.voteAdministratorRemoval>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const reason = remarkOf(field?.("reason"));
+  return member === null || reason === null || field === null
+    ? malformed()
+    : accept({ member, reason, password: field("password") });
+}
+
+export function passwordArg(input: unknown): Outcome<ArgsOf<typeof C.stepDown>, Malformed> {
+  const field = fieldsOf(input);
+  return field === null ? malformed() : accept({ password: field("password") });
+}
+
+export function websiteKeyArgs(
+  input: unknown,
+): Outcome<ArgsOf<typeof C.createWebsiteKey>, Malformed | C.CapMalformed | C.TermMalformed> {
+  const field = fieldsOf(input);
+  const capabilities = workingOf(field?.("capabilities"));
+  if (field === null || capabilities === null) return malformed();
+  const dailyCap = positiveOf(field("dailyCap"));
+  if (dailyCap === null) return refuse("cap_malformed");
+  const days = field("invitationDays");
+  const invitationDays = days === null || days === undefined ? null : positiveOf(days);
+  if (invitationDays === null && days !== null && days !== undefined) return refuse("term_malformed");
+  return accept({ capabilities, dailyCap, invitationDays });
+}
+
+export function joinLinkArgs(input: unknown): Outcome<ArgsOf<typeof C.setJoinLink>, Malformed | C.CapMalformed> {
+  const field = fieldsOf(input);
+  const on = field?.("on");
+  if (on === false) return accept({ on: false });
+  const capabilities = workingOf(field?.("capabilities"));
+  if (on !== true || capabilities === null || field === null) return malformed();
+  const dailyCap = positiveOf(field("dailyCap"));
+  return dailyCap === null ? refuse("cap_malformed") : accept({ on: true, capabilities, dailyCap });
+}
+
+export function doorArgs<K extends "key" | "link">(name: K) {
+  return (input: unknown): Outcome<{ readonly [P in K | "cover"]: unknown }, Malformed> => {
+    const field = fieldsOf(input);
+    if (field === null || coverOf(field("cover")) === null) return malformed();
+    return accept({ [name]: field(name), cover: field("cover") } as { readonly [P in K | "cover"]: unknown });
+  };
+}
+
+export function createArgs(input: unknown): Outcome<ArgsOf<typeof C.createProject>, Malformed | C.IdSupplied> {
+  const field = fieldsOf(input);
+  if (field === null) return malformed();
+  // canon:67dsks — The system assigns a project's id
+  if (field("project") !== undefined || field("id") !== undefined) return refuse("id_supplied");
+  const name = projectNameOf(field("name"));
+  const given = field("sight");
+  const sight = given === null || given === undefined ? null : sightOf(given);
+  if (name === null || (sight === null && given !== null && given !== undefined)) return malformed();
+  return accept({ name, sight });
+}
+
+export function forkArgs(input: unknown): Outcome<ArgsOf<typeof C.forkProject>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const name = projectNameOf(field?.("name"));
+  const given = field?.("sight");
+  const sight = given === null || given === undefined ? null : sightOf(given);
+  if (project === null || name === null || (sight === null && given !== null && given !== undefined))
+    return malformed();
+  return accept({ project, name, sight });
+}
+
+export function projectArg(input: unknown): Outcome<{ readonly project: C.ProjectId }, Malformed> {
+  const project = projectOf(fieldsOf(input)?.("project"));
+  return project === null ? malformed() : accept({ project });
+}
+
+export function sightArgs(input: unknown): Outcome<ArgsOf<typeof C.setProjectSight>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const sight = sightOf(field?.("sight"));
+  const reason = optionalRemark(field?.("reason"));
+  return project === null || sight === null || reason === null
+    ? malformed()
+    : accept({ project, sight, reason: reason.remark });
+}
+
+export function projectAndReason(input: unknown): Outcome<ArgsOf<typeof C.deactivateProject>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const reason = optionalRemark(field?.("reason"));
+  return project === null || reason === null ? malformed() : accept({ project, reason: reason.remark });
+}
+
+export function projectAndMember(input: unknown): Outcome<ArgsOf<typeof C.inviteToProject>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const member = memberOf(field?.("member"));
+  return project === null || member === null ? malformed() : accept({ project, member });
+}
+
+export function leaveArgs(input: unknown): Outcome<ArgsOf<typeof C.askToLeave>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const comment = remarkOf(field?.("comment"));
+  return project === null || comment === null ? malformed() : accept({ project, comment });
+}
+
+export function removeArgs(input: unknown): Outcome<ArgsOf<typeof C.removeParticipant>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const member = memberOf(field?.("member"));
+  const comment = optionalRemark(field?.("comment"));
+  return project === null || member === null || comment === null
+    ? malformed()
+    : accept({ project, member, comment: comment.remark });
+}
+
+export function projectMemberReason(input: unknown): Outcome<ArgsOf<typeof C.voteOwnerRemoval>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const member = memberOf(field?.("member"));
+  const reason = remarkOf(field?.("reason"));
+  return project === null || member === null || reason === null ? malformed() : accept({ project, member, reason });
+}
+
+export function requestArgs(input: unknown): Outcome<ArgsOf<typeof C.requestToJoin>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const comment = optionalRemark(field?.("comment"));
+  return project === null || comment === null ? malformed() : accept({ project, comment: comment.remark });
+}
+
+export function answerArgs(input: unknown): Outcome<ArgsOf<typeof C.answerRequest>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const member = memberOf(field?.("member"));
+  const answer = field?.("answer");
+  const comment = optionalRemark(field?.("comment"));
+  return project === null || member === null || comment === null || (answer !== "grant" && answer !== "decline")
+    ? malformed()
+    : accept({ project, member, answer, comment: comment.remark });
+}
+
+/** The longest page the directory serves. */
+export const DIRECTORY_LIMIT = 100;
+
+export function directoryArgs(input: unknown): Outcome<ArgsOf<typeof C.directory>, Malformed> {
+  const field = fieldsOf(input);
+  const after = field?.("after");
+  const from = after === null ? null : projectOf(after);
+  const limit = positiveOf(field?.("limit"));
+  return limit === null || (from === null && after !== null) ? malformed() : accept({ after: from, limit });
+}
