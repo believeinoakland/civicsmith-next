@@ -41,3 +41,30 @@ No promise weakened. The cascade's old "whether it reaches another scope is not 
 2. `0vn2hx`, norms' `PassageStanding.newerCaptureHolds` (technical): `null` means "none newer", but the reader can also answer "cannot tell". Recommend norms tell the two apart (`xcb82e`: undetermined is never false or absent).
 3. time's `CascadeReach.unreached.fact: EventId | ParticipantId` (technical): `ParticipantId` is no id kind, so it cannot be a row source. Recommend time cascades a corrected participant with its event's id as source, cause `participant_corrected`, as the old code raised it on the event.
 4. Old row targets also included obligations' `occurrence:` keys, which are not id-grammar ids (technical): if a bundle must cite an occurrence, obligations declares an id kind for it and registers it.
+
+## Fixes (from the blind verifier, `record-followups-verify.md`)
+- **V1 fixed.** `newer` is now the newest later capture: a live version written by a revision or an accretion that changed the files of the live version before it; a state change, re-evaluation or migration captures nothing (`0vn2hx`). New case: a state change after the cited version answers `newer: null`; a capture followed by a state change answers the capture.
+- **V2 fixed.** `DocumentVersion` gains `text(path)` (the version's inline text, read from the record; `null` for a large file, which the reader reads under its content address, or a path not held), and a `PassageReader` may answer by a promise, so `readPassage` is asynchronous. The reader still gets no context: the record applies the sight first, as recommended (decision 6). Tested: the reader is shown the version's text and may answer later.
+- **V3 rejected (limit kept), test added.** The record cannot enumerate projects (no list of projects reaches the kernel), and a commit cannot span scopes; FOLLOW-UPS item 1 asks only that the cascade say whether it reaches project dependents, which `projectsRead` does, as `deleteBundle` states the same limit. A project's dependents are reached by cascading through a hold opened on that project (tested). New assertion: a team-wide cascade with a project-scope dependent answers `{ flagged: [], unreached: [], projectsRead: [] }` and flags nothing there. Raised to the coordinator (below).
+- **V4 fixed.** `RowResolver` takes `Sight`, never `null`; its doc says the sight is the caller's at the gate, in judging, the cascade and `heldAndVisible`, and the auditor's in the audit, as bundle targets are resolved there; the `ta5ckm` citation that did not hold is removed. New assertion: the resolver is given the scheduler's sight during its audit, a row out of the writer ann's sight included.
+- **V5 fixed (doc).** `registerRowKind` no longer claims `Basis.cites` is held as an edge; it says a citation a row-held fact keeps in its owner's tables never reaches the gate and is checked by its owner through `heldAndVisible`.
+- **V6 rejected (no change by this package).** The in-place change of `cascade`'s answer is flagged for the coordinator's decision and a notice to `substrate/time`; no code outside `kernel/record` calls `cascade`.
+- **V7 fixed.** Cases added for: a restricted dependent in another scope the caller may not see is left out of `unreached`; `readPassage` through a hold opened on a project; `newer` after a state change; the audit's resolver sight; `TypeError` for a non-function row resolver and passage reader.
+- **V8 fixed.** `registerPassageReader`'s and `cascade`'s docs no longer name refusal codes.
+- **V9 fixed.** The test header names no process document; `createRecord`'s doc and `OwnContext`'s doc rewrapped to 120 columns.
+
+### Contract changes in this pass
+| Item | Change | Reason | Users (grep `packages/*/*/contract.ts`) |
+|---|---|---|---|
+| `RowResolver` | `sight: Sight` (was `Sight \| null`); doc | V4: `null` was never passed | none yet (added in this change) |
+| `DocumentVersion` | adds `text(path)` | V2 | none yet |
+| `PassageReader` | may return `Promise<boolean \| null>` | V2: large files' bytes sit behind an asynchronous store | none yet |
+| `readPassage` | answers a `Promise<Outcome<…>>` | V2 | none yet (substrate contracts name only `passage_unknown`) |
+| `PassageRead.newer` | meaning: newest later capture, not the live version | V1 | substrate/norms (`PassageStanding.newerCaptureHolds`, by text) |
+| `registerRowKind`, `registerPassageReader`, `cascade`, `createRecord`, `Edge` docs | wording | V5, V8, V9 | — |
+
+Checks: `pnpm turbo run typecheck test --filter=@civicsmith/kernel-record...` (10 tasks) and `--filter=...@civicsmith/kernel-record` (44 tasks) pass; record 114 tests pass; `biome check packages/kernel/record` clean. A mutation (state changes counted as captures) fails the new case.
+
+### For the coordinator
+1. V6: keep `cascade`'s answer changed in place (`Cascaded`), and raise a notice to `substrate/time` for its `CascadeReach`.
+2. V3: project-scope dependents of a team-wide row (time's events) are reached only by cascading through a hold on each project; who drives that per project (time, given the projects by `slice/projects`, or the record given a project lister) is open.

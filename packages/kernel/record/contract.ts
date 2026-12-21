@@ -85,19 +85,20 @@ import {
 export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
- *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package yet and only
- *  the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and front
- *  matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
+ *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
+ *  yet and only the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and
+ *  front matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
  *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
- *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every
- *  edge's kind registered and its target resolving to a held or a preserved retired bundle, a bundle removed by gated
- *  deletion resolving only for edges held before, or to a row its owner's resolver answers held (`registerRowKind`); a project's citations within the bound on its state surface,
- *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
- *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
- *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
- *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
- *  ran first. Every registration (packages, the team reader, the project reader, the passage reader, checks, audit checks,
- *  edge kinds, row kinds and mechanical operations) is made at startup: once the record has served a read or a write, one is a defect and throws. */
+ *  refused while a live edge the record reads cites the bundle; a binding transition authored by a member; every edge's
+ *  kind registered and its target resolving to a held or a preserved retired bundle, a bundle removed by gated deletion
+ *  resolving only for edges held before, or to a row its owner's resolver answers held (`registerRowKind`); a project's
+ *  citations within the bound on its state surface, refused before anything is written; written files complete, with a
+ *  refreshed last-updated instant (each write's log entry is the version the write path adds to history, in the same
+ *  commit); base coherence; and a mechanical write changing only its operation's fields. Required edges, being a
+ *  type's, are checks its owner registers. Every guarantee the store states about a bundle is enforced here, on the
+ *  write side, whatever gate the producing surface ran first. Every registration (packages, the team reader, the
+ *  project reader, the passage reader, checks, audit checks, edge kinds, row kinds and mechanical operations) is made
+ *  at startup: once the record has served a read or a write, one is a defect and throws. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -205,27 +206,31 @@ export const registerProjectReader: (
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type PassageRef = { readonly document: Id<string>; readonly extent: JsonValue };
 
-/** One version of a document's bundle, as the passage reader is shown it: the bundle, the version and that version's
- *  files. */
+/** One version of a document's bundle, as the passage reader is shown it: the bundle, the version, that version's
+ *  files, and the text of one of them by its path, read from the record when asked: `null` for a large file, whose
+ *  bytes the record does not hold and the reader reads under its content address, and for a path the version does not
+ *  hold. */
+// canon:3sxgpd — The document's own bytes are the record's word on what it is
 export type DocumentVersion = {
   readonly bundle: Id<string>;
   readonly version: VersionKey;
   readonly files: readonly HeldFile[];
+  readonly text: (path: string) => string | null;
 };
 
-/** Answers whether that version of the document holds the passage's extent: `true`, `false`, or `null` when it cannot
- *  tell (the version's text has not been read), which is never read as `false`. Read at each use, never kept by the
- *  record; it judges bytes only, the record having applied the call's sight first. */
+/** Answers, at once or when its promise settles, whether that version of the document holds the passage's extent:
+ *  `true`, `false`, or `null` when it cannot tell (the version's text has not been read), which is never read as
+ *  `false`. Read at each use, never kept by the record; it judges bytes only, the record having applied the call's
+ *  sight first. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-export type PassageReader = (passage: PassageRef, version: DocumentVersion) => boolean | null;
+export type PassageReader = (passage: PassageRef, version: DocumentVersion) => boolean | null | Promise<boolean | null>;
 
 /** A passage reader is already registered. */
 export type PassageReaderRegistered = "passage_reader_registered";
 
 /** Takes the record kernel and the reader the package that keeps documents' content offers (`slice/content`), and
  *  registers it; there is one. Called once by the composition root, at startup, so the one judgment of a passage is
- *  read through the record without the record importing that package. Until one is registered, every `readPassage` is
- *  refused with `passages_unreadable`. */
+ *  read through the record without the record importing that package. Until one is registered, no passage is read. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const registerPassageReader: (
@@ -234,8 +239,10 @@ export const registerPassageReader: (
 ) => Outcome<true, PassageReaderRegistered> = registerPassageReaderImpl;
 
 /** What a passage read answers: the document, the version judged (the one it was cited from, or the live one), whether
- *  that version holds the extent (`null` for cannot tell), and the document's live version with whether it holds the
- *  extent when it is later than the version judged, or `null` while no later version is held. */
+ *  that version holds the extent (`null` for cannot tell), and the document's newest capture later than the version
+ *  judged with whether it holds the extent, or `null` while none is held. A capture is a live version written by a
+ *  revision or an accretion that changed the files of the live version before it; a state change, a re-evaluation or
+ *  a migration captures nothing. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type PassageRead = {
   readonly document: Id<string>;
@@ -257,7 +264,7 @@ export type PassagesUnreadable = "passages_unreadable";
  *  for the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
  *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
  *  `readBundle` applies it, a restriction included; then the passage reader judges the version cited and, when one is
- *  later, the live version. A document held in another project's scope is reached only through a hold opened on that
+ *  held, the newest later capture. A document held in another project's scope is reached only through a hold opened on that
  *  project. Writes nothing. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -267,7 +274,7 @@ export const readPassage: (
   ctx: CallContext,
   passage: PassageRef,
   cited: VersionKey | null,
-) => Outcome<PassageRead, PassageUnknown | PassagesUnreadable> = readPassageImpl;
+) => Promise<Outcome<PassageRead, PassageUnknown | PassagesUnreadable>> = readPassageImpl;
 
 // ---- bundle types and their state machines ----
 
@@ -354,8 +361,8 @@ export type EdgeKind = Branded<string, "EdgeKind">;
 // canon:75741y — Severing an edge discharges support, never connection
 export type EdgeStatus = "proposed" | "confirmed" | "severed";
 
-/** An edge as the dependent bundle's front matter holds it: its kind, its target (a bundle, or a row of a registered row
- *  kind, `registerRowKind`), its status and its note. */
+/** An edge as the dependent bundle's front matter holds it: its kind, its target (a bundle, or a row of a registered
+ *  row kind, `registerRowKind`), its status and its note. */
 // canon:b09rhd — Every relationship is an edge with a kind, a target, a status and a note
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export type Edge = {
@@ -386,13 +393,12 @@ export const registerEdgeKind: (
 
 // ---- facts held as rows ----
 
-/** Answers whether a row of its owner's id kind is held under the id and may be seen by the sight given, or, given
- *  `null`, whether it is held at all (the record's own read, as the audit makes it). It reads the owner's tables
- *  through the owner's handle, which it closes over, at each use, so the gate and the audit are given the same answer.
+/** Answers whether a row of its owner's id kind is held under the id and may be seen by the sight given: the caller's
+ *  at the gate, in judging, in a cascade and in `heldAndVisible`, and the auditor's in the audit, as every bundle
+ *  target is resolved there. It reads the owner's tables through the owner's handle, which it closes over, at each use.
  *  An id it does not hold, and one the sight may not see, are both `false`. */
-// canon:ta5ckm — A check is fed identical input wherever it runs
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export type RowResolver = (id: Id<string>, sight: Sight | null) => boolean;
+export type RowResolver = (id: Id<string>, sight: Sight) => boolean;
 
 /** The kind is already registered as a row kind, or a bundle type's bundles are named by it. */
 export type RowKindTaken = "row_kind_taken";
@@ -400,9 +406,10 @@ export type RowKindTaken = "row_kind_taken";
 /** Takes a package's hold, one of the id kinds the package declares to the store whose facts it holds as rows of its
  *  own tables, not bundles (an event, a money fact, a calculation), and the resolver of those ids, and registers the
  *  kind; or refuses. Called at startup. From then on an id of that kind is, through its owner's resolver: an edge's
- *  target that resolves, as a bundle's does (`Edge`, and so a fact's citation in `kernel/dimension`'s `Basis.cites`,
- *  which a bundle holds as an edge); a cascade's source (`cascade`); and an id `heldAndVisible` answers. A row is
- *  never retired or deleted by the record, and the record keeps nothing of it. */
+ *  target that resolves, as a bundle's does (`Edge`), so a bundle citing it as an edge passes the gate; a cascade's
+ *  source (`cascade`); and an id `heldAndVisible` answers. A citation a row-held fact holds in its owner's own tables
+ *  is not written through the record and so never reaches the gate: its owner checks it through `heldAndVisible`. A
+ *  row is never retired or deleted by the record, and the record keeps nothing of it. */
 // canon:aj9ta0 — Every edge's target resolves
 // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
 // canon:e7h6gf — The cascade
@@ -1353,7 +1360,7 @@ export type Cascaded = {
  *  where the hold is with a live or severed edge to the source, one hop and no further, a restricted bundle the caller
  *  may not see included; returns what it reached (`Cascaded`), or refuses. The source is a bundle held where the hold
  *  is that the caller may see, or a row of a row kind any package registered that its owner's resolver answers held
- *  and seen by the call's sight; otherwise the cascade is refused with `bundle_unknown` and nothing is flagged. Which
+ *  and seen by the call's sight; otherwise it refuses and nothing is flagged. Which
  *  cause fits which source is the caller's to say: the record judges none. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop

@@ -10,11 +10,10 @@ export function rowKindOf(kernel: Kernel, id: string): RowKind | null {
   return null;
 }
 
-/** Whether the id names a row its owner answers held and seen by the sight given (`null` for the record's own read).
- *  An owner's resolver that throws is a defect of its owner and is not caught. */
+/** Whether the id names a row its owner answers held and seen by the sight given. An owner's resolver that throws is a
+ *  defect of its owner and is not caught. */
 // canon:aj9ta0 — Every edge's target resolves
-// canon:ta5ckm — A check is fed identical input wherever it runs
-export function rowSeen(kernel: Kernel, id: string, sight: Sight | null): RowKind | null {
+export function rowSeen(kernel: Kernel, id: string, sight: Sight): RowKind | null {
   const kind = rowKindOf(kernel, id);
   if (kind === null) return null;
   return kind.resolve(id as Parameters<RowKind["resolve"]>[0], sight) === true ? kind : null;

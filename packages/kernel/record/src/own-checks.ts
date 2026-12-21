@@ -20,10 +20,11 @@ import { DOCUMENT, edgesIn } from "./rows.ts";
 import { isOneSentence } from "./words.ts";
 
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
- *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged
- *  (a replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves to a
- *  bundle, whether it names a row of a registered row kind its owner answers held and seen, the other bundles whose live edges cite the subject, and how many citations the project's other bundles hold (`null`
- *  for a bundle recorded under no project). */
+ *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
+ *  replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves to a
+ *  bundle, whether it names a row of a registered row kind its owner answers held and seen, the other bundles whose
+ *  live edges cite the subject, and how many citations the project's other bundles hold (`null` for a bundle recorded
+ *  under no project). */
 export type OwnContext = {
   readonly kernel: Kernel;
   readonly at: Instant | null;

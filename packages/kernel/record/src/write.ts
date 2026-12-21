@@ -224,9 +224,9 @@ export function readerFor(kernel: Kernel, reach: Reach, sight: Sight | null): Sc
 const deletedInSight = (reach: Reach, id: string, sight: Sight | null): boolean =>
   deleted(reach, id) && (sight === null || visible(sight, reach.project, restrictionOf(reach, id)));
 
-/** What the record's own checks are given for a subject written or held where the reach is, as the sight given sees
- *  the record (`null` for the record's own read): an edge to a bundle out of it does not resolve, as one to an id not
- *  held, and a citer out of it is not counted. */
+/** What the record's own checks are given for a subject written or held where the reach is, as the sight given (the
+ *  writer's, or the auditor's) sees the record: an edge to a bundle or a row out of it does not resolve, as one to an
+ *  id not held, and a citer out of it is not counted. */
 export function ownContext(
   kernel: Kernel,
   reach: Reach,
@@ -234,7 +234,7 @@ export function ownContext(
   at: Instant | null,
   legacyReadable: boolean,
   creating: boolean,
-  sight: Sight | null,
+  sight: Sight,
 ): OwnContext {
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
   return {

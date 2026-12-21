@@ -24,7 +24,18 @@ import { TEAM_WIDE } from "./edges.ts";
 import { Hold, Kernel, sameKind } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowSeen } from "./row-kinds.ts";
-import { type BundleRow, bundleRow, type Reach, restrictionOf, type VersionRow, versionRow, visible } from "./rows.ts";
+import {
+  type BundleRow,
+  bundleRow,
+  type Reach,
+  restrictionOf,
+  textOf,
+  type VersionRow,
+  versionRow,
+  versionRows,
+  visible,
+  type WriterReader,
+} from "./rows.ts";
 import { readReach, teamWideReach, writerReader } from "./write.ts";
 
 // canon:aj9ta0 — Every edge's target resolves
@@ -101,23 +112,50 @@ export function heldAndVisible(
 }
 
 // Asks the passage reader whether the version holds the passage; any answer but a boolean is cannot tell.
-function judged(reader: PassageReader, passage: PassageRef, version: VersionRow): boolean | null {
-  const answer = reader(
+async function judged(reach: Reach, reader: PassageReader, passage: PassageRef, version: VersionRow) {
+  const files = version.files;
+  const text = (path: string): string | null => {
+    const file = files.find((one) => one.path === path);
+    return file === undefined || file.held === "large" ? null : textOf(reach, version.bundle, file.sha256);
+  };
+  const answer: unknown = await reader(
     passage,
-    Object.freeze({ bundle: version.bundle, version: version.version, files: version.files }),
+    Object.freeze({ bundle: version.bundle, version: version.version, files, text }),
   );
   return typeof answer === "boolean" ? answer : null;
+}
+
+/** Whether two versions hold the same files, path for path and digest for digest. */
+const sameFiles = (one: VersionRow, other: VersionRow): boolean =>
+  one.files.length === other.files.length &&
+  one.files.every((file) => other.files.some((held) => held.path === file.path && held.sha256 === file.sha256));
+
+/** The kinds of write that capture a document's content; a state change, a re-evaluation or a migration does not. */
+const CAPTURES: ReadonlySet<string> = new Set(["revised", "accreted"]);
+
+/** The newest live version later than the one judged that captured the document anew: a revision or an accretion
+ *  that changed the files of the live version before it. `null` when there is none. */
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+function newerCapture(reach: Reach, judgedVersion: VersionRow, writerOf: WriterReader): VersionRow | null {
+  let newest: VersionRow | null = null;
+  let content = judgedVersion;
+  for (const version of versionRows(reach, judgedVersion.bundle, writerOf)) {
+    if (version.order <= judgedVersion.order || !version.live) continue;
+    if (CAPTURES.has(version.kind) && !sameFiles(version, content)) newest = version;
+    content = version;
+  }
+  return newest;
 }
 
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function readPassage(
+export async function readPassage(
   given: RecordHold,
   ctx: CallContext,
   passage: PassageRef,
   cited: VersionKey | null,
-): Outcome<PassageRead, PassageUnknown | PassagesUnreadable> {
+): Promise<Outcome<PassageRead, PassageUnknown | PassagesUnreadable>> {
   const hold = Hold.of(given);
   hold.kernel.serve();
   const reader = hold.kernel.passageReader;
@@ -134,11 +172,11 @@ export function readPassage(
   // A kept branch was never the document's live text, so a passage is never cited from one.
   // canon:343836 — A write over a stale base is never silently applied
   if (judgedVersion === null || judgedVersion.kind === "diverged") return refuse("passage_unknown");
-  const holds = judged(reader, passage, judgedVersion);
-  // The live version is the newest the document holds; one later than the version cited is a newer capture.
+  const holds = await judged(found.reach, reader, passage, judgedVersion);
+  const capture = newerCapture(found.reach, judgedVersion, writerOf);
   const newer =
-    judgedVersion.version === live.version
+    capture === null
       ? null
-      : Object.freeze({ version: live.version, holds: judged(reader, passage, live) });
+      : Object.freeze({ version: capture.version, holds: await judged(found.reach, reader, passage, capture) });
   return accept(Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer }));
 }

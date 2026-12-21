@@ -1,8 +1,8 @@
-// Facts other packages hold as rows, and passages (FOLLOW-UPS.md items 1 to 4): a row kind registered by its owner is
-// an edge's target that resolves, a cascade's source and an id `heldAndVisible` answers, each through its owner's
-// resolver under the call's sight; the cascade's further causes, what it could not reach and the project scopes it read;
-// and the one reader of a passage, which applies the sight to its document and asks the passage reader whether the
-// version cited, and a later one, hold it.
+// Facts other packages hold as rows, and passages: a row kind registered by its owner is an edge's target that
+// resolves, a cascade's source and an id `heldAndVisible` answers, each through its owner's resolver under the call's
+// sight; the cascade's further causes, what it could not reach and the project scopes it read; and the one reader of a
+// passage, which applies the sight to its document and asks the passage reader whether the version cited, and the
+// newest later capture, hold it.
 import assert from "node:assert/strict";
 import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
@@ -13,6 +13,7 @@ import {
   auditPage,
   bindRecordPackage,
   cascade,
+  changeState,
   changesForProjection,
   type Diverged,
   deleteBundle,
@@ -25,10 +26,12 @@ import {
   type RecordHold,
   type RowResolver,
   readBundle,
+  readFile,
   readPassage,
   recordReevaluation,
   registerPassageReader,
   registerRowKind,
+  type StateName,
   type VersionKey,
 } from "../../contract.ts";
 import {
@@ -77,20 +80,21 @@ const OTHER = id("EVT-2026-0002");
 const BS = id("EVT-2026-0003");
 const NOT_HELD = id("EVT-2026-0404");
 
-/** The events' resolver: held, and seen by the sight given (every one, to the record's own read). */
-const resolver: RowResolver = (fact, sight: Sight | null) => {
+/** The events' resolver: held, and seen by the sight given. */
+const resolver: RowResolver = (fact, sight: Sight) => {
   if (!(fact in EVENT_ROWS)) return false;
   const only = EVENT_ROWS[fact] ?? null;
-  return only === null || sight === null || sight.projects === "all" || sight.projects.includes(only);
+  return only === null || sight.projects === "all" || sight.projects.includes(only);
 };
 
 type Events = { readonly store: PackageStore; readonly hold: RecordHold };
 
-/** The events package bound as the composition root would, its row kind registered unless asked otherwise. */
-function bindEvents(w: World, options: { readonly register?: boolean } = {}): Events {
+/** The events package bound as the composition root would, its row kind registered, with the resolver given, unless
+ *  asked otherwise. */
+function bindEvents(w: World, options: { readonly register?: boolean; readonly resolve?: RowResolver } = {}): Events {
   const store = value(bindPackage(w.store, EVENTS()));
   const hold = value(bindRecordPackage(w.record, w.stores.meaning, EVENTS(), []));
-  if (options.register !== false) value(registerRowKind(hold, EVT, resolver));
+  if (options.register !== false) value(registerRowKind(hold, EVT, options.resolve ?? resolver));
   return { store, hold };
 }
 
@@ -134,6 +138,11 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const events = bindEvents(w, { register: false });
+    assert.throws(
+      () => registerRowKind(events.hold, EVT, null as unknown as RowResolver),
+      TypeError,
+      "a resolver that is no function",
+    );
     refusedWith(registerRowKind(events.hold, NOTE, resolver), "kind_not_declared", "a kind another package declares");
     refusedWith(
       registerRowKind(w.notes, NOTE, resolver),
@@ -151,7 +160,13 @@ export const Cases = casesObject({
   "an edge to a row resolves when its owner answers it held and seen by the caller, at the gate, in judging and in the audit":
     async (s) => {
       const w = await world(s);
-      bindEvents(w);
+      const asked: Sight[] = [];
+      bindEvents(w, {
+        resolve: (fact, sight) => {
+          asked.push(sight);
+          return resolver(fact, sight);
+        },
+      });
       const landed = value(note(w, { references: [cites(HELD), cites(OTHER, "proposed")] })) as Promoted;
       assert.deepEqual(landed.warnings, []);
       const codes = (outcome: ReturnType<typeof note>) =>
@@ -182,11 +197,28 @@ export const Cases = casesObject({
         value(judge(w.notes, w.ctx.ann, write([cites(BS)]))).map((finding) => finding.code),
         ["edge_target_unresolved"],
       );
+      const operators = value(
+        inTx(w.notesStore, (tx) =>
+          promote(w.notes, tx, w.ctx.operator, {
+            target: { create: NOTE_TYPE, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("note", { references: [cites(BS)] }))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      asked.length = 0;
       const audit = await auditPage(w.record, w.ctx.scheduler, async () => true, [], 0, 50);
       assert.deepEqual(
-        audit.findings.filter((found) => found.bundle === landed.bundle),
+        audit.findings.filter((found) => found.bundle === landed.bundle || found.bundle === operators.bundle),
         [],
-        "the audit resolves the row as the gate did",
+        "the audit resolves the rows as the gate did, one out of ann's sight included",
+      );
+      assert.ok(asked.length > 0);
+      assert.deepEqual(
+        asked.filter((sight) => sight !== w.ctx.scheduler.sight),
+        [],
+        "the resolver is given the auditor's sight",
       );
     },
 
@@ -194,7 +226,7 @@ export const Cases = casesObject({
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:byg757 — A cascade goes one hop
   // canon:tnxf4b — The removal of cited material is never silent
-  "a moved event flags every direct dependent where the hold is, names those in another scope, and reads no project":
+  "a moved event flags every direct dependent where the hold is, names those seen in another scope, and reads no project":
     async (s) => {
       const w = await world(s);
       const events = bindEvents(w);
@@ -204,6 +236,17 @@ export const Cases = casesObject({
       const far = term(w, terms, { references: [cites(citer.bundle)] });
       const hidden = term(w, terms, { references: [cites(HELD)] }, [PROJECT_A]);
       const elsewhere = value(note(w, { references: [cites(HELD)] })) as Promoted;
+      // A dependent in another scope restricted to a project bo does not see is not named to bo.
+      value(
+        inTx(w.notesStore, (tx) =>
+          promote(w.notes, tx, w.ctx.ann, {
+            target: { create: NOTE_TYPE, year: 2026, slug: null, restrictedTo: [PROJECT_A] },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("note", { references: [cites(HELD)] }))],
+            resolves: [],
+          }),
+        ),
+      );
       const reached = value(
         inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.bo, { cause: "date_moved", source: HELD })),
       );
@@ -290,29 +333,36 @@ export const Cases = casesObject({
 
   // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
   // canon:cqpe2q — A cascade flags every direct dependent
-  "a cascade through a hold opened on a project reads that project's dependents and says so": async (s) => {
-    const w = await world(s);
-    bindEvents(w);
-    const kase = value(
-      inTx(caseStore(w), (tx) =>
-        promote(w.cases, tx, w.ctx.ann, {
-          target: { create: CASE_TYPE, year: 2026, slug: null },
-          writer: { writer: "authored" },
-          files: [inline("bundle.md", documentOf("case", { references: [cites(HELD)] }))],
-          resolves: [],
-        }),
-      ),
-    ) as Promoted;
-    const reached = value(
-      inTx(caseStore(w), (tx) => cascade(w.cases, tx, w.ctx.ann, { cause: "date_moved", source: HELD })),
-    );
-    assert.deepEqual(reached, { flagged: [kase.bundle], unreached: [], projectsRead: [PROJECT_A] });
-    refusedWith(
-      inTx(caseStore(w), (tx) => cascade(w.cases, tx, w.ctx.bo, { cause: "date_moved", source: HELD })),
-      "bundle_unknown",
-      "a caller who does not see the hold's project",
-    );
-  },
+  "a cascade through a hold opened on a project reads that project's dependents and says so; a team-wide one does not":
+    async (s) => {
+      const w = await world(s);
+      const events = bindEvents(w);
+      const kase = value(
+        inTx(caseStore(w), (tx) =>
+          promote(w.cases, tx, w.ctx.ann, {
+            target: { create: CASE_TYPE, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("case", { references: [cites(HELD)] }))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      assert.deepEqual(
+        value(inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: HELD }))),
+        { flagged: [], unreached: [], projectsRead: [] },
+        "a team-wide hold reads no project: the case is neither flagged nor named, and the answer says so",
+      );
+      assert.deepEqual(flagsOf(w, w.cases), []);
+      const reached = value(
+        inTx(caseStore(w), (tx) => cascade(w.cases, tx, w.ctx.ann, { cause: "date_moved", source: HELD })),
+      );
+      assert.deepEqual(reached, { flagged: [kase.bundle], unreached: [], projectsRead: [PROJECT_A] });
+      refusedWith(
+        inTx(caseStore(w), (tx) => cascade(w.cases, tx, w.ctx.bo, { cause: "date_moved", source: HELD })),
+        "bundle_unknown",
+        "a caller who does not see the hold's project",
+      );
+    },
 
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -371,8 +421,13 @@ export const Cases = casesObject({
   "a passage is unreadable until the passage reader is registered, which is registered at startup": async (s) => {
     const w = await world(s);
     const shown = value(note(w)) as Promoted;
+    assert.throws(
+      () => registerPassageReader(w.record, "a reader" as unknown as PassageReader),
+      TypeError,
+      "a reader that is no function",
+    );
     refusedWith(
-      readPassage(w.notes, w.ctx.ann, { document: shown.bundle, extent: { kind: "document" } }, null),
+      await readPassage(w.notes, w.ctx.ann, { document: shown.bundle, extent: { kind: "document" } }, null),
       "passages_unreadable",
     );
     const reader: PassageReader = () => true;
@@ -381,25 +436,28 @@ export const Cases = casesObject({
 
   // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a passage is answered under the call's sight, with whether the version cited and the newer one hold it": async (
+  "a passage is answered under the call's sight, with whether the version cited and the newer capture hold it": async (
     s,
   ) => {
     const w = await world(s);
     const terms = bindTerms(w);
-    // The passage reader the test registers: what each version holds, by extent; anything else it cannot tell.
+    // The passage reader the test registers: what each version holds, by extent, answered later for an extent that
+    // asks so; anything else it cannot tell.
     const answers = new Map<string, boolean | null>();
     const asked: string[] = [];
     const reader: PassageReader = (passage, version) => {
       const key = `${version.version}|${JSON.stringify(passage.extent)}`;
       asked.push(`${version.bundle}|${key}|${version.files.length}`);
-      return answers.has(key) ? (answers.get(key) ?? null) : (7 as unknown as boolean);
+      const answer = answers.has(key) ? (answers.get(key) ?? null) : (7 as unknown as boolean);
+      const later = typeof passage.extent === "object" && passage.extent !== null && "later" in passage.extent;
+      return later ? Promise.resolve(answer) : answer;
     };
     assert.equal(value(registerPassageReader(w.record, reader)), true);
     refusedWith(registerPassageReader(w.record, reader), "passage_reader_registered", "there is one");
     const first = value(note(w)) as Promoted;
     const at = (para: number): PassageRef => ({ document: first.bundle, extent: { kind: "doc-para", para } });
     answers.set(`${first.version}|${JSON.stringify(at(3).extent)}`, true);
-    assert.deepEqual(value(readPassage(terms.hold, w.ctx.bo, at(3), null)), {
+    assert.deepEqual(value(await readPassage(terms.hold, w.ctx.bo, at(3), null)), {
       document: first.bundle,
       version: first.version,
       holds: true,
@@ -417,14 +475,14 @@ export const Cases = casesObject({
       ),
     ) as Promoted;
     answers.set(`${second.version}|${JSON.stringify(at(3).extent)}`, false);
-    assert.deepEqual(value(readPassage(w.notes, w.ctx.ann, at(3), first.version)), {
+    assert.deepEqual(value(await readPassage(w.notes, w.ctx.ann, at(3), first.version)), {
       document: first.bundle,
       version: first.version,
       holds: true,
       newer: { version: second.version, holds: false },
     });
     assert.deepEqual(
-      value(readPassage(w.notes, w.ctx.ann, at(9), first.version)),
+      value(await readPassage(w.notes, w.ctx.ann, at(9), first.version)),
       { document: first.bundle, version: first.version, holds: null, newer: { version: second.version, holds: null } },
       "a reader that cannot tell, or answers no boolean, is never read as not held",
     );
@@ -439,19 +497,19 @@ export const Cases = casesObject({
       ),
     ) as Diverged;
     assert.equal(branch.landed, "diverged");
-    refusedWith(readPassage(w.notes, w.ctx.ann, at(3), branch.branch), "passage_unknown", "a kept branch");
-    refusedWith(readPassage(w.notes, w.ctx.ann, at(3), "NOTE-2026-0404#1" as VersionKey), "passage_unknown");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, at(3), branch.branch), "passage_unknown", "a kept branch");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, at(3), "NOTE-2026-0404#1" as VersionKey), "passage_unknown");
     refusedWith(
-      readPassage(w.notes, w.ctx.ann, { document: id("NOTE-2026-0404"), extent: null }, null),
+      await readPassage(w.notes, w.ctx.ann, { document: id("NOTE-2026-0404"), extent: null }, null),
       "passage_unknown",
     );
-    refusedWith(readPassage(w.notes, w.ctx.ann, null as unknown as PassageRef, null), "passage_unknown");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, null as unknown as PassageRef, null), "passage_unknown");
     const secret = term(w, terms, {}, [PROJECT_A]);
     const inSecret: PassageRef = { document: secret.bundle, extent: { kind: "document" } };
-    assert.equal(value(readPassage(w.notes, w.ctx.ann, inSecret, null)).version, secret.version);
+    assert.equal(value(await readPassage(w.notes, w.ctx.ann, inSecret, null)).version, secret.version);
     const before = asked.length;
     refusedWith(
-      readPassage(w.notes, w.ctx.bo, inSecret, null),
+      await readPassage(w.notes, w.ctx.bo, inSecret, null),
       "passage_unknown",
       "a restricted document bo may not see",
     );
@@ -461,6 +519,105 @@ export const Cases = casesObject({
         deleteBundle(w.notes, tx, w.ctx.ann, { bundle: first.bundle, base: second.version, reason: "A duplicate." }),
       ),
     );
-    refusedWith(readPassage(w.notes, w.ctx.ann, at(3), null), "passage_unknown", "removed by a gated deletion");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, at(3), null), "passage_unknown", "removed by a gated deletion");
+  },
+
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  // canon:3sxgpd — The document's own bytes are the record's word on what it is
+  "a later state change is no newer capture, the reader is shown each version's text, and may answer later": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const texts: (string | null)[] = [];
+    const reader: PassageReader = async (_passage, version) => {
+      texts.push(version.text("bundle.md"), version.text("absent.md"));
+      return version.text("bundle.md")?.includes("A newer capture") ?? null;
+    };
+    value(registerPassageReader(w.record, reader));
+    const first = value(note(w)) as Promoted;
+    const passage: PassageRef = { document: first.bundle, extent: { kind: "document" } };
+    const verified = value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: first.bundle,
+          base: first.version,
+          to: "verified" as StateName,
+          reason: "It was checked.",
+        }),
+      ),
+    );
+    assert.deepEqual(
+      value(await readPassage(w.notes, w.ctx.ann, passage, first.version)),
+      { document: first.bundle, version: first.version, holds: false, newer: null },
+      "a state change captures nothing",
+    );
+    const document = value(readFile(w.notes, w.ctx.ann, first.bundle, "bundle.md")).text;
+    const second = value(
+      inTx(w.notesStore, (tx) =>
+        promote(w.notes, tx, w.ctx.ann, {
+          target: { bundle: first.bundle, base: verified.version },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", document.replace("Why is the sky blue?", "A newer capture"))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    assert.equal(second.landed, "promoted");
+    assert.deepEqual(value(await readPassage(w.notes, w.ctx.ann, passage, first.version)), {
+      document: first.bundle,
+      version: first.version,
+      holds: false,
+      newer: { version: second.version, holds: true },
+    });
+    const third = value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: first.bundle,
+          base: second.version,
+          to: "retired" as StateName,
+          reason: "It is withdrawn.",
+        }),
+      ),
+    );
+    assert.notEqual(third.version, second.version);
+    assert.deepEqual(
+      value(await readPassage(w.notes, w.ctx.ann, passage, first.version)).newer,
+      { version: second.version, holds: true },
+      "the newest capture, not the live version a later state change wrote",
+    );
+    assert.equal(value(await readPassage(w.notes, w.ctx.ann, passage, second.version)).newer, null);
+    texts.length = 0;
+    await readPassage(w.notes, w.ctx.ann, passage, null);
+    assert.equal(texts.length, 2);
+    assert.ok(texts[0]?.includes("A newer capture"), "the version's own inline text");
+    assert.equal(texts[1], null, "a path the version does not hold");
+  },
+
+  // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  "a passage in a project's document is read through a hold opened on that project, by a caller who sees it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    value(registerPassageReader(w.record, () => true));
+    const kase = value(
+      inTx(caseStore(w), (tx) =>
+        promote(w.cases, tx, w.ctx.ann, {
+          target: { create: CASE_TYPE, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("case"))],
+          resolves: [],
+        }),
+      ),
+    ) as Promoted;
+    const passage: PassageRef = { document: kase.bundle, extent: { kind: "document" } };
+    assert.deepEqual(value(await readPassage(w.cases, w.ctx.ann, passage, null)), {
+      document: kase.bundle,
+      version: kase.version,
+      holds: true,
+      newer: null,
+    });
+    refusedWith(await readPassage(w.cases, w.ctx.bo, passage, null), "passage_unknown", "a project bo does not see");
+    refusedWith(await readPassage(w.notes, w.ctx.ann, passage, null), "passage_unknown", "not through the project");
   },
 });
