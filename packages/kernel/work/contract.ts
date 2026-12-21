@@ -1,0 +1,210 @@
+// The contract of `kernel/work`: how a package asks for work that returns a proposal, without knowing who does it.
+// A package declares each kind of work it asks for, naming its own op that receives the result; routes register (the
+// member's and the assistant's); a request is handed to one route, which does the work and sends the result to the
+// receiving op through the door, as its own caller. Work holds no table and keeps no state that changes after startup:
+// a request lives in the route that took it.
+
+import type { Branded, Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode, Op, OpDescription, OpName } from "@civicsmith/kernel-ops";
+
+// ---- the work kernel ----
+
+/** The work kernel: every package's kinds of work and the registered routes. Held by the composition root alone,
+ *  which binds each asking package to it and registers the routes, all at startup. */
+export type WorkKernel = Branded<object, "WorkKernel">;
+
+/** Takes the randomness request ids are drawn from (given, never drawn directly), and returns a work kernel with no
+ *  kind and no route. */
+export declare function createWork(randomness: { fill(bytes: Uint8Array): void }): WorkKernel;
+
+// ---- requests and proposals ----
+
+/** A request's id, unique among the requests a work kernel has made. Made only by `askForWork` and
+ *  `parseWorkRequestId`. */
+export type WorkRequestId = Branded<string, "WorkRequestId">;
+
+/** A value given as a request id is not one in the form `askForWork` makes. */
+export type WorkRequestIdMalformed = "work_request_id_malformed";
+
+/** Takes a value from outside, as a receiving op's parser reads it, and returns it as a request id, or refuses it. */
+export declare function parseWorkRequestId(value: unknown): Outcome<WorkRequestId, WorkRequestIdMalformed>;
+
+/** What a route sends to a kind's receiving op: the request it answers, and the proposal. Whoever did the work, the
+ *  receiving op reads which from its call context's class, and holds what it receives apart from the record until a
+ *  member's act decides. */
+// canon:3c03sk — Proposal
+export type Proposed<P extends JsonValue> = { readonly request: WorkRequestId; readonly proposal: P };
+
+// ---- kinds of work ----
+
+/** A kind of work's name: lower-case words of `[a-z0-9]` joined by underscores, unique among every package's kinds. */
+export type WorkKindName = Branded<string, "WorkKindName">;
+
+declare const workTypes: unique symbol;
+
+/** A kind of work a package asks for: its name; the op of the asking package that receives what comes back, which
+ *  proposes and never authors; whether accepting its proposal would make a member vouch for a legal or authored
+ *  statement; and the types of what is asked (`Q`) and of the proposal (`P`), both JSON, since the proposal crosses
+ *  the door. Made only by `declareWorkKind`; the owner declares it once, as an item of its own contract. */
+export type WorkKind<Q extends JsonValue, P extends JsonValue> = Branded<
+  {
+    readonly name: WorkKindName;
+    readonly receiver: OpDescription;
+    readonly vouches: boolean;
+    readonly [workTypes]: { readonly ask: Q; readonly proposal: P };
+  },
+  "WorkKind"
+>;
+
+/** The name is not lower-case words of `[a-z0-9]` joined by underscores. */
+export type WorkKindMalformed = "work_kind_malformed";
+
+/** Takes a kind's name, the op that receives its results (an op that proposes, taking a request id and a proposal)
+ *  and whether accepting its proposal vouches, and returns the kind, or refuses it. The declaring package states both
+ *  types, as `declareWorkKind<Q, P>(…)`: what is asked appears in no argument. Pure: it registers nothing. An
+ *  authored op cannot be named as a receiver, so an authored act is never routed. */
+export declare function declareWorkKind<Q extends JsonValue, P extends JsonValue>(
+  name: string,
+  receiver: Op<Proposed<P>, JsonValue, string, "propose">,
+  vouches: boolean,
+): Outcome<WorkKind<Q, P>, WorkKindMalformed>;
+
+// ---- an asking package's hold ----
+
+/** A package's hold on the work kernel: through it the package asks for work of its own kinds. Held by that package
+ *  alone. */
+export type WorkHold = Branded<object, "WorkHold">;
+
+/** A package of that name is already bound to the work kernel. */
+export type WorkPackageBound = "work_package_bound";
+/** A kind's receiving op belongs to another package than the one binding it. */
+export type WorkKindNotOwned = "work_kind_not_owned";
+/** Another kind already holds the name; the detail names its owner. */
+export type WorkKindTaken = "work_kind_taken";
+
+/** Takes the work kernel, the asking package's name and the kinds of work it asks for, and returns its hold, or
+ *  refuses. Called once per package by the composition root, at startup, which alone holds the work kernel; the hold
+ *  is then the package's alone. */
+export declare function bindWorkPackage(
+  work: WorkKernel,
+  owner: OpDescription["owner"],
+  kinds: readonly WorkKind<JsonValue, JsonValue>[],
+): Outcome<WorkHold, WorkPackageBound | WorkKindNotOwned | WorkKindTaken, { readonly heldBy?: OpDescription["owner"] }>;
+
+// ---- routes ----
+
+/** The route by which a member does the work, through the interface. Always present. */
+export type MemberRoute = "member";
+/** The route by which the assistant does the work, in a run a member started. It takes work only while the team has
+ *  the assistant enabled, which it reads from the team's durable setting at each request. */
+export type AssistantRoute = "assistant";
+
+/** Who may do the work a request asks for. */
+export type RouteKind = MemberRoute | AssistantRoute;
+
+/** A request as a route receives it: its id; its kind; the op its result goes to; what is asked; and the bundle it
+ *  concerns, or `null`. Plain data, which the route may keep durably. */
+export type WorkRequest = {
+  readonly id: WorkRequestId;
+  readonly kind: WorkKindName;
+  readonly receiver: OpName;
+  readonly ask: JsonValue;
+  readonly subject: Id<string> | null;
+};
+
+/** A route as its package offers it: which route it is, and how it takes a request. `take` is given the asking call's
+ *  context, valid for that call only, from which the route records whom it works for; it keeps the request until the
+ *  work is done, or refuses it with one of its own package's codes, as the assistant's route does while the team has
+ *  the assistant disabled. Later work runs in calls of the route's own. */
+export type Route = {
+  readonly route: RouteKind;
+  readonly take: (ctx: CallContext, request: WorkRequest) => Promise<Outcome<true, ForeignCode>>;
+};
+
+/** A route of that kind is already registered. */
+export type RouteRegistered = "route_registered";
+
+/** Takes the work kernel and a route its package offers, and registers it, or refuses while one of its kind is
+ *  registered. Called by the composition root at startup; a route is never withdrawn, and whether it takes work is its
+ *  own, read from durable state. */
+export declare function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered>;
+
+// ---- asking ----
+
+/** The kind is not one of the asking package's own. */
+export type KindNotAsked = "kind_not_asked";
+/** No route is registered to take the request. */
+export type RouteAbsent = "route_absent";
+
+/** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
+ *  `null`), and hands the request, with the call's context, to one registered route, returning the request's id and
+ *  the route that took it; or refuses with work's code or the route's own. The asking package is not told who will do
+ *  the work beyond the route's kind, and receives the result only through its receiving op. Which route takes a
+ *  request while both are registered is asked (`qy06bmpjb`) and not promised. */
+export declare function askForWork<Q extends JsonValue, P extends JsonValue>(
+  hold: WorkHold,
+  ctx: CallContext,
+  kind: WorkKind<Q, P>,
+  ask: Q,
+  subject: Id<string> | null,
+): Promise<
+  Outcome<{ readonly request: WorkRequestId; readonly route: RouteKind }, KindNotAsked | RouteAbsent | ForeignCode>
+>;
+
+// ---- taking a proposal up ----
+
+/** The member took the proposal up as proposed. */
+export type AsProposed = { readonly uptake: "as_proposed" };
+/** The member took the proposal up with their edits; the content is theirs as edited. */
+export type Edited<P extends JsonValue> = { readonly uptake: "edited"; readonly content: P };
+/** The member wrote their own in place of the proposal. */
+export type OwnWords<P extends JsonValue> = { readonly uptake: "own_words"; readonly content: P };
+
+/** How a member took a proposal up, which the record keeps. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
+
+/** The accepting act's arguments, the same for every kind of proposal: the request whose proposal is taken up, and how.
+ *  Whether the act is one op or one shape every receiving package's accepting op takes is asked (`qyna55b20`). */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type Acceptance<P extends JsonValue> = { readonly request: WorkRequestId; readonly taken: Uptake<P> };
+
+/** The kind vouches, and the member did not write their own words. */
+// canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+export type OwnWordsRequired = "own_words_required";
+
+/** Takes a kind and how its proposal is being taken up, and returns the uptake, or refuses one that would have a
+ *  member vouch for words not their own. Pure. Every accepting act asks it before it writes. */
+// canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+export declare function judgeUptake<Q extends JsonValue, P extends JsonValue>(
+  kind: WorkKind<Q, P>,
+  taken: Uptake<P>,
+): Outcome<Uptake<P>, OwnWordsRequired>;
+
+// ---- the grade a machine-proposed connection carries ----
+
+/** The source's own link joins two captured documents. */
+export type SourceLink = "source_link";
+/** The same identifier is in both captures. */
+export type SharedIdentifier = "shared_identifier";
+/** Only a name or a date is shared. */
+export type SharedNameOrDate = "shared_name_or_date";
+/** The record cannot ground the connection. */
+export type Ungrounded = "ungrounded";
+
+/** How the link a machine proposes is established. */
+export type LinkEstablished = SourceLink | SharedIdentifier | SharedNameOrDate | Ungrounded;
+
+/** The grade a machine-proposed connection carries: A or B; C, plausible and flagged for a member to confirm; or none,
+ *  held as a hunch, ungraded and labeled. Never D. */
+// canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
+export type MachineConnectionGrade =
+  | { readonly grade: "A" }
+  | { readonly grade: "B" }
+  | { readonly grade: "C"; readonly confirm: true }
+  | { readonly grade: null; readonly hunch: true };
+
+/** Takes how a machine-proposed link is established and whether what is proposed is a reading, and returns the grade
+ *  it carries: the grade the record earns, never more, and never A for a reading. Pure. */
+// canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
+export declare function machineConnectionGrade(established: LinkEstablished, reading: boolean): MachineConnectionGrade;

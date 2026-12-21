@@ -1,0 +1,132 @@
+// The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, and what it
+// reports about itself. Its tables live in the head. Installing the first administrator and arming the alarm are the
+// owners' own install acts; this package installs only its own choices.
+
+import type { ProfileId } from "@civicsmith/found-jurisdictions";
+import type { Branded, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
+import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { HeadScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+
+// ---- the parts the instance reports on ----
+
+/** A part of an instance, as it reports on them: the main program, the store, the file store for captured bytes, the
+ *  file store for what is published, a fleet member by name, the member interface, and the front page. */
+// canon:c80kf8 — What an instance is made of
+export type Part =
+  | { readonly part: "main" }
+  | { readonly part: "store" }
+  | { readonly part: "captured_files" }
+  | { readonly part: "published_files" }
+  | { readonly part: "fleet_member"; readonly name: string }
+  | { readonly part: "interface" }
+  | { readonly part: "front_page" };
+
+/** The binding answered as expected. */
+export type BindingHealthy = "healthy";
+/** The binding is missing or did not answer as expected. */
+export type BindingUnhealthy = "unhealthy";
+/** The binding could not be asked. */
+export type BindingUnknown = "unknown";
+
+/** One part's report: the build it serves (`null` when it cannot say) and whether its binding is healthy. */
+// canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+export type PartReport = Part & {
+  readonly build: string | null;
+  readonly binding: BindingHealthy | BindingUnhealthy | BindingUnknown;
+};
+
+/** Asks the runtime, at the moment of the call, for every part's report. Given by the composition root, which alone
+ *  reaches the runtime's bindings; it never answers a secret. */
+export type PartsProbe = () => Promise<readonly PartReport[]>;
+
+// ---- binding ----
+
+/** What instance declares to the store and to ops: its name, the head scope, its tables and its dependencies. The
+ *  composition root binds it once to each. */
+export declare const INSTANCE_PACKAGE: PackageDeclaration<HeadScope>;
+
+/** Instance's hold for the composition root: where its install act is called. Held by the composition root alone. */
+export type InstanceRoot = Branded<object, "InstanceRoot">;
+
+/** Takes instance's store handle, its ops hold and the probe of its parts, provides every op below, and returns its
+ *  hold, or refuses as `provideOp` does. Called once, at startup. */
+export declare function startInstance(
+  store: PackageStore,
+  ops: PackageOps,
+  parts: PartsProbe,
+): Outcome<InstanceRoot, OpNotOwned | OpNameTaken | DryRunMismatch>;
+
+// ---- codes ----
+
+/** A profile named is not one held. */
+export type ProfileUnknown = "profile_unknown";
+/** A profile is named twice. */
+export type ProfileRepeated = "profile_repeated";
+/** An argument is missing or not of its type. */
+export type ArgumentsMalformed = "arguments_malformed";
+/** The caller does not administer: the call's sight says so. */
+export type NotAnAdministrator = "not_an_administrator";
+
+// ---- install ----
+
+/** The profiles the instance uses, in the order chosen; none is a choice. */
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+export type ProfileChoice = readonly ProfileId[];
+
+/** Instance's install act: takes its hold and the profiles chosen at install, and records the choice when none is
+ *  recorded; when one is, as on an update, it keeps the recorded choice and changes nothing. Returns the choice that
+ *  stands. Called by the composition root at install and at every update. */
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+export declare function installInstance(
+  root: InstanceRoot,
+  profiles: ProfileChoice,
+): Outcome<ProfileChoice, ProfileUnknown | ProfileRepeated>;
+
+// ---- which team ----
+
+/** The team the instance's record is produced by, or `null` while none is recorded. */
+// canon:xvg0vd — The store's recorded producing team governs
+export type ProducingTeam = { readonly team: TeamSlug | null };
+
+/** Takes nothing, and answers the producing team recorded, or that none is. Every class may ask: the team's slug is
+ *  public. */
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+export declare const producingTeam: Op<Record<never, never>, ProducingTeam, never, "look">;
+
+/** A producing team is already recorded; it is written once. */
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+export type TeamRecorded = "team_recorded";
+
+/** Takes the team's slug, and records it as the instance's producing team, once. Admitted to an administrator's
+ *  session; an update never performs it. */
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+export declare const recordTeam: Op<
+  { readonly team: TeamSlug },
+  { readonly team: TeamSlug },
+  ArgumentsMalformed | TeamSlugMalformed | NotAnAdministrator | TeamRecorded,
+  "authored"
+>;
+
+// ---- which profiles ----
+
+/** Takes nothing, and answers the profiles the instance uses. Admitted to every class but the stranger's. */
+export declare const profiles: Op<Record<never, never>, { readonly profiles: ProfileChoice }, never, "look">;
+
+/** Takes the profiles the instance is to use, none preselected and none allowed, and records the choice, every
+ *  earlier one kept. Admitted to an administrator's session. */
+// canon:a1yezp — Name the team and choose its jurisdiction profiles
+export declare const chooseProfiles: Op<
+  { readonly profiles: ProfileChoice },
+  { readonly profiles: ProfileChoice },
+  ArgumentsMalformed | NotAnAdministrator | ProfileUnknown | ProfileRepeated,
+  "authored"
+>;
+
+// ---- what it is ----
+
+/** Takes nothing, and answers every part's report as the runtime gives it at the moment asked, never a stored one.
+ *  Admitted to every class but the stranger's. */
+// canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+// canon:367jtg — An instance keeps its own record current unattended, and tells the truth about what it is and what it can do
+export declare const instanceReport: Op<Record<never, never>, readonly PartReport[], never, "look">;

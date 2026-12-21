@@ -1,0 +1,359 @@
+// The contract of `kernel/provenance`: the register (which document is the one home of each captured byte sequence),
+// receipts (each arrival of a capture, with the chain of hops the system builds), and the authority of a captured
+// document. It adds the register check to the gate and the audit through the record's seam.
+// Every write lands in the caller's open transaction, beside the promotion of the document it concerns.
+
+import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { AuthoredNature, CallContext, CallerClass, Op } from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { Actor, PackageStore, Transaction } from "@civicsmith/kernel-store";
+
+// ---- the provenance handle ----
+
+/** Provenance's handle: its own tables and its hold on the record. Made once at startup, and given by the
+ *  composition root to the packages that depend on provenance. */
+export type Provenance = Branded<object, "Provenance">;
+
+/** A check could not be added to the record's catalog; the detail carries the record's code. */
+export type CheckUnregistered = "check_unregistered";
+
+/** Takes provenance's own store handle and its hold on the record, registers the register check with the gate and
+ *  with the audit, and the check that a capture is published only with its route and authority stated, and returns
+ *  the handle; or refuses. Called once by the composition root, at startup. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+export declare function startProvenance(
+  store: PackageStore,
+  record: RecordHold,
+): Outcome<Provenance, CheckUnregistered, { readonly recordCode?: string }>;
+
+// ---- locators and hops ----
+
+/** An authoritative source address, as the capturing component read it. */
+export type AddressLocator = { readonly locator: "address"; readonly address: string };
+/** Material held in hand, with its chain-of-custody notes. */
+export type InHandLocator = { readonly locator: "in_hand"; readonly custody: string };
+
+/** Where a document was found: its address, or "in hand" with custody notes. */
+// canon:kky4fa — Locator
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a posted copy co-attests it
+export type Locator = AddressLocator | InHandLocator;
+
+/** The hop's assertion is cryptographically bound, such as by a signature or a TLS-served response the system
+ *  recorded. */
+export type BoundAssertion = "bound";
+/** The hop's assertion is only stated. */
+export type StatedAssertion = "stated";
+
+/** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
+ *  the time served), the evidence, and whether the assertion is bound or only stated. Built by the system, never
+ *  accepted from a caller. */
+// canon:8tkvq7 — Hop
+// canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+// canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
+export type Hop = {
+  readonly who: string;
+  readonly asserts: { readonly sha256: Sha256Hex; readonly locator: Locator; readonly at: Instant | null };
+  readonly evidence: string;
+  readonly binding: BoundAssertion | StatedAssertion;
+};
+
+// ---- what a capturing component observed ----
+
+/** The capture was fetched directly from the source address. `hostAlone` says whether the host alone supplied a
+ *  rendered page's data and ran its code; `otherOrigins` names every other origin that did. */
+// canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+// canon:mfgg9y — Authority follows the data, not the code that rendered it
+export type FetchedDirect = {
+  readonly route: "direct";
+  readonly locator: AddressLocator;
+  readonly servedBy: string;
+  readonly hostAlone: boolean;
+  readonly otherOrigins: readonly string[];
+};
+/** The capture was fetched from an archive that holds the source address: the archive and the instant it archived. */
+// canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
+export type FetchedViaArchive = {
+  readonly route: "archive";
+  readonly locator: AddressLocator;
+  readonly archive: string;
+  readonly archivedAt: Instant;
+};
+/** The capture was received, not fetched: uploaded by a member, or a knock a member pulled in. */
+// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+export type Received = { readonly route: "upload" | "doorbell"; readonly locator: Locator };
+/** The capture was unpacked from a container already captured: the container's digest and the inner path. */
+export type Unpacked = { readonly route: "unpacked"; readonly container: Sha256Hex; readonly innerPath: string };
+/** A record a member made or obtained in person: when, with what device or in what setting, and the member's
+ *  attestation. The member is the call's caller. */
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+export type InPerson = {
+  readonly route: "in_person";
+  readonly locator: InHandLocator;
+  readonly madeAt: Instant;
+  readonly deviceOrSetting: string;
+  readonly attestation: string;
+};
+/** A case another team published, imported read-only: the publishing team as it names itself and the edition's
+ *  digest. What is inherited is the fact of publication. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export type ImportedEdition = {
+  readonly route: "imported";
+  readonly locator: AddressLocator;
+  readonly publisher: string;
+  readonly edition: Sha256Hex;
+};
+
+/** What the capturing component observed of one arrival: the route and its facts. The hops are built from it. */
+export type Observation = FetchedDirect | FetchedViaArchive | Received | Unpacked | InPerson | ImportedEdition;
+
+/** A recording of an event, which is primary evidence. */
+export type RecordingEvidence = "recording";
+/** Notes of an event, classified as a witness account. */
+export type WitnessAccount = "witness_account";
+/** A document, captured or held in hand. */
+export type DocumentEvidence = "document";
+
+/** What kind of evidence a capture is. */
+// canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
+export type EvidenceClass = RecordingEvidence | WitnessAccount | DocumentEvidence;
+
+// ---- authority ----
+
+/** A content authority that was determined: the issuing body as named, who determined it (the system or a member)
+ *  and when. */
+export type Determined = {
+  readonly status: "determined";
+  readonly issuer: string;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** A content authority that was not determined: who recorded that and when, and every origin besides the host that
+ *  supplied the capture. Never guessed. */
+export type Undetermined = {
+  readonly status: "undetermined";
+  readonly otherOrigins: readonly string[];
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Who issued a document, determined or undetermined, with its dated basis in both cases. */
+// canon:1ar7x7 — Provenance authority and content authority
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export type ContentAuthority = Determined | Undetermined;
+
+// ---- receipts ----
+
+/** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to, the route,
+ *  whether it was fetched or received, the chain of hops the system built, the instant of receipt (which proves the
+ *  bytes existed then), the actor and its class, the kind of evidence, and the content authority assigned at capture. */
+// canon:pspvfz — Provenance
+// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+export type Receipt = {
+  readonly capture: Sha256Hex;
+  readonly document: Id<string>;
+  readonly route: Observation["route"];
+  readonly fetched: boolean;
+  readonly hops: readonly Hop[];
+  readonly at: Instant;
+  readonly by: Actor;
+  readonly class: CallerClass;
+  readonly evidence: EvidenceClass;
+  readonly authority: ContentAuthority;
+};
+
+/** The unpacked capture's container is not registered. */
+export type ContainerUnregistered = "container_unregistered";
+/** The unpacked capture lies deeper in nested containers than the read depth allows. */
+export type ContainerTooDeep = "container_too_deep";
+/** The document is not one the caller may see, or not held. */
+export type DocumentUnknown = "document_unknown";
+
+/** Takes provenance's handle, the caller's open transaction, the call's context, the capture's digest, the document
+ *  it belongs to, its evidence class and what the capturing component observed; builds the chain of hops from the
+ *  observation; assigns the content authority where it can be determined mechanically (the host, when the host alone
+ *  supplied a direct capture) and otherwise records it undetermined with its dated basis, marked for a member to
+ *  determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`); and records the
+ *  receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
+ *  `found/formats-container`'s archive depth. */
+// canon:y0cd3w — An undetermined authority raises a task
+// canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
+// canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+// canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+export declare function recordReceipt(
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  evidence: EvidenceClass,
+  observed: Observation,
+): Outcome<Receipt, DocumentUnknown | ContainerUnregistered | ContainerTooDeep>;
+
+/** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
+ *  may see, oldest first. */
+// canon:pspvfz — Provenance
+export declare function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sha256Hex): readonly Receipt[];
+
+/** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
+ *  limit, and returns the receipts of captures read at that address that the context may see, oldest first, with the
+ *  position to read the next page after. */
+export declare function receiptsAt(
+  provenance: Provenance,
+  ctx: CallContext,
+  address: string,
+  after: number,
+  limit: number,
+): { readonly receipts: readonly Receipt[]; readonly next: number };
+
+// ---- the register ----
+
+/** One part of a capture held in parts: its digest, its size in bytes and its order in the whole. */
+export type Part = { readonly sha256: Sha256Hex; readonly bytes: number; readonly index: number };
+
+/** The bytes were registered with this document as their home. */
+export type NewHome = { readonly registered: "home" };
+/** The document is already the bytes' home: a revision, not refused. */
+export type SameHome = { readonly registered: "revision" };
+
+/** The bytes are already registered under another document. The detail names it only when the caller may see it. */
+// canon:ep3cxn — Registering held bytes under a second document is refused by name
+export type HomeHeld = "home_held";
+/** The parts given are not numbered 0, 1, 2 and so on without a gap, or one has no bytes. */
+export type PartsMalformed = "parts_malformed";
+
+/** Takes provenance's handle, the caller's open transaction, the call's context, a capture's digest, the document
+ *  registering it and its parts (none for bytes held whole), and registers the document as the bytes' one home, or
+ *  answers that it already is; or refuses a second home. Bytes whose home was purged register afresh. */
+// canon:aax7vk — Register
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
+export declare function registerBytes(
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  document: Id<string>,
+  parts: readonly Part[],
+): Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }>;
+
+/** The bytes have a home; `document` is `null` when the caller may not see it. */
+export type Homed = { readonly home: "held"; readonly document: Id<string> | null };
+/** The register holds no row for the bytes. */
+export type Unregistered = { readonly home: "unregistered" };
+/** The register's row for the bytes cannot be resolved; the reason is a code. Never answered as new or missing. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export type HomeUndetermined = { readonly home: "undetermined"; readonly reason: HomeUnresolved | RowUnreadable };
+
+/** The register's row names a home that cannot be resolved to a held document. */
+export type HomeUnresolved = "home_unresolved";
+/** The register's row for the bytes cannot be read. */
+export type RowUnreadable = "row_unreadable";
+
+/** Takes provenance's handle, the call's context and a capture's digest, and returns the bytes' home as the context
+ *  may see it. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:ep3cxn — Registering held bytes under a second document is refused by name
+export declare function homeOf(
+  provenance: Provenance,
+  ctx: CallContext,
+  capture: Sha256Hex,
+): Homed | Unregistered | HomeUndetermined;
+
+/** Every part the record names is present and verified. */
+export type PartsSound = { readonly parts: "sound" };
+/** Some parts are missing, named; others could not be resolved, counted apart. */
+export type PartsMissing = {
+  readonly parts: "missing";
+  readonly missing: readonly Part[];
+  readonly undetermined: number;
+};
+/** No part is missing, but some could not be resolved, counted apart. */
+export type PartsUndetermined = { readonly parts: "undetermined"; readonly undetermined: number };
+
+/** Bytes were read under the address. */
+export type BytesRead = { readonly read: "held"; readonly bytes: Uint8Array };
+/** No bytes are held under the address. */
+export type BytesAbsent = { readonly read: "absent" };
+/** Whether bytes are held under the address could not be told, or they could not be read within the bound. */
+export type BytesUnresolved = { readonly read: "undetermined" };
+
+/** What may read held bytes by content address, reading no more than the bound given. Given by the composition root,
+ *  which holds the large-file store. */
+export type PartReader = (address: Sha256Hex, maxBytes: number) => Promise<BytesRead | BytesAbsent | BytesUnresolved>;
+
+/** Takes provenance's handle, the part reader and a capture held in parts, and returns whether its parts are held: a
+ *  capture in parts is never called absent or new for want of an object under its whole hash. Each part the register
+ *  names is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
+ *  digest and size: it is present when the bytes read are its own, missing when none are held or the bytes held are
+ *  other bytes, and undetermined when the reader cannot tell. Answers `Unregistered` when the register holds no parts
+ *  for it. */
+// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+export declare function partsHeld(
+  provenance: Provenance,
+  reader: PartReader,
+  capture: Sha256Hex,
+): Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered>;
+
+// ---- determining authority ----
+
+/** The arguments of a member's determination: the capture, its document, and the outcome (an issuer named, or
+ *  undetermined with the other origins). */
+export type DetermineAuthorityArgs = {
+  readonly capture: Sha256Hex;
+  readonly document: Id<string>;
+  readonly outcome:
+    | { readonly status: "determined"; readonly issuer: string }
+    | { readonly status: "undetermined"; readonly otherOrigins: readonly string[] };
+};
+
+/** No receipt of that capture belongs to that document. */
+export type CaptureUnknown = "capture_unknown";
+/** The arguments are not of their type, or name an empty issuer. */
+export type DetermineMalformed = "determine_malformed";
+
+/** A member determines the content authority of a captured document: authored, admitted only to the interface class,
+ *  recorded with its author and the real instant. Answers the authority recorded. */
+// canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export declare const determineAuthority: Op<
+  DetermineAuthorityArgs,
+  { readonly status: "determined" | "undetermined"; readonly issuer: string | null; readonly at: Instant },
+  CaptureUnknown | DocumentUnknown | DetermineMalformed,
+  AuthoredNature
+>;
+
+/** Takes provenance's handle, the call's context, a position to read after (0 for the start) and a limit, and returns
+ *  the receipts the context may see whose content authority is undetermined and awaits a member, oldest first, with
+ *  the position to read the next page after. The visible record of what is still to be followed up. */
+// canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+export declare function awaitingDetermination(
+  provenance: Provenance,
+  ctx: CallContext,
+  after: number,
+  limit: number,
+): { readonly receipts: readonly Receipt[]; readonly next: number };
+
+/** A position in provenance's feed of raised determinations. Positions only increase. */
+export type RaisedPosition = Branded<number, "RaisedPosition">;
+
+/** One undetermined authority raised for a member to determine: its position, the capture, its document, the project
+ *  the document is recorded under (or `null`), which is the task's focus, and the instant it was raised. */
+// canon:y0cd3w — An undetermined authority raises a task
+export type AuthorityRaised = {
+  readonly position: RaisedPosition;
+  readonly capture: Sha256Hex;
+  readonly document: Id<string>;
+  readonly project: Id<string> | null;
+  readonly at: Instant;
+};
+
+/** Takes provenance's handle, a position to read after (`null` for the start) and a limit, and returns, in the order
+ *  they committed, the undetermined authorities raised at capture, each written in the transaction of its receipt,
+ *  with the position to read the next page after. This is the queue the task inbox reads to create each task; a
+ *  reader keeps its own position. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
+// canon:y0cd3w — An undetermined authority raises a task
+export declare function undeterminedRaised(
+  provenance: Provenance,
+  after: RaisedPosition | null,
+  limit: number,
+): { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null };

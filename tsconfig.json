@@ -15,6 +15,39 @@
     },
     {
       "path": "packages/found/formats-container/test"
+    },
+    {
+      "path": "packages/kernel/grammar/test"
+    },
+    {
+      "path": "packages/kernel/store/test"
+    },
+    {
+      "path": "packages/kernel/ops/test"
+    },
+    {
+      "path": "packages/kernel/record/test"
+    },
+    {
+      "path": "packages/kernel/authority/test"
+    },
+    {
+      "path": "packages/kernel/instance/test"
+    },
+    {
+      "path": "packages/kernel/credentials/test"
+    },
+    {
+      "path": "packages/kernel/provenance/test"
+    },
+    {
+      "path": "packages/kernel/dimension/test"
+    },
+    {
+      "path": "packages/kernel/work/test"
+    },
+    {
+      "path": "packages/kernel/scheduler/test"
     }
   ]
 }

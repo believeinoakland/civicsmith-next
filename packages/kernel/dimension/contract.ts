@@ -1,0 +1,248 @@
+// The contract of `kernel/dimension`: what a dimension declares, the grade and basis every fact carries, and the
+// typed read each dimension publishes for traversal. A dimension writes its records through `kernel/record` and
+// registers its relationship kinds here, with how they are graded and the read that walks them; a kind not registered
+// is refused. This package holds no relationship and walks nothing: `substrate/traverse` walks, through the reads
+// registered here.
+
+import type { Validity } from "@civicsmith/found-civil-time";
+import type { Branded, Id, Instant, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
+
+// ---- the relationship vocabulary ----
+
+/** The names of the kinds of edge the vocabulary writes out, each registered with `kernel/record` by the package that
+ *  owns it, with its meaning. A kind is added to this list only by revision. */
+export type VocabularyKind =
+  | "cites"
+  | "corroborates"
+  | "relates_to"
+  | "elevated_into"
+  | "initiates"
+  | "derived_from"
+  | "supersedes"
+  | "action_basis"
+  | "responds_to"
+  | "references"
+  | "arose_from"
+  | "cures";
+
+/** Every kind of the vocabulary, in the order it is written out. */
+export declare const RELATIONSHIP_VOCABULARY: readonly VocabularyKind[];
+
+// ---- grades and bases ----
+
+/** The letters every evidence scale shares: A is the easiest for someone else to check, D rests on a person's word.
+ *  Not every scale has every letter. */
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
+export type GradeLetter = "A" | "B" | "C" | "D";
+
+/** The letters of the capture scale: A, B or C. It has no D, since a member's own account is testimony. */
+// canon:8399w9 — Capture grade
+export type CaptureLetter = "A" | "B" | "C";
+
+/** The scale that says how a copy of a document, and a fact read from it, was established. */
+// canon:8399w9 — Capture grade
+export type CaptureScale = "capture";
+/** The scale that says how a connection was established. */
+// canon:gngw25 — Connection grade
+export type ConnectionScale = "connection";
+
+/** The scales a dimension's facts are graded on; a dimension invents none. Which closed list this is is asked
+ *  (`qhhgdt4ey`). */
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
+export type EvidenceScale = CaptureScale | ConnectionScale;
+
+/** A grade: its scale and a letter of that scale, or `null` for undetermined, which says the record cannot yet tell
+ *  how the fact was established. A grade says how a fact was established, never that it is true. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
+// canon:8399w9 — Capture grade
+// canon:gngw25 — Connection grade
+export type Grade =
+  | { readonly scale: CaptureScale; readonly letter: CaptureLetter | null }
+  | { readonly scale: ConnectionScale; readonly letter: GradeLetter | null };
+
+/** A fact's basis: the bundles of content it cites, which may be none, as for a connection a member asserts on their
+ *  stated basis with no document, or a hunch. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+export type Basis = { readonly cites: readonly Id<string>[] };
+
+/** What every fact in a dimension carries: its basis, and its grade, or `null` for a hunch, which is held ungraded. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:66ts9h — A hunch carries no grade: it is held as a hunch, ungraded and labeled
+export type Grounds = { readonly basis: Basis; readonly grade: Grade | null };
+
+// ---- what a dimension declares ----
+
+/** A relationship kind's name, as registered here: lower-case words of `[a-z0-9]` joined by underscores, unique among
+ *  every dimension's kinds. Made only by `registerDimension`. Whether these kinds are also the record's edge kinds,
+ *  among the vocabulary's, or a second closed list is asked (`qazrn3h6y`); this name serves either answer. */
+export type RelationshipKindName = Branded<string, "RelationshipKindName">;
+
+/** A relationship kind as a dimension declares it: its name, whether its relationships are graded (a hunch's kind is
+ *  not), and its hub bound, the size of one node's set of this kind beyond which a read answers the set's size instead
+ *  of its items. */
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export type RelationshipKind = {
+  readonly name: string;
+  readonly graded: boolean;
+  readonly hubBound: number;
+};
+
+/** A relationship kind as the registry lists it: its name, whether it is graded, and its hub bound. */
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export type RegisteredKind = {
+  readonly name: RelationshipKindName;
+  readonly graded: boolean;
+  readonly hubBound: number;
+};
+
+/** A relationship's id, unique within its owning dimension. Made only by that dimension. */
+export type RelationshipId = Branded<string, "RelationshipId">;
+
+/** A relationship as a dimension's read gives it: its id, its two ends, its kind, its owning package, when it holds,
+ *  its grounds, and, when the read was asked at a moment its validity can neither include nor exclude, that it is
+ *  undetermined there. */
+export type Relationship = {
+  readonly id: RelationshipId;
+  readonly from: Id<string>;
+  readonly to: Id<string>;
+  readonly kind: RelationshipKindName;
+  readonly owner: PackageName;
+  readonly valid: Validity;
+  readonly grounds: Grounds;
+  readonly undeterminedAt: boolean;
+};
+
+/** A position in one owner's neighbours of one node, to read the next page after. Made only by an owner's read. */
+export type NeighboursCursor = Branded<string, "NeighboursCursor">;
+
+/** What a traversal asks one owner: the node, the kinds asked (or `null` for all the owner's), the moment the
+ *  relationships must hold at (or `null` for any), the position to read after (or `null` for the start), and the
+ *  page's limit. */
+export type NeighboursAsk = {
+  readonly node: Id<string>;
+  readonly kinds: readonly RelationshipKindName[] | null;
+  readonly at: Instant | null;
+  readonly after: NeighboursCursor | null;
+  readonly limit: number;
+};
+
+/** One page of an owner's neighbours of a node: the relationships, each with the node at one end, of the kinds asked,
+ *  holding or undetermined at the moment asked, none twice, as the call's sight allows; the position to read the next
+ *  page after, or `null`; and, when the node is a hub for a kind asked, the size of its set, with no items. */
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export type NeighboursPage = {
+  readonly items: readonly Relationship[];
+  readonly next: NeighboursCursor | null;
+  readonly hub: { readonly setSize: number } | null;
+};
+
+/** The most relationships one page holds. */
+export declare const NEIGHBOURS_PAGE_MAX: 1000;
+
+/** A dimension's read for traversal: takes the call's context and what is asked, and returns a page, or refuses with
+ *  one of its own package's codes. Synchronous: it reads only through its owner's own handles. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export type NeighboursRead = (ctx: CallContext, ask: NeighboursAsk) => Outcome<NeighboursPage, ForeignCode>;
+
+/** What a dimension declares: the record types it owns (which it also gives `kernel/record`), its relationship kinds,
+ *  and its read for traversal (`null` when it declares no relationship kind). Its package is its hold's. */
+export type DimensionDeclaration = {
+  readonly recordTypes: readonly ObjectTypeName[];
+  readonly relationshipKinds: readonly RelationshipKind[];
+  readonly neighbours: NeighboursRead | null;
+};
+
+// ---- the registry ----
+
+/** The registry of dimensions: every dimension's declaration, and the reads traversal walks through. Held by the
+ *  composition root alone, which binds each dimension's package to it and gives traversal its reader. */
+export type Dimensions = Branded<object, "Dimensions">;
+
+/** Returns an empty registry. */
+export declare function createDimensions(): Dimensions;
+
+/** A package's hold on the registry: through it the package registers its own dimension. Held by that package alone. */
+export type DimensionHold = Branded<object, "DimensionHold">;
+
+/** A package of that name is already bound to the registry. */
+export type DimensionPackageBound = "dimension_package_bound";
+
+/** Takes the registry and a package's declaration (the same value the store binds), and returns the package's hold, or
+ *  refuses. Called once per dimension's package by the composition root, at startup. */
+export declare function bindDimensionPackage(
+  dimensions: Dimensions,
+  declaration: PackageDeclaration,
+): Outcome<DimensionHold, DimensionPackageBound>;
+
+/** The registry's read side, for traversal: it lists dimensions and runs their reads, and registers nothing. Made only
+ *  by `dimensionsReader`. */
+export type DimensionsReader = Branded<object, "DimensionsReader">;
+
+/** Takes the registry and returns its reader. Called by the composition root, which gives it to
+ *  `substrate/traverse`. */
+export declare function dimensionsReader(dimensions: Dimensions): DimensionsReader;
+
+/** The hold's package has already registered its dimension. */
+export type DimensionRegistered = "dimension_registered";
+/** The declaration names no record type and no relationship kind. */
+export type DimensionEmpty = "dimension_empty";
+/** A relationship kind's name is not lower-case words of `[a-z0-9]` joined by underscores. */
+export type KindNameMalformed = "kind_name_malformed";
+/** A record type or a relationship kind is declared twice, or already by another dimension; the detail names it. */
+// canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
+export type KindTaken = "kind_taken";
+/** The declaration has relationship kinds and no read, or a read and no relationship kind. */
+export type ReadMismatch = "read_mismatch";
+/** A hub bound is not a positive whole number. */
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export type HubBoundMalformed = "hub_bound_malformed";
+
+/** Takes a package's hold and its dimension's declaration, registers it under the hold's package, and returns its
+ *  relationship kinds' names in the order declared; or refuses. Called once per dimension at startup, after the
+ *  dimension has registered its bundle types with `kernel/record`. */
+// canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
+export declare function registerDimension(
+  hold: DimensionHold,
+  declaration: DimensionDeclaration,
+): Outcome<
+  readonly RelationshipKindName[],
+  DimensionRegistered | DimensionEmpty | KindNameMalformed | KindTaken | ReadMismatch | HubBoundMalformed,
+  { readonly heldBy?: PackageName; readonly kind?: string }
+>;
+
+/** A dimension as the registry lists it: its package, its record types and its relationship kinds. */
+export type DimensionEntry = {
+  readonly owner: PackageName;
+  readonly recordTypes: readonly ObjectTypeName[];
+  readonly relationshipKinds: readonly RegisteredKind[];
+};
+
+/** Takes the reader and returns every registered dimension, in the order registered. */
+export declare function dimensions(reader: DimensionsReader): readonly DimensionEntry[];
+
+/** Takes the reader and a relationship kind's name, and returns the package that owns it, or `null` when none does. */
+export declare function ownerOf(reader: DimensionsReader, kind: RelationshipKindName): PackageName | null;
+
+/** No dimension of that package is registered, or it declares no read. */
+export type OwnerUnknown = "owner_unknown";
+/** The limit is not a whole number from 1 to the page maximum, or a kind asked is not the owner's. */
+export type AskMalformed = "ask_malformed";
+/** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end, out at
+ *  the moment asked, given twice, graded where its kind is not or ungraded where it is, a page over its limit, or a hub
+ *  with items); it is refused whole, never trimmed. */
+export type AnswerNonconforming = "answer_nonconforming";
+
+/** Takes the reader, the call's context, a dimension's package and what is asked, passes the ask to that dimension's
+ *  read, judges its answer against the read's promise, and returns the page; or refuses with the registry's code or
+ *  the owner's own. One read of one owner; it walks nothing. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+export declare function neighbours(
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: NeighboursAsk,
+): Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode>;
