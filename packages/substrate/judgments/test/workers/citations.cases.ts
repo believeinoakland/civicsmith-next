@@ -73,6 +73,11 @@ export const Cases = casesObject({
     refusedWith(judgeCitations(w.judgments, w.ctx.ann, " "), "text_malformed");
     refusedWith(judgeCitations(w.judgments, w.ctx.ann, "x".repeat(100_001)), "text_malformed");
     assert.equal(value(judgeCitations(w.judgments, w.ctx.ann, "x".repeat(100_000))).verdicts.length, 0);
+    // Characters are counted as code points: an astral character is one, though it is two UTF-16 units.
+    const astral = "\u{1D11E}";
+    assert.equal(value(judgeCitations(w.judgments, w.ctx.ann, astral.repeat(100_000))).verdicts.length, 0);
+    refusedWith(judgeCitations(w.judgments, w.ctx.ann, astral.repeat(100_001)), "text_malformed");
+    refusedWith(judgeCitations(w.judgments, w.ctx.ann, `${astral.repeat(99_999)}xy`), "text_malformed");
     refusedWith(await act(w, checkCitations, { text: "" }), "text_malformed");
     refusedWith(await act(w, checkCitations, { text: 7 }), "arguments_malformed");
   },

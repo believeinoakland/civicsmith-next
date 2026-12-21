@@ -88,18 +88,14 @@ function answer(
   if (unstated.length > 0) return done({ state: "undetermined", why: "start_unstated", by: by(unstated) });
   const openEnded = stays.filter((one) => ends.get(one) === null);
   if (openEnded.length > 0) return done({ state: "undetermined", why: "stay_end_unstated", by: by(openEnded) });
-  // A rehearing granted is pending until a later treatment of another kind takes effect on or before the date.
+  // A rehearing granted is pending until its outcome, an affirmance or an ending treatment, takes effect on or after
+  // it and on or before the date; a stay, a modification or another rehearing granted is no outcome of it.
+  const outcome = (one: C.TreatmentRead) => kind(one) === "affirmed" || ENDING_TREATMENTS.includes(kind(one));
   const pending = read.filter(
     (one) =>
       kind(one) === "rehearing_granted" &&
       on(one) &&
-      !read.some(
-        (other) =>
-          other !== one &&
-          kind(other) !== "rehearing_granted" &&
-          on(other) &&
-          (other.effective as string) >= (one.effective as string),
-      ),
+      !read.some((other) => outcome(other) && on(other) && (other.effective as string) >= (one.effective as string)),
   );
   if (pending.length > 0) return done({ state: "undetermined", why: "rehearing_pending", by: by(pending) });
   const affirmed = read.filter((one) => kind(one) === "affirmed" && on(one));

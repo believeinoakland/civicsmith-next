@@ -55,13 +55,23 @@ function judged(state: JudgmentsState, ctx: CallContext, text: string): C.Citati
   return { verdicts, unread };
 }
 
+/** Whether a text holds more characters (code points) than the limit; a text of more than twice the limit in UTF-16
+ *  code units is over it whatever it holds, so a long text is never spread to be counted. */
+function charactersOver(text: string, max: number): boolean {
+  if (text.length <= max) return false;
+  if (text.length > 2 * max) return true;
+  let count = 0;
+  for (const _ of text) if (++count > max) return true;
+  return false;
+}
+
 /** The text judged, or refused where it is blank or past `CITED_TEXT_MAX`. */
 function judgedText(
   state: JudgmentsState,
   ctx: CallContext,
   text: string,
 ): Outcome<C.CitationsJudged, N.TextMalformed> {
-  if (text.trim().length === 0 || text.length > CITED_TEXT_MAX) return refuse("text_malformed");
+  if (text.trim().length === 0 || charactersOver(text, CITED_TEXT_MAX)) return refuse("text_malformed");
   return accept(judged(state, ctx, text));
 }
 

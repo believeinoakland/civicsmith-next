@@ -8,6 +8,7 @@ import {
   act,
   captured,
   decision,
+  detail,
   event,
   law,
   norm,
@@ -46,14 +47,14 @@ const treatArgs = (treatment: string, earlier: string, later: Norm, over: Record
   ...over,
 });
 
-async function agency(w: World) {
+async function agency(w: World, form = "decision") {
   const doc = captured(w);
   return norm(
     w,
     {
       kind: "agency",
       citation: "MHC Decision 21-07",
-      detail: { form: "decision", madeIn: { statedBy: page(doc, 0) }, reporters: [], approves: null },
+      detail: { form, madeIn: { statedBy: page(doc, 0) }, reporters: [], approves: null },
     },
     doc,
   );
@@ -62,46 +63,55 @@ async function agency(w: World) {
 export const Cases = casesObject({
   // canon:s4mh9y — A court's link to the law it reads is interprets, applies or holds invalid, from its passage to a held law's portion
   // canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
-  "a link runs from a court's or an agency's judgment to a law's portion, and requires to a policy's": async (s) => {
-    const w = await world(s);
-    const court = await norm(w);
-    await portion(w, court, "41");
-    const order = await agency(w);
-    const laws = await Promise.all(["statute", "regulation", "ordinance"].map((kind) => law(w, "12", kind)));
-    const policy = await law(w, "12", "policy");
-    for (const from of [court, order]) {
-      for (const link of ["interprets", "applies", "holds_invalid"])
-        for (const to of laws) {
-          const r = await wrote(w, linkJudgment, linkArgs(link, from, to.id));
-          assert.deepEqual(
-            [r.kind, r.set, r.from, r.to, r.cites, r.detail, r.by, r.reason, r.withdrawn],
-            [
-              `court_${link}`,
-              "court_link",
-              { norm: from.id, path: null },
-              { norm: to.id, path: "12" },
-              second(from),
-              null,
-              "ann",
-              REASON,
-              null,
-            ],
-          );
-          refusedWith(await act(w, linkJudgment, linkArgs(link, from, policy.id)), "relation_ends_refused", link);
-        }
-      const required = await wrote(w, linkJudgment, linkArgs("requires", from, policy.id));
-      assert.equal(required.kind, "court_requires");
-      for (const to of laws)
-        refusedWith(await act(w, linkJudgment, linkArgs("requires", from, to.id)), "relation_ends_refused");
-    }
-    const paragraph = await wrote(
-      w,
-      linkJudgment,
-      linkArgs("applies", court, laws[0]?.id as string, { from: { norm: court.id, path: "41" } }),
-    );
-    assert.deepEqual(paragraph.from, { norm: court.id, path: "41" });
-    assert.equal(LINK_KINDS.length, 4);
-  },
+  "a link runs from a court's or an agency's judgment to a law's portion, and requires to a policy's from an order":
+    async (s) => {
+      const w = await world(s);
+      const court = await norm(w, { detail: detail({ form: "order" }) });
+      await portion(w, court, "41");
+      const order = await agency(w, "order");
+      const laws = await Promise.all(["statute", "regulation", "ordinance"].map((kind) => law(w, "12", kind)));
+      const policy = await law(w, "12", "policy");
+      for (const from of [court, order]) {
+        for (const link of ["interprets", "applies", "holds_invalid"])
+          for (const to of laws) {
+            const r = await wrote(w, linkJudgment, linkArgs(link, from, to.id));
+            assert.deepEqual(
+              [r.kind, r.set, r.from, r.to, r.cites, r.detail, r.by, r.reason, r.withdrawn],
+              [
+                `court_${link}`,
+                "court_link",
+                { norm: from.id, path: null },
+                { norm: to.id, path: "12" },
+                second(from),
+                null,
+                "ann",
+                REASON,
+                null,
+              ],
+            );
+            refusedWith(await act(w, linkJudgment, linkArgs(link, from, policy.id)), "relation_ends_refused", link);
+          }
+        const required = await wrote(w, linkJudgment, linkArgs("requires", from, policy.id));
+        assert.equal(required.kind, "court_requires");
+        for (const to of laws)
+          refusedWith(await act(w, linkJudgment, linkArgs("requires", from, to.id)), "relation_ends_refused");
+      }
+      const paragraph = await wrote(
+        w,
+        linkJudgment,
+        linkArgs("applies", court, laws[0]?.id as string, { from: { norm: court.id, path: "41" } }),
+      );
+      assert.deepEqual(paragraph.from, { norm: court.id, path: "41" });
+      // A decision or a ruling, a court's or an agency's, requires nothing, though it reads the law as any judgment does.
+      for (const from of [await norm(w), await norm(w, { detail: detail({ form: "ruling" }) }), await agency(w)]) {
+        refusedWith(await act(w, linkJudgment, linkArgs("requires", from, policy.id)), "detail_refused");
+        assert.equal(
+          (await wrote(w, linkJudgment, linkArgs("applies", from, laws[0]?.id as string))).kind,
+          "court_applies",
+        );
+      }
+      assert.equal(LINK_KINDS.length, 4);
+    },
 
   // canon:s4bj31 — A judgment's link is refused when its source is not a judgment
   // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused

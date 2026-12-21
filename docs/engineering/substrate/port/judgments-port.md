@@ -39,3 +39,17 @@ Old tests: 9 bear on judgments. Shown passing on the old code: `node --import ./
 
 - Q1 (technical, `t24bx4`): the term's "annulled or set aside on review" is held as two kinds (`annulled`, `set_aside`), as the contract has it. Recommend no change.
 - Q2 (technical, `q71nkk`): `canon stale --local` could not run here (tools/canon needs `npm ci`); citations were checked by hand against `canon show`.
+
+## Fixes
+
+From the blind verification (`judgments-verify.md`): 6 fixed, 1 rejected for this package (owed to norms). 46 workerd cases (standing 10, acts 4, citations 3, detail 6, proceedings 8, start 6, reads 2, plus the files' own runs).
+
+- V1, fixed: a rehearing granted is pending until an affirmance or an ending treatment effective on or after it and on or before the date; a stay, a modification or another grant is no outcome (`b8a7g7`). `StandingReason`'s undetermined clause now says so, matching its standing clause. Test: a stay, a modification and a second grant after the grant leave it `rehearing_pending`.
+- V2, fixed: `CITED_TEXT_MAX` counts code points, as `memberText` does; `CITED_TEXT_MAX`'s doc says so. Test: 100,000 astral characters judged, 100,001 refused.
+- V3, rejected here: real, but the norms contract's relation validator answers no `NamedDetail` and a `DetailPart` rests on no event, and item 298 forbids judgments filtering sight itself. Raised as a technical question on `xcrk91` (`qvtpm5rq1`) for a norms follow-up; the standing answer itself already reads a hidden event as no end (`stay_end_unstated`), now tested.
+- V4, fixed: `requires` runs only from a judgment of form `order` (a decree's paragraph is an order's), refused by the relation validator as `requires_not_order`, answered `detail_refused` (`0n8ye2`). Tests on the validator and the op.
+- V5, fixed: with no zone in the profile, `readProceeding` answers every party ever held as undetermined, why `zone_unstated`, never `date_malformed` (`g518jn`). Test with a zoneless profile.
+- V6, fixed: the tests named under V1, V2 and V5, and two viewers answered differently by a stay until an event Bo may not see (`qzdqd7`); `support.ts` gains `hiddenEvent` and registers the `cites` edge kind.
+- V7, fixed: `validators` cites `p80hn5` (a passage's sight follows its document) in place of the policy entry `jppjc8`.
+
+Contract changes (users: none outside this package; no `packages/*/*/contract.ts` or `src` imports `substrate-judgments`): `JudgmentsDetailCode` gains `requires_not_order`; the docs of `LinkKind`, `StandingReason`, `CITED_TEXT_MAX` and `readProceeding` state the readings above.

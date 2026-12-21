@@ -202,6 +202,8 @@ export type JudgmentsDetailCode =
   | "approves_refused"
   /** A stay's end is malformed, or an end was given for a treatment that is not a stay. */
   | "until_malformed"
+  /** A `requires` link runs from a judgment whose form is not `order` (a decree's paragraph is an order's). */
+  | "requires_not_order"
   /** A provision's force is not one a judgment's provision holds (requires, recommends, allows). */
   | "force_not_judgments"
   /** A detail was given with a provision's force, or with a link. */
@@ -314,7 +316,10 @@ export type ProceedingRead = {
   readonly judgments: readonly NormId[];
 };
 
-/** Takes a proceeding and a date (or `null` for every party ever held), and answers it as read. */
+/** Takes a proceeding and a date (or `null` for every party ever held), and answers it as read. A calendar date where
+ *  the jurisdiction's profile holds no zone places no party on the day: every party ever held is answered undetermined,
+ *  why `zone_unstated`. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
 export const readProceeding: Op<
   { readonly proceeding: string; readonly at: string | null },
   ProceedingRead,
@@ -351,7 +356,8 @@ export const proceedings: Op<
 
 /** What a judgment's passage does to what it reads: interprets, applies or holds invalid a portion of a held statute,
  *  regulation or ordinance; or requires a portion of a held policy. Each is registered in the set `court_link` as
- *  `court_<link>`, from a court or agency judgment to a portion of a norm of those kinds. */
+ *  `court_<link>`, from a court or agency judgment to a portion of a norm of those kinds; `requires` only from an
+ *  order (a consent decree's paragraph among them), any other form refused `detail_refused` (`requires_not_order`). */
 // canon:s4mh9y — A court's link to the law it reads is interprets, applies or holds invalid, from its passage to a held law's portion
 // canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 export type LinkKind = "interprets" | "applies" | "holds_invalid" | "requires";
@@ -492,7 +498,8 @@ export const judgmentKinds: (judgments: Judgments) => {
  *  rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or affirmance is held, so the
  *  later history is not read; a treatment that would decide rests on a later judgment whose start is not stated, or
  *  on an event with no date; a stay began on or before the date and its end is not stated; or a rehearing granted on
- *  or before the date has no later treatment held. */
+ *  or before the date has no outcome held, an affirmance or an ending treatment effective on or after it and on or
+ *  before the date (a stay, a modification or another rehearing granted is none). */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingReason =
@@ -567,7 +574,7 @@ export type CitationsJudged = {
   readonly unread: readonly { readonly start: number; readonly end: number }[];
 };
 
-/** The longest text judged, in characters. */
+/** The longest text judged, in characters (Unicode code points). */
 export const CITED_TEXT_MAX: 100_000 = CITED_TEXT_MAXImpl;
 
 /** Takes the handle, the call's context and a text (a member's or the machine's), and judges each court citation it

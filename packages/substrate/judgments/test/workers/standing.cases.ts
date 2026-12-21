@@ -11,6 +11,7 @@ import {
   captured,
   decision,
   event,
+  hiddenEvent,
   law,
   looked,
   norm,
@@ -218,6 +219,48 @@ export const Cases = casesObject({
     await treat(w, "affirmed", order, reheard);
     assert.equal((await ask(w, order, "2011-06-01")).answer.why, "rehearing_pending");
     assert.deepEqual((await ask(w, order, "2012-01-01")).answer.state, "standing");
+  },
+
+  // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
+  "a stay, a modification or a second grant after a rehearing granted is no outcome of it, so it stays pending": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const order = await agencyDecision(w, "2010-05-01");
+    await portion(w, order, "3");
+    await treat(w, "affirmed", order, await decision(w, "2010-06-01"));
+    const granted = await treat(w, "rehearing_granted", order, await decision(w, "2011-01-01"));
+    const stayOrder = await decision(w, "2011-02-01");
+    const cites = stayOrder.held.state === "text" ? stayOrder.held.text[2] : undefined;
+    await treat(w, "stayed", order, stayOrder, { until: { date: "2011-03-01", cites } });
+    await treat(w, "modified", order, await decision(w, "2011-04-01"), { decision: { norm: order.id, path: "3" } });
+    const again = await treat(w, "rehearing_granted", order, await decision(w, "2011-05-01"));
+    const read = await ask(w, order, "2011-06-01");
+    assert.deepEqual(
+      [read.answer.state, read.answer.why, read.answer.by.map((one) => one.id)],
+      ["undetermined", "rehearing_pending", [granted, again]],
+    );
+    // An ending treatment is an outcome: the decision no longer stands.
+    await treat(w, "annulled", order, await decision(w, "2011-07-01"));
+    assert.deepEqual((await ask(w, order, "2011-07-01")).answer.state, "not_standing");
+  },
+
+  // canon:qzdqd7 — Whether a decision still stands depends on the viewer
+  "a stay until an event one viewer may not see is answered to each as each may read it": async (s) => {
+    const w = await world(s);
+    const lower = await decision(w, "2010-05-01");
+    await treat(w, "affirmed", lower, await decision(w, "2011-01-01"));
+    const lifted = await hiddenEvent(w, "2013-01-01");
+    await treat(w, "stayed", lower, await decision(w, "2012-03-01"), { until: { event: lifted.id } });
+    const as = async (date: string, ctx: World["ctx"][keyof World["ctx"]]) => {
+      const read = await ask(w, lower, date, null, ctx);
+      return [read.answer.state, read.answer.why];
+    };
+    assert.deepEqual(await as("2012-06-01", w.ctx.ann), ["not_standing", "stayed"]);
+    assert.deepEqual(await as("2013-01-01", w.ctx.ann), ["standing", "affirmed"]);
+    // Bo may not see the event, so the stay's end is not stated to him: never standing.
+    assert.deepEqual(await as("2012-06-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
+    assert.deepEqual(await as("2013-01-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
   },
 
   // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default

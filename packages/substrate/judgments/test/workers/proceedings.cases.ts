@@ -215,6 +215,24 @@ export const Cases = casesObject({
     refusedWith(await act(w, readProceeding, { proceeding: held }), "arguments_malformed");
     refusedWith(proceedingOf(w.judgments, w.ctx.ann, "ENT-2026-9999" as never), "entity_unknown");
     refusedWith(proceedingOf(w.judgments, w.ctx.ann, town), "proceeding_absent");
+    // A profile holding no zone places no party on a calendar day: each is undetermined, the date never malformed.
+    const unzoned = portEllery();
+    delete (unzoned as { time_zone?: unknown }).time_zone;
+    w.setJurisdiction(jurisdiction(unzoned));
+    const placeless = await looked<unknown, ProceedingRead, string>(w, readProceeding, {
+      proceeding: held,
+      at: "2026-01-01",
+    });
+    assert.deepEqual(placeless.parties.parties, []);
+    assert.deepEqual(
+      placeless.parties.undetermined.map((one) => [one.party, one.why]).sort(),
+      [
+        [town, "zone_unstated"],
+        [trust, "zone_unstated"],
+      ].sort(),
+    );
+    assert.deepEqual(placeless.judgments, [first.id, second.id]);
+    refusedWith(await act(w, readProceeding, { proceeding: held, at: "2026-02-30" }), "date_malformed");
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

@@ -175,14 +175,17 @@ export function stayUntil(value: unknown): C.StayUntil | null {
 const LINK_NAMES: ReadonlySet<string> = new Set(LINK_KINDS.map((one) => `court_${one}`));
 
 /** Judges a relation's detail: a stay's end, held as given where its event is one the call may see; `null` on every
- *  other treatment; none on a link. */
+ *  other treatment; none on a link, and a link requiring a policy only from an order. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
+// canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 function judgeRelation(
   state: JudgmentsState,
   ctx: CallContext,
   kind: RelationshipKindName,
+  from: JsonValue,
   detail: JsonValue,
 ): Judged<JsonValue> {
+  if (kind === "court_requires" && (!isObject(from) || from.form !== "order")) return refuse("requires_not_order");
   if (LINK_NAMES.has(kind)) return detail === null ? accept(null) : refuse("detail_not_taken");
   if (kind !== "court_stayed") return detail === null ? accept(null) : refuse("until_malformed");
   const until = stayUntil(detail);
@@ -193,7 +196,7 @@ function judgeRelation(
 
 /** The validators the core is given: each judgment, naming the passages a judgment's detail holds so the core keeps
  *  them to the norm's sight, its refusal in the form the core carries a layer's code. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const validators = (state: JudgmentsState): DetailValidators => ({
   norm: (ctx, judged) => {
     const out = judgeDeclaration(state, ctx, judged);
@@ -205,7 +208,7 @@ export const validators = (state: JudgmentsState): DetailValidators => ({
     return out.ok ? accept(null) : foreign(out.code);
   },
   relation: (ctx, judged) => {
-    const out = judgeRelation(state, ctx, judged.kind, judged.detail);
+    const out = judgeRelation(state, ctx, judged.kind, judged.from.detail, judged.detail);
     return out.ok ? accept(out.value) : foreign(out.code);
   },
 });

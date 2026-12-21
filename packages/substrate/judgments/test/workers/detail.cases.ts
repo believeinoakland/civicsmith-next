@@ -287,10 +287,10 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const held = await event(w);
-    const relation = (kind: string, detailGiven: unknown) => {
+    const relation = (kind: string, detailGiven: unknown, fromDetail: unknown = null) => {
       const out = given(w).relation?.(w.ctx.ann, {
         kind: kind as RelationshipKindName,
-        from: { kind: "court", detail: null },
+        from: { kind: "court", detail: fromDetail as JsonValue },
         to: { kind: "court", detail: null },
         detail: detailGiven as JsonValue,
       });
@@ -315,5 +315,12 @@ export const Cases = casesObject({
     assert.equal(relation("court_reversed", { stated: false }), "until_malformed");
     assert.equal(relation("court_interprets", null), null);
     assert.equal(relation("court_interprets", { stated: false }), "detail_not_taken");
+    // A link requiring a policy runs only from an order; the other links from any form.
+    assert.equal(relation("court_requires", null, detail({ form: "order" })), null);
+    for (const form of ["decision", "ruling"]) {
+      assert.equal(relation("court_requires", null, detail({ form })), "requires_not_order", form);
+      assert.equal(relation("court_applies", null, detail({ form })), null, form);
+    }
+    assert.equal(relation("court_requires", { stated: false }, detail({ form: "order" })), "detail_not_taken");
   },
 });

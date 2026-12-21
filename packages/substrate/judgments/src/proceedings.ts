@@ -12,7 +12,7 @@ import {
   type PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
-import { partiesFor } from "@civicsmith/substrate-organisations";
+import { type ProceedingParties, partiesFor } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import {
   DESCRIPTION_MAX,
@@ -250,22 +250,36 @@ export async function readProceedingRun(
   const facet = facetRead(state, ctx, proceeding);
   if (!facet.ok) return facet;
   const zone = zoneOf(state);
-  if (at !== null && zone === null) return refuse("date_malformed");
-  const parties = partiesFor(
+  // A calendar date is a day only in a zone; where the profile holds none, no party is placed on the day, so every
+  // party ever held is answered undetermined, never as on it or off it.
+  const unzoned = at !== null && zone === null;
+  const read = partiesFor(
     state.given.organisations,
     ctx,
     facet.value.proceeding,
-    at === null ? null : ({ value: at, precision: "day", zone } as Parameters<typeof partiesFor>[3]),
+    at === null || zone === null ? null : ({ value: at, precision: "day", zone } as Parameters<typeof partiesFor>[3]),
   );
-  if (!parties.ok) {
-    if (parties.code === "date_malformed") return refuse("date_malformed");
-    throw new TypeError(`judgments: organisations refused a proceeding's parties (${parties.code})`);
+  if (!read.ok) {
+    if (read.code === "date_malformed") return refuse("date_malformed");
+    throw new TypeError(`judgments: organisations refused a proceeding's parties (${read.code})`);
   }
+  const parties = unzoned ? unplaced(read.value) : read.value;
   const judgments = judgmentsWhere(state, ctx, (_norm, detail) => {
     const made = detail.madeIn;
     return made !== null && "proceeding" in made && made.proceeding === facet.value.proceeding;
   });
-  return accept({ facet: facet.value, parties: parties.value, judgments: judgments.map((one) => one.id) });
+  return accept({ facet: facet.value, parties, judgments: judgments.map((one) => one.id) });
+}
+
+/** Every party ever held, answered undetermined on a day the profile's missing zone leaves unplaced. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+function unplaced(ever: ProceedingParties): ProceedingParties {
+  const why = "zone_unstated";
+  return {
+    ...ever,
+    parties: [],
+    undetermined: [...ever.parties.map(({ party, line }) => ({ party, line, why })), ...ever.undetermined],
+  };
 }
 
 /** The zone the jurisdiction holds, in which a calendar date is read, or `null` where it holds none. */

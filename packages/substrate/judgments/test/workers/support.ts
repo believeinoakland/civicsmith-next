@@ -42,6 +42,7 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerEdgeKind,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -110,6 +111,7 @@ import {
 import {
   type Event,
   holdEvent,
+  recordDatedFacts,
   startTime,
   TIME_PACKAGE,
   TIME_WORK_KIND,
@@ -282,6 +284,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  value(registerEdgeKind(intakeHold, "cites", "the document rests on what it names"));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -470,7 +473,7 @@ const attribution = (who = "ann"): Attribution => ({
   actor: actor(who),
 });
 
-function documentText(): string {
+function documentText(cites: readonly string[] = []): string {
   return writeDocument(
     {
       id: "DOC-2026-0000",
@@ -483,7 +486,7 @@ function documentText(): string {
       last_updated: "2020-01-01T00:00:00Z",
       produced_by: "tester",
       group: "ellery-team",
-      references: [],
+      references: cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
       state_history: [],
       annotations_open: 0,
       reeval_pending: false,
@@ -496,7 +499,7 @@ function documentText(): string {
 let captures = 0;
 
 /** A captured document, created by intake as Ann, its sight restricted to Ann's project where asked. */
-export function captured(w: World, restricted = false): Id<string> {
+export function captured(w: World, restricted = false, cites: readonly string[] = []): Id<string> {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -511,7 +514,7 @@ export function captured(w: World, restricted = false): Id<string> {
         },
         writer: { writer: "authored" },
         files: [
-          { held: "inline", path: "bundle.md", text: documentText(), sha256: null },
+          { held: "inline", path: "bundle.md", text: documentText(cites), sha256: null },
           { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
         ],
         resolves: [],
@@ -620,6 +623,26 @@ export async function event(w: World, date: string | null = "2026-03-01"): Promi
     kind: "enactment",
     status: "scheduled",
     attestation: { testimony: { basis: "I was there.", date } },
+    where: null,
+    concerns: [],
+    within: null,
+  });
+}
+
+/** Holds an event attested by a dated fact (of the day given) of a document restricted to Ann's project, so Bo may
+ *  not see it. */
+export async function hiddenEvent(w: World, date: string): Promise<Event> {
+  const doc = captured(w, true);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document: doc,
+    requestedBy: captured(w, false, [doc]),
+    facts: [{ passage: page(doc, 0), kind: "issued", value: date, method: "a member's reading", grade: "B" }],
+  });
+  if (fact === undefined) assert.fail("a dated fact was held");
+  return wrote(w, holdEvent, {
+    kind: "enactment",
+    status: "scheduled",
+    attestation: { datedFact: fact.id, passage: page(doc, 0) },
     where: null,
     concerns: [],
     within: null,
