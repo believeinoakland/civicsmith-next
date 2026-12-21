@@ -188,6 +188,37 @@ test("an EDTF value covers its widest reading, an open end is null, and values n
 });
 
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+test("a season holds both the meteorological and the astronomical reading, and winter both years a writer may mean", () => {
+  // A day inside one convention's season and outside the other's compares as undetermined, never as before or after.
+  for (const [season, inside] of [
+    ["2024-21", "2024-06-10"],
+    ["2024-21", "2024-03-05"],
+    ["2024-22", "2024-09-15"],
+    ["2024-22", "2024-06-05"],
+    ["2024-23", "2024-12-10"],
+    ["2024-23", "2024-09-05"],
+    ["2024-24", "2023-12-15"],
+    ["2024-24", "2024-02-15"],
+    ["2024-24", "2024-12-15"],
+    ["2024-24", "2025-02-15"],
+    ["2024-24", "2025-03-10"],
+  ] as const) {
+    const r = compare(edtf(season, LA), day(inside, LA));
+    assert.equal(r.undetermined, true, `${season} against ${inside}`);
+  }
+  // Outside the union the answer is settled.
+  for (const [season, outside, answer] of [
+    ["2024-21", "2024-06-22", "before"],
+    ["2024-22", "2024-09-24", "before"],
+    ["2024-23", "2024-12-23", "before"],
+    ["2024-23", "2024-08-31", "after"],
+    ["2024-24", "2023-11-30", "after"],
+    ["2024-24", "2025-03-22", "before"],
+  ] as const)
+    assert.equal(compare(edtf(season, LA), day(outside, LA)), answer, `${season} against ${outside}`);
+});
+
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
 test("EDTF level 1 is read whole: qualifiers, unspecified digits, seasons, open and unknown interval ends, and long years", () => {
   const p = (s: string) => {
     const r = parseEdtf(s);
@@ -218,10 +249,10 @@ test("EDTF level 1 is read whole: qualifiers, unspecified digits, seasons, open 
   assert.deepEqual(ends("1985-04-XX"), ["1985-04-01", "1985-04-30"]);
   assert.deepEqual(ends("1985-XX-XX"), ["1985-01-01", "1985-12-31"]);
   assert.equal(p("1985-04-XX").qualifiers.unspecified, true);
-  assert.deepEqual(ends("2001-21"), ["2001-03-01", "2001-05-31"]);
-  assert.deepEqual(ends("2001-22"), ["2001-06-01", "2001-08-31"]);
-  assert.deepEqual(ends("2001-23"), ["2001-09-01", "2001-11-30"]);
-  assert.deepEqual(ends("2001-24"), ["2001-01-01", "2002-02-28"]);
+  assert.deepEqual(ends("2001-21"), ["2001-03-01", "2001-06-21"]);
+  assert.deepEqual(ends("2001-22"), ["2001-06-01", "2001-09-23"]);
+  assert.deepEqual(ends("2001-23"), ["2001-09-01", "2001-12-22"]);
+  assert.deepEqual(ends("2001-24"), ["2000-12-01", "2002-03-21"]);
   assert.equal(p("2001-24").qualifiers.season, true);
   assert.deepEqual(ends("1964/2008"), ["1964-01-01", "2008-12-31"]);
   assert.deepEqual(ends("2004-06/2006-08"), ["2004-06-01", "2006-08-31"]);

@@ -1,5 +1,6 @@
-// The contract of `found/signatures`: SSHSIG signatures over the statements this system signs, the keys that sign a
-// release, and RFC 3161 timestamp requests and responses. Pure: no storage, no clock, no network.
+// The contract of `found/signatures`: verifying SSHSIG signatures over the statements this system signs, the keys that
+// sign a release, and RFC 3161 timestamp requests and responses. Pure: no storage, no clock, no network.
+// It verifies and never signs: a release is signed by stock `ssh-keygen -Y sign` in the locked signing environment.
 
 import * as release from "./src/release.ts";
 import * as sshsig from "./src/sshsig.ts";
@@ -112,19 +113,6 @@ export interface PartTypeUnstated {
   readonly path: string;
 }
 
-/** The text given is not a release seed envelope: `BIOKEY-RAW1.<label>.<padded base64>`. */
-export interface NotAnEnvelope {
-  readonly ok: false;
-  readonly code: "not-an-envelope";
-}
-
-/** The envelope's seed is not 32 bytes; `bytes` is its length. */
-export interface SeedLength {
-  readonly ok: false;
-  readonly code: "seed-length";
-  readonly bytes: number;
-}
-
 /** A correctly signed release notice is not newer than the version that runs. */
 export interface NotNewer {
   readonly ok: false;
@@ -179,18 +167,6 @@ export interface Verified {
 export interface SignatureKey {
   readonly ok: true;
   readonly key: SshPublicKey;
-}
-
-/** An armored SSHSIG, as `ssh-keygen -Y sign` writes one. */
-export interface Signed {
-  readonly ok: true;
-  readonly armored: string;
-}
-
-/** An authorized_keys line: `ssh-ed25519 <key> <comment>`. */
-export interface PublicLine {
-  readonly ok: true;
-  readonly line: string;
 }
 
 /** The bytes of a statement, to be signed or verified. */
@@ -285,6 +261,7 @@ export const NS_RELEASE_NOTICE: "bio-release-notice" = statements.NS_RELEASE_NOT
 
 // ---- signatures ----
 
+// canon:h0xddj — An installed copy only verifies a release's signature and carries no way to sign one
 // canon:azw8qf — A trust primitive with no verification path outside Civicsmith is not adopted
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
 /**
@@ -306,23 +283,6 @@ export const keyOfSignature: (armored: string) => SignatureKey | Malformed = ssh
 /** The key a bare base64 key, a full key line or an allowed_signers line names, or null when it names no
  * ssh-ed25519 key. */
 export const normalizeKey: (entry: string) => SshPublicKey | null = sshsig.normalizeKey;
-
-/**
- * Signs `message` in `namespace` with the key in a release seed envelope, returning the armored SSHSIG that
- * `ssh-keygen -Y sign` writes for the same key: version 1, sha512, empty reserved, wrapped at 70 columns. The seed
- * never appears in an answer.
- */
-export const signSshsig: (
-  envelope: string,
-  message: Uint8Array,
-  namespace: Namespace,
-) => Promise<Signed | NotAnEnvelope | SeedLength | CryptoUnavailable> = sshsig.signSshsig;
-
-/** The public line of the key in a release seed envelope, with the comment given (by default `bio-release`). */
-export const signerPublicLine: (
-  envelope: string,
-  comment?: string,
-) => Promise<PublicLine | NotAnEnvelope | SeedLength | CryptoUnavailable> = sshsig.signerPublicLine;
 
 // ---- statements ----
 
@@ -346,7 +306,9 @@ export const captureAccountStatement: (captureSha: Sha256Hex, text: string) => U
 // canon:2cekjp — "Working on" notice
 /** The bytes an owner signs for one revision of a "working on" notice: `bio-working-on <notice id> <revision>
  * <sha>` and a newline. The id must be one ASCII token of letters and digits joined by single hyphens, the revision a
- * whole number from 1, and the sha 64 lowercase hex characters. */
+ * whole number from 1, and the sha 64 lowercase hex characters. These forms keep the line from reading two ways; they
+ * do not judge that the id is a real record id, which the caller checks against the record grammar before it asks
+ * for a signature and when it takes in another team's notice. */
 export const noticeStatement: (
   noticeId: string,
   revision: number,
@@ -355,7 +317,8 @@ export const noticeStatement: (
 
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 /** The bytes a case's manager signs for one docket entry: `bio-docket <case id> <entry number> <sha>` and a newline,
- * each field held to the same forms as a notice's. */
+ * each field held to the same forms as a notice's. As with a notice, whether the case id is a real record id is the
+ * caller's to judge against the record grammar, before signing and when it takes in another team's docket entry. */
 export const docketStatement: (
   caseId: string,
   entry: number,

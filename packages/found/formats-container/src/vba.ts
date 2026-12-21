@@ -7,7 +7,7 @@
 import type { Container, MemberUnread, PartName, Source, VbaCode, VbaModule, VbaProject } from "../contract.ts";
 import { u16, u32 } from "./bytes.ts";
 import { type Decoder, decoder } from "./platform.ts";
-import { keyOf, memberMax, normalizePartName, readPart } from "./zip.ts";
+import { keyOf, memberInline, normalizePartName, readPart } from "./zip.ts";
 
 // olevba's (oletools 0.60.2) plain-string auto-run and suspicious tables in their own order, its regular expressions
 // left out, then four names it spells differently.
@@ -200,8 +200,8 @@ function decompressOvba(buf: Uint8Array | undefined, start: number): Uint8Array 
   let n = 0;
   const grow = (need: number): boolean => {
     if (n + need <= out.length) return true;
-    if (n + need > memberMax) return false;
-    const next = new Uint8Array(Math.min(memberMax, Math.max(out.length * 2, n + need)));
+    if (n + need > memberInline) return false;
+    const next = new Uint8Array(Math.min(memberInline, Math.max(out.length * 2, n + need)));
     next.set(out.subarray(0, n));
     out = next;
     return true;

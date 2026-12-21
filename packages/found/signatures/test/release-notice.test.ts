@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as contract from "../contract.ts";
@@ -22,29 +22,18 @@ import {
   type ReleaseNotice,
   ratifyStatement,
   releaseNoticeStatement,
-  signerPublicLine,
-  signSshsig,
   verifyReleaseNotice,
   verifySshsig,
 } from "../contract.ts";
-import { b64, dec, enc, hex, loose, NO_SSH_KEYGEN, newKey, scratchDir, sign } from "./helpers.ts";
+import { KEYGEN } from "./fixtures.ts";
+import { dec, enc, hex, loose, NO_SSH_KEYGEN, newKey, scratchDir, sign } from "./helpers.ts";
 
 const DIR = scratchDir("found-signatures-notice-");
 const KEY = await newKey();
 const OTHER = await newKey();
 
-// A throwaway release seed in the envelope the signer reads.
-const ENV = `BIOKEY-RAW1.bio-release.${b64(new Uint8Array(32).map((_, i) => (i * 41 + 9) % 256))}`;
-const ENV_PUB = await (async () => {
-  const r = await signerPublicLine(ENV);
-  assert.ok(r.ok);
-  return r.line;
-})();
-async function signWithEnvelope(message: Uint8Array, ns: Namespace): Promise<string> {
-  const r = await signSshsig(ENV, message, ns);
-  assert.ok(r.ok);
-  return r.armored;
-}
+// The key of the pinned ssh-keygen signatures, a throwaway key on no list of release keys.
+const KEYGEN_KEY = KEYGEN.pub.split(" ")[1];
 
 const codeOf = (r: { ok: boolean; code?: string }): string => (r.ok ? "ok" : (r.code ?? ""));
 
@@ -107,17 +96,14 @@ test("the release keys are exactly the release key and the recovery key, two dif
 test("a signature by a key not on the release keys is unknown-key, for a release, a fleet statement and a notice", async () => {
   const f = fleetStatement({ version: "0.85.0", plane: { sha256: MANIFEST, bytes: 1, asset: "p.mjs" }, members: [] });
   assert.ok(f.ok);
-  const cases: [Namespace, Uint8Array][] = [
-    [NS_RELEASE, enc("asset bytes")],
-    [NS_FLEET, enc(f.text)],
-    [NS_RELEASE_NOTICE, stmtOf(NOTICE)],
+  const cases: [Namespace, Uint8Array, string][] = [
+    [NS_RELEASE, enc("asset bytes"), KEYGEN.release],
+    [NS_FLEET, enc(f.text), KEYGEN.fleet],
+    [NS_RELEASE_NOTICE, stmtOf(NOTICE), KEYGEN.notice],
   ];
-  for (const [ns, m] of cases) {
-    assert.deepEqual(await verifySshsig(await signWithEnvelope(m, ns), m, ns, RELEASE_KEYS), {
-      ok: false,
-      code: "unknown-key",
-      key: ENV_PUB.split(" ")[1],
-    });
+  for (const [ns, m, sig] of cases) {
+    assert.equal((await verifySshsig(sig, m, ns, [KEYGEN.pub])).ok, true, ns);
+    assert.deepEqual(await verifySshsig(sig, m, ns, RELEASE_KEYS), { ok: false, code: "unknown-key", key: KEYGEN_KEY });
   }
 });
 
@@ -398,8 +384,7 @@ test("a release notice's signature verifies only in its namespace, and no other 
       expected: NS_RELEASE_NOTICE,
       got: ns,
     });
-    const mine = await signWithEnvelope(stmt, NS_RELEASE_NOTICE);
-    assert.equal(codeOf(await verifySshsig(mine, stmt, ns, [ENV_PUB])), "wrong-namespace");
+    assert.equal(codeOf(await verifySshsig(KEYGEN.notice, stmt, ns, [KEYGEN.pub])), "wrong-namespace");
   }
 });
 
@@ -513,7 +498,7 @@ test("with no keys given the release keys decide, so a throwaway key's notice is
   const stmt = stmtOf(NOTICE);
   for (const [sig, key] of [
     [await sign(KEY, NS_RELEASE_NOTICE, stmt), KEY.keyB64],
-    [await signWithEnvelope(stmt, NS_RELEASE_NOTICE), ENV_PUB.split(" ")[1]],
+    [KEYGEN.notice, KEYGEN_KEY],
   ] as const) {
     const refused = { ok: false, code: "unknown-key", key };
     assert.deepEqual(await verifyReleaseNotice(NOTICE, sig, "0.84.0"), refused);
@@ -647,37 +632,34 @@ test("judging a notice never throws, whatever it is given", async () => {
         }
 });
 
-test("a notice signed with the envelope signer is accepted under its key, and by stock ssh-keygen in its namespace only", {
+// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+test("a notice signed by stock ssh-keygen -Y sign is accepted under its key, and refused once any field changes", async () => {
+  assert.equal((await verifyReleaseNotice(NOTICE, KEYGEN.notice, "0.84.0", [KEYGEN.pub])).ok, true);
+  assert.equal(codeOf(await verifyReleaseNotice(NOTICE, KEYGEN.notice, "0.85.0", [KEYGEN.pub])), "not-newer");
+  for (const changed of [withNote("members", "x"), withField("security", false), withField("version", "0.85.1")]) {
+    assert.equal(codeOf(await verifyReleaseNotice(changed, KEYGEN.notice, "0.84.0", [KEYGEN.pub])), "bad-signature");
+  }
+});
+
+test("a notice signed now by stock ssh-keygen -Y sign is accepted under its key, and in its namespace only", {
   skip: NO_SSH_KEYGEN,
 }, async () => {
   const stmt = stmtOf(NOTICE);
-  const sig = await signWithEnvelope(stmt, NS_RELEASE_NOTICE);
-  assert.equal((await verifyReleaseNotice(NOTICE, sig, "0.84.0", [ENV_PUB])).ok, true);
-  const d = mkdtempSync(join(DIR, "kv-"));
-  writeFileSync(join(d, "allowed"), `release@test ${ENV_PUB.split(" ").slice(0, 2).join(" ")}\n`);
-  writeFileSync(join(d, "sig"), sig);
-  const verify = (ns: string, bytes: Uint8Array): boolean => {
-    try {
-      execFileSync(
-        "ssh-keygen",
-        ["-Y", "verify", "-f", join(d, "allowed"), "-I", "release@test", "-n", ns, "-s", join(d, "sig")],
-        { input: Buffer.from(bytes), stdio: ["pipe", "ignore", "ignore"] },
-      );
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  assert.equal(verify(NS_RELEASE_NOTICE, stmt), true);
-  assert.equal(verify(NS_RELEASE, stmt), false);
-  assert.equal(verify(NS_RELEASE_NOTICE, stmtOf(withNote("must_do", "x"))), false);
+  const d = mkdtempSync(join(DIR, "kg-"));
   execFileSync("ssh-keygen", ["-t", "ed25519", "-N", "", "-C", "fresh", "-f", join(d, "k"), "-q"]);
   writeFileSync(join(d, "m"), stmt);
-  execFileSync("ssh-keygen", ["-Y", "sign", "-f", join(d, "k"), "-n", NS_RELEASE_NOTICE, join(d, "m")], {
-    stdio: "ignore",
-  });
-  const pub = readFileSync(join(d, "k.pub"), "utf8").trim();
-  const theirs = readFileSync(join(d, "m.sig"), "utf8");
-  assert.equal((await verifyReleaseNotice(NOTICE, theirs, "0.84.0", [pub])).ok, true);
-  assert.equal(codeOf(await verifyReleaseNotice(withNote("members", "x"), theirs, "0.84.0", [pub])), "bad-signature");
+  for (const ns of [NS_RELEASE_NOTICE, NS_RELEASE]) {
+    execFileSync("ssh-keygen", ["-Y", "sign", "-f", join(d, "k"), "-n", ns, join(d, "m")], { stdio: "ignore" });
+    const pub = readFileSync(join(d, "k.pub"), "utf8").trim();
+    const theirs = readFileSync(join(d, "m.sig"), "utf8");
+    rmSync(join(d, "m.sig"));
+    const r = await verifyReleaseNotice(NOTICE, theirs, "0.84.0", [pub]);
+    assert.equal(codeOf(r), ns === NS_RELEASE_NOTICE ? "ok" : "wrong-namespace", ns);
+    if (ns === NS_RELEASE_NOTICE) {
+      assert.equal(
+        codeOf(await verifyReleaseNotice(withNote("members", "x"), theirs, "0.84.0", [pub])),
+        "bad-signature",
+      );
+    }
+  }
 });

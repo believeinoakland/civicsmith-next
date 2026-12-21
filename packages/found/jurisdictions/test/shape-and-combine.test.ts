@@ -42,7 +42,7 @@ const tpl: any = (over = {}) => ({
       at: "2026-08-30",
     },
   ],
-  basis: "K921",
+  basis: "entry k00921",
   ...over,
 });
 const weekdays: any = (open: any, close: any) =>
@@ -63,15 +63,15 @@ function sample(): any {
             pattern: { re: "^(\\d{3,5})$" },
             normal: [{ group: 1 }],
             clean: { spaces: "collapse" },
-            basis: "M-1",
+            basis: "2026-10-01 source 1",
           },
         ],
         kinds: [
           {
             kind: "law",
             prefix: { re: "law\\s+", flags: "i" },
-            floor: { first: 100, system: "town.record", basis: "M-1" },
-            basis: "M-1",
+            floor: { first: 100, system: "town.record", basis: "2026-10-01 source 1" },
+            basis: "2026-10-01 source 1",
           },
         ],
       },
@@ -83,20 +83,20 @@ function sample(): any {
             pattern: { re: "^J(\\d{4})$" },
             normal: ["J", { group: 1 }],
             clean: { strip: [{ re: "#" }], spaces: "remove", upper: true },
-            basis: "M-2",
+            basis: "2026-10-01 source 2",
           },
           {
             form: "K",
             pattern: { re: "^K(\\d{4})$" },
             normal: ["K", { group: 1 }],
             clean: { spaces: "remove", upper: true },
-            basis: "M-2",
+            basis: "2026-10-01 source 2",
           },
         ],
       },
       fund: {
         label: "fund",
-        forms: [{ form: "f", pattern: { re: "^(\\d{2})$" }, normal: [{ group: 1 }], basis: "M-3" }],
+        forms: [{ form: "f", pattern: { re: "^(\\d{2})$" }, normal: [{ group: 1 }], basis: "2026-10-01 source 3" }],
       },
       parcel: {
         label: "lot",
@@ -105,7 +105,7 @@ function sample(): any {
             form: "l",
             pattern: { re: "^0*(\\d+)-(\\d+)?$" },
             normal: [{ group: 1, unpad: true }, "-", { group: 2, default: "0" }],
-            basis: "M-4",
+            basis: "2026-10-01 source 4",
           },
         ],
       },
@@ -116,14 +116,14 @@ function sample(): any {
         name: "the town record",
         hosts: ["record.sample.example"],
         links: { item: { re: "^/item/\\d+$" }, file: { re: "^/file/", flags: "i" } },
-        basis: "M-5",
+        basis: "2026-10-01 source 5",
       },
       {
         origin: "town.record",
         name: "the town record via a shared host",
         hosts: ["api.shared.example"],
         path: { re: "^/town/" },
-        basis: "M-5",
+        basis: "2026-10-01 source 5",
       },
       {
         origin: "county.roll",
@@ -132,30 +132,36 @@ function sample(): any {
         path: { re: "roll" },
         republishes: true,
         provenance_stated: false,
-        basis: "M-5",
+        basis: "2026-10-01 source 5",
       },
     ],
-    mixed_hosts: [{ host: "www.sample.example", why: "many offices", basis: "M-5" }],
+    mixed_hosts: [{ host: "www.sample.example", why: "many offices", basis: "2026-10-01 source 5" }],
     crosswalks: [
-      { space: "project", forms: ["J", "K"], pairs: [["J0001", "K0009"]], source: "a".repeat(64), basis: "M-6" },
+      {
+        space: "project",
+        forms: ["J", "K"],
+        pairs: [["J0001", "K0009"]],
+        source: "a".repeat(64),
+        basis: "2026-10-01 source 6",
+      },
     ],
     vocabulary: {
-      furniture: [{ pattern: { re: "^Sample Town$" }, basis: "M-7" }],
-      bodies: [{ pattern: { re: "Council$" }, basis: "M-7" }],
-      member_titles: [{ pattern: { re: "^Alder" }, basis: "M-7" }],
-      enactment_markers: [{ pattern: { re: "S\\.T\\." }, basis: "M-7" }],
-      codes: [{ key: "stc", label: "S.T.C.", pattern: { re: "Sample Town Code" }, basis: "M-7" }],
-      file_numbers: [{ pattern: { re: "F\\d+" }, system: "town.record", basis: "M-7" }],
-      report_titles: [{ pattern: { re: "^MEMO" }, basis: "M-7" }],
-      report_sections: [{ pattern: { re: "^COST" }, basis: "M-7" }],
-      recommendation_openers: [{ pattern: { re: "We propose" }, basis: "M-7" }],
-      template_blanks: [{ pattern: { re: "\\[BLANK\\]" }, basis: "M-7" }],
+      furniture: [{ pattern: { re: "^Sample Town$" }, basis: "2026-10-01 source 7" }],
+      bodies: [{ pattern: { re: "Council$" }, basis: "2026-10-01 source 7" }],
+      member_titles: [{ pattern: { re: "^Alder" }, basis: "2026-10-01 source 7" }],
+      enactment_markers: [{ pattern: { re: "S\\.T\\." }, basis: "2026-10-01 source 7" }],
+      codes: [{ key: "stc", label: "S.T.C.", pattern: { re: "Sample Town Code" }, basis: "2026-10-01 source 7" }],
+      file_numbers: [{ pattern: { re: "F\\d+" }, system: "town.record", basis: "2026-10-01 source 7" }],
+      report_titles: [{ pattern: { re: "^MEMO" }, basis: "2026-10-01 source 7" }],
+      report_sections: [{ pattern: { re: "^COST" }, basis: "2026-10-01 source 7" }],
+      recommendation_openers: [{ pattern: { re: "We propose" }, basis: "2026-10-01 source 7" }],
+      template_blanks: [{ pattern: { re: "\\[BLANK\\]" }, basis: "2026-10-01 source 7" }],
     },
     practice: { minutes_due_days: { value: 14, basis: "UNMEASURED" } },
-    locale: { value: "en-CA", basis: "M-10" },
-    time_zone: { value: "America/Toronto", status: "researched", basis: "M-14" },
+    locale: { value: "en-CA", basis: "2026-10-01 source 10" },
+    time_zone: { value: "America/Toronto", status: "researched", basis: "2026-10-01 source 14" },
     search_terms: [{ term: "sample", basis: "UNMEASURED" }],
-    records_laws: [{ level: "state", name: "Records Law", citation: "RL § 1", basis: "D-1" }],
+    records_laws: [{ level: "state", name: "Records Law", citation: "RL § 1", basis: "entry d00001" }],
     standard_sources: [
       {
         source: "Sample Town Code",
@@ -164,7 +170,7 @@ function sample(): any {
         level: "city",
         cite: { re: "STC § \\d+" },
         code: "stc",
-        basis: "K1",
+        basis: "entry k00001",
       },
     ],
     counterparties: [
@@ -176,11 +182,11 @@ function sample(): any {
         hours: {
           weekly: [...weekdays("09:00", "12:00"), ...weekdays("13:00", "17:00")],
           status: "researched",
-          basis: "M-15",
+          basis: "2026-10-01 source 15",
         },
-        basis: "DEC-1",
+        basis: "entry dc0001",
       },
-      { role: "Auditor", body: "Sample Town", level: "city", elected: true, oversight: true, basis: "DEC-2" },
+      { role: "Auditor", body: "Sample Town", level: "city", elected: true, oversight: true, basis: "entry dc0002" },
     ],
     action_kinds: [
       {
@@ -191,25 +197,25 @@ function sample(): any {
         venue: {
           name: "clerk",
           how: "email",
-          basis: "M-8",
-          hours: { weekly: weekdays("08:00", "16:00"), status: "ruled", basis: "K5" },
+          basis: "2026-10-01 source 8",
+          hours: { weekly: weekdays("08:00", "16:00"), status: "ruled", basis: "entry k00005" },
         },
         template: tpl(),
-        basis: "M-8",
+        basis: "2026-10-01 source 8",
       },
       {
         kind: "code_complaint",
         label: "complaint",
         tier: 3,
         laws: ["Sample Town Code"],
-        venue: { name: "court", how: "court", basis: "M-8" },
+        venue: { name: "court", how: "court", basis: "2026-10-01 source 8" },
         evidence: {
           standard: "Evidence Rule 902: self-authenticating records",
           accepts: [{ grade: "A", coattested: true }, { grade: "B" }],
           contestable: [{ grade: "C" }],
-          basis: "M-13",
+          basis: "2026-10-01 source 13",
         },
-        basis: "M-8",
+        basis: "2026-10-01 source 8",
       },
       {
         kind: "records_petition",
@@ -217,7 +223,7 @@ function sample(): any {
         tier: 2,
         laws: ["Records Law"],
         advisory: "Have it reviewed first.",
-        basis: "M-8",
+        basis: "2026-10-01 source 8",
       },
     ],
     deadlines: [
@@ -230,7 +236,7 @@ function sample(): any {
         extension: { days: 5, count: "business", when: "busy" },
         citation: "RL § 2",
         status: "researched",
-        basis: "M-9",
+        basis: "2026-10-01 source 9",
       },
     ],
     legal_organisations: [
@@ -241,7 +247,7 @@ function sample(): any {
           { how: "email", value: "help@law.sample.example" },
           { how: "mail", value: "1 Main St" },
         ],
-        basis: "M-11",
+        basis: "2026-10-01 source 11",
       },
     ],
     holidays: [
@@ -252,15 +258,15 @@ function sample(): any {
           { date: "2026-07-04", name: "Summer" },
         ],
         status: "researched",
-        basis: "M-12",
+        basis: "2026-10-01 source 12",
       },
-      { year: 2024, days: [{ date: "2024-02-29", name: "Leap" }], status: "researched", basis: "M-12" },
+      { year: 2024, days: [{ date: "2024-02-29", name: "Leap" }], status: "researched", basis: "2026-10-01 source 12" },
       {
         year: 2026,
         offices: ["Clerk", { venue: "code_complaint" }],
         days: [{ date: "2026-03-02", name: "Clerk's day" }],
         status: "ruled",
-        basis: "K6",
+        basis: "entry k00006",
       },
     ],
   };
@@ -339,19 +345,21 @@ test("Identity: id pattern, name, non-empty covers, test flag", () => {
 });
 
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
-test("Patterns ({re, flags} from i and u) and bases (measurement, dated entry, ruling, UNMEASURED; TEST only in a test profile)", () => {
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+test("Patterns ({re, flags} from i and u) and bases (dated reading, ruling entry, not yet re-read, UNMEASURED; TEST only in a test profile)", () => {
   for (const b of [
-    "M-157",
-    "2026-07-30",
-    "D-149",
-    "DEC-13",
-    "K4",
+    "2026-10-01 source 157",
+    "2026-07-30 https://example.org/page",
+    "entry d00149",
+    "entry dc0013",
+    "entry k00004",
     "UNMEASURED",
-    "M-119, M-132",
-    "M-119 LEG",
-    "M-157 (4)",
-    "2026-08-03, M-24",
-    "M-1; D-2",
+    "2026-10-01 source 119; 2026-10-01 source 132",
+    "2026-10-01 source 119 LEG",
+    "2026-10-01 source 157 (4)",
+    "2026-08-03 Cal. Gov. Code § 7922.535(a), (b)",
+    "2026-10-01 source 1; entry d00002",
+    "NOT_YET_REREAD",
   ] as any[])
     assert.ok(
       breakIt((p: any) => {
@@ -359,7 +367,26 @@ test("Patterns ({re, flags} from i and u) and bases (measurement, dated entry, r
       }).ok,
       b,
     );
-  for (const b of ["", "measured", "M-", "m-157", "Roadmap §8", "M-1,", "unmeasured", 5] as any[])
+  for (const b of [
+    "",
+    "measured",
+    "M-",
+    "M-157",
+    "D-149",
+    "DEC-13",
+    "K4",
+    "2026-07-30",
+    "2026-02-30 page",
+    "entry K4",
+    "entry 372vk",
+    "entry 372vki",
+    "Roadmap §8",
+    "2026-10-01 page;",
+    "NOT_YET_REREAD; entry 372vkk",
+    "not_yet_reread",
+    "unmeasured",
+    5,
+  ] as any[])
     assert.ok(
       breakIt((p: any) => {
         p.search_terms[0].basis = b;
@@ -833,7 +860,7 @@ test("Practice, search_terms and records_laws", () => {
   assert.ok(
     hasError(
       breakIt((p: any) => {
-        p.practice.agenda_due_days = { value: 3, basis: "M-1" };
+        p.practice.agenda_due_days = { value: 3, basis: "2026-10-01 source 1" };
       }),
       "unknown_section",
       "practice.agenda_due_days",
@@ -1029,7 +1056,7 @@ test("Validate codes: each named code is reported for its fault", () => {
       }),
     host_conflict: () =>
       breakIt((p: any) => {
-        p.mixed_hosts.push({ host: "record.sample.example", why: "x", basis: "M-1" });
+        p.mixed_hosts.push({ host: "record.sample.example", why: "x", basis: "2026-10-01 source 1" });
       }),
     value_invalid: () =>
       breakIt((p: any) => {
@@ -1040,7 +1067,7 @@ test("Validate codes: each named code is reported for its fault", () => {
 
   assert.ok(
     breakIt((p: any) => {
-      p.mixed_hosts.push({ host: "api.shared.example", why: "shared", basis: "M-1" });
+      p.mixed_hosts.push({ host: "api.shared.example", why: "shared", basis: "2026-10-01 source 1" });
     }).ok,
   );
 });
@@ -1586,14 +1613,14 @@ test("Lists are unioned in order; equal entries kept once carrying both bases; l
   b.name = "Two";
   b.covers = ["Two"];
   b.search_terms = [
-    { term: "second", basis: "M-10" },
-    { term: "sample", basis: "M-11" },
+    { term: "second", basis: "2026-10-01 source 10" },
+    { term: "sample", basis: "2026-10-01 source 11" },
   ];
   b.spaces.fund.label = "ledger fund";
-  b.spaces.fund.forms[0].basis = "M-12";
+  b.spaces.fund.forms[0].basis = "2026-10-01 source 12";
   b.vocabulary.bodies = [
-    { pattern: { re: "Board$" }, basis: "M-13" },
-    { pattern: { re: "Council$" }, basis: "M-7" },
+    { pattern: { re: "Board$" }, basis: "2026-10-01 source 13" },
+    { pattern: { re: "Council$" }, basis: "2026-10-01 source 7" },
   ];
   const c: any = combine([a, b]);
   assert.equal(c.ok, true, JSON.stringify(c.errors));
@@ -1604,7 +1631,7 @@ test("Lists are unioned in order; equal entries kept once carrying both bases; l
   const s = c.view.search_terms[0];
   assert.deepEqual(s.bases, [
     { profile: "sample-town", basis: "UNMEASURED" },
-    { profile: "sample-two", basis: "M-11" },
+    { profile: "sample-two", basis: "2026-10-01 source 11" },
   ]);
   assert.equal(s.profile, "sample-town");
   assert.deepEqual(
@@ -1640,7 +1667,7 @@ test("One-value facts are kept only when every giver agrees; otherwise withheld 
   delete b.crosswalks;
   b.practice.minutes_due_days.value = 30;
   b.systems[0].origin = "other.record";
-  b.systems.push({ origin: "town.record", name: "x", hosts: ["www.sample.example"], basis: "M-1" });
+  b.systems.push({ origin: "town.record", name: "x", hosts: ["www.sample.example"], basis: "2026-10-01 source 1" });
   b.mixed_hosts = [];
   b.vocabulary.file_numbers[0].system = "other.record";
   b.spaces.enactment.kinds[0].floor.system = "other.record";
@@ -1683,7 +1710,7 @@ test("One-value facts are kept only when every giver agrees; otherwise withheld 
   d.id = "sample-three";
   d.name = "Three";
   d.covers = ["Three"];
-  d.spaces.enactment.kinds[0].floor.basis = "M-99";
+  d.spaces.enactment.kinds[0].floor.basis = "2026-10-01 source 99";
   const e: any = combine([a, d]);
   assert.deepEqual(e.conflicts, []);
   assert.equal(e.view.spaces.enactment.kinds[0].floor.first, 100);
@@ -1694,7 +1721,13 @@ test("One-value facts are kept only when every giver agrees; otherwise withheld 
   f.name = "Four";
   f.covers = ["Four"];
   f.systems = [
-    { origin: "four.record", name: "x", hosts: ["api.shared.example"], path: { re: "^/four/" }, basis: "M-1" },
+    {
+      origin: "four.record",
+      name: "x",
+      hosts: ["api.shared.example"],
+      path: { re: "^/four/" },
+      basis: "2026-10-01 source 1",
+    },
   ];
   f.vocabulary.file_numbers = [];
   delete f.spaces.enactment.kinds;
@@ -1969,9 +2002,15 @@ test("The first profile's action sections: the product's earlier action kinds, t
     request_for_comment: undefined,
     other: undefined,
   });
-  const tieredBases: any = { public_comment: "K2785", brown_act_demand: "K2785", party_participation: "K2780" };
+  // A ruling's basis names the entry recording it.
+  // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+  const tieredBases: any = {
+    public_comment: "entry gjhe2c",
+    brown_act_demand: "entry dt313m",
+    party_participation: "entry gyxb5n",
+  };
   for (const k of f.action_kinds)
-    if (k.tier !== undefined) assert.equal(k.basis, tieredBases[k.kind] ?? "D-182", k.kind);
+    if (k.tier !== undefined) assert.equal(k.basis, tieredBases[k.kind] ?? "entry 372vkk", k.kind);
   const rr = f.action_kinds.find((k: any) => k.kind === "records_request");
   assert.deepEqual(rr.laws, ["California Public Records Act", "Oakland Sunshine Ordinance"]);
   const d = f.deadlines.find((x: any) => x.rule === "records_response");
@@ -2000,15 +2039,30 @@ test("The first profile's action sections: the product's earlier action kinds, t
   assert.ok(t.action_kinds.some((x: any) => x.tier === 3 && !(x.template && x.template.use === "file")));
 });
 
-test("Basis grammar: tokens, a qualifying word, joined by ', ' or '; '", () => {
-  for (const b of ["M-1 LEG", "K12; DEC-3", "2026-08-03, M-24", "D-149 (4)"] as any[])
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+test("Basis grammar: dated readings and ruling entries joined by '; '", () => {
+  for (const b of [
+    "2026-10-01 source 1 LEG",
+    "entry k00012; entry dc0003",
+    "2026-08-03 Cal. Gov. Code §§ 7922.530(a), 7922.535; entry 372vkk",
+    "entry d00149",
+  ] as any[])
     assert.ok(
       breakIt((p: any) => {
         p.systems[0].basis = b;
       }).ok,
       b,
     );
-  for (const b of ["LEG M-1", "M-1 and M-2", "X-1", "M-1,,M-2", "2026-8-3"] as any[])
+  for (const b of [
+    "LEG M-1",
+    "M-1 and M-2",
+    "X-1",
+    "M-1,,M-2",
+    "2026-8-3 page",
+    "2026-08-03 page;; entry 372vkk",
+    "entry 372vkk page",
+    "2026-08-03",
+  ] as any[])
     assert.ok(
       hasError(
         breakIt((p: any) => {
@@ -2089,7 +2143,7 @@ test("Labels and citations joined with '; ', laws unioned, an extension one valu
   b.id = "sample-two";
   b.name = "Two";
   b.covers = ["Two"];
-  b.records_laws.push({ level: "city", name: "Open Town Bylaw", citation: "OTB § 1", basis: "M-1" });
+  b.records_laws.push({ level: "city", name: "Open Town Bylaw", citation: "OTB § 1", basis: "2026-10-01 source 1" });
   b.action_kinds[0].label = "request for records";
   b.action_kinds[0].laws = ["Open Town Bylaw", "Records Law"];
   b.deadlines[0].citation = "RL § 2(a)";
@@ -2164,7 +2218,7 @@ test("lawLevels: federal, state, county, city in that order, the one vocabulary 
   const v: any = combine([
     sample(),
     two((b: any) => {
-      b.records_laws.push({ level: "federal", name: "Federal Act", citation: "F § 1", basis: "M-1" });
+      b.records_laws.push({ level: "federal", name: "Federal Act", citation: "F § 1", basis: "2026-10-01 source 1" });
     }),
   ]).view;
   assert.deepEqual(
@@ -2382,15 +2436,15 @@ test("Combine: legal organisations unioned; a year's holidays one value, withhel
   const a: any = sample();
   const same: any = two((b: any) => {
     b.holidays[0].days = b.holidays[0].days.slice().reverse();
-    b.holidays[0].basis = "M-40";
-    b.legal_organisations[0].basis = "M-41";
+    b.holidays[0].basis = "2026-10-01 source 40";
+    b.legal_organisations[0].basis = "2026-10-01 source 41";
   });
   const e: any = combine([a, same]);
   assert.deepEqual(e.conflicts, []);
   assert.equal(e.view.legal_organisations.length, 1);
   assert.deepEqual(e.view.legal_organisations[0].bases, [
-    { profile: "sample-town", basis: "M-11" },
-    { profile: "sample-two", basis: "M-41" },
+    { profile: "sample-town", basis: "2026-10-01 source 11" },
+    { profile: "sample-two", basis: "2026-10-01 source 41" },
   ]);
   const y = e.view.holidays.find((h: any) => h.year === 2026);
   assert.deepEqual(
@@ -2399,17 +2453,17 @@ test("Combine: legal organisations unioned; a year's holidays one value, withhel
     "order is no disagreement",
   );
   assert.deepEqual(y.bases, [
-    { profile: "sample-town", basis: "M-12" },
-    { profile: "sample-two", basis: "M-40" },
+    { profile: "sample-town", basis: "2026-10-01 source 12" },
+    { profile: "sample-two", basis: "2026-10-01 source 40" },
   ]);
   const b: any = two((x: any) => {
     x.holidays[0].days.push({ date: "2026-11-26", name: "Harvest" });
-    x.holidays.push({ year: 2027, days: [], status: "researched", basis: "M-1" });
+    x.holidays.push({ year: 2027, days: [], status: "researched", basis: "2026-10-01 source 1" });
     x.legal_organisations.push({
       name: "Other Centre",
       evaluates: ["code_complaint"],
       contacts: [{ how: "web", value: "https://o.example" }],
-      basis: "M-1",
+      basis: "2026-10-01 source 1",
     });
   });
   const c: any = combine([a, b]);
@@ -2507,7 +2561,7 @@ test("A kind's advisory and an office's oversight under one role and body are on
   const b: any = two((x: any) => {
     x.action_kinds[2].advisory = "Consult counsel.";
     x.counterparties[1].oversight = false;
-    x.counterparties[1].basis = "M-2";
+    x.counterparties[1].basis = "2026-10-01 source 2";
   });
   const c: any = combine([a, b]);
   assert.deepEqual(c.conflicts.map((x: any) => x.at).sort(), [
@@ -2519,8 +2573,8 @@ test("A kind's advisory and an office's oversight under one role and body are on
   assert.equal(aud.length, 1, "the office is kept once; only its marker is withheld");
   assert.equal(aud[0].oversight, undefined);
   assert.deepEqual(aud[0].bases, [
-    { profile: "sample-town", basis: "DEC-2" },
-    { profile: "sample-two", basis: "M-2" },
+    { profile: "sample-town", basis: "entry dc0002" },
+    { profile: "sample-two", basis: "2026-10-01 source 2" },
   ]);
 
   const d: any = two((x: any) => {
@@ -2575,7 +2629,7 @@ test("The test profile supplies law levels, oversight, a Tier 2 advisory, eviden
       evaluates: ["constitutional_claim"],
       defends: true,
       contacts: [{ how: "web", value: "https://firstamendmentcoalition.org" }],
-      basis: "K303, 2026-10-11 actions-law",
+      basis: "NOT_YET_REREAD",
     },
   ]);
   const tier3 = new Set(f.action_kinds.filter((k: any) => k.tier === 3).map((k: any) => k.kind));
@@ -2606,8 +2660,7 @@ test("The test profile supplies law levels, oversight, a Tier 2 advisory, eviden
 
   assert.ok(f.action_kinds.every((k: any) => k.evidence === undefined));
 
-  for (const c of f.counterparties.filter((x: any) => x.oversight))
-    assert.match(c.basis, /^2026-10-05 time-law(, 2026-10-05 legistar-events)?$/, c.role);
+  for (const c of f.counterparties.filter((x: any) => x.oversight)) assert.equal(c.basis, "NOT_YET_REREAD", c.role);
 });
 
 test("Locale: {value, basis}, one well-formed BCP 47 tag; one value in combine", () => {
@@ -2668,7 +2721,7 @@ test("Locale: {value, basis}, one well-formed BCP 47 tag; one value in combine",
   const agree: any = combine([
     sample(),
     two((b: any) => {
-      b.locale.basis = "M-2";
+      b.locale.basis = "2026-10-01 source 2";
     }),
   ]);
   assert.deepEqual(agree.conflicts, []);
@@ -2969,7 +3022,10 @@ test("Evidence: {standard (at most 200 characters), accepts (non-empty {grade, c
     { ...e, bases: undefined, profile: undefined },
     { ...sample().action_kinds[1].evidence, bases: undefined, profile: undefined },
   );
-  assert.deepEqual([e.profile, e.basis, e.bases], ["sample-town", "M-13", [{ profile: "sample-town", basis: "M-13" }]]);
+  assert.deepEqual(
+    [e.profile, e.basis, e.bases],
+    ["sample-town", "2026-10-01 source 13", [{ profile: "sample-town", basis: "2026-10-01 source 13" }]],
+  );
   for (const k of v.action_kinds.filter((x: any) => x.kind !== "code_complaint"))
     assert.equal(k.evidence, undefined, k.kind);
 
@@ -3010,8 +3066,8 @@ test("A kind's evidence is one value per key: withheld and reported when profile
     assert.deepEqual(
       x.values.map((y: any) => [y.profile, y.basis]),
       [
-        ["sample-town", "M-13"],
-        ["sample-two", "M-13"],
+        ["sample-town", "2026-10-01 source 13"],
+        ["sample-two", "2026-10-01 source 13"],
       ],
     );
     assert.equal(x.code, "action_kinds");
@@ -3023,16 +3079,16 @@ test("A kind's evidence is one value per key: withheld and reported when profile
   const e: any = combine([
     a,
     two((b: any) => {
-      b.action_kinds[1].evidence.basis = "K9";
+      b.action_kinds[1].evidence.basis = "entry k00009";
     }),
   ]);
   assert.deepEqual(e.conflicts, []);
   const ev = e.view.action_kinds.find((y: any) => y.kind === "code_complaint").evidence;
   assert.deepEqual(ev.bases, [
-    { profile: "sample-town", basis: "M-13" },
-    { profile: "sample-two", basis: "K9" },
+    { profile: "sample-town", basis: "2026-10-01 source 13" },
+    { profile: "sample-two", basis: "entry k00009" },
   ]);
-  assert.deepEqual([ev.profile, ev.basis], ["sample-town", "M-13"]);
+  assert.deepEqual([ev.profile, ev.basis], ["sample-town", "2026-10-01 source 13"]);
 
   const one: any = combine([
     a,
@@ -3241,14 +3297,23 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
     ),
   );
 
-  for (const b of ["K921", "K921, K924", "K1; K2"] as any[])
+  for (const b of ["entry k00921", "entry k00921; entry k00924", "entry k00001; entry k00002"] as any[])
     assert.ok(
       breakIt((p: any) => {
         p.action_kinds[0].template.basis = b;
       }).ok,
       b,
     );
-  for (const b of ["M-1", "D-149", "DEC-13", "UNMEASURED", "TEST", "2026-09-01", "K"] as any[])
+  for (const b of [
+    "2026-10-01 source 1",
+    "K921",
+    "D-149",
+    "UNMEASURED",
+    "NOT_YET_REREAD",
+    "TEST",
+    "2026-09-01",
+    "K",
+  ] as any[])
     assert.ok(
       hasError(
         breakIt((p: any) => {
@@ -3279,7 +3344,7 @@ test("A template carries its whole attribution: {id, version, use, text, notes, 
   );
   assert.deepEqual(
     [k.template.profile, k.template.bases],
-    ["sample-town", [{ profile: "sample-town", basis: "K921" }]],
+    ["sample-town", [{ profile: "sample-town", basis: "entry k00921" }]],
   );
 });
 
@@ -3405,7 +3470,7 @@ test("Time_zone: {value, status, basis}, an IANA name (Area/Location or UTC); on
   const same: any = combine([
     sample(),
     two((b: any) => {
-      tz(b).basis = "M-99";
+      tz(b).basis = "2026-10-01 source 99";
     }),
   ]);
   assert.deepEqual(same.conflicts, []);
@@ -3414,8 +3479,8 @@ test("Time_zone: {value, status, basis}, an IANA name (Area/Location or UTC); on
     ["America/Toronto", "researched", "sample-town"],
   );
   assert.deepEqual(same.view.time_zone.bases, [
-    { profile: "sample-town", basis: "M-14" },
-    { profile: "sample-two", basis: "M-99" },
+    { profile: "sample-town", basis: "2026-10-01 source 14" },
+    { profile: "sample-two", basis: "2026-10-01 source 99" },
   ]);
   for (const change of [
     (z: any) => {
@@ -3423,7 +3488,7 @@ test("Time_zone: {value, status, basis}, an IANA name (Area/Location or UTC); on
     },
     (z: any) => {
       z.status = "ruled";
-      z.basis = "K1";
+      z.basis = "entry k00001";
     },
   ] as any[]) {
     const c = combine([sample(), two((b: any) => change(tz(b)))]);
@@ -3614,12 +3679,15 @@ test("Hours: {weekly: [{day, open, close}], status, basis} on a counterparty or 
   const v: any = combine([sample()]).view;
   const clerk = v.counterparties.find((c: any) => c.role === "Clerk");
   assert.deepEqual(clerk.hours.weekly, sample().counterparties[0].hours.weekly);
-  assert.deepEqual([clerk.hours.status, clerk.hours.basis, clerk.hours.profile], ["researched", "M-15", "sample-town"]);
+  assert.deepEqual(
+    [clerk.hours.status, clerk.hours.basis, clerk.hours.profile],
+    ["researched", "2026-10-01 source 15", "sample-town"],
+  );
   assert.equal(v.counterparties.find((c: any) => c.role === "Auditor").hours, undefined);
   const venue = v.action_kinds.find((k: any) => k.kind === "records_request").venue;
   assert.deepEqual(
     [venue.hours.status, venue.hours.basis, venue.hours.bases],
-    ["ruled", "K5", [{ profile: "sample-town", basis: "K5" }]],
+    ["ruled", "entry k00005", [{ profile: "sample-town", basis: "entry k00005" }]],
   );
   assert.equal(v.action_kinds.find((k: any) => k.kind === "code_complaint").venue.hours, undefined);
 });
@@ -3728,14 +3796,14 @@ test("Combine keys a year's holidays by year and offices: each is one value, wit
 
   const same: any = two((b: any) => {
     b.holidays[2].offices.reverse();
-    b.holidays[2].basis = "K7";
+    b.holidays[2].basis = "entry k00007";
   });
   const e: any = combine([a, same]);
   assert.deepEqual(e.conflicts, []);
   const office = e.view.holidays.find((h: any) => h.offices);
   assert.deepEqual(office.bases, [
-    { profile: "sample-town", basis: "K6" },
-    { profile: "sample-two", basis: "K7" },
+    { profile: "sample-town", basis: "entry k00006" },
+    { profile: "sample-two", basis: "entry k00007" },
   ]);
   assert.equal(office.status, "ruled");
 
@@ -3760,7 +3828,7 @@ test("Combine keys a year's holidays by year and offices: each is one value, wit
     a,
     two((b: any) => {
       b.holidays[0].status = "ruled";
-      b.holidays[0].basis = "K8";
+      b.holidays[0].basis = "entry k00008";
     }),
   ]);
   assert.deepEqual(
@@ -3779,7 +3847,8 @@ test("Combine keys a year's holidays by year and offices: each is one value, wit
 });
 
 // canon:cgwq62 — A profile's holidays, office hours, weekend and zone are researched facts
-test("Status on every holiday entry, hours and time_zone: researched on a measurement, ruled on a ruling; UNMEASURED never", () => {
+// canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
+test("Status on every holiday entry, hours and time_zone: researched on a dated reading, ruled on a ruling's entry; UNMEASURED never", () => {
   const facts: any = [
     ["time_zone", tz],
     ["counterparties[0].hours", clerkHours],
@@ -3787,7 +3856,12 @@ test("Status on every holiday entry, hours and time_zone: researched on a measur
     ["holidays[0]", (p: any) => p.holidays[0]],
   ];
   for (const [at, get] of facts) {
-    for (const b of ["M-187", "2026-10-01", "M-1, M-2", "M-193 (2); 2026-10-01"] as any[])
+    for (const b of [
+      "2026-10-01 source 187",
+      "2026-10-01 source 1; 2026-10-01 source 2",
+      "2026-10-01 https://www.oaklandca.gov/holidays (2)",
+      "NOT_YET_REREAD",
+    ] as any[])
       assert.ok(
         breakIt((p: any) => {
           get(p).status = "researched";
@@ -3795,7 +3869,7 @@ test("Status on every holiday entry, hours and time_zone: researched on a measur
         }).ok,
         `${at} researched ${b}`,
       );
-    for (const b of ["K925", "D-1", "DEC-2", "K1, D-2"] as any[])
+    for (const b of ["entry k00925", "entry d00001", "entry dc0002", "entry k00001; entry d00002"] as any[])
       assert.ok(
         breakIt((p: any) => {
           get(p).status = "ruled";
@@ -3803,7 +3877,13 @@ test("Status on every holiday entry, hours and time_zone: researched on a measur
         }).ok,
         `${at} ruled ${b}`,
       );
-    for (const b of ["K925", "D-1", "M-1, K2"] as any[])
+    for (const b of [
+      "entry k00925",
+      "entry d00001",
+      "2026-10-01 source 1; entry k00002",
+      "2026-10-01",
+      "M-187",
+    ] as any[])
       assert.ok(
         hasError(
           breakIt((p: any) => {
@@ -3815,7 +3895,7 @@ test("Status on every holiday entry, hours and time_zone: researched on a measur
         ),
         `${at} researched ${b}`,
       );
-    for (const b of ["M-187", "2026-10-01", "K1; M-2"] as any[])
+    for (const b of ["2026-10-01 source 187", "NOT_YET_REREAD", "K925", "entry k00001; 2026-10-01 source 2"] as any[])
       assert.ok(
         hasError(
           breakIt((p: any) => {
@@ -3892,7 +3972,7 @@ test("Status on every holiday entry, hours and time_zone: researched on a measur
   );
 });
 
-test("The test profile supplies templates, hours, zones and holidays; the first holds the calendar only as researched, with its measurements, and no template", () => {
+test("The test profile supplies templates, hours, zones and holidays; the first holds the calendar only as researched, not yet re-read, and no template", () => {
   const t: any = get(TEST);
 
   const tpls = t.action_kinds.filter((k: any) => k.template);
@@ -3939,12 +4019,12 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
 
   assert.ok(f.action_kinds.every((k: any) => k.template === undefined));
 
-  assert.deepEqual(f.time_zone, { value: "America/Los_Angeles", status: "researched", basis: "M-187" });
+  assert.deepEqual(f.time_zone, { value: "America/Los_Angeles", status: "researched", basis: "NOT_YET_REREAD" });
   const auditor = f.counterparties.find((c: any) => c.role === "City Auditor");
   assert.deepEqual(auditor.hours, {
     weekly: ["mon", "tue", "wed", "thu", "fri"].map((day: any) => ({ day, open: "08:30", close: "17:00" })),
     status: "researched",
-    basis: "M-192",
+    basis: "NOT_YET_REREAD",
   });
   for (const role of ["Controller", "City Council", "Civil Grand Jury", "State Controller"] as any[])
     assert.equal(
@@ -3959,7 +4039,7 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
       { day: "fri", open: "08:30", close: "14:00" },
     ],
     status: "researched",
-    basis: "M-193",
+    basis: "NOT_YET_REREAD",
   });
   assert.equal(
     f.action_kinds.find((k: any) => k.kind === "records_request").venue.hours,
@@ -3968,18 +4048,25 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
   );
   const dates = (h: any) => h.days.map((d: any) => d.date.slice(5));
 
-  const byBasis = Object.fromEntries(f.holidays.filter((h: any) => !h.list).map((h: any) => [h.basis, h]));
-  assert.deepEqual(
-    Object.keys(byBasis).sort(),
-    ["M-189", "M-190", "M-191"],
-    "M-188 (county) governs no profile office",
+  const office = (o: any) => (typeof o === "string" ? o : `venue:${o.venue}`);
+  const byOffices = Object.fromEntries(
+    f.holidays.filter((h: any) => !h.list).map((h: any) => [h.offices.map(office).join(","), h]),
   );
+  const PETITION = "venue:records_petition",
+    CITY = "Controller,City Council,City Auditor",
+    STATE = "State Controller";
+  assert.deepEqual(
+    Object.keys(byOffices).sort(),
+    [CITY, STATE, PETITION].sort(),
+    "the county's list governs no office",
+  );
+  assert.ok(f.holidays.filter((h: any) => !h.list).every((h: any) => h.basis === "NOT_YET_REREAD"));
   assert.ok(
     f.holidays.filter((h: any) => !h.list).every((h: any) => h.year === 2026 && h.status === "researched"),
     "2026 only, researched; 2027 not published",
   );
-  assert.deepEqual(byBasis["M-189"].offices, [{ venue: "records_petition" }]);
-  assert.deepEqual(dates(byBasis["M-189"]), [
+  assert.deepEqual(byOffices[PETITION].offices, [{ venue: "records_petition" }]);
+  assert.deepEqual(dates(byOffices[PETITION]), [
     "01-01",
     "01-19",
     "02-12",
@@ -3995,14 +4082,14 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
     "11-27",
     "12-25",
   ]);
-  assert.deepEqual(byBasis["M-190"].offices, ["Controller", "City Council", "City Auditor"]);
+  assert.deepEqual(byOffices[CITY].offices, ["Controller", "City Council", "City Auditor"]);
   assert.deepEqual(
-    dates(byBasis["M-190"]),
+    dates(byOffices[CITY]),
     ["01-01", "01-19", "02-16", "03-31", "05-25", "06-19", "07-04", "09-07", "11-26", "11-27", "12-25"],
     "09-09 and 11-11 ((HVA) If applicable) left out, undetermined; 07-04 with no weekday in its place",
   );
-  assert.deepEqual(byBasis["M-191"].offices, ["State Controller"]);
-  assert.deepEqual(dates(byBasis["M-191"]), [
+  assert.deepEqual(byOffices[STATE].offices, ["State Controller"]);
+  assert.deepEqual(dates(byOffices[STATE]), [
     "01-01",
     "01-19",
     "02-16",
@@ -4022,17 +4109,20 @@ test("The test profile supplies templates, hours, zones and holidays; the first 
   );
 
   const fv: any = combine([FIRST]).view;
-  assert.deepEqual([fv.time_zone.status, fv.time_zone.basis, fv.time_zone.profile], ["researched", "M-187", FIRST]);
+  assert.deepEqual(
+    [fv.time_zone.status, fv.time_zone.basis, fv.time_zone.profile],
+    ["researched", "NOT_YET_REREAD", FIRST],
+  );
   assert.deepEqual(fv.counterparties.find((c: any) => c.role === "City Auditor").hours.bases, [
-    { profile: FIRST, basis: "M-192" },
+    { profile: FIRST, basis: "NOT_YET_REREAD" },
   ]);
-  assert.deepEqual(fv.action_kinds.find((k: any) => k.kind === "records_petition").venue.hours.basis, "M-193");
+  assert.deepEqual(fv.action_kinds.find((k: any) => k.kind === "records_petition").venue.hours.basis, "NOT_YET_REREAD");
   assert.deepEqual(
     fv.holidays.filter((h: any) => !h.list).map((h: any) => [h.basis, h.status, h.profile]),
     [
-      ["M-189", "researched", FIRST],
-      ["M-190", "researched", FIRST],
-      ["M-191", "researched", FIRST],
+      ["NOT_YET_REREAD", "researched", FIRST],
+      ["NOT_YET_REREAD", "researched", FIRST],
+      ["NOT_YET_REREAD", "researched", FIRST],
     ],
   );
 });
@@ -4048,7 +4138,7 @@ test("A kind's template, an office's hours and a venue's hours are one value per
     },
     "action_kinds[records_request].venue.hours": (b: any) => {
       b.action_kinds[0].venue.hours.status = "researched";
-      b.action_kinds[0].venue.hours.basis = "M-3";
+      b.action_kinds[0].venue.hours.basis = "2026-10-01 source 3";
     },
   };
   for (const [at, fn] of Object.entries<any>(changes)) {
@@ -4077,18 +4167,18 @@ test("A kind's template, an office's hours and a venue's hours are one value per
   const e: any = combine([
     a,
     two((b: any) => {
-      b.action_kinds[0].template.basis = "K924";
-      b.counterparties[0].hours.basis = "M-77";
+      b.action_kinds[0].template.basis = "entry k00924";
+      b.counterparties[0].hours.basis = "2026-10-01 source 77";
     }),
   ]);
   assert.deepEqual(e.conflicts, []);
   assert.deepEqual(e.view.action_kinds[0].template.bases, [
-    { profile: "sample-town", basis: "K921" },
-    { profile: "sample-two", basis: "K924" },
+    { profile: "sample-town", basis: "entry k00921" },
+    { profile: "sample-two", basis: "entry k00924" },
   ]);
   assert.deepEqual(e.view.counterparties[0].hours.bases, [
-    { profile: "sample-town", basis: "M-15" },
-    { profile: "sample-two", basis: "M-77" },
+    { profile: "sample-town", basis: "2026-10-01 source 15" },
+    { profile: "sample-two", basis: "2026-10-01 source 77" },
   ]);
   const one: any = combine([
     a,
@@ -4099,8 +4189,8 @@ test("A kind's template, an office's hours and a venue's hours are one value per
     }),
   ]);
   assert.deepEqual(one.conflicts, []);
-  assert.equal(one.view.counterparties[0].hours.basis, "M-15");
-  assert.equal(one.view.action_kinds[0].venue.hours.basis, "K5");
+  assert.equal(one.view.counterparties[0].hours.basis, "2026-10-01 source 15");
+  assert.equal(one.view.action_kinds[0].venue.hours.basis, "entry k00005");
   assert.equal(one.view.action_kinds[0].template.id, "TPL-sample-request");
 });
 

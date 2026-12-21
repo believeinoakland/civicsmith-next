@@ -226,7 +226,7 @@ test("Vote_values {value, label, citation, basis} and response_statuses {status,
     );
     assert.ok(
       breakF((p: any) => {
-        p.vocabulary[key] = [{ [name]: "x", label: "X", citation: "C", basis: "M-1" }];
+        p.vocabulary[key] = [{ [name]: "x", label: "X", citation: "C", basis: "2026-10-01 source 1" }];
       }).ok,
       `${key} in a real profile`,
     );
@@ -781,7 +781,7 @@ test("The first profile's Legistar schemes: PersonId, BodyId and OfficeRecordId,
     assert.ok(x, scheme);
     assert.deepEqual(
       [x.entity_kinds, x.space, x.systems, x.basis],
-      [[kind], space, ["oakland.legistar"], "2026-10-05 legistar-events"],
+      [[kind], space, ["oakland.legistar"], "NOT_YET_REREAD"],
       scheme,
     );
     assert.ok(
@@ -834,7 +834,7 @@ test("The first profile's counterparties: Legistar BodyIds, the Auditor and Fina
 
   for (const c of f.counterparties.filter((x: any) => x.ids)) {
     assert.ok(name(c.ids.body.id), c.role);
-    assert.match(c.basis, /2026-10-05 legistar-events/, c.role);
+    assert.equal(c.basis, "NOT_YET_REREAD", c.role);
   }
 
   for (const role of ["Controller", "City Council", "City Auditor"] as any[])
@@ -862,7 +862,7 @@ test("The first profile's member_types: Member and Chair on city_council, electe
       ["Chair", "city_council", "elected"],
     ],
   );
-  for (const e of f.vocabulary.member_types) assert.match(e.basis, /2026-10-05 legistar-events/);
+  for (const e of f.vocabulary.member_types) assert.equal(e.basis, "NOT_YET_REREAD");
 
   const council = new Set(
     OFFICE_RECORDS.filter((r: any) => r.OfficeRecordBodyId === 1).map((r: any) => r.OfficeRecordPersonId),

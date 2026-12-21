@@ -1,5 +1,6 @@
 import type { BoundRow, BoundStatement, ReadBoundsTable } from "../contract.ts";
 
+// canon:s3h044 — A published size limit counts a megabyte as 1,048,576 bytes, and a file's size is stated in the same unit as its limit
 const kib = 1024;
 const mib = 1_048_576;
 const gib = 1_073_741_824;
@@ -7,8 +8,10 @@ const mb50 = 52_428_800;
 const mb100 = 104_857_600;
 
 // The light kinds are read inline at their standard, never above 50 MB; every other kind answers its alpha figure.
+// Either is only the inline bound: a file above it and within its standard is read in the background, never refused.
 const lightKinds: readonly string[] = Object.freeze(["text", "csv", "tsv", "json", "xml"]);
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
+// To be set from the byte ledger once measured on the new bundle.
 const lightInline = mb50;
 
 type Key<K extends string, N extends string> = `limit.${K}.${N}`;
@@ -46,7 +49,7 @@ function light<K extends string>(kind: K, alphaBytes: number, standardBytes: num
 }
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; TAR, GZ and 7z, not RAR
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 const table: ReadBoundsTable = {
   text: {
@@ -57,8 +60,8 @@ const table: ReadBoundsTable = {
   },
   csv: light("csv", 17 * mib, mb50),
   tsv: light("tsv", 24 * mib, mb50),
-  json: light("json", 24 * mib, mb50),
-  xml: { ...light("xml", 24 * mib, mb50), tag: same(64 * kib, "xml", "tag") },
+  json: light("json", 24 * mib, mb100),
+  xml: { ...light("xml", 24 * mib, mb100), tag: same(64 * kib, "xml", "tag") },
   archive: {
     uploaded_bytes: row(524_288_000, 256 * mib, 524_288_000, "limit.archive.uploaded_bytes"),
     unpacked_bytes: row(2 * gib, 256 * mib, 2 * gib, "limit.archive.unpacked_bytes"),

@@ -170,7 +170,7 @@ export function parseInstant(s: string): number | null {
  * The runtime's time-zone data and ICU versions, or `unknown` where it does not state them. Read from the runtime's
  * own description, never from a clock.
  */
-// canon:h2szh7 — Every computed answer carries a trace, down to the time-zone data's version
+// canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export function runtimeVersions(): Runtime {
   const p = (globalThis as { process?: { versions?: Record<string, unknown> } }).process;
   const v = p?.versions;

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FOIA_QUOTES, FOIA_SOURCE, RETRIEVED } from "./fixtures/foia-text.ts";
+import { FOIA_QUOTES, FOIA_SOURCE } from "./fixtures/foia-text.ts";
 import { get, validate } from "./support.ts";
 
 const FIRST: any = "oakland-alameda";
-const M: any = `${RETRIEVED} foia-text`;
+// The official text was read once; the shipped profile shows it not yet read again.
+const M: any = "NOT_YET_REREAD";
 const foia: any = () =>
   get(FIRST).records_laws.find((l: any) => l.level === "federal" && l.citation === "5 U.S.C. § 552");
 const hasError: any = (r: any, code: any, path: any) =>
@@ -19,7 +20,7 @@ test("The federal Freedom of Information Act is in the first profile, with its s
   const f: any = foia();
   assert.ok(f, "5 U.S.C. § 552 is a records_laws entry at level federal");
   assert.equal(f.name, "Freedom of Information Act");
-  assert.equal(f.basis, M, "the law rests on the 2026-10-21 reading of the official text");
+  assert.equal(f.basis, M, "the shipped law shows its official text not yet re-read");
   assert.deepEqual(
     f.stages.map((s: any) => s.stage),
     [

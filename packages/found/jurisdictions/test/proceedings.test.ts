@@ -3,17 +3,15 @@ import { test } from "node:test";
 import { combine, forumKinds, get, recordsHelpCitations, validate } from "./support.ts";
 
 const FIRST: any = "oakland-alameda";
-const dated: any = (b: any) =>
-  String(b)
-    .split(/, |; /)
-    .every((x: any) => /^\d{4}-\d{2}-\d{2}( \S+)?$/.test(x));
+// The shipped profile's facts show their sources not yet read again.
+const unread: any = (b: any) => b === "NOT_YET_REREAD";
 
 test("The first profile holds the four kinds of proceeding, each with a forum_kind, a sourced basis, and a forum of that kind", () => {
   const f: any = get(FIRST);
   assert.deepEqual(f.proceeding_kinds.map((k: any) => k.kind).sort(), ["appeal", "civil", "complaint", "writ"]);
   for (const k of f.proceeding_kinds) {
     assert.ok(forumKinds.includes(k.forum_kind), k.kind);
-    assert.ok(k.label && dated(k.basis), `${k.kind}: ${k.basis}`);
+    assert.ok(k.label && unread(k.basis), `${k.kind}: ${k.basis}`);
     assert.ok(
       (f.forums || []).some((x: any) => x.forum_kind === k.forum_kind),
       `no forum for ${k.kind}`,
@@ -33,7 +31,7 @@ test("Every flow is for a kind of the profile, once, with ordered stages reached
   for (const fl of f.proceeding_flows) {
     assert.ok(kinds.has(fl.kind) && !seen.has(fl.kind), fl.kind);
     seen.add(fl.kind);
-    assert.ok(fl.citation && dated(fl.basis));
+    assert.ok(fl.citation && unread(fl.basis));
     assert.ok(fl.stages.length >= 2);
     for (const s of fl.stages) assert.ok(s.label && s.reached_by.length);
   }
@@ -48,7 +46,7 @@ test("The first profile's forums include the county's Superior Court and the bod
   assert.ok(f.forums.some((x: any) => x.forum_kind === "court" && /Superior/.test(x.label) && /Alameda/.test(x.label)));
   assert.ok(f.forums.some((x: any) => x.forum_kind === "commission"));
   assert.equal(new Set(labels).size, labels.length);
-  for (const x of f.forums) assert.ok(dated(x.basis), x.label);
+  for (const x of f.forums) assert.ok(unread(x.basis), x.label);
   const c: any = combine([FIRST, FIRST]);
   assert.equal(c.view.proceeding_kinds.length, 4);
 });
@@ -60,7 +58,7 @@ test("The first profile carries a records_help block read from the statute, vali
   assert.equal(h.days, 10);
   assert.equal(h.extra_days, 14);
   assert.equal(h.status, "researched");
-  assert.ok(dated(h.basis));
+  assert.ok(unread(h.basis));
   assert.ok(h.extension_reasons.length === 6);
   for (const r of h.extension_reasons) assert.match(r.citation, /§ 7922\.535\(c\)\(\d\)/);
   for (const k of recordsHelpCitations) assert.match(h.citations[k], /§/, k);

@@ -64,7 +64,7 @@ test("Local_names is a known section; its kinds are office, law, program, place;
   );
 });
 
-test("Every entry, explanation and translation carries a basis; TEST only in a test profile; a translation rests on a measurement of its publication", () => {
+test("Every entry, explanation and translation carries a basis; TEST only in a test profile; a translation rests on a dated reading of its publication, or is not yet re-read", () => {
   for (const [path, fn] of [
     [
       "local_names[0].basis",
@@ -106,15 +106,24 @@ test("Every entry, explanation and translation carries a basis; TEST only in a t
         {
           name: "N",
           kind: "office",
-          basis: "M-1",
+          basis: "2026-10-01 source 1",
           translations: [{ locale: "es", text: "T", source: "https://x.example", basis }],
         },
       ],
     });
-  assert.ok(real("M-200").ok);
-  assert.ok(real("2026-10-08").ok);
-  assert.ok(real("M-200 ES, 2026-10-08").ok);
-  for (const b of ["K12", "DEC-157", "D-4", "UNMEASURED", "M-1, K12"] as any[])
+  assert.ok(real("2026-10-01 source 200").ok);
+  assert.ok(real("2026-10-08 https://x.example").ok);
+  assert.ok(real("2026-10-01 source 200 ES; 2026-10-08 https://x.example").ok);
+  assert.ok(real("NOT_YET_REREAD").ok);
+  for (const b of [
+    "entry k00012",
+    "entry dc0157",
+    "entry d00004",
+    "UNMEASURED",
+    "2026-10-08",
+    "M-200",
+    "2026-10-01 source 1; entry k00012",
+  ] as any[])
     assert.ok(hasError(real(b), "basis_invalid", "local_names[0].translations[0].basis"), b);
 
   const named: any = validate({
@@ -122,7 +131,12 @@ test("Every entry, explanation and translation carries a basis; TEST only in a t
     name: "Real",
     covers: ["Real"],
     local_names: [
-      { name: "N", kind: "place", basis: "UNMEASURED", explanations: [{ locale: "en", text: "x", basis: "DEC-157" }] },
+      {
+        name: "N",
+        kind: "place",
+        basis: "UNMEASURED",
+        explanations: [{ locale: "en", text: "x", basis: "entry dc0157" }],
+      },
     ],
   });
   assert.deepEqual(named, { ok: true, errors: [] });

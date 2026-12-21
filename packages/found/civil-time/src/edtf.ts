@@ -20,12 +20,15 @@ export interface BandDays {
 
 const level2 = (feature: EdtfFeature, whole: string): EdtfRefusal => refuse("edtf_unsupported", whole, { feature });
 
-// Seasons 21 to 23 at their widest across the two conventions in use for the northern hemisphere's meteorological
-// seasons; 24, winter, is the December that opens it or the January and February that close it.
+// Seasons 21 to 23 as the union of the northern hemisphere's meteorological and astronomical seasons, so no convention
+// is chosen: each opens on the meteorological first day and closes on the latest day this century on which the
+// solstice or equinox ending the astronomical season falls. Winter, 24, is taken apart below. While every profile is
+// northern the bands are fixed here; the first profile south of the equator makes them profile data.
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
 const seasons: Record<number, readonly [number, number, number, number]> = {
-  21: [3, 1, 5, 31],
-  22: [6, 1, 8, 31],
-  23: [9, 1, 11, 30],
+  21: [3, 1, 6, 21],
+  22: [6, 1, 9, 23],
+  23: [9, 1, 12, 22],
 };
 
 // Level 2 features, recognised before the level 1 grammar is tried, so each is refused by name.
@@ -100,7 +103,9 @@ function readDate(s: string, whole: string): Read | EdtfRefusal {
   if (mo >= 21 && mo <= 24) {
     if (ds !== undefined) return invalid;
     q.season = true;
-    if (mo === 24) return { lo: dayNumber(y, 1, 1), hi: dayNumber(y + 1, 2, monthLength(y + 1, 2)), q };
+    // Winter, 24: from 1 December of the year before to 21 March of the year after, so both conventions for which
+    // winter a year names, and both for where winter ends, lie within it.
+    if (mo === 24) return { lo: dayNumber(y - 1, 12, 1), hi: dayNumber(y + 1, 3, 21), q };
     const [m1, d1, m2, d2] = seasons[mo] as readonly [number, number, number, number];
     return { lo: dayNumber(y, m1, d1), hi: dayNumber(y, m2, d2), q };
   }

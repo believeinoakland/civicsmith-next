@@ -17,6 +17,7 @@ import {
   ratifyStatement,
   verifySshsig,
 } from "../contract.ts";
+import { PINNED } from "./fixtures.ts";
 import {
   armor,
   dearmor,
@@ -44,19 +45,6 @@ function flipSignatureBit(armored: string, bit: number): string {
   blob[at] = (blob[at] ?? 0) ^ (1 << (bit & 7));
   return armor(blob);
 }
-
-// A signature pinned from OpenSSH 9.6p1, so an ssh-keygen-made signature is checked on every machine.
-const PINNED = {
-  pub: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMAATz95Xd15iuuK5zLFjBydY8u2jG37egk1MvtDAph sparky-release",
-  msg: "hello bio release\n",
-  sig: `-----BEGIN SSH SIGNATURE-----
-U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg4wABPP3ld3XmK64rnMsWMHJ1jy
-7aMbft6CTUy+0MCmEAAAALYmlvLXJlbGVhc2UAAAAAAAAABnNoYTUxMgAAAFMAAAALc3No
-LWVkMjU1MTkAAABAk3JISyJJOyePcA2Oge+Juv5QR/QDQxZHAsEdPXWR1aXgHZ+Mr4lkQL
-2y4ylxfMGENlue22wQJPGLDCquud/hCQ==
------END SSH SIGNATURE-----
-`,
-};
 
 const NAMESPACE_EXPORTS = ["NS_DOCKET", "NS_FLEET", "NS_NOTICE", "NS_RATIFY", "NS_RELEASE", "NS_RELEASE_NOTICE"];
 const ALL: readonly Namespace[] = [NS_RELEASE, NS_RATIFY, NS_FLEET, NS_NOTICE, NS_DOCKET, NS_RELEASE_NOTICE];

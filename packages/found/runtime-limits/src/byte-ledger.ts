@@ -5,9 +5,13 @@ const mib = 1_048_576;
 export const platformFigures: PlatformFigures = Object.freeze({
   // canon:pwc60v — A Worker has a 128 MB memory ceiling
   isolateMemoryBytes: 128 * mib,
+  // Civicsmith's own measured idle of the old bundle, not a platform figure; to be measured again on the new bundle.
   idleBytes: 50 * mib,
+  // canon:z6j3h0 — An invocation's CPU limit is about 30 seconds by default, and 300,000 ms when configured
   cpuMs: 300_000,
+  // canon:9pdsr5 — A storage object lands about 1 MB of rows in tens of milliseconds, and every write holds its other requests until it ends
   landBatchBytes: mib,
+  // canon:zhq3qn — A request body of at most 100 MiB, framing included, reaches a Worker through its own address, as measured
   requestBodyMax: 100 * mib,
 });
 
