@@ -253,23 +253,37 @@ const edgeTargetsResolve = (): CatalogEntry =>
       const citedBefore = new Set(
         (subject.replaces?.edges ?? []).filter((edge) => edge.status !== "severed").map((edge) => edge.target),
       );
+      // Each distinct target is judged once per write: many edges may cite one target, and each judgment reads storage.
+      // A target is a held row (always resolving, never retired or deleted by the record), a bundle, or unresolved.
+      const kindOf = new Map<string, "row" | "bundle" | "unresolved">();
+      const standingOf = new Map<string, Judged | null>();
       for (const edge of subject.edges) {
-        if (edge.target === subject.id || context.row(edge.target)) continue;
-        if (!context.resolves(edge.target)) {
+        if (edge.target === subject.id) continue;
+        let kind = kindOf.get(edge.target);
+        if (kind === undefined) {
+          kind = context.row(edge.target) ? "row" : context.resolves(edge.target) ? "bundle" : "unresolved";
+          kindOf.set(edge.target, kind);
+        }
+        if (kind === "row") continue;
+        if (kind === "unresolved") {
           found.push(error("edge_target_unresolved"));
           continue;
         }
         if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
-        const target = read(edge.target);
-        if (target === null) {
-          found.push(error("edge_target_deleted"));
-          continue;
+        let standing = standingOf.get(edge.target);
+        if (standing === undefined) {
+          const target = read(edge.target);
+          if (target === null) standing = error("edge_target_deleted");
+          else {
+            const retired = context.kernel.types
+              .get(target.type)
+              ?.type.schema(target.stamp.version)
+              ?.machine.retired.includes(target.state);
+            standing = retired === true ? error("edge_target_retired") : null;
+          }
+          standingOf.set(edge.target, standing);
         }
-        const retired = context.kernel.types
-          .get(target.type)
-          ?.type.schema(target.stamp.version)
-          ?.machine.retired.includes(target.state);
-        if (retired === true) found.push(error("edge_target_retired"));
+        if (standing !== null) found.push(standing);
       }
       return found;
     },
