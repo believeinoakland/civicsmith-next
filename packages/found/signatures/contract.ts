@@ -1,2 +1,461 @@
-// The contract of `found/signatures`: written by the port (harvest map §6 item 207).
-export {};
+// The contract of `found/signatures`: SSHSIG signatures over the statements this system signs, the keys that sign a
+// release, and RFC 3161 timestamp requests and responses. Pure: no storage, no clock, no network.
+
+import * as release from "./src/release.ts";
+import * as sshsig from "./src/sshsig.ts";
+import * as statements from "./src/statements.ts";
+import * as timestamps from "./src/timestamps.ts";
+
+// ---- kinds ----
+
+declare const sshPublicKey: unique symbol;
+/** An ssh-ed25519 public key as the bare base64 of its wire form: the `AAAA…` field of an authorized_keys line. */
+export type SshPublicKey = string & { readonly [sshPublicKey]: true };
+
+declare const sha256HexBrand: unique symbol;
+// canon:z4kz1j — Product packages are written in strict TypeScript
+/** A SHA-256 digest as 64 lowercase hexadecimal characters, so a digest cannot be passed where a statement wants an
+ * id, or an id where it wants a digest. */
+export type Sha256Hex = string & { readonly [sha256HexBrand]: true };
+
+// canon:jfdt3y — Namespace, of a signature
+// canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
+/** What a signature is declared to be for; a signature made in one is never accepted in another. */
+export type Namespace =
+  | typeof NS_RELEASE
+  | typeof NS_RATIFY
+  | typeof NS_FLEET
+  | typeof NS_NOTICE
+  | typeof NS_DOCKET
+  | typeof NS_RELEASE_NOTICE;
+
+// ---- refusals ----
+
+/** The input is not what it must be: not a version-1 SSHSIG over an ssh-ed25519 key with a sha512 or sha256 inner
+ * hash, a message that is not bytes, or a timestamp response that is not DER of a TimeStampResp. */
+export interface Malformed {
+  readonly ok: false;
+  readonly code: "malformed";
+}
+
+/** The signature was made in another namespace than the one asked for. */
+export interface WrongNamespace {
+  readonly ok: false;
+  readonly code: "wrong-namespace";
+  readonly expected: string;
+  readonly got: string;
+}
+
+/** The key the signature carries is not on the list of keys allowed. */
+export interface UnknownKey {
+  readonly ok: false;
+  readonly code: "unknown-key";
+  readonly key: SshPublicKey;
+}
+
+/** The signature does not verify over the message with the key it carries. */
+export interface BadSignature {
+  readonly ok: false;
+  readonly code: "bad-signature";
+  readonly key: SshPublicKey;
+}
+
+/** The runtime refused the Ed25519 key operation. */
+export interface CryptoUnavailable {
+  readonly ok: false;
+  readonly code: "crypto-unavailable";
+}
+
+/** The named field cannot be stated exactly, so no bytes are built over it. */
+export interface MalformedField<Field extends string> {
+  readonly ok: false;
+  readonly code: "malformed-field";
+  readonly field: Field;
+}
+
+/** A field of a notice or docket statement: the id, the revision or entry number, or the digest. */
+export type StatementField = "id" | "number" | "digest";
+
+/** A field of a release notice, `running` and `signature` among them when a notice is verified. */
+export type NoticeField =
+  | "notice"
+  | "version"
+  | "date"
+  | "manifest"
+  | "security"
+  | "notes"
+  | "notes.members"
+  | "notes.administrators"
+  | "notes.must_do"
+  | "running"
+  | "signature";
+
+/** A fleet member carries no compatibility date. */
+export interface MemberCompatUnstated {
+  readonly ok: false;
+  readonly code: "member-compat-unstated";
+  readonly member: string;
+}
+
+/** A fleet member carries no list of compatibility flags; an empty list must arrive as one. */
+export interface MemberFlagsUnstated {
+  readonly ok: false;
+  readonly code: "member-flags-unstated";
+  readonly member: string;
+}
+
+/** A part of a fleet member carries no module type. */
+export interface PartTypeUnstated {
+  readonly ok: false;
+  readonly code: "part-type-unstated";
+  readonly member: string;
+  readonly path: string;
+}
+
+/** The text given is not a release seed envelope: `BIOKEY-RAW1.<label>.<padded base64>`. */
+export interface NotAnEnvelope {
+  readonly ok: false;
+  readonly code: "not-an-envelope";
+}
+
+/** The envelope's seed is not 32 bytes; `bytes` is its length. */
+export interface SeedLength {
+  readonly ok: false;
+  readonly code: "seed-length";
+  readonly bytes: number;
+}
+
+/** A correctly signed release notice is not newer than the version that runs. */
+export interface NotNewer {
+  readonly ok: false;
+  readonly code: "not-newer";
+  readonly version: string;
+  readonly running: string;
+}
+
+/** The digest given is not 64 hexadecimal characters. */
+export interface MalformedDigest {
+  readonly ok: false;
+  readonly code: "malformed-digest";
+}
+
+/** The nonce given holds no bytes. */
+export interface EmptyNonce {
+  readonly ok: false;
+  readonly code: "empty-nonce";
+}
+
+/** The authority refused: a status other than granted (0) or granted with modifications (1). */
+export interface Rejected {
+  readonly ok: false;
+  readonly code: "rejected";
+  readonly status: number;
+}
+
+/** The authority granted the request but sent no token. */
+export interface NoToken {
+  readonly ok: false;
+  readonly code: "no-token";
+  readonly status: number;
+}
+
+/** The token does not hold the digest asked about, or the digest given is not hex. */
+export interface NotBound {
+  readonly ok: false;
+  readonly code: "not-bound";
+  readonly status: number;
+}
+
+// ---- answers ----
+
+/** A signature that verified: the key that made it, and its namespace. */
+export interface Verified {
+  readonly ok: true;
+  readonly key: SshPublicKey;
+  readonly namespace: Namespace;
+}
+
+/** The key a signature carries. */
+export interface SignatureKey {
+  readonly ok: true;
+  readonly key: SshPublicKey;
+}
+
+/** An armored SSHSIG, as `ssh-keygen -Y sign` writes one. */
+export interface Signed {
+  readonly ok: true;
+  readonly armored: string;
+}
+
+/** An authorized_keys line: `ssh-ed25519 <key> <comment>`. */
+export interface PublicLine {
+  readonly ok: true;
+  readonly line: string;
+}
+
+/** The bytes of a statement, to be signed or verified. */
+export interface StatementBytes {
+  readonly ok: true;
+  readonly bytes: Uint8Array;
+}
+
+/** The text of a statement, to be signed or verified as its UTF-8. */
+export interface StatementText {
+  readonly ok: true;
+  readonly text: string;
+}
+
+/** A release notice's fields. */
+export interface ReleaseNotice {
+  readonly version: string;
+  readonly date: string;
+  readonly manifest: string;
+  readonly security: boolean;
+  readonly notes: ReleaseNotes;
+}
+
+/** A release notice's three notes: for members, for administrators, and what an administrator must do. */
+export interface ReleaseNotes {
+  readonly members: string;
+  readonly administrators: string;
+  readonly must_do: string;
+}
+
+/** A release notice that verified, as a frozen copy of exactly its fields. */
+export interface AcceptedNotice {
+  readonly ok: true;
+  readonly notice: ReleaseNotice;
+}
+
+/** What a fleet statement states: the version, the main program, and each fleet member. */
+export interface FleetRelease {
+  readonly version: string;
+  readonly plane: { readonly sha256: string; readonly bytes: number; readonly asset: string };
+  readonly members: readonly FleetMember[];
+}
+
+/** One fleet member as its manifest states it; `compat` and each part's `type` are refused when unstated. */
+export interface FleetMember {
+  readonly member: string;
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly asset: string;
+  readonly compat?: { readonly date?: string; readonly flags?: readonly string[] } | null;
+  readonly services?: readonly { readonly binding: string; readonly service: string }[] | null;
+  readonly parts?: readonly FleetPart[] | null;
+}
+
+/** One upload part of a fleet member. */
+export interface FleetPart {
+  readonly path: string;
+  readonly type?: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+/** A timestamp request: its DER, and the nonce it carries. */
+export interface TimestampQuery {
+  readonly ok: true;
+  readonly der: Uint8Array;
+  readonly nonce: Uint8Array;
+}
+
+/** A granted timestamp response bound to the digest asked about: its status and the token's own DER. */
+export interface TimestampToken {
+  readonly ok: true;
+  readonly status: number;
+  readonly token: Uint8Array;
+}
+
+// ---- namespaces ----
+
+/** The namespace of a release's main program bytes. */
+export const NS_RELEASE: "bio-release" = statements.NS_RELEASE;
+/** The namespace of a member's ratifications and of a capturing member's account of a capture. */
+export const NS_RATIFY: "bio-ratify" = statements.NS_RATIFY;
+// canon:9ezbd8 — The fleet statement is signed separately, in its own namespace
+/** The namespace of a release's fleet statement. */
+export const NS_FLEET: "bio-release-fleet" = statements.NS_FLEET;
+/** The namespace of a "working on" notice. */
+export const NS_NOTICE: "bio-working-on" = statements.NS_NOTICE;
+/** The namespace of a public docket entry. */
+export const NS_DOCKET: "bio-docket" = statements.NS_DOCKET;
+/** The namespace of a release notice. */
+export const NS_RELEASE_NOTICE: "bio-release-notice" = statements.NS_RELEASE_NOTICE;
+
+// ---- signatures ----
+
+// canon:azw8qf — A trust primitive with no verification path outside Civicsmith is not adopted
+// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+/**
+ * Verifies an armored SSHSIG over the exact bytes of `message`, as `ssh-keygen -Y verify` would: in `namespace`
+ * only, and only by a key in `allowedKeys` (each a bare base64 key, a full key line or an allowed_signers line). The
+ * namespace is judged first, then the key, then the signature. Never throws: anything unusable is a refusal.
+ */
+export const verifySshsig: (
+  armored: string,
+  message: Uint8Array,
+  namespace: Namespace,
+  allowedKeys: readonly string[],
+) => Promise<Verified | Malformed | WrongNamespace | UnknownKey | BadSignature | CryptoUnavailable> =
+  sshsig.verifySshsig;
+
+/** The key an armored SSHSIG carries, nothing verified. */
+export const keyOfSignature: (armored: string) => SignatureKey | Malformed = sshsig.keyOfSignature;
+
+/** The key a bare base64 key, a full key line or an allowed_signers line names, or null when it names no
+ * ssh-ed25519 key. */
+export const normalizeKey: (entry: string) => SshPublicKey | null = sshsig.normalizeKey;
+
+/**
+ * Signs `message` in `namespace` with the key in a release seed envelope, returning the armored SSHSIG that
+ * `ssh-keygen -Y sign` writes for the same key: version 1, sha512, empty reserved, wrapped at 70 columns. The seed
+ * never appears in an answer.
+ */
+export const signSshsig: (
+  envelope: string,
+  message: Uint8Array,
+  namespace: Namespace,
+) => Promise<Signed | NotAnEnvelope | SeedLength | CryptoUnavailable> = sshsig.signSshsig;
+
+/** The public line of the key in a release seed envelope, with the comment given (by default `bio-release`). */
+export const signerPublicLine: (
+  envelope: string,
+  comment?: string,
+) => Promise<PublicLine | NotAnEnvelope | SeedLength | CryptoUnavailable> = sshsig.signerPublicLine;
+
+// ---- statements ----
+
+/** The digest `text` spells when it is 64 lowercase hexadecimal characters, or null. */
+export const sha256Hex: (text: string) => Sha256Hex | null = statements.sha256Hex;
+
+/** The bytes a member signs to ratify a bundle: `bio-ratify <bundle id> <bundle sha>` and a newline. */
+export const ratifyStatement: (bundleId: string, bundleSha: Sha256Hex) => Uint8Array = statements.ratifyStatement;
+
+/** The bytes a member signs to ratify one edition of a case: `bio-ratify-case <case id> <edition> <document sha>`
+ * and a newline. */
+export const caseRatifyStatement: (caseId: string, edition: number, docSha: Sha256Hex) => Uint8Array =
+  statements.caseRatifyStatement;
+
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+/** The bytes a capturing member signs, in `NS_RATIFY`, for their account of a capture: `bio-capture-account
+ * <capture sha>`, a newline, and the text exactly as given. */
+export const captureAccountStatement: (captureSha: Sha256Hex, text: string) => Uint8Array =
+  statements.captureAccountStatement;
+
+// canon:2cekjp — "Working on" notice
+/** The bytes an owner signs for one revision of a "working on" notice: `bio-working-on <notice id> <revision>
+ * <sha>` and a newline. The id must be one ASCII token of letters and digits joined by single hyphens, the revision a
+ * whole number from 1, and the sha 64 lowercase hex characters. */
+export const noticeStatement: (
+  noticeId: string,
+  revision: number,
+  sha: Sha256Hex,
+) => StatementBytes | MalformedField<StatementField> = statements.noticeStatement;
+
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+/** The bytes a case's manager signs for one docket entry: `bio-docket <case id> <entry number> <sha>` and a newline,
+ * each field held to the same forms as a notice's. */
+export const docketStatement: (
+  caseId: string,
+  entry: number,
+  sha: Sha256Hex,
+) => StatementBytes | MalformedField<StatementField> = statements.docketStatement;
+
+// canon:cezt8m — Fleet statement
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+/**
+ * The fleet statement one signature covers in `NS_FLEET`: a header line `bio-release-fleet/2`, the version, the main
+ * program's line, then one line per member sorted by name, stating its bytes, its compatibility date and sorted
+ * flags (`-` for none), its sorted service bindings and its sorted parts; empty lists are stated, never omitted. A
+ * fact the manifest leaves unstated refuses the whole statement.
+ */
+export const fleetStatement: (
+  release: FleetRelease,
+) => StatementText | MemberCompatUnstated | MemberFlagsUnstated | PartTypeUnstated = statements.fleetStatement;
+
+// ---- release keys and the release notice ----
+
+// canon:t1np75 — There are three kinds of key: the release key, the recovery key and the ratify key
+// canon:cye777 — There is one release key; a development build reaches a test copy by a direct deploy, never by a signature
+// canon:ga2tfk — The installer refuses a release that no key on its list signed
+/** The public lines of the keys that sign a release, the release key and then the recovery key; frozen. */
+export const RELEASE_KEYS: readonly string[] = release.RELEASE_KEYS;
+
+/** The most characters (code points) each note of a release notice may hold. */
+export const RELEASE_NOTES_MAX: number = release.RELEASE_NOTES_MAX;
+
+/**
+ * The bytes a release notice is signed over in `NS_RELEASE_NOTICE`: six lines, `bio-release-notice/1`, the version
+ * (`<n>.<n>.<n>`), the date (a YYYY-MM-DD that exists), the manifest's sha (64 lowercase hex), the security mark
+ * (`yes` or `no`) and the notes as one line of JSON with sorted keys. The notes are exactly members and
+ * administrators (non-empty) and must_do, each at most `RELEASE_NOTES_MAX` characters. Each field is read once; the
+ * first that cannot be stated exactly is named.
+ */
+export const releaseNoticeStatement: (notice: unknown) => StatementBytes | MalformedField<NoticeField> =
+  release.releaseNoticeStatement;
+
+// canon:feywyd — An instance checks once a day for a newer signed release, and installs nothing itself
+/**
+ * Judges a release notice fetched from the network: well formed, signed in `NS_RELEASE_NOTICE` over exactly its
+ * fields by a key in `allowedKeys` (by default `RELEASE_KEYS`), and newer than `running`. The signature is judged
+ * before the version, so a replayed or older notice is refused as not newer only when the publisher signed it.
+ * Never throws.
+ */
+export const verifyReleaseNotice: (
+  notice: unknown,
+  armored: string,
+  running: string,
+  allowedKeys?: readonly string[],
+) => Promise<
+  | AcceptedNotice
+  | MalformedField<NoticeField>
+  | WrongNamespace
+  | UnknownKey
+  | BadSignature
+  | CryptoUnavailable
+  | NotNewer
+> = release.verifyReleaseNotice;
+
+// ---- timestamps and the public archive ----
+
+// canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+/** The DER of an RFC 3161 TimeStampReq over a SHA-256 digest (64 hex characters) with the nonce given, asking for
+ * the authority's certificate; byte for byte what `openssl ts -query -sha256 -cert` writes. */
+export const timestampRequest: (sha256Hex: string, nonce: Uint8Array) => TimestampQuery | MalformedDigest | EmptyNonce =
+  timestamps.timestampRequest;
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+/** Reads an RFC 3161 TimeStampResp: granted, with a token that holds the digest asked about, or the refusal. Neither
+ * the token's signature nor the nonce it echoes is checked here. Never throws. */
+export const parseTimestampResponse: (
+  bytes: Uint8Array,
+  expectDigestHex: string,
+) => TimestampToken | Malformed | Rejected | NoToken | NotBound = timestamps.parseTimestampResponse;
+
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+/** The timestamp authorities to ask, in order; frozen, and never a caller's. */
+export const TSA_ENDPOINTS: readonly string[] = timestamps.TSA_ENDPOINTS;
+
+/** The media type of a timestamp request. */
+export const TSA_CONTENT_TYPE: "application/timestamp-query" = timestamps.TSA_CONTENT_TYPE;
+
+/** The media type of a timestamp response. */
+export const TSA_ACCEPT: "application/timestamp-reply" = timestamps.TSA_ACCEPT;
+
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+/** The public archive's save address, to which the locator to archive is appended; asked anonymously. */
+export const ARCHIVE_SAVE_BASE: "https://web.archive.org/save/" = timestamps.ARCHIVE_SAVE_BASE;
+
+/** The name of the archive service, as provenance records it. */
+export const ARCHIVE_SERVICE: "web.archive.org/save (anonymous)" = timestamps.ARCHIVE_SERVICE;
+
+/** What the public archive answered: its headers and the response's own url. */
+export interface ArchiveAnswer {
+  readonly headers: { get(name: string): string | null };
+  readonly url: string;
+}
+
+/** The archived locator an archive's answer names: from the content-location header, then the location header,
+ * then the response's url, the first that names one; null when none does. Never throws. */
+export const archiveLocatorFrom: (answer: ArchiveAnswer) => string | null = timestamps.archiveLocatorFrom;

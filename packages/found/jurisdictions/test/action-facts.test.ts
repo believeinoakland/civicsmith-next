@@ -1,0 +1,1584 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { EXAMPLES, FACTS, SOURCES } from "./fixtures/actions-law.ts";
+import {
+  combine,
+  dutyHolders,
+  get,
+  kindShapes,
+  legalFactTriggers,
+  periodStarts,
+  periodUnits,
+  phrasingKinds,
+  sections,
+  validate,
+  venueFacts,
+  walkFacts,
+} from "./support.ts";
+
+const FIRST: any = "oakland-alameda";
+const TEST: any = "test-port-ellery";
+const M: any = "2026-10-11 actions-law";
+const hasError: any = (r: any, code: any, path: any) =>
+  r.errors.some((e: any) => e.code === code && (path == null || e.path === path));
+const breakT: any = (fn: any) => {
+  const p = get(TEST);
+  fn(p);
+  return validate(p);
+};
+const breakF: any = (fn: any) => {
+  const p = get(FIRST);
+  fn(p);
+  return validate(p);
+};
+const other: any = (fn: any) => {
+  const p = get(TEST);
+  p.id = "test-other";
+  p.name = "Other (test)";
+  p.covers = ["Other"];
+  fn(p);
+  return p;
+};
+const ix: any = (arr: any, pred: any) => arr.findIndex(pred);
+const kindAt: any = (p: any, kind: any) => ix(p.action_kinds, (k: any) => k.kind === kind);
+const ruleAt: any = (p: any, rule: any) => ix(p.deadlines, (d: any) => d.rule === rule);
+const cpAt: any = (p: any, role: any) => ix(p.counterparties, (c: any) => c.role === role);
+const lawAt: any = (p: any, name: any) => ix(p.records_laws, (l: any) => l.name === name);
+const conflictsAt: any = (r: any) => r.conflicts.map((c: any) => c.at);
+
+const against: any = (fn: any) => combine([TEST, other(fn)]);
+
+test("A counterparty's or a venue's own time_zone, with the profile zone's form and status; one value per office and per venue", () => {
+  const t: any = get(TEST);
+  const ex: any = cpAt(t, "Examiner of Accounts"),
+    cc = kindAt(t, "commitment_claim");
+  const C = `counterparties[${ex}].time_zone`,
+    V = `action_kinds[${cc}].venue.time_zone`;
+  assert.equal(t.counterparties[ex].time_zone.value, "America/St_Johns");
+  assert.notEqual(
+    t.counterparties[ex].time_zone.value,
+    t.time_zone.value,
+    "the office's own zone, unlike the profile's",
+  );
+  assert.equal(t.action_kinds[cc].venue.time_zone.value, "America/Glace_Bay");
+  for (const [path, of] of [
+    [C, (p: any) => p.counterparties[ex]],
+    [V, (p: any) => p.action_kinds[cc].venue],
+  ] as any[]) {
+    for (const good of ["UTC", "Europe/London", "America/Argentina/Buenos_Aires"] as any[])
+      assert.ok(
+        breakT((p: any) => {
+          of(p).time_zone.value = good;
+        }).ok,
+        good,
+      );
+    for (const bad of ["Mars/Base", "pacific", "", 3] as any[])
+      assert.ok(
+        hasError(
+          breakT((p: any) => {
+            of(p).time_zone.value = bad;
+          }),
+          "value_invalid",
+          `${path}.value`,
+        ),
+        String(bad),
+      );
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          of(p).time_zone = "UTC";
+        }),
+        "value_invalid",
+        path,
+      ),
+    );
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          delete of(p).time_zone.status;
+        }),
+        "basis_invalid",
+        `${path}.status`,
+      ),
+    );
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          of(p).time_zone.extra = 1;
+        }),
+        "unknown_section",
+        `${path}.extra`,
+      ),
+    );
+  }
+
+  const sf = (z: any) =>
+    breakF((p: any) => {
+      p.counterparties[0].time_zone = z;
+    });
+  assert.ok(sf({ value: "America/Los_Angeles", status: "researched", basis: "M-187" }).ok);
+  assert.ok(
+    hasError(
+      sf({ value: "America/Los_Angeles", status: "researched", basis: "UNMEASURED" }),
+      "basis_invalid",
+      "counterparties[0].time_zone.basis",
+    ),
+  );
+
+  const same: any = against(() => {});
+  assert.deepEqual(
+    same.conflicts.filter((c: any) => /time_zone/.test(c.at)),
+    [],
+  );
+  const v = same.view.counterparties.find((c: any) => c.role === "Examiner of Accounts").time_zone;
+  assert.deepEqual([v.value, v.bases.map((b: any) => b.profile)], ["America/St_Johns", [TEST, "test-other"]]);
+  const d1: any = against((b: any) => {
+    b.counterparties[ex].time_zone.value = "UTC";
+  });
+  assert.deepEqual(conflictsAt(d1), ["counterparties[Examiner of Accounts/Marlow County Audit Office].time_zone"]);
+  assert.equal(d1.view.counterparties.find((c: any) => c.role === "Examiner of Accounts").time_zone, undefined);
+  const d2: any = against((b: any) => {
+    b.action_kinds[cc].venue.time_zone.value = "UTC";
+  });
+  assert.deepEqual(
+    conflictsAt(d2),
+    ["action_kinds[commitment_claim].venue.time_zone"],
+    "the zone alone, never the whole venue",
+  );
+  const venue = d2.view.action_kinds.find((k: any) => k.kind === "commitment_claim").venue;
+  assert.ok(venue && venue.time_zone === undefined);
+});
+
+test("A deadline's owed_by and consequence; a start by a third party's act names its starter; one value per rule", () => {
+  const t: any = get(TEST);
+  const cp: any = ruleAt(t, "complaint_particulars"),
+    er = ruleAt(t, "examiner_reply");
+  const D = `deadlines[${cp}]`,
+    E = `deadlines[${er}]`;
+  assert.deepEqual(dutyHolders, ["body", "group"]);
+  assert.ok(Object.isFrozen(dutyHolders) && periodStarts.includes("third_party"));
+  assert.equal(t.deadlines[cp].owed_by, "group");
+  assert.deepEqual(t.deadlines[cp].consequence, {
+    text: "the claim shall be considered withdrawn",
+    citation: "P.E.B.L. § 9(3)",
+  });
+  for (const ob of dutyHolders)
+    assert.ok(
+      breakT((p: any) => {
+        p.deadlines[cp].owed_by = ob;
+      }).ok,
+      ob,
+    );
+  for (const bad of ["office", "", true] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.deadlines[cp].owed_by = bad;
+        }),
+        "value_invalid",
+        `${D}.owed_by`,
+      ),
+      String(bad),
+    );
+  assert.ok(
+    breakT((p: any) => {
+      delete p.deadlines[cp].owed_by;
+    }).ok,
+    "absent: undetermined, never refused",
+  );
+  for (const [bad, at] of [
+    ["deemed denied", ""],
+    [{ text: "deemed denied" }, ".citation"],
+    [{ citation: "§ 1" }, ".text"],
+    [{ text: "", citation: "§ 1" }, ".text"],
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.deadlines[cp].consequence = bad;
+        }),
+        "value_invalid",
+        `${D}.consequence${at}`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.deadlines[cp].consequence.extra = 1;
+      }),
+      "unknown_section",
+      `${D}.consequence.extra`,
+    ),
+  );
+
+  assert.deepEqual(t.deadlines[er].starter, { role: "Examiner of Accounts", body: "Marlow County Audit Office" });
+  for (const bad of [
+    undefined,
+    { role: "Examiner of Accounts", body: "Elsewhere" },
+    { role: "Nobody", body: "Marlow County Audit Office" },
+    "Examiner of Accounts",
+    { role: "Examiner of Accounts", body: "Marlow County Audit Office", x: 1 },
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.deadlines[er].starter = bad;
+          if (bad === undefined) delete p.deadlines[er].starter;
+        }),
+        "anchor_unknown",
+        `${E}.starter`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.deadlines[cp].starter = { role: "Town Clerk", body: "City of Port Ellery" };
+      }),
+      "value_invalid",
+      `${D}.starter`,
+    ),
+    "a starter only with third_party",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      p.deadlines[cp].starts = "third_party";
+      p.deadlines[cp].starter = { role: "Town Clerk", body: "City of Port Ellery" };
+    }).ok,
+  );
+
+  for (const [f, fn] of [
+    [
+      "owed_by",
+      (d: any) => {
+        d.owed_by = "body";
+      },
+    ],
+    [
+      "consequence",
+      (d: any) => {
+        d.consequence.text = "deemed refused";
+      },
+    ],
+    ["starter", null],
+  ] as any[]) {
+    const r =
+      f === "starter"
+        ? against((b: any) => {
+            b.deadlines[er].starter = { role: "Town Clerk", body: "City of Port Ellery" };
+          })
+        : against((b: any) => fn(b.deadlines[cp]));
+    const rule = f === "starter" ? "examiner_reply/claim" : "complaint_particulars/claim";
+    assert.deepEqual(conflictsAt(r), [`deadlines[${rule}].${f}`], f);
+    assert.equal(
+      r.view.deadlines.find((d: any) => `${d.rule}/${d.applies_to}` === rule)[f],
+      undefined,
+      `${f} withheld`,
+    );
+  }
+  const kept: any = against(() => {}).view.deadlines.find((d: any) => d.rule === "complaint_particulars");
+  assert.deepEqual([kept.owed_by, kept.consequence.citation], ["group", "P.E.B.L. § 9(3)"]);
+});
+
+test("A records law's stages in its order (a stage it lacks absent) and who may request; one value per law", () => {
+  const t: any = get(TEST);
+  const li: any = lawAt(t, "Freedom of Records Act (test)"),
+    L = `records_laws[${li}]`;
+  assert.deepEqual(
+    t.records_laws[li].stages.map((s: any) => s.stage),
+    ["request", "denial", "appeal", "appeal_decision"],
+  );
+  assert.ok(
+    !t.records_laws[li].stages.some((s: any) => s.stage === "fee_waiver_request"),
+    "the law lacks a fee waiver: absent",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      delete p.records_laws[li].stages;
+    }).ok,
+    "absent: which stages it has is undetermined",
+  );
+  for (const bad of [[], "request", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.records_laws[li].stages = bad;
+        }),
+        "value_invalid",
+        `${L}.stages`,
+      ),
+      JSON.stringify(bad),
+    );
+  for (const bad of ["Fee Waiver", "1st", ""] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.records_laws[li].stages[0].stage = bad;
+        }),
+        "value_invalid",
+        `${L}.stages[0].stage`,
+      ),
+      bad,
+    );
+  assert.ok(
+    breakT((p: any) => {
+      p.records_laws[li].stages[0].stage = "a_stage_grammar_does_not_know";
+    }).ok,
+    "whether action-grammar knows it is that module's check",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.records_laws[li].stages[1].stage = "request";
+      }),
+      "value_invalid",
+      `${L}.stages[1].stage`,
+    ),
+    "twice",
+  );
+  for (const f of ["label", "citation"] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.records_laws[li].stages[0][f] = "";
+        }),
+        "value_invalid",
+        `${L}.stages[0].${f}`,
+      ),
+      f,
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.records_laws[li].stages[0].rank = 1;
+      }),
+      "unknown_section",
+      `${L}.stages[0].rank`,
+    ),
+  );
+
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.records_laws[li].requesters.text = "";
+      }),
+      "value_invalid",
+      `${L}.requesters.text`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.records_laws[li].requesters.status;
+      }),
+      "basis_invalid",
+      `${L}.requesters.status`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.records_laws[li].requesters = "anyone";
+      }),
+      "value_invalid",
+      `${L}.requesters`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakF((p: any) => {
+        p.records_laws[0].requesters.basis = "UNMEASURED";
+      }),
+      "basis_invalid",
+      "records_laws[0].requesters.basis",
+    ),
+  );
+
+  const same: any = against(() => {});
+  const law = same.view.records_laws.find((l: any) => l.name === "Freedom of Records Act (test)");
+  assert.deepEqual(
+    [
+      law.stages.length,
+      law.requesters.bases.length,
+      same.conflicts.filter((c: any) => c.at.startsWith("records_laws")).length,
+    ],
+    [4, 2, 0],
+  );
+  const d: any = against((b: any) => {
+    b.records_laws[li].stages.splice(1, 1);
+  });
+  assert.deepEqual(conflictsAt(d), ["records_laws[Freedom of Records Act (test)].stages"]);
+  assert.equal(d.view.records_laws.find((l: any) => l.name === "Freedom of Records Act (test)").stages, undefined);
+  const r: any = against((b: any) => {
+    b.records_laws[li].requesters.text = "anyone at all";
+  });
+  assert.deepEqual(conflictsAt(r), ["records_laws[Freedom of Records Act (test)].requesters"]);
+});
+
+test("A response status may name the kind whose venue reports in it; kind_invalid otherwise; unioned", () => {
+  const t: any = get(TEST);
+  const rs = t.vocabulary.response_statuses;
+  const i: any = ix(rs, (e: any) => e.applies_to === "bylaw_complaint"),
+    A = `vocabulary.response_statuses[${i}].applies_to`;
+  assert.ok(i >= 0 && rs.some((e: any) => !("applies_to" in e)), "one for a kind, others for every kind");
+  for (const k of t.action_kinds.map((x: any) => x.kind))
+    assert.ok(
+      breakT((p: any) => {
+        p.vocabulary.response_statuses[i].applies_to = k;
+      }).ok,
+      k,
+    );
+  for (const bad of ["nowhere", "", 3] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.vocabulary.response_statuses[i].applies_to = bad;
+        }),
+        "kind_invalid",
+        A,
+      ),
+      String(bad),
+    );
+  const v: any = combine([
+    TEST,
+    other((b: any) => {
+      b.vocabulary.response_statuses[i].applies_to = "commitment_claim";
+    }),
+  ]);
+  assert.deepEqual(v.conflicts, [], "unioned, never a conflict");
+  assert.deepEqual(
+    v.view.vocabulary.response_statuses.filter((e: any) => e.status === rs[i].status).map((e: any) => e.applies_to),
+    ["bylaw_complaint", "commitment_claim"],
+  );
+});
+
+test("Legal_organisations evaluate Tier 2 or 3 kinds, or defend a group (defends: true); org_purpose_missing with neither", () => {
+  const t: any = get(TEST);
+  const d: any = ix(t.legal_organisations, (o: any) => o.defends === true),
+    O = `legal_organisations[${d}]`;
+  assert.equal(t.legal_organisations[d].defends, true);
+  assert.ok(
+    breakT((p: any) => {
+      p.legal_organisations[d].evaluates = [];
+    }).ok,
+    "defends with no kind evaluated",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      delete p.legal_organisations[d].evaluates;
+    }).ok,
+    "defends alone",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      p.legal_organisations[d].evaluates = ["records_request"];
+    }).ok,
+    "a Tier 2 kind (records_request is Tier 2 here)",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      p.legal_organisations[d].evaluates = ["commitment_claim", "records_request"];
+      p.legal_organisations[d].defends = false;
+    }).ok,
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.legal_organisations[d].evaluates = ["bylaw_complaint"];
+      }),
+      "org_kind_unknown",
+      `${O}.evaluates[0]`,
+    ),
+    "Tier 1",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.legal_organisations[d].evaluates = ["nowhere"];
+      }),
+      "org_kind_unknown",
+      `${O}.evaluates[0]`,
+    ),
+  );
+  for (const fn of [
+    (o: any) => {
+      o.evaluates = [];
+      o.defends = false;
+    },
+    (o: any) => {
+      o.evaluates = [];
+      delete o.defends;
+    },
+    (o: any) => {
+      delete o.defends;
+      delete o.evaluates;
+    },
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => fn(p.legal_organisations[d])),
+        "org_purpose_missing",
+        `${O}.evaluates`,
+      ),
+    );
+  for (const bad of ["yes", 1, null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_organisations[d].defends = bad;
+        }),
+        "value_invalid",
+        `${O}.defends`,
+      ),
+      String(bad),
+    );
+
+  const u: any = against((b: any) => {
+    b.legal_organisations[d].defends = false;
+    b.legal_organisations[d].evaluates = ["commitment_claim"];
+  });
+  assert.deepEqual(
+    u.conflicts.filter((c: any) => c.at.startsWith("legal_organisations")),
+    [],
+  );
+  assert.equal(u.view.legal_organisations.filter((o: any) => o.name === t.legal_organisations[d].name).length, 2);
+});
+
+test("Legal_facts: key, a trigger of legalFactTriggers, statement, citation, threshold, applies_to, a sourced status; one value per key", () => {
+  assert.deepEqual(legalFactTriggers, [
+    "paid_attendee",
+    "recording",
+    "threat_letter",
+    "pending_measure_or_candidate",
+    "serial_meeting",
+  ]);
+  assert.ok(Object.isFrozen(legalFactTriggers) && sections.includes("legal_facts"));
+  const t: any = get(TEST);
+  const L = "legal_facts[0]";
+  for (const trigger of legalFactTriggers)
+    assert.ok(
+      breakT((p: any) => {
+        p.legal_facts[0].trigger = trigger;
+      }).ok,
+      trigger,
+    );
+  for (const bad of ["meeting", "", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_facts[0].trigger = bad;
+        }),
+        "trigger_unknown",
+        `${L}.trigger`,
+      ),
+      String(bad),
+    );
+  for (const bad of ["Key", "1x", ""] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_facts[0].key = bad;
+        }),
+        "value_invalid",
+        `${L}.key`,
+      ),
+      bad,
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.legal_facts[1].key = p.legal_facts[0].key;
+      }),
+      "value_invalid",
+      "legal_facts[1].key",
+    ),
+    "twice",
+  );
+  for (const f of ["statement", "citation"] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_facts[0][f] = " ";
+        }),
+        "value_invalid",
+        `${L}.${f}`,
+      ),
+      f,
+    );
+  assert.ok(
+    breakT((p: any) => {
+      p.legal_facts[0].threshold = { amount: 99.5, unit: "GBP" };
+    }).ok,
+  );
+  for (const bad of [
+    { amount: 0, unit: "GBP" },
+    { amount: 5 },
+    { amount: "5", unit: "GBP" },
+    { amount: 5, unit: "GBP", per: "year" },
+    5,
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_facts[0].threshold = bad;
+        }),
+        "value_invalid",
+        `${L}.threshold`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    breakT((p: any) => {
+      p.legal_facts[0].applies_to = ["bylaw_complaint", "records_request"];
+    }).ok,
+  );
+  for (const [bad, at] of [
+    [[], ""],
+    [["nowhere"], "[0]"],
+    ["bylaw_complaint", ""],
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.legal_facts[0].applies_to = bad;
+        }),
+        "value_invalid",
+        `${L}.applies_to${at}`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.legal_facts[0].status;
+      }),
+      "basis_invalid",
+      `${L}.status`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakF((p: any) => {
+        p.legal_facts[0].basis = "UNMEASURED";
+      }),
+      "basis_invalid",
+      "legal_facts[0].basis",
+    ),
+    "a legal fact is sourced",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.legal_facts[0].rank = 1;
+      }),
+      "unknown_section",
+      `${L}.rank`,
+    ),
+  );
+
+  const same: any = against(() => {});
+  assert.deepEqual(
+    same.view.legal_facts.map((f: any) => [f.key, f.bases.length]),
+    t.legal_facts.map((f: any) => [f.key, 2]),
+  );
+  const d: any = against((b: any) => {
+    b.legal_facts[0].statement = "Something else.";
+  });
+  assert.deepEqual(conflictsAt(d), [`legal_facts[${t.legal_facts[0].key}]`]);
+  assert.ok(!d.view.legal_facts.some((f: any) => f.key === t.legal_facts[0].key), "withheld");
+});
+
+test("Procedure_guides: one sourced guide per kind, items in the profile's order with no rank, each cited, an item's after", () => {
+  assert.ok(sections.includes("procedure_guides"));
+  const t: any = get(TEST);
+  const G = "procedure_guides[0]";
+  assert.ok(breakT(() => {}).ok);
+  for (const bad of ["nowhere", "", 3] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.procedure_guides[0].kind = bad;
+        }),
+        "kind_invalid",
+        `${G}.kind`,
+      ),
+      String(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.procedure_guides.push({ ...p.procedure_guides[0] });
+      }),
+      "value_invalid",
+      "procedure_guides[1].kind",
+    ),
+    "one guide per kind",
+  );
+  for (const bad of [[], "route", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.procedure_guides[0].items = bad;
+        }),
+        "value_invalid",
+        `${G}.items`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.procedure_guides[0].items[0].citation;
+      }),
+      "value_invalid",
+      `${G}.items[0].citation`,
+    ),
+    "each item cited",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.procedure_guides[0].items[0].route = "";
+      }),
+      "value_invalid",
+      `${G}.items[0].route`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.procedure_guides[0].items[0].expect = "";
+      }),
+      "value_invalid",
+      `${G}.items[0].expect`,
+    ),
+  );
+  assert.ok(
+    breakT((p: any) => {
+      delete p.procedure_guides[0].items[0].expect;
+    }).ok,
+    "expect is optional",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.procedure_guides[0].items[0].rank = 1;
+      }),
+      "unknown_section",
+      `${G}.items[0].rank`,
+    ),
+    "no rank field",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.procedure_guides[0].status;
+      }),
+      "basis_invalid",
+      `${G}.status`,
+    ),
+  );
+
+  assert.deepEqual(t.procedure_guides[0].items[1].after, ["denied", "none_stated"]);
+  assert.ok(
+    breakT((p: any) => {
+      p.procedure_guides[0].items[1].after = ["an_outcome_grammar_does_not_know"];
+    }).ok,
+    "action-grammar's check, not this module's",
+  );
+  for (const bad of [[], ["Denied"], ["denied", "denied"], "denied"] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.procedure_guides[0].items[1].after = bad;
+        }),
+        "value_invalid",
+        `${G}.items[1].after`,
+      ),
+      JSON.stringify(bad),
+    );
+
+  const same: any = against(() => {});
+  assert.deepEqual(
+    same.view.procedure_guides[0].items.map((x: any) => x.route),
+    t.procedure_guides[0].items.map((x: any) => x.route),
+  );
+  const d: any = against((b: any) => {
+    b.procedure_guides[0].items.reverse();
+  });
+  assert.deepEqual(conflictsAt(d), ["procedure_guides[bylaw_complaint]"], "another order is another guide");
+  assert.deepEqual(d.view.procedure_guides, []);
+});
+
+test("A kind's templates: each attributed, with purpose (once per kind), name and sources; template_tier3 for each; one value per purpose", () => {
+  const t: any = get(TEST);
+  const hp: any = kindAt(t, "recognition_letter"),
+    K = `action_kinds[${hp}]`;
+  assert.deepEqual(
+    t.action_kinds[hp].templates.map((x: any) => x.purpose),
+    ["initial", "follow_up"],
+  );
+  for (const bad of ["Initial", "", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.action_kinds[hp].templates[0].purpose = bad;
+        }),
+        "value_invalid",
+        `${K}.templates[0].purpose`,
+      ),
+      String(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[hp].templates[1].purpose = "initial";
+      }),
+      "value_invalid",
+      `${K}.templates[1].purpose`,
+    ),
+    "once per kind",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[hp].templates = [];
+      }),
+      "value_invalid",
+      `${K}.templates`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[hp].template = p.action_kinds[hp].templates[0];
+        delete p.action_kinds[hp].template.purpose;
+      }),
+      "value_invalid",
+      `${K}.templates`,
+    ),
+    "template or templates, not both",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.action_kinds[hp].templates[1].approved_by;
+      }),
+      "template_unattributed",
+      `${K}.templates[1].approved_by`,
+    ),
+    "every template names who approved it",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[hp].templates[1].id = p.action_kinds[hp].templates[0].id;
+      }),
+      "value_invalid",
+      `${K}.templates[1].id`,
+    ),
+    "an id once in the profile",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[hp].tier = 3;
+      }),
+      "template_tier3",
+      `${K}.templates[0]`,
+    ),
+    "for each template",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      p.action_kinds[hp].tier = 3;
+      for (const x of p.action_kinds[hp].templates) x.use = "brief";
+    }).ok,
+    "a brief may serve Tier 3",
+  );
+
+  assert.ok(
+    breakT((p: any) => {
+      p.action_kinds[hp].templates[0].name = "x".repeat(120);
+    }).ok,
+  );
+  for (const bad of ["x".repeat(121), "two\nlines", "", undefined] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.action_kinds[hp].templates[0].name = bad;
+          if (bad === undefined) delete p.action_kinds[hp].templates[0].name;
+        }),
+        "value_invalid",
+        `${K}.templates[0].name`,
+      ),
+      JSON.stringify(bad),
+    );
+  for (const bad of [[], undefined, "P.E.B.L. § 11"] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.action_kinds[hp].templates[0].sources = bad;
+          if (bad === undefined) delete p.action_kinds[hp].templates[0].sources;
+        }),
+        "value_invalid",
+        `${K}.templates[0].sources`,
+      ),
+      JSON.stringify(bad),
+    );
+  for (const bad of [{ citation: "" }, { url: "x" }, "§ 11"] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.action_kinds[hp].templates[0].sources = [bad];
+        }),
+        "value_invalid",
+        `${K}.templates[0].sources[0]`,
+      ),
+      JSON.stringify(bad),
+    );
+
+  const br: any = kindAt(t, "bylaw_complaint");
+  assert.ok(
+    breakT((p: any) => {
+      p.action_kinds[br].template.name = "Complaint";
+      p.action_kinds[br].template.sources = [{ citation: "P.E.B.L. § 9" }];
+    }).ok,
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[br].template.purpose = "initial";
+      }),
+      "unknown_section",
+      `action_kinds[${br}].template.purpose`,
+    ),
+  );
+  const same: any = against(() => {});
+  const vbr = same.view.action_kinds.find((k: any) => k.kind === "bylaw_complaint");
+  assert.deepEqual(
+    [vbr.templates.length, vbr.templates[0].purpose, vbr.templates[0].id],
+    [1, "initial", vbr.template.id],
+  );
+  const vhp = same.view.action_kinds.find((k: any) => k.kind === "recognition_letter");
+  assert.deepEqual(
+    vhp.templates.map((x: any) => [x.purpose, x.name, x.bases.length]),
+    [
+      ["initial", "Letter of recognition", 2],
+      ["follow_up", "Follow-up letter of recognition", 2],
+    ],
+  );
+
+  const d: any = against((b: any) => {
+    b.action_kinds[hp].templates[1].sources.pop();
+  });
+  assert.deepEqual(conflictsAt(d), ["action_kinds[recognition_letter].templates[follow_up]"]);
+  assert.deepEqual(
+    d.view.action_kinds.find((k: any) => k.kind === "recognition_letter").templates.map((x: any) => x.purpose),
+    ["initial"],
+  );
+
+  const m: any = combine([
+    TEST,
+    other((b: any) => {
+      b.action_kinds[br].templates = [
+        { ...b.action_kinds[br].template, purpose: "initial", name: "N", sources: [{ citation: "C" }] },
+      ];
+      delete b.action_kinds[br].template;
+    }),
+  ]);
+  assert.deepEqual(conflictsAt(m), ["action_kinds[bylaw_complaint].templates[initial]"]);
+});
+
+test("A venue's facts: fact of venueFacts (delivery_point among them), value ≤ 500, amount in period units, cited, sourced; one value per kind and fact", () => {
+  assert.deepEqual(venueFacts, [
+    "how_to_submit",
+    "anonymity",
+    "publishes",
+    "public_listing",
+    "speaker_limit",
+    "comment_cutoff",
+    "page_limit",
+    "interpreter_lead",
+    "delivery_point",
+  ]);
+  assert.ok(Object.isFrozen(venueFacts));
+  const t: any = get(TEST);
+  const br: any = kindAt(t, "bylaw_complaint"),
+    F = `action_kinds[${br}].venue.facts`;
+  const facts = (p: any) => p.action_kinds[br].venue.facts;
+  assert.ok(
+    facts(t).some((f: any) => f.fact === "delivery_point"),
+    "a delivery point, held on the venue, never as the addressee",
+  );
+  for (const fact of venueFacts)
+    assert.ok(
+      breakT((p: any) => {
+        facts(p)[0].fact = fact;
+        if (fact !== "speaker_limit") facts(p).splice(1, 2);
+      }).ok,
+      fact,
+    );
+  for (const bad of ["addressee", "", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          facts(p)[0].fact = bad;
+        }),
+        "value_invalid",
+        `${F}[0].fact`,
+      ),
+      String(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        facts(p)[1].fact = facts(p)[0].fact;
+      }),
+      "value_invalid",
+      `${F}[1].fact`,
+    ),
+    "once per venue",
+  );
+  assert.ok(
+    breakT((p: any) => {
+      facts(p)[0].value = "x".repeat(500);
+    }).ok,
+  );
+  for (const bad of ["x".repeat(501), "", 3] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          facts(p)[0].value = bad;
+        }),
+        "value_invalid",
+        `${F}[0].value`,
+      ),
+      String(bad).slice(0, 9),
+    );
+  for (const units of periodUnits)
+    assert.ok(
+      breakT((p: any) => {
+        facts(p)[1].amount = { amount: 2, units };
+      }).ok,
+      units,
+    );
+  for (const bad of [{ amount: 2, units: "minutes" }, { amount: 0, units: "hours" }, { amount: 2 }, 2] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          facts(p)[1].amount = bad;
+        }),
+        "value_invalid",
+        `${F}[1].amount`,
+      ),
+      JSON.stringify(bad),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        facts(p)[0].citation = "";
+      }),
+      "value_invalid",
+      `${F}[0].citation`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete facts(p)[0].status;
+      }),
+      "basis_invalid",
+      `${F}[0].status`,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.action_kinds[br].venue.facts = {};
+      }),
+      "value_invalid",
+      F,
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakF((p: any) => {
+        p.action_kinds[0].venue.facts = [
+          { fact: "anonymity", value: "v", citation: "c", status: "researched", basis: "UNMEASURED" },
+        ];
+      }),
+      "basis_invalid",
+      "action_kinds[0].venue.facts[0].basis",
+    ),
+  );
+
+  const d: any = against((b: any) => {
+    facts(b)[0].value = "five minutes";
+  });
+  assert.deepEqual(conflictsAt(d), ["action_kinds[bylaw_complaint].venue.facts[speaker_limit]"]);
+  const v = d.view.action_kinds.find((k: any) => k.kind === "bylaw_complaint").venue;
+  assert.deepEqual(
+    v.facts.map((f: any) => f.fact),
+    ["comment_cutoff", "delivery_point"],
+  );
+});
+
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+test("No action fact names a state or assumes one state's law, and the package supplies no default for any of them", () => {
+  const PLACE = /oakland|alameda|california|cal\.|marlow|ellery|u\.s\.c|federal|state/i;
+  for (const list of [dutyHolders, legalFactTriggers, venueFacts, phrasingKinds, kindShapes, periodStarts] as any[])
+    for (const w of list) assert.ok(!PLACE.test(w), w);
+
+  const bare: any = get(TEST);
+  bare.id = "test-bare";
+  for (const s of ["legal_facts", "procedure_guides", "phrasings"] as any[]) delete bare[s];
+  for (const d of bare.deadlines)
+    for (const f of ["owed_by", "consequence", "defends", "starter"] as any[]) delete d[f];
+  bare.deadlines = bare.deadlines.filter((d: any) => d.starts !== "third_party");
+  for (const l of bare.records_laws) {
+    delete l.stages;
+    delete l.requesters;
+  }
+  for (const c of bare.counterparties) delete c.time_zone;
+  for (const k of bare.action_kinds) {
+    delete k.shape;
+    delete k.templates;
+    if (k.venue) {
+      delete k.venue.facts;
+      delete k.venue.time_zone;
+    }
+  }
+  for (const o of bare.legal_organisations)
+    if (o.defends) {
+      delete o.defends;
+      o.evaluates = ["commitment_claim"];
+    }
+  for (const e of bare.vocabulary.response_statuses) delete e.applies_to;
+  assert.deepEqual(validate(bare), { ok: true, errors: [] });
+  const v: any = combine([bare]).view;
+  for (const s of ["legal_facts", "procedure_guides", "phrasings"] as any[]) assert.equal(v[s], undefined, s);
+  for (const d of v.deadlines)
+    for (const f of ["owed_by", "consequence", "defends", "starter"] as any[]) assert.ok(!(f in d), `${d.rule}.${f}`);
+  for (const l of v.records_laws) assert.ok(!("stages" in l) && !("requesters" in l), l.name);
+  for (const c of v.counterparties) assert.ok(!("time_zone" in c), c.role);
+  for (const k of v.action_kinds) {
+    assert.ok(!("shape" in k), k.kind);
+    if (k.venue) assert.ok(!("facts" in k.venue) && !("time_zone" in k.venue), k.kind);
+  }
+  assert.ok(v.legal_organisations.every((o: any) => !("defends" in o)));
+  assert.ok(v.vocabulary.response_statuses.every((e: any) => !("applies_to" in e)));
+
+  const e: any = combine([]).view;
+  for (const s of ["legal_facts", "procedure_guides", "phrasings", "deadlines", "records_laws"] as any[])
+    assert.equal(e[s], undefined, s);
+});
+
+test("The test profile supplies every action fact, with values differing from the first profile's, every basis TEST", () => {
+  const t: any = get(TEST),
+    f = get(FIRST);
+  assert.ok(
+    t.counterparties.some((c: any) => c.time_zone) && t.action_kinds.some((k: any) => k.venue && k.venue.time_zone),
+    "own zones",
+  );
+  assert.ok(
+    t.deadlines.some((d: any) => d.owed_by === "group" && d.consequence),
+    "owed by the group, with a consequence",
+  );
+  assert.ok(
+    t.deadlines.some((d: any) => d.owed_by === "body"),
+    "owed by a body",
+  );
+  assert.ok(
+    t.deadlines.some((d: any) => d.starts === "third_party" && d.starter),
+    "a third party's start",
+  );
+  assert.ok(
+    t.records_laws.some(
+      (l: any) => l.stages && !l.stages.some((s: any) => s.stage === "fee_waiver_request") && l.requesters,
+    ),
+    "stages omitting one",
+  );
+  assert.ok(
+    t.vocabulary.response_statuses.some((e: any) => e.applies_to),
+    "statuses for one kind",
+  );
+  assert.ok(
+    t.legal_organisations.some((o: any) => o.defends === true),
+    "a defending organisation",
+  );
+  assert.deepEqual(
+    [...new Set(t.legal_facts.map((x: any) => x.trigger))].sort(),
+    [...legalFactTriggers].sort(),
+    "one legal fact per trigger",
+  );
+  assert.ok(
+    t.procedure_guides.length && t.procedure_guides.some((g: any) => g.items.some((i: any) => i.after)),
+    "guide items with after",
+  );
+  assert.ok(
+    t.action_kinds.some((k: any) => k.templates && k.templates.length === 2),
+    "a kind with two templates",
+  );
+  assert.ok(
+    t.action_kinds.some(
+      (k: any) => k.venue && k.venue.facts && k.venue.facts.some((x: any) => x.fact === "delivery_point"),
+    ),
+    "venue facts",
+  );
+  assert.deepEqual(
+    [...new Set(t.phrasings.map((x: any) => x.kind))].sort(),
+    [...phrasingKinds].sort(),
+    "every phrasing kind",
+  );
+  assert.ok(
+    t.action_kinds.some((k: any) => k.shape === "recognition"),
+    "a recognition kind",
+  );
+  assert.ok(
+    t.deadlines.some((d: any) => d.defends === true),
+    "a deadline met in the team's own defense",
+  );
+
+  const keys = (p: any, s: any, k: any) => new Set((p[s] || []).map((x: any) => x[k]));
+  for (const [s, k] of [
+    ["legal_facts", "key"],
+    ["procedure_guides", "kind"],
+    ["phrasings", "phrase"],
+  ] as any[])
+    for (const v of keys(t, s, k)) assert.ok(!keys(f, s, k).has(v), `${s} ${v}`);
+  for (const r of t.deadlines.filter((d: any) => d.owed_by))
+    assert.ok(!f.deadlines.some((d: any) => d.rule === r.rule), r.rule);
+  const zones = (p: any) =>
+    [
+      ...p.counterparties.map((c: any) => c.time_zone && c.time_zone.value),
+      ...p.action_kinds.map((k: any) => k.venue && k.venue.time_zone && k.venue.time_zone.value),
+    ].filter(Boolean);
+  for (const z of zones(t)) assert.ok(!zones(f).includes(z) && z !== f.time_zone.value, z);
+
+  walkFacts(t, (fact: any, path: any) => assert.equal(fact.basis, "TEST", path));
+  const factPaths =
+    /time_zone$|requesters$|templates\[\d+\]$|venue\.facts\[\d+\]$|^legal_facts|^procedure_guides|^phrasings/;
+  let n = 0;
+  walkFacts(get(TEST), (fact: any, path: any) => {
+    if (!factPaths.test(path) || path === "time_zone") return;
+    n++;
+    const r = breakT((p: any) => {
+      delete walkFacts.at(p, path).basis;
+    });
+    assert.ok(
+      hasError(r, /templates\[\d+\]$/.test(path) ? "template_unattributed" : "basis_missing", `${path}.basis`),
+      path,
+    );
+  });
+  assert.ok(n >= 16, `${n} action facts`);
+  const both: any = combine([FIRST, TEST]);
+  assert.ok(both.ok);
+  assert.ok(
+    !both.conflicts.some((c: any) =>
+      /legal_facts|procedure_guides|phrasings|templates|facts\[|time_zone\]|records_laws|owed_by|consequence|starter|defends|shape/.test(
+        c.at,
+      ),
+    ),
+    JSON.stringify(both.conflicts.map((c: any) => c.at)),
+  );
+});
+
+test("The first profile holds each sourced action fact, with its citation, or leaves it absent; never UNMEASURED", () => {
+  const f: any = get(FIRST);
+  assert.deepEqual(validate(f), { ok: true, errors: [] });
+
+  for (const x of FACTS) {
+    assert.ok(
+      SOURCES[x.source] && /^https:\/\//.test(SOURCES[x.source].url) && /^[0-9a-f]{64}$/.test(SOURCES[x.source].sha256),
+      x.source,
+    );
+    const e =
+      x.at === "deadlines"
+        ? f.deadlines.find((d: any) => d.rule === x.rule)
+        : f.legal_facts.find((l: any) => l.key === x.key);
+    assert.ok(e, x.rule || x.key);
+    if (typeof x.citation === "string") assert.equal(e.citation, x.citation, x.rule || x.key);
+    else assert.match(e.citation, x.citation, x.rule || x.key);
+    assert.deepEqual([e.status, e.basis], ["researched", M], x.rule || x.key);
+    for (const k of ["owed_by", "amount", "trigger"] as any[])
+      if (k in x) assert.equal(e[k], x[k], `${x.rule || x.key} ${k}`);
+    if ("defends" in x) assert.equal(e.defends, true, x.rule);
+    if ("consequence" in x)
+      assert.ok(e.consequence.citation === x.consequence && e.consequence.text.length > 20, x.rule);
+    if ("starter" in x) assert.deepEqual([e.starts, e.starter.role], ["third_party", x.starter], x.rule);
+    if ("threshold" in x) assert.equal(e.threshold.amount, x.threshold, x.key);
+  }
+
+  for (const d of f.deadlines) assert.ok(["body", "group"].includes(d.owed_by), d.rule);
+  for (const r of [
+    "claim_presentation_injury",
+    "claim_presentation_other",
+    "claim_suit_after_rejection",
+    "anti_slapp_motion",
+  ] as any[])
+    assert.equal(f.deadlines.find((d: any) => d.rule === r).owed_by, "group", r);
+
+  const kind = (k: any) => f.action_kinds.find((x: any) => x.kind === k);
+  assert.deepEqual(
+    [kind("brown_act_demand").tier, kind("party_participation").tier, kind("public_comment").tier],
+    [2, 2, 1],
+  );
+  assert.match(kind("brown_act_demand").advisory, /54960\.1/);
+  for (const k of ["brown_act_demand", "party_participation"] as any[])
+    assert.match(kind(k).advisory, /legal review/i, k);
+  assert.equal(kind("public_comment").basis, "K2785");
+  assert.ok(
+    f.deadlines.filter((d: any) => d.applies_to === "brown_act_demand").length >= 3,
+    "the demand and cure periods",
+  );
+
+  const rs = f.vocabulary.response_statuses;
+  assert.equal(rs.length, 6);
+  for (const e of rs) {
+    assert.equal(e.applies_to, "grand_jury");
+    assert.match(e.citation, /^Cal\. Penal Code § 933\.05\((a|b)\)\(\d\)$/);
+    assert.equal(e.basis, M);
+  }
+
+  for (const trigger of [
+    "recording",
+    "paid_attendee",
+    "serial_meeting",
+    "pending_measure_or_candidate",
+    "threat_letter",
+  ] as any[])
+    assert.ok(
+      f.legal_facts.some((l: any) => l.trigger === trigger),
+      trigger,
+    );
+
+  for (const l of f.records_laws) {
+    assert.ok(l.stages && l.stages.length >= 3 && l.stages.every((s: any) => s.citation), l.name);
+
+    assert.deepEqual(
+      [l.requesters.status, l.requesters.basis],
+      ["researched", l.level === "federal" ? "2026-10-21 foia-text" : M],
+      l.name,
+    );
+  }
+  const cpra = f.records_laws.find((l: any) => l.name === "California Public Records Act");
+  assert.ok(
+    !cpra.stages.some((s: any) => s.stage === "fee_waiver_request" || s.stage === "appeal"),
+    "the CPRA has no fee waiver and no appeal",
+  );
+  assert.ok(
+    f.records_laws
+      .find((l: any) => l.name === "Freedom of Information Act")
+      .stages.some((s: any) => s.stage === "fee_waiver_request"),
+  );
+
+  const fac = f.legal_organisations.find((o: any) => o.name === "First Amendment Coalition");
+  assert.deepEqual([fac.defends, fac.basis], [true, `K303, ${M}`]);
+
+  const y27 = f.holidays.filter((h: any) => h.year === 2027);
+  assert.deepEqual(
+    y27.map((h: any) => h.list),
+    ["federal"],
+  );
+  const days = y27[0].days.map((d: any) => d.date);
+  for (const d of ["2027-06-18", "2027-07-05", "2027-12-24", "2027-12-31", "2027-10-11"] as any[])
+    assert.ok(days.includes(d), d);
+
+  assert.ok(
+    f.counterparties.every((c: any) => !("time_zone" in c)) &&
+      f.action_kinds.every((k: any) => !k.venue || !("time_zone" in k.venue)),
+  );
+
+  assert.equal(f.procedure_guides, undefined);
+  assert.equal(f.phrasings, undefined);
+  assert.ok(f.action_kinds.every((k: any) => !k.templates && !k.template && !(k.venue && k.venue.facts)));
+
+  const t45: any = [
+    ...f.legal_facts,
+    ...f.records_laws.map((l: any) => l.requesters),
+    ...f.deadlines.filter((d: any) => d.basis.includes(M)),
+    ...y27,
+  ];
+  for (const x of t45) assert.notEqual(x.basis, "UNMEASURED");
+
+  for (const ex of EXAMPLES) {
+    const d = f.deadlines.find((x: any) => x.rule === ex.rule);
+    assert.ok(d && d.citation, ex.id);
+    assert.ok(ex.kind === "P" || ex.derived === true, `${ex.id}: a derived row is labelled so`);
+    assert.ok(ex.negative !== ex.expected, ex.id);
+    assert.equal(d.closures, ex.needs.closures, ex.id);
+    for (const y of ex.needs.years)
+      assert.ok(
+        f.holidays.some((h: any) => h.list === ex.needs.closures && h.year === y),
+        `${ex.id} ${y}`,
+      );
+    if (ex.needs.weekend) assert.ok(f.weekend.days.length, ex.id);
+    if (ex.needs.computation)
+      assert.ok(
+        f.computation.some((c: any) => c.key === ex.needs.computation) && d.computation === ex.needs.computation,
+        ex.id,
+      );
+  }
+});
+
+test("Phrasings: locale (isLocale), kind of phrasingKinds, phrase of 2–100 characters on one line; a profile only adds; unioned", () => {
+  assert.deepEqual(phrasingKinds, ["assertion", "position", "own_benefit_ask"]);
+  assert.ok(Object.isFrozen(phrasingKinds) && sections.includes("phrasings"));
+  const P = "phrasings[0]";
+  for (const locale of ["en", "es-MX", "zh-Hant-TW"] as any[])
+    assert.ok(
+      breakT((p: any) => {
+        p.phrasings[0].locale = locale;
+      }).ok,
+      locale,
+    );
+  for (const bad of ["en GB", "e", "en,fr", "", 3] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.phrasings[0].locale = bad;
+        }),
+        "locale_invalid",
+        `${P}.locale`,
+      ),
+      String(bad),
+    );
+  for (const kind of phrasingKinds)
+    assert.ok(
+      breakT((p: any) => {
+        p.phrasings[0].kind = kind;
+      }).ok,
+      kind,
+    );
+  for (const bad of ["breach", "", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.phrasings[0].kind = bad;
+        }),
+        "kind_invalid",
+        `${P}.kind`,
+      ),
+      String(bad),
+    );
+  for (const good of ["ab", "x".repeat(100)] as any[])
+    assert.ok(
+      breakT((p: any) => {
+        p.phrasings[0].phrase = good;
+      }).ok,
+      good.length,
+    );
+  for (const bad of ["a", " a", "x".repeat(101), "two\nlines", 3] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.phrasings[0].phrase = bad;
+        }),
+        "value_invalid",
+        `${P}.phrase`,
+      ),
+      JSON.stringify(bad).slice(0, 12),
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        p.phrasings[0].removes = true;
+      }),
+      "unknown_section",
+      `${P}.removes`,
+    ),
+    "a profile only adds: no field removes or overrides",
+  );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete p.phrasings[0].basis;
+      }),
+      "basis_missing",
+      `${P}.basis`,
+    ),
+  );
+
+  const u: any = combine([
+    TEST,
+    other((b: any) => {
+      b.phrasings.push({ locale: "fr", kind: "position", phrase: "la ville devrait", basis: "TEST" });
+    }),
+  ]);
+  assert.deepEqual(
+    u.conflicts.filter((c: any) => c.at.startsWith("phrasings")),
+    [],
+  );
+  assert.deepEqual(
+    u.view.phrasings.map((x: any) => [x.phrase, x.bases.length]),
+    [...get(TEST).phrasings.map((x: any) => [x.phrase, 2]), ["la ville devrait", 1]],
+  );
+  assert.equal(combine([FIRST]).view.phrasings, undefined, "the first profile holds none");
+});
+
+test("The fields later modules read: a kind's shape, a deadline's defends, a guide item's after, a template's name and sources, delivery_point", () => {
+  assert.deepEqual(kindShapes, ["recognition"]);
+  assert.ok(Object.isFrozen(kindShapes) && venueFacts.includes("delivery_point"));
+  const t: any = get(TEST);
+  const rl: any = kindAt(t, "recognition_letter");
+  assert.ok(
+    breakT((p: any) => {
+      p.action_kinds[0].shape = "recognition";
+    }).ok,
+  );
+  for (const bad of ["thanks", "", null] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.action_kinds[rl].shape = bad;
+        }),
+        "kind_invalid",
+        `action_kinds[${rl}].shape`,
+      ),
+      String(bad),
+    );
+
+  const s: any = against((b: any) => {
+    delete b.action_kinds[rl].shape;
+  });
+  assert.deepEqual(
+    s.conflicts.filter((c: any) => /shape/.test(c.at)),
+    [],
+  );
+  assert.equal(s.view.action_kinds.find((k: any) => k.kind === "recognition_letter").shape, "recognition");
+
+  const df: any = ruleAt(t, "defence_filing");
+  assert.equal(t.deadlines[df].defends, true);
+  for (const bad of [false, "yes", 1] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.deadlines[df].defends = bad;
+        }),
+        "value_invalid",
+        `deadlines[${df}].defends`,
+      ),
+      String(bad),
+    );
+  assert.equal(combine([TEST]).view.deadlines.find((d: any) => d.rule === "defence_filing").defends, true);
+  const dd: any = against((b: any) => {
+    delete b.deadlines[df].defends;
+  });
+  assert.deepEqual(conflictsAt(dd), [], "a profile that is silent does not disagree");
+
+  const v: any = combine([TEST]).view;
+  assert.ok(
+    v.action_kinds
+      .find((k: any) => k.kind === "recognition_letter")
+      .templates.every((x: any) => x.name && x.sources.length),
+  );
+  assert.deepEqual(v.procedure_guides[0].items[1].after, ["denied", "none_stated"]);
+  assert.ok(
+    v.action_kinds
+      .find((k: any) => k.kind === "bylaw_complaint")
+      .venue.facts.some((x: any) => x.fact === "delivery_point"),
+  );
+});

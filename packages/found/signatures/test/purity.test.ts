@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import * as contract from "../contract.ts";
+
+const CONTRACT = fileURLToPath(new URL("../contract.ts", import.meta.url));
+
+// canon:6dcx6m — Foundations: pure packages with no storage, no clock and no words
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("every service runs without fetching, a timer, a clock or drawing randomness", () => {
+  // In a child process whose network, timers, clocks and randomness throw and record, so nothing of the runner's own
+  // trips them. The test key is made before the traps are set; the package itself draws nothing.
+  const child = `
+    const calls = [];
+    const trap = (name) => function () { calls.push(name); throw new Error(name + " called"); };
+    globalThis.fetch = trap("fetch");
+    globalThis.XMLHttpRequest = trap("XMLHttpRequest");
+    globalThis.WebSocket = trap("WebSocket");
+    globalThis.setTimeout = trap("setTimeout");
+    globalThis.setInterval = trap("setInterval");
+    performance.now = trap("performance.now");
+    const env = "BIOKEY-RAW1.l." + Buffer.alloc(32, 7).toString("base64");
+    const m = new TextEncoder().encode("m");
+    crypto.getRandomValues = trap("crypto.getRandomValues");
+    crypto.randomUUID = trap("crypto.randomUUID");
+    Math.random = trap("Math.random");
+    const RealDate = Date;
+    globalThis.Date = new Proxy(RealDate, {
+      construct() { calls.push("new Date"); throw new Error("new Date"); },
+      apply() { calls.push("Date()"); throw new Error("Date()"); },
+      get(t, k) { if (k === "now") return trap("Date.now"); return Reflect.get(t, k); },
+    });
+    const s = await import(${JSON.stringify(CONTRACT)});
+    const out = {};
+    const signed = await s.signSshsig(env, m, "bio-release");
+    const line = await s.signerPublicLine(env);
+    out.verify = (await s.verifySshsig(signed.armored, m, "bio-release", [line.line])).ok;
+    out.bad = (await s.verifySshsig("x", new Uint8Array(1), "bio-release", [])).code;
+    s.keyOfSignature(signed.armored); s.normalizeKey(line.line);
+    s.sha256Hex("0".repeat(64)); s.ratifyStatement("a", "b"); s.caseRatifyStatement("a", 1, "b"); s.captureAccountStatement("0", "an account");
+    s.noticeStatement("NOTE-2026-0001", 1, "0".repeat(64)); s.noticeStatement("bad id", 0, "x");
+    s.docketStatement("CASE-2026-0001", 1, "0".repeat(64)); s.docketStatement("bad id", 0, "x");
+    const notice = { version: "1.2.3", date: "2028-02-29", manifest: "0".repeat(64), security: true,
+      notes: { members: "m", administrators: "a", must_do: "" } };
+    s.releaseNoticeStatement(notice); s.releaseNoticeStatement({ ...notice, date: "2027-02-29" });
+    out.notice = (await s.verifyReleaseNotice(notice, signed.armored, "1.2.2")).code;
+    s.fleetStatement({ version: "v", plane: { sha256: "p", bytes: 1, asset: "a" },
+      members: [{ member: "m", sha256: "s", bytes: 1, asset: "a", compat: { date: "d", flags: [] } }] });
+    const req = s.timestampRequest("0".repeat(64), new Uint8Array(8).fill(3));
+    out.parse = s.parseTimestampResponse(req.der, "0".repeat(64)).ok;
+    out.loc = s.archiveLocatorFrom({ headers: new Headers({ location: "/web/1/x" }), url: "" });
+    process.stdout.write(JSON.stringify({ calls, out }));
+  `;
+  const r = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", child], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const { calls, out } = JSON.parse(r.stdout);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(out, {
+    verify: true,
+    bad: "malformed",
+    notice: "wrong-namespace",
+    parse: false,
+    loc: "https://web.archive.org/web/1/x",
+  });
+});
+
+test("no string the package exports, and no statement it builds, names a place", () => {
+  const PLACE = /\b(oakland|alameda|berkeley|california|county|city of|state of)\b/i;
+  const strings: string[] = [];
+  for (const v of Object.values(contract)) {
+    if (typeof v === "string") strings.push(v);
+    if (Array.isArray(v)) strings.push(...v.filter((x): x is string => typeof x === "string"));
+  }
+  const sha = contract.sha256Hex("0".repeat(64));
+  assert.ok(sha !== null);
+  const dec = (b: Uint8Array): string => new TextDecoder().decode(b);
+  const notice = {
+    version: "1.2.3",
+    date: "2028-02-29",
+    manifest: sha,
+    security: false,
+    notes: { members: "m", administrators: "a", must_do: "" },
+  };
+  for (const r of [
+    contract.noticeStatement("N-1", 1, sha),
+    contract.docketStatement("C-1", 1, sha),
+    contract.releaseNoticeStatement(notice),
+  ]) {
+    assert.ok(r.ok);
+    strings.push(dec(r.bytes));
+  }
+  strings.push(
+    dec(contract.ratifyStatement("B-1", sha)),
+    dec(contract.caseRatifyStatement("C-1", 1, sha)),
+    dec(contract.captureAccountStatement(sha, "")),
+  );
+  const fleet = contract.fleetStatement({
+    version: "v",
+    plane: { sha256: sha, bytes: 1, asset: "a" },
+    members: [{ member: "w", sha256: sha, bytes: 1, asset: "a", compat: { date: "d", flags: [] }, parts: [] }],
+  });
+  assert.ok(fleet.ok);
+  strings.push(fleet.text);
+  assert.ok(strings.length > 10);
+  for (const s of strings) assert.doesNotMatch(s, PLACE);
+});

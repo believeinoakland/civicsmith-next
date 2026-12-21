@@ -1,2 +1,352 @@
-// The contract of `found/jurisdictions`: written by the port (harvest map §6 item 207).
-export {};
+// The contract of `found/jurisdictions`: the profiles it ships, the validator that judges a profile, and the combiner
+// that reads a team's active profiles as one view.
+
+import { isLocale as isLocaleImpl } from "./src/checks.ts";
+import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
+import { get as getImpl, list as listImpl } from "./src/held.ts";
+import * as lists from "./src/lists.ts";
+import { validate as validateImpl } from "./src/validate.ts";
+
+/** A value a profile holds: plain JSON data. */
+export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+
+/** A profile's id: lower-case letters, digits and hyphens. `profileId` gives one only when it names a held profile. */
+export type ProfileId = string & { readonly __brand: "ProfileId" };
+
+/** The id of a combined view: the ids of the profiles it combines, in order, joined by `+`. */
+export type ViewId = string & { readonly __brand: "ViewId" };
+
+/**
+ * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a
+ * profile `validate` has passed has the sections' shape; this type promises the identity alone.
+ */
+export interface Profile {
+  readonly id: ProfileId;
+  readonly name: string;
+  readonly covers: readonly string[];
+  readonly test?: boolean;
+  readonly [section: string]: JsonValue | undefined;
+}
+
+/** A held profile as `list` names it. */
+export interface ProfileSummary {
+  readonly id: ProfileId;
+  readonly name: string;
+  readonly covers: readonly string[];
+  readonly test: boolean;
+}
+
+/**
+ * The active profiles read as one. `profiles` are the ids combined, in order; every fact kept is tagged with the
+ * `profile` that first gave it and the `bases` of every profile that gave it.
+ */
+export interface View {
+  readonly id: ViewId;
+  readonly name: string;
+  readonly covers: readonly string[];
+  readonly test: boolean;
+  readonly profiles: readonly ProfileId[];
+  readonly [section: string]: JsonValue | undefined;
+}
+
+/** Why a profile fails validation. */
+export type ProfileFaultCode =
+  /** The profile is not a plain object, or could not be read. */
+  | "not_a_profile"
+  /** A section or field the profile's shape does not have. */
+  | "unknown_section"
+  /** The id is not lower-case letters, digits and hyphens. */
+  | "id_invalid"
+  /** The profile has no name. */
+  | "name_missing"
+  /** The profile covers no named place. */
+  | "covers_missing"
+  /** A value has the wrong type or form, or repeats one that must be given once. */
+  | "value_invalid"
+  /** A fact names no basis. */
+  | "basis_missing"
+  /** A basis is not a measurement or ruling of the form its fact requires, or its status disagrees with it. */
+  | "basis_invalid"
+  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`. */
+  | "pattern_invalid"
+  /** A normal form's parts or its cleaning are malformed, or name a group the pattern lacks. */
+  | "normal_invalid"
+  /** An id space that is not one of the spaces. */
+  | "unknown_space"
+  /** A form named twice in one space. */
+  | "duplicate_form"
+  /** A floor, file number or scheme names a system the profile does not hold. */
+  | "system_unknown"
+  /** A host is mixed and also belongs to a system with no path. */
+  | "host_conflict"
+  /** A crosswalk names no content hash of its capture. */
+  | "crosswalk_unsourced"
+  /** A crosswalk names a form its space does not have. */
+  | "crosswalk_form_unknown"
+  /** A crosswalk's value is not a value in its form. */
+  | "crosswalk_value_invalid"
+  /** A vocabulary key that is not one of the keys. */
+  | "unknown_vocabulary"
+  /** A code's copy is not one of the copies. */
+  | "copy_unknown"
+  /** A law level, or an office's level, outside its list. */
+  | "level_unknown"
+  /** A standard source's kind outside its list. */
+  | "source_kind_unknown"
+  /** An issuer's sector outside its list, or missing where no level is given. */
+  | "sector_unknown"
+  /** A standard source names a code the vocabulary lacks. */
+  | "code_unknown"
+  /** A series is malformed, repeated, or its cite lacks the groups it needs. */
+  | "series_invalid"
+  /** An identifier names a scheme the profile lacks, or a scheme is malformed. */
+  | "scheme_invalid"
+  /** A kind is malformed or names no kind of this profile. */
+  | "kind_invalid"
+  /** A kind given twice. */
+  | "duplicate_kind"
+  /** A tier that is not 1, 2 or 3. */
+  | "tier_invalid"
+  /** A kind's law names no records law or standard source of this profile. */
+  | "law_unknown"
+  /** A template lacks a field of its attribution. */
+  | "template_unattributed"
+  /** A filing template on a Tier 3 kind. */
+  | "template_tier3"
+  /** An advisory note on a kind that is not Tier 2. */
+  | "advisory_not_tier2"
+  /** Evidence names no standard, or admits no grade. */
+  | "evidence_no_standard"
+  /** A grade off the one A to D scale. */
+  | "grade_unknown"
+  /** A deadline applies to no kind of this profile and not to a claim. */
+  | "deadline_kind_unknown"
+  /** A period's units outside their list, or a count given with units other than days. */
+  | "unit_unknown"
+  /** A count that is neither calendar nor business. */
+  | "count_unknown"
+  /** A direction that is neither forward nor backward. */
+  | "direction_unknown"
+  /** A period's start outside its list, or a third party's start naming no counterparty. */
+  | "anchor_unknown"
+  /** A closure list no holiday entry belongs to. */
+  | "closures_unknown"
+  /** A computation the profile does not hold. */
+  | "computation_unknown"
+  /** A legal organization evaluates a kind that is not Tier 2 or 3 of this profile. */
+  | "org_kind_unknown"
+  /** A legal organization neither evaluates a kind nor defends a team. */
+  | "org_purpose_missing"
+  /** A contact is malformed. */
+  | "contact_invalid"
+  /** A holiday entry is malformed, repeats a year for the same offices, or names an office the profile lacks. */
+  | "holiday_invalid"
+  /** Office hours are malformed or overlap. */
+  | "hours_invalid"
+  /** A venue's cutoff, outages or receipt rule are malformed. */
+  | "channel_invalid"
+  /** A weekend is malformed or leaves no day open. */
+  | "weekend_invalid"
+  /** A fiscal year is malformed or given twice for one body. */
+  | "fiscal_year_invalid"
+  /** A law rank is malformed or given twice. */
+  | "rank_invalid"
+  /** A proceeding flow is malformed or names no proceeding kind. */
+  | "flow_invalid"
+  /** A lawful demand is malformed. */
+  | "demand_invalid"
+  /** A recurrence is outside civil time's subset of RFC 5545, or its start is not a local date-time. */
+  | "recurrence_invalid"
+  /** A legal fact's trigger outside its list. */
+  | "trigger_unknown"
+  /** A language tag that is not one well-formed BCP 47 tag. */
+  | "locale_invalid"
+  /** A pointer or official translation names no source. */
+  | "source_missing";
+
+/** One fault: where in the profile it is, as a path such as `deadlines[2].units`, and what it is. */
+export interface ProfileFault {
+  readonly path: string;
+  readonly code: ProfileFaultCode;
+}
+
+/** A profile judged: passed, or refused with every fault found. */
+export type Validation =
+  { readonly ok: true; readonly profile: Profile } | { readonly ok: false; readonly errors: readonly ProfileFault[] };
+
+/** Why a list of profiles cannot be combined. */
+export type CombineFaultCode =
+  /** What was given is not a list. */
+  | "not_a_list"
+  /** An id names no held profile. */
+  | "unknown_profile"
+  /** A profile fails validation (its faults given), or differs from one given earlier under the same id. */
+  | "invalid_profile";
+
+/** One refused entry of the list: its index (null when the list itself is refused), and its profile's faults. */
+export interface CombineFault {
+  readonly at: number | null;
+  readonly code: CombineFaultCode;
+  readonly errors: readonly ProfileFault[];
+}
+
+/** The section in which the active profiles disagree on a fact that holds one value, so the fact is withheld. */
+export type ConflictCode =
+  /** A form of an id space, or an enactment kind's coverage floor. */
+  | "spaces"
+  /** Which system a host and path publish. */
+  | "systems"
+  /** Whether a host serves many offices' publications or one system's. */
+  | "mixed_hosts"
+  /** A member type's capacity. */
+  | "vocabulary"
+  /** The period after which absent minutes raise a question. */
+  | "practice"
+  /** The locale. */
+  | "locale"
+  /** The time zone. */
+  | "time_zone"
+  /** The records-request help. */
+  | "records_help"
+  /** A records law's stages, first-request window, or who may request under it. */
+  | "records_laws"
+  /** A document family's label, cite or normal form (the family is dropped), or a source's level or sector. */
+  | "standard_sources"
+  /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
+  | "counterparties"
+  /** A kind's tier, venue, template, advisory note, evidence standard, shape, or a venue's fact or channel. */
+  | "action_kinds"
+  /** A field of a deadline. */
+  | "deadlines"
+  /** A year's closure days for one list and set of offices. */
+  | "holidays"
+  /** The weekend. */
+  | "weekend"
+  /** The instrument key's jurisdiction segment. */
+  | "instrument_key"
+  /** A computation rule. */
+  | "computation"
+  /** A body's fiscal year. */
+  | "fiscal_year"
+  /** A law rank. */
+  | "law_ranks"
+  /** A proceeding flow. */
+  | "proceeding_flows"
+  /** A lawful demand. */
+  | "lawful_demands"
+  /** A legal fact. */
+  | "legal_facts"
+  /** A procedure guide. */
+  | "procedure_guides"
+  /** An official local name's explanation or translation in one language. */
+  | "local_names";
+
+/** One profile's value in a conflict, with its basis (and, for some facts, its status or count). */
+export interface ConflictValue {
+  readonly profile: ProfileId;
+  readonly value: JsonValue;
+  readonly [field: string]: JsonValue;
+}
+
+/** A fact withheld from the view: its section, its path (such as `deadlines[rule/kind].units`) and each giver's value. */
+export interface Conflict {
+  readonly code: ConflictCode;
+  readonly at: string;
+  readonly values: readonly ConflictValue[];
+}
+
+/** The active profiles combined, with what was withheld; or the refused entries. */
+export type Combination =
+  | { readonly ok: true; readonly view: View; readonly conflicts: readonly Conflict[] }
+  | { readonly ok: false; readonly errors: readonly CombineFault[] };
+
+/** Every profile held, sorted by id. Never throws. */
+export const list: () => ProfileSummary[] = listImpl;
+
+/** The held profile with that id, as the caller's own copy, or null. Never throws. */
+export const get: (id: ProfileId) => Profile | null = getImpl;
+
+/** The id, when it names a held profile; otherwise null. */
+export const profileId = (value: unknown): ProfileId | null =>
+  typeof value === "string" && listImpl().some((p) => p.id === value) ? (value as ProfileId) : null;
+
+/** Judges a profile against its shape, reporting every fault found. Never throws. */
+export const validate: (profile: unknown) => Validation = validateImpl;
+
+/**
+ * Combines held profiles and validated profile objects, in order, into one view, which is the caller's own copy. Lists
+ * are unioned in order; a fact holding one value is kept only when every profile giving it agrees, and is otherwise
+ * withheld and reported, never chosen. Never throws.
+ */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const combine: (profiles: readonly (ProfileId | Profile)[]) => Combination = combineImpl;
+
+/**
+ * The team's governing time zone: `teamZone` when it is a zone the runtime knows, else the zone of the view the
+ * profiles combine into, else null. Never throws.
+ */
+export const governingZone: (profileIds: readonly ProfileId[], teamZone: string | null) => string | null =
+  governingZoneImpl;
+
+/** Whether a value is one well-formed BCP 47 language tag. Never throws. */
+export const isLocale: (value: unknown) => value is string = isLocaleImpl;
+
+/** The id spaces a profile's forms are written for. */
+export const idSpaces = lists.idSpaces;
+/** An id space a profile's forms are written for. */
+export type IdSpace = (typeof idSpaces)[number];
+
+/** The kinds of source a standard comes from. */
+export const standardSourceKinds = lists.standardSourceKinds;
+/** A kind of source a standard comes from. */
+export type StandardSourceKind = (typeof standardSourceKinds)[number];
+
+/** The sectors an issuer may be in. */
+export const issuerSectors = lists.issuerSectors;
+/** A sector an issuer may be in. */
+export type IssuerSector = (typeof issuerSectors)[number];
+
+/** The kinds of forum a proceeding is held in. */
+export const forumKinds = lists.forumKinds;
+/** A kind of forum a proceeding is held in. */
+export type ForumKind = (typeof forumKinds)[number];
+
+/** The levels a law is made at. */
+export const lawLevels = lists.lawLevels;
+/** A level a law is made at. */
+export type LawLevel = (typeof lawLevels)[number];
+
+/** The kinds of phrasing a profile adds to Civicsmith's own lists. */
+export const phrasingKinds = lists.phrasingKinds;
+/** A kind of phrasing a profile adds to Civicsmith's own lists. */
+export type PhrasingKind = (typeof phrasingKinds)[number];
+
+/** How a period's days are counted. */
+export const dayCounts = lists.dayCounts;
+/** How a period's days are counted. */
+export type DayCount = (typeof dayCounts)[number];
+
+/** Which way a period runs from its start. */
+export const periodDirections = lists.periodDirections;
+/** Which way a period runs from its start. */
+export type PeriodDirection = (typeof periodDirections)[number];
+
+/** The events a period may start from. */
+export const periodStarts = lists.periodStarts;
+/** An event a period may start from. */
+export type PeriodStart = (typeof periodStarts)[number];
+
+/** The units a period is measured in. */
+export const periodUnits = lists.periodUnits;
+/** A unit a period is measured in. */
+export type PeriodUnit = (typeof periodUnits)[number];
+
+/** Whose duty a deadline is. */
+export const dutyHolders = lists.dutyHolders;
+/** Whose duty a deadline is. */
+export type DutyHolder = (typeof dutyHolders)[number];
+
+/** The moments a legal fact is shown at. */
+export const legalFactTriggers = lists.legalFactTriggers;
+/** A moment a legal fact is shown at. */
+export type LegalFactTrigger = (typeof legalFactTriggers)[number];
