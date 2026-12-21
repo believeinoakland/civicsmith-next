@@ -4,7 +4,7 @@ The 14 substrate contracts were written in three levels (`l01`, `l23a`/`l23b`, `
 
 ## What the kernel, the foundation and the canon owe
 
-Done (21 December 2026): items 1-6 (harvest map §6 item 282; `../follow-ups/`), item 10 for Oakland's purchase orders (pull request #75). Items 7 and 8 are optional and not made.
+Done (21 December 2026): items 1-6 (harvest map §6 item 282; `../follow-ups/`), item 10 for Oakland's purchase orders (pull request #75). Items 13-22 (harvest map §6 item 283; item 16's move of Members' ties not made, with reasons there). Items 7 and 8 are optional and not made.
 
 | # | Package or canon key | The change | Which contract relies on it | The stated limit until it is made |
 |---|---|---|---|---|

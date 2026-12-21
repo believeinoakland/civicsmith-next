@@ -313,7 +313,7 @@ export declare const proceedings: Op<
  *  regulation or ordinance; or requires a portion of a held policy. Each is registered in the set `court_link` as
  *  `court_<link>`, from a court or agency judgment to a portion of a norm of those kinds. */
 // canon:s4mh9y — A court's link to the law it reads is interprets, applies or holds invalid, from its passage to a held law's portion
-// canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or court order to a portion of a held policy
+// canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 export type LinkKind = "interprets" | "applies" | "holds_invalid" | "requires";
 
 /** The kinds, in the order above. */
