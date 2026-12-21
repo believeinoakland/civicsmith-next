@@ -273,6 +273,19 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         }
         s.kinds = strip(kinds);
       }
+      // Whether the jurisdiction publishes identifiers in the space holds one value, so profiles that disagree on it
+      // leave it withheld.
+      const marks = givers
+        .filter((p: Raw) => own(p.spaces[space], "publication"))
+        .map((p: Raw) => ({
+          profile: p.id,
+          value: (({ basis, ...rest }) => rest)(p.spaces[space].publication),
+          basis: p.spaces[space].publication.basis,
+        }));
+      if (marks.length) {
+        if (agree(marks)) s.publication = { ...keep(marks), basis: marks[0]?.basis };
+        else conflict(`spaces.${space}.publication`, marks);
+      }
       view.spaces[space] = s;
     }
   }

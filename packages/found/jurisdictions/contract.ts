@@ -193,7 +193,7 @@ export interface CombineFault {
 
 /** The section in which the active profiles disagree on a fact that holds one value, so the fact is withheld. */
 export type ConflictCode =
-  /** A form of an id space, or an enactment kind's coverage floor. */
+  /** A form of an id space, an enactment kind's coverage floor, or whether a space's identifiers are published. */
   | "spaces"
   /** Which system a host and path publish. */
   | "systems"

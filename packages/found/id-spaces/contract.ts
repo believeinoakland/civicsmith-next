@@ -4,6 +4,11 @@
 // standard a text makes. Every local fact is read from the jurisdiction given; no machine reads a referent.
 
 import type { Conflict, IdSpace, JsonValue, ProfileId, View } from "@civicsmith/found-jurisdictions";
+import { judgePair as judgePairImpl } from "./src/pairs.ts";
+import { parcelStanding as parcelStandingImpl } from "./src/parcels.ts";
+import { recognizeSeries as recognizeSeriesImpl } from "./src/series.ts";
+import { reach as reachImpl, recognize as recognizeImpl, spaces as spacesImpl } from "./src/spaces.ts";
+import { systemOf as systemOfImpl } from "./src/systems.ts";
 
 /** The active profiles read as one: a combination's view and the facts it withheld. A fact withheld is a fact this
  *  package does not have. */
@@ -19,20 +24,24 @@ export interface Jurisdiction {
 export type ReferentCheck = "name" | "reading";
 
 /** One space as the jurisdiction supplies it: its id, the profiles' own label for it or `null` (the words for a
- *  space are bound at the edge by its id), how its referent is checked, and the names of the forms it runs in. */
+ *  space are bound at the edge by its id), how its referent is checked, the names of the forms it runs in, and whether
+ *  the jurisdiction publishes identifiers in it: `false` where the profiles mark it unpublished at source, `true`
+ *  where they mark it published, and `null` where they say nothing or disagree. */
 // canon:6cfxwe — Identifier space
 // canon:qpehrt — Each space carries its own check that the referent agrees
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export interface Space {
   readonly space: IdSpace;
   readonly label: string | null;
   readonly referent: ReferentCheck;
   readonly forms: readonly string[];
+  readonly published: boolean | null;
 }
 
 /** Takes the jurisdiction and returns every space, in the profiles' closed order, each with the forms they supply.
  *  Never throws. */
-export declare function spaces(jurisdiction: Jurisdiction): readonly Space[];
+export const spaces: (jurisdiction: Jurisdiction) => readonly Space[] = spacesImpl;
 
 /** A value recognized in one space: the value as written, the form whose shape it has, and its normal form (only
  *  formatting removed; no digit is ever changed). An enactment also carries the kind named before its number, or
@@ -50,11 +59,8 @@ export interface Recognized {
 /** Takes the jurisdiction, a space and a value as written, and returns the value recognized in the first of the
  *  space's forms whose shape it has, or `null` when it has the shape of none. Never throws. */
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
-export declare function recognize(
-  jurisdiction: Jurisdiction,
-  space: IdSpace,
-  value: string | number,
-): Recognized | null;
+export const recognize: (jurisdiction: Jurisdiction, space: IdSpace, value: string | number) => Recognized | null =
+  recognizeImpl;
 
 // ---- reach ----
 
@@ -98,7 +104,7 @@ export type Reach =
 /** Takes the jurisdiction, an enactment number and its kind (or `null` to judge it against every kind), and returns
  *  whether it is inside the record's reach. Never throws. */
 // canon:26nqyc — A citation below a space's coverage floor reads "outside the record's reach", never "not found"
-export declare function reach(jurisdiction: Jurisdiction, number: string | number, kind: string | null): Reach;
+export const reach: (jurisdiction: Jurisdiction, number: string | number, kind: string | null) => Reach = reachImpl;
 
 // ---- a parcel's standing ----
 
@@ -136,7 +142,7 @@ export type ParcelStanding =
 
 /** Takes a parcel key and the assessor's evidence held, and returns the key's standing. Never throws. */
 // canon:4mapyd — A parcel absent from a roll is "retired" only on the assessor's lineage, otherwise "undetermined"
-export declare function parcelStanding(key: string, evidence: ParcelEvidence): ParcelStanding;
+export const parcelStanding: (key: string, evidence: ParcelEvidence) => ParcelStanding = parcelStandingImpl;
 
 // ---- systems ----
 
@@ -160,6 +166,8 @@ export type SystemUnknown =
   | "address_unreadable"
   /** The host serves many offices' publications, so it names no system. */
   | "mixed_host"
+  /** The profiles' systems at the address's host and path have more than one origin, so it names none. */
+  | "origin_ambiguous"
   /** No system of the active profiles is published at the host and path. */
   | "host_unknown"
   /** The addresses belong to different systems. */
@@ -184,11 +192,13 @@ export type SystemReading =
     };
 
 /** Takes the jurisdiction and every address the record retrieved a capture from, and returns the system the profiles
- *  read them as. This is the profiles' reading; a member's attributed declaration of the document's origin, where one
- *  is held, settles the system instead, and the caller passes that to `judgePair`. Never throws. */
+ *  read them as: an address gives a system only where the profiles' systems at its host and path have exactly one
+ *  origin. This is the profiles' reading; a member's attributed declaration of the document's origin, where one is
+ *  held, settles the system instead, and the caller passes that to `judgePair`. Never throws. */
 // canon:1xctnb — A system is the origin that publishes the identifier, never a host
 // canon:a1xjp6 — Each end's system is read from where the record retrieved the capture, never from the caller
-export declare function systemOf(jurisdiction: Jurisdiction, addresses: readonly string[]): SystemReading;
+// canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
+export const systemOf: (jurisdiction: Jurisdiction, addresses: readonly string[]) => SystemReading = systemOfImpl;
 
 // ---- judging a pair ----
 
@@ -253,13 +263,13 @@ export interface EndNotInSpace {
 // canon:zp2dm6 — Two publications of one source are one system
 // canon:qpehrt — Each space carries its own check that the referent agrees
 // canon:c6f96m — No machine reads a referent; a caller's referent reading is labeled the caller's
-export declare function judgePair(
+export const judgePair: (
   jurisdiction: Jurisdiction,
   space: IdSpace,
   first: PairEnd,
   second: PairEnd,
   reading: ReferentReading | null,
-): ({ readonly ok: true } & PairJudgment) | EndNotInSpace;
+) => ({ readonly ok: true } & PairJudgment) | EndNotInSpace = judgePairImpl;
 
 // ---- citations of a policy series or a standard ----
 
@@ -316,4 +326,4 @@ export interface SeriesReading {
  *  designations it makes, every series, issuer and pattern read from the profiles' `standard_sources`. Overlapping
  *  readings of one family and number are one citation (the widest); of more than one, ambiguous. Never throws. */
 // canon:jpe774 — No place is named in the product's behavior or wording; ranks, series, issuers and citation forms are profile data
-export declare function recognizeSeries(jurisdiction: Jurisdiction, text: string): SeriesReading;
+export const recognizeSeries: (jurisdiction: Jurisdiction, text: string) => SeriesReading = recognizeSeriesImpl;
