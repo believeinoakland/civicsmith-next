@@ -28,3 +28,42 @@ Tests (`packages/found/jurisdictions/test/standard-sources.test.ts`, the last te
 ## Contract changes
 
 None. Users to note: `found/id-spaces`' `recognizeSeries` reads every series, so until FOLLOW-UPS item 11 the `po` series reads as a recognised designation to `substrate/policies`' family check. The l45b Q2 refusal (a matched source not of kind `contract`) is not needed for Oakland today, since no other source matches a PO.
+
+## Second pass, 21 December 2026: Alameda County, and the City's own contract numbers
+
+With oaklandca.gov, data.oaklandca.gov, oakland.legistar.com, webapi.legistar.com, acgov.org and alamedacountyca.gov allowed (and their `www.` hosts).
+
+### Added: two Alameda County contracts sources
+
+Both read in the City of Oakland's Single Audit Reports, "Supplemental Schedule of Expenditures of Alameda County Awards", whose "Contract Number" column prints the County's contract with the city. Issuer "Alameda County", level `county`, key `alameda-county`, placed after the purchase orders.
+
+- "Alameda County SOCSA contracts", series `socsa` ("SOCSA contract"): `\bSOCSA-(?<number>\d{4,6})\b`. Examples `SOCSA-900163` (FY 2008 to FY 2016; printed bare, `900163`, from FY 2017 on), `SOCSA-6217` (FY 2008), `SOCSA-7418` (FY 2009 to 2011).
+  https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf, …/sar-2009.pdf, …/sar-2014.pdf (also sar-2010 to sar-2016).
+- "Alameda County PHSVC contracts", series `phsvc` ("PHSVC contract"), the County Public Health Department's: `\bPHSVC-(?<number>\d{4})\b`. Examples `CONTRACT PHSVC-2270` and `PHSVC-2388` (FY 2005), `PHSVC-2917` (FY 2006, 2007), `PHSVC-3526` and `PHSVC-4305` (FY 2008, 2009), `PHSVC-5940` (FY 2010).
+  …/sar-2005.pdf, …/sar-2008.pdf, …/sar-2010.pdf.
+
+Tests (the last test of `packages/found/jurisdictions/test/standard-sources.test.ts`): eight schedule lines as printed; near-misses from the same schedules (bare `24632` and `900163`, `C-12902`, `C-93-1058`, `C2004-423`, `SE06-206`, `MOU SEO-136`, `CONTRACT 03-ALA-08`, the state's `Contract No. 23F-4002`, HUD's `E-13-MC-06-0013`) and one-character variants; the fixtures' citations and NOT_CITATIONS; and no other source of the profile matching either form. The purchase-order test gains near-misses from the city's pages: State Clearinghouse `2015022038`, `Contract No. 22F-5002`, `PROJECT NO.: 1003447`, the agreement form's empty "Contract Purchase Order No.", unlabelled ten-digit numbers in the County schedule, and "CPO" as the Chief Privacy Officer. Typecheck and test pass for found-jurisdictions and its dependents (52 tasks); biome is clean. No contract change.
+
+The evidence is the city's record of the County's numbers, not the County's own: the County's board letters and purchasing pages could not be read (below). Neither report expands SOCSA or PHSVC, so the labels keep the prefixes.
+
+### Oakland: what this pass found
+
+- The city's agreement forms carry a field "Contract Purchase Order No." (the Capital Contracts Division's bid book for project 1003447 and RFP 1004857: https://www.oaklandca.gov/files/assets/city/v/1/public-works/documents/ccd/1003447-bid-book-final.pdf, …/rfp-1004857-lincoln-recreation-center.pdf). So a CPO is the city's "Contract Purchase Order", and its number is the contract's own; no separate contract-number series was found.
+- Capital contracts are announced by project number and resolution ("This project 1001433 Pump Station Improvements is awarded to … Reso # 88401", …/ccd/notice-of-awards.pdf); the project number names the project, not the contract.
+- Council agenda reports hosted on oaklandca.gov (the zero-waste procurement history, eight reports 2015 to 2017) name contracts by contractor and resolution, with no number.
+- data.oaklandca.gov has no contract, purchase-order or vendor-payment dataset (catalogue searched for contract, purchase order, procurement, vendor); its "contract" items are scanned pages of single agreements.
+
+### Still not established
+
+- **"Contract Purchase Order No." filled in, or CPO numbers in prose**: the field was seen empty only, so no pattern for it.
+- **Whether CPO, SPO and PO share one sequence**: no dataset or record on the allowed sites shows it.
+- **`5050P-` / `7101P-` forms**: not found on any allowed site.
+- **Alameda County's own numbering**: its master contracts ("900163" bare, the schedules from FY 2017), procurement contracts (`C-2335` … `C-16062`, `C2004-272` … `C2007-854`, `C-93-1058`, bare `15654`, `24632`, `13044`) and exhibit or PO numbers (`SE08-140`, `20890`, and ten-digit `2013005884`, `2023003522`, `2023013345`, whose issuer the schedule does not say) are printed without a label of their own, `C-2879` appears in both columns, and other bodies' "C-" numbers stand in the same reports (`C-47-10-007`); none can be matched without taking other bodies' numbers. A County record printing "Master Contract No." or "Procurement Contract No." with numbers would settle it.
+- **The County's purchase orders**: nothing read.
+
+### Sites that refused or could not be reached
+
+- oakland.legistar.com and webapi.legistar.com: HTTP 403 from the site; accepted, not retried another way.
+- www.acgov.org/board/bos_calendar/ and www.acgov.org/gsa_app/gsa/purchasing/: HTTP 403 "Forbidden" from the site.
+- The County has moved its pages off the allowed hosts: www.acgov.org redirects purchasing to gsa.acgov.org, board documents to bos.acgov.org and agendadocsearch.acgov.org, and the CAO, Auditor, Public Works and HCD to cao.acgov.org, auditor.alamedacountyca.gov, www.acpwa.org and www.achcd.org; this session's network refused each (not the sites). Reading the County's own numbering needs gsa.acgov.org and bos.acgov.org (or agendadocsearch.acgov.org) allowed.
+- The FY 2019-20 and 2020-21 Contract Authority Reports (first pass) sit on cao-94612.s3.amazonaws.com, not an allowed host here; not reread.

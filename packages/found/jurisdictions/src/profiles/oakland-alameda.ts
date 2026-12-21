@@ -860,6 +860,34 @@ export const oaklandAlameda: Profile = {
       basis:
         "2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-2020-21-CAO-Contract-Authority-Report.pdf; 2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-19-20-CAO-Contract-Authority-Report-with-Attachment.pdf",
     },
+    // Alameda County's contracts with the city, as the city's Single Audit Reports print them in the "Contract Number"
+    // column of their Supplemental Schedule of Expenditures of Alameda County Awards: "SOCSA-900163", "SOCSA-7418",
+    // "SOCSA-6217". The reports do not say what SOCSA stands for. The same schedules' bare numbers ("900163", "24632"),
+    // "C-" numbers ("C-2879", also printed as an exhibit) and exhibit numbers ("SE08-140") carry no label of their own.
+    {
+      source: "Alameda County SOCSA contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "socsa", label: "SOCSA contract" },
+      cite: { re: R`\bSOCSA-(?<number>\d{4,6})\b` },
+      basis:
+        "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2009.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2014.pdf",
+    },
+    // The County Public Health Department's contracts in the same schedules: "CONTRACT PHSVC-2270", "PHSVC-2917",
+    // "CONTRACT PHSVC-5940", every number seen four digits. The reports do not expand PHSVC either.
+    {
+      source: "Alameda County PHSVC contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "phsvc", label: "PHSVC contract" },
+      cite: { re: R`\bPHSVC-(?<number>\d{4})\b` },
+      basis:
+        "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2005.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2010.pdf",
+    },
   ],
 
   counterparties: [
