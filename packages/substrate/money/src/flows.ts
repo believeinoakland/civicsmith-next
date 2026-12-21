@@ -21,6 +21,7 @@ import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from
 import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
 import { concernsOf, factSeen, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rowNow } from "./period.ts";
 import { json, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
@@ -31,7 +32,9 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 export const HUB_BOUND = 1000;
 
-/** A fact's flow, as of a moment (or any), or `null` where its period lies outside the moment. */
+/** A fact's flow, as of a moment (or any), or `null` where its period lies outside the moment. A fact whose period is
+ *  undetermined holds over no stated span, and at any moment asked its flow is undetermined, never placed by a guess. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 function flowOf(
   state: MoneyState,
   ctx: CallContext,
@@ -39,10 +42,13 @@ function flowOf(
   row: Row,
   at: Instant | null,
 ): Relationship | null {
-  const period = json<AccountingPeriod>(row.period).period as DateTime;
-  const valid = { valid: { from: period.value, to: period.value, precision: period.precision, zone: period.zone } };
-  let undetermined = false;
-  if (at !== null) {
+  const period = json<AccountingPeriod>(rowNow(state, ctx, row).period).period as DateTime | null;
+  const valid =
+    period === null
+      ? { valid: { from: null, to: null } }
+      : { valid: { from: period.value, to: period.value, precision: period.precision, zone: period.zone } };
+  let undetermined = period === null && at !== null;
+  if (at !== null && period !== null) {
     const holds = validAt(valid, at);
     if (holds === "out" || (typeof holds === "object" && "refused" in holds)) return null;
     undetermined = holds !== "in";

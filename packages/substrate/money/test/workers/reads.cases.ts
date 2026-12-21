@@ -1,5 +1,6 @@
 // The reads of facts, whether facts may be summed, and reconciling two readings.
 import assert from "node:assert/strict";
+import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   factOf,
@@ -256,6 +257,83 @@ export const Cases = casesObject({
       refusedWith(await act(w, summable, { facts: [a, "MNY-2026-9999"] }), "fact_unknown");
       await wrote(w, withdrawFact, { fact: b, reason: "a duplicate" });
       refusedWith(await act(w, summable, { facts: [a, b] }), "fact_withdrawn");
+    },
+
+  // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a fact whose period is undetermined is never summed or reconciled by a guess, and is listed under every period asked, until its year is stated":
+    async (s) => {
+      const port = { role: "Port Clerk", body: "Port of Harbor", level: "county", elected: false, basis: "TEST" };
+      const w = await world(s, {
+        profile: (h) => ({
+          ...h,
+          counterparties: [...h.counterparties, port],
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "Port of Harbor", start: "10-01" }],
+        }),
+      });
+      const doc = document(w);
+      const city = await entity(w, "body", "Town of Harbor");
+      const label = { period: null, fiscal: { label: "FY2026", body: null } };
+      const placed = await fact(w, doc, { payer: party(city) });
+      const one = await fact(w, doc, { payer: party(city), period: label });
+      const two = await fact(w, doc, { payer: party(city), period: label });
+      const transfer = await fact(w, doc, { kind: "transfer", period: label });
+      assert.deepEqual(await looked(w, summable, { facts: [one, two] }), {
+        summable: "undetermined",
+        periodUndetermined: [one, two],
+      });
+      assert.deepEqual(await looked(w, summable, { facts: [placed, one] }), {
+        summable: "undetermined",
+        periodUndetermined: [one],
+      });
+      assert.deepEqual(await looked(w, summable, { facts: [one, transfer] }), {
+        summable: false,
+        differs: [{ axis: "kind", values: ["payment", "transfer"] }],
+      });
+      assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), {
+        consistent: "undetermined",
+        periodUndetermined: [one, two],
+      });
+      assert.deepEqual(await looked(w, reconcile, { a: placed, b: one }), {
+        consistent: "undetermined",
+        periodUndetermined: [one],
+      });
+      const listed = async (period: unknown) =>
+        (
+          await looked(w, moneyOf, {
+            entity: city,
+            period,
+            kinds: null,
+            phases: null,
+            withdrawn: false,
+            after: null,
+            limit: 10,
+          })
+        ).items.map((item) => [item.id, item.period.period?.value ?? null]);
+      const unplaced = [one, two].sort().map((id) => [id, null]);
+      assert.deepEqual(await listed(day("2026-03-01")), [[placed, "2026-03-01"], ...unplaced]);
+      assert.deepEqual(await listed(day("2027-08-01")), unplaced);
+      refusedWith(
+        await act(w, moneyOf, {
+          entity: city,
+          period: label,
+          kinds: null,
+          phases: null,
+          withdrawn: false,
+          after: null,
+          limit: 10,
+        }),
+        "period_malformed",
+      );
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      assert.deepEqual(await looked(w, summable, { facts: [one, two] }), { summable: true, transfersBetweenFunds: [] });
+      assert.deepEqual(await looked(w, summable, { facts: [placed, one] }), {
+        summable: false,
+        differs: [{ axis: "period", values: ["2026-03-01", "FY2026 (2026-01-01/2026-12-31)"] }],
+      });
+      assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), { consistent: true });
+      assert.deepEqual(await listed(day("2027-08-01")), []);
     },
 
   // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"

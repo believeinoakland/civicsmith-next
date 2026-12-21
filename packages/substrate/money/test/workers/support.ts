@@ -256,6 +256,8 @@ export type World = {
   readonly bindings: Map<string, { readonly by: string; readonly seenBy: readonly string[] | "all" }>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/authority` answers. */
   readonly contributors: Set<string>;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -307,7 +309,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
   const town = options.profile === undefined ? HARBOR : options.profile(HARBOR);
-  const current = jurisdiction(options.zone === false ? zoneless : town);
+  let current = jurisdiction(options.zone === false ? zoneless : town);
   const entities = value(
     startEntities(
       value(bindPackage(store, ENTITIES_PACKAGE)),
@@ -448,6 +450,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     lineSight,
     bindings,
     contributors,
+    reprofile: (edit) => {
+      current = jurisdiction(edit(HARBOR));
+    },
   };
 }
 

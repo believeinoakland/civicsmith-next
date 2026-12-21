@@ -25,7 +25,7 @@ import {
 } from "./declare.ts";
 import { factSeen, factView, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { readPeriod, spanOf } from "./period.ts";
+import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
 import { idText, json, LIST_MAX, pageLimit, passage, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { reconciled, summableOf } from "./sums.ts";
@@ -45,16 +45,24 @@ export function overlaps(
   return true;
 }
 
-/** The order facts are read in, oldest period first, and the position after a fact. */
-const positionOf = (row: Row): string => `${String(row.period_start ?? "")}|${text(row.id)}`;
+/** Whether a fact may lie in a period asked: its period overlaps it, or is undetermined, so it cannot be shown to lie
+ *  outside it and is listed, never dropped by a guess. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const within = (row: Row, period: { readonly start: string | null; readonly end: string | null }): boolean =>
+  rowUndetermined(row) || overlaps({ start: row.period_start, end: row.period_end }, period);
+
+/** The order facts are read in, oldest period first, a fact whose period is undetermined after every placed one, and
+ *  the position after a fact. */
+const startOf = (row: Row): string => (rowUndetermined(row) ? "~" : String(row.period_start ?? ""));
+const positionOf = (row: Row): string => `${startOf(row)}|${text(row.id)}`;
 function afterPosition(after: string | null): { readonly start: string; readonly id: string } | null | undefined {
   if (after === null) return null;
   const at = after.lastIndexOf("|");
   return at < 0 ? undefined : { start: after.slice(0, at), id: after.slice(at + 1) };
 }
 const byPeriod = (a: Row, b: Row): number => {
-  const sa = String(a.period_start ?? "");
-  const sb = String(b.period_start ?? "");
+  const sa = startOf(a);
+  const sb = startOf(b);
   return sa !== sb ? (sa < sb ? -1 : 1) : text(a.id) < text(b.id) ? -1 : text(a.id) > text(b.id) ? 1 : 0;
 };
 
@@ -74,7 +82,7 @@ export async function readFactRun(
   const adjustments = state
     .rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} ORDER BY made_at, id`)
     .filter((one) => factSeen(state, ctx, one))
-    .map((one) => factView(state, ctx, one));
+    .map((one) => factView(state, ctx, rowNow(state, ctx, one)));
   return accept({ fact: factView(state, ctx, row), adjustments });
 }
 
@@ -103,7 +111,8 @@ export async function moneyOfRun(
   if (!entity.ok) return refuse("entity_unknown");
   const period = args.value.period === null ? null : readPeriod(state, ctx, args.value.period);
   if (period === "entity_unknown") return refuse("entity_unknown");
-  if (typeof period === "string") return refuse("period_malformed");
+  if (typeof period === "string" || (period !== null && isUndetermined(period.period)))
+    return refuse("period_malformed");
   const kinds = args.value.kinds;
   const phases = args.value.phases;
   if (kinds !== null && !kinds.every((kind) => oneOf(MONEY_KINDS, kind))) return refuse("vocabulary_unknown");
@@ -111,9 +120,10 @@ export async function moneyOfRun(
   const after = afterPosition(args.value.after);
   if (after === undefined) return refuse("position_malformed");
   const rows = factsNaming(state, entity.value.id)
+    .map((row) => rowNow(state, ctx, row))
     .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
     .filter((row) => phases === null || (phases as readonly string[]).includes(text(row.phase)))
-    .filter((row) => period === null || overlaps({ start: row.period_start, end: row.period_end }, period))
+    .filter((row) => period === null || within(row, period))
     .filter((row) => args.value.withdrawn || withdrawnOf(state, text(row.id)) === null)
     .filter((row) => factSeen(state, ctx, row))
     .sort(byPeriod)
@@ -229,7 +239,7 @@ export function factsOfPartyRun(
 ): Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, "arguments_malformed" | "entity_unknown"> {
   const bound = pageLimit(limit);
   if (bound === null || !["payer", "payee", "either"].includes(side)) return refuse("arguments_malformed");
-  const span = period === null ? null : spanOf(period.period as never);
+  const span = period === null || period.period === null ? null : spanOf(period.period as never);
   if (period !== null && span === null) return refuse("arguments_malformed");
   const held = entityOf(state.entities, ctx, entity);
   if (!held.ok) return refuse("entity_unknown");
@@ -243,7 +253,8 @@ export function factsOfPartyRun(
       const payee = [row.payee_entity, row.payee_fund, row.payee_account].includes(id);
       return side === "payer" ? payer : side === "payee" ? payee : payer || payee;
     })
-    .filter((row) => span === null || overlaps({ start: row.period_start, end: row.period_end }, span))
+    .map((row) => rowNow(state, ctx, row))
+    .filter((row) => span === null || within(row, span))
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
     .sort(byPeriod);
   return accept({ facts: rows.slice(0, bound).map((row) => factView(state, ctx, row)), more: rows.length > bound });

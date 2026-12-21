@@ -202,44 +202,79 @@ export const Cases = casesObject({
         period: { value: "2025-07-01/2026-06-30", precision: "edtf", zone: ZONE },
         fiscal: { label: "FY2026", body: null },
       });
-      const bare = await world(s, { profile: ({ fiscal_year: _years, ...rest }) => rest });
-      refusedWith(
-        await act(
-          bare,
-          recordFact,
-          factArgs(document(bare), { period: { period: null, fiscal: { label: "FY2026", body: null } } }),
-        ),
-        "period_malformed",
-      );
-      const port = {
-        role: "Port Clerk",
-        body: "Port of Harbor",
-        level: "county",
-        elected: false,
-        basis: "TEST",
-      };
-      const two = await world(s, {
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      assert.equal((await placed(town)).period?.value, "2025-07-01/2026-06-30");
+      assert.equal((await placed(null)).period?.value, "2026-01-01/2026-12-31");
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "with no team statement, a label naming no body whose profiles' years differ is held undetermined citing each, until the team states its year":
+    async (s) => {
+      const port = { role: "Port Clerk", body: "Port of Harbor", level: "county", elected: false, basis: "TEST" };
+      const w = await world(s, {
         profile: (h) => ({
           ...h,
           counterparties: [...h.counterparties, port],
           fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "Port of Harbor", start: "10-01" }],
         }),
       });
+      const doc = document(w);
+      const label = { period: { period: null, fiscal: { label: "FY2026", body: null } } };
+      const held = await fact(w, doc, label);
+      const other = await fact(w, doc, label);
+      const fiscal = { label: "FY2026", body: null };
+      assert.deepEqual((await looked(w, readFact, { fact: held })).fact.period, {
+        period: null,
+        fiscal,
+        undetermined: {
+          why: "years_differ",
+          years: [
+            { body: "Town of Harbor", start: "07-01", namedBy: "end", profiles: ["test-harbor"] },
+            { body: "Port of Harbor", start: "10-01", namedBy: "end", profiles: ["test-harbor"] },
+          ],
+        },
+      });
+      value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
+      assert.deepEqual((await looked(w, readFact, { fact: held })).fact.period, {
+        period: { value: "2026-01-01/2026-12-31", precision: "edtf", zone: ZONE },
+        fiscal,
+      });
+      assert.deepEqual((await looked(w, readFact, { fact: other })).fact.period, {
+        period: { value: "2026-01-01/2026-12-31", precision: "edtf", zone: ZONE },
+        fiscal,
+      });
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "with no team statement, a label naming no body where the profiles give no year is held undetermined, until the team states its year":
+    async (s) => {
+      const w = await world(s, { profile: ({ fiscal_year: _years, ...rest }) => rest });
+      const held = await fact(w, document(w), { period: { period: null, fiscal: { label: "FY2026", body: null } } });
+      assert.deepEqual((await looked(w, readFact, { fact: held })).fact.period, {
+        period: null,
+        fiscal: { label: "FY2026", body: null },
+        undetermined: { why: "year_unstated", years: [] },
+      });
       refusedWith(
         await act(
-          two,
+          w,
           recordFact,
-          factArgs(document(two), { period: { period: null, fiscal: { label: "FY2026", body: null } } }),
+          factArgs(document(w), { period: { period: null, fiscal: { label: "FY", body: null } } }),
         ),
         "period_malformed",
       );
       value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
-      assert.equal((await placed(town)).period.value, "2025-07-01/2026-06-30");
-      assert.equal((await placed(null)).period.value, "2026-01-01/2026-12-31");
+      assert.deepEqual((await looked(w, readFact, { fact: held })).fact.period, {
+        period: { value: "2026-01-01/2026-12-31", precision: "edtf", zone: ZONE },
+        fiscal: { label: "FY2026", body: null },
+      });
     },
 
   // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-  "a named body takes its own profile year among several, and one the profiles hold no year for is refused even while the team states one":
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a named body takes its own profile year among several, and one the profiles hold no year for is held undetermined, even while the team states one, until its profile does":
     async (s) => {
       const port = { role: "Port Clerk", body: "Port of Harbor", level: "county", elected: false, basis: "TEST" };
       const w = await world(s, {
@@ -258,15 +293,40 @@ export const Cases = casesObject({
           await looked(w, readFact, {
             fact: await fact(w, doc, { period: { period: null, fiscal: { label: "FY2026", body } } }),
           })
-        ).fact.period.period.value;
+        ).fact.period.period?.value;
       const label = (body: string) => factArgs(doc, { period: { period: null, fiscal: { label: "FY2026", body } } });
       assert.equal(await placed(portBody), "2025-10-01/2026-09-30");
       assert.equal(await placed(town), "2025-07-01/2026-06-30");
-      refusedWith(await act(w, recordFact, label(elsewhere)), "period_malformed");
+      const unread = (await wrote(w, recordFact, label(elsewhere))).fact;
+      const undetermined = {
+        period: null,
+        fiscal: { label: "FY2026", body: elsewhere },
+        undetermined: {
+          why: "body_year_unstated",
+          years: [
+            { body: "Town of Harbor", start: "07-01", namedBy: "end", profiles: ["test-harbor"] },
+            { body: "Port of Harbor", start: "10-01", namedBy: "end", profiles: ["test-harbor"] },
+          ],
+        },
+      };
+      assert.deepEqual((await looked(w, readFact, { fact: unread })).fact.period, undetermined);
       value(await act(w, setTeamFiscalYear, { fiscalYear: { start: "01-01", namedBy: "start" } }, w.ctx.admin));
       assert.equal(await placed(portBody), "2025-10-01/2026-09-30");
       assert.equal(await placed(town), "2025-07-01/2026-06-30");
-      refusedWith(await act(w, recordFact, label(elsewhere)), "period_malformed");
+      assert.deepEqual((await looked(w, readFact, { fact: unread })).fact.period, undetermined);
+      w.reprofile((h) => ({
+        ...h,
+        counterparties: [...h.counterparties, port, { ...port, role: "Clerk", body: "Somewhere Else" }],
+        fiscal_year: [
+          ...h.fiscal_year,
+          { ...h.fiscal_year[0], body: "Port of Harbor", start: "10-01" },
+          { ...h.fiscal_year[0], body: "Somewhere Else", start: "04-01" },
+        ],
+      }));
+      assert.deepEqual((await looked(w, readFact, { fact: unread })).fact.period, {
+        period: { value: "2025-04-01/2026-03-31", precision: "edtf", zone: ZONE },
+        fiscal: { label: "FY2026", body: elsewhere },
+      });
     },
 
   // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
@@ -277,7 +337,7 @@ export const Cases = casesObject({
         const written = await fact(w, document(w), {
           period: { period: null, fiscal: { label: "FY2026", body: null } },
         });
-        return (await looked(w, readFact, { fact: written })).fact.period.period.value;
+        return (await looked(w, readFact, { fact: written })).fact.period.period?.value;
       };
       const every = await world(s, {
         profile: (h) => ({

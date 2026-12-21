@@ -17,6 +17,7 @@ import type {
   Party,
   Withdrawal,
 } from "../contract.ts";
+import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
@@ -44,10 +45,10 @@ export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean
   return bound.ok && bound.value !== null;
 }
 
-/** A fact's row held and seen by the call, or `null`. */
+/** A fact's row held and seen by the call, with its period read afresh (`rowNow`), or `null`. */
 export function seenRow(state: MoneyState, ctx: CallContext, id: unknown, tx: Transaction | null = null): Row | null {
   const row = factRow(state, id, tx);
-  return row !== null && factSeen(state, ctx, row) ? row : null;
+  return row !== null && factSeen(state, ctx, row) ? rowNow(state, ctx, row) : null;
 }
 
 /** Whether a fact's row is withdrawn. */

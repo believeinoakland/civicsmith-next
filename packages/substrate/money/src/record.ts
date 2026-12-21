@@ -53,10 +53,12 @@ export async function recordFactRun(
 }
 
 /** Which sides state an identifier that entities resolves, in the identifier's space and on the period's first day (or
- *  now), to the entity the side names: compared as entities reads identifiers, whatever form the source wrote. */
+ *  now, where the period is undetermined or open at its start), to the entity the side names: compared as entities reads identifiers, whatever form the source wrote. */
 // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
 export async function matchedSides(state: MoneyState, ctx: CallContext, fact: Judged): Promise<Matched> {
-  const at = dayAt(fact.period.start ?? state.now(), fact.period.period.period.zone);
+  const zone = fact.period.period.period?.zone ?? state.zone();
+  const instant = fact.period.start ?? state.now();
+  const at = zone === null ? instant : dayAt(instant, zone);
   const side = async (party: Judged["payer"]): Promise<boolean> => {
     if (!party.stated || party.identifier === null) return false;
     const named = party.entity ?? party.fund ?? party.account;

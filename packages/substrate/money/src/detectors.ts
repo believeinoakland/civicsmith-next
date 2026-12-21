@@ -25,6 +25,7 @@ import {
 import { factRow, factSeen, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, markDetectorsDue } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { rowNow, rowUndetermined } from "./period.ts";
 import { latestActs, seesProject } from "./sets.ts";
 import {
   asJson,
@@ -370,26 +371,37 @@ function boundFact(row: Row): { readonly [field: string]: JsonValue } {
     phase: text(row.phase),
     stage: row.stage === null ? "" : text(row.stage),
     basis: text(row.basis),
-    period: `${String(row.period_start)}/${String(row.period_end)}`,
+    period: rowUndetermined(row) ? "undetermined" : `${String(row.period_start)}/${String(row.period_end)}`,
     payer: end(text(row.payer)),
     payee: end(text(row.payee)),
   };
 }
 
-/** The standing facts of a population's kinds and phases. */
-function populationRows(state: MoneyState, population: Population): readonly Row[] {
+/** The standing facts of a population's kinds and phases, each with its period read afresh. */
+function populationRows(state: MoneyState, ctx: CallContext, population: Population): readonly Row[] {
   return state
     .rows(sql`SELECT * FROM ${FACT} ORDER BY id`)
     .filter((row) => population.kinds === null || population.kinds.includes(text(row.kind) as never))
     .filter((row) => population.phases === null || population.phases.includes(text(row.phase) as never))
-    .filter((row) => withdrawnOf(state, text(row.id)) === null);
+    .filter((row) => withdrawnOf(state, text(row.id)) === null)
+    .map((row) => rowNow(state, ctx, row));
 }
 
 /** The summation rule's axes a row holds, as one key: facts are evaluated together only within one kind, phase or
- *  stage, basis, currency and period, as a sum must be. */
+ *  stage, basis, currency and period, as a sum must be; a period held undetermined is its own key. */
 // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
 const axesOf = (row: Row): string =>
-  JSON.stringify([row.kind, row.phase, row.stage, row.basis, row.currency, row.period_start, row.period_end]);
+  JSON.stringify([
+    ...otherAxesOf(row),
+    ...(rowUndetermined(row) ? ["undetermined", text(row.id)] : [row.period_start, row.period_end]),
+  ]);
+const otherAxesOf = (row: Row) => [row.kind, row.phase, row.stage, row.basis, row.currency];
+
+/** Whether a row may lie in a group's population: within the same axes, or within the same axes but the period, its
+ *  period undetermined, so it cannot be shown to lie outside the group's period. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const mayLieIn = (row: Row, axes: string, others: string): boolean =>
+  axesOf(row) === axes || (rowUndetermined(row) && JSON.stringify(otherAxesOf(row)) === others);
 
 /** The population's subjects, each with the facts it groups within one set of the summation rule's axes, and that
  *  part of the population: each fact; each set's included facts; each contract's facts; or the pattern of facts paid
@@ -400,10 +412,10 @@ function subjectsOf(
   population: Population,
   rows: readonly Row[],
 ): readonly { readonly subject: string; readonly rows: readonly Row[]; readonly population: readonly Row[] }[] {
-  const groups = new Map<string, { subject: string; axes: string; rows: Row[] }>();
+  const groups = new Map<string, { subject: string; axes: string; others: string; rows: Row[] }>();
   const put = (subject: string, row: Row) => {
     const key = JSON.stringify([subject, axesOf(row)]);
-    const group = groups.get(key) ?? { subject, axes: axesOf(row), rows: [] };
+    const group = groups.get(key) ?? { subject, axes: axesOf(row), others: JSON.stringify(otherAxesOf(row)), rows: [] };
     group.rows.push(row);
     groups.set(key, group);
   };
@@ -433,7 +445,7 @@ function subjectsOf(
     .map(([, group]) => ({
       subject: group.subject,
       rows: group.rows,
-      population: rows.filter((row) => axesOf(row) === group.axes),
+      population: rows.filter((row) => mayLieIn(row, group.axes, group.others)),
     }));
 }
 
@@ -472,6 +484,7 @@ function evaluateSubject(
     undetermined,
   });
   const undetermined = (why: string) => result(`undetermined=${why}`, why);
+  if (reads.some(rowUndetermined)) return undetermined("period_undetermined");
   const evaluated = evaluate(recipe, bindings, {});
   if (!evaluated.ok) return undetermined(evaluated.code);
   if (typeof evaluated.result === "object" && "undetermined" in evaluated.result)
@@ -498,7 +511,7 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
   for (const version of currentVersions(state)) {
     if (state.nowMs() - began > BUDGET_MS) return false;
     const population = json<Population>(version.population);
-    const rows = populationRows(state, population);
+    const rows = populationRows(state, ctx, population);
     for (const { subject, rows: facts, population: within } of subjectsOf(state, ctx, population, rows)) {
       const result = evaluateSubject(version, subject, facts, within);
       if (result === null) continue;

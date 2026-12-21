@@ -25,6 +25,7 @@ import { factSeen, withdrawnOf } from "./facts.ts";
 import { eventsConcerning, eventsRelated } from "./flows.ts";
 import { hypothesisFence } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rowNow } from "./period.ts";
 import { contractOf, latestActs } from "./sets.ts";
 import { isObject, json, keysAre, memberText, PROSE_MAX, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -46,15 +47,21 @@ export const CHECK_PARAMETERS: Readonly<Record<AmountCheckName, readonly string[
 
 // ---- the facts a contract's money is read over ----
 
-/** The standing facts concerning any of the ids, of a phase and stage. */
-function concerning(state: MoneyState, ids: readonly string[], phase: string, stage: string | null): readonly Row[] {
+/** The standing facts concerning any of the ids, of a phase and stage, each with its period read afresh. */
+function concerning(
+  state: MoneyState,
+  ctx: CallContext,
+  ids: readonly string[],
+  phase: string,
+  stage: string | null,
+): readonly Row[] {
   const out = new Map<string, Row>();
   for (const id of ids)
     for (const row of state.rows(
       sql`SELECT f.* FROM ${FACT} f JOIN ${CONCERN} c ON c.fact = f.id WHERE c.target = ${id} AND f.phase = ${phase} ORDER BY f.id`,
     ))
       if ((stage === null || row.stage === stage) && withdrawnOf(state, text(row.id)) === null)
-        out.set(text(row.id), row);
+        out.set(text(row.id), rowNow(state, ctx, row));
   return [...out.values()].sort((a, b) => (text(a.id) < text(b.id) ? -1 : 1));
 }
 
@@ -94,10 +101,10 @@ export function contractFacts(
   readonly cut: boolean;
 } {
   const { awards, orders, cut } = awardEvents(state, ctx, contract);
-  const award = concerning(state, awards, "actual", "encumbered");
+  const award = concerning(state, ctx, awards, "actual", "encumbered");
   const atAward = new Set(award.map((row) => text(row.id)));
-  const ordered = concerning(state, orders, "actual", "encumbered").filter((row) => !atAward.has(text(row.id)));
-  const paid = new Map(concerning(state, [contract], "actual", "paid").map((row) => [text(row.id), row]));
+  const ordered = concerning(state, ctx, orders, "actual", "encumbered").filter((row) => !atAward.has(text(row.id)));
+  const paid = new Map(concerning(state, ctx, [contract], "actual", "paid").map((row) => [text(row.id), row]));
   for (const set of state.rows(
     sql`SELECT id FROM ${MONEY_SET} WHERE purpose = ${"attribution"} AND concerns = ${contract} ORDER BY id`,
   ))
@@ -110,7 +117,7 @@ export function contractFacts(
         row.stage === "paid" &&
         withdrawnOf(state, text(row.id)) === null
       )
-        paid.set(text(row.id), row);
+        paid.set(text(row.id), rowNow(state, ctx, row));
     }
   return { award, orders: ordered, paid: [...paid.values()], awards, cut };
 }
@@ -162,7 +169,8 @@ export function debtService(
     .rows(
       sql`SELECT f.* FROM ${FACT} f JOIN ${CONCERN} c ON c.fact = f.id WHERE c.target = ${contract} AND f.kind = ${"debt"} ORDER BY f.id`,
     )
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row));
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
+    .map((row) => rowNow(state, ctx, row));
   const byDate = new Map<string, { due: DateTime; rows: Row[] }>();
   for (const row of rows) {
     const events = state
@@ -307,7 +315,7 @@ const shown = (figure: Figure): string =>
 function summed(rows: readonly Row[], empty: string): Figure | string {
   if (rows.length === 0) return empty;
   const sum = sumOf(rows);
-  return sum.ok ? sum.value : `sum_refused:${sum.code}`;
+  return sum.ok ? sum.value : sum.code === "period_undetermined" ? sum.code : `sum_refused:${sum.code}`;
 }
 
 /** Sets a figure against another: noticed where `notice` holds of how the first stands to the second, nothing noticed
@@ -395,7 +403,7 @@ export async function contractChecksRun(
   if (contract === "not_a_contract") return refuse("not_a_contract");
   const facts = contractFacts(state, ctx, contract);
   const committed = [...facts.award, ...facts.orders];
-  const adopted = concerning(state, facts.awards, "adopted", null);
+  const adopted = concerning(state, ctx, facts.awards, "adopted", null);
   return accept(
     answered(
       state,
@@ -465,9 +473,9 @@ export async function flowChecksRun(
   const signed = ofKind("signing");
   const amending = awards.map((award) => eventsRelated(state, ctx, award, "amends"));
   const amenders = [...new Set(amending.flatMap((one) => one.events))].filter((id) => !awards.includes(id as never));
-  const award = concerning(state, awards, "actual", null);
-  const signedRows = concerning(state, signed, "actual", null);
-  const amendments = concerning(state, amenders, "actual", null);
+  const award = concerning(state, ctx, awards, "actual", null);
+  const signedRows = concerning(state, ctx, signed, "actual", null);
+  const amendments = concerning(state, ctx, amenders, "actual", null);
   const entity = instance.value.entity;
   const held = entityOf(state.entities, ctx, entity);
   const contract = held.ok && held.value.kind === "contract" ? entity : null;

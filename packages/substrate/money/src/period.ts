@@ -1,11 +1,13 @@
 // The accounting period a figure belongs to, read from outside: a date-time with its precision and zone, or a fiscal
-// year's label placed by the fiscal year of the body it names, or, naming none, the team's own or its jurisdiction's.
+// year's label placed by the fiscal year of the body it names, or, naming none, the team's own or its jurisdiction's;
+// where no year can be read, held with its period undetermined, stating why, and read afresh at every read.
 // The period is never the date the money moved, which is the event's.
 import { bounds, type DateTime, fiscalPeriod, type Jurisdiction } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Row } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type { AccountingPeriod } from "../contract.ts";
-import { idText, isObject, keysAre, memberText, NAME_MAX } from "./shapes.ts";
+import type { AccountingPeriod, FiscalYearUnread } from "../contract.ts";
+import { idText, isObject, json, keysAre, memberText, NAME_MAX } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 
 /** A period as held: as answered, with the first instant it covers and the first after it (`null` at an open end). */
@@ -36,7 +38,22 @@ function dateTime(value: unknown): DateTime | null {
 }
 
 /** A fiscal year as `found/civil-time` reads it: its first day and how a year is named, with the label's template. */
-type FiscalYear = { readonly body: string; readonly start: string; readonly named_by: string; readonly label?: string };
+type FiscalYear = {
+  readonly body: string;
+  readonly start: string;
+  readonly named_by: string;
+  readonly label?: string;
+  readonly bases?: readonly { readonly profile?: unknown }[];
+};
+
+/** A fiscal year as an undetermined period cites it: its body, first day, how a year is named, and the profiles
+ *  giving it (none for the team's own statement). */
+const cited = (f: FiscalYear): FiscalYearUnread["years"][number] => ({
+  body: f.body,
+  start: f.start,
+  namedBy: f.named_by,
+  profiles: [...new Set((f.bases ?? []).flatMap((b) => (typeof b.profile === "string" ? [b.profile] : [])))],
+});
 
 /** The fiscal years a profile holds. */
 function yearsOf(j: Jurisdiction): readonly FiscalYear[] {
@@ -44,24 +61,42 @@ function yearsOf(j: Jurisdiction): readonly FiscalYear[] {
   return list.filter((f): f is FiscalYear => isObject(f) && typeof f.body === "string" && typeof f.start === "string");
 }
 
-/** The profiles' fiscal year for a body (by its label or an alias), else every body's (`*`), or `null`. */
-function profileYear(j: Jurisdiction, names: readonly string[]): FiscalYear | null {
+/** The profiles' fiscal year for a body (by its label or an alias), else every body's (`*`); or, where they give
+ *  none, why, citing each year they do give. */
+function profileYear(j: Jurisdiction, names: readonly string[]): FiscalYear | FiscalYearUnread {
   const years = yearsOf(j);
-  return years.find((f) => names.includes(f.body)) ?? years.find((f) => f.body === "*") ?? null;
+  return (
+    years.find((f) => names.includes(f.body)) ??
+    years.find((f) => f.body === "*") ?? { why: "body_year_unstated", years: years.map(cited) }
+  );
 }
 
 /** The fiscal year the team's profiles give, for a label that names no body: every body's (`*`), else the one
- *  year its profiles hold, or that all the years they hold agree on; `null` where they hold none or years that differ,
- *  so a label is never placed by a guess between bodies. */
-function jurisdictionYear(j: Jurisdiction): FiscalYear | null {
+ *  year its profiles hold, or that all the years they hold agree on; where they hold none or years that differ, why,
+ *  citing each, so a label is never placed by a guess between bodies. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function jurisdictionYear(j: Jurisdiction): FiscalYear | FiscalYearUnread {
   const years = yearsOf(j);
   const every = years.find((f) => f.body === "*");
   if (every !== undefined) return every;
   const [first] = years;
-  if (first === undefined) return null;
+  if (first === undefined) return { why: "year_unstated", years: [] };
   const form = (f: FiscalYear) => `${f.start}|${f.named_by}|${f.label ?? "FY{year}"}`;
-  return years.every((f) => form(f) === form(first)) ? first : null;
+  return years.every((f) => form(f) === form(first)) ? first : { why: "years_differ", years: years.map(cited) };
 }
+
+/** The fiscal year a label is placed by, read afresh: the named body's in the profiles (by its label or an alias),
+ *  whatever the team states; naming no body, the team's own statement, else the profiles'; or why none can be read. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+function yearFor(state: MoneyState, names: readonly string[] | null): FiscalYear | FiscalYearUnread {
+  if (names !== null) return profileYear(state.jurisdiction(), names);
+  const team = state.fiscalYear();
+  return team !== null
+    ? { body: "*", start: team.start, named_by: team.namedBy }
+    : jurisdictionYear(state.jurisdiction());
+}
+
+const isUnread = (year: FiscalYear | FiscalYearUnread): year is FiscalYearUnread => "why" in year;
 
 /** The fiscal period a label names under a fiscal year, tried in each year the label's four-digit numbers and the
  *  year before them name, or `null` where none carries the label. */
@@ -81,8 +116,9 @@ function placeLabel(label: string, year: FiscalYear, zone: string): { start: str
 
 /** Reads a period from outside: `{ period, fiscal }`, at least one stated. A fiscal year's label naming a body is
  *  placed by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own
- *  statement where it states one, else by the fiscal year the team's profiles agree on. Its period is the band of
- *  its days in the period's zone, else the jurisdiction's. Where both are stated they must name the same span. */
+ *  statement where it states one, else by the fiscal year the team's profiles agree on; where no year can be read, it
+ *  is held undetermined, stating why. Its period is the band of its days in the period's zone, else the
+ *  jurisdiction's. Where both are stated and the label is placed they must name the same span. */
 // canon:cypkr2 — Period, of an amount
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export function readPeriod(state: MoneyState, ctx: CallContext, value: unknown): HeldPeriod | Refusal {
@@ -99,7 +135,28 @@ export function readPeriod(state: MoneyState, ctx: CallContext, value: unknown):
   return readFiscal(state, ctx, dt, given, givenFiscal);
 }
 
-/** A fiscal year's label placed, and checked against the period given beside it. */
+/** A fiscal label placed under the year read for it now, with the span it covers in the zone; or why its year cannot
+ *  be read; or `null` where a year is read but the label names no period in it. */
+function placeFiscal(
+  state: MoneyState,
+  names: readonly string[] | null,
+  label: string,
+  zone: string,
+): { readonly period: DateTime; readonly start: string | null; readonly end: string | null } | FiscalYearUnread | null {
+  const year = yearFor(state, names);
+  if (isUnread(year)) return year;
+  const placed = placeLabel(label, year, zone);
+  if (placed === null) return null;
+  const period: DateTime = { value: `${placed.start}/${placed.end}`, precision: "edtf", zone };
+  const span = spanOf(period);
+  return span === null ? null : { period, ...span };
+}
+
+/** A fiscal year's label placed, and checked against the period given beside it; where its year cannot be read, held
+ *  with its period undetermined (the date-time given beside it, if any, standing as the period), stating why. A label
+ *  with no four-digit year is malformed whatever year is read. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+// canon:8ghvb1 — Undetermined is a first-class answer
 function readFiscal(
   state: MoneyState,
   ctx: CallContext,
@@ -111,28 +168,60 @@ function readFiscal(
   const label = memberText(givenFiscal.label, NAME_MAX);
   const bodyId = givenFiscal.body === null ? null : idText(givenFiscal.body);
   if (label === null || (givenFiscal.body !== null && bodyId === null)) return "period_malformed";
+  if (!/\d{4}/.test(label)) return "period_malformed";
   const body = bodyId === null ? null : entityOf(state.entities, ctx, bodyId);
   if (body !== null && !body.ok) return "entity_unknown";
   const zone = dt?.zone ?? state.zone();
   if (zone === null) return "period_malformed";
-  const team = state.fiscalYear();
-  const year: FiscalYear | null =
-    body !== null
-      ? profileYear(state.jurisdiction(), [body.value.label, ...body.value.aliases])
-      : team !== null
-        ? { body: "*", start: team.start, named_by: team.namedBy }
-        : jurisdictionYear(state.jurisdiction());
-  const placed = year === null ? null : placeLabel(label, year, zone);
+  const fiscal = { label, body: body === null ? null : (body.value.id as EntityId) };
+  const placed = placeFiscal(state, body === null ? null : [body.value.label, ...body.value.aliases], label, zone);
   if (placed === null) return "period_malformed";
-  const period: DateTime = { value: `${placed.start}/${placed.end}`, precision: "edtf", zone };
-  const span = spanOf(period);
-  if (span === null) return "period_malformed";
-  if (given !== null && (given.start !== span.start || given.end !== span.end)) return "period_malformed";
+  if ("why" in placed)
+    return dt !== null && given !== null
+      ? { period: { period: dt, fiscal, undetermined: placed } as AccountingPeriod, ...given }
+      : { period: { period: null, fiscal, undetermined: placed } as AccountingPeriod, start: null, end: null };
+  if (given !== null && (given.start !== placed.start || given.end !== placed.end)) return "period_malformed";
+  return { period: { period: dt ?? placed.period, fiscal } as AccountingPeriod, start: placed.start, end: placed.end };
+}
+
+/** Whether a held period is undetermined: a fiscal label whose year could not be read, with no date-time beside it. */
+export const isUndetermined = (period: AccountingPeriod): boolean => "undetermined" in period && period.period === null;
+
+/** A held period read afresh: one held undetermined is placed again under the year read now (the named body's, the
+ *  team's statement, or the profiles'), in the team's zone now, so a fact is placed from the read after its body's
+ *  profile or the team states the year; still undetermined, with why as read now, where none can be. A placed period
+ *  is answered as held. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function periodNow(state: MoneyState, ctx: CallContext, held: HeldPeriod): HeldPeriod {
+  const period = held.period;
+  if (!isUndetermined(period) || period.fiscal === null) return held;
+  const zone = state.zone();
+  const body = period.fiscal.body === null ? null : entityOf(state.entities, ctx, period.fiscal.body);
+  if (zone === null || (body !== null && !body.ok)) return held;
+  const names = body === null ? null : [body.value.label, ...body.value.aliases];
+  const placed = placeFiscal(state, names, period.fiscal.label, zone);
+  if (placed === null) {
+    const year = yearFor(state, names);
+    const years = isUnread(year) ? year.years : [cited(year)];
+    return { ...held, period: { ...period, undetermined: { why: "label_outside_year", years } } };
+  }
+  if ("why" in placed) return { ...held, period: { ...period, undetermined: placed } };
   return {
-    period: {
-      period: dt ?? period,
-      fiscal: { label, body: body === null ? null : (body.value.id as EntityId) },
-    } as AccountingPeriod,
-    ...span,
+    period: { period: placed.period, fiscal: period.fiscal } as AccountingPeriod,
+    start: placed.start,
+    end: placed.end,
   };
 }
+
+/** A fact's row with its period read afresh (`periodNow`): every read of a fact's period goes through it, so none
+ *  reads a period held undetermined as placed, nor misses one placed since. */
+export function rowNow(state: MoneyState, ctx: CallContext, row: Row): Row {
+  const period = json<AccountingPeriod>(row.period);
+  if (!isUndetermined(period)) return row;
+  const now = periodNow(state, ctx, { period, start: null, end: null });
+  return { ...row, period: JSON.stringify(now.period), period_start: now.start, period_end: now.end };
+}
+
+/** Whether a fact's row, as read afresh, holds its period undetermined. */
+export const rowUndetermined = (row: Row): boolean => isUndetermined(json<AccountingPeriod>(row.period));

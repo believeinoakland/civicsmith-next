@@ -114,7 +114,8 @@ export type Money = Branded<object, "Money">;
 /** The fiscal year a team itself states, kept by `kernel/instance` beside its time zone: the first day (`MM-DD`) and
  *  whether a year is named by its start or its end; or `null` while the team states none. It places only a fiscal
  *  label that names no body; a label naming a body is placed by that body's fiscal year in the jurisdiction profile
- *  that holds it, whatever the team states. Given by the composition root; read afresh at every call. */
+ *  that holds it, whatever the team states. Given by the composition root; read afresh at every call, so a fact held
+ *  with its period undetermined (`FiscalYearUnread`) is placed as soon as the team states its year. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
@@ -292,18 +293,49 @@ export const STAGE_FAMILIES: Readonly<Record<MoneyKind, readonly Stage[]>> = STA
 // canon:mkt4dr — Basis, of an amount
 export type Basis = "budgetary" | "cash" | "modified_accrual" | "accrual" | "undetermined";
 
+/** Why a fiscal label's year cannot be read, with each fiscal year that bears on it, cited by the profiles that give
+ *  it (none for the team's own statement): `body_year_unstated`, the profiles give no year for the body the label
+ *  names (each year they do give is cited); `year_unstated`, the label names no body, the team states no year and
+ *  the profiles give none; `years_differ`, the label names no body, the team states no year and the years the
+ *  profiles give differ (each cited); `label_outside_year`, a year is read now, but the label names no period in it
+ *  (answered only on a later read: at recording, such a label is refused as `period_malformed`). */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type FiscalYearUnread = {
+  readonly why: "body_year_unstated" | "year_unstated" | "years_differ" | "label_outside_year";
+  readonly years: readonly {
+    readonly body: string;
+    readonly start: string;
+    readonly namedBy: string;
+    readonly profiles: readonly string[];
+  }[];
+};
+
 /** The accounting period a figure belongs to, with its precision and zone (a band for a span of days), and, where the
  *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
  *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
- *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree,
- *  and refused where they hold none or differ. Never the date of the occurrence. */
+ *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree.
+ *  Where no year can be read (the profiles give none for the named body; or, for a label naming no body, the team
+ *  states none and the profiles give none or years that differ), the fact is held, not refused, with `undetermined`
+ *  saying why and citing each profile's year, and its `period` is `null`: its period is undetermined, never placed
+ *  by a guess, until the member names the body, or the profile or the team states the year. Such a period is read
+ *  afresh at every read, so the fact is placed from the read after the year is stated. Where a date-time is stated
+ *  beside such a label, the period is that date-time, and `undetermined` says why the label was not checked against
+ *  it. Never the date of the occurrence. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
-export type AccountingPeriod = {
-  readonly period: AsJson<DateTime>;
-  readonly fiscal: { readonly label: string; readonly body: EntityId | null } | null;
-};
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type AccountingPeriod =
+  | {
+      readonly period: AsJson<DateTime>;
+      readonly fiscal: { readonly label: string; readonly body: EntityId | null } | null;
+    }
+  | {
+      readonly period: AsJson<DateTime> | null;
+      readonly fiscal: { readonly label: string; readonly body: EntityId | null };
+      readonly undetermined: FiscalYearUnread;
+    };
 
 /** For a fact of kind debt, the part of debt service it states: principal or interest; `null` for any other kind or
  *  where the source does not say. A debt instrument's schedule sets the two apart. */
@@ -440,8 +472,10 @@ export type FigureMalformed = "figure_malformed";
 export type VocabularyUnknown = "vocabulary_unknown";
 /** A stage is given for a phase other than actual, or none for an actual, or a stage outside the kind's family. */
 export type StageMismatch = "stage_mismatch";
-/** The period is not a real date or band, its zone is unknown, or its fiscal year cannot be placed; the detail says
- *  which. */
+/** The period is not a real date or band, its zone is unknown, or its fiscal label is malformed (it carries no
+ *  four-digit year, or names no period in the fiscal year read for it, or names a span other than the date-time
+ *  stated beside it); the detail says which. A label whose fiscal year cannot be read is not refused: it is held
+ *  undetermined (`FiscalYearUnread`). */
 export type PeriodMalformed = "period_malformed";
 /** A balance class is given for a fact of another kind than balance, or outside the family of its fund's type, or for a
  *  fund whose type is not held. */
@@ -486,7 +520,8 @@ export type InquiryUnseen = "inquiry_unseen";
 /** Takes a fact's figure as printed, its axes, period, debt part, parties, balance class, what it buys, what it
  *  concerns, its one source and how it was read, and the inquiry it is recorded while asking (or `null`), and records
  *  it as the caller's act. A period's fiscal label is placed as `AccountingPeriod` states: by the fiscal year of the
- *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's. Its grade is
+ *  body it names, whatever the team states, else by the team's own statement or its jurisdiction's; where no year
+ *  can be read, the fact is held with its period undetermined, stating why. Its grade is
  *  earned from its source and method, never given. A member's typed figure from a PDF enters at once, at a single
  *  typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one source, an
  *  exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate does not
@@ -619,7 +654,9 @@ export const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalforme
 
 /** Takes an entity (a party, a fund, or a thing the facts concern), an optional period, kinds and phases (each `null`
  *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of facts, as
- *  the call's sight allows. It answers facts, never a total. */
+ *  the call's sight allows, oldest period first. A fact whose period is undetermined cannot be shown to lie outside
+ *  any period, so it is listed under every period asked, after the placed facts, its period answered undetermined.
+ *  It answers facts, never a total. */
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 export const moneyOf: Op<
   {
@@ -651,8 +688,10 @@ export const factOf: (
   id: unknown,
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
 
-/** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period and a
- *  limit, and answers the standing facts naming it there, oldest period first, with whether more were held. Read by
+/** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period (one whose
+ *  period is undetermined is refused as malformed) and a limit, and answers the standing facts naming it there,
+ *  oldest period first, a fact whose period is undetermined listed under every period, last, with whether more were
+ *  held. Read by
  *  `substrate/organisations`' interest checks and by the person's page. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
 export const factsOfParty: (
@@ -675,13 +714,17 @@ export const flowKind: (money: Money) => RelationshipKindName = flowKindImpl;
 export type SumAxis = "kind" | "phase" | "stage" | "basis" | "currency" | "period";
 
 /** Whether facts may be summed: yes, with the transfers between funds among them flagged; or no, naming each axis
- *  that differs with the values found. Periods must be equal; one containing another is not enough. Withdrawn facts
- *  are never counted. It answers no total: a total is a calculation. */
+ *  that differs with the values found; or, where no axis differs but some facts' periods are undetermined
+ *  (`FiscalYearUnread`), undetermined, naming those facts: such a fact is never counted in a period by a guess, nor
+ *  left out silently. Periods must be equal; one containing another is not enough. Withdrawn facts are never
+ *  counted. It answers no total: a total is a calculation. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:avgcqd — Periods in a sum must be equal; one containing the other is not enough
 // canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type Summable =
   | { readonly summable: true; readonly transfersBetweenFunds: readonly MoneyFactId[] }
+  | { readonly summable: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
       readonly summable: false;
       readonly differs: readonly { readonly axis: SumAxis; readonly values: readonly string[] }[];
@@ -707,15 +750,18 @@ export type ReconcileDimension =
 
 /** Two readings set side by side: consistent (equal, or equal within the coarser one's precision), or each dimension
  *  that differs with the value on each side: figures stated at the same precision that differ are named `amount`, and
- *  `rounding` only where the two are stated at different precisions and differ beyond the coarser one's. Never a
- *  contradiction, and no event is made to join them. */
+ *  `rounding` only where the two are stated at different precisions and differ beyond the coarser one's; or, where no
+ *  other dimension differs but either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming
+ *  that reading or both. Never a contradiction, and no event is made to join them. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type Reconciled =
   | { readonly consistent: true }
+  | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
       readonly consistent: false;
       readonly differs: readonly {
