@@ -1,0 +1,164 @@
+// The ops kernel's state, the seam the class resolver and the sight producer are registered through, the making of a
+// call's context, and each package's hold.
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
+import type {
+  AdmissionUnready,
+  CallContext,
+  ClassResolver,
+  DryRun,
+  ForeignCode,
+  Handler,
+  Ops,
+  PackageBound,
+  PackageOps,
+  ProducerRegistered,
+  ResolverRegistered,
+  Sight,
+  SightProducer,
+  StandingCheck,
+} from "../contract.ts";
+import type { DeclaredOp } from "./declare.ts";
+import { accept, refuse } from "./outcome.ts";
+
+/** What an owner provided for one op: the op's handle, its handler, its dry run and its standing check. */
+export type Provided = {
+  readonly op: DeclaredOp;
+  readonly handler: Handler<unknown, JsonValue, string>;
+  readonly dryRun: DryRun<unknown, string> | null;
+  readonly standing: StandingCheck<string> | null;
+};
+
+/** The ops kernel at run time. Everything it holds lives as long as the composition root holds it. */
+export class Kernel {
+  readonly clock: Clock;
+  resolver: ClassResolver<string> | null = null;
+  producer: SightProducer<string> | null = null;
+  readonly packages = new Map<string, Hold>();
+  /** Every provided op by name, in the order provided. */
+  readonly provided = new Map<string, Provided>();
+  // The contexts this kernel made, so a context it did not make is told apart at once.
+  readonly #contexts = new WeakSet<object>();
+  // Set at the first admission: from then on the packages and their ops are fixed for the kernel's life.
+  #closed = false;
+
+  constructor(clock: Clock) {
+    this.clock = clock;
+  }
+
+  /** Returns the value as an ops kernel, or throws: one not made by `createOps` is a defect. */
+  static of(value: unknown): Kernel {
+    if (value instanceof Kernel) return value;
+    throw new TypeError("ops: an ops kernel is made only by createOps");
+  }
+
+  /** Throws once the first caller has been admitted: a package bound or an op provided after that is a defect, as
+   *  the kernel outlives the request that would change it. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  assertOpen(): void {
+    if (this.#closed) throw new TypeError("ops: packages are bound and ops provided only before the first call");
+  }
+
+  /** Throws unless the context was made by this kernel: a context made anywhere else is a defect. */
+  vouch(ctx: CallContext): void {
+    if (!this.#contexts.has(ctx)) throw new TypeError("ops: a call's context is made only by admitCaller");
+  }
+
+  // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
+  async admit(presented: unknown): Promise<Outcome<CallContext, string>> {
+    const { resolver, producer } = this;
+    if (resolver === null || producer === null) return refuse<AdmissionUnready>("admission_unready");
+    this.#closed = true;
+    const resolved = await resolver(presented);
+    if (!resolved.ok) return refuse(resolved.code);
+    const sight = producer(resolved.value);
+    if (!sight.ok) return refuse(sight.code);
+    const { caller, class: callerClass, session } = resolved.value;
+    const ctx = Object.freeze({ caller, class: callerClass, sight: frozenSight(sight.value), session });
+    this.#contexts.add(ctx);
+    return accept(ctx as unknown as CallContext);
+  }
+}
+
+// A copy of the producer's sight that no package holding the context can change. A sight that breaks its type's
+// promises is the producer's defect and throws, so no context carries a skeleton project as one in full sight.
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+function frozenSight(sight: Sight): Sight {
+  const skeleton = Object.freeze([...sight.skeleton]);
+  const projects = sight.projects === "all" ? "all" : Object.freeze([...sight.projects]);
+  const overlaps = projects === "all" ? skeleton.length > 0 : skeleton.some((project) => projects.includes(project));
+  if (overlaps) throw new TypeError("ops: a sight's skeleton shares a project with the projects it sees");
+  return Object.freeze({ projects, skeleton, administers: sight.administers });
+}
+
+/** A package's hold at run time: the kernel, the package's name and the packages it depends on. */
+export class Hold {
+  readonly kernel: Kernel;
+  readonly name: PackageName;
+  readonly dependsOn: ReadonlySet<PackageName>;
+
+  constructor(kernel: Kernel, declaration: PackageDeclaration) {
+    this.kernel = kernel;
+    this.name = declaration.name;
+    this.dependsOn = new Set(declaration.dependsOn);
+    Object.freeze(this);
+  }
+
+  /** Returns the value as a package's hold, or throws: one not made by `bindOpsPackage` is a defect. */
+  static of(value: unknown): Hold {
+    if (value instanceof Hold) return value;
+    throw new TypeError("ops: a package's hold is made only by bindOpsPackage");
+  }
+}
+
+export function createOps<R extends string, P extends string>(clock: Clock): Ops<R, P> {
+  return new Kernel(clock) as unknown as Ops<R, P>;
+}
+
+export function registerClassResolver<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  resolver: ClassResolver<R>,
+): Outcome<true, ResolverRegistered> {
+  const kernel = Kernel.of(ops);
+  if (kernel.resolver !== null) return refuse("resolver_registered");
+  kernel.resolver = resolver;
+  return accept(true);
+}
+
+export function registerSightProducer<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  producer: SightProducer<P>,
+): Outcome<true, ProducerRegistered> {
+  const kernel = Kernel.of(ops);
+  if (kernel.producer !== null) return refuse("producer_registered");
+  kernel.producer = producer;
+  return accept(true);
+}
+
+export function admitCaller<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  presented: unknown,
+): Promise<Outcome<CallContext, AdmissionUnready | R | P>> {
+  return Kernel.of(ops).admit(presented) as Promise<Outcome<CallContext, AdmissionUnready | R | P>>;
+}
+
+export async function admitPackageCaller(
+  pkg: PackageOps,
+  presented: unknown,
+): Promise<Outcome<CallContext, AdmissionUnready | ForeignCode>> {
+  const admitted = await Hold.of(pkg).kernel.admit(presented);
+  if (admitted.ok || admitted.code === "admission_unready") return admitted as Outcome<CallContext, AdmissionUnready>;
+  return refuse(admitted.code as ForeignCode);
+}
+
+export function bindOpsPackage<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  declaration: PackageDeclaration,
+): Outcome<PackageOps, PackageBound> {
+  const kernel = Kernel.of(ops);
+  kernel.assertOpen();
+  if (kernel.packages.has(declaration.name)) return refuse("package_bound");
+  const hold = new Hold(kernel, declaration);
+  kernel.packages.set(declaration.name, hold);
+  return accept(hold as unknown as PackageOps);
+}

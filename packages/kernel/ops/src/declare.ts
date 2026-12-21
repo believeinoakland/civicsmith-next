@@ -1,0 +1,106 @@
+// Declaring an op: the fences a declaration is held to, and the handle that carries its description and its parser.
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type {
+  AnswerFor,
+  Applies,
+  AssistantCannotAuthor,
+  AttestedNeedsSession,
+  CallerClass,
+  ClassesEmpty,
+  Nature,
+  Op,
+  OpDescription,
+  OpName,
+  OpNameMalformed,
+  OpSpec,
+  TargetKind,
+  TargetKindMalformed,
+  Weight,
+} from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+
+/** Lower-case words of `[a-z0-9]` joined by underscores: an op's name and a target kind are both written so. */
+export const WORDS = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+type Parser = (input: unknown) => Outcome<unknown, string>;
+
+// A declaration as read whatever its type parameters: an authored op carries its weight, any other none.
+type AnySpec = {
+  readonly owner: OpDescription["owner"];
+  readonly name: string;
+  readonly classes: readonly CallerClass[];
+  readonly nature: Nature;
+  readonly weight?: Weight;
+  readonly applies: Applies;
+  readonly target: string | null;
+  readonly dryRun: boolean;
+  readonly parse: Parser;
+};
+
+/** An op's handle at run time: its description, published as is, and its parser, which only the door reads. */
+export class DeclaredOp {
+  readonly description: OpDescription;
+  readonly #parse: Parser;
+
+  constructor(description: OpDescription, parse: Parser) {
+    this.description = description;
+    this.#parse = parse;
+    Object.freeze(this);
+  }
+
+  /** Returns the parser the op's arguments enter by from outside. */
+  static parserOf(op: DeclaredOp): Parser {
+    return op.#parse;
+  }
+
+  /** Returns the value as a declared op, or throws: a handle not made by `declareOp` is a defect. */
+  static of(value: unknown): DeclaredOp {
+    if (value instanceof DeclaredOp) return value;
+    throw new TypeError("ops: an op's handle is made only by declareOp");
+  }
+}
+
+type DeclareRefusal =
+  OpNameMalformed | TargetKindMalformed | ClassesEmpty | AssistantCannotAuthor | AttestedNeedsSession;
+
+function copyWeight(weight: Weight): Weight {
+  const flags = { neverUndone: weight.neverUndone, effectOutside: weight.effectOutside };
+  return Object.freeze(
+    weight.rung === null ? { rung: null, ground: weight.ground, ...flags } : { rung: weight.rung, ...flags },
+  );
+}
+
+export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extends string, N extends Nature>(
+  spec: OpSpec<A, C, N, M>,
+): Outcome<Op<A, T, C, N>, DeclareRefusal> {
+  const read = spec as AnySpec;
+  if (!WORDS.test(read.name)) return refuse("op_name_malformed");
+  if (read.target !== null && !WORDS.test(read.target)) return refuse("target_kind_malformed");
+  const classes = Object.freeze([...new Set(read.classes)]);
+  if (classes.length === 0) return refuse("classes_empty");
+  // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
+  if (read.nature === "authored" && read.weight === undefined)
+    throw new TypeError("ops: an authored op declares its weight");
+  const weight = read.nature === "authored" && read.weight !== undefined ? copyWeight(read.weight) : null;
+  // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
+  if (read.nature === "authored" && classes.includes("assistant")) return refuse("assistant_cannot_author");
+  // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+  if (weight?.rung === "attested" && classes.some((c) => c !== "interface")) return refuse("attested_needs_session");
+  const description: OpDescription = Object.freeze({
+    name: read.name as OpName,
+    owner: read.owner,
+    classes,
+    nature: read.nature,
+    weight,
+    applies: read.applies,
+    target: read.target as TargetKind | null,
+    dryRun: read.dryRun,
+  });
+  return accept(new DeclaredOp(description, read.parse) as unknown as Op<A, T, C, N>);
+}
+
+export function describeOp<A, T extends JsonValue, C extends string, N extends Nature>(
+  op: Op<A, T, C, N>,
+): OpDescription {
+  return DeclaredOp.of(op).description;
+}

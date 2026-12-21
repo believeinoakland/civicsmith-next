@@ -1,0 +1,269 @@
+// The door: a request from outside, read, admitted and answered by the same path as a package's call.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  createOps,
+  type DoorRequest,
+  provideOp,
+  registerClassResolver,
+  registerSightProducer,
+  serve,
+} from "../contract.ts";
+import {
+  ATTESTED,
+  bind,
+  id,
+  opOf,
+  type ProducerCode,
+  pkg,
+  produce,
+  REASONED,
+  type ResolverCode,
+  readyOps,
+  refusedWith,
+  resolve,
+  testClock,
+  value,
+} from "./support.ts";
+
+const request = (parts: Partial<DoorRequest>): DoorRequest => ({
+  op: undefined,
+  args: undefined,
+  credential: undefined,
+  dryRun: undefined,
+  target: undefined,
+  ...parts,
+});
+
+/** A kernel whose `notes` provides a look, an authored op with a dry run and a target, and an attested op. */
+function world() {
+  const { ops, clock } = readyOps();
+  const notes = bind(ops, "notes");
+  const runs: unknown[] = [];
+  value(
+    provideOp(
+      notes,
+      opOf("look"),
+      async (ctx, args) => {
+        runs.push(args);
+        return { ok: true, value: { read: args.text, by: ctx.caller } };
+      },
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      notes,
+      opOf("authored", { name: "note_edit", classes: ["interface"], weight: REASONED, dryRun: true, target: "note" }),
+      async (_ctx, args) => {
+        runs.push(args);
+        return args.text === "locked"
+          ? { ok: false, code: "note_locked", items: [id("N-1")] }
+          : { ok: true, value: { edited: args.text } };
+      },
+      async (_ctx, args) => (args.text === "locked" ? [{ code: "note_locked", items: [id("N-1")] }] : []),
+      async (_ctx, target) => (target === "N-1" ? [{ code: "note_locked", items: [target] }] : []),
+    ),
+  );
+  value(
+    provideOp(
+      notes,
+      opOf("authored", { name: "finding_ratify", classes: ["interface"], weight: ATTESTED }),
+      async () => ({ ok: true, value: true }),
+      null,
+      null,
+    ),
+  );
+  // A package nobody depends on: the door reaches its ops all the same.
+  const loose = bind(ops, "loose");
+  value(
+    provideOp(
+      loose,
+      opOf("look", { owner: pkg("loose"), name: "loose_note", target: "note" }),
+      async () => ({ ok: true, value: 0 }),
+      null,
+      async () => [],
+    ),
+  );
+  return { ops, clock, runs };
+}
+
+// canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+test("a call through the door is parsed, admitted and run, an authored op answering its receipt", async () => {
+  const { ops, runs } = world();
+  assert.deepEqual(await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "ai-ann" })), {
+    ok: true,
+    value: { read: "a", by: "ai-1" },
+  });
+  assert.deepEqual(await serve(ops, request({ op: "note_edit", args: { text: "b" }, credential: "session-ann" })), {
+    ok: true,
+    value: { written: { edited: "b" }, by: "ann", at: "2026-12-21T09:30:00.250Z" },
+  });
+  assert.deepEqual(runs, [{ text: "a" }, { text: "b" }]);
+});
+
+test("a stranger presents nothing and reaches only what admits the stranger's class", async () => {
+  const { ops } = world();
+  assert.equal((await serve(ops, request({ op: "note_read", args: { text: "a" } }))).ok, true);
+  assert.deepEqual(await serve(ops, request({ op: "note_edit", args: { text: "a" } })), {
+    ok: false,
+    code: "class_refused",
+    refusedClass: "stranger",
+  });
+});
+
+test("a request whose parts are not of their types, or that asks both a call and an object's needs, is malformed", async () => {
+  const { ops, runs } = world();
+  const malformed: readonly DoorRequest[] = [
+    request({}),
+    request({ op: 3, credential: "session-ann" }),
+    request({ op: "note_read", dryRun: "yes" }),
+    request({ op: "note_read", target: { kind: "note", id: "N-1" } }),
+    request({ args: {}, target: { kind: "note", id: "N-1" } }),
+    request({ dryRun: false, target: { kind: "note", id: "N-1" } }),
+    request({ target: { kind: "Note", id: "N-1" } }),
+    request({ target: { kind: "note", id: "" } }),
+    request({ target: { kind: "note" } }),
+    request({ target: "note" }),
+    request({ target: null }),
+    request({ target: Object.create({ kind: "note", id: "N-1" }) }),
+    null as unknown as DoorRequest,
+  ];
+  for (const asked of malformed) refusedWith(await serve(ops, asked), "door_malformed", JSON.stringify(asked));
+  assert.deepEqual(runs, []);
+});
+
+test("the door refuses every request until the seam is registered, and answers the resolver's and producer's codes", async () => {
+  const unready = createOps<ResolverCode, ProducerCode>(testClock());
+  refusedWith(await serve(unready, request({ op: "note_read", args: { text: "a" } })), "admission_unready");
+  const { ops } = world();
+  refusedWith(
+    await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "forged" })),
+    "credential_unknown",
+  );
+  refusedWith(
+    await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "inactive" })),
+    "member_inactive",
+  );
+});
+
+test("an op of no registered name is unknown, an inherited name included", async () => {
+  const { ops } = world();
+  for (const op of ["note_gone", "constructor", "__proto__", "toString"])
+    refusedWith(await serve(ops, request({ op, args: { text: "a" }, credential: "session-ann" })), "op_unknown", op);
+});
+
+test("arguments the op's parser refuses are answered with the op's own code, and nothing runs", async () => {
+  const { ops, runs } = world();
+  assert.deepEqual(await serve(ops, request({ op: "note_read", args: { txt: "a" }, credential: "session-ann" })), {
+    ok: false,
+    code: "text_missing",
+  });
+  assert.deepEqual(runs, []);
+});
+
+test("the class is admitted before the arguments are parsed", async () => {
+  const { ops } = world();
+  assert.deepEqual(await serve(ops, request({ op: "note_edit", args: "junk", credential: "ai-ann" })), {
+    ok: false,
+    code: "assistant_fenced",
+    refusedClass: "assistant",
+  });
+});
+
+// canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+test("the door holds the same fences as a package's call", async () => {
+  const { ops } = world();
+  for (const credential of ["scheduler-key", "operator-token", "sessionless-interface"])
+    refusedWith(
+      await serve(ops, request({ op: "finding_ratify", args: { text: "a" }, credential })),
+      "session_required",
+    );
+  assert.deepEqual(await serve(ops, request({ op: "finding_ratify", args: { text: "a" }, credential: "session-bo" })), {
+    ok: true,
+    value: { written: true, by: "bo", at: "2026-12-21T09:30:00.250Z" },
+  });
+});
+
+// canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
+test("an op's own refusal reaches the door with its code and the items it names", async () => {
+  const { ops } = world();
+  assert.deepEqual(
+    await serve(ops, request({ op: "note_edit", args: { text: "locked" }, credential: "session-ann" })),
+    {
+      ok: false,
+      code: "note_locked",
+      items: ["N-1"],
+    },
+  );
+});
+
+// canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+test("a dry run through the door answers the foreseen refusals and runs nothing; an op without one says so", async () => {
+  const { ops, runs } = world();
+  assert.deepEqual(
+    await serve(ops, request({ op: "note_edit", args: { text: "locked" }, credential: "session-ann", dryRun: true })),
+    { ok: true, value: [{ code: "note_locked", items: ["N-1"] }] },
+  );
+  assert.deepEqual(
+    await serve(ops, request({ op: "note_edit", args: { text: "fine" }, credential: "session-ann", dryRun: true })),
+    { ok: true, value: [] },
+  );
+  refusedWith(
+    await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "session-ann", dryRun: true })),
+    "dry_run_absent",
+  );
+  assert.deepEqual(
+    await serve(ops, request({ op: "note_edit", args: "junk", credential: "session-ann", dryRun: true })),
+    { ok: false, code: "text_missing" },
+  );
+  assert.deepEqual(runs, []);
+});
+
+// canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
+test("an object's needs at the door span every package's ops its kind and the caller's class reach", async () => {
+  const { ops } = world();
+  const asked = async (credential: unknown, objectId: string) => {
+    const answer = await serve(ops, request({ credential, target: { kind: "note", id: objectId } }));
+    assert.ok(answer.ok);
+    return answer.value;
+  };
+  const ann = (await asked("session-ann", "N-1")) as readonly { op: { name: string }; refusals: unknown }[];
+  assert.deepEqual(
+    ann.map((act) => [act.op.name, act.refusals]),
+    [
+      ["loose_note", []],
+      ["note_edit", [{ code: "note_locked", items: ["N-1"] }]],
+    ],
+  );
+  const ai = (await asked("ai-ann", "N-2")) as readonly { op: { name: string } }[];
+  assert.deepEqual(
+    ai.map((act) => act.op.name),
+    ["loose_note"],
+  );
+});
+
+// canon:86wenk — An AI credential sees no more than the one it acts for
+test("a refusal at the door carries its code alone, whatever detail the resolver, the producer or the parser gives", async () => {
+  const ops = createOps<ResolverCode, ProducerCode>(testClock());
+  const detail = { count: 3, exists: true, project: "PRJ-2026-0009" };
+  value(
+    registerClassResolver(ops, async (presented) =>
+      presented === "forged" ? ({ ok: false, code: "credential_unknown", ...detail } as never) : resolve(presented),
+    ),
+  );
+  value(
+    registerSightProducer(ops, (caller) =>
+      caller.caller === "dee" ? ({ ok: false, code: "member_inactive", ...detail } as never) : produce(caller),
+    ),
+  );
+  const notes = bind(ops, "notes");
+  const op = opOf("look", { parse: () => ({ ok: false, code: "text_missing", ...detail }) as never });
+  value(provideOp(notes, op, async () => ({ ok: true, value: 1 }), null, null));
+  const asked = (credential: string) => serve(ops, request({ op: "note_read", args: { text: "a" }, credential }));
+  assert.deepEqual(await asked("forged"), { ok: false, code: "credential_unknown" });
+  assert.deepEqual(await asked("inactive"), { ok: false, code: "member_inactive" });
+  assert.deepEqual(await asked("ai-ann"), { ok: false, code: "text_missing" });
+});

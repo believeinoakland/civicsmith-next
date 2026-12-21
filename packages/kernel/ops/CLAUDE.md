@@ -1,6 +1,6 @@
 # `kernel/ops`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 item 202).
+The contract is `contract.ts`; it is this package's only export. The implementation is under `src/`, bound to the contract's items there.
 
 ## Keys this package implements
 
@@ -28,4 +28,4 @@ Caller classes (interface, assistant, stranger, scheduler, operator), sight's sh
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`. No third-party dependency.
+`kernel/grammar`, `kernel/store`. No third-party dependency at run time. For the tests only: `@civicsmith/workers-test` and `@cloudflare/workers-types` (the version that tool pins), to run the cases in workerd (harvest map §6 item 262).
