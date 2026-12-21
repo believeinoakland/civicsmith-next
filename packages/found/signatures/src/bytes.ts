@@ -88,12 +88,6 @@ export function fromBase64(text: string): Uint8Array | null {
   return Uint8Array.from(out);
 }
 
-/** Base64url without padding, as a JWK carries a key, read to bytes; null when it is not that. */
-export function fromBase64Url(text: string): Uint8Array | null {
-  if (/[+/=]/.test(text)) return null;
-  return fromBase64(text.replace(/-/g, "+").replace(/_/g, "/"));
-}
-
 /** Hex of an even length to bytes; null when it is not that. */
 export function fromHex(hex: string): Uint8Array | null {
   if (!/^(?:[0-9a-fA-F]{2})*$/.test(hex)) return null;

@@ -18,7 +18,7 @@ import {
 
 const FIRST: any = "oakland-alameda";
 const TEST: any = "test-port-ellery";
-const M: any = "2026-10-11 actions-law";
+const M: any = "NOT_YET_REREAD";
 const hasError: any = (r: any, code: any, path: any) =>
   r.errors.some((e: any) => e.code === code && (path == null || e.path === path));
 const breakT: any = (fn: any) => {
@@ -116,7 +116,7 @@ test("A counterparty's or a venue's own time_zone, with the profile zone's form 
     breakF((p: any) => {
       p.counterparties[0].time_zone = z;
     });
-  assert.ok(sf({ value: "America/Los_Angeles", status: "researched", basis: "M-187" }).ok);
+  assert.ok(sf({ value: "America/Los_Angeles", status: "researched", basis: "2026-10-01 source 187" }).ok);
   assert.ok(
     hasError(
       sf({ value: "America/Los_Angeles", status: "researched", basis: "UNMEASURED" }),
@@ -1329,7 +1329,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
   assert.match(kind("brown_act_demand").advisory, /54960\.1/);
   for (const k of ["brown_act_demand", "party_participation"] as any[])
     assert.match(kind(k).advisory, /legal review/i, k);
-  assert.equal(kind("public_comment").basis, "K2785");
+  assert.equal(kind("public_comment").basis, "entry gjhe2c");
   assert.ok(
     f.deadlines.filter((d: any) => d.applies_to === "brown_act_demand").length >= 3,
     "the demand and cure periods",
@@ -1358,11 +1358,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
   for (const l of f.records_laws) {
     assert.ok(l.stages && l.stages.length >= 3 && l.stages.every((s: any) => s.citation), l.name);
 
-    assert.deepEqual(
-      [l.requesters.status, l.requesters.basis],
-      ["researched", l.level === "federal" ? "2026-10-21 foia-text" : M],
-      l.name,
-    );
+    assert.deepEqual([l.requesters.status, l.requesters.basis], ["researched", M], l.name);
   }
   const cpra = f.records_laws.find((l: any) => l.name === "California Public Records Act");
   assert.ok(
@@ -1376,7 +1372,11 @@ test("The first profile holds each sourced action fact, with its citation, or le
   );
 
   const fac = f.legal_organisations.find((o: any) => o.name === "First Amendment Coalition");
-  assert.deepEqual([fac.defends, fac.basis], [true, `K303, ${M}`]);
+  assert.deepEqual(
+    [fac.defends, fac.basis],
+    [true, M],
+    "its old ruling has no entry, so it rests on its reading, not yet re-read",
+  );
 
   const y27 = f.holidays.filter((h: any) => h.year === 2027);
   assert.deepEqual(

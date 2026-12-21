@@ -165,8 +165,23 @@ export interface SizeMismatch {
   readonly got: number;
 }
 
-/** Every refusal of a member read. */
-export type PartRefusal = PartRefused | MethodUnsupported | SizeMismatch | OverLimit<MemberLimitKey>;
+/** Not read here, never refused: a member within its published limit but over what a Worker holds whole, which the
+ * caller reads in the background. The same member is read there, so the answer is not final. */
+export type OverInlineCode = "over-inline-bound";
+
+/** A member not read inline: its name, its declared size, the inline figure and that figure's code. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+export interface OverInline {
+  readonly ok: false;
+  readonly code: OverInlineCode;
+  readonly key: "limit.archive.member_bytes";
+  readonly bound: number;
+  readonly name: PartName;
+  readonly declared: number;
+}
+
+/** Every answer of a member read other than its bytes: a refusal, or a member left for the background. */
+export type PartRefusal = PartRefused | MethodUnsupported | SizeMismatch | OverLimit<MemberLimitKey> | OverInline;
 
 /** A member a service needed and could not read: its refusal's code, and the limit when it was refused on one. */
 export interface MemberUnread {
@@ -183,7 +198,8 @@ export interface PartBytes {
 
 /**
  * Reads one member of `container` from the file it was read from (whole or as a range source), capped before
- * inflation and verified after it; `name` is normalized first.
+ * inflation and verified after it; `name` is normalized first. A member over its published limit is refused; one
+ * within it but over what a Worker holds whole is answered `over-inline-bound`, for the caller to read in the background.
  */
 export const readPart: (source: Source, container: Container, name: string) => Promise<PartBytes | PartRefusal> =
   zip.readPart;
@@ -386,7 +402,9 @@ export interface Determined {
   readonly signals: readonly string[];
 }
 
-/** A readable ZIP carrying neither part map. */
+/** A readable ZIP claiming no type: no content-type map, no `mimetype` member and no manifest naming one of the
+ * table's OpenDocument media types for the package root. */
+// canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
 export interface PlainZip {
   readonly ok: true;
   readonly format: "zip";
@@ -414,10 +432,15 @@ export type UndeterminedCode =
   /** A `mimetype` member holding none of the table's media types exactly. */
   | "odf-mimetype-unrecognized"
   /** A known OpenDocument media type without `META-INF/manifest.xml`. */
-  | "odf-manifest-absent";
+  | "odf-manifest-absent"
+  /** No `mimetype` member, while `META-INF/manifest.xml` names one of the table's media types for the package root;
+   * `flavourDeclared` names the row. */
+  | "odf-mimetype-absent";
 
 /** A ZIP whose flavour cannot be honestly told, with the reason; never rounded to a flavour or to a plain ZIP. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:9j827m — Civicsmith recognizes an OpenDocument package strictly, and states any other undetermined with the reason
+// canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
 export interface Undetermined {
   readonly ok: true;
   readonly format: "undetermined";
@@ -448,11 +471,13 @@ export interface NotAZip {
 /**
  * Which row of `flavours` the container is, from its signature and its own parts: a declaration (OPC's content type
  * or OpenDocument's `mimetype`) and the declared main part present, both. OPC is tried first; OPC rows are walked in
- * the caller's order. `declaredType` is recorded in the signals and never used. `source` may be a range source; the
- * answer is the same.
+ * the caller's order. A ZIP claiming a type it does not prove is undetermined, never a plain ZIP. `declaredType` is
+ * recorded in the signals and never used. `source` may be a range source; the answer is the same.
  */
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+// canon:9j827m — Civicsmith recognizes an OpenDocument package strictly, and states any other undetermined with the reason
+// canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
 export const discriminate: (
   source: Source,
   flavours: readonly Flavour[],
@@ -806,6 +831,7 @@ export type VbaCode =
 
 /** Reads an office file's VBA project member for its module names, auto-run procedures and suspicious names. Nothing
  * is run, evaluated or compiled, and the compiled code beside the source is not read. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 // canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
 export const readVbaProject: (

@@ -14,7 +14,7 @@ const help: any = (over = {}) => ({
   extension_reasons: [{ reason: "records kept elsewhere", citation: "Sample Code § 2(b)(1)" }],
   citations: Object.fromEntries(recordsHelpCitations.map((k: any) => [k, `Sample Code § 3(${k})`])),
   status: "researched",
-  basis: "2026-10-17",
+  basis: "2026-10-17 sample page",
   ...over,
 });
 const bare: any = (over: any) => ({
@@ -184,7 +184,7 @@ test("A block is researched and rests on a dated read: UNMEASURED, a ruling, a m
   assert.ok(
     hasError(
       breakHelp((h: any) => {
-        h.basis = "K123";
+        h.basis = "entry k00123";
       }),
       "basis_invalid",
       "records_help.basis",
@@ -279,32 +279,45 @@ test("Forums is a known section; forumKinds is its vocabulary; a well-formed for
   assert.ok(sections.includes("forums"));
   assert.deepEqual([...forumKinds], ["court", "commission", "grand_jury", "auditor", "other"]);
   const ok = (forums: any, extra: any = {}) => validate(bare({ forums, ...extra }));
-  assert.deepEqual(ok([{ label: "Sample Superior Court", forum_kind: "court", basis: "2026-10-17" }]).errors, []);
   assert.deepEqual(
-    ok([{ label: "Sample Court", forum_kind: "court", ids: [{ scheme: "court_no", id: "7" }], basis: "2026-10-17" }], {
-      spaces: {
-        institution: {
-          label: "Registry numbers",
-          forms: [{ form: "n", pattern: { re: "^\\d+$" }, normal: ["x"], basis: "2026-10-17" }],
-        },
-      },
-      identifier_schemes: [
+    ok([{ label: "Sample Superior Court", forum_kind: "court", basis: "2026-10-17 sample page" }]).errors,
+    [],
+  );
+  assert.deepEqual(
+    ok(
+      [
         {
-          scheme: "court_no",
-          label: "Court number",
-          entity_kinds: ["forum"],
-          space: "institution",
-          form: "n",
-          basis: "2026-10-17",
+          label: "Sample Court",
+          forum_kind: "court",
+          ids: [{ scheme: "court_no", id: "7" }],
+          basis: "2026-10-17 sample page",
         },
       ],
-    }).errors,
+      {
+        spaces: {
+          institution: {
+            label: "Registry numbers",
+            forms: [{ form: "n", pattern: { re: "^\\d+$" }, normal: ["x"], basis: "2026-10-17 sample page" }],
+          },
+        },
+        identifier_schemes: [
+          {
+            scheme: "court_no",
+            label: "Court number",
+            entity_kinds: ["forum"],
+            space: "institution",
+            form: "n",
+            basis: "2026-10-17 sample page",
+          },
+        ],
+      },
+    ).errors,
     [],
   );
 });
 
 test("A forum with an unknown forum_kind is refused naming it; so are a missing label, a duplicate, empty ids, an unknown scheme and a scheme not identifying a forum", () => {
-  const good: any = { label: "Sample Court", forum_kind: "court", basis: "2026-10-17" };
+  const good: any = { label: "Sample Court", forum_kind: "court", basis: "2026-10-17 sample page" };
   assert.ok(validate(bare({ forums: [good] })).ok);
   const bad = (f: any, extra: any = {}) => validate(bare({ forums: [{ ...good, ...f }], ...extra }));
   assert.ok(hasError(bad({ forum_kind: "tribunal" }), "value_invalid", "forums[0].forum_kind"));
@@ -320,11 +333,18 @@ test("A forum with an unknown forum_kind is refused naming it; so are a missing 
           spaces: {
             person: {
               label: "People",
-              forms: [{ form: "n", pattern: { re: "^\\d+$" }, normal: ["x"], basis: "2026-10-17" }],
+              forms: [{ form: "n", pattern: { re: "^\\d+$" }, normal: ["x"], basis: "2026-10-17 sample page" }],
             },
           },
           identifier_schemes: [
-            { scheme: "p", label: "Person", entity_kinds: ["person"], space: "person", form: "n", basis: "2026-10-17" },
+            {
+              scheme: "p",
+              label: "Person",
+              entity_kinds: ["person"],
+              space: "person",
+              form: "n",
+              basis: "2026-10-17 sample page",
+            },
           ],
         },
       ),

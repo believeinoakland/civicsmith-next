@@ -141,7 +141,10 @@ async function judge(
     // with no `mimetype` member.
     const odf = odfRows.length ? await discriminateOdf(file, container, odfRows, signals) : null;
     if (odf) return odf;
+    const claimed = odfRows.length ? await manifestClaim(file, container, odfRows, signals) : null;
+    if (claimed) return claimed;
     signals.push(`part:${contentTypesPart}:absent`);
+    // canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
     return { ok: true, format: "zip", signals };
   }
 
@@ -209,14 +212,17 @@ async function judge(
   }
 
   // An OPC package of none of the table's types: undetermined, since a plain-ZIP answer would erase the OPC evidence.
+  // canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
   signals.push("opc:no-known-main-content-type");
   return { ok: true, format: "undetermined", code: "opc-main-part-unrecognized", signals };
 }
 
 // OpenDocument's half, reached only where there is no content-type map. The `mimetype` member must be first and stored,
-// as the format requires: that placement is what makes the declaration worth anything, and refusing a package that
-// breaks it states the refusal rather than flavouring something that may not be OpenDocument. The local header's extra
-// field is not checked; the value is verified by length and CRC-32 either way.
+// more strictly than the standard asks: that placement is what makes the declaration worth anything, and refusing a
+// package that breaks it states the refusal rather than flavouring something that may not be OpenDocument. The local
+// header's extra field is not checked; the value is verified by length and CRC-32 either way.
+// canon:9j827m — Civicsmith recognizes an OpenDocument package strictly, and states any other undetermined with the reason
+// canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
 async function discriminateOdf(
   file: Source,
   container: Container,
@@ -289,6 +295,35 @@ async function discriminateOdf(
   }
   signals.push(`part:${odfManifestPart}:present`, `part:${main}:present`);
   return { ok: true, format: row.flavour, variant: row.variant ?? null, mainPart: main, confidence: "high", signals };
+}
+
+// A ZIP with no `mimetype` member whose manifest names one of the table's media types for the package root claims to be
+// OpenDocument without proving it: undetermined, never a plain ZIP. Only the table's media types count, since the
+// format registry is the one place they are known. A manifest that cannot be read or parsed makes no claim this reader
+// can see, and the reason is kept in the signals.
+async function manifestClaim(
+  file: Source,
+  container: Container,
+  rows: readonly OdfFlavour[],
+  signals: string[],
+): Promise<Undetermined | null> {
+  if (!hasPart(container, odfManifestPart)) return null;
+  const read = await readPartOf(file, container, odfManifestPart, true);
+  if (!read.ok) {
+    signals.push(`odf:${odfManifestPart}:unreadable:${read.code}`);
+    return null;
+  }
+  const text = decodeText(read.bytes, { name: odfManifestPart, kind: "xml" });
+  if (!text.ok || !/<(?:[\w.-]+:)?manifest\b/.test(text.text) || malformedReferences(text.text)) {
+    signals.push(`odf:${odfManifestPart}:unparseable`);
+    return null;
+  }
+  const root = xmlElements(text.text, "file-entry").find((e) => e["full-path"] === "/");
+  const declared = root?.["media-type"];
+  const row = declared === undefined ? undefined : rows.find((f) => f.mimetype === declared);
+  if (!row) return null;
+  signals.push(`odf:${odfMimetypePart}:absent`, `odf:${odfManifestPart}:root:${declared}`);
+  return { ok: true, format: "undetermined", code: "odf-mimetype-absent", flavourDeclared: row.flavour, signals };
 }
 
 // ---- relationships ----

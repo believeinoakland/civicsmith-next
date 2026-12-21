@@ -6,7 +6,6 @@ import {
   basisParts,
   basisValid,
   compile,
-  datedRef,
   groupCount,
   groupNames,
   hex64Re,
@@ -18,16 +17,16 @@ import {
   isMonthDay,
   isObj,
   isPosInt,
+  isReading,
   isStr,
   isTimeZone,
   isYear,
   kindRe,
-  kRef,
   listKey,
   localeKey,
-  measurementRef,
   memberTypeKey,
   minutes,
+  notYetReread,
   officeKey,
   officesKey,
   oneOf,
@@ -136,19 +135,26 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
     return true;
   };
 
-  // A calendar fact or time rule states what it rests on: `researched` on a measurement, `ruled` on a ruling. A fact
-  // with no source is not written, so `UNMEASURED` is no basis here. In a test profile `TEST` stands for either.
+  // A dated reading or, for a shipped fact whose source is not yet read again, the mark saying so.
+  // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+  const readOrUnread = (b: Raw) => b === notYetReread || basisParts(b).every(isReading);
+
+  // A calendar fact or time rule states what it rests on: `researched` on dated readings (or the mark that its source
+  // is not yet read again), `ruled` on the entries recording its rulings. A fact with no source is not written, so
+  // `UNMEASURED` is no basis here. In a test profile `TEST` stands for either. A time rule (a rule for counting a
+  // period) may also name a date to confirm by; on any other fact `confirm_by` is an unknown field.
   // canon:cgwq62 — A profile's holidays, office hours, weekend and zone are researched facts
   // canon:xxheea — A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source
-  const statusBasis = (path: Raw, o: Raw) => {
+  // canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
+  const statusBasis = (path: Raw, o: Raw, timeRule = false) => {
+    if (timeRule && own(o, "confirm_by") && !isDate(o.confirm_by)) err(`${path}.confirm_by`, "value_invalid");
     const ok = basis(path, o);
     if (!oneOf(factStatuses, o.status)) {
       err(`${path}.status`, "basis_invalid");
       return;
     }
     if (!ok || (test && o.basis === "TEST")) return;
-    if (o.basis === "UNMEASURED") err(`${path}.basis`, "basis_invalid");
-    else if (!basisParts(o.basis).every((x: Raw) => (o.status === "researched" ? measurementRef : rulingRef).test(x)))
+    if (o.status === "researched" ? !readOrUnread(o.basis) : !basisParts(o.basis).every((x) => rulingRef.test(x)))
       err(`${path}.basis`, "basis_invalid");
   };
 
@@ -196,10 +202,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ca = `${path}.cutoff`;
       if (!isObj(c)) err(ca, "channel_invalid");
       else {
-        fields(ca, c, ["time", "citation", "status", "basis"]);
+        fields(ca, c, ["time", "citation", "status", "confirm_by", "basis"]);
         if (minutes(c.time) === null) err(`${ca}.time`, "channel_invalid");
         if (!isStr(c.citation)) err(`${ca}.citation`, "channel_invalid");
-        statusBasis(ca, c);
+        statusBasis(ca, c, true);
       }
     }
     if (own(v, "outages")) {
@@ -224,10 +230,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ra = `${path}.receipt`;
       if (!isObj(r)) err(ra, "channel_invalid");
       else {
-        fields(ra, r, ["rule", "citation", "status", "basis"]);
+        fields(ra, r, ["rule", "citation", "status", "confirm_by", "basis"]);
         if (!oneOf(receiptRules, r.rule)) err(`${ra}.rule`, "channel_invalid");
         if (!isStr(r.citation)) err(`${ra}.citation`, "channel_invalid");
-        statusBasis(ra, r);
+        statusBasis(ra, r, true);
       }
     }
   };
@@ -530,7 +536,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const m = p.practice.minutes_due_days;
         if (!isObj(m)) err("practice.minutes_due_days", "value_invalid");
         else {
-          fields("practice.minutes_due_days", m, ["value", "count", "closures", "basis"]);
+          fields("practice.minutes_due_days", m, ["value", "count", "closures", "confirm_by", "basis"]);
 
           if (
             own(m, "closures") &&
@@ -543,6 +549,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
             err("practice.minutes_due_days.closures", "value_invalid");
           if (!isPosInt(m.value)) err("practice.minutes_due_days.value", "value_invalid");
           if (own(m, "count") && !oneOf(dayCounts, m.count)) err("practice.minutes_due_days.count", "count_unknown");
+          if (own(m, "confirm_by") && !isDate(m.confirm_by))
+            err("practice.minutes_due_days.confirm_by", "value_invalid");
           basis("practice.minutes_due_days", m);
         }
       }
@@ -642,13 +650,13 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
     list("computation", p.computation).forEach((c: Raw, i: Raw) => {
       const at = `computation[${i}]`;
       if (!entry(at, c)) return;
-      fields(at, c, ["key", "rule", "citation", "status", "basis"]);
+      fields(at, c, ["key", "rule", "citation", "status", "confirm_by", "basis"]);
       if (typeof c.key !== "string" || !kindRe.test(c.key)) err(`${at}.key`, "value_invalid");
       else if (computationKeys.has(c.key)) err(`${at}.key`, "value_invalid");
       else computationKeys.add(c.key);
       if (!oneOf(computationRules, c.rule)) err(`${at}.rule`, "value_invalid");
       str(`${at}.citation`, c.citation);
-      statusBasis(at, c);
+      statusBasis(at, c, true);
     });
   // The named closure lists, read before the deadlines and practice that count on them.
   const closureLists = new Set(
@@ -873,7 +881,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(t, "basis") && t.basis !== undefined && t.basis !== null) {
         if (
           !(test && t.basis === "TEST") &&
-          !(typeof t.basis === "string" && t.basis !== "" && basisParts(t.basis).every((x: Raw) => kRef.test(x)))
+          !(typeof t.basis === "string" && t.basis !== "" && basisParts(t.basis).every((x: Raw) => rulingRef.test(x)))
         )
           err(`${ta}.basis`, "basis_invalid");
       }
@@ -1044,6 +1052,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "defends",
         "citation",
         "status",
+        "confirm_by",
         "label",
         "basis",
       ]);
@@ -1116,9 +1125,9 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const o = d.observed;
         if (!isObj(o)) err(`${at}.observed`, "value_invalid");
         else {
-          fields(`${at}.observed`, o, ["closures", "status", "basis"]);
+          fields(`${at}.observed`, o, ["closures", "status", "confirm_by", "basis"]);
           if (!closureLists.has(o.closures)) err(`${at}.observed.closures`, "closures_unknown");
-          statusBasis(`${at}.observed`, o);
+          statusBasis(`${at}.observed`, o, true);
         }
       }
 
@@ -1133,7 +1142,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(d, "due_at") && d.due_at !== "close_of_business" && minutes(d.due_at) === null)
         err(`${at}.due_at`, "value_invalid");
       str(`${at}.citation`, d.citation);
-      statusBasis(at, d);
+      statusBasis(at, d, true);
     });
 
   for (const r of lawResponses) {
@@ -1399,7 +1408,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
     list("lawful_demands", p.lawful_demands).forEach((d: Raw, i: Raw) => {
       const at = `lawful_demands[${i}]`;
       if (!entry(at, d)) return;
-      fields(at, d, ["kind", "label", "covers", "within", "citation", "status", "basis"]);
+      fields(at, d, ["kind", "label", "covers", "within", "citation", "status", "confirm_by", "basis"]);
       if (typeof d.kind !== "string" || !kindRe.test(d.kind)) err(`${at}.kind`, "demand_invalid");
       else if (seen.has(d.kind)) err(`${at}.kind`, "demand_invalid");
       else seen.add(d.kind);
@@ -1420,7 +1429,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       )
         err(`${at}.within`, "demand_invalid");
       str(`${at}.citation`, d.citation);
-      statusBasis(at, d);
+      statusBasis(at, d, true);
     });
   }
 
@@ -1553,15 +1562,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         err(`${at}.source`, "source_missing");
       else str(`${at}.source`, x.source);
       if (x.status !== "researched") err(`${at}.status`, "basis_invalid");
-      if (
-        basis(at, x) &&
-        !(test && x.basis === "TEST") &&
-        !basisParts(x.basis).every((b: Raw) => {
-          const m = datedRef.exec(b);
-          return !!m && isDate(m[1]);
-        })
-      )
-        err(`${at}.basis`, "basis_invalid");
+      if (basis(at, x) && !(test && x.basis === "TEST") && !readOrUnread(x.basis)) err(`${at}.basis`, "basis_invalid");
     });
 
   // The records-request help rests on the day the statute's text was read.
@@ -1617,15 +1618,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         for (const f of recordsHelpCitations) str(`${at}.citations.${f}`, h.citations[f]);
       }
       if (h.status !== "researched") err(`${at}.status`, "basis_invalid");
-      if (
-        basis(at, h) &&
-        !(test && h.basis === "TEST") &&
-        !basisParts(h.basis).every((b: Raw) => {
-          const m = datedRef.exec(b);
-          return !!m && isDate(m[1]);
-        })
-      )
-        err(`${at}.basis`, "basis_invalid");
+      if (basis(at, h) && !(test && h.basis === "TEST") && !readOrUnread(h.basis)) err(`${at}.basis`, "basis_invalid");
     }
   }
 
@@ -1682,11 +1675,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
               err(`${xa}.source`, "source_missing");
             else str(`${xa}.source`, x.source);
 
-            if (
-              basis(xa, x) &&
-              !(test && x.basis === "TEST") &&
-              !basisParts(x.basis).every((b: Raw) => measurementRef.test(b))
-            )
+            if (basis(xa, x) && !(test && x.basis === "TEST") && !readOrUnread(x.basis))
               err(`${xa}.basis`, "basis_invalid");
           } else basis(xa, x);
         });

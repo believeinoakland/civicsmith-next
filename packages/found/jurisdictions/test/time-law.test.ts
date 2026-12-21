@@ -312,7 +312,7 @@ test("Practice: minutes_due_days with count calendar or business, or unstated; t
     value: 10,
     count: "business",
     closures: "city",
-    basis: "2026-10-05 time-law",
+    basis: "NOT_YET_REREAD",
   });
 
   assert.ok(
@@ -689,13 +689,13 @@ test("Every deadline and calendar fact carries status and a sourced basis; UNMEA
   const F = (fn: any) => breakF(fn);
   assert.ok(
     F((p: any) => {
-      dl(p, "records_response").basis = "M-190";
+      dl(p, "records_response").basis = "2026-10-01 source 190";
     }).ok,
   );
   assert.ok(
     hasError(
       F((p: any) => {
-        dl(p, "records_response").basis = "K1504";
+        dl(p, "records_response").basis = "entry k01504";
       }),
       "basis_invalid",
       "deadlines[0].basis",
@@ -704,7 +704,7 @@ test("Every deadline and calendar fact carries status and a sourced basis; UNMEA
   assert.ok(
     F((p: any) => {
       dl(p, "records_response").status = "ruled";
-      dl(p, "records_response").basis = "K1504";
+      dl(p, "records_response").basis = "entry k01504";
     }).ok,
   );
   assert.ok(
@@ -1464,7 +1464,7 @@ test("Identifier_schemes name a space, form and systems of the profile; classifi
     space: "person",
     form: "legistar-person",
     systems: ["oakland.legistar"],
-    basis: "2026-10-05 legistar-events",
+    basis: "NOT_YET_REREAD",
   });
 });
 
@@ -1518,7 +1518,7 @@ test("Lawful_demands: kind, label, covers from home_address, phone, other, withi
 
   assert.deepEqual(
     get(FIRST).lawful_demands.map((d: any) => [d.citation, d.covers, d.within, d.status, d.basis]),
-    [["Cal. Gov. Code § 7928.215", ["home_address", "phone"], { amount: 48, units: "hours" }, "ruled", "K1493"]],
+    [["Cal. Gov. Code § 7928.215", ["home_address", "phone"], { amount: 48, units: "hours" }, "ruled", "entry 9vk4q9"]],
   );
 });
 
@@ -1728,7 +1728,7 @@ test("Combine: time-law one-value facts withheld and reported when profiles disa
   );
 });
 
-test("The first profile's sourced rule set: each rule with its primary source, researched, on the dated measurement", () => {
+test("The first profile's sourced rule set: each rule with its primary source, researched, not yet re-read since shipped", () => {
   const f: any = get(FIRST);
   const rows = Object.fromEntries(f.deadlines.map((d: any) => [d.rule, d]));
   const want: any = {
@@ -1755,11 +1755,7 @@ test("The first profile's sourced rule set: each rule with its primary source, r
     );
     assert.match(d.citation, cite, rule);
 
-    assert.deepEqual(
-      [d.status, d.basis],
-      ["researched", rule === "foia_response" ? "2026-10-05 time-law, 2026-10-11 actions-law" : "2026-10-05 time-law"],
-      rule,
-    );
+    assert.deepEqual([d.status, d.basis], ["researched", "NOT_YET_REREAD"], rule);
   }
 
   const cpra = rows.records_response;
@@ -1792,19 +1788,18 @@ test("The first profile's sourced rule set: each rule with its primary source, r
   assert.ok(dates(lists.judicial).includes("09-25"), "Native American Day is one");
   assert.ok(
     !dates(lists.city).includes("09-25") && !dates(lists.city).includes("10-12"),
-    "the City's list has neither (M-190)",
+    "the City's list has neither",
   );
   assert.ok(dates(lists.federal).includes("10-12") && dates(lists.federal).includes("11-11"));
   assert.deepEqual(
     dates(lists.city),
-    dates(f.holidays.find((h: any) => h.basis === "M-190")),
-    "the City list is M-190's days",
+    dates(f.holidays.find((h: any) => !h.list && h.offices && h.offices.includes("City Council"))),
+    "the City list is the City offices' days",
   );
 
-  for (const c of f.counterparties)
-    assert.match(c.basis, /^2026-10-05 time-law(, 2026-10-05 legistar-events)?$/, c.role);
+  for (const c of f.counterparties) assert.equal(c.basis, "NOT_YET_REREAD", c.role);
   for (const k of ["records_request", "records_petition"] as any[])
-    assert.equal(f.action_kinds.find((x: any) => x.kind === k).venue.basis, "2026-10-05 time-law", k);
+    assert.equal(f.action_kinds.find((x: any) => x.kind === k).venue.basis, "NOT_YET_REREAD", k);
   assert.equal(venue(f).receipt.rule, "next_business_day");
 
   walkFacts(f, (fact: any, path: any) => {
@@ -2322,7 +2317,7 @@ test("The judicial lists of 2018 and 2020 (courts' published lists): Columbus Da
   for (const y of [2018, 2020] as any[]) {
     assert.ok(year(y), String(y));
     assert.match(year(y).citation, /§ 135/);
-    assert.deepEqual([year(y).status, year(y).basis], ["researched", "2026-10-05 holidays-extra"]);
+    assert.deepEqual([year(y).status, year(y).basis], ["researched", "NOT_YET_REREAD"]);
   }
   const dates = (y: any) => new Set(year(y).days.map((d: any) => d.date));
   assert.ok(dates(2018).has("2018-05-28"), "P1's Memorial Day");

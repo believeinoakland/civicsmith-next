@@ -1,7 +1,16 @@
 // The combiner: reads a team's active profiles, in order, as one view.
-import type { Combination, CombineFault, Conflict, ConflictCode, Profile, ProfileId, View } from "../contract.ts";
+import type {
+  Combination,
+  CombineFault,
+  CombineMemo,
+  Conflict,
+  ConflictCode,
+  Profile,
+  ProfileId,
+  View,
+} from "../contract.ts";
 import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
-import { copy, get } from "./held.ts";
+import { copy, deepFreeze, get } from "./held.ts";
 import { idSpaces, vocabularyKeys } from "./lists.ts";
 import { validate } from "./validate.ts";
 
@@ -46,14 +55,14 @@ const onePerKey: [string, (e: Raw) => string][] = [
   ["procedure_guides", (e: Raw) => e.kind],
 ];
 
-// A key for "equal in everything but basis and profile". Object keys are sorted, so the order a profile writes its
+// A key for "equal in everything but basis, confirm-by date and profile". Object keys are sorted, so the order a profile writes its
 // fields in never makes two equal entries differ.
 function canon(v: Raw): string {
   if (Array.isArray(v)) return `[${v.map(canon).join(",")}]`;
   if (isObj(v))
     return `{${Object.keys(v)
       .sort()
-      .filter((k: Raw) => k !== "basis" && k !== "profile" && k !== "bases")
+      .filter((k: Raw) => k !== "basis" && k !== "confirm_by" && k !== "profile" && k !== "bases")
       .map((k: Raw) => `${JSON.stringify(k)}:${canon(v[k])}`)
       .join(",")}}`;
   return JSON.stringify(v);
@@ -69,7 +78,12 @@ function stable(v: Raw): string {
       .join(",")}}`;
   return JSON.stringify(v);
 }
-const tag = (e: Raw, profile: Raw) => ({ ...copy(e), profile, bases: [{ profile, basis: e.basis }] });
+// One giver's basis, with the date it set to confirm the fact by when it set one, so a view's time rule keeps every
+// giver's horizon.
+// canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
+const basisOf = (profile: Raw, basis: Raw, fact: Raw) =>
+  isObj(fact) && own(fact, "confirm_by") ? { profile, basis, confirm_by: fact.confirm_by } : { profile, basis };
+const tag = (e: Raw, profile: Raw) => ({ ...copy(e), profile, bases: [basisOf(profile, e.basis, e)] });
 
 // Unions entries in order; one equal to an earlier entry is kept once, carrying both bases.
 function union(into: Raw, entries: Raw, profile: Raw) {
@@ -77,8 +91,8 @@ function union(into: Raw, entries: Raw, profile: Raw) {
     const k = canon(e);
     const at = into.find((x: Raw) => x.__k === k);
     if (at) {
-      if (!at.bases.some((b: Raw) => b.profile === profile && b.basis === e.basis))
-        at.bases.push({ profile, basis: e.basis });
+      if (!at.bases.some((b: Raw) => b.profile === profile && b.basis === e.basis && b.confirm_by === e.confirm_by))
+        at.bases.push(basisOf(profile, e.basis, e));
     } else into.push(Object.assign(tag(e, profile), { __k: k }));
   }
 }
@@ -92,7 +106,7 @@ const strip = (arr: Raw) =>
 const keep = (given: Raw) => ({
   ...copy(given[0].value),
   profile: given[0].profile,
-  bases: given.map((g: Raw) => ({ profile: g.profile, basis: g.basis })),
+  bases: given.map((g: Raw) => basisOf(g.profile, g.basis, g.value)),
 });
 
 // Whether every giver gives the same value.
@@ -102,7 +116,10 @@ function agree(given: Raw) {
 }
 
 /** Combines the active profiles in order into one view, reporting each one-value fact the profiles disagree on. */
-export function combine(entries: readonly (ProfileId | Profile)[]): Combination {
+export function combine(
+  entries: readonly (ProfileId | Profile)[],
+  memo: CombineMemo | undefined = undefined,
+): Combination {
   if (!Array.isArray(entries)) return { ok: false, errors: [{ at: null, code: "not_a_list", errors: [] }] };
   // A caller's list is read once into a plain array; one that cannot be read (a throwing proxy) is refused here, so
   // an exception from the merge itself is always this package's defect.
@@ -112,11 +129,26 @@ export function combine(entries: readonly (ProfileId | Profile)[]): Combination 
   } catch {
     return { ok: false, errors: [{ at: null, code: "not_a_list", errors: [] }] };
   }
-  return combineInner(items);
+  // Only a list of held ids is memoized: its answer depends on the ids alone, while a profile object given by the
+  // caller could differ under the same id. The memo keeps a frozen copy and every caller gets its own copy back, so
+  // no caller's change reaches another's answer.
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  if (memo === undefined || !items.every((x: unknown) => typeof x === "string")) return combineInner(items);
+  const ids = Object.freeze(items as ProfileId[]);
+  const kept = memo.get(ids);
+  if (kept !== undefined) return copy(kept) as Combination;
+  const made = combineInner(items);
+  memo.set(ids, deepFreeze(copy(made) as Combination));
+  return made;
 }
 
 /** The team's governing zone: its own when that is a zone, else the combined view's, else null. Never throws. */
-export function governingZone(profileIds: readonly ProfileId[], teamZone: string | null): string | null {
+export function governingZone(
+  profileIds: readonly ProfileId[],
+  teamZone: string | null,
+  // A default keeps the function's length at its two required parameters, as callers that check arity expect.
+  memo: CombineMemo | undefined = undefined,
+): string | null {
   if (isTimeZone(teamZone)) return teamZone;
   if (!Array.isArray(profileIds)) return null;
   // As in `combine`, a list that cannot be read is answered, not thrown.
@@ -127,7 +159,7 @@ export function governingZone(profileIds: readonly ProfileId[], teamZone: string
     return null;
   }
   if (ids.length === 0) return null;
-  const r = combine(ids);
+  const r = combine(ids, memo);
   const v: unknown = r.ok ? (r.view.time_zone as Raw)?.value : null;
   return isTimeZone(v) ? v : null;
 }
@@ -168,6 +200,7 @@ function combineInner(entries: readonly unknown[]): Combination {
 // Lists are unioned; a fact that holds one value is kept only when the profiles agree, and otherwise withheld and
 // reported, so a missing fact reads as undetermined rather than as one profile's choice.
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
   const conflicts: Conflict[] = [];
   const conflict = (at: string, values: Raw): void => {
@@ -344,7 +377,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         ...(own(given[0].written, "closures") ? { closures: given[0].closures } : {}),
         basis: given[0].basis,
         profile: given[0].profile,
-        bases: given.map((g: Raw) => ({ profile: g.profile, basis: g.basis })),
+        bases: given.map((g: Raw) => basisOf(g.profile, g.basis, g.written)),
       };
     else if (given.length)
       conflict(
@@ -694,7 +727,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       e.citation = [...new Set(given.map((g: Raw) => g.d.citation))].join("; ");
       e.basis = given[0].d.basis;
       e.profile = given[0].profile;
-      e.bases = given.map((g: Raw) => ({ profile: g.profile, basis: g.d.basis }));
+      e.bases = given.map((g: Raw) => basisOf(g.profile, g.d.basis, g.d));
       view.deadlines.push(e);
     }
   }
@@ -740,7 +773,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         status: given[0].status,
         basis: given[0].basis,
         profile: given[0].profile,
-        bases: given.map((g: Raw) => ({ profile: g.profile, basis: g.basis })),
+        bases: given.map((g: Raw) => basisOf(g.profile, g.basis, g.h)),
       });
     }
   }

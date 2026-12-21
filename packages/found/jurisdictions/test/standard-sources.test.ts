@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAMILIES, NOT_CITATIONS, NOT_HEADERS, READ } from "./fixtures/policies.ts";
+import { FAMILIES, NOT_CITATIONS, NOT_HEADERS } from "./fixtures/policies.ts";
 import {
   applyForm,
   combine,
@@ -635,7 +635,7 @@ test("The first profile holds Oakland's AI, DGO, Special Order and Training Bull
     const k = s.series.key;
     assert.equal(s.kind, k === "standards" ? "standard" : "policy", k);
     assert.deepEqual([s.level, s.sector], LEVEL[k], k);
-    assert.equal(s.basis, `${READ} policies`, `${k}: the dated measurement`);
+    assert.equal(s.basis, "NOT_YET_REREAD", `${k}: not yet re-read since shipped`);
     assert.ok(
       FAMILIES[k].pages.length && FAMILIES[k].pages.every((u: any) => new URL(u).protocol === "https:"),
       `${k}: each page's address`,
@@ -792,7 +792,7 @@ test("Vocabulary.policy_headers {field, pattern, basis}: a field from the nine h
     for (const [field, line, hit = true] of F.headers)
       assert.equal(fieldsOf(line).has(field), hit, `${k} ${field}: ${JSON.stringify(line)}`);
   for (const line of NOT_HEADERS) assert.deepEqual([...fieldsOf(line)], [], line);
-  for (const e of f) assert.equal(e.basis, `${READ} policies`);
+  for (const e of f) assert.equal(e.basis, "NOT_YET_REREAD");
 
   const lines = Object.values(FAMILIES).flatMap((F: any) =>
     F.headers.filter((h: any) => h[2] !== false).map((h: any) => h[1]),

@@ -110,20 +110,3 @@ export function keygenSign(dir: string, namespace: string, message: Uint8Array, 
   execFileSync("ssh-keygen", [...args, join(d, "m")], { stdio: ["ignore", "ignore", "ignore"] });
   return { pub: readFileSync(join(d, "k.pub"), "utf8").trim(), sig: readFileSync(join(d, "m.sig"), "utf8") };
 }
-
-/** Stock ssh-keygen's own verdict on a signature. */
-export function keygenVerifies(dir: string, pubLine: string, namespace: string, sig: string, message: Uint8Array) {
-  const d = mkdtempSync(join(dir, "kv-"));
-  writeFileSync(join(d, "allowed"), `signer@test ${pubLine.split(/\s+/).slice(0, 2).join(" ")}\n`);
-  writeFileSync(join(d, "sig"), sig);
-  try {
-    execFileSync(
-      "ssh-keygen",
-      ["-Y", "verify", "-f", join(d, "allowed"), "-I", "signer@test", "-n", namespace, "-s", join(d, "sig")],
-      { input: Buffer.from(message), stdio: ["pipe", "ignore", "ignore"] },
-    );
-    return true;
-  } catch {
-    return false;
-  }
-}

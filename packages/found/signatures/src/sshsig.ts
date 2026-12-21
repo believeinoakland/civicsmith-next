@@ -7,25 +7,23 @@
 //   signature: string "ssh-ed25519" | string sig(64)
 //   signed:    byte[6] "SSHSIG" | string namespace | string reserved | string hash_algorithm | string H(message)
 //
-// Stock `ssh-keygen -Y verify` is the reference: whatever this accepts or emits must agree with it byte for byte.
+// Stock `ssh-keygen -Y verify` is the reference: whatever this accepts must agree with it. This only verifies; a
+// release is signed by `ssh-keygen -Y sign` outside every shipped package.
 // Every other key type, version or inner hash is refused rather than half supported.
 
+// canon:h0xddj — An installed copy only verifies a release's signature and carries no way to sign one
 import type {
   BadSignature,
   CryptoUnavailable,
   Malformed,
   Namespace,
-  NotAnEnvelope,
-  PublicLine,
-  SeedLength,
   SignatureKey,
-  Signed,
   SshPublicKey,
   UnknownKey,
   Verified,
   WrongNamespace,
 } from "../contract.ts";
-import { asUint8, concat, fromBase64, fromBase64Url, isBytes, latin1, toBase64, utf8 } from "./bytes.ts";
+import { asUint8, concat, fromBase64, isBytes, latin1, toBase64, utf8 } from "./bytes.ts";
 import { ED25519, type PlatformKey, subtle } from "./web-crypto.ts";
 
 const KEY_TYPE = "ssh-ed25519";
@@ -194,84 +192,4 @@ async function verify(
   return good
     ? { ok: true, key: p.key, namespace: p.namespace as Namespace }
     : { ok: false, code: "bad-signature", key: p.key };
-}
-
-// ---- signing ----
-
-const ENVELOPE = /^BIOKEY-RAW1\.([^.]*)\.((?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$/;
-
-// An Ed25519 PKCS#8 private key is this fixed prefix and the 32-byte seed (RFC 8410); WebCrypto has no import of a
-// bare seed, so this is the way in.
-const PKCS8_ED25519_PREFIX = Uint8Array.from([
-  0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
-]);
-
-/** The seed in an envelope, or the refusal; the seed's bytes never reach a refusal. */
-function seedOf(envelope: unknown): Uint8Array | NotAnEnvelope | SeedLength {
-  const m = ENVELOPE.exec(typeof envelope === "string" ? envelope.trim() : "");
-  const b64 = m?.[2];
-  if (b64 === undefined || b64 === "") return { ok: false, code: "not-an-envelope" };
-  const seed = fromBase64(b64);
-  if (seed === null) return { ok: false, code: "not-an-envelope" };
-  if (seed.length !== 32) return { ok: false, code: "seed-length", bytes: seed.length };
-  return seed;
-}
-
-interface SigningKey {
-  readonly key: PlatformKey;
-  readonly pubRaw: Uint8Array;
-}
-
-async function signingKeyOf(seed: Uint8Array): Promise<SigningKey | CryptoUnavailable> {
-  try {
-    const key = await subtle().importKey("pkcs8", concat(PKCS8_ED25519_PREFIX, seed), ED25519, true, ["sign"]);
-    const x = (await subtle().exportKey("jwk", key)).x;
-    const pubRaw = x === undefined ? null : fromBase64Url(x);
-    if (pubRaw?.length !== 32) return { ok: false, code: "crypto-unavailable" };
-    return { key, pubRaw };
-  } catch {
-    return { ok: false, code: "crypto-unavailable" };
-  }
-}
-
-const wrap70 = (b64: string): string => b64.replace(/(.{70})/g, "$1\n").replace(/\n$/, "");
-
-export async function signSshsig(
-  envelope: string,
-  message: Uint8Array,
-  namespace: Namespace,
-): Promise<Signed | NotAnEnvelope | SeedLength | CryptoUnavailable> {
-  const seed = seedOf(envelope);
-  if (!(seed instanceof Uint8Array)) return seed;
-  const k = await signingKeyOf(seed);
-  if ("ok" in k) return k;
-  const empty = new Uint8Array(0);
-  const signed = await signedBytes(namespace, empty, "sha512", message);
-  const sigRaw = new Uint8Array(await subtle().sign(ED25519, k.key, signed));
-  const version = new Uint8Array(4);
-  new DataView(version.buffer).setUint32(0, 1);
-  const blob = concat(
-    utf8("SSHSIG"),
-    version,
-    wireString(wirePublicKey(k.pubRaw)),
-    wireString(utf8(namespace)),
-    wireString(empty),
-    wireString(utf8("sha512")),
-    wireString(concat(wireString(utf8(KEY_TYPE)), wireString(sigRaw))),
-  );
-  return {
-    ok: true,
-    armored: `-----BEGIN SSH SIGNATURE-----\n${wrap70(toBase64(blob))}\n-----END SSH SIGNATURE-----\n`,
-  };
-}
-
-export async function signerPublicLine(
-  envelope: string,
-  comment = "bio-release",
-): Promise<PublicLine | NotAnEnvelope | SeedLength | CryptoUnavailable> {
-  const seed = seedOf(envelope);
-  if (!(seed instanceof Uint8Array)) return seed;
-  const k = await signingKeyOf(seed);
-  if ("ok" in k) return k;
-  return { ok: true, line: `${KEY_TYPE} ${toBase64(wirePublicKey(k.pubRaw))} ${comment}` };
 }

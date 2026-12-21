@@ -6,7 +6,7 @@ import { deflateRawSync, crc32 as zcrc32 } from "node:zlib";
 import * as C from "../contract.ts";
 import { makeVbaProject } from "./support/cfb.ts";
 import { containerFlavours, imageTypes } from "./support/flavours.ts";
-import { archiveTotalMax, memberMax, textBound } from "./support/limits.ts";
+import { archiveTotalMax, memberInline, memberMax, textBound } from "./support/limits.ts";
 import { buildZip, contentTypes, MAIN, makeZip, odf, opc, prng, TYPES } from "./support/zip.ts";
 
 const M: any = C;
@@ -491,6 +491,18 @@ test("a member is held to the member and file limits before anything is inflated
   } finally {
     globalThis.DecompressionStream = RealDS;
   }
+  // within the published limit but over what a Worker holds whole: left for the background, never refused
+  const stored = "x".repeat(Math.ceil((memberInline + 1) / 1100));
+  const held = makeZip([{ ...declared("held.xml", memberInline + 1, stored), method: 0 }]);
+  assert.deepEqual(await readPart(held, readContainer(held), "held.xml"), {
+    ok: false,
+    code: "over-inline-bound",
+    key: "limit.archive.member_bytes",
+    bound: memberInline,
+    name: "held.xml",
+    declared: memberInline + 1,
+  });
+  assert.equal((await C.listArchive(held)).entries?.[0]?.verdict, "ok");
   // at the limits exactly, a part is read
   const exact = makeZip([{ name: "a.xml", data: "a" }, declared("pad", archiveTotalMax - 1, "")]);
   assert.deepEqual(await readPart(exact, readContainer(exact), "a.xml"), { ok: true, bytes: enc("a") });
@@ -965,6 +977,55 @@ test("an OpenDocument package whose flavour cannot be told is stated undetermine
     ).code,
     "odf-mimetype-unrecognized",
   );
+});
+
+// canon:ejvtwq — A readable ZIP that claims no office or OpenDocument type is a plain ZIP; one that claims a type it does not prove is undetermined
+test("a ZIP whose manifest names an OpenDocument type but which has no mimetype member is undetermined", async () => {
+  const manifest = (rootType: string | null, prefix = "manifest") =>
+    `<${prefix}:manifest xmlns:${prefix}="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0">` +
+    (rootType === null ? "" : `<${prefix}:file-entry ${prefix}:full-path="/" ${prefix}:media-type="${rootType}"/>`) +
+    `<${prefix}:file-entry ${prefix}:full-path="content.xml" ${prefix}:media-type="text/xml"/></${prefix}:manifest>`;
+  const noMime = (data: string) =>
+    zipOf([
+      { name: "META-INF/manifest.xml", data },
+      { name: "content.xml", data: "<x/>" },
+    ]);
+  for (const f of ["odt", "ods", "odp"]) {
+    for (const prefix of ["manifest", "m"]) {
+      const r = await discriminate(noMime(manifest(TYPES[f], prefix)));
+      assert.deepEqual(withoutSignals(r), {
+        ok: true,
+        format: "undetermined",
+        code: "odf-mimetype-absent",
+        flavourDeclared: f,
+      });
+      assert.ok(r.signals.includes("odf:mimetype:absent"));
+    }
+  }
+  // a manifest naming no root type, a type outside the table, or a type for a member only, claims nothing known
+  for (const data of [
+    manifest(null),
+    manifest("application/x-other"),
+    `<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="${TYPES.odt}"/></manifest:manifest>`,
+    "not a manifest",
+  ]) {
+    assert.deepEqual(withoutSignals(await discriminate(noMime(data))), { ok: true, format: "zip" }, data);
+  }
+  // a caller table with no ODF rows never reads the manifest
+  assert.equal(
+    (
+      await discriminate(
+        noMime(manifest(TYPES.odt)),
+        null,
+        CONTAINER_FLAVOURS.filter((f: any) => f.partMap === "opc"),
+      )
+    ).format,
+    "zip",
+  );
+  // a package with its mimetype member is judged by it, whatever its manifest says
+  const odt = odf("odt");
+  odt[1] = { ...odt[1], data: manifest(TYPES.ods) };
+  assert.equal((await discriminate(zipOf(odt))).format, "odt");
 });
 
 test("telling the flavour never throws, whatever it is given", async () => {

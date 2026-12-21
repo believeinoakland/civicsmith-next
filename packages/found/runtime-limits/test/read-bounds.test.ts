@@ -45,15 +45,19 @@ test("every row holds a standard, an alpha never above it, a protective figure a
 });
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-test("text and documents are read whole up to 100 MB or 5,000 pages, and CSV and TSV up to 50 MB and about a million rows", () => {
-  assert.equal(readBounds.text.bytes.standard, mb100);
+test("text, JSON and XML and documents are read whole up to 100 MB or 5,000 pages, and CSV and TSV up to 50 MB and about a million rows", () => {
+  for (const kind of ["text", "json", "xml"]) assert.equal(at(kind, "bytes").standard, mb100, kind);
   assert.equal(readBounds.document.pages.standard, 5000);
   for (const kind of ["csv", "tsv"]) assert.equal(at(kind, "bytes").standard, mb50, kind);
   for (const kind of lightKinds) assert.equal(at(kind, "rows").standard, 1_048_576, kind);
 });
 
-test("JSON and XML keep their 50 MB whole-file figure", () => {
-  for (const kind of ["json", "xml"]) assert.equal(at(kind, "bytes").standard, mb50, kind);
+// canon:s3h044 — A published size limit counts a megabyte as 1,048,576 bytes, and a file's size is stated in the same unit as its limit
+test("published byte limits count a megabyte as 1,048,576 bytes and a gigabyte as 1,073,741,824", () => {
+  assert.equal(readBounds.text.bytes.standard, 100 * 1_048_576);
+  assert.equal(readBounds.csv.bytes.standard, 50 * 1_048_576);
+  assert.equal(readBounds.archive.uploaded_bytes.standard, 500 * 1_048_576);
+  assert.equal(readBounds.archive.unpacked_bytes.standard, 2 * 1_073_741_824);
 });
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -79,7 +83,7 @@ test("documents' whole-file rows stand at 100 MB, and spreadsheets' and images' 
   assert.equal(boundOf("pdf", "bytes"), 24 * mib);
 });
 
-// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; TAR, GZ and 7z, not RAR
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 test("archives stand at 500 MB uploaded and 2 GB unpacked, 256 MiB each at the alpha, depth 3, ratio 1,100 and 10,000 members", () => {
   const a = readBounds.archive;
   assert.equal(a.uploaded_bytes.standard, 524_288_000);
@@ -202,9 +206,20 @@ test("boundOf answers the alpha, except for the light kinds, which answer the st
   assert.equal(boundOf("csv", "bytes"), mb50);
   assert.equal(boundOf("csv", "rows"), 1_048_576);
   assert.equal(boundOf("text", "bytes"), mb50);
+  assert.equal(boundOf("json", "bytes"), mb50);
+  assert.equal(boundOf("xml", "bytes"), mb50);
   assert.equal(statement("text", "bytes", mb100).bound, mb50);
   assert.equal(readBounds.text.bytes.alpha, 24 * mib);
   assert.equal(boundOf("image", "pixels"), 120_000_000);
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("every row's inline figure is never above its published standard, so a file between them is within its limit", () => {
+  for (const [kind, name, r] of rows()) {
+    assert.ok(boundOf(...ref(kind, name)) <= r.standard, `${kind}/${name}`);
+  }
+  assert.ok(boundOf("text", "bytes") < readBounds.text.bytes.standard);
+  assert.ok(boundOf("pdf", "bytes") < readBounds.pdf.bytes.standard);
 });
 
 test("statement answers the size the caller measured, the active figure and the ceiling's code", () => {
