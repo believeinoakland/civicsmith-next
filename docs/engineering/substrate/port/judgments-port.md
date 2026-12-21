@@ -42,7 +42,7 @@ Old tests: 9 bear on judgments. Shown passing on the old code: `node --import ./
 
 ## Fixes
 
-From the blind verification (`judgments-verify.md`): 6 fixed, 1 rejected for this package (owed to norms). 46 workerd cases (standing 10, acts 4, citations 3, detail 6, proceedings 8, start 6, reads 2, plus the files' own runs).
+From the blind verification (`judgments-verify.md`): 6 fixed, 1 rejected for this package (owed to norms). 39 workerd cases (standing 10, acts 4, citations 3, detail 6, proceedings 8, start 6, reads 2); node:test counts 46 with the seven files.
 
 - V1, fixed: a rehearing granted is pending until an affirmance or an ending treatment effective on or after it and on or before the date; a stay, a modification or another grant is no outcome (`b8a7g7`). `StandingReason`'s undetermined clause now says so, matching its standing clause. Test: a stay, a modification and a second grant after the grant leave it `rehearing_pending`.
 - V2, fixed: `CITED_TEXT_MAX` counts code points, as `memberText` does; `CITED_TEXT_MAX`'s doc says so. Test: 100,000 astral characters judged, 100,001 refused.
