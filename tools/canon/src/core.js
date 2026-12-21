@@ -663,32 +663,39 @@ async function raised(db, muts) {
 }
 
 // Raises a notice, or adds the source to the open notice on the same package and subject.
+// Its sender is the package whose report or contract change raised it, or for a requirement the change that did;
+// a further source joins the open notice without changing who raised it.
 const noticeUpsert = (db, n, source, at) =>
-  db.prepare(`INSERT INTO notice (id, package, kind, subject, since, sources, detail, state, at)
-    VALUES (?, ?, ?, ?, ?, json_array(?), ?, 'open', ?)
+  db.prepare(`INSERT INTO notice (id, package, kind, subject, since, sources, detail, state, at, sender)
+    VALUES (?, ?, ?, ?, ?, json_array(?), ?, 'open', ?, ?)
     ON CONFLICT (package, subject) WHERE state = 'open' DO UPDATE SET
       sources = json_insert(notice.sources, '$[#]', excluded.since),
       detail = CASE WHEN excluded.detail = '' THEN notice.detail WHEN notice.detail = '' THEN excluded.detail
         ELSE notice.detail || char(10) || char(10) || excluded.detail END`)
-    .bind(newId("n"), n.package, n.kind, n.subject, source, source, n.detail || "", at);
+    .bind(newId("n"), n.package, n.kind, n.subject, source, source, n.detail || "", at, n.sender ?? (n.kind === "requirement" ? source : null));
 
 // A requirement notice's diff: the entry as it was before the first of its sources that changed it
 // (or as it is, if none did), as it is now, the changes with their reasons, and the citing sites in the package.
 async function withDiff(db, row) {
   const n = { ...row, sources: JSON.parse(row.sources) };
   if (n.kind !== "requirement") return n;
-  const after = snap(await getEntry(db, n.subject));
+  // The four reads are independent, so they run together: one round trip's wait, not four.
+  const marks = n.sources.map(() => "?").join(",");
+  const [entry, hist, changes, sites] = await Promise.all([
+    getEntry(db, n.subject),
+    all(db, `SELECT change, before FROM history WHERE change IN (${marks}) AND key = ? AND target = 'entry' ORDER BY n`, ...n.sources, n.subject),
+    all(db, `SELECT id, reason FROM change WHERE id IN (${marks})`, ...n.sources),
+    all(db, "SELECT path, line, declaration FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
+  ]);
+  const after = snap(entry);
   let before = after;
-  for (const id of n.sources) {
-    const h = await one(db, "SELECT before FROM history WHERE change = ? AND key = ? AND target = 'entry' ORDER BY n LIMIT 1", id, n.subject);
-    if (h) { before = h.before ? JSON.parse(h.before) : null; break; }
-  }
-  const reasons = new Map((await all(db, `SELECT id, reason FROM change WHERE id IN (${n.sources.map(() => "?").join(",")})`, ...n.sources)).map((c) => [c.id, c.reason]));
-  n.diff = {
-    before, after,
-    changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })),
-    sites: await all(db, "SELECT path, line, declaration FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
-  };
+  // the entry as it was before the first of the notice's sources (in their order) that changed it
+  const firstBy = new Map();
+  for (const h of hist) if (!firstBy.has(h.change)) firstBy.set(h.change, h);
+  const first = n.sources.find((id) => firstBy.has(id));
+  if (first) { const h = firstBy.get(first); before = h.before ? JSON.parse(h.before) : null; }
+  const reasons = new Map(changes.map((c) => [c.id, c.reason]));
+  n.diff = { before, after, changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })), sites };
   return n;
 }
 
@@ -704,6 +711,99 @@ export async function notices(db, { package: pkg, state = "open" } = {}) {
   }
   const rows = await all(db, "SELECT * FROM notice WHERE package = ? AND state = ? ORDER BY at, id", pkg, state);
   return Promise.all(rows.map((r) => withDiff(db, r)));
+}
+
+// ---------- notices in the viewer: grouped counts, then one group's notices a page at a time ----------
+
+// What a notice can be grouped by, and the column each groups on. created groups by day (UTC).
+const NOTICE_GROUPS = { created: "substr(n.at, 1, 10)", sender: "n.sender", receiver: "n.package", kind: "n.kind", state: "n.state" };
+const NOTICE_ORDER = { kind: ["requirement", "contract", "flaw"], state: ["open", "taken", "done"] };
+
+// The filters a group or the package choice puts on the notices: package (the receiver), sender (""
+// for none known), kind, state, day (YYYY-MM-DD), and involving (a package as sender or receiver).
+function noticeWhere(f) {
+  const where = [], args = [];
+  if (f.package) { where.push("n.package = ?"); args.push(f.package); }
+  if (f.sender != null) { if (f.sender === "") where.push("n.sender IS NULL"); else { where.push("n.sender = ?"); args.push(f.sender); } }
+  if (f.kind) { where.push("n.kind = ?"); args.push(f.kind); }
+  if (f.state) { where.push("n.state = ?"); args.push(f.state); }
+  if (f.day) { where.push("substr(n.at, 1, 10) = ?"); args.push(f.day); }
+  if (f.involving) { where.push("(n.package = ? OR n.sender = ?)"); args.push(f.involving, f.involving); }
+  return { sql: where.length ? "WHERE " + where.join(" AND ") : "", args };
+}
+
+const tierOf = async (db, key) => (await properties(db, key)).tier?.value ?? null;
+
+// The counts by one field, in one GROUP BY query, with each group's name: a package by its title and tier,
+// a change by its id, author and reason. Also the packages that have notices (as sender or receiver), for the filter.
+export async function noticeGroups(db, { by = "state", ...filters } = {}) {
+  const col = NOTICE_GROUPS[by];
+  if (!col) throw new CanonError(`group notices by one of ${Object.keys(NOTICE_GROUPS).join(", ")}`);
+  const w = noticeWhere(filters);
+  const rows = await all(db, `SELECT ${col} AS value, COUNT(*) AS count, MAX(n.at) AS latest FROM notice n ${w.sql} GROUP BY ${col}`, ...w.args);
+  const memo = new Map();
+  const groups = await Promise.all(rows.map(async (r) => {
+    const g = { value: r.value ?? "", count: r.count, latest: r.latest, label: r.value ?? "unknown" };
+    if (by === "receiver" || by === "sender") Object.assign(g, await noticeParty(db, r.value, memo));
+    return g;
+  }));
+  const order = NOTICE_ORDER[by];
+  if (order) groups.sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
+  else if (by === "created") groups.sort((a, b) => b.value.localeCompare(a.value));
+  else if (by === "receiver") groups.sort((a, b) => tierOrder({ tier: a.tier, title: a.label }, { tier: b.tier, title: b.label }));
+  else groups.sort((a, b) => String(b.latest).localeCompare(String(a.latest)));
+  // Each package's count, as sender or receiver (a notice it both sent and receives counts once), under the
+  // same filters but the package choice itself, in one grouped query.
+  const pw = noticeWhere({ ...filters, involving: null });
+  const pkgs = await all(db, `SELECT p AS key, COUNT(*) AS count FROM (SELECT n.package AS p, n.id FROM notice n ${pw.sql}
+    UNION SELECT n.sender, n.id FROM notice n ${pw.sql}) WHERE p IS NOT NULL GROUP BY p`, ...pw.args, ...pw.args);
+  const packages = (await Promise.all(pkgs.map(async ({ key, count }) => {
+    const party = await noticeParty(db, key, memo);
+    return party.party === "package" ? { key, title: party.label, tier: party.tier ?? null, count } : null;
+  }))).filter(Boolean);
+  packages.sort(tierOrder);
+  return { by, total: groups.reduce((t, g) => t + g.count, 0), groups, packages };
+}
+
+// Who a sender or receiver is: a package (title, tier), a change (id, author, reason), or unknown. Given a
+// memo (a Map), each party is looked up once per request, however many notices name it.
+function noticeParty(db, value, memo) {
+  if (!memo) return lookupParty(db, value);
+  if (!memo.has(value)) memo.set(value, lookupParty(db, value));
+  return memo.get(value);
+}
+async function lookupParty(db, value) {
+  if (!value) return { label: "unknown", party: "unknown" };
+  const [e, c] = await Promise.all([getEntry(db, value), one(db, "SELECT id, by, reason FROM change WHERE id = ?", value)]);
+  if (e?.kind === "package") return { label: e.title, party: "package", tier: await tierOf(db, value) };
+  if (c) return { label: `change ${c.id} by ${c.by}`, party: "change", by: c.by, reason: c.reason };
+  return { label: value, party: "unknown" };
+}
+
+// One group's notices, newest first (or oldest first with `order: "oldest"`), a page at a time: at most `limit` (1-100), then `next`, the cursor for
+// the page after, or null. Each with its diff, and its receiver and sender named.
+export async function noticePage(db, { limit = 20, cursor, order, ...filters } = {}) {
+  limit = Math.max(1, Math.min(100, Number(limit) || 20));
+  const asc = order === "oldest";
+  const w = noticeWhere(filters);
+  if (cursor) {
+    const [at, id] = String(cursor).split("|");
+    const cmp = asc ? ">" : "<";
+    w.sql += (w.sql ? " AND " : "WHERE ") + `(n.at ${cmp} ? OR (n.at = ? AND n.id ${cmp} ?))`;
+    w.args.push(at, at, id || "");
+  }
+  const rows = await all(db, `SELECT n.* FROM notice n ${w.sql} ORDER BY n.at ${asc ? "ASC" : "DESC"}, n.id ${asc ? "ASC" : "DESC"} LIMIT ?`, ...w.args, limit + 1);
+  const more = rows.length > limit;
+  const page = rows.slice(0, limit);
+  const memo = new Map();
+  const out = await Promise.all(page.map(async (r) => {
+    const [n, rec, from] = await Promise.all([withDiff(db, r), noticeParty(db, r.package, memo), noticeParty(db, r.sender, memo)]);
+    n.receiver = { key: r.package, title: rec.party === "package" ? rec.label : r.package, tier: rec.tier ?? null };
+    n.from = { key: r.sender, ...from };
+    return n;
+  }));
+  const last = page[page.length - 1];
+  return { notices: out, next: more ? `${last.at}|${last.id}` : null };
 }
 
 async function packageEntry(db, key) {
@@ -727,7 +827,7 @@ export async function raiseNotice(db, { package: pkg, subject, kind, detail, pac
   }
   const at = now();
   const source = `report by ${who.by || who.role} ${at}`;
-  await db.batch(targets.map((p) => noticeUpsert(db, { package: p, kind, subject: String(subject).trim(), detail: text }, source, at)));
+  await db.batch(targets.map((p) => noticeUpsert(db, { package: p, kind, subject: String(subject).trim(), detail: text, sender: pkg }, source, at)));
   return { raised: targets, source };
 }
 
@@ -798,7 +898,7 @@ export async function merged(db, { source, departed_at: departed, cited = [], co
       x.before ? `Before:\n${x.before}` : "", x.after ? `After:\n${x.after}` : ""].filter(Boolean).join("\n");
     for (const { package: pkg } of users) {
       if (!live.has(pkg) || !(await isPackage(pkg)) || (await listed(pkg, subject)).has(source)) continue;
-      stmts.push(noticeUpsert(db, { package: pkg, kind: "contract", subject, detail }, source, at));
+      stmts.push(noticeUpsert(db, { package: pkg, kind: "contract", subject, detail, sender: x.provider }, source, at));
       out.push({ package: pkg, kind: "contract", subject });
     }
   }

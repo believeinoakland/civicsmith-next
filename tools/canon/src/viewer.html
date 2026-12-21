@@ -53,12 +53,35 @@
   #keyd h2 { margin:0 0 .4rem; font-size:1.1rem; }
   #keyd input { width:100%; padding:.5rem .6rem; border:1px solid var(--line); border-radius:6px; font:16px ui-monospace, Menlo, monospace; margin:.6rem 0; }
   #keyd .err { color:var(--warn); font-weight:600; }
+  #reload { background:var(--warn); color:#fff; padding:.25rem .6rem; border-radius:6px; text-decoration:none; font-size:.85rem; white-space:nowrap; }
+  .nctl { display:flex; flex-wrap:wrap; gap:.4rem .9rem; margin:.5rem 0; }
+  .nctl label { font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:.35rem; max-width:100%; }
+  .nctl select { font:inherit; color:var(--ink); padding:.25rem .4rem; border:1px solid var(--line); border-radius:6px; background:#fff; max-width:100%; min-width:0; }
+  .ngroup { margin:.35rem 0; }
+  button.ghead { display:flex; width:100%; align-items:baseline; gap:.4rem; text-align:left; background:#f2f5f9; border-color:var(--line); padding:.4rem .6rem; }
+  button.ghead:hover { background:#e7edf5; } button.ghead[aria-expanded="true"] { background:#dde8f4; }
+  .glabel { flex:0 1 auto; min-width:0; overflow-wrap:anywhere; font-weight:600; }
+  .gcount { flex:none; font-size:.8rem; padding:0 .45rem; border-radius:9px; background:#fff; border:1px solid var(--line); }
+  .gbody { padding:0 0 0 .4rem; }
+  .nh { font-weight:400; margin-bottom:.15rem; overflow-wrap:anywhere; } .nh q { font-style:italic; } .nh code { font-size:.88em; }
+  .kx, .kx a.k { font:.72rem ui-monospace, Menlo, monospace; color:var(--muted); }
+  .pill { font-size:.72rem; padding:0 .35rem; border-radius:3px; border:1px solid var(--line); text-transform:uppercase; letter-spacing:.02em; }
+  .pill-open { color:var(--warn); border-color:#e8c999; } .pill-taken { color:var(--accent); border-color:#b8cde3; } .pill-done { color:#1d5b2a; border-color:#b5dcbc; }
+  button.more { margin:.3rem 0 .6rem; }
+  .card { overflow-wrap:anywhere; }
+  /* At phone width the tree sits above the panel rather than beside it. */
+  @media (max-width: 640px) {
+    header { flex-wrap:wrap; gap:.4rem; padding:.5rem; } #q { flex-basis:100%; order:5; }
+    main { grid-template-columns:1fr; grid-template-rows:38vh 6px auto; height:auto; }
+    #split { cursor:default; } #tree { max-height:38vh; } #detail { padding:.6rem; }
+  }
   #keyd .row { display:flex; gap:.5rem; justify-content:flex-end; }
 </style>
 </head>
 <body>
 <header>
   <h1>The Civicsmith canon</h1>
+  <a id="reload" href="" hidden onclick="location.reload(); return false;" title="The viewer was updated after this page loaded">Updated: reload</a>
   <input id="q" type="search" placeholder="Search every entry: title, reason, text">
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
@@ -203,12 +226,16 @@ async function afterOwnChange() {
 }
 // Every 15 seconds while the page is visible: if anything changed, redraw what is on screen, unless
 // you are writing an answer or a question (what you type is never thrown away).
+const VIEWER_VERSION = "__VIEWER_VERSION__";
 async function poll() {
   if (document.hidden || !token) return;
   const st = await api("/api/stamp").catch(() => null);
   if (!st) return;
+  // A redeploy since this page loaded: offer a reload, since the page itself never refreshes.
+  if (st.viewer && VIEWER_VERSION !== "__VIEWER_" + "VERSION__" && st.viewer !== VIEWER_VERSION) $("reload").hidden = false;
   const prev = lastStamp; lastStamp = st;
   if (!prev) return;
+  if (panel === "notices") await refreshNotices().catch(() => null); // taken and closed notices change no stamp count
   const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions, nChanged = st.notices !== prev.notices;
   if (!treeChanged && !changesChanged && !qChanged && !nChanged) return;
   showCache.clear();
@@ -218,7 +245,6 @@ async function poll() {
     if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
     else if (panel.startsWith("questions:") && (qChanged || treeChanged)) showQuestions(panel.slice(10));
     else if (panel.startsWith("entry:") && treeChanged) select(panel.slice(6));
-    else if (panel === "notices" && (nChanged || treeChanged)) showNotices();
   }
   const n = $("updated"); n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => (n.hidden = true), 4000);
 }
@@ -491,10 +517,61 @@ async function showQuestions(state) {
     cards.length ? cards : el("p", { class: "meta" }, "None.")));
 }
 $("bq").addEventListener("click", () => showQuestions("open"));
-// Update notices: by package, lowest tier first, each with what changed since it was raised. Bob reads them; builders act on them.
+// Update notices (Bob, 21 December 2026): grouped by a field of his choice, each group a collapsible header with
+// its count. Only the counts are loaded at first; a group's notices load when it is opened, newest first, a page
+// at a time. A package filter keeps the notices that package sent or receives. The choice, the filter and the open
+// groups are kept in this browser. The 15-second refresh refetches the counts only, and reloads an open group only
+// when its count changed. Bob reads notices; builders act on them.
+const NOTICE_BY = { state: "State", kind: "Kind", receiver: "For package", sender: "Raised by", created: "Day raised" };
+const NOTICE_PARAM = { state: "state", kind: "kind", receiver: "package", sender: "sender", created: "day" };
+const NOTICE_PAGE = 20;
+const STATE_WORD = { open: "Open: not yet taken", taken: "Taken: a builder is on it", done: "Done" };
+const KIND_HEAD = { requirement: "Requirement changes", contract: "Contract changes", flaw: "Flaws found" };
+const nv = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("canon-notices") || "{}") || {}; } catch {}
+  return { by: NOTICE_BY[saved.by] ? saved.by : "state", pkg: saved.pkg || "", order: saved.order === "oldest" ? "oldest" : "newest", gorder: saved.gorder === "count" ? "count" : "listed", open: saved.open && typeof saved.open === "object" ? saved.open : { state: ["open"] } };
+})();
+// The panel shows open notices only, by the package that owes them (Bob, 21 December 2026: "Open notices only");
+// the full history, taken and done included, stays with the canon command.
+Object.assign(nv, { by: "receiver", pkg: "", order: "newest", gorder: "listed" });
+const saveNv = () => { try { localStorage.setItem("canon-notices", JSON.stringify(nv)); } catch {} };
+const openGroups = () => new Set(nv.open[nv.by + "|" + nv.pkg] ?? nv.open[nv.by] ?? (nv.by === "state" ? ["open"] : []));
+const setOpenGroups = (set) => { nv.open[nv.by + "|" + nv.pkg] = [...set]; saveNv(); };
+// A package's short name, `tier/name`, from its title; the title whole if it has none.
+const pkgName = (title, key) => (/^`([^`]+)`/.exec(title || "") || [])[1] || title || key || "an unknown package";
+const when = (t) => (t || "").slice(0, 16).replace("T", " ");
+// Each notice's header says in plain words what happened and what is owed, then who, when and where it stands.
+function noticeHead(n) {
+  const to = pkgName(n.receiver?.title, n.package);
+  const fromPkg = n.from?.party === "package" ? pkgName(n.from.label, n.from.key) : null;
+  let line;
+  if (n.kind === "contract") {
+    const item = fromPkg && n.subject.startsWith(fromPkg + ".") ? n.subject.slice(fromPkg.length + 1) : n.subject;
+    line = ["Contract change: ", el("b", null, fromPkg || "a provider"), " changed ", el("code", null, item), " — ", el("b", null, to), " must check its use"];
+  } else if (n.kind === "flaw") {
+    line = ["Flaw found in ", el("b", null, to), ": ", el("code", null, n.subject), " — ", el("b", null, to), " must fix it"];
+  } else {
+    const { before, after } = n.diff || {};
+    const title = after?.title || before?.title || n.subject;
+    const changed = before && ["body", "why", "kind", "standing", "status", "parent"].some((f) => String(before[f] ?? "") !== String(after?.[f] ?? ""));
+    // the entry's own kind names it (a rule, a design...), "requirement" where it is not known
+    const kw = (after?.kind || before?.kind || "requirement").replace(/^./, (c) => c.toUpperCase()).replace("-", " ");
+    const [word, owed] = !before ? [kw + " added", "must meet it"] : after?.status === "retired" && before.status !== "retired" ? [kw + " retired", "must stop relying on it"]
+      : changed ? [kw + " changed", "must meet it"] : [kw + " now in or out of its scope", "must check it"];
+    line = [word + ": ", el("q", null, title), " — ", el("b", null, to), " " + owed];
+  }
+  const state = n.state === "taken" ? (n.taken_by ? " by " + n.taken_by : "") + (n.taken_at ? " " + when(n.taken_at) : "")
+    : n.state === "done" ? (n.pr ? " in " + n.pr : "") + (n.done_at ? " " + when(n.done_at) : "") : "";
+  const from = n.from?.party === "package" ? [fromPkg + " ", el("span", { class: "kx" }, keyLink(n.from.key))]
+    : n.from?.party === "change" ? ["change " + n.from.key + " by " + n.from.by] : ["unknown"];
+  return [el("div", { class: "nh" }, line),
+    el("div", { class: "meta" }, el("span", { class: "pill pill-" + n.state }, n.state), state, " · raised " + when(n.at) + " · from ", from,
+      " · for " + to + " ", el("span", { class: "kx" }, keyLink(n.package)), " · " + n.id)];
+}
 function noticeCard(n) {
-  const head = el("div", { class: "meta" }, n.kind + " · raised " + n.at.slice(0, 16).replace("T", " ") + " · " + n.id);
-  if (n.kind !== "requirement") return el("div", { class: "card" }, el("div", null, el("b", null, n.subject)), head, richText(n.detail), el("div", { class: "meta" }, "From: " + n.sources.join("; ")));
+  const head = noticeHead(n);
+  if (n.kind !== "requirement") return el("div", { class: "card" }, head, richText(n.detail), el("div", { class: "meta" }, "Sources: " + n.sources.join("; ")));
   const { before, after, changes, sites } = n.diff;
   let what;
   if (!before) what = [el("div", { class: "meta" }, el("b", null, "New entry")), after.body ? el("div", { class: "body" }, after.body) : null, after.why ? el("div", { class: "meta", style: "font-style:italic" }, "Why: " + after.why) : null];
@@ -503,19 +580,91 @@ function noticeCard(n) {
     what = fields.length ? fields.map((f) => [el("div", { class: "meta", style: "margin-top:.4rem" }, el("b", null, FIELD[f] || "Status")), wordDiff(String(before[f] ?? ""), String(after?.[f] ?? ""))])
       : el("div", { class: "meta" }, "The entry is unchanged; the package's implements link changed.");
   }
-  return el("div", { class: "card" }, el("div", null, kindBadge(after?.kind || "group"), " ", keyLink(n.subject, after?.title || n.subject)), head, what,
+  return el("div", { class: "card" }, head,
+    el("div", { class: "meta" }, kindBadge(after?.kind || "group"), " ", keyLink(n.subject, after?.title || n.subject), " ", el("span", { class: "kx" }, n.subject)), what,
     el("ul", { class: "meta" }, changes.map((c) => el("li", null, "Change " + c.id + ": " + c.reason))),
     el("div", { class: "meta" }, "Cited at: " + (sites.map((x) => x.path + (x.declaration ? " (" + x.declaration + ")" : ":" + x.line)).join(", ") || "nowhere in this package")),
     n.detail ? el("div", { class: "meta" }, n.detail) : null);
 }
+// The groups on screen, by value: their header, count, the notices loaded and the cursor to the next page.
+const noticeGroupEls = new Map();
+let noticeGen = 0;
+const groupQuery = (value) => "/api/notices?" + new URLSearchParams({ [NOTICE_PARAM[nv.by]]: value, state: "open" });
+function groupLabel(g) {
+  if (nv.by === "state") return STATE_WORD[g.value] || g.value;
+  if (nv.by === "kind") return KIND_HEAD[g.value] || g.value;
+  if (nv.by === "receiver" || (nv.by === "sender" && g.party === "package")) return [pkgName(g.label, g.value), g.tier ? el("span", { class: "meta" }, " · tier " + g.tier) : null];
+  if (nv.by === "sender" && g.party === "change") return ["Change " + g.value + " by " + g.by, el("span", { class: "meta" }, " · " + g.reason)];
+  return g.label;
+}
+async function loadGroup(st, more) {
+  const gen = noticeGen;
+  const limit = more ? NOTICE_PAGE : Math.min(100, Math.max(NOTICE_PAGE, st.notices.length));
+  const page = await api(groupQuery(st.value) + "&limit=" + limit + "&order=" + nv.order + (more && st.next ? "&cursor=" + encodeURIComponent(st.next) : ""));
+  if (gen !== noticeGen) return;
+  st.notices = more ? st.notices.concat(page.notices) : page.notices;
+  st.next = page.next;
+  st.body.replaceChildren(...st.notices.map(noticeCard), ...(st.next ? [ el("button", { class: "more", onclick: (ev) => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = "Loading…"; loadGroup(st, true).catch((e) => alert(e.message)); } }, "Show more (" + (st.count - st.notices.length) + " more)")] : []));
+}
+function groupSection(g) {
+  const body = el("div", { class: "gbody" });
+  const st = { value: g.value, count: g.count, notices: [], next: null, body, loaded: false };
+  const tw = el("span", { class: "tw" }, "▸");
+  const cnt = el("span", { class: "gcount", title: g.count + (g.count === 1 ? " notice" : " notices") }, String(g.count));
+  const headBtn = el("button", { class: "ghead", "aria-expanded": "false" }, tw, el("span", { class: "glabel" }, groupLabel(g)), cnt);
+  const sec = el("section", { class: "ngroup" }, headBtn, body);
+  const setOpen = (open) => {
+    headBtn.setAttribute("aria-expanded", String(open)); tw.textContent = open ? "▾" : "▸"; body.hidden = !open;
+    if (open && !st.loaded) { st.loaded = true; body.replaceChildren(el("p", { class: "meta" }, "Loading…")); loadGroup(st).catch((e) => { st.loaded = false; body.replaceChildren(el("p", { class: "meta" }, e.message)); }); }
+  };
+  headBtn.addEventListener("click", () => {
+    const open = headBtn.getAttribute("aria-expanded") !== "true"; const set = openGroups();
+    if (open) set.add(g.value); else set.delete(g.value);
+    setOpenGroups(set); setOpen(open);
+  });
+  Object.assign(st, { sec, cnt, setOpen, isOpen: () => headBtn.getAttribute("aria-expanded") === "true" });
+  setOpen(openGroups().has(g.value));
+  return st;
+}
+let noticePackages = [];
+const pkgOption = (p) => pkgName(p.title, p.key) + (p.tier ? " · tier " + p.tier : "") + " · " + p.count;
+const noticeTotal = (data) => data.total + (data.total === 1 ? " open notice" : " open notices");
+async function fetchGroups() {
+  return api("/api/notices/groups?" + new URLSearchParams({ by: nv.by, state: "open" }));
+}
 async function showNotices() {
   panel = "notices";
-  const pkgs = await api("/api/notices");
-  const lists = await Promise.all(pkgs.map((p) => api("/api/notices?package=" + p.package)));
-  if (panel !== "notices") return;
+  const gen = ++noticeGen;
+  const data = await fetchGroups();
+  if (panel !== "notices" || gen !== noticeGen) return;
+  noticePackages = data.packages;
+  if (nv.pkg && !data.packages.some((p) => p.key === nv.pkg)) { nv.pkg = ""; saveNv(); return showNotices(); }
+  noticeGroupEls.clear();
+  const list = el("div", { id: "ngroups" });
+  const groups = nv.gorder === "count" ? [...data.groups].sort((a, b) => b.count - a.count) : data.groups;
+  for (const g of groups) { const st = groupSection(g); noticeGroupEls.set(g.value, st); list.append(st.sec); }
   $("detail").replaceChildren(el("div", null, el("h2", null, "Update notices"),
-    el("p", { class: "meta" }, "What each package's builder owes because the canon or a contract changed, lowest tier first. Each shows the entry as it was and as it is now. Builders take and close them; nothing here needs your action."),
-    pkgs.length ? pkgs.map((p, i) => [el("h3", null, (p.title || p.package) + (p.tier ? " · tier " + p.tier : "") + " · " + p.notices), lists[i].map(noticeCard)]) : el("p", { class: "meta" }, "None open.")));
+    el("p", { class: "meta" }, "What each package's builder still owes because the canon or a contract changed, by package. Open a package to see its notices, newest first. Builders take and close them; nothing here needs your action, and the full history is kept by the canon command."),
+    el("p", { class: "meta", id: "ntotal" }, noticeTotal(data)),
+    data.groups.length ? list : el("p", { class: "meta" }, "None.")));
+}
+// The refresh: counts only; a group whose count changed is reloaded if open, and the groups redrawn if any came or went.
+async function refreshNotices() {
+  const gen = noticeGen;
+  const data = await fetchGroups();
+  if (panel !== "notices" || gen !== noticeGen) return;
+  const ordered = nv.gorder === "count" ? [...data.groups].sort((a, b) => b.count - a.count) : data.groups;
+  const vals = ordered.map((g) => g.value);
+  if (vals.length !== noticeGroupEls.size || vals.some((v, i) => [...noticeGroupEls.keys()][i] !== v)
+    || data.packages.map((p) => p.key).join() !== noticePackages.map((p) => p.key).join()) return showNotices();
+  noticePackages = data.packages;
+  $("ntotal").textContent = noticeTotal(data);
+  for (const g of data.groups) {
+    const st = noticeGroupEls.get(g.value);
+    if (st.count === g.count) continue;
+    st.count = g.count; st.cnt.textContent = String(g.count);
+    if (st.isOpen()) await loadGroup(st); else st.loaded = false;
+  }
 }
 $("bn").addEventListener("click", () => showNotices().catch((e) => alert(e.message)));
 $("bl").addEventListener("click", () => {

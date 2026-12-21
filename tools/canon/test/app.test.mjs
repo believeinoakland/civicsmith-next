@@ -59,3 +59,16 @@ test("notices over the API: raised by a fold, listed with counts and diffs, take
   assert.equal((await call(e, "POST", "/api/notices/done", { role: "builder", body: { ids: taken.map((t) => t.id), by: "#7" } })).data.done, 2);
   assert.equal((await call(e, "GET", "/api/stamp")).data.notices, 0);
 });
+
+test("the viewer page is never cached and carries its version, which the stamp reports", async () => {
+  const e = env();
+  const page = (html) => handle(new Request("http://x/"), e, html);
+  const res = await page("<script>const V = \"__VIEWER_VERSION__\";</script>");
+  assert.equal(res.headers.get("cache-control"), "no-cache");
+  const v = /const V = "([^"]+)"/.exec(await res.text())[1];
+  assert.notEqual(v, "__VIEWER_VERSION__");
+  const stamp = await (await handle(new Request("http://x/api/stamp", { headers: { authorization: "Bearer s", "x-canon-role": "architect", "x-canon-by": "t" } }), e, "<script>const V = \"__VIEWER_VERSION__\";</script>")).json();
+  assert.equal(stamp.viewer, v);
+  const other = await (await handle(new Request("http://x/api/stamp", { headers: { authorization: "Bearer s", "x-canon-role": "architect", "x-canon-by": "t" } }), e, "<p>another page</p>")).json();
+  assert.notEqual(other.viewer, v);
+});
