@@ -67,3 +67,30 @@ The evidence is the city's record of the County's numbers, not the County's own:
 - www.acgov.org/board/bos_calendar/ and www.acgov.org/gsa_app/gsa/purchasing/: HTTP 403 "Forbidden" from the site.
 - The County has moved its pages off the allowed hosts: www.acgov.org redirects purchasing to gsa.acgov.org, board documents to bos.acgov.org and agendadocsearch.acgov.org, and the CAO, Auditor, Public Works and HCD to cao.acgov.org, auditor.alamedacountyca.gov, www.acpwa.org and www.achcd.org; this session's network refused each (not the sites). Reading the County's own numbering needs gsa.acgov.org and bos.acgov.org (or agendadocsearch.acgov.org) allowed.
 - The FY 2019-20 and 2020-21 Contract Authority Reports (first pass) sit on cao-94612.s3.amazonaws.com, not an allowed host here; not reread.
+
+## Third pass, 21 December 2026: the County's own records
+
+With gsa.acgov.org, bos.acgov.org and agendadocsearch.acgov.org allowed.
+
+### Added: "Alameda County procurement contracts"
+
+Issuer "Alameda County", level `county`, key `alameda-county`, series `procurement` ("Procurement contract"), placed last: `\bProcurement\s+Contract\s+(?:No\.|#:)\s*(?<number>\d{5})\b`. Read in the County's own Board of Supervisors documents for the meeting of 15 December 2026 (Social Services Agency items 2 to 4), served by its agenda document search:
+- Board letter, senior centre agreements: `Procurement Contract No. 30860` (City of Fremont), `No. 30862` (City of San Leandro). https://agendadocsearch.acgov.org/api/documents/b9784c3c-80ad-cf3d-8d52-a2390fe00000
+- Board letter, Family Caregiver Support Program: `No. 30887`, `30891`, `30892`, `30894` (one broken across lines). https://agendadocsearch.acgov.org/api/documents/00254f40-d98f-cee3-8c3c-a237dc800001
+- Board letter and contract, CBO master contract amendment: "(Master Contract No. 901416, Procurement Contract No. 25080)"; the contract form prints "Reference Master Contract #: 901416", "Procurement Contract #: 25080", "PO #: 19922". https://agendadocsearch.acgov.org/api/documents/90886359-2c3e-cfc5-9237-a23d4f300000, …/a579f858-30c1-c981-857d-a20f68100000
+
+So the County numbers a contract three ways: a master contract (with a contractor), procurement contracts under it, and purchase orders. The search page itself names the County's fields: Master Contract Number, Procurement Contract Number, BOS Contract Number, each with the hint "Do not use the leading letter in the number".
+Tests (the last test of `standard-sources.test.ts`): six lines as printed; near-misses (the master contract and PO lines, the RFP and resolution numbers, four- and six-digit and unlabelled forms, the other sources' numbers, the fixtures); and no two contracts sources of the profile taking the same line. Typecheck and test pass for found-jurisdictions and its dependents (52 tasks); biome is clean. No contract change.
+
+### Still not established
+
+- **Master contracts** ("Master Contract No. 901416") and **County purchase orders** ("PO #: 19922"): one number each in the County's own records, so no pattern. `900163` (printed `SOCSA-900163` in Oakland's schedules) has the six-digit shape of `901416`, but no County record read here labels it a master contract.
+- **The leading letter** the search page mentions, and so the `C-…` / `C2004-…` forms of Oakland's schedules: no County document read prints one. `SE08-…` exhibits: not seen.
+- **SOCSA and PHSVC**: no County document read expands either. The County calls its service contracts "Standard Services Agreements", which may be what the SA stands for, but nothing says so.
+- **BOS Contract Number**: a field of the search, never filled in the documents read.
+
+### Sites that refused or could not be used
+
+- bos.acgov.org redirects to bos.alamedacountyca.gov, which this session's network refuses; not tried otherwise.
+- agendadocsearch.acgov.org answers, but its search runs only over a live Blazor connection, which fails here ("An unhandled error has occurred"; a plain form post gives HTTP 400 or the default list). Only the documents of the default list (the 15 December 2026 meeting, 11 documents) could be read; no older Board letters, so no older numbering.
+- gsa.acgov.org: its contracting pages carry no contract or PO numbers; its "Purchase Order Fraud Advisory" is on acgovt.sharepoint.com, not allowed, not fetched.
