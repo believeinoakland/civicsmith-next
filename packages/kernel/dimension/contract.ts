@@ -9,6 +9,15 @@ import type { Validity } from "@civicsmith/found-civil-time";
 import type { Branded, Id, Instant, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
+import { NEIGHBOURS_PAGE_MAX as NEIGHBOURS_PAGE_MAXImpl, neighbours as neighboursImpl } from "./src/neighbours.ts";
+import {
+  bindDimensionPackage as bindDimensionPackageImpl,
+  createDimensions as createDimensionsImpl,
+  dimensions as dimensionsImpl,
+  dimensionsReader as dimensionsReaderImpl,
+  ownerOf as ownerOfImpl,
+  registerDimension as registerDimensionImpl,
+} from "./src/registry.ts";
 
 // ---- grades and bases ----
 
@@ -131,7 +140,7 @@ export type NeighboursPage = {
 };
 
 /** The most relationships one page holds. */
-export declare const NEIGHBOURS_PAGE_MAX: 1000;
+export const NEIGHBOURS_PAGE_MAX: 1000 = NEIGHBOURS_PAGE_MAXImpl;
 
 /** A dimension's read for traversal: takes the call's context and what is asked, and returns a page, or refuses with
  *  one of its own package's codes. Synchronous: it reads only through its owner's own handles. */
@@ -153,7 +162,7 @@ export type DimensionDeclaration = {
 export type Dimensions = Branded<object, "Dimensions">;
 
 /** Returns an empty registry. */
-export declare function createDimensions(): Dimensions;
+export const createDimensions: () => Dimensions = createDimensionsImpl;
 
 /** A package's hold on the registry: through it the package registers its own dimension. Held by that package alone. */
 export type DimensionHold = Branded<object, "DimensionHold">;
@@ -162,11 +171,12 @@ export type DimensionHold = Branded<object, "DimensionHold">;
 export type DimensionPackageBound = "dimension_package_bound";
 
 /** Takes the registry and a package's declaration (the same value the store binds), and returns the package's hold, or
- *  refuses. Called once per dimension's package by the composition root, at startup. */
-export declare function bindDimensionPackage(
+ *  refuses. Called once per dimension's package by the composition root, at startup; called after the registry's first
+ *  `neighbours` read, it is a defect and throws. */
+export const bindDimensionPackage: (
   dimensions: Dimensions,
   declaration: PackageDeclaration,
-): Outcome<DimensionHold, DimensionPackageBound>;
+) => Outcome<DimensionHold, DimensionPackageBound> = bindDimensionPackageImpl;
 
 /** The registry's read side, for traversal: it lists dimensions and runs their reads, and registers nothing. Made only
  *  by `dimensionsReader`. */
@@ -174,7 +184,7 @@ export type DimensionsReader = Branded<object, "DimensionsReader">;
 
 /** Takes the registry and returns its reader. Called by the composition root, which gives it to
  *  `substrate/traverse`. */
-export declare function dimensionsReader(dimensions: Dimensions): DimensionsReader;
+export const dimensionsReader: (dimensions: Dimensions) => DimensionsReader = dimensionsReaderImpl;
 
 /** The hold's package has already registered its dimension. */
 export type DimensionRegistered = "dimension_registered";
@@ -194,17 +204,18 @@ export type HubBoundMalformed = "hub_bound_malformed";
 /** Takes a package's hold and its dimension's declaration, registers it under the hold's package, and returns its
  *  relationship kinds' names in the order declared; or refuses. Called once per dimension at startup, after the
  *  dimension has registered its bundle types with `kernel/record`. A relationship kind exists only once registered
- *  here, and a relationship of any other kind is refused (`neighbours` refuses an answer that carries one). */
+ *  here, and a relationship of any other kind is refused (`neighbours` refuses an answer that carries one). Called after
+ *  the registry's first `neighbours` read, it is a defect and throws. */
 // canon:m3hdz1 — `kernel/dimension`: what a dimension declares
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
-export declare function registerDimension(
+export const registerDimension: (
   hold: DimensionHold,
   declaration: DimensionDeclaration,
-): Outcome<
+) => Outcome<
   readonly RelationshipKindName[],
   DimensionRegistered | DimensionEmpty | KindNameMalformed | KindTaken | ReadMismatch | HubBoundMalformed,
   { readonly heldBy?: PackageName; readonly kind?: string }
->;
+> = registerDimensionImpl;
 
 /** A dimension as the registry lists it: its package, its record types and its relationship kinds. */
 export type DimensionEntry = {
@@ -214,18 +225,20 @@ export type DimensionEntry = {
 };
 
 /** Takes the reader and returns every registered dimension, in the order registered. */
-export declare function dimensions(reader: DimensionsReader): readonly DimensionEntry[];
+export const dimensions: (reader: DimensionsReader) => readonly DimensionEntry[] = dimensionsImpl;
 
 /** Takes the reader and a relationship kind's name, and returns the package that owns it, or `null` when none does. */
-export declare function ownerOf(reader: DimensionsReader, kind: RelationshipKindName): PackageName | null;
+export const ownerOf: (reader: DimensionsReader, kind: RelationshipKindName) => PackageName | null = ownerOfImpl;
 
 /** No dimension of that package is registered, or it declares no read. */
 export type OwnerUnknown = "owner_unknown";
 /** The limit is not a whole number from 1 to the page maximum, or a kind asked is not the owner's. */
 export type AskMalformed = "ask_malformed";
 /** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end, out at
- *  the moment asked, given twice, graded where its kind is not or ungraded where it is, a page over its limit, or a hub
- *  with items); it is refused whole, never trimmed. */
+ *  the moment asked, marked undetermined where it holds there or where no moment was asked, given twice, graded where
+ *  its kind is not or ungraded where it is, or graded with a letter its scale does not have; a page over its limit; or
+ *  a hub with items or a next page, or whose set is not over the least hub bound of the kinds asked); it is refused
+ *  whole, never trimmed. */
 export type AnswerNonconforming = "answer_nonconforming";
 
 /** Takes the reader, the call's context, a dimension's package and what is asked, passes the ask to that dimension's
@@ -233,9 +246,9 @@ export type AnswerNonconforming = "answer_nonconforming";
  *  the owner's own. One read of one owner; it walks nothing. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
-export declare function neighbours(
+export const neighbours: (
   reader: DimensionsReader,
   ctx: CallContext,
   owner: PackageName,
   ask: NeighboursAsk,
-): Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode>;
+) => Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> = neighboursImpl;
