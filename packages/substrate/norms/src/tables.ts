@@ -141,6 +141,19 @@ export const KNOWN = table(
   ]),
 );
 
+/** The parts of a norm's or a force's detail that name passages (`subject` the norm's or the force's id), held only
+ *  for a detail that names any. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const DETAIL_NAMES = table(
+  "detail_names",
+  "append-only",
+  ["subject"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (subject TEXT NOT NULL, names TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_subject ON ${t} (subject)`,
+  ]),
+);
+
 /** Withdrawals, one per fact, kept with who, when and why. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const WITHDRAWAL = table(
@@ -179,4 +192,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   KNOWN,
   WITHDRAWAL,
   PROPOSAL,
+  DETAIL_NAMES,
 ]);

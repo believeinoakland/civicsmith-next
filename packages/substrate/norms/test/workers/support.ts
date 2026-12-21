@@ -102,17 +102,20 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
+  type DetailPart,
   declareNorm,
   holdPortion,
   type KindRegistration,
   type LayerHold,
   type LayerRegistration,
+  type NamedDetail,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   NORMS_WORK_KIND,
   type Norm,
   type Norms,
   type NormsStart,
+  namedDetail,
   openNorms,
   registerLayer,
   releaseNorm,
@@ -221,8 +224,29 @@ export const LAW: LayerRegistration = {
   detail: {},
 };
 
-/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused; a force's
- *  detail any. Claims `implements`, from a policy to a law. */
+/** Whether a detail asks the test layer to echo what its validator is shown. */
+const echoes = (detail: JsonValue) =>
+  detail !== null && typeof detail === "object" && (detail as { readonly echo?: unknown }).echo === true;
+
+/** A test layer's detail with the parts that name passages: a passage at `lone`, and each of a list at `list`. */
+export function named(detail: JsonValue): JsonValue | NamedDetail {
+  if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
+  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue };
+  const names: DetailPart[] = [];
+  if (given.lone !== undefined && given.lone !== null)
+    names.push({ at: ["lone"], rests: [given.lone as unknown as CitedPassage] });
+  if (Array.isArray(given.list))
+    given.list.forEach((one, n) => {
+      names.push({ at: ["list", n], rests: [one as unknown as CitedPassage] });
+    });
+  return names.length === 0 ? detail : namedDetail(detail, names);
+}
+
+/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
+ *  any, each naming the passages at `lone` and in `list`; a detail `{ echo: true }` is held as what the validator is
+ *  shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
+ *  given as they are. Claims `implements`, from a policy to a law; a relation's and an adoption's detail any, and
+ *  `{ echo: true }` held as the norms' details the validator is shown. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -232,16 +256,36 @@ export const POLICIES: LayerRegistration = {
   roles: [{ role: "implements", from: ["policy"], to: ["statute", "ordinance", "regulation"] }],
   own: [],
   detail: {
-    norm: (_ctx, judged) =>
-      judged.detail !== null && typeof judged.detail === "object" && (judged.detail as { bad?: unknown }).bad === true
-        ? { ok: false, code: "policy_detail_bad" as ForeignCode }
+    norm: (_ctx, judged) => {
+      const given = judged.detail as { readonly bad?: unknown; readonly echo?: unknown } | null;
+      if (given !== null && typeof given === "object" && given.bad === true)
+        return { ok: false, code: "policy_detail_bad" as ForeignCode };
+      if (given !== null && typeof given === "object" && given.echo === true)
+        return { ok: true, value: { citedBy: judged.citedBy as unknown as JsonValue } };
+      const parts = (given as { readonly parts?: unknown } | null)?.parts;
+      if (Array.isArray(parts)) return { ok: true, value: namedDetail(judged.detail, parts as DetailPart[]) };
+      return { ok: true, value: named(judged.detail) };
+    },
+    force: (_ctx, judged) => {
+      const given = judged.detail as { readonly echo?: unknown } | null;
+      if (given !== null && typeof given === "object" && given.echo === true)
+        return { ok: true, value: { provision: judged.provision as unknown as JsonValue } };
+      return { ok: true, value: named(judged.detail) };
+    },
+    relation: (_ctx, judged) =>
+      echoes(judged.detail)
+        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail } }
         : { ok: true, value: judged.detail },
-    force: (_ctx, judged) => ({ ok: true, value: judged.detail }),
+    adoption: (_ctx, judged) =>
+      echoes(judged.detail)
+        ? { ok: true, value: { adopted: judged.adopted.detail } }
+        : { ok: true, value: judged.detail },
   },
 };
 
-/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; an
- *  adoption's and an incorporation's detail any. */
+/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; a
+ *  standard's detail any, naming the passages at `lone` and in `list`; an adoption's and an incorporation's detail
+ *  any. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
@@ -254,7 +298,7 @@ export const STANDARDS: LayerRegistration = {
   roles: [{ role: "incorporates", from: null, to: ["standard"] }],
   own: [],
   detail: {
-    norm: (_ctx, judged) => ({ ok: true, value: judged.detail }),
+    norm: (_ctx, judged) => ({ ok: true, value: named(judged.detail) }),
     relation: (_ctx, judged) =>
       judged.detail === null
         ? { ok: false, code: "edition_missing" as ForeignCode }
@@ -596,10 +640,15 @@ export function inquiry(w: World): Id<string> {
   return made.bundle;
 }
 
-/** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not
- *  see: the dated fact drawn for an inquiry of Ann's that cites the document. */
-export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event> {
-  const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
+ *  for an inquiry of Ann's that cites the document. */
+export async function attestedEvent(
+  w: World,
+  document: string,
+  date = "2026-03-01",
+  kind = "enactment",
+  concerns: readonly string[] = [],
+): Promise<Event> {
   let request: string | undefined;
   value(
     transact(w.inquiry.store, attribution(), (t) => {
@@ -607,7 +656,7 @@ export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event>
         target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null, restrictedTo: [PROJECT_A] },
         writer: { writer: "authored" },
         files: [
-          { held: "inline", path: "bundle.md", text: documentText("inquiry", [{ target: hidden }]), sha256: null },
+          { held: "inline", path: "bundle.md", text: documentText("inquiry", [{ target: document }]), sha256: null },
         ],
         resolves: [],
       });
@@ -618,22 +667,28 @@ export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event>
   );
   const facts = value(
     await call(w.caller, w.ctx.ann, recordDatedFacts, {
-      document: hidden,
+      document,
       requestedBy: request as string,
-      facts: [{ passage: page(hidden, 0), kind: "effective", value: date, method: "a member's reading", grade: "B" }],
+      facts: [{ passage: page(document, 0), kind: "effective", value: date, method: "a member's reading", grade: "B" }],
     }),
   ).written;
   const fact = facts[0];
   if (fact === undefined) assert.fail("a dated fact was drawn");
   const held = await call(w.caller, w.ctx.ann, holdEvent, {
-    kind: "enactment",
+    kind,
     status: "scheduled",
     attestation: { datedFact: fact.id, passage: null },
     where: null,
-    concerns: [],
+    concerns,
     within: null,
   } as never);
   return value(held).written;
+}
+
+/** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not
+ *  see. */
+export async function hiddenEvent(w: World, date = "2026-03-01"): Promise<Event> {
+  return attestedEvent(w, captured(w, { restrictedTo: [PROJECT_A] }), date);
 }
 
 /** The live version of a document. */

@@ -4,12 +4,13 @@
 // that is not a member; and a restricted norm says "Not public" with whose it is to release. The facts beside a norm
 // are found here by their ids.
 import type { InstrumentKey, InstrumentKeyUndetermined } from "@civicsmith/found-passages";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readBundle, readPassage, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { normDetailSeen } from "./named.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { fullySees, isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
@@ -117,6 +118,18 @@ function standings(state: NormsState, ctx: CallContext, held: C.Held): C.Passage
   });
 }
 
+/** The norm's detail as the call may read it, its named parts withheld by `normDetailSeen`: what every read answers
+ *  and every validator is shown of it. */
+export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
+  normDetailSeen(
+    state,
+    ctx,
+    text(row.id),
+    json(row.detail),
+    heldText(row),
+    textReadable(state, ctx, text(row.kind), json(row.detail)),
+  );
+
 /** The norm built from its row, under the call's sight; the row must be one the call may see. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:atkneg — A declaration may name the inquiry it was declared from, answered only to a viewer who may see that inquiry
@@ -150,7 +163,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
-    detail: json(row.detail),
+    detail: normDetail(state, ctx, row),
     passages: standings(state, ctx, held),
   };
 }

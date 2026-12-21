@@ -7,7 +7,9 @@ import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
+  attest,
   datedFactsFor,
+  eventDocuments,
   eventKinds,
   eventOf,
   eventsFor,
@@ -209,6 +211,46 @@ export const Cases = casesObject({
     assert.equal(both.kind, "answers");
     const seen = value(await act(w, readEvent, { event: shared.id }, w.ctx.bo));
     assert.equal(seen.attestations.length, 1);
+  },
+
+  // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
+  "an event's documents are those its attestations cite that the call may see, each once; testimony cites none": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const open = document(w);
+    const stating = document(w);
+    const hidden = document(w, true);
+    const fact = await datedFact(w, open, "2026-12-01");
+    const held = await wrote(w, holdEvent, {
+      kind: "adoption",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: onPage(stating, 2) },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    assert.deepEqual(value(eventDocuments(w.time, w.ctx.ann, held.id)), [open, stating].sort());
+    const again = await datedFact(w, open, "2026-12-01", "meeting", "B", 3);
+    await wrote(w, attest, { event: held.id, attestation: { datedFact: again.id, passage: null } });
+    const secret = await datedFact(w, hidden, "2026-12-01");
+    await wrote(w, attest, { event: held.id, attestation: { datedFact: secret.id, passage: null } });
+    await wrote(w, attest, { event: held.id, attestation: testimony("I was there.", "2026-12-01") });
+    assert.deepEqual(value(eventDocuments(w.time, w.ctx.ann, held.id)), [open, stating, hidden].sort());
+    assert.deepEqual(value(eventDocuments(w.time, w.ctx.bo, held.id)), [open, stating].sort());
+    const told = await event(w);
+    assert.deepEqual(value(eventDocuments(w.time, w.ctx.ann, told.id)), []);
+    refusedWith(eventDocuments(w.time, w.ctx.ann, "EVT-2026-zzzzzzzzzzzzzzzz"), "event_unknown");
+    refusedWith(eventDocuments(w.time, w.ctx.ann, 4), "arguments_malformed");
+    const unseen = await wrote(w, holdEvent, {
+      kind: "meeting",
+      status: "scheduled",
+      attestation: { datedFact: secret.id, passage: null },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    refusedWith(eventDocuments(w.time, w.ctx.bo, unseen.id), "event_unknown");
   },
 
   // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"

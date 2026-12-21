@@ -5,7 +5,7 @@ import type { RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
+import type { CitedPassage, DocumentId, Page } from "@civicsmith/substrate-entities";
 import type { Event, EventId, Participant, Sequence, Timeline, TimelineItem } from "../contract.ts";
 import { days, order, startOf, within } from "./dates.ts";
 import {
@@ -41,6 +41,17 @@ export function eventFor(
   if (id === null) return refuse("event_unknown");
   const view = eventView(state, ctx, id);
   return typeof view === "string" ? refuse(view) : accept(view);
+}
+
+/** The documents the attestations of the event an id names cite, as the call may see them, each once, in id order. */
+export function eventDocumentsRun(
+  state: TimeState,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<readonly DocumentId[], "arguments_malformed" | "event_unknown" | "when_stale"> {
+  const event = eventFor(state, ctx, id);
+  if (!event.ok) return event;
+  return accept([...new Set(citesOf(state, ctx, event.value).map((one) => one.document))].sort());
 }
 
 /** The event an id names, read through its handle for the packages above. */

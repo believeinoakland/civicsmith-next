@@ -12,6 +12,7 @@ import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civics
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
+import { answered, holdNames, namedPassages } from "./named.ts";
 import { normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -370,6 +371,7 @@ export type Declaration = {
   readonly inquiry: string | null;
   readonly restrictedTo: readonly string[] | null;
   readonly detail: JsonValue;
+  readonly names: readonly C.DetailPart[];
 };
 
 /** Reads and judges a declaration from outside; the second answer is its detail judged by the layer. */
@@ -410,6 +412,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   if (!restrictionCovers(state, ctx, passages, a.restrictedTo)) return refuse("restriction_refused");
   const validator = registered.layer.registration.detail.norm;
   let detail: JsonValue = a.detail;
+  let names: readonly C.DetailPart[] = [];
   if (validator === undefined) {
     if (a.detail !== null) return refuse("detail_not_taken");
   } else {
@@ -418,12 +421,18 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
       citation,
       held: held.value.state,
       text: held.value.state === "text" ? held.value.text : [],
+      citedBy: held.value.state === "cited" ? held.value.citedBy : null,
       issuer: issuer.value,
       detail: a.detail,
     });
     if (!judged.ok) return refuse("detail_refused");
-    detail = judged.value;
+    ({ detail, names } = answered(judged.value));
   }
+  // A passage the detail names is the norm's own: seen by the caller, and covered by its restriction.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  const named = namedPassages(names);
+  for (const one of named) if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
+  if (!restrictionCovers(state, ctx, named, a.restrictedTo)) return refuse("restriction_refused");
   return accept({
     citation,
     kind: a.kind as C.NormKind,
@@ -437,6 +446,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
     inquiry: a.inquiry,
     restrictedTo: a.restrictedTo,
     detail,
+    names,
   });
 }
 
@@ -517,7 +527,6 @@ export function writeNorm(
       reason: d.reason,
       proposal,
       inquiry: d.inquiry,
-      detail: d.detail,
     };
     const made = promote(state.record, tx, ctx, {
       target: {
@@ -564,6 +573,7 @@ export function writeNorm(
     };
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
+    holdNames(tx, promoted.bundle, d.names);
     takeUp(state, tx, ctx, taking, promoted.bundle);
     return accept(promoted.bundle as string);
   });

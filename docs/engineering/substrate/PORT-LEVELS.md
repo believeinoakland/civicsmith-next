@@ -21,8 +21,17 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 | Level | Packages | Pull request | State |
 |---|---|---|---|
 | 0 | `traverse`, `entities` | #78, #86 | merged (traverse 34 tests; entities 52); §6 item 286; timeless relationships #88 |
-| 1 | `ties`, `time`, `contracts` | this | ties 54, time 63+, contracts 49 cases; §6 item 292 |
-| 2 | `money`, `norms` | | |
+| 1 | `ties`, `time`, `contracts` | #91; follow-ups #95, #96, #97, #98 | merged (ties 55, time 82, contracts 52 cases); §6 items 292-295 |
+| 2 | `money`, `norms` | #100, #101 | merged (money 82, norms 110 cases); §6 items 296, 297 |
 | 3 | `organisations`, `law`, `standards`, `policies` | | |
 | 4 | `obligations`, `judgments` | | |
 | 5 | `analysis` | | |
+
+## Level 2 (21 December 2026)
+
+Before it, the level-1 follow-ups item 292 owed were checked by the coordinator (whole suite, Biome) and merged: `kernel/record`'s row sight (#95, item 293), `found/passages`' code (#96, item 294), contracts from captured text and time's holidays due from 1 November (#97, item 295), and `kernel/instance`'s fiscal-year doc (#98).
+
+- `money` (RESHAPE): ported, verified blind (24 findings, 21 fixed), then four follow-ups decided by the coordinator (row sight, fiscal labels by body, `amount` in reconcile, `substrate/traverse`'s `Hop.forward`), verified blind again (8 findings, all settled). The discussion session pointed out that a refusal for a fiscal year no profile settles contradicted item 222 and `8ghvb1`; such a fact is now held with its period undetermined (canon `xsghym` refolded). Reports `port/money-*.md`.
+- `norms` (REDESIGN): ported, verified blind (18 findings, 17 fixed), then the coordinator's decision that project-confidential text cannot be declared team-wide. Reports `port/norms-*.md`.
+- Notices: every notice at or below level 2 is closed, including the contract notices CI raised for #95 and #96 (each already met in its pull request; provenance's wider `readBundle` reach confirmed by reading its use).
+- Owed later: `entityByIdentifier` for the scheduler's class and analysis' fund roles (level 5); debt facts on no dated event (level 4); a time read of an event's attested documents (level 3, with `standards`).
