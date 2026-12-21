@@ -1,12 +1,13 @@
 // Reads under sight, a project's own hold, edges read from their target's side, history and the change feed by page.
 import assert from "node:assert/strict";
-import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
+import { type ObjectTypeName, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   annotationsOf,
   bundleHistory,
   changesForProjection,
   classifyDivergence,
+  deleteBundle,
   dependentsOf,
   onProject,
   type Promoted,
@@ -16,6 +17,7 @@ import {
   type VersionKey,
 } from "../../contract.ts";
 import {
+  bindTerms,
   caseStore,
   cites,
   documentOf,
@@ -33,6 +35,7 @@ import {
 
 const NOTE = "note" as ObjectTypeName;
 const CASE = "case" as ObjectTypeName;
+const TERM = "term" as ObjectTypeName;
 
 function note(w: World, fields: Fields = {}, extra: Parameters<typeof promote>[3]["files"] = []): Promoted {
   return value(
@@ -99,8 +102,8 @@ export const Cases = casesObject({
     const w = await world(s);
     const source = note(w);
     const landed = value(caseOf(w, { references: [cites(source.bundle)] })) as Promoted;
-    // A citation held in a project's scope is not yet read from its target's side: the record lists no project, and a
-    // read across scopes waits on a read model fed by the change feed (question raised on gse9ge).
+    // From a team-wide hold, a citation held in a project's scope is not read: the record lists no project, so it is
+    // read only through a hold opened on that project.
     assert.deepEqual(value(dependentsOf(w.notes, w.ctx.scheduler, source.bundle)), []);
     const citer = note(w, { references: [cites(source.bundle)] });
     assert.deepEqual(value(dependentsOf(w.notes, w.ctx.bo, source.bundle)), [
@@ -109,6 +112,96 @@ export const Cases = casesObject({
     assert.deepEqual(value(dependentsOf(w.cases, w.ctx.ann, landed.bundle)), []);
     refusedWith(dependentsOf(w.notes, w.ctx.ann, id("NOTE-2026-0404")), "bundle_unknown");
   },
+
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  // canon:s12nnt — The record keeps one set of bundle tables in each scope
+  // canon:qa6me6 — An edge is written on the object that depends on its target
+  "a hold reads a bundle and its dependents in every team-wide scope, and in its own project, under the call's sight":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const source = note(w, {}, [inline("notes.txt", "seen")]);
+      const view = value(readBundle(terms.hold, w.ctx.bo, source.bundle));
+      assert.deepEqual(
+        [view.id, view.type, view.project],
+        [source.bundle, NOTE, null],
+        "a corpus bundle, from meaning",
+      );
+      assert.equal(value(readFile(terms.hold, w.ctx.bo, source.bundle, "notes.txt")).text, "seen");
+      assert.deepEqual(value(annotationsOf(terms.hold, w.ctx.bo, source.bundle)), []);
+      assert.deepEqual(
+        value(bundleHistory(terms.hold, w.ctx.bo, source.bundle, 0, 10)).revisions.map((one) => one.version),
+        [source.version],
+      );
+      const termCiter = value(
+        inTx(terms.store, (tx) =>
+          promote(terms.hold, tx, w.ctx.ann, {
+            target: { create: TERM, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("term", { references: [cites(source.bundle)] }))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      const noteCiter = note(w, { references: [cites(source.bundle)] });
+      const kase = value(caseOf(w, { references: [cites(source.bundle)] })) as Promoted;
+      const edge = (from: string) => ({
+        from,
+        edge: { kind: "cites", target: source.bundle, status: "confirmed", note: "rests on it" },
+      });
+      assert.deepEqual(
+        value(dependentsOf(terms.hold, w.ctx.ann, source.bundle)),
+        [edge(termCiter.bundle), edge(noteCiter.bundle)],
+        "where the hold is, then each team-wide scope",
+      );
+      assert.deepEqual(
+        value(dependentsOf(w.cases, w.ctx.ann, source.bundle)),
+        [edge(kase.bundle), edge(noteCiter.bundle), edge(termCiter.bundle)],
+        "a hold opened on a project reads that project's dependents beside the team-wide ones",
+      );
+      assert.deepEqual(
+        value(dependentsOf(w.cases, w.ctx.bo, source.bundle)),
+        [edge(noteCiter.bundle), edge(termCiter.bundle)],
+        "a dependent in a project out of the caller's sight is left out",
+      );
+      refusedWith(readBundle(w.casesHold, w.ctx.scheduler, source.bundle), "bundle_unknown", "a hold not opened");
+      refusedWith(dependentsOf(w.casesHold, w.ctx.scheduler, source.bundle), "bundle_unknown", "a hold not opened");
+      const hidden = value(
+        inTx(w.notesStore, (tx) =>
+          promote(w.notes, tx, w.ctx.bo, {
+            target: { create: NOTE, year: 2026, slug: null, restrictedTo: [PROJECT_B] },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("note"))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      assert.deepEqual(value(readBundle(terms.hold, w.ctx.bo, hidden.bundle)).restrictedTo, [PROJECT_B]);
+      for (const [refused, why] of [
+        [readBundle(terms.hold, w.ctx.ann, hidden.bundle), "read"],
+        [readFile(terms.hold, w.ctx.ann, hidden.bundle, "bundle.md"), "file"],
+        [annotationsOf(terms.hold, w.ctx.ann, hidden.bundle), "annotations"],
+        [dependentsOf(terms.hold, w.ctx.ann, hidden.bundle), "dependents"],
+        [bundleHistory(terms.hold, w.ctx.ann, hidden.bundle, 0, 10), "history"],
+      ] as const) {
+        refusedWith(refused as Outcome<unknown, string>, "bundle_unknown", `restricted, out of ann's sight: ${why}`);
+      }
+      value(
+        inTx(w.notesStore, (tx) =>
+          deleteBundle(w.notes, tx, w.ctx.ann, {
+            bundle: noteCiter.bundle,
+            base: noteCiter.version,
+            reason: "A duplicate.",
+          }),
+        ),
+      );
+      refusedWith(readBundle(terms.hold, w.ctx.ann, noteCiter.bundle), "bundle_unknown", "removed by a gated deletion");
+      assert.equal(
+        value(bundleHistory(terms.hold, w.ctx.ann, noteCiter.bundle, 0, 10)).deletion?.reason,
+        "A duplicate.",
+        "a deleted bundle's history is read from another team-wide scope",
+      );
+    },
 
   // canon:z4nmy2 — A project's citations are bounded by the size of its state surface
   "a write past the bound on a project's citations is refused before anything is written": async (s) => {

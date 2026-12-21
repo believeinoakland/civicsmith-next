@@ -20,7 +20,6 @@ import type {
   RowResolver,
   VersionKey,
 } from "../contract.ts";
-import { TEAM_WIDE } from "./edges.ts";
 import { Hold, Kernel, sameKind } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowSeen } from "./row-kinds.ts";
@@ -36,7 +35,7 @@ import {
   visible,
   type WriterReader,
 } from "./rows.ts";
-import { readReach, teamWideReach, writerReader } from "./write.ts";
+import { readReaches, writerReader } from "./write.ts";
 
 // canon:aj9ta0 — Every edge's target resolves
 // canon:e7h6gf — The cascade
@@ -74,14 +73,7 @@ export function registerPassageReader(
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 function bundleSeen(hold: Hold, sight: Sight, id: string): { readonly reach: Reach; readonly row: BundleRow } | null {
-  const own = readReach(hold);
-  const reaches: Reach[] = own === null ? [] : [own];
-  for (const scope of TEAM_WIDE) {
-    if (own !== null && scope === own.scope) continue;
-    const elsewhere = teamWideReach(hold.kernel, scope);
-    if (elsewhere !== null) reaches.push(elsewhere);
-  }
-  for (const reach of reaches) {
+  for (const reach of readReaches(hold)) {
     if (!visible(sight, reach.project)) continue;
     const row = bundleRow(reach, id);
     if (row === null) continue;
@@ -107,7 +99,7 @@ export function heldAndVisible(
       Object.freeze({ held: "bundle", type: bundle.row.type, project: bundle.row.project as Id<string> | null }),
     );
   }
-  const row = rowSeen(hold.kernel, id, ctx.sight);
+  const row = rowSeen(hold.kernel, id, ctx);
   return row === null ? refuse("id_unknown") : accept(Object.freeze({ held: "row", owner: row.owner }));
 }
 

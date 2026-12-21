@@ -127,6 +127,8 @@ export function startTies(
   const edge = registerEdgeKind(start.record, "links_to", LINKS_TO_MEANING);
   if (!edge.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: edge.code });
   state.linksTo = edge.value;
+  // A theme is held team-wide and read by every caller, so no call's context narrows whether it is seen.
+  // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
   const rows = registerRowKind(start.record, THEME_ID, (id) => state.holdsTheme(id));
   if (!rows.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: rows.code });
   const check = registerCheck(start.record, {

@@ -112,7 +112,7 @@ export function cascade(
   const source = typeof event.source === "string" ? event.source : "";
   const held =
     liveOf(hold, reach, ctx, source) !== null ||
-    (visible(ctx.sight, reach.project) && rowSeen(hold.kernel, source, ctx.sight) !== null);
+    (visible(ctx.sight, reach.project) && rowSeen(hold.kernel, source, ctx) !== null);
   if (!held) return refuse("bundle_unknown");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const { flagged, unreached } = flagDependents(hold.kernel, reach, ctx, event, at);

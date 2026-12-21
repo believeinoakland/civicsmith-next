@@ -190,8 +190,8 @@ const EVERY: Sight = { projects: "all", skeleton: [], administers: true };
 
 export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "assistant" | "operator", CallContext>>;
 
-/** The capturing package's documents: bundles of one type, team-wide in the meaning scope, where ties' own hold reads
- *  their edges (`kernel/record` does not promise a hold's reads reach another scope). */
+/** The capturing package's documents: bundles of one type, team-wide in the corpus scope, which ties' own hold, in the
+ *  meaning scope, reads with their edges. */
 const CAP = value(declareIdKind("CAP", "sequential", null, false));
 const CAPTURE = "capture" as ObjectTypeName;
 const CAPTURE_TYPE = value(
@@ -205,7 +205,7 @@ const CAPTURE_TYPE = value(
 );
 const CAPTURES = {
   name: pkg("slice-capture"),
-  scope: "meaning" as const,
+  scope: "corpus" as const,
   tables: [],
   idKinds: [CAP],
   dependsOn: [],
@@ -259,7 +259,7 @@ export async function world(
   );
   const captures = {
     store: value(bindPackage(store, CAPTURES)),
-    hold: value(bindRecordPackage(record, stores.meaning, CAPTURES, [CAPTURE_TYPE])),
+    hold: value(bindRecordPackage(record, stores.corpus, CAPTURES, [CAPTURE_TYPE])),
   };
   const ops = createOps<never, never>(clock);
   value(

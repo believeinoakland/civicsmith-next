@@ -22,7 +22,7 @@ import type {
   TeamSlug,
   TeamSlugMalformed,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext, CallerClass, Sight } from "@civicsmith/kernel-ops";
+import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
 import type {
   Actor,
   BoundStore,
@@ -393,12 +393,15 @@ export const registerEdgeKind: (
 
 // ---- facts held as rows ----
 
-/** Answers whether a row of its owner's id kind is held under the id and may be seen by the sight given: the caller's
- *  at the gate, in judging, in a cascade and in `heldAndVisible`, and the auditor's in the audit, as every bundle
- *  target is resolved there. It reads the owner's tables through the owner's handle, which it closes over, at each use.
- *  An id it does not hold, and one the sight may not see, are both `false`. */
+/** Answers whether a row of its owner's id kind is held under the id and may be seen under the context given: the
+ *  caller's at the gate, in judging, in a cascade and in `heldAndVisible`, and the auditor's in the audit, as every
+ *  bundle target is resolved there. It reads the owner's tables through the owner's handle, which it closes over, at
+ *  each use, and may judge the documents a row is seen through under the same context with `heldAndVisible` on the
+ *  owner's hold, so a row follows its document's sight, a restriction included. An id it does not hold, and one the
+ *  context may not see, are both `false`. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export type RowResolver = (id: Id<string>, sight: Sight) => boolean;
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type RowResolver = (id: Id<string>, ctx: CallContext) => boolean;
 
 /** The kind is already registered as a row kind, or a bundle type's bundles are named by it. */
 export type RowKindTaken = "row_kind_taken";
@@ -484,9 +487,12 @@ export type FileUnknown = "file_unknown";
 export type FileLarge = "file_large";
 
 /** Takes a package's hold, the call's context and a bundle's id, and returns the bundle's state surface as the
- *  context's sight allows it, or refuses. Reads are open to every package; each applies the caller's sight. Whether a
- *  hold reaches bundles of another scope is not promised. */
+ *  context's sight allows it, or refuses. Reads are open to every package; each applies the caller's sight. The bundle
+ *  is looked for where the hold is and then in each team-wide scope, as `heldAndVisible` looks; a bundle in another
+ *  project's scope is reached only through a hold opened on that project, and a project-scoped hold not opened on one
+ *  reaches none. `readFile`, `bundleHistory`, `dependentsOf` and `annotationsOf` reach a bundle as this does. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const readBundle: (
   hold: RecordHold,
   ctx: CallContext,
@@ -576,7 +582,9 @@ export const bundleHistory: (
 
 /** Takes a package's hold, the call's context and a bundle's id, and returns every edge whose target it is, from the
  *  bundles the context may see (a restricted dependent only when it sees one of its projects, the sight applied in the
- *  statement that reads them), as their front matter holds them now; or refuses as `readBundle` does. */
+ *  statement that reads them), held where the hold is and in each team-wide scope, as their front matter holds them
+ *  now; or refuses as `readBundle` does. A dependent in a project's scope is read only through a hold opened on that
+ *  project. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export const dependentsOf: (
   hold: RecordHold,
