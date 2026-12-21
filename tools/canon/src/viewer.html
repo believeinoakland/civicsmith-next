@@ -476,7 +476,8 @@ function noticeCard(n) {
   }
   return el("div", { class: "card" }, el("div", null, kindBadge(after?.kind || "group"), " ", keyLink(n.subject, after?.title || n.subject)), head, what,
     el("ul", { class: "meta" }, changes.map((c) => el("li", null, "Change " + c.id + ": " + c.reason))),
-    el("div", { class: "meta" }, "Cited at: " + (sites.map((x) => x.path + ":" + x.line).join(", ") || "nowhere in this package")));
+    el("div", { class: "meta" }, "Cited at: " + (sites.map((x) => x.path + (x.declaration ? " (" + x.declaration + ")" : ":" + x.line)).join(", ") || "nowhere in this package")),
+    n.detail ? el("div", { class: "meta" }, n.detail) : null);
 }
 async function showNotices() {
   panel = "notices";

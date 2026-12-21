@@ -27,7 +27,7 @@ A fold is one JSON file: a reason, optional source and `distinct_from`, and a li
 
 ## Update notices
 
-Design: `docs/engineering/NOTICES-DESIGN.md` (part 1). A notice is work a package's builder owes because the canon or a contract changed. A fold, an approval or a back-out raises them in the same transaction, for each entry it adds, changes in substance (body, why, standing, kind) or retires, to the packages that cite it or `implement` it or a group above it, and for each `implements` link added or removed. Only packages with at least one citation get them. A title-only edit, a move, a source row or another kind of link raises nothing. There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
+Design: `docs/engineering/NOTICES-DESIGN.md`. A notice is work a package's builder owes because the canon or a contract changed. A fold, an approval or a back-out raises them in the same transaction, for each entry it adds, changes in substance (body, why, standing, kind) or retires, to the packages that cite it or `implement` it or a group above it, and for each `implements` link added or removed. Only packages with code get them: a citation outside their `CLAUDE.md`, or a use of another package. A title-only edit, a move, a source row or another kind of link raises nothing. There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
 
 ```
 node tools/canon/cli/canon.mjs notices                     # packages with open notices, lowest tier first
@@ -38,7 +38,25 @@ node tools/canon/cli/canon.mjs notice k7m2qx Edition before-after.txt --kind con
 node tools/canon/cli/canon.mjs notices-done n1234abcd,n5678efgh --by "#41"   # here --by names the pull request
 ```
 
-`sync-cites` gives each citation its package: a file under `packages/<tier>/<name>/` belongs to the package entry whose title begins with `` `<tier>/<name>` ``. The viewer's Notices tab lists the open notices by package. The live database takes `migrations/0001-notices.sql` once; `schema.sql` is the whole current schema.
+A file under `packages/<tier>/<name>/` belongs to the package entry whose title begins with `` `<tier>/<name>` ``. The viewer's Notices tab lists the open notices by package. The live database takes each file in `migrations/` once, in order; `schema.sql` is the whole current schema.
+
+## Citations and uses (notices, part 2)
+
+`cli/extract.mjs` reads every TypeScript file under `packages/` with the TypeScript compiler's parser (harvest map §6 item 138) and finds:
+- each citation in the one form (canon `n51h7f`), with its key, its title as written, its path and line, and the declaration it attaches to (item 135): the function, type, constant, member or op it sits in, or the test, named within its `describe`. A citation in a package's `CLAUDE.md`, between its key markers, attaches to `package`;
+- each named import from another `@civicsmith/*` package: the contract item, and each declaration that uses it.
+
+```
+node tools/canon/cli/canon.mjs sync-cites --since <sha>      # the packages changed since <sha> (CI); without --since, all of them
+node tools/canon/cli/canon.mjs stale packages/kernel/ops     # citations whose title is no longer the entry's (item 190)
+node tools/canon/cli/canon.mjs stale packages/kernel/ops --local   # the same, for this checkout's unmerged code
+node tools/canon/cli/canon.mjs uses packages/found/signatures      # who uses the package's contract items, and where
+node tools/canon/cli/canon.mjs merged --base <sha> --head <sha>    # after a merge to main (CI): the notices it missed (item 184)
+```
+
+A package is named by its key or its folder. `sync-cites --since` replaces only the packages sent (item 139). `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and a contract notice on each package that uses a contract item the merge changed or removed. CI runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
+
+**Dependency: TypeScript 5.9 (`typescript@5.9.3`, pinned), for this tool only.** The repository's packages use TypeScript 7, whose npm package offers only the new compiler's API, which runs the native compiler as a separate process and has no in-process parser. The extraction needs only a parse of each file, which TypeScript 5.9's JavaScript API gives in-process, with no build step. Run `npm ci` in `tools/canon` before `npm test` or the commands that extract (`sync-cites`, `stale --local`, `merged`); every other command needs nothing installed. Revisit when TypeScript 7's API offers a parse in-process.
 
 ## What the Worker enforces
 
@@ -54,14 +72,14 @@ Structure only; whether a change is right is the architecture role's judgment.
 
 ## Development
 
-`npm test` (Node 22.5 or later; no dependencies). `node cli/serve-local.mjs` with `CANON_DB=<file>` serves the viewer locally (key `local-bob`).
+`npm ci`, then `npm test` (Node 22.5 or later; one dependency, TypeScript 5.9, for the extraction). `node cli/serve-local.mjs` with `CANON_DB=<file>` serves the viewer locally (key `local-bob`).
 
 ## Deploying
 
-Done 18 December 2026: deployed to `civicsmith-canon.believeinoakland.workers.dev`, database id in `wrangler.toml`, schema applied; Bob sets the two secrets in the Cloudflare dashboard. For a redeploy: `CLOUDFLARE_API_TOKEN=placeholder WRANGLER_SEND_METRICS=false npx wrangler deploy` (the proxy supplies the token). Originally, in the Cloudflare account named in harvest map §6 item 97, once: create the D1 database and the R2 bucket, put the database id in `wrangler.toml`, apply `schema.sql`, set the `SESSION_TOKEN` and `BOB_TOKEN` secrets, then `npx wrangler deploy` (commands in `wrangler.toml`).
+Done 18 December 2026: deployed to `civicsmith-canon.believeinoakland.workers.dev`, database id in `wrangler.toml`, schema applied; Bob sets the two secrets in the Cloudflare dashboard. For a redeploy: `CLOUDFLARE_API_TOKEN=placeholder WRANGLER_SEND_METRICS=false npx wrangler deploy` (the proxy supplies the token). A redeploy that brings a new file in `migrations/` applies it first, once: `npx wrangler d1 execute civicsmith-canon --remote --file migrations/<file>`. Originally, in the Cloudflare account named in harvest map §6 item 97, once: create the D1 database and the R2 bucket, put the database id in `wrangler.toml`, apply `schema.sql`, set the `SESSION_TOKEN` and `BOB_TOKEN` secrets, then `npx wrangler deploy` (commands in `wrangler.toml`).
 
 ## Not yet built
 
-- Citations use a provisional form (`canon:k7m2qx`) until the commenting standard is written.
+- `canon cites` still finds the provisional form (`canon k7m2qx`) anywhere in the checkout; the index holds only the packages' citations.
 - The optional audit (§6 items 95-96) is a session construct, to be added with the building skill.
 - Sign-in for the viewer uses Bob's key held in his browser; Cloudflare Access could replace it.

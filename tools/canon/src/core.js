@@ -568,14 +568,52 @@ export async function applied(db, { id, change }, who) {
   return { applied: id };
 }
 
-// Replaces the citation index with what CI found in the code; each citation names its package, if any.
-export async function syncCitations(db, cites) {
-  const stmts = [db.prepare("DELETE FROM citation")];
-  for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line, package) VALUES (?, ?, ?, ?)").bind(c.key, c.path, c.line, c.package || null));
-  await db.batch(stmts);
+// Fills the citation and uses indexes with what CI's extraction found. With `packages`, only those packages'
+// rows are replaced (item 139: incremental by package; a package sent with no rows is emptied); without, the
+// whole index is replaced. Each citation names its package, title as written and declaration, if any.
+export async function syncCitations(db, cites, { uses = [], packages: pkgs = null } = {}) {
+  const stmts = [];
+  if (Array.isArray(pkgs)) {
+    const marks = pkgs.map(() => "?").join(",");
+    if (pkgs.length) stmts.push(db.prepare(`DELETE FROM citation WHERE package IN (${marks})`).bind(...pkgs),
+      db.prepare(`DELETE FROM uses WHERE package IN (${marks})`).bind(...pkgs));
+    const outside = [...cites, ...uses].find((c) => !pkgs.includes(c.package));
+    if (outside) throw new CanonError(`a row for ${outside.package ?? "no package"} was sent, which is not among the packages being replaced`);
+  } else {
+    stmts.push(db.prepare("DELETE FROM citation"), db.prepare("DELETE FROM uses"));
+  }
+  for (const c of cites) stmts.push(db.prepare("INSERT INTO citation (key, path, line, package, title, declaration) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(c.key, c.path, c.line, c.package || null, c.title ?? null, c.declaration ?? null));
+  for (const u of uses) {
+    if (!u.package || !u.provider || !u.item || !u.path) throw new CanonError("a use names its package, provider, item and path");
+    stmts.push(db.prepare("INSERT INTO uses (package, provider, item, path, declaration) VALUES (?, ?, ?, ?, ?)")
+      .bind(u.package, u.provider, u.item, u.path, u.declaration || "(import)"));
+  }
+  if (stmts.length) await db.batch(stmts);
   const unknown = await all(db, `SELECT DISTINCT c.key FROM citation c LEFT JOIN entry e ON e.key = c.key
     WHERE e.key IS NULL OR e.status != 'current'`);
-  return { citations: cites.length, not_current: unknown.map((r) => r.key) };
+  return { citations: cites.length, uses: uses.length, packages: pkgs ? pkgs.length : null, not_current: unknown.map((r) => r.key) };
+}
+
+// A package's citations whose title as written differs from the entry's current title (item 190; canon 2807jn),
+// and those whose entry is missing or retired: the builder's next change to the package rewrites them.
+export async function stale(db, pkg) {
+  return all(db, `SELECT c.key, c.path, c.line, c.declaration, c.title AS written, e.title AS title, e.status
+    FROM citation c LEFT JOIN entry e ON e.key = c.key
+    WHERE c.package = ? AND (e.key IS NULL OR e.status != 'current' OR c.title IS NULL OR c.title != e.title)
+    ORDER BY c.path, c.line`, pkg);
+}
+
+// Who uses a package's contract items: each item, the user package, and the using declaration.
+export async function usesOf(db, pkg) {
+  return all(db, `SELECT u.item, u.package, e.title, u.path, u.declaration FROM uses u LEFT JOIN entry e ON e.key = u.package
+    WHERE u.provider = ? ORDER BY u.item, e.title, u.path, u.declaration`, pkg);
+}
+
+// The current titles of the given keys, for comparing citations on an unmerged branch (`canon stale --local`).
+export async function titles(db, keys) {
+  if (!keys.length) return [];
+  return all(db, `SELECT key, title, status FROM entry WHERE key IN (${keys.map(() => "?").join(",")})`, ...keys);
 }
 
 // The current package entries, for the command to tell which package a file belongs to.
@@ -589,11 +627,18 @@ export async function packages(db) {
 // packages that implement a group above it before or after (it may enter or leave what they implement).
 const SUBSTANCE = ["body", "why", "standing", "kind", "status", "parent"];
 
+// The packages that have code: a citation outside their CLAUDE.md, or a use of another package's contract.
+// Only these get notices; a package with no code yet is read whole by the builder who writes it.
+async function livePackages(db) {
+  return new Set((await all(db, `SELECT DISTINCT package FROM citation WHERE package IS NOT NULL AND (declaration IS NULL OR declaration != 'package')
+    UNION SELECT DISTINCT package FROM uses`)).map((r) => r.package));
+}
+
 // The packages a change gives notices to, with the subject of each: for each entry it adds, changes in
 // substance, retires or restores, the packages that cite it or implement it or a group above it; for each
-// implements link added or removed, its package. Only packages with code (at least one citation) get them.
+// implements link added or removed, its package. Only packages with code (livePackages) get them.
 async function raised(db, muts) {
-  const live = new Set((await all(db, "SELECT DISTINCT package FROM citation WHERE package IS NOT NULL")).map((r) => r.package));
+  const live = await livePackages(db);
   if (!live.size) return [];
   const local = new Map();
   for (const m of muts) if (m.target === "entry") local.set(m.key, m.after);
@@ -642,7 +687,7 @@ async function withDiff(db, row) {
   n.diff = {
     before, after,
     changes: n.sources.map((id) => ({ id, reason: reasons.get(id) ?? "" })),
-    sites: await all(db, "SELECT path, line FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
+    sites: await all(db, "SELECT path, line, declaration FROM citation WHERE key = ? AND package = ? ORDER BY path, line", n.subject, n.package),
   };
   return n;
 }
@@ -704,4 +749,59 @@ export async function doneNotices(db, { ids, by }) {
     .bind(String(by).trim(), now(), ...ids).run();
   if (!r.meta.changes) throw new CanonError(`no open or taken notice among ${ids.join(", ")}`);
   return { done: r.meta.changes };
+}
+
+// ---------- after a merge (item 184; docs/engineering/NOTICES-DESIGN.md, part 2) ----------
+
+// The package's path, `tier/name`, from its entry's title, to qualify a contract item's name.
+const packagePath = (title, key) => /^`([^`]+)`/.exec(title || "")?.[1] ?? key;
+
+// The notices a merge to main missed, raised by CI once it has synced the merge's citations and uses. The
+// merge is never halted (item 191). `cited`: each entry a package newly cites, with its sites; for each that
+// changed in substance after `departed_at` (when the branch left main), a requirement notice on the citing
+// package, its sources the changes since then. `contract`: each contract item the merge removed or changed;
+// a contract notice on each package that uses it. Only packages with code get them, one open notice per
+// package and subject; a change or merge a notice on the same package and subject already lists is skipped,
+// so a rerun raises nothing new.
+export async function merged(db, { source, departed_at: departed, cited = [], contract = [] }) {
+  if (!source || !String(source).trim()) throw new CanonError("name the merge (source)");
+  if (!departed || Number.isNaN(Date.parse(departed))) throw new CanonError("give the time the branch left main (departed_at)");
+  const since = new Date(departed).toISOString();
+  const live = await livePackages(db);
+  const isPackage = async (k) => { const e = await getEntry(db, k); return e?.kind === "package" && e.status === "current"; };
+  const listed = async (pkg, subject) => new Set((await all(db, "SELECT sources FROM notice WHERE package = ? AND subject = ?", pkg, subject))
+    .flatMap((r) => JSON.parse(r.sources)));
+  const stmts = [], out = [], at = now();
+  for (const c of cited) {
+    if (!live.has(c.package) || !(await isPackage(c.package))) continue;
+    const rows = await all(db, `SELECT h.change, h.before, h.after FROM history h JOIN change c ON c.id = h.change
+      WHERE h.key = ? AND h.target = 'entry' AND c.state IN ('applied', 'backed_out') AND COALESCE(c.approved_at, c.at) > ?
+      ORDER BY c.seq, h.n`, c.key, since);
+    const done = await listed(c.package, c.key);
+    const changes = [...new Set(rows.filter((r) => {
+      const b = r.before ? JSON.parse(r.before) : null, a = r.after ? JSON.parse(r.after) : null;
+      return !b || !a || SUBSTANCE.some((f) => b[f] !== a[f]);
+    }).map((r) => r.change))].filter((id) => !done.has(id));
+    if (!changes.length) continue;
+    const where = (c.sites || []).map((s) => `${s.path} (${s.declaration})`).join(", ");
+    const detail = `Newly cited by ${source}${where ? ` at ${where}` : ""}; the entry changed after the branch left main (${since}).`;
+    changes.forEach((id, i) => stmts.push(noticeUpsert(db, { package: c.package, kind: "requirement", subject: c.key, detail: i ? "" : detail }, id, at)));
+    out.push({ package: c.package, kind: "requirement", subject: c.key, changes });
+  }
+  for (const x of contract) {
+    const provider = await getEntry(db, x.provider || "");
+    if (!provider || !x.item) continue;
+    const subject = `${packagePath(provider.title, provider.key)}.${x.item}`;
+    const users = await all(db, "SELECT DISTINCT package FROM uses WHERE provider = ? AND (item = ? OR item = '*') AND package != ? ORDER BY package",
+      x.provider, x.item, x.provider);
+    const detail = [`In the contract of ${provider.title}, ${x.change} by ${source}.`,
+      x.before ? `Before:\n${x.before}` : "", x.after ? `After:\n${x.after}` : ""].filter(Boolean).join("\n");
+    for (const { package: pkg } of users) {
+      if (!live.has(pkg) || !(await isPackage(pkg)) || (await listed(pkg, subject)).has(source)) continue;
+      stmts.push(noticeUpsert(db, { package: pkg, kind: "contract", subject, detail }, source, at));
+      out.push({ package: pkg, kind: "contract", subject });
+    }
+  }
+  if (stmts.length) await db.batch(stmts);
+  return { raised: out };
 }

@@ -3,7 +3,7 @@
 // Hosted: CANON_URL and CANON_TOKEN in the environment. Local (tests, offline work): CANON_DB=<file>.
 // The role is given per session as an argument: --as architect | builder (default builder).
 // Long text (a fold, a question, an answer) goes in a file, never on the command line.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
@@ -26,7 +26,14 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   answer <question> <file> [--folded]
   applied <question> <change>   mark an answered question as applied by that change
   cites <key>              code and tests that cite the key (from this repository)
-  sync-cites               send this repository's citations to the canon (CI)
+  sync-cites [--since <sha>]   send the packages' citations and uses to the canon (CI): only the packages
+                           changed since <sha>, or every package without it
+  stale <package>  [--local]   citations whose title differs from the entry's current title (--local: this
+                           checkout's, for an unmerged branch); the package by key or folder
+  uses <package>           who uses the package's contract items, and where
+  merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
+                           entries it newly cites that changed after its branch left main, and for the
+                           users of contract items it changed
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
   notice <package> <subject> <file> --kind flaw|contract [--packages <key>,<key>]
@@ -44,6 +51,8 @@ function parseArgs(argv) {
     if (a === "--json") out.json = true;
     else if (a === "--folded") out.folded = true;
     else if (a === "--take") out.take = true;
+    else if (a === "--local") out.local = true;
+    else if (a === "--dry-run") out["dry-run"] = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -128,8 +137,35 @@ function printNotice(n) {
     if (!changed.length) out.push("  the entry itself is unchanged (an implements link changed)");
     for (const f of changed) out.push(`    ${f} before:`, indent(before[f]), `    ${f} now:`, indent(after?.[f]));
   }
-  out.push(`  cited at: ${sites.map((s) => `${s.path}:${s.line}`).join(", ") || "(nowhere in this package)"}`);
+  out.push(`  cited at: ${sites.map(site).join(", ") || "(nowhere in this package)"}`);
+  if (n.detail) out.push(indent(n.detail));
   return out.join("\n");
+}
+
+const site = (s) => (s.declaration ? `${s.path} (${s.declaration})` : `${s.path}:${s.line}`);
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
+const extraction = () => import("./extract.mjs");
+
+// The package folders a range of commits touched.
+async function changedDirs(base, head) {
+  const { packageDir } = await extraction();
+  return [...new Set(git("diff", "--name-only", base, head, "--", "packages").split("\n").map(packageDir).filter(Boolean))].sort();
+}
+
+// When the merged branch left main: for a merge commit, where its parents meet; otherwise the base.
+function departure(base, head) {
+  const parents = git("rev-list", "--parents", "-n", "1", head).split(" ").slice(1);
+  const from = parents.length > 1 ? git("merge-base", "--octopus", ...parents) : base;
+  return new Date(git("show", "-s", "--format=%cI", from)).toISOString();
+}
+
+// A package named by its entry's key or by its folder.
+function packageArg(arg, pkgs) {
+  if (!arg) throw new Error("name the package, by its key or its folder (packages/<tier>/<name>)");
+  if (/^[0-9a-hjkmnp-tv-z]{6}$/.test(arg)) return arg;
+  const key = packageOf(`${arg.replace(/\/+$/, "")}/`, pkgs);
+  if (!key) throw new Error(`no package entry is titled for ${arg}`);
+  return key;
 }
 
 function scanCitations() {
@@ -172,9 +208,46 @@ async function main() {
     case "applied": return print(await api("POST", "/api/applied", { id: rest[0], change: rest[1] }), (d) => d.applied);
     case "cites": return print(scanCitations().filter((c) => c.key === rest[0]), (d) => d.map((c) => `${c.path}:${c.line}`).join("\n") || "(not cited)");
     case "sync-cites": {
+      // Item 139: incremental by package. With --since, only the packages changed since that commit are
+      // extracted and replaced (a package removed is emptied); without it, the whole index is replaced.
+      const { extract, fsSource } = await extraction();
       const pkgs = await api("GET", "/api/packages");
-      const citations = scanCitations().map((c) => ({ ...c, package: packageOf(c.path, pkgs) }));
-      return print(await api("POST", "/api/citations", { citations }), (d) => `${d.citations} citations; not current: ${d.not_current.join(", ") || "none"}`);
+      const dirs = args.since ? await changedDirs(args.since, "HEAD") : null;
+      if (dirs && !dirs.length) return print({ citations: 0, uses: 0, packages: 0 }, () => "no package changed");
+      const x = extract(fsSource(git("rev-parse", "--show-toplevel")), (p) => packageOf(p, pkgs), dirs);
+      for (const d of x.unmapped) console.error(`canon: ${d} has no package entry; its citations are not sent`);
+      const body = { citations: x.citations, uses: x.uses, ...(dirs ? { packages: x.packages } : {}) };
+      return print(await api("POST", "/api/citations", body), (d) => `${d.citations} citations and ${d.uses} uses${d.packages === null ? " (the whole index)" : ` in ${d.packages} packages`}; not current: ${d.not_current.join(", ") || "none"}`);
+    }
+    case "stale": {
+      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs);
+      let rows;
+      if (args.local) {
+        const { extract, fsSource } = await extraction();
+        const dir = pkgs.find((e) => e.key === pkg)?.title.match(/^`([^`]+)`/)?.[1];
+        if (!dir) throw new Error(`the package entry ${pkg} has no \`tier/name\` title`);
+        const x = extract(fsSource(git("rev-parse", "--show-toplevel")), (p) => packageOf(p, pkgs), [`packages/${dir}`]);
+        const keys = [...new Set(x.citations.map((c) => c.key))];
+        const now = new Map((keys.length ? await api("GET", `/api/titles?keys=${enc(keys.join(","))}`) : []).map((e) => [e.key, e]));
+        rows = x.citations.filter((c) => !now.has(c.key) || now.get(c.key).status !== "current" || now.get(c.key).title !== c.title)
+          .map((c) => ({ key: c.key, path: c.path, line: c.line, declaration: c.declaration, written: c.title, title: now.get(c.key)?.title ?? null, status: now.get(c.key)?.status ?? null }));
+      } else rows = await api("GET", `/api/stale?package=${enc(pkg)}`);
+      return print(rows, (d) => d.map((r) => `${r.path}:${r.line} (${r.declaration ?? "?"})  canon:${r.key} — ${r.written ?? ""}\n      now: ${r.status === "current" ? r.title : r.status ? `${r.title} (${r.status})` : "(no such entry)"}`).join("\n") || "(no stale citations)");
+    }
+    case "uses": {
+      const pkgs = await api("GET", "/api/packages"), pkg = packageArg(rest[0], pkgs);
+      return print(await api("GET", `/api/uses?package=${enc(pkg)}`), (d) => d.map((u) => `${u.item}  ← ${u.package} ${u.title || ""}  ${u.path} (${u.declaration})`).join("\n") || "(no package uses its contract)");
+    }
+    case "merged": {
+      // Item 184, without a halt (item 191): run by CI on a push to main, after sync-cites.
+      if (!args.base || !args.head) throw new Error("give --base <sha> and --head <sha>");
+      const { mergeEffects, gitSource } = await extraction();
+      const root = git("rev-parse", "--show-toplevel"), pkgs = await api("GET", "/api/packages");
+      const dirs = await changedDirs(args.base, args.head);
+      const fx = mergeEffects(gitSource(root, args.base), gitSource(root, args.head), (p) => packageOf(p, pkgs), dirs);
+      const body = { source: `merge ${git("rev-parse", "--short=12", args.head)}`, departed_at: departure(args.base, args.head), ...fx };
+      if (args["dry-run"]) return print(body, (d) => JSON.stringify(d, null, 2));
+      return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
     }
     case "notices":
       if (!rest[0]) return print(await api("GET", "/api/notices"), (d) => d.map((r) => `tier ${String(r.tier ?? "?").padEnd(6)} ${r.package}  ${r.notices} open  ${r.title || ""}`).join("\n") || "(no open notices)");
@@ -201,8 +274,11 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(`canon: ${e.message}`);
-  if (e.details) console.error(JSON.stringify(e.details, null, 2));
-  process.exitCode = 1;
-});
+// Run as a command, not when a test imports packageOf.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(`canon: ${e.message}`);
+    if (e.details) console.error(JSON.stringify(e.details, null, 2));
+    process.exitCode = 1;
+  });
+}

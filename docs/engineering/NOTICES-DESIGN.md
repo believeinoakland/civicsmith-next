@@ -9,8 +9,8 @@
 `INDEXING-RESEARCH.md` §5 gives the triggers.
 
 The work comes in two parts:
-- **Part 1 (now):** notices in the canon Worker and the `canon` command.
-- **Part 2:** the extraction that fills the citation and uses indexes from TypeScript packages (items 135, 138, 139, 190), with the merge-time check of item 184. It needs the first packages' layout, so it is built with the first tier.
+- **Part 1 (built 20 December 2026):** notices in the canon Worker and the `canon` command.
+- **Part 2 (built 21 December 2026):** the extraction that fills the citation and uses indexes from TypeScript packages (items 135, 138, 139, 190), with the merge-time check of item 184. It was built with the first tier's layout. See "Part 2: what was built" below.
 
 ## What a notice is
 
@@ -35,7 +35,7 @@ One row per package and subject, stored beside the questions.
 - those whose code or tests cite the entry (the citation table);
 - those that `implement` the entry or any group above it.
 
-**Only packages that exist.** A package gets notices once it has code, that is once CI has published at least one citation for it. Before that, its builder reads its entries whole when it builds it, and item 184's check at its first merge catches anything that changed while it was being written. Otherwise every fold would raise notices for some 70 packages not yet written.
+**Only packages that exist.** A package gets notices once it has code, that is once CI has published at least one citation in its code or tests, or one use of another package, for it. The key list in its `CLAUDE.md` does not count: it is there from the scaffold. Before that, its builder reads its entries whole when it builds it, and item 184's check at its first merge catches anything that changed while it was being written. Otherwise every fold would raise notices for some 70 packages not yet written.
 
 What raises a notice:
 - an entry added under a group a package implements;
@@ -49,16 +49,16 @@ What does not:
 - source rows;
 - links other than `implements`, and a change of position alone.
 
-**By a session**, with `canon notice <package> <subject> <file> --kind flaw|contract`. The file holds the evidence, or the contract item's before and after. A `contract` notice names the user packages. Until the uses index exists (part 2), the session names them.
+**By a session**, with `canon notice <package> <subject> <file> --kind flaw|contract`. The file holds the evidence, or the contract item's before and after. A `contract` notice names the user packages; `canon uses <package>` lists them.
 
-**By CI after a merge** (part 2). This covers entries the merge newly cites that changed after its branch left `main` (item 184), and contract items the merge changed (to their users, from the uses index).
+**By CI after a merge** (part 2, below). This covers entries the merge newly cites that changed after its branch left `main` (item 184), and contract items the merge changed (to their users, from the uses index).
 
 ## What a builder reads
 
 `canon notices <package>` lists the open notices. For each `requirement` notice it shows:
 - the entry as it was before `since`, and as it is now, field by field. A new entry is given whole;
 - the change ids that touched it, with their reasons;
-- the citing sites in this package: path and declaration once part 2 exists, path and line until then.
+- the citing sites in this package: path and declaration.
 
 `canon notices` with no package lists every package that has open notices, with counts, so a coordinator can take them lowest tier first. The tier is the package entry's `tier` property.
 
@@ -68,7 +68,38 @@ What does not:
 
 A Notices tab beside Questions lists the open notices by package, with each notice's diff. Bob reads them. He does not act on them.
 
-## Not in this part
+## Part 2: what was built
 
-- The extraction and the uses index (part 2).
+**The extraction** (`tools/canon/cli/extract.mjs`, item 138). It reads each TypeScript file under `packages/` with the TypeScript compiler's parser. It does not type-check. It finds two things.
+
+Citations, in the one form `// canon:key — Title` (canon `n51h7f`). A citation is a line comment alone on its line. For each it records:
+- the key and the title as written;
+- the package, the path and the line;
+- the declaration it attaches to (item 135).
+
+The declaration is the nearest enclosing one that a reader would name: a top-level function, type, class or constant, a member of a class or interface, or a property of a top-level object, such as an op. Locals inside a body are not declarations here, so a citation above a statement in a function belongs to the function. A citation in a test belongs to the test, named within its `describe` (`publishing › signs the edition`). A citation in a package's `CLAUDE.md`, between its key markers, belongs to `package`.
+
+Uses (canon `rzqj80`). For each named import from another `@civicsmith/*` package, it records the contract item and each declaration that uses it. A namespace import counts the items read through it. An item imported and never used is recorded as `(import)`.
+
+The extraction pins TypeScript 5.9 for the `canon` tool alone. TypeScript 7's package, which the packages use, has no in-process parser (`tools/canon/README.md`).
+
+**The indexes in the canon.** The migration `tools/canon/migrations/0002-citations-uses.sql` adds the title and the declaration to each citation, and a `uses` table: user package, provider package, item, path, declaration.
+
+`canon sync-cites --since <sha>` sends only the packages changed since that commit, and the Worker replaces only those (item 139). A package removed is emptied. Without `--since`, the whole index is replaced. CI does that when the tool itself changed.
+
+**Stale titles** (item 190). `canon stale <package>` lists, in one query, the package's citations whose title as written is not the entry's current title, or whose entry is retired or missing. With `--local`, it compares this checkout's citations instead, for a branch not yet merged.
+
+**Uses.** `canon uses <package>` lists each of the package's contract items that another package uses, with the user and its declaration.
+
+**After a merge** (items 184, 191). On every push to `main`, CI publishes the merged packages' citations and uses, then runs `canon merged --base <before> --head <after>`. The merge is never halted. For each package the merge touched, it compares the two commits.
+
+- *Entries newly cited.* The entries the package cites after the merge and did not cite before. A package that had no code before cites everything anew, its `CLAUDE.md`'s keys included: its builder read those entries when the branch began. For each such entry that changed in substance after the branch left `main`, the package gets a `requirement` notice. Its sources are those changes, and its diff runs from the entry as the branch saw it. The branch left `main` where the merge commit's parents meet.
+- *Contract items changed.* The items `contract.ts` exports, each with its doc comment and declaration. A line comment, a citation among them, is not part of an item, so a retitled citation is no contract change. For each item changed or removed, each package that uses it gets a `contract` notice. Its subject is the item's name with its package (`found/signatures.sign`), and its detail holds the item before and after. An item added has no users yet.
+
+The rules of part 1 hold here too: only packages with code get notices, and there is one open notice per package and subject. A change or merge that a notice on the same package and subject already lists is not raised again, so a rerun of CI raises nothing new.
+
+CI needs two repository secrets: `CANON_URL`, the canon's address, and `CANON_TOKEN`, its session key. Without them, the step says so and does nothing.
+
+## Not built
+
 - Raising notices for the old code, which is read-only and never updated.

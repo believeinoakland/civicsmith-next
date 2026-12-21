@@ -55,7 +55,11 @@ export async function handle(request, env, viewerHtml = "") {
       case "POST /api/answer": return json(await core.answer(db, body, who));
       case "POST /api/approve": bobOnly(); return json(await core.approve(db, body.id));
       case "POST /api/reject": bobOnly(); return json(await core.reject(db, body.id, body.why));
-      case "POST /api/citations": return json(await core.syncCitations(db, body.citations || []));
+      case "POST /api/citations": return json(await core.syncCitations(db, body.citations || [], { uses: body.uses || [], packages: body.packages ?? null }));
+      case "GET /api/stale": return json(await core.stale(db, q("package")));
+      case "GET /api/uses": return json(await core.usesOf(db, q("package")));
+      case "GET /api/titles": return json(await core.titles(db, (q("keys") || "").split(",").filter(Boolean)));
+      case "POST /api/merged": return json(await core.merged(db, body));
       case "GET /api/packages": return json(await core.packages(db));
       case "GET /api/notices": return json(await core.notices(db, { package: q("package") || null, state: q("state") || "open" }));
       case "POST /api/notice": return json(await core.raiseNotice(db, body, who));
