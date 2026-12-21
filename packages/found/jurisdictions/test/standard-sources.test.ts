@@ -947,6 +947,7 @@ test("The first profile holds the City of Oakland's purchase orders as a contrac
       ["City of Oakland purchase orders", "city-of-oakland", "po", "city", undefined],
       ["Alameda County SOCSA contracts", "alameda-county", "socsa", "county", undefined],
       ["Alameda County PHSVC contracts", "alameda-county", "phsvc", "county", undefined],
+      ["Alameda County procurement contracts", "alameda-county", "procurement", "county", undefined],
     ],
   );
   const po: any = c[0];
@@ -1074,6 +1075,62 @@ test("The first profile holds Alameda County's SOCSA and PHSVC contracts, read i
     [
       [{ key: "socsa", label: "SOCSA contract" }, "county"],
       [{ key: "phsvc", label: "PHSVC contract" }, "county"],
+      [{ key: "procurement", label: "Procurement contract" }, "county"],
     ],
   );
+});
+
+test("The first profile holds Alameda County's procurement contracts, read in the County's own Board letters and contracts", () => {
+  const f: any = get(FIRST);
+  const pc: any = f.standard_sources.find((s: any) => s.source === "Alameda County procurement contracts");
+  assert.deepEqual([pc.kind, pc.issuer, pc.level, pc.key], ["contract", "Alameda County", "county", "alameda-county"]);
+  assert.ok(
+    pc.basis
+      .split("; ")
+      .every((b: any) => /^2026-12-21 https:\/\/agendadocsearch\.acgov\.org\/api\/documents\/[0-9a-f-]+$/.test(b)),
+    "dated readings of the documents",
+  );
+  // Lines as the Board letters of 15 December 2026 and the CBO master contract amendment print them.
+  for (const [line, number] of [
+    ["A. City of Fremont, Procurement Contract No. 30860, in the amount of $40,000, and", "30860"],
+    ["B. City of San Leandro, Procurement Contract No. 30862, in the amount of $40,000.", "30862"],
+    ["(Procurement Contract No. 30891), in the amount of $37,500.", "30891"],
+    ["(Procurement\nContract No. 30894), in the amount of $37,500;", "30894"],
+    ["Contract (Master Contract No. 901416, Procurement Contract No. 25080) with", "25080"],
+    ["Procurement Contract #: 25080", "25080"],
+  ] as const) {
+    const m = cites(pc, line);
+    assert.ok(m, line);
+    assert.deepEqual([m.number, m.normal], [number, number], line);
+  }
+  // Near-misses from the same documents, other County numbers, and forms one character away.
+  for (const line of [
+    "Reference Master Contract #: 901416",
+    "Master Contract No. 901416",
+    "PO #: 19922",
+    "REQUEST FOR PROPOSAL NO. 2026-ACSSA-AAA-SENR",
+    "Resolution No. 2026-625",
+    "Procurement Contract No. 3086",
+    "Procurement Contract No. 308600",
+    "procurement contract no. 30860",
+    "Procurement Contract 30860",
+    "SOCSA-900163",
+    "CONTRACT PHSVC-2917",
+    "CPO 2018004930",
+    ...NOT_CITATIONS,
+    ...Object.values<any>(FAMILIES).flatMap((F: any) => F.citations.map((x: any) => x[0])),
+  ])
+    assert.equal(cites(pc, line), null, line);
+  // No two contracts sources of the profile take the same line.
+  const contracts: any[] = f.standard_sources.filter((s: any) => s.kind === "contract");
+  for (const line of [
+    "CPO 2018004930",
+    "SOCSA-900163",
+    "CONTRACT PHSVC-2917",
+    "Procurement Contract No. 30860",
+    "Procurement Contract #: 25080",
+  ])
+    assert.equal(contracts.filter((s: any) => rx(s.cite).test(line)).length, 1, line);
+  for (const s of f.standard_sources.filter((x: any) => x !== pc))
+    assert.equal(rx(s.cite).test("Procurement Contract No. 30860"), false, `${s.source} takes a procurement contract`);
 });

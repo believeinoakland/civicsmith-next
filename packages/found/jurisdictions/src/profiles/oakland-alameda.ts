@@ -888,6 +888,21 @@ export const oaklandAlameda: Profile = {
       basis:
         "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2005.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2010.pdf",
     },
+    // The County's own procurement contracts, as its Board letters and contracts print them: "City of Fremont,
+    // Procurement Contract No. 30860", "(Procurement Contract No. 30891)", the contract form's "Procurement Contract #:
+    // 25080". Every number seen five digits. A master contract ("Master Contract No. 901416") is another number, and a
+    // purchase order ("PO #: 19922") a third; each was seen once only, so neither is here.
+    {
+      source: "Alameda County procurement contracts",
+      kind: "contract",
+      issuer: "Alameda County",
+      level: "county",
+      key: "alameda-county",
+      series: { key: "procurement", label: "Procurement contract" },
+      cite: { re: R`\bProcurement\s+Contract\s+(?:No\.|#:)\s*(?<number>\d{5})\b` },
+      basis:
+        "2026-12-21 https://agendadocsearch.acgov.org/api/documents/b9784c3c-80ad-cf3d-8d52-a2390fe00000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/00254f40-d98f-cee3-8c3c-a237dc800001; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/90886359-2c3e-cfc5-9237-a23d4f300000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/a579f858-30c1-c981-857d-a20f68100000",
+    },
   ],
 
   counterparties: [
