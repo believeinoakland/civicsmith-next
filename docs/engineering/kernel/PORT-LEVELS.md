@@ -13,3 +13,12 @@ Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter pe
 ## Before level 1: the Workers test runtime (pull request #52)
 
 `tools/workers-test` runs a package's cases inside workerd through Miniflare 5, each in a fresh Durable Object with SQLite storage, reported through `node:test` (§6 item 262).
+
+## Level 1: `kernel/store` (21 December 2026)
+
+- Gate: no open notice at or below level 0; all tests passed.
+- REDESIGN from the old `record-core` and `store-place.mjs` (item 237). Bundles, files, history and the write path were left for `kernel/record`.
+- Tests: 100 (17 in Node, the rest in workerd). 38 old tests kept, all first shown passing on the old code; 169 dropped as record's or as internals.
+- Blind verification: 11 findings, 10 fixed, 1 rejected (the id ledger's single object, kept until the scopes are split).
+- Contract changes: doc comments only, sharpening what a statement, a migration and an expunging may do; one sentence on where a lease is kept. Notices raised to every kernel package that declares tables. Decisions: §6 item 264.
+- The Workers test runtime now gives each case its object's namespace, so the store's obtaining of its storage object is tested against a real object.
