@@ -125,9 +125,13 @@ CREATE TABLE IF NOT EXISTS notice (
   taken_by TEXT,
   taken_at TEXT,
   pr       TEXT,                            -- the pull request that closed it
-  done_at  TEXT
+  done_at  TEXT,
+  sender   TEXT                             -- who raised it: the package that reported or changed a contract, or for a
+                                            -- requirement the change; NULL where it is not known (migrations/0003)
 );
 CREATE INDEX IF NOT EXISTS notice_package ON notice(package, state);
+CREATE INDEX IF NOT EXISTS notice_at ON notice(at);
+CREATE INDEX IF NOT EXISTS notice_sender ON notice(sender);
 -- One open notice per package and subject; a further change is added to its sources.
 CREATE UNIQUE INDEX IF NOT EXISTS notice_open ON notice(package, subject) WHERE state = 'open';
 
