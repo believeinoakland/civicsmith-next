@@ -16,6 +16,7 @@ import {
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
@@ -154,6 +155,7 @@ export function world(state: DurableObjectState, options: { readonly register?: 
   const root: AuthorityRoot = started.root;
   value(registerClassResolver(ops, async (presented) => resolve(presented)));
   value(registerSightProducer(ops, started.sight));
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const { secrets, kept } = standInSecrets();
   if (options.register !== false) value(registerMemberSecrets(root, secrets));
 

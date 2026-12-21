@@ -177,6 +177,53 @@ export const Cases = casesObject({
     assert.equal(await signingIn(w, "bob", PASSWORD, address(16)), "sign_in_refused", "an inactive member's counts");
   },
 
+  // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
+  "attempts made at once are capped as attempts made one by one: ten are judged and refused, the rest paused": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const answers = await Promise.all(
+      Array.from({ length: 40 }, (_, n) => signingIn(w, "ann", `${WRONG} ${n}`, address(1))),
+    );
+    const tally = (codes: readonly string[]) =>
+      codes.reduce<Record<string, number>>((t, code) => ({ ...t, [code]: (t[code] ?? 0) + 1 }), {});
+    assert.deepEqual(tally(answers), { sign_in_refused: 10, sign_in_paused: 30 });
+    assert.equal(w.counted(), 20, "ten refusals, each under the account and the caller");
+  },
+
+  "a count that can no longer count is dropped by the next attempt, accepted or refused": async (state) => {
+    const w = world(state);
+    await w.founded();
+    assert.equal(await signingIn(w, "nobody", WRONG, address(1)), "sign_in_refused");
+    assert.equal(w.counted(), 2);
+    w.clock.advance(24 * 60 * MINUTE);
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(2)), "accepted");
+    assert.equal(w.counted(), 0);
+  },
+
+  // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
+  "a paused reset link costs what a refused one does: no password derivation": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const unknown = `csr_${"0".repeat(64)}`;
+    const refused = await derivations(() =>
+      through(w, "reset_password", { link: unknown, password: OTHER_PASSWORD }, address(1)),
+    );
+    for (let n = 2; n <= 10; n++)
+      await through(w, "reset_password", { link: unknown, password: OTHER_PASSWORD }, address(1));
+    const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    let answer = "";
+    const paused = await derivations(async () => {
+      answer = await through(w, "reset_password", { link: live, password: OTHER_PASSWORD }, address(1));
+    });
+    assert.equal(answer, "sign_in_paused");
+    assert.equal(paused, refused);
+    assert.equal(paused, 0);
+  },
+
   "a paused attempt costs one password derivation, as a judged one does": async (state) => {
     const w = world(state);
     const fay = await w.founded();

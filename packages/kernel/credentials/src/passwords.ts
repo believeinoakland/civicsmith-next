@@ -24,7 +24,7 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
 import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
-import { countRefused, countsFor } from "./window.ts";
+import { claim, release, releaseNow } from "./window.ts";
 
 /** The fewest characters a password kept may have. */
 // canon:xg0af9 — A password has at least 12 characters
@@ -146,7 +146,8 @@ function newCode(cr: Credentials): RecoveryCode {
 /** The account an attempt names, by its handle as a member would hold it, or as typed where no member could. */
 const accountOf = (handle: string): string => handleOf(handle) ?? handle;
 
-/** The pause: one derivation spent, as judging the attempt would spend, and nothing judged or written. */
+/** The pause of a sign-in or a recovery: one derivation spent, as judging either spends whatever it finds, and nothing
+ *  judged. A reset link's pause spends none, as a refused link spends none. */
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 async function paused(password: string): Promise<Outcome<never, SignInPaused>> {
   await matches(null, password);
@@ -162,16 +163,17 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
     provide(ops, H.signIn, args.unknownArgs("handle", "password"), async (ctx, input) => {
       if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       const member = handleOf(input.handle);
-      const counts = countsFor(cr, ctx, accountOf(input.handle));
+      // Counted as refused before the derivation is awaited, and taken back on acceptance.
+      const claimed = claim(cr, ctx, accountOf(input.handle));
       // The password is derived whatever the handle names, and when the attempt is paused, so a refusal costs what an
       // acceptance does and says nothing of which part did not match.
-      if (counts.paused) return paused(input.password);
+      if (claimed.paused) return paused(input.password);
       const right = await matches(member === null ? null : cr.password(member), input.password);
-      if (!right || member === null || !cr.active(member)) {
-        countRefused(cr, counts);
-        return refuse("sign_in_refused");
-      }
-      return cr.write(member, (tx) => accept(issueSession(cr, tx, member)));
+      if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
+      return cr.write(member, (tx) => {
+        release(tx, claimed);
+        return accept(issueSession(cr, tx, member));
+      });
     }) ??
     provide(ops, H.signOut, args.noArgs, (ctx) => {
       const session = cr.session(ctx);
@@ -260,20 +262,23 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       if (typeof input.link !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       // A link names its member's account, whatever its state; an unknown one counts only for its caller.
       const named = linkRow(cr, input.link);
-      const counts = countsFor(cr, ctx, named === null ? null : accountOf(String(named.member)));
-      if (counts.paused) return paused(input.password);
+      const claimed = claim(cr, ctx, named === null ? null : accountOf(String(named.member)));
+      // Paused without a derivation, as a refused link is refused before any: it takes as long as either.
+      if (claimed.paused) return refuse("sign_in_paused");
       const found = liveLink(cr, input.link, (member) => !cr.stillActive(member));
-      if (!found.ok) {
-        countRefused(cr, counts);
-        return found;
+      if (!found.ok) return found;
+      if (!strong(input.password)) {
+        releaseNow(cr, claimed);
+        return refuse("password_weak");
       }
-      if (!strong(input.password)) return refuse("password_weak");
       const kept = await cr.prepare(input.password);
       const { member } = found.value;
       return cr.write(member, (tx) => {
-        // Asked again in the one transaction that spends it, so a link is spent once whatever ran meanwhile.
+        // Asked again in the one transaction that spends it, so a link is spent once whatever ran meanwhile; one spent
+        // meanwhile stays counted, as it would be had it come after.
         const live = liveLink(cr, String(input.link), (member) => !cr.active(member));
         if (!live.ok) return live;
+        release(tx, claimed);
         cr.keepPassword(tx, member, kept);
         exec(
           tx,
@@ -315,9 +320,12 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       const { handle, code, password } = input;
       if (typeof handle !== "string" || typeof code !== "string" || typeof password !== "string")
         return refuse("arguments_malformed");
-      const counts = countsFor(cr, ctx, accountOf(handle));
-      if (counts.paused) return paused(password);
-      if (!strong(password)) return refuse("password_weak");
+      const claimed = claim(cr, ctx, accountOf(handle));
+      if (claimed.paused) return paused(password);
+      if (!strong(password)) {
+        releaseNow(cr, claimed);
+        return refuse("password_weak");
+      }
       // The new password is derived before anything is judged, so a refusal costs what a recovery does.
       const kept = await cr.prepare(password);
       const member = handleOf(handle);
@@ -327,12 +335,10 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
           sql`SELECT digest FROM ${RECOVERY_CODES} WHERE digest = ${codeDigest(code)} AND member = ${member}
             AND spent_at IS NULL`,
         ) !== null;
-      if (member === null || !unspent() || !cr.active(member)) {
-        countRefused(cr, counts);
-        return refuse("recovery_refused");
-      }
+      if (member === null || !unspent() || !cr.active(member)) return refuse("recovery_refused");
       return cr.write(member, (tx) => {
         if (!unspent()) return refuse("recovery_refused");
+        release(tx, claimed);
         cr.keepPassword(tx, member, kept);
         exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${cr.now()} WHERE digest = ${codeDigest(code)}`);
         cr.endSessions(tx, member);

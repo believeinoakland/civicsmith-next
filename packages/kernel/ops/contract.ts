@@ -20,6 +20,7 @@ import {
   createOps as createOpsImpl,
   registerClassResolver as registerClassResolverImpl,
   registerSightProducer as registerSightProducerImpl,
+  registerSourceKey as registerSourceKeyImpl,
 } from "./src/kernel.ts";
 
 // ---- caller classes ----
@@ -90,9 +91,11 @@ export type CallContext = Branded<
 >;
 
 /** Where a call came from, as an opaque digest: the door derives it, through `kernel/grammar`'s `sha256`, from the
- *  address the request came from, and ops neither keeps that address nor passes it on. `null` for a call that came
- *  through no door, or whose request named no address. Carried so that an owner can count a caller's refused attempts
- *  without holding its address. */
+ *  address the request came from keyed by the secret registered with `registerSourceKey`, so that nobody holding a
+ *  source gets the address back by trying every address; ops neither keeps that address nor passes it on. The same
+ *  address gives the same source for as long as the key is the same. `null` for a call that came through no door, or
+ *  whose request named no address. Carried so that an owner can count a caller's refused attempts without holding its
+ *  address. */
 export type CallerSource = Branded<string, "CallerSource">;
 
 /** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
@@ -160,7 +163,21 @@ export const registerSightProducer: <R extends string, P extends string>(
   producer: SightProducer<P>,
 ) => Outcome<true, ProducerRegistered> = registerSightProducerImpl;
 
-/** The class resolver or the sight producer is not registered yet; nothing was asked. */
+/** The key of caller sources is already registered. */
+export type SourceKeyRegistered = "source_key_registered";
+/** The key given is not text of at least 32 characters. */
+export type SourceKeyMalformed = "source_key_malformed";
+
+/** Takes the ops kernel and the secret the door digests each request's address under, which the composition root
+ *  holds as a binding and keeps the same across restarts, so a caller's source, and the counts kept under it, outlive
+ *  them; and registers it; there is one. It is never answered. */
+export const registerSourceKey: <R extends string, P extends string>(
+  ops: Ops<R, P>,
+  key: unknown,
+) => Outcome<true, SourceKeyRegistered | SourceKeyMalformed> = registerSourceKeyImpl;
+
+/** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources;
+ *  nothing was asked. */
 export type AdmissionUnready = "admission_unready";
 
 /** Takes the ops kernel and a credential as presented, and returns the call's context: the resolver names the caller
@@ -535,8 +552,9 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
   OffendingItems & RefusedClass
 >;
 
-/** Takes the ops kernel and a request; refuses a malformed one before its credential is read; makes the call's
- *  context from its credential (`admitCaller`), carrying the source derived from the request's address; then either
+/** Takes the ops kernel and a request; refuses a malformed one before its credential is read, and any while no key of
+ *  caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source
+ *  derived from the request's address under that key; then either
  *  finds the op by name, admits the context's class to it as `call` does, parses the arguments by the op's parser
  *  (after admission, so a caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or,
  *  for an object, answers what `needs` answers over every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by

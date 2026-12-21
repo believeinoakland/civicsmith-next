@@ -31,6 +31,7 @@ import {
   type Op,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   serve,
 } from "@civicsmith/kernel-ops";
 import {
@@ -116,6 +117,7 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
   const started = value(startCredentials(own, hold, clock, randomness, operatorToken));
   value(registerClassResolver(ops, started.resolver));
   value(registerSightProducer(ops, authority.sight));
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerMemberSecrets(authority.root, started.secrets));
 
   const admit = async (credential?: unknown): Promise<CallContext> => value(await admitCaller(ops, credential));

@@ -1,12 +1,14 @@
 // The door: a request from outside, read, admitted and answered by the same path as a package's call.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import {
   createOps,
   type DoorRequest,
   provideOp,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   serve,
 } from "../contract.ts";
 import {
@@ -23,6 +25,7 @@ import {
   readyOps,
   refusedWith,
   resolve,
+  SOURCE_KEY,
   testClock,
   value,
 } from "./support.ts";
@@ -138,6 +141,13 @@ test("a request whose parts are not of their types, or that asks both a call and
 test("the door refuses every request until the seam is registered, and answers the resolver's and producer's codes", async () => {
   const unready = createOps<ResolverCode, ProducerCode>(testClock());
   refusedWith(await serve(unready, request({ op: "note_read", args: { text: "a" } })), "admission_unready");
+  value(registerClassResolver(unready, resolve));
+  value(registerSightProducer(unready, produce));
+  refusedWith(
+    await serve(unready, request({ op: "note_read", args: { text: "a" } })),
+    "admission_unready",
+    "with no key of caller sources",
+  );
   const { ops } = world();
   refusedWith(
     await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "forged" })),
@@ -260,6 +270,7 @@ test("a refusal at the door carries its code alone, whatever detail the resolver
       caller.caller === "dee" ? ({ ok: false, code: "member_inactive", ...detail } as never) : produce(caller),
     ),
   );
+  value(registerSourceKey(ops, SOURCE_KEY));
   const notes = bind(ops, "notes");
   const op = opOf("look", { parse: () => ({ ok: false, code: "text_missing", ...detail }) as never });
   value(provideOp(notes, op, async () => ({ ok: true, value: 1 }), null, null));
@@ -289,4 +300,36 @@ test("the door carries a digest of the request's address as the call's source, n
     assert.equal(await sourceOf(none), null, `no source from ${JSON.stringify(none)}`);
   const ctx = await contextOf(ops, "session-ann");
   assert.equal(ctx.source, null, "a context made outside the door carries none");
+});
+
+test("the source is keyed: without the key, trying the address does not give it, and another key gives another", async () => {
+  const sources = async (key: string, address: string) => {
+    const ops = createOps<ResolverCode, ProducerCode>(testClock());
+    value(registerClassResolver(ops, resolve));
+    value(registerSightProducer(ops, produce));
+    value(registerSourceKey(ops, key));
+    const notes = bind(ops, "notes");
+    value(provideOp(notes, opOf("look"), async (ctx) => ({ ok: true, value: ctx.source }), null, null));
+    return value(
+      await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "session-ann", source: address })),
+    );
+  };
+  const address = "203.0.113.7";
+  const keyed = await sources(SOURCE_KEY, address);
+  for (const unkeyed of [
+    sha256(address),
+    sha256(`caller-source\u0000${address}`),
+    sha256(`\u0000caller-source\u0000${address}`),
+  ])
+    assert.notEqual(keyed, unkeyed);
+  assert.equal(await sources(SOURCE_KEY, address), keyed, "the same key gives the same source");
+  assert.notEqual(await sources(`another ${SOURCE_KEY}`, address), keyed, "another key gives another");
+});
+
+test("the key of caller sources is registered once, and only as text of at least 32 characters", () => {
+  const ops = createOps<ResolverCode, ProducerCode>(testClock());
+  for (const malformed of [undefined, 7, "", "x".repeat(31)])
+    refusedWith(registerSourceKey(ops, malformed), "source_key_malformed", String(malformed));
+  value(registerSourceKey(ops, "x".repeat(32)));
+  refusedWith(registerSourceKey(ops, SOURCE_KEY), "source_key_registered");
 });

@@ -28,6 +28,7 @@ import {
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   type StandingCheck,
   serve,
@@ -116,6 +117,7 @@ function world(state: DurableObjectState, scope: "head" | "corpus" = "head") {
     ),
   );
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const hold = value(bindOpsPackage(ops, declaration));
   const desk = value(bindOpsPackage(ops, { name: pkg("desk"), scope: "head", tables: [], idKinds: [], dependsOn: [] }));
   const reader = value(

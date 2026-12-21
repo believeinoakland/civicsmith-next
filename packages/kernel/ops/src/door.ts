@@ -41,11 +41,12 @@ function askedOf(request: DoorRequest): Asked | null {
   return { form: "call", op, args, dryRun: dryRun === true };
 }
 
-// The call's source: a digest of the address the request came from, never the address, which goes no further than
-// here; none when the request names no address as non-empty text.
-function sourceOf(address: unknown): CallerSource | null {
+// The call's source: a digest of the address the request came from, keyed by the secret the composition root
+// registered, never the address, which goes no further than here; none when the request names no address as non-empty
+// text. Keyed, so that nobody holding a source gets the address back by trying every address.
+function sourceOf(key: string, address: unknown): CallerSource | null {
   if (typeof address !== "string" || address.trim() === "") return null;
-  return sha256(`caller-source\u0000${address.trim().toLowerCase()}`) as string as CallerSource;
+  return sha256(`${key}\u0000caller-source\u0000${address.trim().toLowerCase()}`) as string as CallerSource;
 }
 
 const foreign = (code: string) => refuse(code as ForeignCode);
@@ -59,7 +60,8 @@ export async function serve<R extends string, P extends string>(
   const kernel = Kernel.of(ops);
   const asked = askedOf(request);
   if (asked === null) return refuse("door_malformed");
-  const admitted = await kernel.admit(own(request, "credential"), sourceOf(own(request, "source")));
+  if (kernel.sourceKey === null) return refuse("admission_unready");
+  const admitted = await kernel.admit(own(request, "credential"), sourceOf(kernel.sourceKey, own(request, "source")));
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;
   if (asked.form === "needs") return accept((await needsOver(kernel, ctx, asked.target, () => true)) as JsonValue);

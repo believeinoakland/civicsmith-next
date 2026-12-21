@@ -27,6 +27,25 @@ async function away(state: DurableObjectState) {
 
 export const Cases = casesObject({
   // canon:szpcqh — A member is never deleted
+  "what was issued in the very millisecond of a deactivation is refused once the member is reactivated": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const minted = await w.done(ann, mintAiCredential, { principal: "self", scope: "look", days: 30 });
+    const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    await w.done(fay, reactivateMember, { member: actor("ann") });
+    refusedWith(await w.admitted(ann), "credential_revoked");
+    refusedWith(await w.admitted(minted.secret), "credential_revoked");
+    assert.equal(await w.code(undefined, resetPassword, { link, password: OTHER_PASSWORD }), "reset_withdrawn");
+    w.clock.advance(1);
+    const again = await w.signedIn("ann");
+    assert.equal((await w.admit(again)).caller, "ann", "one issued a millisecond later works");
+  },
+
+  // canon:szpcqh — A member is never deleted
   "a session signed in before a member's deactivation is refused once they are reactivated": async (state) => {
     const { w, ann } = await away(state);
     refusedWith(await w.admitted(ann), "credential_revoked");

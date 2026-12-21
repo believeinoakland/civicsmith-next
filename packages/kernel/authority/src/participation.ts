@@ -52,7 +52,7 @@ function invite(auth: Authority, tx: Transaction, project: string, member: strin
 /** Whether a project is a member's own hidden project: hidden, and joined by nobody but its creator, ever. An
  *  invitation never accepted does not count; one who joined and has since left does. A project kept before the
  *  first-joined instant was recorded counts as shared while anyone but its creator takes part in it. */
-// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 function ownHidden(auth: Authority, project: string): boolean {
   const row = auth.one(sql`SELECT sight, created_by, shared_at FROM ${PROJECTS} WHERE project = ${project}`);
   if (row === null || row.sight !== "hidden" || row.shared_at !== null) return false;
@@ -61,7 +61,7 @@ function ownHidden(auth: Authority, project: string): boolean {
 
 /** Records, on the first time a member other than the project's creator joins it, that it is shared work from then on:
  *  no longer its member's own, whatever happens after. */
-// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 function markShared(auth: Authority, tx: Transaction, project: string, member: string): void {
   exec(
     tx,

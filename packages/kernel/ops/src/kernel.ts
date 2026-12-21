@@ -17,6 +17,8 @@ import type {
   ResolverRegistered,
   Sight,
   SightProducer,
+  SourceKeyMalformed,
+  SourceKeyRegistered,
   StandingCheck,
 } from "../contract.ts";
 import type { DeclaredOp } from "./declare.ts";
@@ -35,6 +37,8 @@ export class Kernel {
   readonly clock: Clock;
   resolver: ClassResolver<string> | null = null;
   producer: SightProducer<string> | null = null;
+  /** The secret the door digests a request's address under; never answered. */
+  sourceKey: string | null = null;
   readonly packages = new Map<string, Hold>();
   /** Every provided op by name, in the order provided. */
   readonly provided = new Map<string, Provided>();
@@ -133,6 +137,20 @@ export function registerSightProducer<R extends string, P extends string>(
   const kernel = Kernel.of(ops);
   if (kernel.producer !== null) return refuse("producer_registered");
   kernel.producer = producer;
+  return accept(true);
+}
+
+/** The fewest characters a key of caller sources may have. */
+export const SOURCE_KEY_LEAST = 32;
+
+export function registerSourceKey<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  key: unknown,
+): Outcome<true, SourceKeyRegistered | SourceKeyMalformed> {
+  const kernel = Kernel.of(ops);
+  if (kernel.sourceKey !== null) return refuse("source_key_registered");
+  if (typeof key !== "string" || key.length < SOURCE_KEY_LEAST) return refuse("source_key_malformed");
+  kernel.sourceKey = key;
   return accept(true);
 }
 

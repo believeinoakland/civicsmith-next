@@ -3,7 +3,7 @@
 // slows abuse: it changes nothing a member may do.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Credentials, exec } from "./credentials.ts";
 import { STRANGER } from "./names.ts";
 import { accept } from "./outcome.ts";
@@ -16,8 +16,9 @@ export const WINDOW = 10 * 60_000;
 export const PER_ACCOUNT = 10;
 export const PER_CALLER = 10;
 
-/** The counts an attempt is judged under: its caller's, and its account's where it names one. */
-export type Counts = { readonly paused: boolean; readonly buckets: readonly string[] };
+/** An attempt's claim on the counts: paused, or counted already as refused, by the rows given, until its acceptance
+ *  takes them back. */
+export type Claim = { readonly paused: true } | { readonly paused: false; readonly attempts: readonly string[] };
 
 /** The key the digests are made under, drawn and kept the first time it is needed. */
 function keyOf(cr: Credentials): string {
@@ -35,31 +36,50 @@ function keyOf(cr: Credentials): string {
 const bucketOf = (key: string, kind: "account" | "caller", text: string): string =>
   sha256(`${key}\u0000${kind}\u0000${text}`);
 
-/** The counts for an attempt from the call's caller on the account named (a handle, or `null` where the attempt names
- *  none), and whether either is full. A caller that carries no source counts with every other that carries none. */
+/** Claims the counts for an attempt from the call's caller on the account named (a handle, or `null` where the attempt
+ *  names none): paused where either is full; otherwise the attempt is counted as refused under each, in the same
+ *  transaction that judged the counts, before anything is awaited, so attempts made at once cannot all pass a count
+ *  none of them has yet been added to. An accepted attempt takes its own rows back (`release`). A caller that carries
+ *  no source counts with every other that carries none. Rows that can no longer count are dropped here, by the next
+ *  attempt judged after they lapse. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
-export function countsFor(cr: Credentials, ctx: CallContext, account: string | null): Counts {
+export function claim(cr: Credentials, ctx: CallContext, account: string | null): Claim {
   const key = keyOf(cr);
-  const since = cr.ahead(-WINDOW);
   const caller = bucketOf(key, "caller", ctx.source ?? "");
-  const owned = account === null ? null : bucketOf(key, "account", account);
-  const count = (bucket: string): number =>
-    Number(cr.one(sql`SELECT COUNT(*) AS n FROM ${ATTEMPTS} WHERE bucket = ${bucket} AND at > ${since}`)?.n ?? 0);
-  const paused = count(caller) >= PER_CALLER || (owned !== null && count(owned) >= PER_ACCOUNT);
-  return { paused, buckets: owned === null ? [caller] : [caller, owned] };
+  const buckets = account === null ? [caller] : [caller, bucketOf(key, "account", account)];
+  const claimed = cr.write(STRANGER, (tx) => {
+    const since = cr.ahead(-WINDOW);
+    const count = (bucket: string): number =>
+      Number(
+        exec(tx, sql`SELECT COUNT(*) AS n FROM ${ATTEMPTS} WHERE bucket = ${bucket} AND at > ${since}`)[0]?.n ?? 0,
+      );
+    const full = count(caller) >= PER_CALLER || (buckets.length > 1 && count(buckets[1] as string) >= PER_ACCOUNT);
+    if (full) return accept<Claim>({ paused: true });
+    exec(tx, sql`DELETE FROM ${ATTEMPTS} WHERE at <= ${since}`);
+    const now = cr.now();
+    const attempts = buckets.map((bucket) => {
+      const attempt = drawHex(cr.randomness, 8);
+      exec(tx, sql`INSERT INTO ${ATTEMPTS} (attempt, bucket, at) VALUES (${attempt}, ${bucket}, ${now})`);
+      return attempt;
+    });
+    return accept<Claim>({ paused: false, attempts });
+  });
+  if (!claimed.ok) throw new TypeError("credentials: claiming the counts was refused");
+  return claimed.value;
 }
 
-/** Counts a refused attempt under each of its buckets, and drops what can no longer count. */
-export function countRefused(cr: Credentials, counts: Counts): void {
-  const now = cr.now();
+/** Takes back an attempt's own rows, in the transaction that accepts it or answers it without judging it: an accepted
+ *  attempt counts as no refusal, and empties no other. */
+export function release(tx: Transaction, claimed: Claim): void {
+  if (claimed.paused) return;
+  for (const attempt of claimed.attempts) exec(tx, sql`DELETE FROM ${ATTEMPTS} WHERE attempt = ${attempt}`);
+}
+
+/** Takes back an attempt's own rows outside any other write: for one answered without being judged. */
+export function releaseNow(cr: Credentials, claimed: Claim): void {
   cr.write(STRANGER, (tx) => {
-    exec(tx, sql`DELETE FROM ${ATTEMPTS} WHERE at <= ${cr.ahead(-WINDOW)}`);
-    for (const bucket of counts.buckets)
-      exec(
-        tx,
-        sql`INSERT INTO ${ATTEMPTS} (attempt, bucket, at) VALUES (${drawHex(cr.randomness, 8)}, ${bucket}, ${now})`,
-      );
+    release(tx, claimed);
     return accept(true);
   });
 }

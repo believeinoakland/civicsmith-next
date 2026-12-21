@@ -169,8 +169,11 @@ export type RecoveryRefused = "recovery_refused";
  *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, or a reset link's member)
  *  or from one caller (the call's `CallerSource`, callers that carry none counted together) in any ten minutes pause
  *  the next attempt there; signing in, recovery and using a reset link share the counts, a paused attempt is not
- *  counted, and an accepted one empties neither. The answer says neither which count was full nor for how long, costs
- *  what judging would, and is given alike whether a member holds the handle. */
+ *  counted, and an accepted one empties neither. An attempt is counted before it is judged and taken back if accepted,
+ *  so attempts made at once are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which count was full nor
+ *  for how long, takes as long as any other refused attempt of its kind (one password derivation for signing in and
+ *  recovery, none for a reset link, which is refused before any), and is given alike whether a member holds the
+ *  handle. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists

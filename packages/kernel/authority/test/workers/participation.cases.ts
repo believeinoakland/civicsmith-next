@@ -335,7 +335,7 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:fay", requestToJoin, { project, comment: null }), "project_absent");
   },
 
-  // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+  // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
   "a member's own hidden project is never rescued": async (state) => {
     const { w, project } = await team(state, ["cy"]);
     await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
@@ -345,7 +345,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+  // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
   "a member's own hidden project admits invitations, and one never accepted leaves it their own": async (state) => {
     const { w, project } = await team(state, ["cy", "dee"]);
     await w.done("session:ann", inviteToProject, { project, member: actor("cy") });
@@ -356,7 +356,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+  // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
   // canon:wpe044 — An administrator may add one owner when every owner is inactive
   "a hidden project anyone else has ever joined is shared work, rescued though they have left": async (state) => {
     const { w, project } = await team(state, ["cy", "dee"]);

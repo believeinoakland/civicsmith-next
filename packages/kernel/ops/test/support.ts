@@ -19,6 +19,7 @@ import {
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   type Sight,
   type Weight,
@@ -96,12 +97,16 @@ export function produce(caller: ResolvedCaller): Outcome<Sight, ProducerCode> {
 
 export type TestOps = Ops<ResolverCode, ProducerCode>;
 
-/** A kernel with the test resolver and producer registered, and its clock. */
+/** The key of caller sources the tests' kernels are given, as the composition root gives its binding's. */
+export const SOURCE_KEY = "a test key of caller sources, long enough";
+
+/** A kernel with the test resolver and producer and the key of caller sources registered, and its clock. */
 export function readyOps() {
   const clock = testClock();
   const ops = createOps<ResolverCode, ProducerCode>(clock);
   value(registerClassResolver(ops, resolve));
   value(registerSightProducer(ops, produce));
+  value(registerSourceKey(ops, SOURCE_KEY));
   return { ops, clock };
 }
 

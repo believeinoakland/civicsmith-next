@@ -101,13 +101,15 @@ export class Credentials {
     return false;
   }
 
-  /** Whether what was issued to a member at the instant given came before their latest deactivation: before the last
-   *  change of their `active`, which authority exposes. Such a session, AI credential or reset link is refused once
-   *  the member is active again, whether or not it was presented while they were not. */
+  /** Whether what was issued to a member at the instant given came before their latest deactivation, which authority
+   *  exposes: at that instant or earlier, as nothing is issued to a member while they are inactive, so one issued in
+   *  the very millisecond came before it. Such a session, AI credential or reset link is refused once the member is
+   *  active again, whether or not it was presented while they were not. */
   // canon:szpcqh — A member is never deleted
   issuedBefore(member: string, issued: unknown): boolean {
-    const row = this.one(sql`SELECT active_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
-    return row !== null && row.active_at !== null && Date.parse(String(issued)) < Date.parse(String(row.active_at));
+    const row = this.one(sql`SELECT deactivated_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
+    const deactivated = row?.deactivated_at ?? null;
+    return deactivated !== null && Date.parse(String(issued)) <= Date.parse(String(deactivated));
   }
 
   /** Whether any member holds the handle, active or not. */

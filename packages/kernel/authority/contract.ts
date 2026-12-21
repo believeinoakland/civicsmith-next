@@ -208,12 +208,12 @@ export type PositionCode = ProjectAbsent | NotAParticipant | NotJoined | NotAnOw
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = AUTHORITY_PACKAGEImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on authority: each member's handle,
- *  whether they are active, and when that last changed (`active_at`: the instant of their enrollment, or of their
- *  latest deactivation or reactivation, whichever is latest), and nothing else. It lets `kernel/credentials` check,
+ *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never
+ *  deactivated, and kept through a reactivation), and nothing else. It lets `kernel/credentials` check,
  *  inside its own ops and whatever the caller's class, that a member exists and is active, without a call that would
  *  tell the caller so, and refuse whatever it issued them before their latest deactivation. */
 // canon:szpcqh — A member is never deleted
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "active_at"> = MEMBERS_EXPOSUREImpl;
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = MEMBERS_EXPOSUREImpl;
 
 /** Authority's hold for the composition root: where the seam below is registered. Held by the composition root alone. */
 export type AuthorityRoot = Branded<object, "AuthorityRoot">;
@@ -977,7 +977,7 @@ export type OwnersActive = "owners_active";
 /** The project is a member's own hidden project, which is never rescued: it is hidden, and nobody but its creator has
  *  ever joined it (an invitation never accepted does not count). Once anyone else has joined, it is shared work, and
  *  rescued like any project whose owners are all inactive. */
-// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 export type RescueBarred = "rescue_barred";
 
 /** Takes a project whose every owner is inactive, an active member and a reason, and adds that member as an owner,
