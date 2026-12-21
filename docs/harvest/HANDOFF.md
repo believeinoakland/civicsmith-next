@@ -1,6 +1,12 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 21 December 2026, with the kernel's levels 0-3 merged and level 4 in progress; the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 21 December 2026, with the kernel complete (levels 0-4 merged); the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+
+## Now (21 December 2026, last): the kernel is complete
+
+Level 4 (`credentials`, `provenance`) is finished and merged with the completion of D1-D11 (§6 items 267-269); `../engineering/kernel/PORT-LEVELS.md` records it. Every kernel level is merged and the whole suite passes. §6's next item is 270.
+
+**Next: the substrate,** by dependency level as the harvest map's waves say, contracts first (item 202): write the substrate packages' contracts against the specs and the kernel's contracts, compute their levels from declared dependencies, then port level by level with `../engineering/kernel/workflows/kernel-level.js` as the pattern. Two things the substrate inherits: the composition root (`app/plane`) must register the door's caller-source key with `registerSourceKey` before serving (item 269); and the task feed must tell every administrator of a pending signing key (D7), and a question's owner package must register its check for question runs (D8). Attempt rows are swept only by later attempts until scheduled work can sweep them.
 
 ## Now (21 December 2026, later): the kernel's code
 

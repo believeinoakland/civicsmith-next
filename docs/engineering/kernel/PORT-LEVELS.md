@@ -41,8 +41,13 @@ Harvest map §6 items 200-202, 207, 261. Each level is one workflow: a porter pe
 - Contract changes: record added `RECORD_PACKAGE`, `onProject`, `file_oversize`, `base_unknown`, and `auditPage` takes the projects to read; instance's `recordTeam` and `chooseProfiles` take text that their handlers parse; the rest are doc comments. Decisions: §6 item 266.
 - The scheduler extended `tools/workers-test` with Durable Object alarms.
 
-## Level 4: `credentials`, `provenance` (in progress, 21 December 2026)
+## Level 4: `credentials`, `provenance` (21 December 2026)
 
 - Gate: no open notice at or below level 3; all tests passed.
 - `credentials` (RESHAPE from the old `credentials` and `tokens.mjs`, item 237) and `provenance` (RESHAPE from the old `provenance`) were each ported, verified blind and fixed, then merged into branch `claude/kernel-level4`.
-- Then decisions D1-D11 (§6 items 267, 268): sign-in caps under Bob's K1881, the reactivation cut-off, a member's own hidden project as Bob ruled it, and the rest. A completion workflow (`workflows/kernel-level4-completion.js`) folds them into the canon and builds them, then verifies blind and fixes. It was interrupted when Bob ruled item 268, and resumes in the next session (handoff, "Now").
+- Completion (`workflows/kernel-level4-completion.js`): decisions D1-D11 (§6 items 267, 268) folded into the canon and built, verified blind (7 findings, all fixed) and fixed (item 269). Sign-in, recovery and reset-link attempts are capped per account and per caller (ten refused in any ten minutes pause the next; `sign_in_paused` says neither when nor which count), under Bob's K1881; the twelve-character password minimum; credentials refuses a session, AI credential or reset link issued at or before the member's latest deactivation; a member's own hidden project is one nobody but its creator has ever joined, never rescued, as Bob ruled (item 268), with no separate project kind.
+- Tests: credentials 68, provenance as ported, authority 69, ops 61. The whole suite passes from a cold cache (34 tasks).
+- Contract changes: credentials adds `SignInPaused`; ops adds `CallerSource` in the call context and `registerSourceKey` (the composition root must register the key before the door serves); authority's `MEMBERS_EXPOSURE` adds `deactivated_at` (used only by credentials); record's `CheckSpec` doc says a check reads its owner's tables through its owner's handle. Notices raised after the merge to the users of the ops change.
+- Canon: `wg6fqw` refolded to Bob's ruling (`cn2rt4c6c`), the correction recorded on question `q5tv8m8p4`; sign-in rules `6gywwn`, `f1tz9m`, `vb18n4`, `xg0af9`.
+
+**The kernel is complete.**
