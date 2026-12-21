@@ -1,2 +1,240 @@
-// The contract of `found/runtime-limits`: written by the port (harvest map §6 item 207).
-export {};
+import * as ledger from "./src/byte-ledger.ts";
+import * as bounds from "./src/read-bounds.ts";
+import * as meter from "./src/work-meter.ts";
+
+/** One label's count on a work meter: how many blocks ran under it and the bytes they declared. */
+export type WorkSegment = { readonly calls: number; readonly bytes: number };
+
+/** A fixed reading of a work meter: totals over every label and a copy of each label's count. It holds no duration. */
+export type WorkReport = {
+  readonly workCalls: number;
+  readonly workBytes: number;
+  readonly segments: Readonly<Record<string, WorkSegment>>;
+};
+
+/** Counts the compute a piece of work does, by label, in calls and bytes. */
+export interface WorkMeter {
+  /**
+   * Counts one call under `label`, adding `bytes` when it is a finite number, then runs `fn` and returns its result.
+   * The call is counted before `fn` runs, so a block that throws is counted and its error passes through unchanged.
+   */
+  sync<T>(label: string, fn: () => T, bytes?: number): T;
+  /** As `sync`, for an await that is compute rather than I/O (a digest is one); resolves to `fn`'s value. */
+  cpuAwait<T>(label: string, fn: () => T | PromiseLike<T>, bytes?: number): Promise<T>;
+  /** A reading of the meter now: a copy, unchanged by later counting and changing nothing in the meter. */
+  report(): WorkReport;
+}
+
+/** Makes a new work meter with no counts, independent of every other. */
+export const makeMeter: () => WorkMeter = meter.makeMeter;
+
+/** What a CPU probe is given. */
+export type ProbeOptions = {
+  /**
+   * Called and awaited after each completed step with the step's number and the milliseconds elapsed since the probe
+   * began; it must write durably, since a probe killed mid-step leaves only its last checkpoint. A throw or rejection
+   * ends the probe with that error.
+   */
+  readonly checkpoint: (step: number, elapsedMs: number) => void | PromiseLike<void>;
+  /** The clock, in milliseconds. */
+  readonly now: () => number;
+  /** The step to resume after; 0 when left out. */
+  readonly startStep?: number;
+  /** The last step to run; 40 when left out. */
+  readonly maxStep?: number;
+  /** The fixed busy-work of one step, in iterations; 2,000,000 when left out. */
+  readonly iterationsPerStep?: number;
+  /** The elapsed milliseconds at which the probe stops after the step that reaches them; 20,000 when left out. */
+  readonly budgetMs?: number;
+};
+
+/** How a probe that returned came to stop: its budget reached after a step, or its last step run. */
+export type ProbeEnd = "budget_reached" | "max_step_reached";
+
+/** A probe's outcome: the last step completed (an absolute step number), the elapsed time it checkpointed, and why it stopped. */
+export type ProbeResult = { readonly completed: number; readonly elapsedMs: number; readonly end: ProbeEnd };
+
+/**
+ * Finds the CPU ceiling in reference iterations: from `startStep`, runs one step of fixed busy-work, reads the
+ * clock and awaits the checkpoint, and repeats until the budget is reached or `maxStep` is run. The clock is read
+ * once at the start and once per step, and no step starts while a checkpoint is pending.
+ */
+export const cpuProbe: (options: ProbeOptions) => Promise<ProbeResult> = meter.cpuProbe;
+
+/** Counts the backing bytes a reader holds (buffers, ranges, decoded copies), by tag. */
+export interface ByteLedger {
+  /** Adds `n` bytes under `tag`. `n` is a non-negative safe integer; anything else is a defect and throws. */
+  hold(n: number, tag: string): void;
+  /** Takes up to `n` bytes off `tag`, never below what that tag holds. `n` as for `hold`. */
+  release(n: number, tag: string): void;
+  /** The most held at once since the ledger was made. */
+  peak(): number;
+  /** The bytes held now, over every tag; a buffer never released stays here after its work ends. */
+  held(): number;
+}
+
+/** Makes a new byte ledger holding nothing, its counts kept in the ledger alone. */
+export const byteLedger: () => ByteLedger = ledger.byteLedger;
+
+/** The platform's figures the accounting rests on, in bytes or milliseconds as named. */
+export type PlatformFigures = {
+  /** The memory one isolate may use. */
+  readonly isolateMemoryBytes: number;
+  /** The memory an idle isolate already uses. */
+  readonly idleBytes: number;
+  /** The CPU time one invocation may use. */
+  readonly cpuMs: number;
+  /** The most bytes written to storage in one batch. */
+  readonly landBatchBytes: number;
+  /** The largest request body the platform accepts. */
+  readonly requestBodyMax: number;
+};
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+/** The platform's figures, frozen. */
+export const platformFigures: PlatformFigures = ledger.platformFigures;
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+/**
+ * The old-space cap, in whole megabytes and never below 0, for a capped child holding `heldMb` megabytes of backing
+ * bytes: the isolate's memory less the idle figure less `heldMb`. A negative or non-finite `heldMb` is a defect and
+ * throws.
+ */
+export const capFor: (heldMb: number) => number = ledger.capFor;
+
+/**
+ * One reading ceiling: the published `standard`, the `alpha` figure read now, and the `protective` limit against
+ * files no ordinary program produces; `key` is the limit's code.
+ */
+export type BoundRow<Key extends string = BoundKey> = {
+  readonly standard: number;
+  readonly alpha: number;
+  readonly protective: number;
+  readonly key: Key;
+};
+
+/**
+ * Every ceiling the table keeps: each kind of reading, with the names of its ceilings. Byte figures are bytes,
+ * `_chars` figures characters, `_ms` and `ms` milliseconds, `pages` pages; the rest are counts.
+ */
+export type BoundNames = {
+  readonly text: "bytes" | "rows" | "request_bytes";
+  readonly csv: "bytes" | "rows";
+  readonly tsv: "bytes" | "rows";
+  readonly json: "bytes" | "rows";
+  readonly xml: "bytes" | "rows" | "tag";
+  readonly archive:
+    | "uploaded_bytes"
+    | "unpacked_bytes"
+    | "depth"
+    | "ratio"
+    | "members"
+    | "directory"
+    | "name"
+    | "member_bytes";
+  readonly pdf:
+    | "bytes"
+    | "worker_bytes"
+    | "need_mb"
+    | "page_content"
+    | "object_stream"
+    | "cmap"
+    | "embedded_file"
+    | "objects"
+    | "direct_object"
+    | "operands"
+    | "tree_depth"
+    | "bfrange_codes"
+    | "xmp"
+    | "request_bytes";
+  readonly image:
+    | "pixels"
+    | "edge"
+    | "chunks"
+    | "row_stride"
+    | "cover_bytes"
+    | "picture_frame"
+    | "working_set"
+    | "retained_objects"
+    | "picture_source"
+    | "rows_pixels";
+  readonly ocr: "frame_bytes" | "picture_edge";
+  readonly render: "safe_view_bytes" | "safe_view_pages" | "dom_bytes";
+  readonly capture: "keep_bytes" | "profile_text_bytes";
+  readonly document: "clean_bytes" | "part_bytes" | "pages";
+  readonly file_safety: "grade_read" | "ods_declared";
+  readonly content: "held_text_chars" | "kind_scan_pages";
+  readonly table: "bytes" | "cells";
+  readonly provenance: "part_verify_bytes";
+  readonly acquisition: "odf_digest_bytes" | "large_fetch_bytes";
+  readonly case: "copy_now_bytes";
+  readonly monitoring: "docket_read_bytes";
+  readonly following: "portal_parse_bytes";
+  readonly office:
+    | "entries"
+    | "retained_objects"
+    | "text_bytes"
+    | "streamed_text_bytes"
+    | "decoded_chars"
+    | "structural_part_bytes"
+    | "piece_chars";
+  readonly scan:
+    | "max_bytes"
+    | "time_ms"
+    | "embedded_pe"
+    | "html_normalize"
+    | "script_normalize"
+    | "zip_type_rcg"
+    | "partitions"
+    | "icons_pe";
+  readonly sheet: "columns" | "cell_chars" | "cell_kept_chars" | "sheets";
+  readonly xlsx: "declared_text";
+  readonly ods: "content_xml" | "repeat_units";
+  readonly workbook: "cells" | "bytes" | "cells_json_bytes";
+  readonly sheet_worker: "cells" | "bytes" | "ms";
+};
+
+/** A kind of reading that keeps ceilings. */
+export type BoundKind = keyof BoundNames;
+
+/** The names of the ceilings a kind keeps. */
+export type BoundName<K extends BoundKind> = BoundNames[K];
+
+/** A ceiling, named by its kind and name; only rows that exist type-check. */
+export type BoundRef = { [K in BoundKind]: { [N in BoundName<K>]: [kind: K, name: N] }[BoundName<K>] }[BoundKind];
+
+/** A ceiling's code: `limit.<kind>.<name>`. */
+export type BoundKey = { [K in BoundKind]: { [N in BoundName<K>]: `limit.${K}.${N}` }[BoundName<K>] }[BoundKind];
+
+/** What a reader says of a size it measured against a ceiling: the size, the active figure and the ceiling's code. */
+export type BoundStatement = { readonly size: number; readonly bound: number; readonly key: BoundKey };
+
+/** The whole table of reading ceilings: every kind, each ceiling's row under its name. */
+export type ReadBoundsTable = {
+  readonly [K in BoundKind]: { readonly [N in BoundName<K>]: BoundRow<`limit.${K}.${N}`> };
+};
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; TAR, GZ and 7z, not RAR
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+/** Every reading ceiling, by kind and name, deeply frozen. */
+export const readBounds: ReadBoundsTable = bounds.readBounds;
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+/**
+ * A ceiling's active figure, the most a Worker reads inline: for the light kinds (text, csv, tsv, json, xml) the
+ * standard up to 50 MB (52,428,800 bytes), for every other kind the alpha.
+ */
+export const boundOf: (...ref: BoundRef) => number = bounds.boundOf;
+
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+/** The statement of `size` against the named ceiling. */
+export const statement: (...args: [...BoundRef, size: number]) => BoundStatement = bounds.statement;
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+/**
+ * The ceiling on reading a document of `kind` whole: PDF, CSV and text each their own `bytes` row, any other kind or
+ * none the PDF row.
+ */
+export const wholeReadRow: (kind: string | undefined) => BoundRef = bounds.wholeReadRow;

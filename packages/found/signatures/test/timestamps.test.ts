@@ -1,0 +1,397 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash, webcrypto } from "node:crypto";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import * as contract from "../contract.ts";
+import {
+  ARCHIVE_SAVE_BASE,
+  ARCHIVE_SERVICE,
+  type ArchiveAnswer,
+  archiveLocatorFrom,
+  parseTimestampResponse,
+  TSA_ACCEPT,
+  TSA_CONTENT_TYPE,
+  TSA_ENDPOINTS,
+  timestampRequest,
+} from "../contract.ts";
+import { loose, NO_OPENSSL, scratchDir, u8 } from "./helpers.ts";
+
+const DIR = scratchDir("found-signatures-tsa-");
+
+function derOf(r: ReturnType<typeof timestampRequest>): Uint8Array {
+  assert.ok(r.ok, JSON.stringify(r));
+  return r.der;
+}
+
+/** The nonce openssl put in a query: the INTEGER after the MessageImprint. */
+function nonceOf(der: Uint8Array): Uint8Array {
+  const at = (i: number): number => der[i] ?? 0;
+  let i = 2 + (at(1) & 0x80 ? at(1) & 0x7f : 0);
+  i += 3;
+  i += 2 + at(i + 1);
+  assert.equal(at(i), 0x02);
+  let v = der.slice(i + 2, i + 2 + at(i + 1));
+  if (v.length > 1 && v[0] === 0) v = v.slice(1);
+  return v;
+}
+
+// canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+test("a timestamp request is byte for byte what openssl ts -query -sha256 -cert writes for the same digest and nonce", {
+  skip: NO_OPENSSL,
+}, () => {
+  for (let i = 0; i < 40; i++) {
+    const data = join(DIR, `ts${i}`);
+    const q = join(DIR, `ts${i}.tsq`);
+    writeFileSync(data, `timestamp me ${i}`);
+    execFileSync("openssl", ["ts", "-query", "-data", data, "-sha256", "-cert", "-out", q], { stdio: "ignore" });
+    const want = new Uint8Array(readFileSync(q));
+    const digest = createHash("sha256").update(`timestamp me ${i}`).digest("hex");
+    assert.deepEqual([...derOf(timestampRequest(digest, nonceOf(want)))], [...want], `query ${i}`);
+  }
+});
+
+test("a timestamp request is version 1, a SHA-256 imprint, the nonce as a minimal INTEGER, and certReq true", () => {
+  const digest = createHash("sha256").update("x").digest("hex");
+  const imprint = [
+    0x30,
+    0x31,
+    0x30,
+    0x0d,
+    0x06,
+    0x09,
+    0x60,
+    0x86,
+    0x48,
+    0x01,
+    0x65,
+    0x03,
+    0x04,
+    0x02,
+    0x01,
+    0x05,
+    0x00,
+    0x04,
+    0x20,
+    ...Buffer.from(digest, "hex"),
+  ];
+  const expect = (nonceDer: number[]): number[] => {
+    const body = [0x02, 0x01, 0x01, ...imprint, ...nonceDer, 0x01, 0x01, 0xff];
+    return [0x30, body.length, ...body];
+  };
+  const cases: [number[], number[]][] = [
+    [
+      [1, 2, 3, 4, 5, 6, 7, 8],
+      [0x02, 0x08, 1, 2, 3, 4, 5, 6, 7, 8],
+    ],
+    [
+      [0x80, 0, 0, 0, 0, 0, 0, 1],
+      [0x02, 0x09, 0x00, 0x80, 0, 0, 0, 0, 0, 0, 1],
+    ],
+    [
+      [0, 0, 0x12, 3, 4, 5, 6, 7],
+      [0x02, 0x06, 0x12, 3, 4, 5, 6, 7],
+    ],
+    [
+      [0, 0x80, 1, 2, 3, 4, 5, 6],
+      [0x02, 0x08, 0x00, 0x80, 1, 2, 3, 4, 5, 6],
+    ],
+    [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [0x02, 0x01, 0x00],
+    ],
+  ];
+  for (const [nonce, nonceDer] of cases) {
+    assert.deepEqual([...derOf(timestampRequest(digest, new Uint8Array(nonce)))], expect(nonceDer), String(nonce));
+  }
+});
+
+test("the nonce given is used verbatim and returned with the request", () => {
+  const nonce = new Uint8Array([9, 8, 7, 6, 5, 4, 3, 2]);
+  const r = timestampRequest("00".repeat(32), nonce);
+  assert.ok(r.ok);
+  assert.equal(r.nonce, nonce);
+  assert.equal(timestampRequest.length, 2, "a request is built from a digest and a nonce only, never an endpoint");
+});
+
+test("a digest that is not 64 hex characters, or an empty nonce, is refused", () => {
+  const nonce = new Uint8Array(8).fill(1);
+  for (const d of [
+    "",
+    "ab",
+    "0".repeat(63),
+    "0".repeat(65),
+    `g${"0".repeat(63)}`,
+    loose<string>(null),
+    loose<string>(7),
+  ]) {
+    assert.deepEqual(timestampRequest(d, nonce), { ok: false, code: "malformed-digest" }, String(d));
+  }
+  assert.equal(timestampRequest("AB".repeat(32), nonce).ok, true, "upper-case hex is a digest");
+  for (const n of [new Uint8Array(0), loose<Uint8Array>(undefined), loose<Uint8Array>([1, 2])]) {
+    assert.deepEqual(timestampRequest("00".repeat(32), n), { ok: false, code: "empty-nonce" });
+  }
+});
+
+// Hand-built TimeStampResp shapes, for the statuses a real authority rarely gives.
+const tlv = (tag: number, body: Uint8Array): Uint8Array => {
+  const len =
+    body.length < 0x80
+      ? [body.length]
+      : body.length < 0x100
+        ? [0x81, body.length]
+        : [0x82, body.length >> 8, body.length & 255];
+  return new Uint8Array([tag, ...len, ...body]);
+};
+const statusInfo = (s: number): Uint8Array => tlv(0x30, tlv(0x02, new Uint8Array([s])));
+const resp = (s: number, token?: Uint8Array): Uint8Array => tlv(0x30, token ? u8(statusInfo(s), token) : statusInfo(s));
+const DIGEST = createHash("sha256").update("the capture").digest("hex");
+const fakeToken = (digestHex: string): Uint8Array =>
+  tlv(0x30, u8(tlv(0x06, new Uint8Array([0x2a, 0x86])), tlv(0x04, Buffer.from(digestHex, "hex"))));
+
+/** A real reply from a throwaway authority made with openssl. */
+function opensslReply(dataText: string): Uint8Array {
+  const d = mkdtempSync(join(DIR, "tsa-"));
+  writeFileSync(
+    join(d, "tsa.cnf"),
+    [
+      "[req]",
+      "distinguished_name=dn",
+      "prompt=no",
+      "x509_extensions=ext",
+      "[dn]",
+      "CN=throwaway test TSA",
+      "[ext]",
+      "basicConstraints=critical,CA:false",
+      "extendedKeyUsage=critical,timeStamping",
+      "keyUsage=critical,digitalSignature",
+      "[t]",
+      `serial=${join(d, "serial")}`,
+      `signer_cert=${join(d, "tsa.crt")}`,
+      `signer_key=${join(d, "tsa.key")}`,
+      "signer_digest=sha256",
+      "default_policy=1.2.3.4",
+      "digests=sha256",
+      "ess_cert_id_alg=sha256",
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(join(d, "serial"), "01\n");
+  writeFileSync(join(d, "data"), dataText);
+  const run = (args: string[]): void => {
+    execFileSync("openssl", args, { cwd: d, stdio: "ignore" });
+  };
+  run([
+    "req",
+    "-x509",
+    "-newkey",
+    "ec",
+    "-pkeyopt",
+    "ec_paramgen_curve:P-256",
+    "-nodes",
+    "-keyout",
+    "tsa.key",
+    "-out",
+    "tsa.crt",
+    "-days",
+    "2",
+    "-config",
+    "tsa.cnf",
+  ]);
+  run(["ts", "-query", "-data", "data", "-sha256", "-cert", "-out", "q.tsq"]);
+  run(["ts", "-reply", "-config", "tsa.cnf", "-section", "t", "-queryfile", "q.tsq", "-out", "r.tsr"]);
+  return new Uint8Array(readFileSync(join(d, "r.tsr")));
+}
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a real granted reply is bound to its digest, and the token returned is the token's own DER", {
+  skip: NO_OPENSSL,
+}, () => {
+  const reply = opensslReply("the capture");
+  const r = parseTimestampResponse(reply, DIGEST);
+  assert.ok(r.ok);
+  assert.equal(r.status, 0);
+  assert.deepEqual([...r.token], [...reply.slice(reply.length - r.token.length)]);
+  assert.equal(r.token[0], 0x30);
+  assert.ok(r.token.length > 32);
+  const tok = join(DIR, "token.der");
+  writeFileSync(tok, r.token);
+  assert.doesNotThrow(() =>
+    execFileSync("openssl", ["ts", "-reply", "-in", tok, "-token_in", "-text", "-token_out"], { stdio: "ignore" }),
+  );
+  const other = parseTimestampResponse(reply, createHash("sha256").update("another capture").digest("hex"));
+  assert.deepEqual(other, { ok: false, code: "not-bound", status: 0 });
+});
+
+test("status 0 and 1 carrying a token that holds the digest are granted, the token returned", () => {
+  for (const s of [0, 1]) {
+    const token = fakeToken(DIGEST);
+    const r = parseTimestampResponse(resp(s, token), DIGEST);
+    assert.ok(r.ok);
+    assert.equal(r.status, s);
+    assert.deepEqual([...r.token], [...token]);
+    assert.equal(parseTimestampResponse(resp(s, token), DIGEST.toUpperCase()).ok, true);
+  }
+});
+
+test("each kind of refusal: malformed, rejected with its status, no-token, and not-bound", () => {
+  for (const bad of [
+    new Uint8Array(0),
+    new Uint8Array([0x30]),
+    new Uint8Array([0x04, 0x00]),
+    tlv(0x30, new Uint8Array(0)),
+    tlv(0x30, tlv(0x04, new Uint8Array([0]))),
+    tlv(0x30, tlv(0x30, tlv(0x04, new Uint8Array([0])))),
+    new Uint8Array([0x30, 0x85, 1, 1, 1, 1, 1]),
+    new Uint8Array([0x30, 0x80]),
+  ]) {
+    assert.deepEqual(parseTimestampResponse(bad, DIGEST), { ok: false, code: "malformed" });
+  }
+  for (const s of [2, 3, 4, 5, 200]) {
+    assert.deepEqual(parseTimestampResponse(resp(s, fakeToken(DIGEST)), DIGEST), {
+      ok: false,
+      code: "rejected",
+      status: s,
+    });
+  }
+  for (const s of [0, 1]) {
+    assert.deepEqual(parseTimestampResponse(resp(s), DIGEST), { ok: false, code: "no-token", status: s });
+    assert.deepEqual(parseTimestampResponse(resp(s, tlv(0x04, new Uint8Array([1]))), DIGEST), {
+      ok: false,
+      code: "no-token",
+      status: s,
+    });
+    assert.deepEqual(parseTimestampResponse(resp(s, fakeToken("11".repeat(32))), DIGEST), {
+      ok: false,
+      code: "not-bound",
+      status: s,
+    });
+    for (const d of [undefined, null, "", "abc", "zz".repeat(32), 42]) {
+      assert.deepEqual(parseTimestampResponse(resp(s, fakeToken(DIGEST)), loose(d)), {
+        ok: false,
+        code: "not-bound",
+        status: s,
+      });
+    }
+  }
+});
+
+test("reading a timestamp response never throws", () => {
+  const inputs: unknown[] = [
+    undefined,
+    null,
+    "string",
+    42,
+    {},
+    [],
+    [0x30, 0x00],
+    new ArrayBuffer(4),
+    new Uint8Array(0),
+    resp(0, fakeToken(DIGEST)),
+  ];
+  for (const b of inputs)
+    for (const d of [undefined, null, DIGEST, 7, {}, "a"]) {
+      assert.equal(typeof parseTimestampResponse(loose(b), loose(d)).ok, "boolean");
+    }
+  for (let n = 0; n < 2000; n++) {
+    const bytes = webcrypto.getRandomValues(new Uint8Array(n % 97));
+    if (n % 2) bytes[0] = 0x30;
+    assert.doesNotThrow(() => parseTimestampResponse(bytes, DIGEST));
+  }
+});
+
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+test("the timestamp authorities are a fixed list, in order, that no caller can change", () => {
+  assert.deepEqual(
+    [...TSA_ENDPOINTS],
+    ["http://timestamp.digicert.com", "http://timestamp.sectigo.com", "http://rfc3161.ai.moda"],
+  );
+  assert.ok(Object.isFrozen(TSA_ENDPOINTS));
+  assert.throws(() => (TSA_ENDPOINTS as string[]).push("http://attacker.example"));
+  assert.throws(() => {
+    (TSA_ENDPOINTS as string[])[0] = "http://attacker.example";
+  });
+  assert.equal(Reflect.set(contract, "TSA_ENDPOINTS", []), false);
+  assert.equal(TSA_ENDPOINTS.length, 3);
+});
+
+test("the RFC 3161 media types", () => {
+  assert.equal(TSA_CONTENT_TYPE, "application/timestamp-query");
+  assert.equal(TSA_ACCEPT, "application/timestamp-reply");
+});
+
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+test("the archive's save address and service name are fixed and cannot be reassigned", () => {
+  assert.equal(ARCHIVE_SAVE_BASE, "https://web.archive.org/save/");
+  assert.ok(ARCHIVE_SERVICE.length > 0);
+  assert.equal(Reflect.set(contract, "ARCHIVE_SAVE_BASE", "https://attacker.example/"), false);
+  assert.equal(Reflect.set(contract, "ARCHIVE_SERVICE", "x"), false);
+  assert.equal(contract.ARCHIVE_SAVE_BASE, "https://web.archive.org/save/");
+});
+
+const answer = (headers: Record<string, string>, url: unknown): ArchiveAnswer => ({
+  headers: new Headers(headers),
+  url: loose(url),
+});
+const LOC = "https://web.archive.org/web/20260926120000/https://example.org/page";
+
+test("the archived locator is read from content-location, then location, then the response url", () => {
+  const cases: [ArchiveAnswer, string | null][] = [
+    [answer({ "content-location": "/web/20260926120000/https://example.org/page" }, ""), LOC],
+    [answer({ "content-location": LOC }, ""), LOC],
+    [answer({ location: "/web/20260926120000/https://example.org/page" }, ""), LOC],
+    [answer({ location: LOC.replace("https:", "http:") }, ""), LOC.replace("https:", "http:")],
+    [answer({}, LOC), LOC],
+    [
+      answer({ "content-location": "/web/1/a", location: "/web/2/b" }, "https://web.archive.org/web/3/c"),
+      "https://web.archive.org/web/1/a",
+    ],
+    [answer({ location: "/web/2/b" }, "https://web.archive.org/web/3/c"), "https://web.archive.org/web/2/b"],
+    [answer({ "content-location": "/save/whatever", location: "/web/2/b" }, ""), "https://web.archive.org/web/2/b"],
+    [answer({ "content-location": "text/html", location: "https://elsewhere.example/web/1" }, LOC), LOC],
+    [answer({}, ""), null],
+    [answer({ location: "https://web.archive.org/save/https://example.org" }, "https://web.archive.org/save/x"), null],
+    [answer({ location: "https://evil.example/web/2026/x" }, "https://web.archive.org.evil.example/web/1/x"), null],
+    [answer({ location: "/web/notdigits" }, undefined), null],
+  ];
+  for (const [res, want] of cases) assert.equal(archiveLocatorFrom(res), want);
+});
+
+test("reading the archive's answer never throws", () => {
+  const hostile = {
+    get headers() {
+      throw new Error("boom");
+    },
+    get url() {
+      throw new Error("boom");
+    },
+  };
+  const throwingHeaders = {
+    headers: {
+      get() {
+        throw new Error("no");
+      },
+    },
+    url: LOC,
+  };
+  const inputs: unknown[] = [
+    undefined,
+    null,
+    0,
+    "x",
+    {},
+    { headers: {} },
+    { headers: null, url: LOC },
+    { headers: { get: () => 5 } },
+    throwingHeaders,
+    hostile,
+    answer({}, 12),
+  ];
+  for (const res of inputs) {
+    const r = archiveLocatorFrom(loose(res));
+    assert.ok(r === null || typeof r === "string");
+  }
+  assert.equal(archiveLocatorFrom(loose(throwingHeaders)), LOC);
+  assert.equal(archiveLocatorFrom(loose({ headers: null, url: LOC })), LOC);
+});
