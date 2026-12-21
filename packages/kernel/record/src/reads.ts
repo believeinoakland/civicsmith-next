@@ -1,6 +1,6 @@
 // Reads, open to every package: each applies the caller's sight, and reaches only where the hold's handle does.
 import { type AnnotationId, type Id, type Instant, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
-import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
+import type { CallContext, CallerClass, Sight } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   Annotation,
@@ -16,6 +16,7 @@ import type {
   FileUnknown,
   InlineFile,
   RecordHold,
+  ReleaseEntry,
   Revision,
   StateEntry,
   StateName,
@@ -24,8 +25,21 @@ import type {
 import { edgesTo } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { query, type Reach, textOf, versionRows, visible } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED } from "./tables.ts";
+import { feedKey, hidePosition, readPosition } from "./positions.ts";
+import {
+  inSight,
+  query,
+  type Reach,
+  restrictionHeld,
+  restrictionIn,
+  restrictionOf,
+  shownTo,
+  statement,
+  textOf,
+  versionRows,
+  visible,
+} from "./rows.ts";
+import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
 import { liveOf, readReach, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
@@ -108,6 +122,7 @@ export function bundleHistory(
     readonly states: readonly StateEntry[];
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
+    readonly release: ReleaseEntry | null;
     readonly next: number;
   },
   BundleUnknown
@@ -117,6 +132,10 @@ export function bundleHistory(
   if (reach === null || !visible(ctx.sight, reach.project)) return refuse("bundle_unknown");
   const versions = versionRows(reach, bundle, writerReader(hold.kernel));
   if (versions.length === 0) return refuse("bundle_unknown");
+  // A restricted bundle's history, a deleted one's included, is seen as the bundle was.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
+  const release = releaseOf(reach, bundle, ctx.sight);
   const [removed] = query(
     reach,
     sql`SELECT * FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
@@ -159,11 +178,29 @@ export function bundleHistory(
     states: statesIn(fields).reverse(),
     branches,
     deletion,
+    release,
     next: from + page.length,
   });
 }
 
+/** The bundle's release where the reach is, naming only the projects the sight given sees, or `null`. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function releaseOf(reach: Reach, bundle: string, sight: Sight | null): ReleaseEntry | null {
+  const [row] = query(reach, sql`SELECT * FROM ${RELEASES} WHERE bundle = ${bundle} AND project IS ${reach.project}`);
+  const held = restrictionHeld(reach, bundle);
+  if (row === undefined || held === null) return null;
+  return Object.freeze({
+    bundle: bundle as Id<string>,
+    restrictedTo: shownTo(sight, held) ?? [],
+    ownerOf: String(row.owner_of) as Id<string>,
+    by: String(row.by_actor) as Actor,
+    at: String(row.at) as Instant,
+    reason: String(row.reason),
+  });
+}
+
 // canon:qa6me6 — An edge is written on the object that depends on its target
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function dependentsOf(
   given: RecordHold,
   ctx: CallContext,
@@ -173,7 +210,7 @@ export function dependentsOf(
   const found = seen(hold, ctx, bundle);
   if (found === null) return refuse("bundle_unknown");
   return accept(
-    edgesTo(hold.kernel, found.reach, bundle)
+    edgesTo(hold.kernel, found.reach, bundle, ctx.sight)
       .filter((held) => visible(ctx.sight, held.project))
       .map((held) => held.derived),
   );
@@ -224,8 +261,52 @@ function annotationOf(row: Row): Annotation {
   });
 }
 
+// One change as the feed holds it, with its position and its bundle's restriction as the read shows them.
+function changeOf(row: Row, position: number, restrictedTo: readonly Id<string>[] | null): Change {
+  return Object.freeze({
+    position: position as FeedPosition,
+    bundle: String(row.bundle) as Id<string>,
+    type: String(row.type) as Change["type"],
+    change: String(row.change) as ChangeKind,
+    version: String(row.version) as VersionKey,
+    by: String(row.by_actor) as Actor,
+    class: String(row.class) as CallerClass,
+    at: String(row.at) as Instant,
+    restrictedTo,
+  });
+}
+
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function changesAfter(
+  given: RecordHold,
+  after: FeedPosition | null,
+  limit: number,
+  ctx: CallContext,
+): { readonly changes: readonly Change[]; readonly next: FeedPosition | null } {
+  const hold = Hold.of(given);
+  const reach = readReach(hold);
+  const size = pageOf(limit);
+  if (reach === null || size === 0 || !visible(ctx.sight, reach.project)) return { changes: [], next: after };
+  const key = feedKey(reach);
+  if (key === null) return { changes: [], next: after };
+  const from = after === null ? 0 : (readPosition(key, after) ?? 0);
+  const rows = query(
+    reach,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.write_order > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.write_order LIMIT ${size}`,
+  );
+  const changes = rows.map((row) =>
+    changeOf(row, hidePosition(key, Number(row.write_order)), shownTo(ctx.sight, restrictionIn(row.restricted))),
+  );
+  const last = changes.at(-1);
+  return { changes, next: last === undefined ? after : last.position };
+}
+
+// The record's one read that returns what a caller may not see: for a consumer that applies sight itself.
+// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function changesForProjection(
   given: RecordHold,
   after: FeedPosition | null,
   limit: number,
@@ -237,20 +318,9 @@ export function changesAfter(
   if (reach === null || size === 0) return { changes: [], next: after };
   const rows = query(
     reach,
-    sql`SELECT * FROM ${FEED} WHERE write_order > ${from} AND project IS ${reach.project} ORDER BY write_order LIMIT ${size}`,
+    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle) WHERE f.write_order > ${from} AND f.project IS ${reach.project} ORDER BY f.write_order LIMIT ${size}`,
   );
-  const changes: Change[] = rows.map((row) =>
-    Object.freeze({
-      position: Number(row.write_order) as FeedPosition,
-      bundle: String(row.bundle) as Id<string>,
-      type: String(row.type) as Change["type"],
-      change: String(row.change) as ChangeKind,
-      version: String(row.version) as VersionKey,
-      by: String(row.by_actor) as Actor,
-      class: String(row.class) as CallerClass,
-      at: String(row.at) as Instant,
-    }),
-  );
+  const changes = rows.map((row) => changeOf(row, Number(row.write_order), restrictionIn(row.restricted)));
   const last = changes.at(-1);
   return { changes, next: last === undefined ? after : last.position };
 }

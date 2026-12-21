@@ -9,6 +9,7 @@ import {
   type PackageStore,
   type ProjectScopes,
   projectStore,
+  type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
 import type {
@@ -20,6 +21,8 @@ import type {
   MechanicalOperation,
   OperationMalformed,
   OperationTaken,
+  ProjectReader,
+  ProjectReaderRegistered,
   RecordHold,
   RecordKernel,
   RecordPackageBound,
@@ -48,7 +51,9 @@ export type PackageEntry = {
 /** The record kernel at run time. Everything it holds lives as long as the composition root holds it. */
 export class Kernel {
   readonly clock: Clock;
+  readonly randomness: Randomness;
   teamReader: TeamReader | null = null;
+  projectReader: ProjectReader | null = null;
   /** Every bound package, by name. */
   readonly packages = new Map<string, PackageEntry>();
   /** Every bundle type, by name, with the package that owns it. */
@@ -62,8 +67,9 @@ export class Kernel {
   /** Whether the record has served a read or a write, after which nothing more is registered. */
   private serving = false;
 
-  constructor(clock: Clock) {
+  constructor(clock: Clock, randomness: Randomness) {
     this.clock = clock;
+    this.randomness = randomness;
     this.catalog = [...ownChecks()];
   }
 
@@ -135,8 +141,22 @@ export class Hold {
  *  scope). */
 export type Place = { readonly store: PackageStore; readonly scope: Scope; readonly project: string | null };
 
-export function createRecord(clock: Clock): RecordKernel {
-  return new Kernel(clock) as unknown as RecordKernel;
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export function createRecord(clock: Clock, randomness: Randomness): RecordKernel {
+  return new Kernel(clock, randomness) as unknown as RecordKernel;
+}
+
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function registerProjectReader(
+  record: RecordKernel,
+  reader: ProjectReader,
+): Outcome<true, ProjectReaderRegistered> {
+  const kernel = Kernel.of(record);
+  kernel.starting();
+  if (kernel.projectReader !== null) return refuse("project_reader_registered");
+  if (typeof reader !== "function") throw new TypeError("record: a project reader is a function");
+  kernel.projectReader = reader;
+  return accept(true);
 }
 
 // canon:xvg0vd — The store's recorded producing team governs

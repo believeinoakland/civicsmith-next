@@ -1,18 +1,24 @@
 // One owner's read for traversal: the ask checked, passed to the owner unchanged, and the answer judged against the
 // read's promise before it is returned. An answer that breaks the promise is refused whole, never trimmed.
-import { type Validity, validAt } from "@civicsmith/found-civil-time";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
+import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type PackageName, parseActor } from "@civicsmith/kernel-store";
 import type {
   AnswerNonconforming,
   AskMalformed,
+  Derivation,
   DimensionsReader,
+  Grade,
   NeighboursAsk,
   NeighboursPage,
   OwnerUnknown,
+  RederiveAsk,
   RegisteredKind,
+  Relationship,
 } from "../contract.ts";
+import { derivedRelationshipId } from "./derived.ts";
+import { gradeRank, weakerGrade } from "./grades.ts";
 import { refuse } from "./outcome.ts";
 import { Reader, type Registered } from "./registry.ts";
 
@@ -85,10 +91,41 @@ function conforms(page: unknown, dimension: Registered, owner: PackageName, ask:
     const kind = typeof item.kind === "string" ? dimension.kinds.get(item.kind) : undefined;
     if (kind === undefined || !allowed.has(kind.name) || item.owner !== owner) return false;
     if (item.from !== ask.node && item.to !== ask.node) return false;
-    if (!groundsConform(item.grounds, kind)) return false;
+    if (!itemConforms(item, kind)) return false;
     if (!validityConforms(item.valid, item.undeterminedAt, ask.at)) return false;
   }
   return true;
+}
+
+/** The most characters a derivation's method holds. */
+const METHOD_MAX = 512;
+
+/** A derivation as the contract states it: its method a text its owner wrote, not blank and at most `METHOD_MAX`
+ *  characters, kept verbatim (the old record's methods are sentences, such as "duties/met-by/1: a member's match of
+ *  the event to the occurrence, governing as of the date"); its as-of a calendar date or an instant, kept verbatim
+ *  (the old record's contradiction connections are derived as of the instant proposed). Either way the id the old
+ *  record made from them is made again. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+function derivationWellFormed(derivation: unknown): derivation is Derivation {
+  if (!isObject(derivation)) return false;
+  const { method, asOf } = derivation;
+  if (typeof method !== "string" || method.trim() === "" || [...method].length > METHOD_MAX) return false;
+  return typeof asOf === "string" && (isCalendarDate(asOf) || parseInstant(asOf).ok);
+}
+
+/** What every relationship an owner answers keeps whatever was asked: its grounds as its kind is graded, and a
+ *  derivation exactly when its kind is derived, under the id made from it. */
+function itemConforms(item: Loose, kind: RegisteredKind): boolean {
+  if (!groundsConform(item.grounds, kind)) return false;
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  if (kind.class !== "derived") return item.derivation === undefined;
+  const derivation = item.derivation;
+  if (!derivationWellFormed(derivation)) return false;
+  const made = derivedRelationshipId(kind.name, item.from as Id<string>, item.to as Id<string>, {
+    method: derivation.method,
+    asOf: derivation.asOf,
+  });
+  return item.id === made;
 }
 
 const CONNECTION_LETTERS: readonly unknown[] = ["A", "B", "C", "D", null];
@@ -101,9 +138,31 @@ function groundsConform(grounds: unknown, kind: RegisteredKind): boolean {
   if (!isObject(grounds) || !isObject(grounds.basis)) return false;
   const cites = grounds.basis.cites;
   if (!Array.isArray(cites) || !cites.every((cited) => typeof cited === "string")) return false;
-  if (grounds.grade === null) return !kind.graded;
-  if (!kind.graded || !isObject(grounds.grade)) return false;
-  const { scale, letter } = grounds.grade;
+  // A declared relation and a hunch carry no grade of their own, so no end's grade either.
+  if (grounds.grade === null) return !kind.graded && grounds.ends === undefined;
+  if (!kind.graded || !gradeConforms(grounds.grade)) return false;
+  return grounds.ends === undefined || endsConform(grounds.ends);
+}
+
+/** Each end's grade conforms, and the weaker beside them is the weaker of the two by the one grade order: on a tie,
+ *  either end's. */
+// canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+// canon:nyrrff — A connection's one letter is the weaker end's, shown first, with each end's grade beside it; the grade's first part stays who asserts
+// canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
+function endsConform(ends: unknown): boolean {
+  if (!isObject(ends) || !gradeConforms(ends.from) || !gradeConforms(ends.to) || !gradeConforms(ends.weaker))
+    return false;
+  const [from, to, weaker] = [ends.from, ends.to, ends.weaker] as unknown as [Grade, Grade, Grade];
+  const authorOf = (grade: Grade): unknown => ("author" in grade ? grade.author : undefined);
+  const same = (a: Grade, b: Grade): boolean =>
+    a.scale === b.scale && a.letter === b.letter && authorOf(a) === authorOf(b);
+  return (same(weaker, from) || same(weaker, to)) && gradeRank(weaker) === gradeRank(weakerGrade(from, to));
+}
+
+/** A grade a relationship may carry: on the connection scale or as testimony. */
+function gradeConforms(grade: unknown): boolean {
+  if (!isObject(grade)) return false;
+  const { scale, letter } = grade;
   // A relationship is graded on the connection or the testimony scale, never on capture, which grades a copy.
   switch (scale) {
     // canon:gngw25 — Connection grade
@@ -112,7 +171,7 @@ function groundsConform(grounds: unknown, kind: RegisteredKind): boolean {
     // canon:6dyrxm — Testimony is the lowest grade and no other
     // canon:4vcan1 — Testimony
     case "testimony":
-      return letter === "D" && parseActor(grounds.grade.author).ok;
+      return letter === "D" && parseActor(grade.author).ok;
     // canon:8399w9 — Capture grade
     case "capture":
       return false;
@@ -176,4 +235,45 @@ function zonelessConforms(valid: Validity, undeterminedAt: boolean, moment: stri
     if (undeterminedAt ? notOut && notIn : holds) return true;
   }
   return false;
+}
+
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+export function rederive(
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: RederiveAsk,
+): Outcome<Relationship | null, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> {
+  const registry = Reader.of(reader).registry;
+  registry.close();
+  const dimension = registry.dimensions.get(owner);
+  if (dimension === undefined || dimension.rederive === null) return refuse("owner_unknown");
+  const read = dimension.rederive;
+  const kind = dimension.kinds.get(ask.kind);
+  const derivation = ask.derivation;
+  if (kind === undefined || kind.class !== "derived") return refuse("ask_malformed");
+  if (typeof ask.from !== "string" || typeof ask.to !== "string" || !isObject(derivation))
+    return refuse("ask_malformed");
+  if (!derivationWellFormed(derivation)) return refuse("ask_malformed");
+
+  const answer: unknown = read(ctx, ask);
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  if (isObject(answer) && typeof answer.then === "function") {
+    void Promise.resolve(answer).catch(() => undefined);
+    return refuse("answer_nonconforming");
+  }
+  if (isObject(answer) && answer.ok === false) return ownRefusal(answer.code);
+  if (!isObject(answer) || answer.ok !== true) return refuse("answer_nonconforming");
+  if (answer.value === null) return answer as Outcome<null, never>;
+  if (!rederivedConforms(answer.value, kind, owner, ask)) return refuse("answer_nonconforming");
+  return answer as Outcome<Relationship, never>;
+}
+
+/** A relationship derived again is the one asked: its kind, ends and derivation as asked, its owner, its id made from
+ *  them, its grounds as its kind is graded, and, no moment being asked, unmarked. */
+function rederivedConforms(item: unknown, kind: RegisteredKind, owner: PackageName, ask: RederiveAsk): boolean {
+  if (!isObject(item) || item.kind !== kind.name || item.owner !== owner) return false;
+  if (item.from !== ask.from || item.to !== ask.to || !isObject(item.derivation)) return false;
+  if (item.derivation.method !== ask.derivation.method || item.derivation.asOf !== ask.derivation.asOf) return false;
+  return itemConforms(item, kind) && validityConforms(item.valid, item.undeterminedAt, null);
 }

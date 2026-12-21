@@ -24,7 +24,7 @@ import {
   writeDocument,
   writeSchemaStamp,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext, CallerClass } from "@civicsmith/kernel-ops";
+import type { CallContext, CallerClass, Sight } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   allocateId,
@@ -62,9 +62,15 @@ import type {
   IdUnallocated,
   NotAccretive,
   PathMalformed,
+  ProjectsUnreadable,
   Promoted,
   Promotion,
   RecordHold,
+  ReplayUnsighted,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
   StampChanged,
   TeamUnreadable,
   TeamUnstated,
@@ -72,12 +78,14 @@ import type {
   VersionKey,
   Writer,
 } from "../contract.ts";
+import { flagUnseenCiters } from "./cascade.ts";
 import { anyError, runGate, type ScopedReader } from "./checks.ts";
 import { edgesTo, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
+import { keepFeedKey } from "./positions.ts";
 import {
   type BundleRow,
   bundleRow,
@@ -86,6 +94,7 @@ import {
   edgesIn,
   query,
   type Reach,
+  restrictionOf,
   textOf,
   type VersionRow,
   versionRow,
@@ -93,7 +102,7 @@ import {
   visible,
   type WriterReader,
 } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, TEXTS, VERSIONS } from "./tables.ts";
+import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
 import type { TypeValue } from "./types.ts";
 import { utf8Length } from "./words.ts";
 
@@ -154,51 +163,69 @@ const storedWriter = (writer: Writer): { readonly writer: string; readonly opera
 /** The live state of a bundle the hold reaches and the caller may see: its row, its live version and its view. */
 export type Live = { readonly row: BundleRow; readonly version: VersionRow; readonly view: BundleView };
 
-/** Reads a bundle's live state, or `null` when the hold does not reach it or the caller may not see it. */
+/** Reads a bundle's live state, or `null` when the hold does not reach it or the caller may not see it: its project's
+ *  bundle out of its sight, or a team-wide bundle restricted to projects none of which it sees. The view shows the
+ *  caller only the projects of a restriction it sees. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: string): Live | null {
-  if (ctx !== null && !visible(ctx.sight, reach.project)) return null;
+  const sight = ctx === null ? null : ctx.sight;
+  if (sight !== null && !visible(sight, reach.project)) return null;
   const row = bundleRow(reach, id);
   if (row === null) return null;
+  if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
   const version = versionRow(reach, id, row.version, writerReader(hold.kernel));
   if (version === null) throw new Error("record: a live bundle's version is held");
-  return { row, version, view: viewOf(reach, row, version) };
+  return { row, version, view: viewOf(reach, row, version, sight) };
 }
 
-// Reads the live view of a bundle in another scope the kernel holds a handle on, outside the write's transaction.
-function viewElsewhere(kernel: Kernel, scope: Scope, id: string): BundleView | null {
+// The reach of the record's handle on a team-wide scope, outside any transaction, or `null` when none is bound there.
+function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
   const store = kernel.handleOn(scope, null);
-  if (store === null) return null;
-  const reach: Reach = { store, scope, project: null, tx: null };
+  return store === null ? null : { store, scope, project: null, tx: null };
+}
+
+// Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
+// read), or `null`.
+function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
   const row = bundleRow(reach, id);
   if (row === null) return null;
+  if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
   const version = versionRow(reach, id, row.version, writerReader(kernel));
-  return version === null ? null : viewOf(reach, row, version);
+  return version === null ? null : viewOf(reach, row, version, sight);
 }
 
 /** The reader a check is given: a bundle's live view by id in the scopes it declared, looked for first where the
- *  write is and then in each team-wide scope. A project scope is read only on the write's own project. */
+ *  write is and then in each team-wide scope. A project scope is read only on the write's own project. Given a sight,
+ *  a bundle out of it reads exactly as one not held, so neither the gate's answer nor a check's findings tell that it
+ *  is there; the audit, the record's own read, passes none. */
 // canon:ta5ckm — A check is fed identical input wherever it runs
-export function readerFor(kernel: Kernel, reach: Reach): ScopedReader {
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function readerFor(kernel: Kernel, reach: Reach, sight: Sight | null): ScopedReader {
   return (scopes) =>
     (id): BundleView | null => {
       const allowed = (scope: Scope): boolean => scopes === "all" || scopes.includes(scope);
       if (allowed(reach.scope)) {
-        const row = bundleRow(reach, id);
-        if (row !== null) {
-          const version = versionRow(reach, id, row.version, writerReader(kernel));
-          if (version !== null) return viewOf(reach, row, version);
-        }
+        const view = viewIn(kernel, reach, id, sight);
+        if (view !== null) return view;
       }
       for (const scope of TEAM_WIDE) {
         if (scope === reach.scope || !allowed(scope)) continue;
-        const view = viewElsewhere(kernel, scope, id);
+        const elsewhere = teamWideReach(kernel, scope);
+        const view = elsewhere === null ? null : viewIn(kernel, elsewhere, id, sight);
         if (view !== null) return view;
       }
       return null;
     };
 }
 
-/** What the record's own checks are given for a subject written or held where the reach is. */
+// Whether a gated deletion removed the bundle where the reach is, and the sight given may see it.
+const deletedInSight = (reach: Reach, id: string, sight: Sight | null): boolean =>
+  deleted(reach, id) && (sight === null || visible(sight, reach.project, restrictionOf(reach, id)));
+
+/** What the record's own checks are given for a subject written or held where the reach is, as the sight given sees
+ *  the record (`null` for the record's own read): an edge to a bundle out of it does not resolve, as one to an id not
+ *  held, and a citer out of it is not counted. */
 export function ownContext(
   kernel: Kernel,
   reach: Reach,
@@ -206,8 +233,9 @@ export function ownContext(
   at: Instant | null,
   legacyReadable: boolean,
   creating: boolean,
+  sight: Sight | null,
 ): OwnContext {
-  const read: CheckReader = readerFor(kernel, reach)("all");
+  const read: CheckReader = readerFor(kernel, reach, sight)("all");
   return {
     kernel,
     at,
@@ -216,15 +244,17 @@ export function ownContext(
     // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
     // canon:aj9ta0 — Every edge's target resolves
     // canon:vts0jw — A deletion needs a reason, preservation and a cascade
+    // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     resolves: (target) =>
       read(target as Id<string>) !== null ||
-      deleted(reach, target) ||
+      deletedInSight(reach, target, sight) ||
       TEAM_WIDE.some((scope) => {
-        const store = scope === reach.scope ? null : kernel.handleOn(scope, null);
-        return store !== null && deleted({ store, scope, project: null, tx: null }, target);
+        const elsewhere = scope === reach.scope ? null : teamWideReach(kernel, scope);
+        return elsewhere !== null && deletedInSight(elsewhere, target, sight);
       }),
+    // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     citers: () =>
-      edgesTo(kernel, reach, subject)
+      edgesTo(kernel, reach, subject, sight)
         .filter((held) => held.derived.edge.status !== "severed" && held.derived.from !== subject)
         .map((held) => held.derived.from),
     citationsElsewhere: () => {
@@ -469,6 +499,7 @@ export type Landing = {
   readonly note: string | null;
   readonly at: Instant;
   readonly flagCleared: boolean;
+  readonly restrictedTo: readonly string[] | null;
 };
 
 const FEED_CHANGE: Readonly<Record<Landing["kind"], string>> = {
@@ -539,7 +570,16 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
       );
     }
   }
+  if (live && landing.row === null && landing.restrictedTo !== null) {
+    add(reach, RESTRICTIONS, {
+      bundle: landing.id,
+      project: reach.project,
+      projects: JSON.stringify(landing.restrictedTo),
+    });
+  }
   if (live) writeEdges(reach, landing.id, landing.subject.edges);
+  // A scope's first change is a creation, which lands here, so its feed's key is made before any position is read.
+  keepFeedKey(reach, hold.kernel.randomness);
   feed(
     reach,
     ctx,
@@ -617,6 +657,14 @@ export function divergenceOf(
 
 // ---- promote and judge ----
 
+type RestrictionCode =
+  | RestrictionMalformed
+  | RestrictionMisplaced
+  | RestrictionUnseen
+  | RestrictionNotProject
+  | ProjectsUnreadable
+  | ReplayUnsighted;
+
 type PromoteCode =
   | BundleUnknown
   | TypeNotOwned
@@ -637,6 +685,7 @@ type PromoteCode =
   | TeamUnreadable
   | TeamUnstated
   | TeamSlugMalformed
+  | RestrictionCode
   | ChecksFailed;
 
 type PromoteDetail = {
@@ -647,7 +696,12 @@ type PromoteDetail = {
   readonly storeCode?: string;
 };
 
-type Prepared = { readonly landing: Landing; readonly findings: readonly Finding[]; readonly live: VersionRow | null };
+type Prepared = {
+  readonly landing: Landing;
+  readonly findings: readonly Finding[];
+  readonly live: VersionRow | null;
+  readonly retiring: boolean;
+};
 
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 
@@ -729,6 +783,12 @@ function prepare(
   }
   if (type === undefined) return refuse("type_not_owned");
   const creating = kind === "create" || kind === "replay";
+  // Refused alike while judging: neither is something only a landing write is refused for.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  if (kind === "replay" && ctx.sight.projects !== "all") return refuse("replay_unsighted");
+  const restriction = restrictionAsked(kernel, target, reach, ctx);
+  if (!restriction.ok) return restriction;
+  const restrictedTo = restriction.value;
 
   const writerOf = writerReader(kernel);
   const resolves: VersionKey[] = [];
@@ -861,7 +921,7 @@ function prepare(
   });
   const givenHeld = files.value.held.map((file) => (file.path === DOCUMENT ? finalDocument : file));
   const newFiles = mergeFiles(baseFiles, givenHeld);
-  const replaces = live === null || base === null ? null : viewOf(reach, live.row, base);
+  const replaces = live === null || base === null ? null : viewOf(reach, live.row, base, ctx.sight);
   const findings = kind === "replay" ? read.findings : readDocument(finalText).findings;
   const subject = subjectOf(
     id,
@@ -886,8 +946,16 @@ function prepare(
   }
 
   // A replayed creation's instants are the past's, carried verbatim, so the write's own instant judges nothing.
-  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating);
-  const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach), own);
+  // A live revision that enters a retired state, whose citers out of the caller's sight are flagged once it lands.
+  const entered = subject.fields.current_state;
+  const retiring =
+    live !== null &&
+    !diverged &&
+    typeof entered === "string" &&
+    entered !== live.view.state &&
+    (type.schema(stamp.version)?.machine.retired.some((state) => state === entered) ?? false);
+  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating, ctx.sight);
+  const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged
     ? "diverged"
     : kind === "create"
@@ -915,10 +983,47 @@ function prepare(
       note: null,
       at,
       flagCleared: false,
+      restrictedTo,
     },
     findings: gate,
     live: live?.version ?? null,
+    retiring,
   });
+}
+
+/** The projects a creation asks its bundle's sight restricted to, or `null` when it asks none: only a team-wide
+ *  bundle's, at its creation, each a project's id, named once, at least one, and each a project its creator sees, so
+ *  that it can read what it made. A sight narrower than every project holds only projects; for one that is every
+ *  project, the project reader says which ids are projects. */
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function restrictionAsked(
+  kernel: Kernel,
+  target: Promotion["target"],
+  reach: Reach,
+  ctx: CallContext,
+): Outcome<
+  readonly string[] | null,
+  RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
+> {
+  const asked: unknown = "create" in target || "replay" in target ? target.restrictedTo : undefined;
+  if (asked === undefined) return accept(null);
+  if (reach.project !== null) return refuse("restriction_misplaced");
+  if (!Array.isArray(asked) || asked.length === 0) return refuse("restriction_malformed");
+  const projects = asked as readonly unknown[];
+  const named = (project: unknown): boolean =>
+    typeof project === "string" && project.trim() === project && project !== "";
+  if (!projects.every(named) || new Set(projects).size !== projects.length) return refuse("restriction_malformed");
+  const ids = projects as readonly Id<string>[];
+  const seen = ctx.sight.projects;
+  if (seen !== "all") {
+    if (!ids.every((project) => seen.includes(project))) return refuse("restriction_unseen");
+  } else {
+    const reader = kernel.projectReader;
+    if (reader === null) return refuse("projects_unreadable");
+    if (!ids.every((project) => reader(project) !== null)) return refuse("restriction_not_project");
+  }
+  return accept(Object.freeze([...ids]));
 }
 
 // Allocates a creation's id, or records a replayed creation's, once the gate has passed the write, so a refusal spends
@@ -969,8 +1074,9 @@ export function promote(
   if (!prepared.ok || anyError(prepared.value.findings)) {
     throw new Error("record: a creation is judged alike under its placeholder and its allocated id");
   }
-  const { landing, findings, live } = prepared.value;
+  const { landing, findings, live, retiring } = prepared.value;
   const version = land(hold, reach, ctx, landing);
+  if (retiring) flagUnseenCiters(hold.kernel, reach, ctx, landing.id, landing.at);
   if (landing.kind === "diverged" && live !== null && landing.base !== null) {
     const writerOf = writerReader(hold.kernel);
     const base = versionRow(reach, landing.id, landing.base, writerOf);
@@ -1005,7 +1111,10 @@ export function judge(
   given: RecordHold,
   ctx: CallContext,
   write: Promotion,
-): Outcome<readonly Finding[], BundleUnknown | TypeNotOwned | DocumentMissing | DocumentUnreadable | StampChanged> {
+): Outcome<
+  readonly Finding[],
+  BundleUnknown | TypeNotOwned | DocumentMissing | DocumentUnreadable | StampChanged | RestrictionCode
+> {
   const hold = Hold.of(given);
   const reach = readReach(hold);
   if (reach === null) return refuse("bundle_unknown");
@@ -1016,7 +1125,13 @@ export function judge(
       code === "bundle_unknown" ||
       code === "type_not_owned" ||
       code === "document_missing" ||
-      code === "stamp_changed"
+      code === "stamp_changed" ||
+      code === "restriction_malformed" ||
+      code === "restriction_misplaced" ||
+      code === "restriction_unseen" ||
+      code === "restriction_not_project" ||
+      code === "projects_unreadable" ||
+      code === "replay_unsighted"
     ) {
       return refuse(code);
     }
@@ -1093,8 +1208,8 @@ export function prepareOwnWrite(
     textReader(reach, live.row.id, files, texts),
     live.view,
   );
-  const own = ownContext(kernel, reach, live.row.id, at, false, false);
-  const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach), own);
+  const own = ownContext(kernel, reach, live.row.id, at, false, false, ctx.sight);
+  const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   return {
     landing: {
       id: live.row.id,
@@ -1111,6 +1226,7 @@ export function prepareOwnWrite(
       note,
       at,
       flagCleared: kind === "reevaluated",
+      restrictedTo: null,
     },
     findings,
   };

@@ -12,10 +12,13 @@ import type {
   Dimensions,
   DimensionsReader,
   HubBoundMalformed,
+  KindClass,
+  KindClassMalformed,
   KindNameMalformed,
   KindTaken,
   NeighboursRead,
   ReadMismatch,
+  RederiveRead,
   RegisteredKind,
   RelationshipKindName,
 } from "../contract.ts";
@@ -23,11 +26,29 @@ import { accept, refuse } from "./outcome.ts";
 
 const KIND_NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
-/** One registered dimension: its entry as listed, its kinds by name, and its read. */
+/** Each class of kind, and whether its relationships are graded. */
+const CLASS_GRADED: Readonly<Record<KindClass, boolean>> = {
+  evidenced: true,
+  derived: true,
+  declared: false,
+  hunch: false,
+};
+
+type RegisterCode =
+  | DimensionRegistered
+  | DimensionEmpty
+  | KindNameMalformed
+  | KindClassMalformed
+  | KindTaken
+  | ReadMismatch
+  | HubBoundMalformed;
+
+/** One registered dimension: its entry as listed, its kinds by name, its read, and its re-derivation. */
 export type Registered = {
   readonly entry: DimensionEntry;
   readonly kinds: ReadonlyMap<string, RegisteredKind>;
   readonly read: NeighboursRead | null;
+  readonly rederive: RederiveRead | null;
 };
 
 /** The registry at run time. */
@@ -66,15 +87,12 @@ export class Registry {
   register(
     hold: Hold,
     declaration: DimensionDeclaration,
-  ): Outcome<
-    readonly RelationshipKindName[],
-    DimensionRegistered | DimensionEmpty | KindNameMalformed | KindTaken | ReadMismatch | HubBoundMalformed,
-    { readonly heldBy?: PackageName; readonly kind?: string }
-  > {
+  ): Outcome<readonly RelationshipKindName[], RegisterCode, { readonly heldBy?: PackageName; readonly kind?: string }> {
     this.#open();
     const owner = hold.owner;
     if (this.dimensions.has(owner)) return refuse("dimension_registered");
     const { recordTypes, relationshipKinds, neighbours } = declaration;
+    const rederive = declaration.rederive ?? null;
     if (recordTypes.length === 0 && relationshipKinds.length === 0) return refuse("dimension_empty");
     if ((relationshipKinds.length === 0) !== (neighbours === null)) return refuse("read_mismatch");
 
@@ -89,6 +107,13 @@ export class Registry {
     const kinds = new Map<string, RegisteredKind>();
     for (const kind of relationshipKinds) {
       if (!KIND_NAME.test(kind.name)) return refuse("kind_name_malformed", { kind: kind.name });
+      // A kind's class says what its relationships rest on; absent, a graded kind is evidenced and an ungraded one a
+      // hunch's, as before classes were named.
+      // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+      // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+      const kindClass: unknown = kind.class === undefined ? (kind.graded ? "evidenced" : "hunch") : kind.class;
+      if (!Object.hasOwn(CLASS_GRADED, kindClass as string) || CLASS_GRADED[kindClass as KindClass] !== kind.graded)
+        return refuse("kind_class_malformed", { kind: kind.name });
       // canon:n3kccs — A hub is named "too common to walk" by its measured size
       if (!Number.isSafeInteger(kind.hubBound) || kind.hubBound < 1)
         return refuse("hub_bound_malformed", { kind: kind.name });
@@ -98,9 +123,18 @@ export class Registry {
       if (kinds.has(kind.name)) return refuse("kind_taken", { kind: kind.name });
       kinds.set(
         kind.name,
-        Object.freeze({ name: kind.name as RelationshipKindName, graded: kind.graded, hubBound: kind.hubBound }),
+        Object.freeze({
+          name: kind.name as RelationshipKindName,
+          graded: kind.graded,
+          hubBound: kind.hubBound,
+          class: kindClass as KindClass,
+        }),
       );
     }
+    // A derived kind's relationships are re-derived on request, so a dimension with one declares how, and only then.
+    // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+    const derives = [...kinds.values()].some((kind) => kind.class === "derived");
+    if (derives !== (rederive !== null)) return refuse("read_mismatch");
 
     // Nothing is kept until every check has passed, so a refusal registers nothing.
     const entry: DimensionEntry = Object.freeze({
@@ -108,7 +142,7 @@ export class Registry {
       recordTypes: Object.freeze([...recordTypes]) as readonly ObjectTypeName[],
       relationshipKinds: Object.freeze([...kinds.values()]),
     });
-    this.dimensions.set(owner, { entry, kinds, read: neighbours });
+    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive });
     for (const type of types) this.#typeOwners.set(type, owner);
     for (const name of kinds.keys()) this.kindOwners.set(name, owner);
     return accept(Object.freeze(entry.relationshipKinds.map((kind) => kind.name)));
@@ -165,11 +199,7 @@ export function dimensionsReader(dimensions: Dimensions): DimensionsReader {
 export function registerDimension(
   hold: DimensionHold,
   declaration: DimensionDeclaration,
-): Outcome<
-  readonly RelationshipKindName[],
-  DimensionRegistered | DimensionEmpty | KindNameMalformed | KindTaken | ReadMismatch | HubBoundMalformed,
-  { readonly heldBy?: PackageName; readonly kind?: string }
-> {
+): Outcome<readonly RelationshipKindName[], RegisterCode, { readonly heldBy?: PackageName; readonly kind?: string }> {
   const own = Hold.of(hold);
   return own.registry.register(own, declaration);
 }

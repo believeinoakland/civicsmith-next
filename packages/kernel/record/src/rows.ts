@@ -16,13 +16,15 @@ import {
   type Row,
   read,
   run,
+  type SqlValue,
   type Statement,
   sql,
+  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { BundleView, Edge, EdgeKind, EdgeStatus, HeldFile, StateName, VersionKey, Writer } from "../contract.ts";
 import type { Place } from "./kernel.ts";
-import { BUNDLES, DELETIONS, TEXTS, VERSIONS } from "./tables.ts";
+import { BUNDLES, DELETIONS, RELEASES, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
 
 /** The path of a bundle's document. */
 export const DOCUMENT = "bundle.md";
@@ -157,6 +159,108 @@ export function textOf(reach: Reach, bundle: string, sha256: Sha256Hex): string 
   return row === undefined ? null : String(row.text);
 }
 
+/** The projects a bundle's sight is restricted to, as a stored list reads (`null` for none, or for a value that is
+ *  no list, which the record never writes). */
+export function restrictionIn(stored: unknown): readonly Id<string>[] | null {
+  if (stored === null || stored === undefined) return null;
+  const projects: unknown = JSON.parse(String(stored));
+  if (!Array.isArray(projects)) throw new Error("record: a held restriction is a list");
+  return Object.freeze(projects.map((project) => String(project) as Id<string>));
+}
+
+/** The projects the bundle's sight is restricted to where the reach is, or `null` when it is not restricted or its
+ *  restriction was released. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function restrictionOf(reach: Reach, bundle: string): readonly Id<string>[] | null {
+  const [row] = query(
+    reach,
+    sql`SELECT r.projects FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND r.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle)`,
+  );
+  return restrictionIn(row?.projects);
+}
+
+/** The projects the bundle's sight was restricted to at its creation, whether or not it was released since, or `null`
+ *  when it never was. */
+export function restrictionHeld(reach: Reach, bundle: string): readonly Id<string>[] | null {
+  const [row] = query(
+    reach,
+    sql`SELECT projects FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
+  );
+  return restrictionIn(row?.projects);
+}
+
+/** The projects of a restriction a caller of that sight is shown: those it sees (every one, to a caller who sees every
+ *  project, or to the record's own reads, which pass no sight), so that a restriction names no project out of its
+ *  sight. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function shownTo(sight: Sight | null, restrictedTo: readonly Id<string>[] | null): readonly Id<string>[] | null {
+  if (restrictedTo === null || sight === null || sight.projects === "all") return restrictedTo;
+  const seen = sight.projects;
+  return Object.freeze(restrictedTo.filter((project) => seen.includes(project)));
+}
+
+/** What a statement binds or names: a table of the record's own, or a value. */
+type Part = TableDeclaration | SqlValue;
+
+/** A piece of a statement, its text around what it binds, set into a statement by `statement`. Its text is the
+ *  record's own, never a caller's. */
+export class Fragment {
+  readonly text: readonly string[];
+  readonly parts: readonly Part[];
+
+  constructor(text: readonly string[], parts: readonly Part[]) {
+    this.text = text;
+    this.parts = parts;
+  }
+}
+
+/** Builds a statement through the store's `sql`, each fragment interpolated set in as its text and parts. */
+export function statement(text: TemplateStringsArray, ...parts: readonly (Part | Fragment)[]): Statement {
+  const pieces: string[] = [text[0] ?? ""];
+  const bound: Part[] = [];
+  const append = (piece: string): void => {
+    pieces[pieces.length - 1] = `${pieces[pieces.length - 1] ?? ""}${piece}`;
+  };
+  parts.forEach((part, i) => {
+    if (part instanceof Fragment) {
+      append(part.text[0] ?? "");
+      part.parts.forEach((inner, j) => {
+        bound.push(inner);
+        pieces.push(part.text[j + 1] ?? "");
+      });
+    } else {
+      bound.push(part);
+      pieces.push("");
+    }
+    append(text[i + 1] ?? "");
+  });
+  return sql(Object.assign([...pieces], { raw: [...pieces] }) as unknown as TemplateStringsArray, ...bound);
+}
+
+/** The bundle columns a sight condition is written against. */
+export type BundleColumn = "f.bundle" | "b.id" | "e.source";
+
+/** The condition, for a statement's `WHERE`, that a team-wide bundle named by the column is in the sight given: no
+ *  restriction holds it, or its restriction was released, or the sight holds one of its projects or every project. A
+ *  `null` sight is the record's own read, which every bundle is in. Applied in the statement itself, so a page, its
+ *  limit and its offset count only what the caller may see. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function inSight(sight: Sight | null, column: BundleColumn): Fragment {
+  const every = sight === null || sight.projects === "all" ? 1 : 0;
+  const seen = JSON.stringify(sight === null || sight.projects === "all" ? [] : sight.projects);
+  return new Fragment(
+    [
+      "(",
+      ` = 1 OR NOT EXISTS (SELECT 1 FROM `,
+      ` AS r WHERE r.bundle = ${column} AND NOT EXISTS (SELECT 1 FROM `,
+      " AS l WHERE l.bundle = r.bundle) AND NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
+      "))))) ",
+    ],
+    [every, RESTRICTIONS, RELEASES, seen],
+  );
+}
+
 /** Whether a gated deletion removed the bundle where the reach is. */
 export function deleted(reach: Reach, bundle: string): boolean {
   return (
@@ -206,8 +310,9 @@ export function edgesIn(fields: Readonly<Record<string, unknown>>): {
   return { edges, malformed };
 }
 
-/** The live row's view, read from the version given (the live one when none is) and its document. */
-export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow): BundleView {
+/** The live row's view, read from the version given (the live one when none is) and its document, its restriction
+ *  shown as the sight given is shown it. */
+export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow, sight: Sight | null): BundleView {
   const documentFile = version.files.find((file) => file.path === DOCUMENT);
   const documentText = documentFile === undefined ? null : textOf(reach, bundle.id, documentFile.sha256);
   const parsed: ReadDocument =
@@ -228,14 +333,19 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow): Bu
     edges: edgesIn(fields).edges,
     files: version.files,
     openAnnotations: bundle.openAnnotations,
+    restrictedTo: shownTo(sight, restrictionOf(reach, bundle.id)),
   });
 }
 
 /** Whether a caller of that sight may see a bundle recorded under the project (`null` for team-wide material, which
- *  every caller sees). A project the caller sees only as a skeleton is out of sight here: the record holds no
- *  skeleton material. */
+ *  every caller sees, unless its sight is restricted to named projects and not released: then only a caller who sees
+ *  one of them). A project the caller sees only as a skeleton is out of sight here: the record holds no skeleton
+ *  material. Used for one bundle at a time; a page applies `inSight` in its statement. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function visible(sight: Sight, project: string | null): boolean {
-  if (project === null || sight.projects === "all") return true;
-  return sight.projects.includes(project as Id<string>);
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function visible(sight: Sight, project: string | null, restrictedTo: readonly string[] | null = null): boolean {
+  if (sight.projects === "all") return true;
+  const seen = sight.projects;
+  if (project !== null) return seen.includes(project as Id<string>);
+  return restrictedTo === null || restrictedTo.some((one) => seen.includes(one as Id<string>));
 }

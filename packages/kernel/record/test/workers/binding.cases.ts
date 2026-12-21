@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindRecordPackage,
-  changesAfter,
+  changesForProjection,
   createRecord,
   declareMechanicalOperation,
   RECORD_PACKAGE,
@@ -64,7 +64,9 @@ export const Cases = casesObject({
       registerTeamReader(w.record, () => null),
       "team_reader_registered",
     );
-    assert.ok(value(registerTeamReader(createRecord(w.clock), () => null)));
+    assert.ok(
+      value(registerTeamReader(createRecord(w.clock, { fill: (bytes) => crypto.getRandomValues(bytes) }), () => null)),
+    );
   },
 
   // canon:8cyw13 — The vocabulary of edge kinds is closed
@@ -121,7 +123,7 @@ export const Cases = casesObject({
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "every registration is made at startup: once the record serves a call, one throws": async (s) => {
     const w = await world(s);
-    assert.ok(changesAfter(w.notes, null, 10));
+    assert.ok(changesForProjection(w.notes, null, 10));
     assert.throws(() => registerCheck(w.notes, check), TypeError);
     assert.throws(() => registerAuditCheck(w.notes, { ...check, judge: async () => [] }), TypeError);
     assert.throws(() => registerEdgeKind(w.notes, "supports", "the dependent leans on it"), TypeError);

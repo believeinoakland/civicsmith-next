@@ -56,8 +56,8 @@ test("registering returns the kinds' names in the order declared, and the reader
       owner: pkg("people"),
       recordTypes: ["person", "role"],
       relationshipKinds: [
-        { name: "worked_with", graded: true, hubBound: 500 },
-        { name: "hunch_tie", graded: false, hubBound: 1000 },
+        { name: "worked_with", graded: true, hubBound: 500, class: "evidenced" },
+        { name: "hunch_tie", graded: false, hubBound: 1000, class: "hunch" },
       ],
     },
     { owner: pkg("money"), recordTypes: ["payment"], relationshipKinds: [] },

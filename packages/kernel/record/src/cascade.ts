@@ -22,7 +22,7 @@ import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PAGE_LIMIT } from "./reads.ts";
-import { bundleRow, bundleRows, query, type Reach, visible } from "./rows.ts";
+import { bundleRow, bundleRows, inSight, query, type Reach, restrictionOf, statement, visible } from "./rows.ts";
 import { BUNDLES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
@@ -43,29 +43,54 @@ export function flagDependents(
 ): { readonly flagged: readonly Id<string>[]; readonly unreached: readonly Id<string>[] } {
   const sources = new Set<Id<string>>();
   const unreached = new Set<Id<string>>();
-  for (const held of edgesTo(kernel, reach, event.source)) {
+  for (const held of edgesTo(kernel, reach, event.source, null)) {
     if (held.derived.from === event.source) continue;
     if (held.project === reach.project && bundleRow(reach, held.derived.from) !== null) sources.add(held.derived.from);
-    else if (visible(ctx.sight, held.project)) unreached.add(held.derived.from);
+    else if (visible(ctx.sight, held.project, held.restrictedTo)) unreached.add(held.derived.from);
   }
+  // Every dependent is flagged; those the caller may not see are flagged and not named.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const flagged: Id<string>[] = [];
   for (const id of [...sources].sort()) {
-    const row = bundleRow(reach, id);
-    if (row === null) throw new Error("record: a dependent found where the reach is is held there");
-    write(
-      reach,
-      sql`UPDATE ${BUNDLES} SET flag_at = ${at}, flag_cause = ${event.cause}, flag_source = ${event.source} WHERE id = ${id} AND flag_at IS NULL`,
-    );
-    feed(
-      reach,
-      ctx,
-      { bundle: id, type: row.type, change: "flagged", entry: `${event.cause}:${event.source}:${at}` },
-      row.version,
-      at,
-    );
-    flagged.push(id);
+    flagOne(reach, ctx, id, event, at);
+    if (visible(ctx.sight, reach.project, restrictionOf(reach, id))) flagged.push(id);
   }
   return { flagged, unreached: [...unreached].sort() };
+}
+
+// Sets the flag on one live bundle where the reach is, unless it carries one, and adds its feed row.
+function flagOne(reach: Reach, ctx: CallContext, id: string, event: CascadeEvent, at: Instant): void {
+  const row = bundleRow(reach, id);
+  if (row === null) throw new Error("record: a dependent found where the reach is is held there");
+  write(
+    reach,
+    sql`UPDATE ${BUNDLES} SET flag_at = ${at}, flag_cause = ${event.cause}, flag_source = ${event.source} WHERE id = ${id} AND flag_at IS NULL`,
+  );
+  feed(
+    reach,
+    ctx,
+    { bundle: id, type: row.type, change: "flagged", entry: `${event.cause}:${event.source}:${at}` },
+    row.version,
+    at,
+  );
+}
+
+/** Flags, in a retirement's commit, each live citer of the retired bundle held where the reach is that the caller may
+ *  not see: its retirement was not refused on their account, so those who see them re-evaluate what they rest on. The
+ *  cause is the change in the retired bundle's status. A citer held in another scope is not reached by this commit. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:cqpe2q — A cascade flags every direct dependent
+export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext, bundle: string, at: Instant): void {
+  const event: CascadeEvent = { cause: "source_status", source: bundle as Id<string> };
+  const unseen = new Set<string>();
+  for (const held of edgesTo(kernel, reach, bundle, null)) {
+    const from = held.derived.from;
+    if (from === bundle || held.derived.edge.status === "severed") continue;
+    if (visible(ctx.sight, held.project, held.restrictedTo)) continue;
+    if (held.project === reach.project && bundleRow(reach, from) !== null) unseen.add(from);
+  }
+  for (const id of [...unseen].sort()) flagOne(reach, ctx, id, event, at);
 }
 
 // canon:aef3q8 — What sets off a cascade
@@ -135,9 +160,12 @@ export function agedFlags(
     return { flags: [], next: from };
   }
   const cutoff = instantAt(hold.kernel.clock.now() - ageMilliseconds, "millisecond");
+  // A flag on a bundle the caller may not see is not surfaced to it, nor counted in the page or its position.
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const rows = bundleRows(
     reach,
-    sql`SELECT * FROM ${BUNDLES} WHERE project IS ${reach.project} AND flag_at IS NOT NULL AND flag_at < ${cutoff} ORDER BY flag_at, id LIMIT ${size} OFFSET ${from}`,
+    statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND b.flag_at IS NOT NULL AND b.flag_at < ${cutoff} AND ${inSight(ctx.sight, "b.id")} ORDER BY b.flag_at, b.id LIMIT ${size} OFFSET ${from}`,
   );
   const flags: ReevaluationFlag[] = rows.map((row) => {
     const setAt = row.flagAt as Instant;
@@ -147,7 +175,7 @@ export function agedFlags(
     });
     return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
   });
-  return { flags, next: from + flags.length };
+  return { flags, next: from + rows.length };
 }
 
 // The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows.
