@@ -12,6 +12,7 @@ description: Building or changing one Civicsmith package: writing code to its co
 
 ## While building
 - A requirement that is unclear, missing or contradicted is a question on its entry (`canon ask <key> file --kind question`), raised and left open. Never settle it in code. If work can go on around it, go on.
+- Who answers it (harvest map §6 item 208): a technical question (where code lives, interfaces, data shapes, units, caching, internal mechanics, a reading that changes nothing a member sees) is decided by the coordinating session under Bob's delegation. Only a question that changes what members or teams see, can do or are refused, or touches the product's values or trust posture, the Foundation, or a ruling of Bob's, goes to Bob. Say in the question which kind it is.
 - Use another package only through an item of its contract.
 - When unsure how to do something, look at how the old code (`neobobkrause/civicsmith-copy`, read-only) and its tests did it: they hold lessons in design and UX. The canon decides what. A product choice the old code makes and the canon does not is a question on the entry, and anything borrowed is checked against the entries it touches.
 - Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
