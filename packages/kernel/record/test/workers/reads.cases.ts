@@ -224,6 +224,7 @@ export const Cases = casesObject({
         by: "ann",
         class: "interface",
         at: "2026-12-21T09:30:00.250Z",
+        restrictedTo: null,
       },
     );
     const second = changesAfter(w.notes, first.next, 10);

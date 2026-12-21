@@ -22,7 +22,7 @@ import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PAGE_LIMIT } from "./reads.ts";
-import { bundleRow, bundleRows, query, type Reach, visible } from "./rows.ts";
+import { bundleRow, bundleRows, query, type Reach, restrictionOf, visible } from "./rows.ts";
 import { BUNDLES, FEED } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { feed, land, liveOf, prepareOwnWrite, readReach, write, writeReach } from "./write.ts";
@@ -46,8 +46,9 @@ export function flagDependents(
   for (const held of edgesTo(kernel, reach, event.source)) {
     if (held.derived.from === event.source) continue;
     if (held.project === reach.project && bundleRow(reach, held.derived.from) !== null) sources.add(held.derived.from);
-    else if (visible(ctx.sight, held.project)) unreached.add(held.derived.from);
+    else if (visible(ctx.sight, held.project, held.restrictedTo)) unreached.add(held.derived.from);
   }
+  // Every dependent is flagged; those the caller may not see are flagged and not named.
   const flagged: Id<string>[] = [];
   for (const id of [...sources].sort()) {
     const row = bundleRow(reach, id);
@@ -63,7 +64,7 @@ export function flagDependents(
       row.version,
       at,
     );
-    flagged.push(id);
+    if (visible(ctx.sight, reach.project, restrictionOf(reach, id))) flagged.push(id);
   }
   return { flagged, unreached: [...unreached].sort() };
 }
@@ -139,7 +140,9 @@ export function agedFlags(
     reach,
     sql`SELECT * FROM ${BUNDLES} WHERE project IS ${reach.project} AND flag_at IS NOT NULL AND flag_at < ${cutoff} ORDER BY flag_at, id LIMIT ${size} OFFSET ${from}`,
   );
-  const flags: ReevaluationFlag[] = rows.map((row) => {
+  // A flag on a bundle the caller may not see is not surfaced to it.
+  const seen = rows.filter((row) => visible(ctx.sight, reach.project, restrictionOf(reach, row.id)));
+  const flags: ReevaluationFlag[] = seen.map((row) => {
     const setAt = row.flagAt as Instant;
     const event: CascadeEvent = Object.freeze({
       cause: row.flagCause as CascadeEvent["cause"],
@@ -147,7 +150,7 @@ export function agedFlags(
     });
     return Object.freeze({ bundle: row.id, setAt, event, later: laterEvents(reach, row.id, setAt, event) });
   });
-  return { flags, next: from + flags.length };
+  return { flags, next: from + rows.length };
 }
 
 // The events that reached a flagged bundle after the one that set its flag, oldest first, from its feed rows.

@@ -65,6 +65,8 @@ import type {
   Promoted,
   Promotion,
   RecordHold,
+  RestrictionMalformed,
+  RestrictionMisplaced,
   StampChanged,
   TeamUnreadable,
   TeamUnstated,
@@ -93,7 +95,7 @@ import {
   visible,
   type WriterReader,
 } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, TEXTS, VERSIONS } from "./tables.ts";
+import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
 import type { TypeValue } from "./types.ts";
 import { utf8Length } from "./words.ts";
 
@@ -161,7 +163,10 @@ export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: st
   if (row === null) return null;
   const version = versionRow(reach, id, row.version, writerReader(hold.kernel));
   if (version === null) throw new Error("record: a live bundle's version is held");
-  return { row, version, view: viewOf(reach, row, version) };
+  const view = viewOf(reach, row, version);
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  if (ctx !== null && !visible(ctx.sight, reach.project, view.restrictedTo)) return null;
+  return { row, version, view };
 }
 
 // Reads the live view of a bundle in another scope the kernel holds a handle on, outside the write's transaction.
@@ -469,6 +474,7 @@ export type Landing = {
   readonly note: string | null;
   readonly at: Instant;
   readonly flagCleared: boolean;
+  readonly restrictedTo: readonly string[] | null;
 };
 
 const FEED_CHANGE: Readonly<Record<Landing["kind"], string>> = {
@@ -538,6 +544,13 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
         sql`UPDATE ${BUNDLES} SET flag_at = NULL, flag_cause = NULL, flag_source = NULL WHERE id = ${landing.id}`,
       );
     }
+  }
+  if (live && landing.row === null && landing.restrictedTo !== null) {
+    add(reach, RESTRICTIONS, {
+      bundle: landing.id,
+      project: reach.project,
+      projects: JSON.stringify(landing.restrictedTo),
+    });
   }
   if (live) writeEdges(reach, landing.id, landing.subject.edges);
   feed(
@@ -637,6 +650,8 @@ type PromoteCode =
   | TeamUnreadable
   | TeamUnstated
   | TeamSlugMalformed
+  | RestrictionMalformed
+  | RestrictionMisplaced
   | ChecksFailed;
 
 type PromoteDetail = {
@@ -729,6 +744,9 @@ function prepare(
   }
   if (type === undefined) return refuse("type_not_owned");
   const creating = kind === "create" || kind === "replay";
+  const restriction = restrictionAsked(target, reach);
+  if (!restriction.ok && !judging) return restriction;
+  const restrictedTo = restriction.ok ? restriction.value : null;
 
   const writerOf = writerReader(kernel);
   const resolves: VersionKey[] = [];
@@ -915,10 +933,29 @@ function prepare(
       note: null,
       at,
       flagCleared: false,
+      restrictedTo,
     },
     findings: gate,
     live: live?.version ?? null,
   });
+}
+
+/** The projects a creation asks its bundle's sight restricted to, or `null` when it asks none: only a team-wide
+ *  bundle's, at its creation, and each a project's id, named once, at least one. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+function restrictionAsked(
+  target: Promotion["target"],
+  reach: Reach,
+): Outcome<readonly string[] | null, RestrictionMalformed | RestrictionMisplaced> {
+  const asked: unknown = "create" in target || "replay" in target ? target.restrictedTo : undefined;
+  if (asked === undefined) return accept(null);
+  if (reach.project !== null) return refuse("restriction_misplaced");
+  if (!Array.isArray(asked) || asked.length === 0) return refuse("restriction_malformed");
+  const projects = asked as readonly unknown[];
+  const named = (project: unknown): boolean =>
+    typeof project === "string" && project.trim() === project && project !== "";
+  if (!projects.every(named) || new Set(projects).size !== projects.length) return refuse("restriction_malformed");
+  return accept(Object.freeze([...(projects as readonly string[])]));
 }
 
 // Allocates a creation's id, or records a replayed creation's, once the gate has passed the write, so a refusal spends
@@ -1111,6 +1148,7 @@ export function prepareOwnWrite(
       note,
       at,
       flagCleared: kind === "reevaluated",
+      restrictedTo: null,
     },
     findings,
   };

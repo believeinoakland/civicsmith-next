@@ -139,7 +139,8 @@ export const bindRecordPackage: <S extends Scope>(
  *  handle: every read and write through it reaches that project's bundles, and every bundle it creates is recorded
  *  under that project. A project-scoped package's hold reaches no bundle until it is opened so, and a write through
  *  one not opened is a defect and throws. The hold of a package in another scope is returned as it is: its bundles
- *  are team-wide, recorded under no project. */
+ *  are team-wide, recorded under no project, and seen by every caller unless a bundle's sight was restricted to named
+ *  projects at its creation (`Creation.restrictedTo`). */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const onProject: (hold: RecordHold, project: Id<string>) => RecordHold = onProjectImpl;
@@ -306,8 +307,9 @@ export type HeldFile = InlineFile | LargeFile;
 
 /** A bundle as a reader starts from it: its id, type, schema stamp, current state, the project it is recorded under
  *  (or `null`), its live version and when that version was promoted, its front matter fields and the body of its state
- *  surface, its edges, the files of its live version, and the count of its pending annotations as its last write
- *  left it (writing an annotation does not refresh it; the bundle's next write does). */
+ *  surface, its edges, the files of its live version, the count of its pending annotations as its last write left it
+ *  (writing an annotation does not refresh it; the bundle's next write does), and the projects its sight is restricted
+ *  to (`null` when it is not restricted). */
 // canon:8zs8ab — A reader can start from the state surface alone
 // canon:wa7b0w — Lifecycle state lives in front matter only
 // canon:frq7dw — Writing an annotation does not promote its target
@@ -324,9 +326,11 @@ export type BundleView = {
   readonly edges: readonly Edge[];
   readonly files: readonly HeldFile[];
   readonly openAnnotations: number;
+  readonly restrictedTo: readonly Id<string>[] | null;
 };
 
-/** No bundle of that id is held where the hold reaches, or the caller may not see it, or it was removed by a gated
+/** No bundle of that id is held where the hold reaches, or the caller may not see it (its project's, or, for a
+ *  team-wide bundle restricted to named projects, none of them, is in the caller's sight), or it was removed by a gated
  *  deletion; the three are not told apart. A deleted bundle's history stays readable through `bundleHistory`. */
 export type BundleUnknown = "bundle_unknown";
 /** The bundle's live version holds no file at that path. */
@@ -390,7 +394,8 @@ export type Branch = {
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
  *  `null` while it is live), and the position to read the next page after; or refuses as `readBundle` does, except
- *  that a deleted bundle the context may see is answered. Facts only: why the team has the bundle is answered from what
+ *  that a deleted bundle the context may see is answered: a restricted bundle's history, after its deletion too, is
+ *  seen only as the bundle was. Facts only: why the team has the bundle is answered from what
  *  it holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -412,7 +417,8 @@ export const bundleHistory: (
 > = bundleHistoryImpl;
 
 /** Takes a package's hold, the call's context and a bundle's id, and returns every edge whose target it is, from the
- *  bundles the context may see, as their front matter holds them now; or refuses as `readBundle` does. */
+ *  bundles the context may see (a restricted dependent only when it sees one of its projects), as their front matter
+ *  holds them now; or refuses as `readBundle` does. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export const dependentsOf: (
   hold: RecordHold,
@@ -574,19 +580,37 @@ export type GivenFile =
   | { readonly held: "inline"; readonly path: string; readonly text: string; readonly sha256: Sha256Hex | null }
   | { readonly held: "large"; readonly path: string; readonly sha256: Sha256Hex; readonly bytes: number };
 
-/** A bundle to be created: one of the package's types, the year its id carries, and its slug (or `null`). The record
- *  allocates the id and writes it into the document, with the producing team the instance has recorded written over
- *  whatever the document states. Only while none is recorded is the document's own statement of its team kept. */
+/** A bundle to be created: one of the package's types, the year its id carries, its slug (or `null`), and, for a
+ *  team-wide bundle only, the projects its sight is restricted to. The record allocates the id and writes it into the
+ *  document, with the producing team the instance has recorded written over whatever the document states. Only while
+ *  none is recorded is the document's own statement of its team kept.
+ *
+ *  A restricted bundle, such as the norm bundle a confidential policy's source keeps in the meaning scope, is seen,
+ *  through every read, its history and its dependents, the change feed read under a context, and the flags and
+ *  citations a write names, only by a caller whose sight holds one of those projects, or every project. The
+ *  restriction is fixed at creation and kept after a gated deletion; it is never widened or narrowed. It limits who
+ *  sees the bundle, not what cites it: a bundle that may be seen more widely can hold an edge naming it, and that edge's
+ *  target id is seen with its holder. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:vp9bes — A write that must name its producing team is never given a default
-export type Creation = { readonly create: ObjectTypeName; readonly year: number; readonly slug: Slug | null };
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export type Creation = {
+  readonly create: ObjectTypeName;
+  readonly year: number;
+  readonly slug: Slug | null;
+  readonly restrictedTo?: readonly Id<string>[];
+};
 
-/** A creation replayed from the past: one of the package's types and the id its past bytes carry. The files are
- *  written as given, byte for byte, the producing team they state included; the record allocates no id and stamps no
- *  team. */
+/** A creation replayed from the past: one of the package's types, the id its past bytes carry, and, as for a creation,
+ *  the projects its sight is restricted to, if any. The files are written as given, byte for byte, the producing team
+ *  they state included; the record allocates no id and stamps no team. */
 // canon:5mzwff — A replayed creation carries the past's bytes verbatim
-export type Replaying = { readonly replay: ObjectTypeName; readonly id: Id<string> };
+export type Replaying = {
+  readonly replay: ObjectTypeName;
+  readonly id: Id<string>;
+  readonly restrictedTo?: readonly Id<string>[];
+};
 
 /** A revision: the bundle, and the version the writer started from. The revision keeps the producing team its creation
  *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. */
@@ -704,6 +728,13 @@ export type TeamUnreadable = "team_unreadable";
 /** A creation was asked while the instance records no producing team, and its document states none. */
 // canon:vp9bes — A write that must name its producing team is never given a default
 export type TeamUnstated = "team_unstated";
+/** A creation asks its bundle restricted while the hold is on a project: a project's bundle is already seen only by the
+ *  project's participants. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export type RestrictionMisplaced = "restriction_misplaced";
+/** The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty
+ *  string without surrounding space, named once. */
+export type RestrictionMalformed = "restriction_malformed";
 /** A check found an error in what the write would leave; nothing was written. The detail carries every finding. */
 // canon:vnmq1y — Every change to a bundle goes through one write path
 // canon:63d8g8 — The checks run against what was written, before anything is presented or promoted
@@ -753,6 +784,8 @@ export const promote: (
   | TeamUnreadable
   | TeamUnstated
   | TeamSlugMalformed
+  | RestrictionMalformed
+  | RestrictionMisplaced
   | ChecksFailed,
   {
     readonly findings?: readonly Finding[];
@@ -811,7 +844,7 @@ export type TransitionUnauthored = "transition_unauthored";
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export type ReasonMissing = "reason_missing";
 /** The state entered is retired and a live edge cites the bundle; the detail names the citing bundles the caller may
- *  see. The citation is withdrawn first, by the path its kind has. The edges read are those held where the hold is and
+ *  see, a restricted one only when it sees one of its projects. The citation is withdrawn first, by the path its kind has. The edges read are those held where the hold is and
  *  in each team-wide scope; a citation held in another project's scope is not yet seen. A revision through `promote`
  *  that enters a retired state is refused by the gate alike, with `checks_failed`. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
@@ -865,7 +898,8 @@ export type DeletionEntry = {
 };
 
 /** What a gated deletion answers: its deletion-record entry, the bundles its cascade flagged, and the dependents it saw
- *  held in another scope, which its commit cannot flag and which it names so that their removal is not silent. */
+ *  held in another scope, which its commit cannot flag and which it names so that their removal is not silent. Both
+ *  name only bundles the caller may see; a restricted dependent it may not see is flagged all the same. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Deleted = {
   readonly landed: "deleted";
@@ -1023,7 +1057,8 @@ export type ReevaluationFlag = {
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and an event, and sets the re-evaluation flag, with its instant and the event, on every bundle with a
- *  live or severed edge to the source, one hop and no further; returns the bundles flagged, or refuses. Whether the
+ *  live or severed edge to the source, one hop and no further; returns the bundles flagged that the caller may see, or
+ *  refuses. Whether the
  *  flag reaches dependents held in another scope within the same transaction is not promised. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
@@ -1059,8 +1094,8 @@ export const recordReevaluation: (
 > = recordReevaluationImpl;
 
 /** Takes a package's hold, the call's context, an age in milliseconds, a position to read after (0 for the start) and
- *  a limit, and returns the flags the context may see that are older than the age, with the position to read the next
- *  page after. Each is a finding to surface. */
+ *  a limit, and returns the flags the context may see that are older than the age (a restricted bundle's only when it
+ *  sees one of its projects), with the position to read the next page after. Each is a finding to surface. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
 export const agedFlags: (
   hold: RecordHold,
@@ -1089,7 +1124,8 @@ export type ChangeKind =
   | "annotation_addressed";
 
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its
- *  type, what changed, the version it left, the actor and the actor's class, and the instant. */
+ *  type, what changed, the version it left, the actor and the actor's class, the instant, and the projects the
+ *  bundle's sight is restricted to (`null` for none), which whatever projects the row carries with it. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 export type Change = {
   readonly position: FeedPosition;
@@ -1100,16 +1136,21 @@ export type Change = {
   readonly by: Actor;
   readonly class: CallerClass;
   readonly at: Instant;
+  readonly restrictedTo: readonly Id<string>[] | null;
 };
 
-/** Takes a package's hold, a position to read after (`null` for the start) and a limit, and returns the changes in the
- *  hold's scope in the order they committed, with the position to read the next page after. A reader keeps its own
- *  position; the feed is how anything is projected into another scope. */
+/** Takes a package's hold, a position to read after (`null` for the start), a limit and, optionally, the call's
+ *  context, and returns the changes in the hold's scope in the order they committed, with the position to read the
+ *  next page after. Given a context, the changes of bundles it may not see are passed over (the position still moves
+ *  past them); without one, every change is returned with its bundle's restriction, for a projection to carry. A
+ *  reader keeps its own position; the feed is how anything is projected into another scope. */
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const changesAfter: (
   hold: RecordHold,
   after: FeedPosition | null,
   limit: number,
+  ctx?: CallContext,
 ) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesAfterImpl;
 
 // ---- the audit ----
@@ -1138,8 +1179,14 @@ export const registerAuditCheck: <C extends string>(
   check: AuditCheckSpec<C>,
 ) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerAuditCheckImpl;
 
-/** A finding of the audit: the bundle it concerns and the finding. */
-export type AuditFinding = { readonly bundle: Id<string>; readonly finding: Finding };
+/** A finding of the audit: the bundle it concerns, the finding, and the projects the bundle's sight is restricted to
+ *  (`null` for none), so that the finding reaches only those who may see the bundle. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export type AuditFinding = {
+  readonly bundle: Id<string>;
+  readonly finding: Finding;
+  readonly restrictedTo: readonly Id<string>[] | null;
+};
 
 /** Takes the record kernel, the bytes probe, the projects whose scopes it reads, a position to read after (0 for the
  *  start) and a limit, and runs, over that page of held bundles (read through the handles each package's hold was bound

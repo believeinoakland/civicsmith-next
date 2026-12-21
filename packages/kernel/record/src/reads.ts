@@ -24,8 +24,8 @@ import type {
 import { edgesTo } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { query, type Reach, textOf, versionRows, visible } from "./rows.ts";
-import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED } from "./tables.ts";
+import { query, type Reach, restrictionIn, restrictionOf, textOf, versionRows, visible } from "./rows.ts";
+import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RESTRICTIONS } from "./tables.ts";
 import { liveOf, readReach, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
@@ -117,6 +117,9 @@ export function bundleHistory(
   if (reach === null || !visible(ctx.sight, reach.project)) return refuse("bundle_unknown");
   const versions = versionRows(reach, bundle, writerReader(hold.kernel));
   if (versions.length === 0) return refuse("bundle_unknown");
+  // A restricted bundle's history, a deleted one's included, is seen as the bundle was.
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
   const [removed] = query(
     reach,
     sql`SELECT * FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
@@ -174,7 +177,7 @@ export function dependentsOf(
   if (found === null) return refuse("bundle_unknown");
   return accept(
     edgesTo(hold.kernel, found.reach, bundle)
-      .filter((held) => visible(ctx.sight, held.project))
+      .filter((held) => visible(ctx.sight, held.project, held.restrictedTo))
       .map((held) => held.derived),
   );
 }
@@ -225,10 +228,12 @@ function annotationOf(row: Row): Annotation {
 }
 
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function changesAfter(
   given: RecordHold,
   after: FeedPosition | null,
   limit: number,
+  ctx?: CallContext,
 ): { readonly changes: readonly Change[]; readonly next: FeedPosition | null } {
   const hold = Hold.of(given);
   const reach = readReach(hold);
@@ -237,9 +242,14 @@ export function changesAfter(
   if (reach === null || size === 0) return { changes: [], next: after };
   const rows = query(
     reach,
-    sql`SELECT * FROM ${FEED} WHERE write_order > ${from} AND project IS ${reach.project} ORDER BY write_order LIMIT ${size}`,
+    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle WHERE f.write_order > ${from} AND f.project IS ${reach.project} ORDER BY f.write_order LIMIT ${size}`,
   );
-  const changes: Change[] = rows.map((row) =>
+  const last = rows.at(-1);
+  const next = last === undefined ? after : (Number(last.write_order) as FeedPosition);
+  // Given a context, the rows of bundles it may not see are passed over, and the position still moves past them.
+  const seen =
+    ctx === undefined ? rows : rows.filter((row) => visible(ctx.sight, reach.project, restrictionIn(row.restricted)));
+  const changes: Change[] = seen.map((row) =>
     Object.freeze({
       position: Number(row.write_order) as FeedPosition,
       bundle: String(row.bundle) as Id<string>,
@@ -249,8 +259,8 @@ export function changesAfter(
       by: String(row.by_actor) as Actor,
       class: String(row.class) as CallerClass,
       at: String(row.at) as Instant,
+      restrictedTo: restrictionIn(row.restricted),
     }),
   );
-  const last = changes.at(-1);
-  return { changes, next: last === undefined ? after : last.position };
+  return { changes, next };
 }

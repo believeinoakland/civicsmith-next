@@ -16,7 +16,7 @@ import type {
 import { addCheck, applies, findingOf, runGate } from "./checks.ts";
 import { TEAM_WIDE } from "./edges.ts";
 import { Kernel } from "./kernel.ts";
-import { bundleRows, DOCUMENT, query, type Reach, versionRow } from "./rows.ts";
+import { bundleRows, DOCUMENT, query, type Reach, restrictionOf, versionRow } from "./rows.ts";
 import { BUNDLES } from "./tables.ts";
 import { ownContext, readerFor, subjectOf, textReader, writerReader } from "./write.ts";
 
@@ -116,5 +116,6 @@ async function auditOne(
     const judged = await entry.judge.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
     for (const one of judged) found.push(findingOf(entry, one));
   }
-  return found.map((finding) => Object.freeze({ bundle: row.id, finding }));
+  const restrictedTo = restrictionOf(reach, row.id);
+  return found.map((finding) => Object.freeze({ bundle: row.id, finding, restrictedTo }));
 }

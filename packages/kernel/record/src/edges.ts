@@ -4,14 +4,19 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, read, type Scope, sql } from "@civicsmith/kernel-store";
 import type { DerivedEdge, EdgeKind, EdgeStatus } from "../contract.ts";
 import type { Kernel } from "./kernel.ts";
-import { query, type Reach } from "./rows.ts";
-import { EDGES } from "./tables.ts";
+import { query, type Reach, restrictionIn } from "./rows.ts";
+import { EDGES, RESTRICTIONS } from "./tables.ts";
 
 /** The team-wide scopes, in the order the record reads them. */
 export const TEAM_WIDE: readonly Scope[] = ["head", "corpus", "meaning", "published"];
 
-/** An edge held by a live bundle, read from its target's side, with the project its holder is recorded under. */
-export type HeldEdge = { readonly derived: DerivedEdge; readonly project: string | null };
+/** An edge held by a live bundle, read from its target's side, with the project its holder is recorded under and the
+ *  projects its holder's sight is restricted to (`null` for none). */
+export type HeldEdge = {
+  readonly derived: DerivedEdge;
+  readonly project: string | null;
+  readonly restrictedTo: readonly string[] | null;
+};
 
 /** Every edge whose target the bundle is, held where the reach is and in each team-wide scope the kernel reaches. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
@@ -21,6 +26,7 @@ export function edgesTo(kernel: Kernel, reach: Reach, bundle: string): readonly 
     for (const row of rows) {
       held.push({
         project: row.project === null ? null : String(row.project),
+        restrictedTo: restrictionIn(row.restricted),
         derived: Object.freeze({
           from: String(row.source) as Id<string>,
           edge: Object.freeze({
@@ -36,14 +42,17 @@ export function edgesTo(kernel: Kernel, reach: Reach, bundle: string): readonly 
   collect(
     query(
       reach,
-      sql`SELECT * FROM ${EDGES} WHERE target = ${bundle} AND project IS ${reach.project} ORDER BY source, position`,
+      sql`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source WHERE e.target = ${bundle} AND e.project IS ${reach.project} ORDER BY e.source, e.position`,
     ),
   );
   for (const scope of TEAM_WIDE) {
     if (scope === reach.scope) continue;
     const store = kernel.handleOn(scope, null);
     if (store === null) continue;
-    const rows = read(store, sql`SELECT * FROM ${EDGES} WHERE target = ${bundle} ORDER BY source, position`);
+    const rows = read(
+      store,
+      sql`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source WHERE e.target = ${bundle} ORDER BY e.source, e.position`,
+    );
     if (!rows.ok) throw new Error(`record: its own statement is refused (${rows.code})`);
     collect(rows.value);
   }

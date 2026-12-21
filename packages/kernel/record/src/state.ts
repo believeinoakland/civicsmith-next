@@ -67,7 +67,9 @@ export function changeState(
     );
     if (citing.length > 0) {
       const citedBy = [
-        ...new Set(citing.filter((held) => visible(ctx.sight, held.project)).map((held) => held.derived.from)),
+        ...new Set(
+          citing.filter((held) => visible(ctx.sight, held.project, held.restrictedTo)).map((held) => held.derived.from),
+        ),
       ].sort();
       return refuse("retirement_cited", { citedBy });
     }

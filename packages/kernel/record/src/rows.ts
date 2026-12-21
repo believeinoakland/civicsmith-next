@@ -22,7 +22,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { BundleView, Edge, EdgeKind, EdgeStatus, HeldFile, StateName, VersionKey, Writer } from "../contract.ts";
 import type { Place } from "./kernel.ts";
-import { BUNDLES, DELETIONS, TEXTS, VERSIONS } from "./tables.ts";
+import { BUNDLES, DELETIONS, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
 
 /** The path of a bundle's document. */
 export const DOCUMENT = "bundle.md";
@@ -157,6 +157,25 @@ export function textOf(reach: Reach, bundle: string, sha256: Sha256Hex): string 
   return row === undefined ? null : String(row.text);
 }
 
+/** The projects a bundle's sight is restricted to, as a stored list reads (`null` for none, or for a value that is
+ *  no list, which the record never writes). */
+export function restrictionIn(stored: unknown): readonly Id<string>[] | null {
+  if (stored === null || stored === undefined) return null;
+  const projects: unknown = JSON.parse(String(stored));
+  if (!Array.isArray(projects)) throw new Error("record: a held restriction is a list");
+  return Object.freeze(projects.map((project) => String(project) as Id<string>));
+}
+
+/** The projects the bundle's sight is restricted to where the reach is, or `null` when it is not restricted. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function restrictionOf(reach: Reach, bundle: string): readonly Id<string>[] | null {
+  const [row] = query(
+    reach,
+    sql`SELECT projects FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
+  );
+  return restrictionIn(row?.projects);
+}
+
 /** Whether a gated deletion removed the bundle where the reach is. */
 export function deleted(reach: Reach, bundle: string): boolean {
   return (
@@ -228,14 +247,17 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow): Bu
     edges: edgesIn(fields).edges,
     files: version.files,
     openAnnotations: bundle.openAnnotations,
+    restrictedTo: restrictionOf(reach, bundle.id),
   });
 }
 
 /** Whether a caller of that sight may see a bundle recorded under the project (`null` for team-wide material, which
- *  every caller sees). A project the caller sees only as a skeleton is out of sight here: the record holds no
- *  skeleton material. */
+ *  every caller sees, unless its sight is restricted to named projects: then only a caller who sees one of them). A
+ *  project the caller sees only as a skeleton is out of sight here: the record holds no skeleton material. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function visible(sight: Sight, project: string | null): boolean {
-  if (project === null || sight.projects === "all") return true;
-  return sight.projects.includes(project as Id<string>);
+export function visible(sight: Sight, project: string | null, restrictedTo: readonly string[] | null = null): boolean {
+  if (sight.projects === "all") return true;
+  const seen = sight.projects;
+  if (project !== null) return seen.includes(project as Id<string>);
+  return restrictedTo === null || restrictedTo.some((one) => seen.includes(one as Id<string>));
 }

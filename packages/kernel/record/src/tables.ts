@@ -145,6 +145,23 @@ export const DELETIONS = table({
   ],
 });
 
+/** The projects a team-wide bundle's sight is restricted to, written at its creation and never changed: one row per
+ *  restricted bundle, the projects as a JSON list. A bundle with no row is seen as its scope is. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export const RESTRICTIONS = table({
+  name: "restrictions",
+  mode: "append-only",
+  key: ["bundle"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, projects TEXT NOT NULL)`],
+    },
+  ],
+});
+
 /** The change feed: one row per change, written in the change's own commit; its `write_order` is its position. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 // canon:g38qjw — The change feed is emitted from the first version
@@ -170,7 +187,7 @@ if (!NAME.ok) throw new TypeError("record: its own name is refused");
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
   name: NAME.value,
-  tables: Object.freeze([BUNDLES, VERSIONS, TEXTS, EDGES, ANNOTATIONS, ADDRESSINGS, DELETIONS, FEED]),
+  tables: Object.freeze([BUNDLES, VERSIONS, TEXTS, EDGES, ANNOTATIONS, ADDRESSINGS, DELETIONS, FEED, RESTRICTIONS]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
