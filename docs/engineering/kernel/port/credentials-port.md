@@ -66,3 +66,25 @@ From the blind verifier's findings (`credentials-verify.md`). The checks now pas
 - **V8, fixed.** The assistant's admission to `keyStanding` moved into the standing case's loop over classes. The restore test and the `key_held` check in `register` cite 3k91tn.
 - **V9, fixed (contract addition).** The new op `recoveryCodesLeft` (a look, admitted to a session) answers how many of the caller's codes are unspent, for btggfk. No other package's contract uses credentials.
 - **V10, fixed (contract wording).** `keyRoster`'s doc comment now states that a non-administrator who names another member is answered no keys. No other package's contract uses it.
+
+## Completion
+
+Level 4's completion, under the decisions recorded for it (harvest map §6 items 200-202, 207, 261, 268).
+
+What changed:
+
+- **Sign-in caps (D1; 6gywwn, f1tz9m, vb18n4).** Refused attempts to sign in, recover with a code or use a reset link are counted per account and per caller (new `src/window.ts`, new tables `attempts` and `attempt_key`). Ten refused on one account, or from one caller, in any ten minutes pause the next attempt: `sign_in_paused`, which spends one password derivation as a judged attempt does, says neither which count was full nor for how long, and is given alike whether the handle exists. The counts are kept under keyed digests, never a handle or a caller's source. A paused attempt is not counted, and an accepted one empties neither. The caller is the call's `CallerSource`, which `kernel/ops`' door derives as a digest of the request's address.
+- **Password minimum (D2; xg0af9).** It was already 12 (`PASSWORD_LEAST`); the citation is added and a case checks it wherever a password is chosen. Authority's test stand-in now follows it (12, was 8).
+- **Team runs (D3; r5nsz0).** The code already let only the opening credential drive a team's run. The contract now says so, and the case also checks another of the team's credentials.
+- **Deactivation (D6; flaw ny6pdnqfq).** A session, an AI credential minted for a member, or a reset link issued before the member's latest change of `active` (authority's new `active_at` on `MEMBERS_EXPOSURE`) is refused (`credential_revoked`, `reset_withdrawn`), whether or not it was presented while the member was inactive. `withdrawResetLink` no longer counts such a link as open.
+- **Key registration (D7; flaw nw1snd24z).** `registerOwnKey` and `registerMemberKey` now say that the task feed tells every administrator by reading the pending keys on `keyRoster`, and that credentials only records the key as pending.
+- **A question run's item (D8; flaw nqwyxr2d0).** `QuestionContext` states the limit: until the package that owns questions registers a check, `openRun` accepts any well-formed id that is not a project's.
+
+Contract changes:
+
+- credentials: new `SignInPaused` on `signIn`, `recover` and `resetPassword` (D1). Wording only: `CredentialRevoked`, `ResetWithdrawn`, `resolveCaller` (D6); `registerOwnKey`, `registerMemberKey` (D7); `QuestionContext` (D8); `RunAbsent`, `runOf`, `closeRun` (D3). No other package's contract uses credentials.
+- kernel/ops (additive, for D1): `CallContext` gains `source: CallerSource | null`; new `CallerSource`; `DoorRequest` gains an optional `source` (the address the platform reports, read only to derive the digest and never kept); `serve`'s doc says so. `CallContext` is used by the contracts of dimension, provenance, record, scheduler and work; contexts are made only by ops, so none of them changes. `DoorRequest` is ops' own; the composition root passes the address.
+- kernel/authority (additive, for D6): `MEMBERS_EXPOSURE` gains `active_at`. Used by credentials alone.
+- kernel/record (wording, for D9): `CheckSpec` says that a check may read its own package's tables through its owner's handle, that the gate and the audit run the same check through the same handle and so feed it the same input, and that such reads stay in the owner's scope when the scopes are split (ta5ckm). `kernel/provenance` keeps reading its register that way; no code changed.
+
+Tests added (credentials now 64; each fails without its change, shown by running the cases against the code before it): `window.cases.ts` (8 cases, through the door with a caller's address), `reactivation.cases.ts` (3), and in `sessions.cases.ts` the twelve-character case. Two existing cases now also count the refusals they make, and the team-run case checks another team credential. Ops gains one door test (the source is a digest, never the address). `pnpm turbo run typecheck test` and `npx biome check packages` pass.

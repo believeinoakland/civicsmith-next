@@ -131,8 +131,8 @@ export function runArg(input: unknown): Outcome<{ readonly run: C.RunId }, Malfo
 /** Takes a context from outside, and returns it, or refuses an item of another kind than the context alike with one
  *  the caller cannot see, or a value that is not a context of the closed list naming an id. A question's id is read
  *  as any id that is not a project's: no contract below credentials declares the question's id kind or answers
- *  whether the principal can see one, so the question's kind is not matched to its item (a flaw raised on this
- *  contract). */
+ *  whether the principal can see one, so the question's kind is not matched to its item until the package that owns
+ *  questions registers a check, as `QuestionContext` states. */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:388sqf — A run's context kind must match the item it names
 export function contextArg(input: unknown): Outcome<ArgsOf<typeof C.openRun>, Malformed | C.ContextAbsent> {

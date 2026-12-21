@@ -27,6 +27,7 @@ import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
 import { countRefused, countsFor } from "./window.ts";
 
 /** The fewest characters a password kept may have. */
+// canon:xg0af9 — A password has at least 12 characters
 export const PASSWORD_LEAST = 12;
 
 /** How long a session lasts after its last use, and the longest it lasts after sign-in however much it is used. */
@@ -146,6 +147,7 @@ function newCode(cr: Credentials): RecoveryCode {
 const accountOf = (handle: string): string => handleOf(handle) ?? handle;
 
 /** The pause: one derivation spent, as judging the attempt would spend, and nothing judged or written. */
+// canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 async function paused(password: string): Promise<Outcome<never, SignInPaused>> {
   await matches(null, password);
   return refuse("sign_in_paused");

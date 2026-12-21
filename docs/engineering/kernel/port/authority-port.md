@@ -88,3 +88,15 @@ Old tests shown passing on the old code: all 532 of `test/m/{membership,member-r
 10. New `LifecycleEntry` in `ProjectHistoryEntry`; `projectHistory` doc: an invited member reads the sight's history only (c8ww8a, 7cvd5p).
 
 Tests after the fixes: 65 (63 cases in workerd, 2 in Node).
+
+## Completion
+
+Level 4's completion (harvest map §6 items 200-202, 207, 261, 268).
+
+- **A member's own hidden project (D4; wg6fqw, Bob's ruling of 21 December 2026, item 268).** There is no separate kind of project, and every hidden project admits invitations. A hidden project is its member's own while nobody but its creator has ever joined it: an invitation never accepted does not count, and one who joined and has since left does. Such a project is never rescued (`rescue_barred`). Once anyone else has joined it is shared work, rescued like any project whose owners are all inactive. A new `shared_at` column on `projects` (migration step 2) records the first time a member other than the creator joins, by `joinProject` or a rescue. Before, a project counted as its member's own while it had one owner and no other participant, so an unaccepted invitation made it rescuable and a departed participant made it unrescuable again. The interrupted run's "own" project kind (made at creation, refusing invitations and discoverability, with an `own_project` code) was built under a superseded reading and was removed before anything merged. The canon entry wg6fqw still carries that superseded reading; the code cites it by its earlier title, which matches the ruling.
+- **Deactivation (D6; flaw ny6pdnqfq).** `members` gains `active_at` (migration step 2; a kept member takes their enrollment's instant): the instant of enrollment, or of the latest deactivation or reactivation. `MEMBERS_EXPOSURE` exposes it, so credentials refuses what it issued before.
+- **Password stand-in (D2).** The test seam now refuses under 12 characters, as credentials does.
+
+Contract changes: `MEMBERS_EXPOSURE` gains `active_at` (additive; used by credentials alone). `RescueBarred`'s wording states what a member's own hidden project is (authority alone).
+
+Tests added (68, was 65; each fails without its change): the exposure gives `active_at` and follows deactivation and reactivation; an unaccepted invitation leaves a hidden project its member's own and unrescued; a hidden project anyone else has joined is rescued though they have left.

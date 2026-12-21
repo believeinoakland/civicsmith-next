@@ -11,6 +11,7 @@ import { drawHex } from "./secrets.ts";
 import { ATTEMPT_KEY, ATTEMPTS } from "./tables.ts";
 
 /** The span refused attempts are counted over, and how many on one account or from one caller pause the next. */
+// canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 export const WINDOW = 10 * 60_000;
 export const PER_ACCOUNT = 10;
 export const PER_CALLER = 10;
@@ -36,6 +37,8 @@ const bucketOf = (key: string, kind: "account" | "caller", text: string): string
 
 /** The counts for an attempt from the call's caller on the account named (a handle, or `null` where the attempt names
  *  none), and whether either is full. A caller that carries no source counts with every other that carries none. */
+// canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
 export function countsFor(cr: Credentials, ctx: CallContext, account: string | null): Counts {
   const key = keyOf(cr);
   const since = cr.ahead(-WINDOW);

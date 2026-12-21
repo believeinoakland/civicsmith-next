@@ -272,11 +272,12 @@ test("a refusal at the door carries its code alone, whatever detail the resolver
 test("the door carries a digest of the request's address as the call's source, never the address", async () => {
   const { ops } = readyOps();
   const notes = bind(ops, "notes");
-  value(
-    provideOp(notes, opOf("look"), async (ctx) => ({ ok: true, value: ctx.source }), null, null),
-  );
+  value(provideOp(notes, opOf("look"), async (ctx) => ({ ok: true, value: ctx.source }), null, null));
   const sourceOf = async (source: unknown) => {
-    const answer = await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "session-ann", source }));
+    const answer = await serve(
+      ops,
+      request({ op: "note_read", args: { text: "a" }, credential: "session-ann", source }),
+    );
     return value(answer) as string | null;
   };
   const first = await sourceOf("203.0.113.7");

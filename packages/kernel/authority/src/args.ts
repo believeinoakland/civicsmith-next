@@ -188,10 +188,8 @@ export function createArgs(input: unknown): Outcome<ArgsOf<typeof C.createProjec
   const name = projectNameOf(field("name"));
   const given = field("sight");
   const sight = given === null || given === undefined ? null : sightOf(given);
-  const own = field("own") ?? false;
-  if (name === null || (sight === null && given !== null && given !== undefined) || typeof own !== "boolean")
-    return malformed();
-  return accept({ name, sight, own });
+  if (name === null || (sight === null && given !== null && given !== undefined)) return malformed();
+  return accept({ name, sight });
 }
 
 export function forkArgs(input: unknown): Outcome<ArgsOf<typeof C.forkProject>, Malformed> {

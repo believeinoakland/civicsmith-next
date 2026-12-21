@@ -536,10 +536,10 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
 >;
 
 /** Takes the ops kernel and a request; refuses a malformed one before its credential is read; makes the call's
- *  context from its credential (`admitCaller`), carrying the source derived from the request's address; then either finds the op by name, admits the context's class to it
- *  as `call` does, parses the arguments by the op's parser (after admission, so a caller the op refuses learns
- *  nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers what `needs` answers over
- *  every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by
+ *  context from its credential (`admitCaller`), carrying the source derived from the request's address; then either
+ *  finds the op by name, admits the context's class to it as `call` does, parses the arguments by the op's parser
+ *  (after admission, so a caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or,
+ *  for an object, answers what `needs` answers over every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by
  *  the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const serve: <R extends string, P extends string>(

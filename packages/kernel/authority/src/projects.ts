@@ -28,11 +28,6 @@ import { nameKey } from "./values.ts";
 export const nameHeld = (auth: Authority, name: string): boolean =>
   auth.one(sql`SELECT project FROM ${PROJECTS} WHERE name_key = ${nameKey(name)}`) !== null;
 
-/** Whether a project is a member's own hidden project: made so at its creation, and no other. */
-// canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
-export const ownProject = (auth: Authority, project: string): boolean =>
-  Number(auth.one(sql`SELECT own FROM ${PROJECTS} WHERE project = ${project}`)?.own ?? 0) === 1;
-
 /** Adds an entry to a project's history of authority acts. */
 export function recordHistory(
   auth: Authority,
@@ -71,7 +66,6 @@ function create(
   name: ProjectName,
   sight: ProjectSight | null,
   forkedFrom: ProjectId | null,
-  own = false,
 ) {
   return auth.write(member, (tx) => {
     // The name is asked again inside the write, where the unique index also holds it.
@@ -83,9 +77,8 @@ function create(
     const now = auth.now();
     exec(
       tx,
-      sql`INSERT INTO ${PROJECTS} (project, name, name_key, sight, active, forked_from, created_by, created_at, own)
-        VALUES (${project}, ${name}, ${nameKey(name)}, ${sight ?? "hidden"}, 1, ${forkedFrom}, ${member}, ${now},
-        ${own ? 1 : 0})`,
+      sql`INSERT INTO ${PROJECTS} (project, name, name_key, sight, active, forked_from, created_by, created_at)
+        VALUES (${project}, ${name}, ${nameKey(name)}, ${sight ?? "hidden"}, 1, ${forkedFrom}, ${member}, ${now})`,
     );
     exec(
       tx,
@@ -159,15 +152,13 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
   const owner = standingOf(auth, "owner", null);
   return (
     // canon:67dsks — The system assigns a project's id
-    // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
-    provide(pkg, H.createProject, args.createArgs, (ctx, { name, sight, own }) => {
+    provide(pkg, H.createProject, args.createArgs, (ctx, { name, sight }) => {
       const session = auth.session(ctx);
       if (!session.ok) return session;
       const held = auth.holds(session.value, "create_projects");
       if (!held.ok) return held;
-      if (own === true && sight === "discoverable") return refuse("own_project");
       if (nameHeld(auth, name)) return refuse("name_taken");
-      return create(auth, session.value.member.member, name, sight, null, own === true);
+      return create(auth, session.value.member.member, name, sight, null);
     }) ??
     // canon:qywyxp — A joined participant with create-projects may fork a project
     // canon:8q1yq0 — A fork does not disclose the original
@@ -192,8 +183,6 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       (ctx, { project, sight, reason }) => {
         const standing = owner.judge(ctx, project);
         if (!standing.ok) return standing;
-        // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
-        if (sight === "discoverable" && ownProject(auth, project)) return refuse("own_project");
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
           exec(tx, sql`UPDATE ${PROJECTS} SET sight = ${sight} WHERE project = ${project}`);

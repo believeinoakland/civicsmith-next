@@ -245,12 +245,17 @@ export const Cases = casesObject({
     assert.equal((await w.look(secret, closeRun, { run: another.id })).id, another.id, "its credential closes it");
   },
 
+  // canon:r5nsz0 — A run is driven and closed only by its principal
+  // canon:fxhvg0 — A run is resumed only under the credential that opened it
   "a run the team's credential opened is driven by that credential alone": async (state) => {
     const { w, fay, mint } = await team(state);
     const { secret } = await mint(fay, "team");
+    const other = (await mint(fay, "team")).secret;
     const run = await w.look(secret, openRun, { context: { kind: "question", item: QUESTION } });
     assert.equal(await w.code(fay, runOf, { run: run.id }), "run_absent", "no member's session is the team");
     assert.equal(await w.code(fay, closeRun, { run: run.id }), "run_absent");
+    assert.equal(await w.code(other, runOf, { run: run.id }), "run_absent", "another of the team's credentials");
+    assert.equal(await w.code(other, closeRun, { run: run.id }), "run_absent");
     assert.equal(await w.code(secret, closeRun, { run: run.id }), "accepted");
   },
 });

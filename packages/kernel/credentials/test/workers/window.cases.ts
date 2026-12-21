@@ -47,22 +47,23 @@ async function derivations(attempt: () => Promise<unknown>): Promise<number> {
 }
 
 export const Cases = casesObject({
-  "ten refused sign-ins on one account pause the next from any caller, the right password too, for ten minutes":
-    async (state) => {
-      const w = world(state);
-      const fay = await w.founded();
-      await w.member("ann", fay);
-      for (let n = 1; n <= 10; n++) assert.equal(await signingIn(w, "ann", WRONG, address(n)), "sign_in_refused");
-      const counted = w.counted();
-      assert.equal(await signingIn(w, "ann", PASSWORD, address(11)), "sign_in_paused");
-      assert.equal(await signingIn(w, "ann", WRONG, address(12)), "sign_in_paused");
-      assert.equal(w.counted(), counted, "a paused attempt is not counted");
-      assert.equal(await signingIn(w, "fay", PASSWORD, address(13)), "accepted", "another account goes on");
-      w.clock.advance(10 * MINUTE - 1);
-      assert.equal(await signingIn(w, "ann", PASSWORD, address(14)), "sign_in_paused");
-      w.clock.advance(1);
-      assert.equal(await signingIn(w, "ann", PASSWORD, address(15)), "accepted", "ten minutes on, it is judged");
-    },
+  "ten refused sign-ins on one account pause the next from any caller, the right password too, for ten minutes": async (
+    state,
+  ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    for (let n = 1; n <= 10; n++) assert.equal(await signingIn(w, "ann", WRONG, address(n)), "sign_in_refused");
+    const counted = w.counted();
+    assert.equal(await signingIn(w, "ann", PASSWORD, address(11)), "sign_in_paused");
+    assert.equal(await signingIn(w, "ann", WRONG, address(12)), "sign_in_paused");
+    assert.equal(w.counted(), counted, "a paused attempt is not counted");
+    assert.equal(await signingIn(w, "fay", PASSWORD, address(13)), "accepted", "another account goes on");
+    w.clock.advance(10 * MINUTE - 1);
+    assert.equal(await signingIn(w, "ann", PASSWORD, address(14)), "sign_in_paused");
+    w.clock.advance(1);
+    assert.equal(await signingIn(w, "ann", PASSWORD, address(15)), "accepted", "ten minutes on, it is judged");
+  },
 
   "a handle no member holds is paused alike, so the pause says nothing of who holds one": async (state) => {
     const w = world(state);
@@ -105,7 +106,12 @@ export const Cases = casesObject({
     for (let n = 1; n <= 5; n++) assert.equal(await signingIn(w, "ann", WRONG, address(n)), "sign_in_refused");
     for (let n = 6; n <= 10; n++)
       assert.equal(
-        await through(w, "recover", { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD }, address(n)),
+        await through(
+          w,
+          "recover",
+          { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD },
+          address(n),
+        ),
         "recovery_refused",
       );
     assert.equal(
@@ -179,7 +185,12 @@ export const Cases = casesObject({
     assert.equal(await derivations(() => signingIn(w, "ann", PASSWORD, address(11))), 1);
     assert.equal(
       await derivations(() =>
-        through(w, "recover", { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD }, address(12)),
+        through(
+          w,
+          "recover",
+          { handle: "ann", code: "AAAAA-AAAAA-AAAAA-AAAAA", password: OTHER_PASSWORD },
+          address(12),
+        ),
       ),
       1,
     );

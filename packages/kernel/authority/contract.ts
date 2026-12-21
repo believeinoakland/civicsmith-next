@@ -805,25 +805,16 @@ export type NameTaken = "name_taken";
 /** The act was given a project id, which only the system assigns; answered alike whether it exists or not. */
 // canon:67dsks — The system assigns a project's id
 export type IdSupplied = "id_supplied";
-/** The project is a member's own hidden project, which admits no invitation and is never made discoverable; or a
- *  member's own project was asked to be discoverable from its creation. */
-// canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
-export type OwnProject = "own_project";
-
-/** Takes a name, a sight setting or `null`, and whether the project is the caller's own (absent: it is not), with no
- *  id; creates the project with the caller its sole first owner, hidden when no setting is given; and answers the
- *  assigned id. A member's own project is hidden for good: it admits no invitation, is never made discoverable, and is
- *  never rescued, so when its member is deactivated it stays ownerless and unreadable; one asked discoverable is
- *  refused `own_project`. Admitted to a session holding create-projects. */
+/** Takes a name and a sight setting or `null`, with no id; creates the project with the caller its sole first owner,
+ *  hidden when no setting is given; and answers the assigned id. Admitted to a session holding create-projects. */
 // canon:fp47h3 — The creator of a project is its sole first owner
 // canon:vdfebq — A project's name is unique across the copy, in every state
 // canon:b7323f — Name uniqueness is enforced where the record is written
 // canon:fywx56 — With no setting, a project is hidden
-// canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
 export const createProject: Op<
-  { readonly name: ProjectName; readonly sight: ProjectSight | null; readonly own?: boolean },
+  { readonly name: ProjectName; readonly sight: ProjectSight | null },
   { readonly project: ProjectId },
-  ArgumentsMalformed | IdSupplied | NotASession | CapabilityMissing | NameTaken | OwnProject,
+  ArgumentsMalformed | IdSupplied | NotASession | CapabilityMissing | NameTaken,
   "authored"
 > = createProjectImpl;
 
@@ -842,14 +833,13 @@ export const forkProject: Op<
 > = forkProjectImpl;
 
 /** Takes a project, a sight setting and an optional reason, and records the setting as the owner's act, kept as a
- *  history; setting it hidden lapses every open request to join. A member's own project is never made discoverable.
- *  Admitted to an owner's session. */
+ *  history; setting it hidden lapses every open request to join. Admitted to an owner's session. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:tzf9fq — Setting a project hidden lapses every open request
 export const setProjectSight: Op<
   { readonly project: ProjectId; readonly sight: ProjectSight; readonly reason: Remark | null },
   { readonly project: ProjectId; readonly sight: ProjectSight },
-  ArgumentsMalformed | NotASession | PositionCode | OwnProject,
+  ArgumentsMalformed | NotASession | PositionCode,
   "authored"
 > = setProjectSightImpl;
 
@@ -880,14 +870,14 @@ export const reactivateProject: Op<
 /** The member already takes part in the project, or is invited to it. */
 export type AlreadyParticipant = "already_participant";
 
-/** Takes a project and a member's handle, and invites the member, who joins only by their own act. A member's own
- *  project admits no invitation. Admitted to an owner's session. */
+/** Takes a project and a member's handle, and invites the member, who joins only by their own act. Admitted to an
+ *  owner's session. */
 // canon:mf30tq — Only owners invite to a project, by handle
 // canon:zjxah4 — Administrators do not touch project participation
 export const inviteToProject: Op<
   { readonly project: ProjectId; readonly member: Actor },
   { readonly project: ProjectId; readonly member: Actor },
-  ArgumentsMalformed | NotASession | PositionCode | MemberAbsent | MemberInactive | AlreadyParticipant | OwnProject,
+  ArgumentsMalformed | NotASession | PositionCode | MemberAbsent | MemberInactive | AlreadyParticipant,
   "authored"
 > = inviteToProjectImpl;
 
@@ -984,8 +974,10 @@ export const leaveAsOwner: Op<
 /** Not every owner of the project is inactive. */
 // canon:vabm8t — The rescue needs every owner inactive, never just one
 export type OwnersActive = "owners_active";
-/** The project is a member's own hidden project (created as their own), which is never rescued. */
-// canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+/** The project is a member's own hidden project, which is never rescued: it is hidden, and nobody but its creator has
+ *  ever joined it (an invitation never accepted does not count). Once anyone else has joined, it is shared work, and
+ *  rescued like any project whose owners are all inactive. */
+// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
 export type RescueBarred = "rescue_barred";
 
 /** Takes a project whose every owner is inactive, an active member and a reason, and adds that member as an owner,

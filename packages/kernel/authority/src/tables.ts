@@ -205,10 +205,11 @@ export const PROJECTS = table({
     sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name_key)`,
     sql`CREATE INDEX ${t}_by_sight ON ${t} (sight, project)`,
   ]).concat({
-    // Whether the project is its creator's own hidden project, made so at its creation and never after.
-    // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+    // When a member other than the project's creator first joined it (`null` while none has): from then on it is shared
+    // work and never again its member's own hidden project.
+    // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
     step: 2,
-    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN own INTEGER NOT NULL DEFAULT 0`],
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN shared_at TEXT`],
   }),
 });
 
