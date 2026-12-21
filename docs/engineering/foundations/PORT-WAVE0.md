@@ -2,13 +2,13 @@
 
 21 December 2026 (harvest map §6 item 207). Five old modules ported in LIFT mode by dependency level, each by a porter, a blind verifier and a fixer. Level 0: `jurisdictions`, `runtime-limits`, `signatures`. Level 1, started once level 0's tests passed: `civil-time` (uses `found/jurisdictions`), `formats-container` (old `ooxml`, uses `found/runtime-limits`).
 
-| Package | Tests | Verifier findings | Fixed | Rejected with reason |
-|---|---:|---:|---:|---:|
-| `found/jurisdictions` | 185 | 9 | 8 | 3 |
-| `found/runtime-limits` | 24 | 8 | 8 | 0 |
-| `found/signatures` | 80 | 4 | 4 | 0 |
-| `found/civil-time` | 69 | 8 | 8 | 2 |
-| `found/formats-container` | 93 | 10 | 6 | 3 |
+| Package | Tests | Findings fixed | Rejected with reason |
+|---|---:|---:|---:|
+| `found/jurisdictions` | 185 | 8 | 3 |
+| `found/runtime-limits` | 24 | 8 | 0 |
+| `found/signatures` | 80 | 4 | 0 |
+| `found/civil-time` | 69 | 8 | 2 |
+| `found/formats-container` | 93 | 6 | 3 |
 
 Every kept old test was first shown to pass on the old code where it could run. Words the old modules returned became codes; imports of kernel modules and the old word list were dropped; module-level caches were dropped under `kr2j97`.
 
