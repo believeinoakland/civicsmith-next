@@ -295,8 +295,8 @@ export type Basis = "budgetary" | "cash" | "modified_accrual" | "accrual" | "und
 /** The accounting period a figure belongs to, with its precision and zone (a band for a span of days), and, where the
  *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
  *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
- *  naming no body by the team's own statement, else by the fiscal year of the team's own jurisdiction, and refused
- *  where that holds none. Never the date of the occurrence. */
+ *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree,
+ *  and refused where they hold none or differ. Never the date of the occurrence. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone

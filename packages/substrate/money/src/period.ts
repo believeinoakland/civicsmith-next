@@ -50,7 +50,7 @@ function profileYear(j: Jurisdiction, names: readonly string[]): FiscalYear | nu
   return years.find((f) => names.includes(f.body)) ?? years.find((f) => f.body === "*") ?? null;
 }
 
-/** The fiscal year of the team's own jurisdiction, for a label that names no body: every body's (`*`), else the one
+/** The fiscal year the team's profiles give, for a label that names no body: every body's (`*`), else the one
  *  year its profiles hold, or that all the years they hold agree on; `null` where they hold none or years that differ,
  *  so a label is never placed by a guess between bodies. */
 function jurisdictionYear(j: Jurisdiction): FiscalYear | null {
@@ -81,7 +81,7 @@ function placeLabel(label: string, year: FiscalYear, zone: string): { start: str
 
 /** Reads a period from outside: `{ period, fiscal }`, at least one stated. A fiscal year's label naming a body is
  *  placed by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own
- *  statement where it states one, else by the fiscal year of the team's own jurisdiction. Its period is the band of
+ *  statement where it states one, else by the fiscal year the team's profiles agree on. Its period is the band of
  *  its days in the period's zone, else the jurisdiction's. Where both are stated they must name the same span. */
 // canon:cypkr2 — Period, of an amount
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
