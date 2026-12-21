@@ -10,7 +10,7 @@
 import type { Figure, Recipe } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { DimensionHold, EndGrades, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -127,22 +127,31 @@ export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 // canon:7y270s — Money does not depend on the people records or on obligations
 export declare function registerLineReader(money: Money, reader: LineReader): Outcome<true, SlotClosed>;
 
-/** A binding of a table's columns to money's fields that a member adopted: the binding's id, the table's id, the
+/** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
+ *  opaque here. */
+export type TableKey = Sha256Hex;
+
+/** A binding's key as `substrate/analysis` holds it: the fingerprint of its table and the roles adopted together, its
+ *  only identity. Held opaque here. */
+export type BindingKey = Sha256Hex;
+
+/** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
  *  member who adopted it and when. Analysis's own record, held opaque here. */
 export type AdoptedBinding = {
-  readonly binding: Id<string>;
-  readonly table: Id<string>;
+  readonly binding: BindingKey;
+  readonly table: TableKey;
   readonly adoptedBy: Actor;
   readonly at: Instant;
 };
 
-/** Analysis's read of how a table is bound: takes the call's context, a table's id and a binding's id, and answers the
- *  binding a member adopted, or `null` when none of that id is adopted for that table the call may see; or refuses
- *  with analysis's own code. The binding only proves a member adopted it: a fact's source stays the table's row. */
+/** Analysis's read of how a table is bound: takes the call's context, a table's key and a binding's key, and answers
+ *  the binding a member adopted, or `null` when none of that key is adopted for that table the call may see; or
+ *  refuses with analysis's own code. The binding only proves a member adopted it: a fact's source stays the table's
+ *  row. */
 export type BindingResolver = (
   ctx: CallContext,
-  table: Id<string>,
-  binding: Id<string>,
+  table: TableKey,
+  binding: BindingKey,
 ) => Outcome<AdoptedBinding | null, ForeignCode>;
 
 /** Takes the handle and the resolver, and registers it; there is one. Filled once at startup by the composition root
@@ -168,8 +177,8 @@ export declare function registerHypothesisTest(money: Money, test: HypothesisTes
  *  and paid (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under
  *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
  *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
- *  schedule row's part holds a figure or nothing, so a date whose principal or interest the summation rule refuses
- *  makes the whole schedule refuse `sum_refused`, naming the date and the rule's code in the detail, never a figure. */
+ *  date whose principal or interest the summation rule refuses is answered as that refusal on its row, with its facts,
+ *  never as a figure, and the rest of the schedule is answered. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
@@ -286,7 +295,7 @@ export declare const BALANCE_FAMILIES: Readonly<Record<FundType, readonly Balanc
 // canon:9t1783 — A money fact's source is never a calculation
 export type FactSource =
   | { readonly passage: CitedPassage }
-  | { readonly tableRow: { readonly table: Id<string>; readonly row: string; readonly binding: Id<string> } }
+  | { readonly tableRow: { readonly table: TableKey; readonly row: string; readonly binding: BindingKey } }
   | { readonly fact: MoneyFactId };
 
 /** How the figure was read: typed by a member, or read by a machine (a reader, a scan, a table's binding), which is
@@ -378,7 +387,7 @@ export type SourceNotOne = "source_not_one";
 export type PassageUnknown = "passage_unknown";
 /** A source fact, an adjusted fact or a named fact is not held, or the call's sight may not see it. */
 export type FactUnknown = "fact_unknown";
-/** No binding of that id is adopted for the table, or the row's payer or payee resolves through no identifier. */
+/** No binding of that key is adopted for the table, or the row's payer or payee resolves through no identifier. */
 export type BindingRefused = "binding_refused";
 /** The binding resolver is not registered yet. */
 export type BindingsUnreadable = "bindings_unreadable";
@@ -406,10 +415,6 @@ export type AttestationRefused = "attestation_refused";
 /** The inquiry named is unknown, or the recording member may not see it. */
 // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
 export type InquiryUnseen = "inquiry_unseen";
-/** The summation rule refused a sum a read must give (a debt schedule's part on one date); the detail names the date
- *  and the rule's code. */
-// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
-export type SumRefused = "sum_refused";
 
 // ---- acts on facts ----
 
@@ -488,8 +493,9 @@ export declare const attestFigure: Op<
   "authored"
 >;
 
-/** One row of a bound table, as `substrate/analysis` gives it: the row's key, and the fact's fields its adopted column
- *  roles give, each as written in the row. */
+/** One row of a bound table, as `substrate/analysis` gives it: the row's key (the decimal form of the row number its
+ *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as written in
+ *  the row. */
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give

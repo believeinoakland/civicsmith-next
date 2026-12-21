@@ -337,8 +337,9 @@ export type PartyReaderClosed = "party_reader_closed";
 export type PartyReader = (ctx: CallContext, contract: EntityId) => Outcome<boolean, ForeignCode>;
 
 /** Takes the handle and the party reader, and registers it; there is one. Filled once at startup by the composition
- *  root with `substrate/organisations`' read of a contract's "contracts with" lines; closed at the first call
- *  contracts serves. Until filled, `readContract` answers parties as unread, never as none recorded. */
+ *  root with `substrate/organisations`' `partyReader` (its "contracts with" lines and signing participants); closed
+ *  at the first call contracts serves. Until filled, `readContract` answers parties as unread, never as none
+ *  recorded. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export declare function registerPartyReader(
   contracts: Contracts,
@@ -361,12 +362,14 @@ export type MoneySide =
 export type ContractMoney = { readonly committed: MoneySide; readonly paid: MoneySide };
 
 /** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
- *  `null` where no fact states it), and the money facts of kind debt it is read from. */
+ *  a side summed under the summation rule, answered as the rule's refusal where it refuses, or `null` where no fact
+ *  states it), and the money facts of kind debt it is read from. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export type DebtServiceRow = {
   readonly due: AsJson<DateTime>;
-  readonly principal: AsJson<Figure> | null;
-  readonly interest: AsJson<Figure> | null;
+  readonly principal: MoneySide | null;
+  readonly interest: MoneySide | null;
   readonly facts: readonly Id<string>[];
 };
 

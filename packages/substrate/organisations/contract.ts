@@ -10,7 +10,7 @@
 
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { DimensionHold, EndGrades, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -33,6 +33,7 @@ import type {
   PackageStore,
 } from "@civicsmith/kernel-store";
 import type { Acceptance, OwnWordsRequired, Proposed, WorkHold } from "@civicsmith/kernel-work";
+import type { PartyReader } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
   CitedPassage,
@@ -166,10 +167,15 @@ export type RosterEntry = {
   readonly person: EntityId | null;
 };
 
-/** One roster's answer: the table it is read from, its entries, whether more were held, and the level searched. */
+/** A table's key as `substrate/analysis` holds it: the fingerprint of its canonical bytes, its only identity. Held
+ *  opaque here. */
+export type TableKey = Sha256Hex;
+
+/** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
+ *  searched. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
-  readonly table: Id<string>;
+  readonly table: TableKey;
   readonly entries: readonly RosterEntry[];
   readonly more: boolean;
   readonly level: SearchLevel;
@@ -210,7 +216,7 @@ export declare function registerHypothesisTest(
 export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with the reader of the intake package that holds sources. Until it is filled, linking a source to a person is
+ *  with the reader of `intake/capture`, which holds sources. Until it is filled, linking a source to a person is
  *  refused `sources_unreadable`. */
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export declare function registerSourceReader(
@@ -224,6 +230,13 @@ export declare function registerSourceReader(
  *  held, standing, and visible to the call. A member's declared tie is never found by it. */
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export declare function lineReader(organisations: Organisations): LineReader;
+
+/** Takes the handle, and answers the reader `substrate/contracts`' `registerPartyReader` is filled with: whether any
+ *  party of a contract is recorded, as the call's sight allows: true where a standing "contracts with" line to the
+ *  contract, or a participant of a signing event concerning it (read through time's handle), is held; false where
+ *  neither is, which is never an error. A member's declared tie is never found by it. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export declare function partyReader(organisations: Organisations): PartyReader;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave organisations' kinds: one per line kind but
  *  `holds`, one per capacity of `holds`, and one per identity claim's kind. `lines.part_of` is the one kind the

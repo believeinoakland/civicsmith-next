@@ -189,23 +189,24 @@ export type FollowReader = (
 ) => Outcome<boolean, ForeignCode>;
 
 /** Takes the handle and the follow reader, and registers it; there is one. Filled once at startup by the composition
- *  root with the read of members' following that "Standing intent and monitoring" keeps (a slice, which time does not
- *  import). `importSourceRows` asks it before writing; until it is filled, every import is refused
+ *  root with the read of members' following that `slice/operations` keeps ("Standing intent and monitoring"), which
+ *  time does not import. `importSourceRows` asks it before writing; until it is filled, every import is refused
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 export declare function registerFollowReader(time: Time, reader: FollowReader): Outcome<true, SlotClosed>;
 
-/** One live deadline as its owner holds it: its id (the owner's, held opaque) and what its due date is counted from. */
-export type LiveDeadline = { readonly deadline: Id<string>; readonly ask: DueAsk };
+/** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
+ *  what its due date is counted from. */
+export type LiveDeadline = { readonly deadline: string; readonly ask: DueAsk };
 
 /** A source of live deadlines: takes the call's context, and answers the live deadlines its owner holds that the call
  *  may see, or refuses with its owner's code. */
 export type LiveDeadlineSource = (ctx: CallContext) => Outcome<readonly LiveDeadline[], ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what `factsDue` and `rulesDue` read; one per name.
- *  Filled at startup by the composition root with each owner that adopts a deadline (`substrate/obligations`' duties
- *  and the slices' clocks), since time stores no deadline. Until one is registered, no deadline is live to time, and
- *  both reads say so. */
+ *  Filled at startup by the composition root with each owner that adopts a deadline (`substrate/obligations`'
+ *  `liveDeadlines`, under the name `obligations`, and `slice/action`'s clocks), since time stores no deadline. Until
+ *  one is registered, no deadline is live to time, and both reads say so. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
 export declare function registerLiveDeadlines(
@@ -1176,7 +1177,7 @@ export declare const factsDue: Op<
 /** A time rule due for re-reading that live deadlines use: its key in the jurisdiction's deadlines, the day it came
  *  due for re-reading, and the live deadlines resting on it that the call may see. It still applies, marked so. */
 // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
-export type RuleDue = { readonly rule: string; readonly dueSince: string; readonly deadlines: readonly Id<string>[] };
+export type RuleDue = { readonly rule: string; readonly dueSince: string; readonly deadlines: readonly string[] };
 
 /** Takes a position and a limit, and answers an administrator a page of the time rules due for re-reading that the
  *  registered sources' live deadlines use, with what the sources answered. */

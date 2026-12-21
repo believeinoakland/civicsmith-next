@@ -88,7 +88,9 @@ export declare const JUDGMENT_KINDS: readonly NormKind[];
 
 /** Takes what judgments is given; registers with the core the kinds `court` and `agency`, its two sets of its own
  *  (`court_link` and `court_treatment`, below, each kind with a hub bound of 1,000) and its detail validators (a
- *  judgment's detail, a treatment's detail, and a provision's force: requires, recommends or allows, with no detail);
+ *  judgment's detail; a relation's detail, judged as the core's `DetailValidators.relation` shows it, with its kind and
+ *  both ends' kinds and details: a `StayUntil` on a stay, `null` on every other treatment and on a link; and a
+ *  provision's force: requires, recommends or allows, with no detail);
  *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `startNorms` and
  *  before `openNorms`. */
 // canon:q71nkk — `substrate/judgments`: court, regulator and agency judgments

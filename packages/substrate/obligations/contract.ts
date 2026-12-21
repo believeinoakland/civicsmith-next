@@ -41,7 +41,7 @@ import type {
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { CommitmentsReader, InForceAnswer, NormId, Norms } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
 
 // ---- ids ----
 
@@ -245,6 +245,15 @@ export declare function bindingReader(obligations: Obligations): BindingReader;
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export declare function commitmentsReader(obligations: Obligations): CommitmentsReader;
 
+/** Takes the handle, and answers the source `substrate/time`'s `registerLiveDeadlines` is filled with, under the name
+ *  `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves it
+ *  pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
+ *  obligation's basis applied to the occurrence's trigger, as its derivation asks time's `dueDate`). An occurrence
+ *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline. Read from
+ *  the recorded transitions, never by deriving every occurrence afresh. */
+// canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+export declare function liveDeadlines(obligations: Obligations): LiveDeadlineSource;
+
 // ---- what an obligation holds ----
 
 /** Which of three an obligation is. Members see "obligation" for a duty or a prohibition and "power" for what an
@@ -393,7 +402,7 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
 /** Whether an obligation is in force on a date, derived on every read: for a held norm or a court's source, that
  *  source's in-force answer on the date, with its reason; for practice or a dependency, held as such and never a law's
  *  answer; for a recommendation, held as a recommendation; for a contract's clause, held under the contract, with the
- *  contract's period beside it. */
+ *  contract's period beside it, which a reader takes as of the date only through its `term` and `extended`. */
 // canon:shee42 — "In force" is the held norm's or court order's answer on the date; practice and a dependency are "held as practice" or "held as a dependency"
 // canon:6jqt37 — Whether an obligation is in force is derived, never stored
 export type InForceRead =

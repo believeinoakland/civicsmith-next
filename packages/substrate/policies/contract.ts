@@ -100,9 +100,10 @@ export type SlotClosed = "slot_closed";
 
 /** Takes the handle, a check's name and the check, and registers it; one per name. Filled at startup by the
  *  composition root with `slice/action`'s check of the team's own sending (`team_sending`) and with the check of
- *  members' own accounts kept by the slice that holds observations (`member_account`); policies imports neither. A
- *  commitment whose every text passage lies in a document a check answers `team_sending` or `member_account` is
- *  refused; until both checks are registered, every commitment is refused `text_origin_unreadable`. */
+ *  members' own accounts kept by `slice/find`, which holds members' observations (`member_account`); policies
+ *  imports neither. A commitment whose every text passage lies in a document a check answers `team_sending` or
+ *  `member_account` is refused; until both checks are registered, every commitment is refused
+ *  `text_origin_unreadable`. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
 export declare function registerTextOriginCheck(

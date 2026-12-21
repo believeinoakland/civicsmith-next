@@ -257,9 +257,9 @@ export declare function registerHypothesisTest(analysis: Analysis, test: Hypothe
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. It relies on money's slot naming a table and a binding by analysis's own keys (`TableKey`,
- *  `BindingKey`), which are their only identity, and on a row crossing to money as the decimal form of the row number
- *  its sheet gave it. */
+ *  call may see. Money's slot names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey`
+ *  are these), which are their only identity, and a row crosses to money as the decimal form of the row number its
+ *  sheet gave it. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export declare function bindingResolver(analysis: Analysis): BindingResolver;
 
