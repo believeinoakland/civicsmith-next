@@ -88,7 +88,7 @@ export function standInSecrets() {
   const kept = new Map<string, string>();
   const secrets: MemberSecrets = {
     keep: async (member, presented) => {
-      if (typeof presented !== "string" || presented.length < 8) return { ok: false, code: "password_weak" };
+      if (typeof presented !== "string" || presented.length < 12) return { ok: false, code: "password_weak" };
       kept.set(member, presented);
       return { ok: true, value: true };
     },

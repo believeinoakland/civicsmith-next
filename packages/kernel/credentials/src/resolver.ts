@@ -19,7 +19,8 @@ const machine = (caller: Actor, which: "stranger" | "scheduler" | "operator"): R
 });
 
 /** A session presented: its member in the interface class, its term renewed by the use. A deactivated member's session
- *  is ended, not renewed, and resolves this once more, so that sight refuses the call for the reason it has. */
+ *  is ended, not renewed, and resolves this once more, so that sight refuses the call for the reason it has; one issued
+ *  before its member's latest deactivation is refused once they are active again. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 // canon:szpcqh — A member is never deleted
 function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, ResolveCode> {
@@ -28,13 +29,17 @@ function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, Re
   if (row.ended_at !== null) return refuse("credential_revoked");
   if (cr.past(row.ends_at)) return refuse("credential_expired");
   const member = row.member as Actor;
-  if (cr.stillActive(member)) renewSession(cr, String(row.session), member, String(row.issued_at), String(row.used_at));
+  if (cr.stillActive(member)) {
+    if (cr.issuedBefore(member, row.issued_at)) return refuse("credential_revoked");
+    renewSession(cr, String(row.session), member, String(row.issued_at), String(row.used_at));
+  }
   return accept({ caller: member, class: "interface", actsFor: member, session: row.session as SessionId });
 }
 
 /** An AI credential presented: the credential itself in the assistant's class, carrying its principal's sight, or no
  *  member's for the team. One whose member is deactivated is revoked, and resolves this once more, so that sight
- *  refuses the call for the reason it has. */
+ *  refuses the call for the reason it has; one minted before its member's latest deactivation is refused once they are
+ *  active again. */
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
@@ -44,7 +49,10 @@ function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCalle
   if (row === null) return refuse("credential_unknown");
   if (row.revoked_at !== null) return refuse("credential_revoked");
   if (cr.past(row.expires_at)) return refuse("credential_expired");
-  if (row.principal !== null) cr.stillActive(String(row.principal));
+  if (row.principal !== null) {
+    const principal = String(row.principal);
+    if (cr.stillActive(principal) && cr.issuedBefore(principal, row.minted_at)) return refuse("credential_revoked");
+  }
   return accept({
     caller: aiCaller(String(row.credential)),
     class: "assistant",

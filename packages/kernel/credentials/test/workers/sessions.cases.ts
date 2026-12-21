@@ -44,7 +44,7 @@ async function derivations(attempt: () => Promise<unknown>): Promise<number> {
 
 export const Cases = casesObject({
   // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-  "a sign-in answers one refusal for every way it fails, writing nothing, and a session once it matches": async (
+  "a sign-in answers one refusal for every way it fails, writing only its count, and a session once it matches": async (
     state,
   ) => {
     const w = world(state);
@@ -65,7 +65,8 @@ export const Cases = casesObject({
       refusedWith(await w.act(undefined, signIn, { handle, password }), "sign_in_refused", `${handle}/${password}`);
     refusedWith(await w.act(undefined, signIn, { handle: "ann", password: undefined }), "arguments_malformed");
     refusedWith(await w.act(undefined, signIn, { handle: 7, password: PASSWORD }), "arguments_malformed");
-    assert.equal(w.snapshot(), before, "a refusal issues no session and writes nothing");
+    assert.equal(w.snapshot(), before, "a refusal issues no session and writes nothing but its count");
+    assert.equal(w.counted(), 2 * 7, "each refusal is counted for its caller and its account");
 
     const issued = await w.done(undefined, signIn, { handle: "ann", password: PASSWORD });
     assert.match(issued.session, SECRET);
@@ -83,7 +84,7 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
-    assert.ok(!w.snapshot().includes(ann.slice(4)), "no row holds the secret");
+    assert.ok(!w.everything().includes(ann.slice(4)), "no row holds the secret");
     assert.deepEqual(
       w.rows(sql`SELECT member FROM ${SESSIONS} WHERE digest = ${sha256(ann)}`).map((r) => r.member),
       ["ann"],
@@ -173,7 +174,7 @@ export const Cases = casesObject({
       assert.equal((await w.admit(fay)).caller, "fay", "another member's session stands");
       refusedWith(await w.act(undefined, signIn, { handle: "ann", password: PASSWORD }), "sign_in_refused");
       assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET);
-      assert.ok(!w.snapshot().includes(OTHER_PASSWORD), "never the password itself");
+      assert.ok(!w.everything().includes(OTHER_PASSWORD), "never the password itself");
     },
 
   "enrollment keeps its password through the seam, refusing a weak one, and the seam confirms it": async (state) => {
@@ -217,7 +218,7 @@ export const Cases = casesObject({
     const issued = await w.done(fay, issueResetLink, { member: actor("ann") });
     assert.match(issued.link, /^csr_[0-9a-f]{64}$/);
     assert.equal(issued.lapses, new Date(w.clock.now() + 7 * DAY).toISOString());
-    assert.ok(!w.snapshot().includes(issued.link.slice(4)));
+    assert.ok(!w.everything().includes(issued.link.slice(4)));
     assert.equal(w.rows(sql`SELECT digest FROM ${RESET_LINKS}`)[0]?.digest, sha256(issued.link));
   },
 
@@ -387,7 +388,7 @@ export const Cases = casesObject({
     assert.equal(codes.length, 10);
     assert.equal(new Set(codes).size, 10);
     for (const code of codes) assert.match(code, /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/, "a hundred bits");
-    const dump = w.snapshot();
+    const dump = w.everything();
     for (const code of codes) assert.ok(!dump.includes(code) && !dump.includes(code.replace(/-/g, "")));
     assert.deepEqual(
       w.rows(sql`SELECT digest FROM ${RECOVERY_CODES} ORDER BY digest`).map((r) => r.digest),
@@ -437,7 +438,8 @@ export const Cases = casesObject({
         await w.code(undefined, recover, { handle: "ann", code: 7, password: PASSWORD }),
         "arguments_malformed",
       );
-      assert.equal(w.snapshot(), before, "each refusal writes nothing");
+      assert.equal(w.snapshot(), before, "each refusal writes nothing but its count");
+      assert.equal(w.counted(), 2 * 6, "each refusal of a code is counted for its caller and its account");
 
       const typed = ` ${code.toLowerCase().replace(/-/g, " ")} `;
       assert.deepEqual(await w.done(undefined, recover, { handle: "ann", code: typed, password: OTHER_PASSWORD }), {
@@ -448,4 +450,22 @@ export const Cases = casesObject({
       assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET);
       assert.equal(await tried("ann", anns[1] as string, PASSWORD), "accepted", "the rest of the set still recovers");
     },
+
+  "a password is kept only at twelve characters or more, wherever one is chosen": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const eleven = "elevenchars";
+    const twelve = "twelve chars";
+    assert.equal(await w.code(ann, changePassword, { current: PASSWORD, password: eleven }), "password_weak");
+    const { codes } = await w.done(ann, issueRecoveryCodes, {});
+    assert.equal(
+      await w.code(undefined, recover, { handle: "ann", code: codes[0] as string, password: eleven }),
+      "password_weak",
+    );
+    const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    assert.equal(await w.code(undefined, resetPassword, { link, password: eleven }), "password_weak");
+    assert.equal(await w.code(undefined, resetPassword, { link, password: twelve }), "accepted");
+    assert.match(await w.signedIn("ann", twelve), SECRET);
+  },
 });

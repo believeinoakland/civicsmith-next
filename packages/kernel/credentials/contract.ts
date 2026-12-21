@@ -99,7 +99,7 @@ export type CredentialMalformed = "credential_malformed";
 export type CredentialUnknown = "credential_unknown";
 /** The credential's term is over. */
 export type CredentialExpired = "credential_expired";
-/** The credential was revoked, or its session ended. */
+/** The credential was revoked, or its session ended, or it was issued before its member's latest deactivation. */
 export type CredentialRevoked = "credential_revoked";
 
 /** The codes the class resolver refuses with. */
@@ -113,7 +113,9 @@ export type ResolveCode = CredentialMalformed | CredentialUnknown | CredentialEx
  *  scheduler's credential, the scheduler, in its class; the operator's bearer token, the operator, in the operator's
  *  class, carrying no member's sight (`actsFor` is `null`). A credential resolves only to its own class, and no other
  *  credential is resolved: a probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a member's name, so a member's credential is only a session,
- *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). */
+ *  and a bearer token in a member's name resolves to nothing (`credential_unknown`). A session, or an AI credential
+ *  minted for a member, issued before that member's latest deactivation is refused `credential_revoked` once they
+ *  are active again, whether or not it was presented meanwhile. */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -156,13 +158,20 @@ export type ResetUsed = "reset_used";
 /** The reset link's term is over. */
 // canon:91cyry — Choose a new password
 export type ResetExpired = "reset_expired";
-/** The reset link was withdrawn. */
+/** The reset link was withdrawn, or was issued before its member's latest deactivation. */
 // canon:91cyry — Choose a new password
 export type ResetWithdrawn = "reset_withdrawn";
 /** The value given is no reset link that was ever issued. */
 export type ResetUnknown = "reset_unknown";
 /** The handle and recovery code do not match an active member's unspent code; the answer says none of which. */
 export type RecoveryRefused = "recovery_refused";
+/** Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this
+ *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, or a reset link's member)
+ *  or from one caller (the call's `CallerSource`, callers that carry none counted together) in any ten minutes pause
+ *  the next attempt there; signing in, recovery and using a reset link share the counts, a paused attempt is not
+ *  counted, and an accepted one empties neither. The answer says neither which count was full nor for how long, costs
+ *  what judging would, and is given alike whether a member holds the handle. */
+export type SignInPaused = "sign_in_paused";
 
 // ---- sessions and passwords ----
 
@@ -175,12 +184,12 @@ export type SessionIssued = {
 };
 
 /** Takes a handle and a password, and issues a session for the active member they name, or refuses alike whatever did
- *  not match. Admitted to a caller with no credential. */
+ *  not match; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 export const signIn: Op<
   { readonly handle: unknown; readonly password: unknown },
   SessionIssued,
-  ArgumentsMalformed | SignInRefused,
+  ArgumentsMalformed | SignInRefused | SignInPaused,
   "authored"
 > = signInImpl;
 
@@ -236,12 +245,13 @@ export const withdrawResetLink: Op<
 > = withdrawResetLinkImpl;
 
 /** Takes a reset link's secret and a new password, keeps the password, spends the link and ends the member's sessions;
- *  a link that cannot be used says which way. Admitted to a caller with no credential. */
+ *  a link that cannot be used says which way; paused after too many refusals (`sign_in_paused`). Admitted to a caller
+ *  with no credential. */
 // canon:91cyry — Choose a new password
 export const resetPassword: Op<
   { readonly link: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak,
+  ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak | SignInPaused,
   "authored"
 > = resetPasswordImpl;
 
@@ -264,12 +274,12 @@ export const recoveryCodesLeft: Op<
 > = recoveryCodesLeftImpl;
 
 /** Takes a handle, one of its member's recovery codes and a new password, keeps the password, spends the code and ends
- *  the member's sessions. Admitted to a caller with no credential. */
+ *  the member's sessions; paused after too many refusals (`sign_in_paused`). Admitted to a caller with no credential. */
 // canon:4bdaaa — Forgot your password
 export const recover: Op<
   { readonly handle: unknown; readonly code: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | RecoveryRefused | PasswordWeak,
+  ArgumentsMalformed | RecoveryRefused | PasswordWeak | SignInPaused,
   "authored"
 > = recoverImpl;
 
@@ -304,8 +314,9 @@ export type KeyAbsent = "key_absent";
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export type MemberNotActive = "member_not_active";
 
-/** Takes a public key and registers it to the caller, pending an administrator's approval; every administrator is
- *  told. Admitted to a session. */
+/** Takes a public key and registers it to the caller, pending an administrator's approval. Every administrator is
+ *  told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key as pending, and
+ *  tells no one itself. Admitted to a session. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerOwnKey: Op<
   { readonly key: unknown },
@@ -314,8 +325,9 @@ export const registerOwnKey: Op<
   "authored"
 > = registerOwnKeyImpl;
 
-/** Takes a member and a public key, and registers the key to them, pending an administrator's approval; every
- *  administrator is told. Admitted to the operator's class alone, and recorded as the operator's. */
+/** Takes a member and a public key, and registers the key to them, pending an administrator's approval. Every
+ *  administrator is told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key
+ *  as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerMemberKey: Op<
@@ -418,7 +430,9 @@ export const aiCredentials: Op<Record<never, never>, readonly AiCredential[], No
 
 // ---- runs ----
 
-/** A run over a question: it consults no project. */
+/** A run over a question: it consults no project. Until the package that owns questions registers a check of its
+ *  ids, `openRun` accepts as a question's any well-formed id that is not a project's, so it judges neither that the id
+ *  names a question nor that the principal can see it. */
 // canon:4d7cme — A run names its context, a question or a project
 export type QuestionContext = { readonly kind: "question"; readonly item: Id<string> };
 /** A run over a project: its principal must be a joined participant. */
@@ -444,7 +458,8 @@ export type Run = {
 export type ContextAbsent = "context_absent";
 /** The run's context is a project the principal has not joined. */
 export type NotJoinedParticipant = "not_joined_participant";
-/** No such run is the caller's: it is another principal's, or was opened under another credential. */
+/** No such run is the caller's: it is another principal's, or was opened under another credential, or its principal
+ *  is the team and the caller is not the credential that opened it. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 export type RunAbsent = "run_absent";
@@ -462,13 +477,15 @@ export const openRun: Op<
   "propose"
 > = openRunImpl;
 
-/** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it.
+/** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A
+ *  run whose principal is the team has no member's session for a principal, so only its credential reads it.
  *  Admitted to a session and to the assistant's class. */
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 export const runOf: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent, "look"> = runOfImpl;
 
 /** Takes a run, and closes it. Only its principal's session, or the credential that opened it, closes it; no other
- *  member, administrators included. Admitted to a session and to the assistant's class. */
+ *  member, administrators included. A run whose principal is the team is driven and closed only by the credential that
+ *  opened it. Admitted to a session and to the assistant's class. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 export const closeRun: Op<{ readonly run: RunId }, Run, ArgumentsMalformed | RunAbsent | RunClosed, "propose"> =
   closeRunImpl;

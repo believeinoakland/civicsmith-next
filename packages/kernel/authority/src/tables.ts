@@ -53,7 +53,16 @@ export const MEMBERS = table({
       administrator INTEGER NOT NULL, founder INTEGER NOT NULL, capabilities TEXT NOT NULL,
       pairing_member INTEGER, pairing_administrator INTEGER, invited_by TEXT, through TEXT NOT NULL,
       joined_at TEXT NOT NULL, status_by TEXT, status_at TEXT)`,
-  ]),
+  ]).concat({
+    // When the member's `active` last changed: their enrollment, or their latest deactivation or reactivation. A member
+    // kept before this step takes their enrollment's instant.
+    // canon:szpcqh — A member is never deleted
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN active_at TEXT`,
+      sql`UPDATE ${t} SET active_at = joined_at WHERE active_at IS NULL`,
+    ],
+  }),
 });
 
 /** Each change to a member's status, as its own entry: who acted, the deciders of a vote and its reason. */
@@ -195,7 +204,12 @@ export const PROJECTS = table({
       closed_by TEXT, closed_at TEXT, closed_reason TEXT)`,
     sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name_key)`,
     sql`CREATE INDEX ${t}_by_sight ON ${t} (sight, project)`,
-  ]),
+  ]).concat({
+    // Whether the project is its creator's own hidden project, made so at its creation and never after.
+    // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+    step: 2,
+    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN own INTEGER NOT NULL DEFAULT 0`],
+  }),
 });
 
 export const PARTICIPANTS = table({
@@ -279,13 +293,13 @@ export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   dependsOn: [],
 });
 
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active"> = must(
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "active_at"> = must(
   declareExposure(
     PACKAGE_NAME,
     "head",
     MEMBERS,
-    ["member", "active"],
-    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller",
+    ["member", "active", "active_at"],
+    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
   ),
   "the members' exposure",
 );

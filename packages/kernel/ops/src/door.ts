@@ -1,7 +1,7 @@
 // The door: every part of a request from outside is read here, the caller admitted, and the op found by name, parsed,
 // admitted and run, or an object's acts and what each needs answered.
-import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import type { DoorAnswer, DoorRequest, ForeignCode, Ops, Target, TargetKind } from "../contract.ts";
+import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallerSource, DoorAnswer, DoorRequest, ForeignCode, Ops, Target, TargetKind } from "../contract.ts";
 import { DeclaredOp, WORDS } from "./declare.ts";
 import { admitClass, dispatch, needsOver, preview } from "./dispatch.ts";
 import { Kernel } from "./kernel.ts";
@@ -41,6 +41,13 @@ function askedOf(request: DoorRequest): Asked | null {
   return { form: "call", op, args, dryRun: dryRun === true };
 }
 
+// The call's source: a digest of the address the request came from, never the address, which goes no further than
+// here; none when the request names no address as non-empty text.
+function sourceOf(address: unknown): CallerSource | null {
+  if (typeof address !== "string" || address.trim() === "") return null;
+  return sha256(`caller-source\u0000${address.trim().toLowerCase()}`) as string as CallerSource;
+}
+
 const foreign = (code: string) => refuse(code as ForeignCode);
 
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
@@ -52,7 +59,7 @@ export async function serve<R extends string, P extends string>(
   const kernel = Kernel.of(ops);
   const asked = askedOf(request);
   if (asked === null) return refuse("door_malformed");
-  const admitted = await kernel.admit(own(request, "credential"));
+  const admitted = await kernel.admit(own(request, "credential"), sourceOf(own(request, "source")));
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;
   if (asked.form === "needs") return accept((await needsOver(kernel, ctx, asked.target, () => true)) as JsonValue);

@@ -5,6 +5,7 @@ import type { Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-
 import type {
   AdmissionUnready,
   CallContext,
+  CallerSource,
   ClassResolver,
   DryRun,
   ForeignCode,
@@ -65,7 +66,7 @@ export class Kernel {
   }
 
   // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-  async admit(presented: unknown): Promise<Outcome<CallContext, string>> {
+  async admit(presented: unknown, source: CallerSource | null = null): Promise<Outcome<CallContext, string>> {
     const { resolver, producer } = this;
     if (resolver === null || producer === null) return refuse<AdmissionUnready>("admission_unready");
     this.#closed = true;
@@ -74,7 +75,7 @@ export class Kernel {
     const sight = producer(resolved.value);
     if (!sight.ok) return refuse(sight.code);
     const { caller, class: callerClass, session } = resolved.value;
-    const ctx = Object.freeze({ caller, class: callerClass, sight: frozenSight(sight.value), session });
+    const ctx = Object.freeze({ caller, class: callerClass, sight: frozenSight(sight.value), session, source });
     this.#contexts.add(ctx);
     return accept(ctx as unknown as CallContext);
   }

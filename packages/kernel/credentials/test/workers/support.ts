@@ -47,6 +47,7 @@ import {
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
 import { CREDENTIALS_PACKAGE, type ResolveCode, type SigningKey, signIn, startCredentials } from "../../contract.ts";
+import { ATTEMPT_KEY, ATTEMPTS } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -171,14 +172,26 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
 
   const rows = (statement: Statement) => value(read(own, statement));
 
-  /** Everything credentials' tables hold, as text, to show what a refusal leaves unwritten or that no row holds a
-   *  secret. */
+  /** Everything credentials' tables hold, as text, to show that no row holds a secret. */
+  function everything(): string {
+    return dump(CREDENTIALS_PACKAGE.tables);
+  }
+
+  /** What credentials' tables hold but the counts of refused attempts, as text, to show what a refusal leaves
+   *  unwritten: a refused attempt to sign in, recover or use a reset link writes its count and nothing else. */
   function snapshot(): string {
+    return dump(CREDENTIALS_PACKAGE.tables.filter((table) => table !== ATTEMPTS && table !== ATTEMPT_KEY));
+  }
+
+  function dump(tables: readonly TableDeclaration[]): string {
     return JSON.stringify(
-      CREDENTIALS_PACKAGE.tables.map((table) => [table.name, value(read(own, sqlAll(table)))]),
+      tables.map((table) => [table.name, value(read(own, sqlAll(table)))]),
       (_key, held) => (typeof held === "bigint" ? String(held) : held),
     );
   }
+
+  /** How many refused attempts are counted, under every account and caller together. */
+  const counted = (): number => Number(rows(sql`SELECT COUNT(*) AS n FROM ${ATTEMPTS}`)[0]?.n ?? 0);
 
   /** Signs a member in and returns their session's secret. */
   async function signedIn(handle: string, password = PASSWORD): Promise<string> {
@@ -231,6 +244,8 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
     door,
     rows,
     snapshot,
+    everything,
+    counted,
     signedIn,
     founded,
     member,

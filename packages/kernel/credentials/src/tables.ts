@@ -1,5 +1,5 @@
 // Credentials' tables in the head and the declaration the composition root binds. Every table is created by its first
-// migration; a change to one ships with the next. No table holds a secret: each holds its digest.
+// migration; a change to one ships with the next. No table holds a secret issued to anyone: each holds its digest.
 
 import { AUTHORITY_PACKAGE } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -83,10 +83,23 @@ export const RUNS = table("runs", ["run"], (t) => [
     item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,
 ]);
 
+/** Refused attempts to sign in, recover or use a reset link: each counted under the keyed digest of its account or of
+ *  its caller's source, never the handle or the source itself, and kept only while it can still count. */
+export const ATTEMPTS = table("attempts", ["attempt"], (t) => [
+  sql`CREATE TABLE ${t} (attempt TEXT PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_bucket ON ${t} (bucket, at)`,
+]);
+
+/** The key the attempts' digests are made under: drawn once, kept in one row, answered by no op. The one secret held
+ *  that no one was issued. */
+export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
+  sql`CREATE TABLE ${t} (slot INTEGER PRIMARY KEY, secret TEXT NOT NULL)`,
+]);
+
 export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: [PASSWORDS, SESSIONS, RESET_LINKS, RECOVERY_CODES, KEYS, AI_CREDENTIALS, RUNS],
+  tables: [PASSWORDS, SESSIONS, RESET_LINKS, RECOVERY_CODES, KEYS, AI_CREDENTIALS, RUNS, ATTEMPTS, ATTEMPT_KEY],
   idKinds: [],
   dependsOn: [AUTHORITY_PACKAGE.name],
 });

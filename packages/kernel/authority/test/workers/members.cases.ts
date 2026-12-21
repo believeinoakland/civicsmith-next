@@ -56,6 +56,39 @@ export const Cases = casesObject({
     refusedWith(read(credentials, sql`SELECT cover FROM ${MEMBERS_EXPOSURE}`), "column_unexposed");
   },
 
+  // canon:szpcqh — A member is never deleted
+  "the exposure gives when each member was enrolled, or last deactivated or reactivated, and nothing else":
+    async (state) => {
+      const w = world(state);
+      const at = () => new Date(w.clock.now()).toISOString();
+      await w.founded();
+      const enrolled = at();
+      await w.member("ann");
+      const name = value(parsePackageName("@civicsmith/kernel-credentials"));
+      const credentials = value(
+        bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [AUTHORITY_PACKAGE.name] }),
+      );
+      const since = () =>
+        value(read(credentials, sql`SELECT member, active, active_at FROM ${MEMBERS_EXPOSURE} ORDER BY member`));
+      assert.deepEqual(since(), [
+        { member: "ann", active: 1, active_at: enrolled },
+        { member: "fay", active: 1, active_at: enrolled },
+      ]);
+      w.clock.advance(DAY);
+      await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+      const deactivated = at();
+      w.clock.advance(DAY);
+      await w.member("bea");
+      await w.done("session:fay", setCapabilities, { member: actor("bea"), capabilities: ["publish"] });
+      assert.deepEqual(since()[0], { member: "ann", active: 0, active_at: deactivated });
+      w.clock.advance(DAY);
+      await w.done("session:fay", reactivateMember, { member: actor("ann") });
+      const reactivated = at();
+      w.clock.advance(DAY);
+      await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["publish"] });
+      assert.deepEqual(since()[0], { member: "ann", active: 1, active_at: reactivated });
+    },
+
   "authority provides its ops once, through its own hold": async (state) => {
     const w = world(state);
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };

@@ -10,8 +10,8 @@ import { type Authority, exec } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { recordHistory, requestOf } from "./projects.ts";
-import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
+import { ownProject, recordHistory, requestOf } from "./projects.ts";
+import { judged, ownersOf, participantRow, projectRow, seenBy, standingOf } from "./seen.ts";
 import { OWNER_VOTES, PARTICIPANTS, REQUESTS } from "./tables.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
@@ -47,14 +47,6 @@ function invite(auth: Authority, tx: Transaction, project: string, member: strin
     sql`INSERT INTO ${PARTICIPANTS} (project, member, state, owner, invited_by, at)
       VALUES (${project}, ${member}, 'invited', 0, ${by}, ${auth.now()})`,
   );
-}
-
-/** Whether a project is a member's own hidden project: hidden, with one owner and no other participant. */
-// canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
-function ownHidden(auth: Authority, project: string): boolean {
-  const row = projectRow(auth, project);
-  const taking = participantsOf(auth, project);
-  return row !== null && row.sight === "hidden" && taking.length === 1 && taking[0]?.owner === true;
 }
 
 export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovided | null {
@@ -103,7 +95,8 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
     if (!admin.ok) return admin;
     if (projectRow(auth, project) === null) return refuse("project_absent");
     if (ownersOf(auth, project).some((handle) => auth.member(handle)?.active === true)) return refuse("owners_active");
-    if (ownHidden(auth, project)) return refuse("rescue_barred");
+    // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+    if (ownProject(auth, project)) return refuse("rescue_barred");
     return accept(admin.value);
   });
 
@@ -117,6 +110,8 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
       (ctx, { project, member }) => {
         const standing = owner.judge(ctx, project);
         if (!standing.ok) return standing;
+        // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+        if (ownProject(auth, project)) return refuse("own_project");
         const target = auth.member(member);
         if (target === null) return refuse("member_absent");
         if (!target.active) return refuse("member_inactive");

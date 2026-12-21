@@ -137,9 +137,9 @@ function writeMember(auth: Authority, tx: Transaction, made: NewMember): void {
   exec(
     tx,
     sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, invited_by, through,
-      joined_at) VALUES (${made.member}, 1, ${made.cover}, ${made.administrator ? 1 : 0}, ${made.founder ? 1 : 0},
-      ${JSON.stringify(made.administrator ? WORKING : made.capabilities)}, ${made.invitedBy}, ${made.through},
-      ${auth.now()})`,
+      joined_at, active_at) VALUES (${made.member}, 1, ${made.cover}, ${made.administrator ? 1 : 0},
+      ${made.founder ? 1 : 0}, ${JSON.stringify(made.administrator ? WORKING : made.capabilities)}, ${made.invitedBy},
+      ${made.through}, ${auth.now()}, ${auth.now()})`,
   );
   recordEvent(auth, tx, made.member, made.founder ? "claimed" : "enrolled", made.member);
 }
@@ -416,7 +416,8 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       if (target.administrator) return refuse("administrator_needs_vote");
       if (!target.active) return refuse("status_unchanged");
       return auth.write(by.value, (tx) => {
-        exec(tx, sql`UPDATE ${MEMBERS} SET active = 0 WHERE member = ${member}`);
+        // The instant lets credentials refuse what it issued the member before, presented or not meanwhile.
+        exec(tx, sql`UPDATE ${MEMBERS} SET active = 0, active_at = ${auth.now()} WHERE member = ${member}`);
         recordEvent(auth, tx, member, "deactivated", by.value, reason);
         return accept({ member });
       });
@@ -429,7 +430,10 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       if (target.active) return refuse("status_unchanged");
       const by = admin.value.member.member;
       return auth.write(by, (tx) => {
-        exec(tx, sql`UPDATE ${MEMBERS} SET active = 1, administrator = 0 WHERE member = ${member}`);
+        exec(
+          tx,
+          sql`UPDATE ${MEMBERS} SET active = 1, administrator = 0, active_at = ${auth.now()} WHERE member = ${member}`,
+        );
         recordEvent(auth, tx, member, "reactivated", by);
         return accept({ member });
       });

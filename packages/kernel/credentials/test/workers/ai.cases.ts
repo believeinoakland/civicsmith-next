@@ -48,7 +48,7 @@ export const Cases = casesObject({
         revoked: false,
       },
     );
-    assert.ok(!w.snapshot().includes(minted.secret.slice(4)));
+    assert.ok(!w.everything().includes(minted.secret.slice(4)));
     assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 1);
     refusedWith(
       await w.act(minted.secret, mintAiCredential, { principal: "self", scope: "x", days: 1 }),

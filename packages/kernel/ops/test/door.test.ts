@@ -12,6 +12,7 @@ import {
 import {
   ATTESTED,
   bind,
+  contextOf,
   id,
   opOf,
   type ProducerCode,
@@ -266,4 +267,25 @@ test("a refusal at the door carries its code alone, whatever detail the resolver
   assert.deepEqual(await asked("forged"), { ok: false, code: "credential_unknown" });
   assert.deepEqual(await asked("inactive"), { ok: false, code: "member_inactive" });
   assert.deepEqual(await asked("ai-ann"), { ok: false, code: "text_missing" });
+});
+
+test("the door carries a digest of the request's address as the call's source, never the address", async () => {
+  const { ops } = readyOps();
+  const notes = bind(ops, "notes");
+  value(
+    provideOp(notes, opOf("look"), async (ctx) => ({ ok: true, value: ctx.source }), null, null),
+  );
+  const sourceOf = async (source: unknown) => {
+    const answer = await serve(ops, request({ op: "note_read", args: { text: "a" }, credential: "session-ann", source }));
+    return value(answer) as string | null;
+  };
+  const first = await sourceOf("203.0.113.7");
+  assert.match(String(first), /^[0-9a-f]{64}$/);
+  assert.equal(String(first).includes("203.0.113.7"), false);
+  assert.equal(await sourceOf(" 203.0.113.7 "), first, "the same address gives the same source");
+  assert.notEqual(await sourceOf("203.0.113.8"), first, "another address gives another");
+  for (const none of [undefined, "", "  ", 7, null, { address: "203.0.113.7" }])
+    assert.equal(await sourceOf(none), null, `no source from ${JSON.stringify(none)}`);
+  const ctx = await contextOf(ops, "session-ann");
+  assert.equal(ctx.source, null, "a context made outside the door carries none");
 });

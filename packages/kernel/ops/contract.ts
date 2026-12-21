@@ -79,9 +79,21 @@ export type Sight = {
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type CallContext = Branded<
-  { readonly caller: Actor; readonly class: CallerClass; readonly sight: Sight; readonly session: SessionId | null },
+  {
+    readonly caller: Actor;
+    readonly class: CallerClass;
+    readonly sight: Sight;
+    readonly session: SessionId | null;
+    readonly source: CallerSource | null;
+  },
   "CallContext"
 >;
+
+/** Where a call came from, as an opaque digest: the door derives it, through `kernel/grammar`'s `sha256`, from the
+ *  address the request came from, and ops neither keeps that address nor passes it on. `null` for a call that came
+ *  through no door, or whose request named no address. Carried so that an owner can count a caller's refused attempts
+ *  without holding its address. */
+export type CallerSource = Branded<string, "CallerSource">;
 
 /** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
  *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential). Carried so that the
@@ -495,14 +507,17 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
 // ---- the door ----
 
 /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential
- *  presented, whether a dry run is asked, and the object whose acts' needs are asked (`undefined` for a call; when
- *  given, the op, its arguments and the dry-run flag are `undefined`). */
+ *  presented, whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given,
+ *  the op, its arguments and the dry-run flag are `undefined`), and the address the request came from, as the
+ *  platform reports it to the composition root (absent when it reports none). The address is read only to derive the
+ *  call's `CallerSource`, and a value that is not non-empty text gives none; it never refuses a request. */
 export type DoorRequest = {
   readonly op: unknown;
   readonly args: unknown;
   readonly credential: unknown;
   readonly dryRun: unknown;
   readonly target: unknown;
+  readonly source?: unknown;
 };
 
 /** The request's op name, dry-run flag or object is not of its type, or it asks both a call and an object's needs. */
@@ -521,7 +536,7 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
 >;
 
 /** Takes the ops kernel and a request; refuses a malformed one before its credential is read; makes the call's
- *  context from its credential (`admitCaller`); then either finds the op by name, admits the context's class to it
+ *  context from its credential (`admitCaller`), carrying the source derived from the request's address; then either finds the op by name, admits the context's class to it
  *  as `call` does, parses the arguments by the op's parser (after admission, so a caller the op refuses learns
  *  nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers what `needs` answers over
  *  every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by

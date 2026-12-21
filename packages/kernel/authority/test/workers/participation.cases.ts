@@ -6,12 +6,14 @@ import {
   agreeOwner,
   answerRequest,
   askToLeave,
+  createProject,
   deactivateMember,
   inviteToProject,
   joinProject,
   joinRequests,
   leaveAsOwner,
   type ProjectId,
+  type ProjectName,
   participants,
   projectHistory,
   projectStanding,
@@ -24,7 +26,7 @@ import {
   voteOwnerRemoval,
   withdrawRequest,
 } from "../../contract.ts";
-import { actor, refusedWith, world } from "./support.ts";
+import { actor, refusedWith, value, world } from "./support.ts";
 
 const remark = (text: string) => text as Remark;
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
@@ -335,14 +337,38 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:fay", requestToJoin, { project, comment: null }), "project_absent");
   },
 
-  // canon:wg6fqw — A member's own hidden project is never rescued: when its member is revoked it stays ownerless and unreadable
-  "a member's own hidden project is never rescued": async (state) => {
-    const { w, project } = await team(state, ["cy"]);
+  // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+  "a member's own project admits no invitation, is never made discoverable, and is never rescued": async (state) => {
+    const { w } = await team(state, ["cy"]);
+    const create = (name: string, sight: "hidden" | "discoverable" | null, own: unknown) =>
+      w.act("session:ann", createProject, { name: name as ProjectName, sight, own: own as boolean });
+    refusedWith(await create("Mine", "discoverable", true), "own_project");
+    refusedWith(await create("Mine", null, "yes"), "arguments_malformed");
+    const own = (value(await create("Mine", null, true)) as { readonly written: { readonly project: ProjectId } })
+      .written.project;
+    refusedWith(await w.act("session:ann", inviteToProject, { project: own, member: actor("cy") }), "own_project");
+    refusedWith(
+      await w.act("session:ann", setProjectSight, { project: own, sight: "discoverable", reason: null }),
+      "own_project",
+    );
+    await w.done("session:ann", setProjectSight, { project: own, sight: "hidden", reason: null });
     await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
     refusedWith(
-      await w.act("session:fay", rescueProject, { project, member: actor("cy"), reason: remark("r") }),
+      await w.act("session:fay", rescueProject, { project: own, member: actor("cy"), reason: remark("r") }),
       "rescue_barred",
     );
+    assert.deepEqual(await w.look("session:fay", participants, { project: own }), [
+      { member: "ann", owner: true, joined: true, leaving: null },
+    ]);
+  },
+
+  // canon:wg6fqw — A member's own hidden project is made as their own at creation, admits no one else, and is never rescued
+  // canon:wpe044 — An administrator may add one owner when every owner is inactive
+  "a hidden project with one owner that was not made as its member's own is rescued": async (state) => {
+    const { w, project } = await team(state, ["cy"]);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    await w.done("session:fay", rescueProject, { project, member: actor("cy"), reason: remark("stranded") });
+    assert.deepEqual(await membersOf(w, "cy", project), ["ann*", "cy*"]);
   },
 
   // canon:cecz6q — A member may ask to join a discoverable project

@@ -14,6 +14,7 @@ import type {
   SessionId,
   SessionIssued,
   SessionSecret,
+  SignInPaused,
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { handleOf } from "./args.ts";
@@ -23,6 +24,7 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
 import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
+import { countRefused, countsFor } from "./window.ts";
 
 /** The fewest characters a password kept may have. */
 export const PASSWORD_LEAST = 12;
@@ -98,11 +100,19 @@ export function renewSession(cr: Credentials, session: string, member: Actor, is
 }
 
 type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown;
+
+/** The link a presented secret names, in whatever state, or `null`. */
+const linkRow = (cr: Credentials, presented: string) =>
+  RESET_FORM.test(presented)
+    ? cr.one(
+        sql`SELECT link, member, state, issued_at, lapses_at FROM ${RESET_LINKS} WHERE digest = ${digestOf(presented)}`,
+      )
+    : null;
 type LiveLink = { readonly link: string; readonly member: Actor };
 
 /** The open link a presented secret names, or why it cannot be used. A link whose member is no longer active cannot
  *  be used either: deactivation withdraws it, and `inactive` (which outside a transaction withdraws it for good) says
- *  whether the member is. */
+ *  whether the member is; nor can one issued before the member's latest deactivation. */
 // canon:91cyry — Choose a new password
 // canon:szpcqh — A member is never deleted
 function liveLink(
@@ -111,14 +121,13 @@ function liveLink(
   inactive: (member: string) => boolean,
 ): Outcome<LiveLink, LinkCode> {
   if (!RESET_FORM.test(presented)) return refuse("reset_unknown");
-  const row = cr.one(
-    sql`SELECT link, member, state, lapses_at FROM ${RESET_LINKS} WHERE digest = ${digestOf(presented)}`,
-  );
+  const row = linkRow(cr, presented);
   if (row === null) return refuse("reset_unknown");
   if (row.state === "used") return refuse("reset_used");
   if (row.state === "withdrawn") return refuse("reset_withdrawn");
   if (cr.past(row.lapses_at)) return refuse("reset_expired");
   if (inactive(String(row.member))) return refuse("reset_withdrawn");
+  if (cr.issuedBefore(String(row.member), row.issued_at)) return refuse("reset_withdrawn");
   return accept({ link: String(row.link), member: row.member as Actor });
 }
 
@@ -133,19 +142,33 @@ function newCode(cr: Credentials): RecoveryCode {
   return [0, 5, 10, 15].map((at) => letters.slice(at, at + 5)).join("-") as RecoveryCode;
 }
 
+/** The account an attempt names, by its handle as a member would hold it, or as typed where no member could. */
+const accountOf = (handle: string): string => handleOf(handle) ?? handle;
+
+/** The pause: one derivation spent, as judging the attempt would spend, and nothing judged or written. */
+async function paused(password: string): Promise<Outcome<never, SignInPaused>> {
+  await matches(null, password);
+  return refuse("sign_in_paused");
+}
+
 /** The digest a code is kept by, read as typed: case, spaces and hyphens do not matter. */
 const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace(/[^A-Z0-9]/gu, ""));
 
 export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | null {
   return (
     // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-    provide(ops, H.signIn, args.unknownArgs("handle", "password"), async (_ctx, input) => {
+    provide(ops, H.signIn, args.unknownArgs("handle", "password"), async (ctx, input) => {
       if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       const member = handleOf(input.handle);
-      // The password is derived whatever the handle names, so a refusal costs what an acceptance does and says
-      // nothing of which part did not match.
+      const counts = countsFor(cr, ctx, accountOf(input.handle));
+      // The password is derived whatever the handle names, and when the attempt is paused, so a refusal costs what an
+      // acceptance does and says nothing of which part did not match.
+      if (counts.paused) return paused(input.password);
       const right = await matches(member === null ? null : cr.password(member), input.password);
-      if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
+      if (!right || member === null || !cr.active(member)) {
+        countRefused(cr, counts);
+        return refuse("sign_in_refused");
+      }
       return cr.write(member, (tx) => accept(issueSession(cr, tx, member)));
     }) ??
     provide(ops, H.signOut, args.noArgs, (ctx) => {
@@ -211,21 +234,37 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       // A deactivated member's link was withdrawn with their access, so none is left to withdraw.
       // canon:szpcqh — A member is never deleted
       cr.stillActive(member);
+      // A link issued before the member's latest deactivation was withdrawn with their access too.
+      const open = cr
+        .rows(
+          sql`SELECT link, issued_at FROM ${RESET_LINKS} WHERE member = ${member} AND state = 'open'
+            AND lapses_at > ${cr.now()}`,
+        )
+        .filter((row) => !cr.issuedBefore(member, row.issued_at));
       return cr.write(ctx.caller, (tx) => {
         const now = cr.now();
-        const withdrawn = exec(
-          tx,
-          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${now}
-            WHERE member = ${member} AND state = 'open' AND lapses_at > ${now} RETURNING link`,
+        const withdrawn = open.flatMap((row) =>
+          exec(
+            tx,
+            sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${now}
+              WHERE link = ${String(row.link)} AND state = 'open' RETURNING link`,
+          ),
         );
         return withdrawn.length === 0 ? refuse("reset_absent") : accept({ member });
       });
     }) ??
     // canon:91cyry — Choose a new password
-    provide(ops, H.resetPassword, args.unknownArgs("link", "password"), async (_ctx, input) => {
+    provide(ops, H.resetPassword, args.unknownArgs("link", "password"), async (ctx, input) => {
       if (typeof input.link !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
+      // A link names its member's account, whatever its state; an unknown one counts only for its caller.
+      const named = linkRow(cr, input.link);
+      const counts = countsFor(cr, ctx, named === null ? null : accountOf(String(named.member)));
+      if (counts.paused) return paused(input.password);
       const found = liveLink(cr, input.link, (member) => !cr.stillActive(member));
-      if (!found.ok) return found;
+      if (!found.ok) {
+        countRefused(cr, counts);
+        return found;
+      }
       if (!strong(input.password)) return refuse("password_weak");
       const kept = await cr.prepare(input.password);
       const { member } = found.value;
@@ -270,10 +309,12 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       return accept({ left: Number(row?.n ?? 0) });
     }) ??
     // canon:4bdaaa — Forgot your password
-    provide(ops, H.recover, args.unknownArgs("handle", "code", "password"), async (_ctx, input) => {
+    provide(ops, H.recover, args.unknownArgs("handle", "code", "password"), async (ctx, input) => {
       const { handle, code, password } = input;
       if (typeof handle !== "string" || typeof code !== "string" || typeof password !== "string")
         return refuse("arguments_malformed");
+      const counts = countsFor(cr, ctx, accountOf(handle));
+      if (counts.paused) return paused(password);
       if (!strong(password)) return refuse("password_weak");
       // The new password is derived before anything is judged, so a refusal costs what a recovery does.
       const kept = await cr.prepare(password);
@@ -284,7 +325,10 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
           sql`SELECT digest FROM ${RECOVERY_CODES} WHERE digest = ${codeDigest(code)} AND member = ${member}
             AND spent_at IS NULL`,
         ) !== null;
-      if (member === null || !unspent() || !cr.active(member)) return refuse("recovery_refused");
+      if (member === null || !unspent() || !cr.active(member)) {
+        countRefused(cr, counts);
+        return refuse("recovery_refused");
+      }
       return cr.write(member, (tx) => {
         if (!unspent()) return refuse("recovery_refused");
         cr.keepPassword(tx, member, kept);
