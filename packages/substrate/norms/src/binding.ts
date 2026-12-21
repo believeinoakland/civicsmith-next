@@ -216,6 +216,31 @@ export async function whomItBindsRun(
   return accept(whomOf(state, ctx, row));
 }
 
+/** The standing adoptions of a norm the call may see, each with the local days it may have started, for the layers'
+ *  own reads. */
+// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+export function adoptionsOf(
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.AdoptionHeld[], C.NormUnknown> {
+  const state = NormsState.of(norms).serve();
+  const row = state.normRow(ctx, norm);
+  if (row === null) return refuse("norm_unknown");
+  return accept(
+    standingRows(state, ADOPTION, text(row.id), null)
+      .filter((one) => adoptionSeen(state, ctx, one))
+      .map((one) => {
+        const start = adoptionStart(state, ctx, one);
+        return {
+          adoption: adoptionFrom(state, one),
+          start:
+            start.earliest === null || start.latest === null ? null : { first: start.earliest, last: start.latest },
+        };
+      }),
+  );
+}
+
 /** Whether the norm is a measure for the caller: its text held, and every passage of it one the caller may read. */
 // canon:3by4rc — Measure
 // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first

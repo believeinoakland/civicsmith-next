@@ -2,6 +2,7 @@
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { DocumentId } from "@civicsmith/substrate-entities";
 import type {
   CascadeFeedPosition,
   DueAsk,
@@ -19,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { cascadesAfterRun } from "./cascade.ts";
 import { dueDateRun } from "./due.ts";
-import { eventOfRun } from "./event-reads.ts";
+import { eventDocumentsRun, eventOfRun } from "./event-reads.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -98,6 +99,14 @@ export function eventOf(
   id: unknown,
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
+export function eventDocuments(
+  time: Time,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<readonly DocumentId[], "arguments_malformed" | "event_unknown" | "when_stale"> {
+  return eventDocumentsRun(TimeState.of(time).serve(), ctx, id);
 }
 
 export function eventKinds(time: Time): KindNames {

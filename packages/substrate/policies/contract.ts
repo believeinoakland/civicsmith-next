@@ -18,6 +18,7 @@ import type {
   AsJson,
   CitedPassage,
   DocumentId,
+  DocumentSight,
   Entities,
   EntityId,
   JurisdictionReader,
@@ -27,8 +28,10 @@ import type {
 import type {
   ArgumentsMalformed,
   Claimed,
+  DeclarationJudged,
   EntityUnknown,
   EventUnknown,
+  ForceJudged,
   Issuer,
   KindsClosed,
   Norm,
@@ -46,12 +49,32 @@ import type {
   Target,
   TextMalformed,
 } from "@civicsmith/substrate-norms";
+import {
+  POLICIES_PACKAGE as POLICIES_PACKAGEImpl,
+  policiesInFamily as policiesInFamilyImpl,
+  readPolicy as readPolicyImpl,
+  recordImplements as recordImplementsImpl,
+  recordOverride as recordOverrideImpl,
+  releasePolicy as releasePolicyImpl,
+} from "./src/declare.ts";
+import { judgeDetail as judgeDetailImpl, judgeForce as judgeForceImpl } from "./src/detail.ts";
+import {
+  discretionOf as discretionOfImpl,
+  implementsKind as implementsKindImpl,
+  policyDetail as policyDetailImpl,
+  SCAN_MAX as SCAN_MAXImpl,
+  targetsOf as targetsOfImpl,
+} from "./src/reads.ts";
+import {
+  registerTextOriginCheck as registerTextOriginCheckImpl,
+  startPolicies as startPoliciesImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
 /** What policies declares to the store and to ops: its name, the meaning scope, no table and no id kind (what it
  *  writes is the core's), and its dependencies. */
-export declare const POLICIES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const POLICIES_PACKAGE: PackageDeclaration<MeaningScope> = POLICIES_PACKAGEImpl;
 
 /** Policies' handle: given by the composition root to the packages that read its own reads, and through which the
  *  slot below is filled. */
@@ -60,26 +83,29 @@ export type Policies = Branded<object, "Policies">;
 /** The registration with the core was refused; the detail carries the core's code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes policies' ops hold, the core's handle, the jurisdiction reader, and entities' handle (through which its
+/** Takes policies' ops hold, the core's handle, the jurisdiction reader, entities' handle (through which its
  *  validators and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a
- *  discretion's holder, a body); registers with the core the kinds `policy`
+ *  discretion's holder, a body), and the document sight (through which its validators judge that a passage a detail
+ *  names lies in a document the caller may see); registers with the core the kinds `policy`
  *  and `commitment` (each binds its issuer and is otherwise a benchmark for a body; never imposing; restrictable to
  *  the sight of the confidential material its text was captured from), the role `implements` from a policy or a
  *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
- *  handle, or refuses. Called once, at startup, after `startNorms` and before `openNorms`. */
+ *  handle, or refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms`
+ *  and before `openNorms`. */
 // canon:nyrt0k — A policy binds the body that issued it
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
-export declare function startPolicies(
+export const startPolicies: (
   ops: PackageOps,
   norms: Norms,
   jurisdiction: JurisdictionReader,
   entities: Entities,
-): Outcome<
+  sight: DocumentSight,
+) => Outcome<
   Policies,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
-  { readonly code?: KindsClosed | Claimed | RegistrationMalformed }
->;
+  { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
+> = startPoliciesImpl;
 
 // ---- the slot policies declares: where a commitment's text came from ----
 
@@ -106,11 +132,11 @@ export type SlotClosed = "slot_closed";
  *  `text_origin_unreadable`. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
-export declare function registerTextOriginCheck(
+export const registerTextOriginCheck: (
   policies: Policies,
   name: TextOriginCheckName,
   check: TextOriginCheck,
-): Outcome<true, SlotClosed>;
+) => Outcome<true, SlotClosed> = registerTextOriginCheckImpl;
 
 // ---- a policy's own detail ----
 
@@ -132,10 +158,14 @@ export type ForceSource =
 
 /** A policy's detail, which the core holds as its one value: its family (`null` when the profiles recognize none, or
  *  for a commitment outside a series), the source of its force (`null` when not recorded), its owner (`null` when its
- *  issuer is its owner), and its target (`null` for none). */
+ *  issuer is its owner), and its target (`null` for none). A detail given holds all four fields; a detail of `null`
+ *  holds the family read and nothing else. Every passage it names lies within the policy's held text, and the core
+ *  holds each to that text's sight: a read answers `forceSource` and `target` as `null` to a caller who may not see a
+ *  passage they rest on, as it answers none held. */
 // canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
 // canon:2kvt3h — A policy is always shown with its owner
 // canon:vnbvjn — A body's own measurable target is a policy, a commitment, carrying its metric, threshold and period
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export type PolicyDetail = {
   readonly family: Family | null;
   readonly forceSource: ForceSource | null;
@@ -143,31 +173,96 @@ export type PolicyDetail = {
   readonly target: Target | null;
 };
 
-/** A discretionary provision's detail on its force: the office or body that holds the discretion, and its stated
- *  criteria as cited passages, or "no criteria stated". A mandatory provision carries `null`. */
+/** A discretionary provision's detail on its force: the office, body or institution that holds the discretion, and
+ *  its stated criteria as cited passages of the provision's own words, or "no criteria stated"; a read leaves out a
+ *  criterion the caller may not see. A mandatory provision carries `null`. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export type DiscretionDetail = {
   readonly holder: EntityId;
   readonly criteria: readonly CitedPassage[] | { readonly stated: false };
 };
 
-/** The codes policies' validators refuse with, which the core carries as `detail_refused`'s detail: a family the
- *  citation's series does not read as; a force source unknown or uncited, or a contract not of kind contract; an
- *  owner unknown; a target malformed or with a figure that is not one; a force other than mandatory or discretionary;
- *  a discretionary force with no holder; a commitment whose only text is a member's account or the team's own sending;
- *  or the two origin checks not both registered yet. */
+/** A declared family is not the one the citation's series reads as (a family is read from the citation; one given
+ *  must be that one). */
+// canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
+export type FamilyMismatched = "family_mismatched";
+
+/** A force source is not one of the five, does not cite a passage of the policy's held text, or names a contract
+ *  that is not a held entity of kind contract. */
+// canon:06pbe4 — Where a policy's force comes from is recorded and cited
+// canon:n9nhe6 — A contract is not a norm; it is held in its own dimension
+export type ForceSourceMalformed = "force_source_malformed";
+
+/** The owner named is not an entity the caller may read. */
+export type OwnerUnknown = "owner_unknown";
+
+/** A target's metric, threshold or period is not cited in the policy's held text, its definition is neither a passage
+ *  of that text nor "no definition stated", or its figure is not one (a range for `within`, a single figure
+ *  otherwise). */
+// canon:re06jy — A target is a norm with a metric, a threshold, a period and the body's own definition of the metric
+export type TargetMalformed = "target_malformed";
+
+/** A provision's force is other than mandatory or discretionary. */
+// canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+export type ForceNotAPolicyForce = "force_not_a_policy_force";
+
+/** A discretionary force names no holder, or one that is not an entity the caller may read of kind office, body or
+ *  institution. */
+// canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+export type HolderMissing = "holder_missing";
+
+/** A commitment whose every text passage, or, held cited, whose citing passage, lies in a member's own account of what
+ *  they heard. */
 // canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
+export type HeardOnly = "heard_only";
+
+/** A commitment whose every text passage, or, held cited, whose citing passage, lies in a member's account or the
+ *  team's own sending, one at least in the latter. */
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
+export type OwnSendingOnly = "own_sending_only";
+
+/** Where a commitment's text came from cannot be read: the two origin checks are not both registered yet. */
+// canon:a78c7q — A commitment whose only text is a member's own account of what they heard is refused
+export type TextOriginUnreadable = "text_origin_unreadable";
+
+/** A detail of another shape: a policy's not of its four fields, a mandatory force's not `null`, or a discretion's
+ *  criteria neither passages of the provision's own words the caller may see nor "no criteria stated". */
+export type DetailMalformed = "detail_malformed";
+
+/** The codes policies' validators refuse with, which the core carries as `detail_refused`'s detail, and which
+ *  `judgeDetail` and `judgeForce` answer. */
 export type PoliciesDetailCode =
-  | "family_mismatched"
-  | "force_source_malformed"
-  | "owner_unknown"
-  | "target_malformed"
-  | "force_not_a_policy_force"
-  | "holder_missing"
-  | "heard_only"
-  | "own_sending_only"
-  | "text_origin_unreadable";
+  | FamilyMismatched
+  | ForceSourceMalformed
+  | OwnerUnknown
+  | TargetMalformed
+  | ForceNotAPolicyForce
+  | HolderMissing
+  | HeardOnly
+  | OwnSendingOnly
+  | TextOriginUnreadable
+  | DetailMalformed;
+
+/** Takes the handle, the call's context and a declaration of a policy or a commitment as the core shows it to
+ *  policies' validator, and answers the detail the core would hold, or the code the validator refuses with, which the
+ *  core's `declareNorm` carries only as `detail_refused`: so a member can be told why. Writes nothing. A kind not
+ *  policies' is refused `not_a_policy`. */
+export const judgeDetail: (
+  policies: Policies,
+  ctx: CallContext,
+  judged: DeclarationJudged,
+) => Outcome<PolicyDetail, PoliciesDetailCode | NotAPolicy> = judgeDetailImpl;
+
+/** Takes the handle, the call's context and a provision's force as the core shows it to policies' validator (the
+ *  norm's kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold (`null` for a mandatory
+ *  force), or the code the validator refuses with, which the core's `recordForce` carries only as `detail_refused`.
+ *  Writes nothing. A kind not policies' is refused `not_a_policy`. */
+// canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+export const judgeForce: (
+  policies: Policies,
+  ctx: CallContext,
+  judged: ForceJudged,
+) => Outcome<DiscretionDetail | null, PoliciesDetailCode | NotAPolicy> = judgeForceImpl;
 
 // ---- implementing a norm ----
 
@@ -176,7 +271,7 @@ export type PoliciesDetailCode =
  *  caller's act. */
 // canon:y9gv9v — The referential set: refers to, defines, excepts, implements, incorporates
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
-export declare const recordImplements: Op<
+export const recordImplements: Op<
   {
     readonly policy: { readonly norm: string; readonly path: string | null };
     readonly implemented: { readonly norm: string; readonly path: string | null };
@@ -193,19 +288,23 @@ export declare const recordImplements: Op<
   | RelationSelf
   | RelationUncited,
   "authored"
->;
+> = recordImplementsImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave `law_implements`. */
-export declare function implementsKind(policies: Policies): RelationshipKindName;
+export const implementsKind: (policies: Policies) => RelationshipKindName = implementsKindImpl;
 
 // ---- overrides ----
+
+/** The two ends of an override are two portions of one policy: of the same norm, or of versions of one instrument. */
+// canon:nx4h7x — A portion may override another policy's portion until an event, and an undated event leaves the answer undetermined
+export type SamePolicy = "same_policy";
 
 /** Takes a portion of a policy, the portion of another policy it overrides, until when (an event, or a later revision
  *  of the overriding policy's own key), the passage that says so and the member's reason, and records the override
  *  through the core, as the caller's act. Where the event has no date, the in-force answer is undetermined, never in
  *  force. */
 // canon:nx4h7x — A portion may override another policy's portion until an event, and an undated event leaves the answer undetermined
-export declare const recordOverride: Op<
+export const recordOverride: Op<
   {
     readonly by: { readonly norm: string; readonly path: string };
     readonly target: { readonly norm: string; readonly path: string };
@@ -219,12 +318,13 @@ export declare const recordOverride: Op<
   | NotAMember
   | NormUnknown
   | NotAPolicy
+  | SamePolicy
   | PortionUnknown
   | RelationSelf
   | RelationUncited
   | EventUnknown,
   "authored"
->;
+> = recordOverrideImpl;
 
 // ---- release from confidential material ----
 
@@ -232,7 +332,7 @@ export declare const recordOverride: Op<
  *  the act of an owner of one of its projects; never undone. To any other caller the policy is answered as absent, so
  *  this refuses with `norm_unknown` there. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export declare const releasePolicy: Op<
+export const releasePolicy: Op<
   { readonly policy: string; readonly reason: string },
   { readonly norm: NormId; readonly by: Actor; readonly at: Instant },
   | ArgumentsMalformed
@@ -244,7 +344,7 @@ export declare const releasePolicy: Op<
   | ReleaseNotOwner
   | ProjectsUnreadable,
   "authored"
->;
+> = releasePolicyImpl;
 
 // ---- reads ----
 
@@ -258,18 +358,19 @@ export type NotAPolicy = "not_a_policy";
 export type PolicyRead = { readonly norm: Norm; readonly detail: PolicyDetail; readonly owner: Issuer };
 
 /** Takes a policy or commitment, and answers it with its detail. */
-export declare const readPolicy: Op<
+export const readPolicy: Op<
   { readonly policy: string },
   PolicyRead,
   ArgumentsMalformed | NormUnknown | NotAPolicy,
   "look"
->;
+> = readPolicyImpl;
 
 /** Takes a series and an issuer (or `null`), a number (or `null`), a position and a limit (at most 200), and answers
  *  a page of the policies held in that family the viewer may see, every version its own norm; a restricted one the
- *  viewer may not see is neither listed nor counted. */
+ *  viewer may not see is neither listed nor counted. One call reads at most `SCAN_MAX` policies and commitments, so a
+ *  page may hold fewer than its limit and still name a next position. */
 // canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
-export declare const policiesInFamily: Op<
+export const policiesInFamily: Op<
   {
     readonly series: string;
     readonly issuer: string | null;
@@ -280,37 +381,47 @@ export declare const policiesInFamily: Op<
   Page<PolicyRead>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = policiesInFamilyImpl;
+
+/** The most policies and commitments one call of `policiesInFamily` or `targetsOf` reads. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const SCAN_MAX: 1000 = SCAN_MAXImpl;
 
 /** A target held on a norm as a read gives it, for `substrate/analysis`, which computes whether it was met: the norm,
  *  the target, and its threshold's figure. Never "met" or "not met". */
 // canon:xxjdjy — Whether a target was met is a calculation, and the norm holds the target and never computes it
 export type HeldTarget = { readonly norm: NormId; readonly target: Target; readonly figure: AsJson<Figure> };
 
-/** Takes the handle, the call's context and a body (or `null` for every body), and answers the targets held on
- *  policies and commitments the context may see, whose issuer or owner is that body. */
-export declare function targetsOf(
+/** Takes the handle, the call's context, a body (or `null` for every body), a position and a limit (at most 200), and
+ *  answers a page of the targets held on policies and commitments the context may see, whose issuer or owner is that
+ *  body, every version its own norm. Like `policiesInFamily`, one call reads at most `SCAN_MAX` of them, so a page
+ *  may hold fewer than its limit and still name a next position. */
+export const targetsOf: (
   policies: Policies,
   ctx: CallContext,
   body: EntityId | null,
-): Outcome<readonly HeldTarget[], EntityUnknown>;
+  after: string | null,
+  limit: number,
+) => Outcome<Page<HeldTarget>, EntityUnknown | ArgumentsMalformed | PositionMalformed> = targetsOfImpl;
 
 /** Takes the handle, the call's context and a norm, and answers its policy detail, or `null` when it is not a policy
  *  or a commitment. */
-export declare function policyDetail(
+export const policyDetail: (
   policies: Policies,
   ctx: CallContext,
   norm: NormId,
-): Outcome<PolicyDetail | null, NormUnknown>;
+) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
- *  holder and criteria, or `null` when its confirmed force is mandatory or none is confirmed. An exercise of it is an
- *  event in time, read there over the policy. */
+ *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its confirmed force is mandatory or none is confirmed, or the norm is not a
+ *  policy or a commitment. It reads the forces through the core's `readNorm` op, called as the context, so it is
+ *  asynchronous, and a context that op does not admit is answered `norm_unknown`. An exercise of it is an event in
+ *  time, read there over the policy. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
-export declare function discretionOf(
+export const discretionOf: (
   policies: Policies,
   ctx: CallContext,
   norm: NormId,
   path: PortionPath,
-): Outcome<DiscretionDetail | null, NormUnknown | PortionUnknown>;
+) => Promise<Outcome<DiscretionDetail | null, NormUnknown | PortionUnknown>> = discretionOfImpl;
