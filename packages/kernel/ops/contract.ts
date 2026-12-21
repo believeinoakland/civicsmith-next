@@ -4,6 +4,23 @@
 
 import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { Actor, Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
+import { declareOp as declareOpImpl, describeOp as describeOpImpl } from "./src/declare.ts";
+import {
+  call as callImpl,
+  dryRun as dryRunImpl,
+  needs as needsImpl,
+  offered as offeredImpl,
+  provideOp as provideOpImpl,
+} from "./src/dispatch.ts";
+import { serve as serveImpl } from "./src/door.ts";
+import {
+  admitCaller as admitCallerImpl,
+  admitPackageCaller as admitPackageCallerImpl,
+  bindOpsPackage as bindOpsPackageImpl,
+  createOps as createOpsImpl,
+  registerClassResolver as registerClassResolverImpl,
+  registerSightProducer as registerSightProducerImpl,
+} from "./src/kernel.ts";
 
 // ---- caller classes ----
 
@@ -111,7 +128,7 @@ export type Ops<R extends string, P extends string> = Branded<
 
 /** Takes the clock receipts are stamped by, and returns an empty ops kernel, which refuses every call until both the
  *  class resolver and the sight producer are registered. */
-export declare function createOps<R extends string, P extends string>(clock: Clock): Ops<R, P>;
+export const createOps: <R extends string, P extends string>(clock: Clock) => Ops<R, P> = createOpsImpl;
 
 /** A class resolver is already registered. */
 export type ResolverRegistered = "resolver_registered";
@@ -119,16 +136,16 @@ export type ResolverRegistered = "resolver_registered";
 export type ProducerRegistered = "producer_registered";
 
 /** Takes the ops kernel and the resolver from a credential to its caller, and registers it; there is one. */
-export declare function registerClassResolver<R extends string, P extends string>(
+export const registerClassResolver: <R extends string, P extends string>(
   ops: Ops<R, P>,
   resolver: ClassResolver<R>,
-): Outcome<true, ResolverRegistered>;
+) => Outcome<true, ResolverRegistered> = registerClassResolverImpl;
 
 /** Takes the ops kernel and the producer of sight, and registers it; there is one. */
-export declare function registerSightProducer<R extends string, P extends string>(
+export const registerSightProducer: <R extends string, P extends string>(
   ops: Ops<R, P>,
   producer: SightProducer<P>,
-): Outcome<true, ProducerRegistered>;
+) => Outcome<true, ProducerRegistered> = registerSightProducerImpl;
 
 /** The class resolver or the sight producer is not registered yet; nothing was asked. */
 export type AdmissionUnready = "admission_unready";
@@ -137,20 +154,20 @@ export type AdmissionUnready = "admission_unready";
  *  and its class, then the producer gives its sight. Or refuses, with ops' code or the resolver's or producer's own,
  *  typed. The door and every other entry of the composition root make a context here. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-export declare function admitCaller<R extends string, P extends string>(
+export const admitCaller: <R extends string, P extends string>(
   ops: Ops<R, P>,
   presented: unknown,
-): Promise<Outcome<CallContext, AdmissionUnready | R | P>>;
+) => Promise<Outcome<CallContext, AdmissionUnready | R | P>> = admitCallerImpl;
 
 /** Takes a package's hold and a credential that package holds, as presented, and returns the call's context by the
  *  same resolver and producer as `admitCaller`, or refuses with ops' code or theirs, carried as foreign codes since a
  *  package does not import their owners. The scheduler makes its context here from its own credential, calling on its
  *  own alarm. A context is made nowhere else. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-export declare function admitPackageCaller(
+export const admitPackageCaller: (
   pkg: PackageOps,
   presented: unknown,
-): Promise<Outcome<CallContext, AdmissionUnready | ForeignCode>>;
+) => Promise<Outcome<CallContext, AdmissionUnready | ForeignCode>> = admitPackageCallerImpl;
 
 // ---- declaring an op ----
 
@@ -296,17 +313,17 @@ export type AttestedNeedsSession = "attested_needs_session";
  *  owner's tests hold it to this. */
 // canon:y34vs4 — Only an authenticated member's act writes record state
 // canon:qsmmrd — A constrained endpoint takes only a selector, and is idempotent
-export declare function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extends string, N extends Nature>(
+export const declareOp: <A, M extends Applies, T extends AnswerFor<M>, C extends string, N extends Nature>(
   spec: OpSpec<A, C, N, M>,
-): Outcome<
+) => Outcome<
   Op<A, T, C, N>,
   OpNameMalformed | TargetKindMalformed | ClassesEmpty | AssistantCannotAuthor | AttestedNeedsSession
->;
+> = declareOpImpl;
 
 /** Takes an op's handle and returns its description. */
-export declare function describeOp<A, T extends JsonValue, C extends string, N extends Nature>(
+export const describeOp: <A, T extends JsonValue, C extends string, N extends Nature>(
   op: Op<A, T, C, N>,
-): OpDescription;
+) => OpDescription = describeOpImpl;
 
 // ---- binding a package and providing its ops ----
 
@@ -322,10 +339,10 @@ export type PackageBound = "package_bound";
  *  package's hold, or refuses. The ops are dispatched to the declaration's scope, and the package may call the ops of
  *  the packages it names as dependencies and no others. Called once per package by the composition root, at startup. */
 // canon:rzqj80 — Every use of another package names an item of its contract
-export declare function bindOpsPackage<R extends string, P extends string>(
+export const bindOpsPackage: <R extends string, P extends string>(
   ops: Ops<R, P>,
   declaration: PackageDeclaration,
-): Outcome<PackageOps, PackageBound>;
+) => Outcome<PackageOps, PackageBound> = bindOpsPackageImpl;
 
 /** A refusal's detail: the items of the set it was given that the refusal concerns, named so none is left unsaid. */
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
@@ -375,13 +392,17 @@ export type StandingCheckMismatch = "standing_check_mismatch";
 
 /** Takes a package's hold, one of its own ops, the op's handler, its dry run (or `null`) and its standing check (or
  *  `null`), and registers them, or refuses. Called once per op at startup, before the first call. */
-export declare function provideOp<A, T extends JsonValue, C extends string, N extends Nature>(
+export const provideOp: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
   op: Op<A, T, C, N>,
   handler: Handler<A, T, C>,
   dryRun: DryRun<A, C> | null,
   standing: StandingCheck<C> | null,
-): Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch, { readonly heldBy?: PackageName }>;
+) => Outcome<
+  true,
+  OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  { readonly heldBy?: PackageName }
+> = provideOpImpl;
 
 // ---- admission and dispatch ----
 
@@ -418,12 +439,12 @@ export type AdmissionCode = OpUnprovided | AssistantFenced | SessionRequired | C
  *  answer, an authored op's with its receipt stamped by the context's caller and the clock, or a refusal. Nothing runs
  *  when admission refuses. The door and a package's call reach the same ops through the same admission. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-export declare function call<A, T extends JsonValue, C extends string, N extends Nature>(
+export const call: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
   ctx: CallContext,
   op: Op<A, T, C, N>,
   args: A,
-): Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems & RefusedClass>>;
+) => Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems & RefusedClass>> = callImpl;
 
 /** The op has no dry run. */
 export type DryRunAbsent = "dry_run_absent";
@@ -432,22 +453,23 @@ export type DryRunAbsent = "dry_run_absent";
  *  the context's class as `call` does; and returns the refusals the op would meet, in order, each naming its items,
  *  having written nothing. */
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
-export declare function dryRun<A, T extends JsonValue, C extends string, N extends Nature>(
+export const dryRun: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
   ctx: CallContext,
   op: Op<A, T, C, N>,
   args: A,
-): Promise<Outcome<readonly WouldRefuse<C>[], NotADependency | AdmissionCode | DryRunAbsent, RefusedClass>>;
+) => Promise<Outcome<readonly WouldRefuse<C>[], NotADependency | AdmissionCode | DryRunAbsent, RefusedClass>> =
+  dryRunImpl;
 
 /** Takes the ops kernel and a call's context, and returns every op the context's class would be admitted to, with
  *  what each publishes: its nature, its weight, what it applies to, the kind of object it acts on and whether it has a
  *  dry run. An op the class would be refused is not listed. */
 // canon:74nses — An act the caller's class would be refused is not offered to that class
 // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
-export declare function offered<R extends string, P extends string>(
+export const offered: <R extends string, P extends string>(
   ops: Ops<R, P>,
   ctx: CallContext,
-): readonly OpDescription[];
+) => readonly OpDescription[] = offeredImpl;
 
 /** One act published for an object: the op as published, and the refusals its standing check finds for the caller on
  *  the object as it stands, in the order the op would meet them; none where it would be accepted. The codes are the
@@ -463,7 +485,7 @@ export type ActNeeds = { readonly op: OpDescription; readonly refusals: readonly
 // canon:0j14dc — What an act needs is published for who is asking and the object as it stands
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 // canon:74nses — An act the caller's class would be refused is not offered to that class
-export declare function needs(pkg: PackageOps, ctx: CallContext, target: Target): Promise<readonly ActNeeds[]>;
+export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promise<readonly ActNeeds[]> = needsImpl;
 
 // ---- the door ----
 
@@ -493,12 +515,14 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
   OffendingItems & RefusedClass
 >;
 
-/** Takes the ops kernel and a request; makes the call's context from its credential (`admitCaller`); then either
- *  finds the op by name, parses the arguments by the op's parser, admits and runs it as `call` (or `dryRun`) does, or,
- *  for an object, answers what `needs` answers over every package's ops; and returns the answer. The interface and
- *  the assistant reach the ops only through here, by the same path. */
+/** Takes the ops kernel and a request; refuses a malformed one before its credential is read; makes the call's
+ *  context from its credential (`admitCaller`); then either finds the op by name, admits the context's class to it
+ *  as `call` does, parses the arguments by the op's parser (after admission, so a caller the op refuses learns
+ *  nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers what `needs` answers over
+ *  every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by
+ *  the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-export declare function serve<R extends string, P extends string>(
+export const serve: <R extends string, P extends string>(
   ops: Ops<R, P>,
   request: DoorRequest,
-): Promise<DoorAnswer<R, P>>;
+) => Promise<DoorAnswer<R, P>> = serveImpl;
