@@ -78,6 +78,9 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
   if (read.target !== null && !WORDS.test(read.target)) return refuse("target_kind_malformed");
   const classes = Object.freeze([...new Set(read.classes)]);
   if (classes.length === 0) return refuse("classes_empty");
+  // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
+  if (read.nature === "authored" && read.weight === undefined)
+    throw new TypeError("ops: an authored op declares its weight");
   const weight = read.nature === "authored" && read.weight !== undefined ? copyWeight(read.weight) : null;
   // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
   if (read.nature === "authored" && classes.includes("assistant")) return refuse("assistant_cannot_author");

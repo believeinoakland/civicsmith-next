@@ -113,3 +113,16 @@ test("a package is bound once; a second binding of its name is refused", () => {
   });
   refusedWith(again, "package_bound");
 });
+
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+test("a sight whose skeleton shares a project with what it sees, or that sees every project, is a defect and throws", async () => {
+  for (const sight of [
+    { projects: "all", skeleton: [id("PRJ-2026-0001")], administers: false },
+    { projects: [id("PRJ-2026-0001"), id("PRJ-2026-0002")], skeleton: [id("PRJ-2026-0002")], administers: false },
+  ] as const) {
+    const ops = createOps<ResolverCode, ProducerCode>(testClock());
+    value(registerClassResolver(ops, resolve));
+    value(registerSightProducer(ops, () => ({ ok: true, value: sight })));
+    await assert.rejects(admitCaller(ops, "session-ann"), TypeError, JSON.stringify(sight));
+  }
+});

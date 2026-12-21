@@ -1,17 +1,19 @@
 // Providing an op's handler, admission, dispatch, and what is published to a caller: the ops its class may take, and
 // for an object what each act would refuse.
-import { instantAt, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type {
   ActNeeds,
   AdmissionCode,
   Answer,
+  Applies,
   CallContext,
   DryRun,
   DryRunAbsent,
   DryRunMismatch,
   ForeignCode,
   Handler,
+  ItemOutcome,
   Nature,
   NotADependency,
   OffendingItems,
@@ -41,6 +43,7 @@ export function provideOp<A, T extends JsonValue, C extends string, N extends Na
   standing: StandingCheck<C> | null,
 ): Outcome<true, ProvideRefusal, { readonly heldBy?: PackageName }> {
   const hold = Hold.of(pkg);
+  hold.kernel.assertOpen();
   const declared = DeclaredOp.of(op);
   const { name, owner, target } = declared.description;
   if (owner !== hold.name) return refuse("op_not_owned");
@@ -89,6 +92,27 @@ const itemsOf = (refusal: OffendingItems): OffendingItems =>
 const foreseen = <C extends string>(refusals: readonly WouldRefuse<C>[]): readonly WouldRefuse<C>[] =>
   Object.freeze(refusals.map((refusal) => Object.freeze({ code: refusal.code, ...itemsOf(refusal) })));
 
+const ITEM_MODES: ReadonlySet<Applies> = new Set<Applies>(["proceed_and_report", "item_by_item"]);
+
+// One item's outcome copied to the contract's shape: its item, and its value or its code alone. An answer not of that
+// shape is the handler's defect and throws.
+function itemOutcome(entry: unknown): ItemOutcome<JsonValue, string> {
+  const { item, outcome } = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+  const read = (typeof outcome === "object" && outcome !== null ? outcome : {}) as Record<string, unknown>;
+  if (typeof item === "string" && read.ok === true && "value" in read)
+    return Object.freeze({ item: item as Id<string>, outcome: accept(read.value as JsonValue) });
+  if (typeof item === "string" && read.ok === false && typeof read.code === "string")
+    return Object.freeze({ item: item as Id<string>, outcome: refuse(read.code) });
+  throw new TypeError("ops: an item-wise op answers one outcome per item");
+}
+
+// An item-wise op's answer, each item's refusal cut to its code as a whole refusal is.
+// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
+function itemsAnswer(answer: JsonValue): JsonValue {
+  if (!Array.isArray(answer)) throw new TypeError("ops: an item-wise op answers one outcome per item");
+  return Object.freeze(answer.map(itemOutcome)) as unknown as JsonValue;
+}
+
 /** Runs an admitted op's handler and returns its answer, an authored op's as its receipt, or its refusal with the
  *  items it names. */
 // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
@@ -100,8 +124,10 @@ export async function dispatch(
 ): Promise<Outcome<JsonValue, string, OffendingItems>> {
   const answer = await provided.handler(ctx, args);
   if (!answer.ok) return refuse(answer.code, itemsOf(answer));
-  if (provided.op.description.nature !== "authored") return accept(answer.value);
-  return accept({ written: answer.value, by: ctx.caller, at: instantAt(kernel.clock.now(), "millisecond") });
+  const { nature, applies } = provided.op.description;
+  const written = ITEM_MODES.has(applies) ? itemsAnswer(answer.value) : answer.value;
+  if (nature !== "authored") return accept(written);
+  return accept({ written, by: ctx.caller, at: instantAt(kernel.clock.now(), "millisecond") });
 }
 
 /** Runs an admitted op's dry run, or refuses an op that has none. */

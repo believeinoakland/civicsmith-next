@@ -45,3 +45,21 @@ Old tests shown passing on the old code: `admission/admission.test`, `admission/
 ## Notice
 
 `nex2z163w` (the store's enforced rules) is taken: ops writes no statements and declares no tables; its workerd fixtures follow the rules (one statement per `sql`, tables only interpolated, rows changed only inside `transact`).
+
+## Fixes
+
+From the blind verifier's report (`ops-verify.md`).
+
+- **V1 fixed.** Registration closes at the first admission: a later `bindOpsPackage` or `provideOp` is a defect and throws (kr2j97; a kernel kept for the isolate's life must not change between requests); four tests that provided after admitting were reordered, none weakened.
+- **V2 fixed in part.** An item-wise answer must be a list of `{ item, outcome }` (else a defect, thrown), and each item's refusal is cut to its code, as a whole refusal is. Rejected: tying the items to the set given, since ops never sees the set (the arguments are the owner's type), so that is the owner's promise, held by its tests as the dry run's is.
+- **V3 fixed.** Admission throws on a sight whose skeleton shares a project with `projects`, or is not empty when `projects` is every project: the producer's defect (ckmj2n, the contract's `Sight`).
+- **V4 fixed in part.** Added a workerd case with the owner bound in the corpus scope, reached by the door and by a dependent's `call`, writing through its own corpus handle. Rejected keeping the scope in the hold: ops binds no store, and the handler closes over the handle the store bound from the same declaration, so there is nothing ops could route (b5zd75 is provisional; a split would route here).
+- **V5 fixed.** Test: the resolver's, the producer's and the parser's refusals reach the door's answer as their code alone, whatever detail they carry (the contract's `DoorAnswer`; 86wenk).
+- **V6 fixed.** Test: a class no op names yet (`member_token`) is refused by the attested fence and by every class list (ync1qf, kh3511).
+- **V7 fixed in part.** An authored op declared without its weight is a defect and throws (15d877), rather than being published with none. Rejected for unknown classes and application modes: declarations are typed code in contracts, never outside input, and the compiler refuses both (2nzkzj).
+- **V8 fixed.** The "Ported from" comments are removed (253mer, pz5jfw); the test under the one that overclaimed now has its claim proved by V6's test.
+- **V9 fixed.** The test was removed: its claim is a type the compiler checks (2nzkzj); c9w4tj is now proved at run time by V2's tests.
+
+Contract changes (doc comments only, no signature changed): `Sight` (a sight that breaks its promises is a defect; admission throws), `ItemOutcome` (each reaches the caller as its item and value or code alone; another shape throws), `declareOp` (an authored op without its weight throws), `bindOpsPackage` and `provideOp` (after the first admission, a defect that throws). Users of the changed items: `kernel/authority` (`Sight`, `provideOp`), `kernel/credentials` and `kernel/instance` (`provideOp`). No union of codes changed.
+
+Tests: 58 pass with the suite wrapper (52 in Node, 5 cases in workerd).

@@ -1,8 +1,7 @@
 // Declaring an op: the fences a declaration is held to, and the description every client reads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { declareOp, describeOp, type ItemOutcome, type OpSpec } from "../contract.ts";
+import { declareOp, describeOp, type OpSpec } from "../contract.ts";
 import {
   ATTESTED,
   EVERY_CLASS,
@@ -54,7 +53,6 @@ test("an op that looks or proposes publishes no weight", () => {
   assert.equal(describeOp(opOf("propose")).weight, null);
 });
 
-// Ported from op-declarations' "a malformed row is refused naming the op, and nothing is registered".
 test("a name that is not lower-case words joined by underscores is refused", () => {
   for (const name of ["", "Note_read", "note-read", "note__read", "_note", "note_", "note read", "nöte"])
     refusedWith(declareOp({ ...base, name }), "op_name_malformed", name);
@@ -107,18 +105,13 @@ test("the fences are checked in the order the codes are listed: name, target, cl
   );
 });
 
-// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
-test("a set act in an item-wise mode is declared with an answer of one outcome per item", () => {
-  const spec: OpSpec<NoteArgs, NoteCode, "authored", "item_by_item"> = {
-    ...base,
-    name: "notes_archive",
-    nature: "authored",
-    weight: REASONED,
-    classes: ["interface"],
-    applies: "item_by_item",
-  };
-  const op = value(
-    declareOp<NoteArgs, "item_by_item", readonly ItemOutcome<JsonValue, string>[], NoteCode, "authored">(spec),
-  );
-  assert.equal(describeOp(op).applies, "item_by_item");
+// canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
+test("an authored op declared without its weight is a defect and throws, never published with none", () => {
+  const spec = { ...base, nature: "authored", classes: ["interface"] } as unknown as OpSpec<
+    NoteArgs,
+    NoteCode,
+    "authored",
+    "one"
+  >;
+  assert.throws(() => declareOp(spec), TypeError);
 });

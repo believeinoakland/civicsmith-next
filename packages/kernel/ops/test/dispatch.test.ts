@@ -11,6 +11,7 @@ import {
   type Handler,
   type ItemOutcome,
   needs,
+  type OpSpec,
   offered,
   provideOp,
   type TargetKind,
@@ -75,7 +76,6 @@ test("an owner provides each of its ops once", async () => {
   refusedWith(provideOp(desk, opOf("look", { name: "note_list" }), answering(1), null, null), "op_not_owned");
 });
 
-// Ported from op-declarations' "an op in two owner rows is refused naming the op and both owners".
 test("a name another package's op holds is refused naming its holder; ops of other names are accepted", async () => {
   const { desk, notes } = await world();
   value(provideOp(notes, opOf("look"), answering(1), null, null));
@@ -112,10 +112,10 @@ test("a package calls only the ops of packages it depends on, its own included i
 
 test("an op declared but not provided is refused, and so is a handle whose name another op holds", async () => {
   const { ops, desk, ctx } = await world();
-  const ann = await ctx("session-ann");
-  refusedWith(await call(desk, ann, opOf("look"), { text: "a" }), "op_unprovided");
   const both = bind(ops, "both", ["notes", "desk"]);
   value(provideOp(desk, opOf("look", { owner: pkg("desk") }), answering(1), null, null));
+  const ann = await ctx("session-ann");
+  refusedWith(await call(desk, ann, opOf("look", { name: "note_list" }), { text: "a" }), "op_unprovided");
   refusedWith(await call(both, ann, opOf("look"), { text: "a" }), "op_unprovided");
 });
 
@@ -162,38 +162,80 @@ test("a handler's refusal is answered with its own code and the items it names, 
   });
 });
 
-// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
-test("a set act in an item-wise mode answers one outcome per item as its handler gives them", async () => {
-  const { notes, desk, ctx } = await world();
+/** `notes` provides `notes_check`, a set act answering item by item with the answer given, of the nature given. */
+async function itemWise<N extends "look" | "authored">(nature: N, answer: unknown) {
+  const { ops, notes, desk, ctx } = await world();
   const op = value(
-    declareOp<NoteArgs, "proceed_and_report", readonly ItemOutcome<JsonValue, string>[], NoteCode, "look">({
+    declareOp<NoteArgs, "item_by_item", readonly ItemOutcome<JsonValue, string>[], NoteCode, N>({
       owner: pkg("notes"),
       name: "notes_check",
       classes: ["interface"],
-      nature: "look",
-      applies: "proceed_and_report",
+      applies: "item_by_item",
       target: null,
       dryRun: false,
       parse: parseNote,
-    }),
+      ...(nature === "authored" ? { nature, weight: REASONED } : { nature }),
+    } as unknown as OpSpec<NoteArgs, NoteCode, N, "item_by_item">),
   );
+  value(provideOp(notes, op, async () => ({ ok: true, value: answer as never }), null, null));
+  return { ops, op, ann: await ctx("session-ann"), desk };
+}
+
+// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
+// canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
+test("a set act's item-wise answer gives each item with its value or its code alone, a receipt's included", async () => {
+  const answer = [
+    { item: "N-1", outcome: { ok: true, value: 1 }, stray: 1 },
+    { item: "N-2", outcome: { ok: false, code: "note_locked", count: 3, project: "PRJ-2026-0009" } },
+  ];
   const items = [
-    { item: id("N-1"), outcome: { ok: true, value: 1 } },
-    { item: id("N-2"), outcome: { ok: false, code: "note_locked" } },
-  ] as const;
-  value(provideOp(notes, op, async () => ({ ok: true, value: items }), null, null));
-  assert.deepEqual(await call(desk, await ctx("session-ann"), op, { text: "a" }), { ok: true, value: items });
+    { item: "N-1", outcome: { ok: true, value: 1 } },
+    { item: "N-2", outcome: { ok: false, code: "note_locked" } },
+  ];
+  const look = await itemWise("look", answer);
+  assert.deepEqual(await call(look.desk, look.ann, look.op, { text: "a" }), { ok: true, value: items });
+  const authored = await itemWise("authored", answer);
+  assert.deepEqual(await call(authored.desk, authored.ann, authored.op, { text: "a" }), {
+    ok: true,
+    value: { written: items, by: "ann", at: "2026-12-21T09:30:00.250Z" },
+  });
 });
 
-// Ported from admission's "a binding class not in the op's classes is refused 403 CLASS_FORBIDDEN".
+// canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
+test("an item-wise answer that is not one outcome per item is a defect and throws", async () => {
+  for (const answer of [
+    { item: "N-1", outcome: { ok: true, value: 1 } },
+    [{ item: "N-1" }],
+    [{ outcome: { ok: true, value: 1 } }],
+    [{ item: "N-1", outcome: { ok: false } }],
+    [{ item: "N-1", outcome: { ok: true } }],
+    [null],
+  ]) {
+    const { desk, ann, op } = await itemWise("look", answer);
+    await assert.rejects(call(desk, ann, op, { text: "a" }), TypeError, JSON.stringify(answer));
+  }
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("once a caller is admitted, binding a package or providing an op is a defect and throws, and changes nothing", async () => {
+  const { ops, notes, ctx } = await world();
+  const ann = await ctx("session-ann");
+  assert.throws(() => bind(ops, "late"), TypeError);
+  assert.throws(() => provideOp(notes, opOf("look"), answering(1), null, null), TypeError);
+  assert.deepEqual(offered(ops, ann), []);
+});
+
 // canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
 test("a class the op does not list is refused naming the class, and the handler does not run", async () => {
   const { ops, notes, desk } = await world();
-  const all = await contexts(ops);
-  for (const admitted of Object.keys(PRESENTED) as CallerClass[]) {
+  const provided = (Object.keys(PRESENTED) as CallerClass[]).map((admitted) => {
     const runs: string[] = [];
     const op = opOf("look", { name: `note_by_${admitted}`, classes: [admitted] });
     value(provideOp(notes, op, answering(1, runs), null, null));
+    return { admitted, op, runs };
+  });
+  const all = await contexts(ops);
+  for (const { admitted, op, runs } of provided) {
     for (const [cls, ctx] of Object.entries(all)) {
       const answer = await call(desk, ctx, op, { text: cls });
       if (cls === admitted) assert.deepEqual(answer, { ok: true, value: 1 });
@@ -203,7 +245,6 @@ test("a class the op does not list is refused naming the class, and the handler 
   }
 });
 
-// Ported from admission's "a bearer asking adminendorse, adminremove or membercaps is refused ... each names the class".
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 test("the operator's class is refused, by name, an authored act that does not name it, and takes one that does", async () => {
@@ -229,7 +270,6 @@ test("the operator's class is refused, by name, an authored act that does not na
   assert.equal((await call(desk, await ctx("session-ann"), vote, { text: "a" })).ok, true);
 });
 
-// Ported from admission's "an ai caller is refused AI_BEYOND_TASK_SCOPE when ... the op is mutating".
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
 test("the assistant is refused every authored op, whatever its class list says", async () => {
@@ -246,7 +286,6 @@ test("the assistant is refused every authored op, whatever its class list says",
   assert.deepEqual(runs, []);
 });
 
-// Ported from admission's "the class is asked of how the caller arrived, never of a list: a class added tomorrow is refused too".
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 test("an attested op is refused to every caller but a person's own signed-in session", async () => {
@@ -266,18 +305,39 @@ test("an attested op is refused to every caller but a person's own signed-in ses
   assert.equal((await call(desk, await ctx("session-ann"), op, { text: "a" })).ok, true);
 });
 
-// Ported from admission's "the admission runs in one order ... and stops at the first refusal".
 test("admission stops at the first refusal: dependency, provision, the assistant's fence, the session, the class list", async () => {
   const { ops, notes, desk, ctx } = await world();
   const other = bind(ops, "other");
+  const attested = opOf("authored", { name: "finding_ratify", classes: ["interface"], weight: ATTESTED });
+  const unprovided = opOf("authored", { name: "finding_reopen", classes: ["interface"], weight: ATTESTED });
+  value(provideOp(notes, attested, answering(1), null, null));
   const ai = await ctx("ai-ann");
   const scheduler = await ctx("scheduler-key");
-  const attested = opOf("authored", { name: "finding_ratify", classes: ["interface"], weight: ATTESTED });
   refusedWith(await call(other, ai, attested, { text: "a" }), "not_a_dependency");
-  refusedWith(await call(desk, ai, attested, { text: "a" }), "op_unprovided");
-  value(provideOp(notes, attested, answering(1), null, null));
+  refusedWith(await call(desk, ai, unprovided, { text: "a" }), "op_unprovided");
   refusedWith(await call(desk, ai, attested, { text: "a" }), "assistant_fenced");
   refusedWith(await call(desk, scheduler, attested, { text: "a" }), "session_required");
+});
+
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+// canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
+test("a class no op names yet is refused by the attested fence and by every class list", async () => {
+  const { notes, desk, ctx } = await world();
+  const read = opOf("look");
+  const attested = opOf("authored", { name: "finding_ratify", classes: ["interface"], weight: ATTESTED });
+  value(provideOp(notes, read, answering(1), null, null));
+  value(provideOp(notes, attested, answering(1), null, null));
+  const token = await ctx("member-token");
+  assert.deepEqual(await call(desk, token, read, { text: "a" }), {
+    ok: false,
+    code: "class_refused",
+    refusedClass: "member_token",
+  });
+  assert.deepEqual(await call(desk, token, attested, { text: "a" }), {
+    ok: false,
+    code: "session_required",
+    refusedClass: "member_token",
+  });
 });
 
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
@@ -297,14 +357,14 @@ test("a dry run answers the refusals its owner foresees, in order, with their it
       null,
     ),
   );
+  const plain = opOf("look", { name: "note_read" });
+  value(provideOp(notes, plain, answering(1), null, null));
   assert.deepEqual(await dryRun(desk, await ctx("session-ann"), op, { text: "" }), {
     ok: true,
     value: [{ code: "text_too_long", items: ["N-1"] }, { code: "text_missing" }],
   });
   refusedWith(await dryRun(desk, await ctx("ai-ann"), op, { text: "" }), "assistant_fenced");
   assert.deepEqual(runs, []);
-  const plain = opOf("look", { name: "note_read" });
-  value(provideOp(notes, plain, answering(1), null, null));
   refusedWith(await dryRun(desk, await ctx("session-ann"), plain, { text: "" }), "dry_run_absent");
   refusedWith(await dryRun(desk, await ctx("operator-token"), op, { text: "" }), "class_refused");
 });

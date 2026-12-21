@@ -60,7 +60,8 @@ export type AllProjects = "all";
  *  have not joined, which they see only as a skeleton; and whether they administer. `skeleton` shares no project with
  *  `projects`, and is empty when `projects` is every project. Computed once at the start of a call and carried with
  *  it; each scope applies it in its own statements against the project recorded on each bundle. A scope that holds
- *  skeleton material shows only that material for a skeleton project; every other scope treats one as out of sight. */
+ *  skeleton material shows only that material for a skeleton project; every other scope treats one as out of sight. A
+ *  producer's sight that breaks these promises is a defect: admission throws. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:220rgy — The authority kernel produces the caller's sight as a value that travels with the call
 export type Sight = {
@@ -231,7 +232,8 @@ export type Applies = OneTarget | ApplicationMode;
 export type ItemModes = "proceed_and_report" | "item_by_item";
 
 /** One item's outcome in a set act's answer. A set act answering in proceed-and-report or item-by-item mode gives one
- *  for every item of the set it was given. */
+ *  for every item of the set it was given. Each reaches the caller as its item and its value or code alone; an answer
+ *  not of this shape is a defect, and the call throws. */
 // canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
 export type ItemOutcome<T extends JsonValue, C extends string> = {
   readonly item: Id<string>;
@@ -304,7 +306,8 @@ export type AssistantCannotAuthor = "assistant_cannot_author";
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
 export type AttestedNeedsSession = "attested_needs_session";
 
-/** Takes a declaration and returns the op's handle, or refuses a declaration that breaks a fence. Pure: it registers
+/** Takes a declaration and returns the op's handle, or refuses a declaration that breaks a fence; an authored op
+ *  declared without its weight is a defect and throws. Pure: it registers
  *  nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. An op whose
  *  class list names the stranger's or the scheduler's class takes no value from that caller that becomes record state:
  *  what such a caller sends is material held apart until a member acts. An op invoked from outside without a member's
@@ -337,7 +340,8 @@ export type PackageBound = "package_bound";
 
 /** Takes the ops kernel and the package's declaration, the same value the store binds (`bindPackage`), and returns the
  *  package's hold, or refuses. The ops are dispatched to the declaration's scope, and the package may call the ops of
- *  the packages it names as dependencies and no others. Called once per package by the composition root, at startup. */
+ *  the packages it names as dependencies and no others. Called once per package by the composition root, at startup;
+ *  once a caller has been admitted, a binding is a defect and throws. */
 // canon:rzqj80 — Every use of another package names an item of its contract
 export const bindOpsPackage: <R extends string, P extends string>(
   ops: Ops<R, P>,
@@ -391,7 +395,8 @@ export type DryRunMismatch = "dry_run_mismatch";
 export type StandingCheckMismatch = "standing_check_mismatch";
 
 /** Takes a package's hold, one of its own ops, the op's handler, its dry run (or `null`) and its standing check (or
- *  `null`), and registers them, or refuses. Called once per op at startup, before the first call. */
+ *  `null`), and registers them, or refuses. Called once per op at startup, before the first call; once a caller has
+ *  been admitted, a provision is a defect and throws. */
 export const provideOp: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
   op: Op<A, T, C, N>,

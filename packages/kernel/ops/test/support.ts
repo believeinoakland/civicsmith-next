@@ -67,6 +67,8 @@ export const CREDENTIALS: Readonly<Record<string, ResolvedCaller>> = {
   "operator-token": { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   "sessionless-interface": { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   inactive: { caller: actor("dee"), class: "interface", actsFor: actor("dee"), session: "s-3" as SessionId },
+  // A class no contract names yet, as one added later would reach the ops.
+  "member-token": { caller: actor("eve"), class: "member_token" as CallerClass, actsFor: actor("eve"), session: null },
 };
 
 const STRANGER: ResolvedCaller = { caller: actor("stranger"), class: "stranger", actsFor: null, session: null };
@@ -138,6 +140,7 @@ export type OpOverrides = {
   readonly applies?: Applies;
   readonly target?: string | null;
   readonly dryRun?: boolean;
+  readonly parse?: (input: unknown) => Outcome<NoteArgs, NoteCode>;
 };
 
 /** Declares an op of the given nature from the defaults a test overrides: `notes`'s `note_read`, admitting every

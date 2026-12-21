@@ -18,7 +18,9 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  admitCaller,
   bindOpsPackage,
+  call,
   createOps,
   type DoorRequest,
   declareOp,
@@ -88,7 +90,7 @@ const NOTE_EDIT = value(
 );
 
 /** A kernel over the case's own storage object, with `notes` bound to the store and to ops and its op provided. */
-function world(state: DurableObjectState) {
+function world(state: DurableObjectState, scope: "head" | "corpus" = "head") {
   const store = value(
     openStore(
       state.storage,
@@ -98,7 +100,7 @@ function world(state: DurableObjectState) {
     ),
   );
   const table = notesTable();
-  const declaration = { name: pkg("notes"), scope: "head" as const, tables: [table], idKinds: [], dependsOn: [] };
+  const declaration = { name: pkg("notes"), scope, tables: [table], idKinds: [], dependsOn: [] };
   const own: PackageStore = value(bindPackage(store, declaration));
   const ops = createOps<"credential_unknown", never>({ now: () => NOW });
   value(
@@ -115,6 +117,10 @@ function world(state: DurableObjectState) {
   );
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
   const hold = value(bindOpsPackage(ops, declaration));
+  const desk = value(bindOpsPackage(ops, { name: pkg("desk"), scope: "head", tables: [], idKinds: [], dependsOn: [] }));
+  const reader = value(
+    bindOpsPackage(ops, { name: pkg("reader"), scope: "head", tables: [], idKinds: [], dependsOn: [pkg("notes")] }),
+  );
   const rows = () => value(read(own, sql`SELECT id, body, locked FROM ${table} ORDER BY id`));
   // The standing check reads the note as it stands; the handler and the dry run run it first.
   const standing: StandingCheck<NoteCode> = async (_ctx, target) => {
@@ -147,7 +153,7 @@ function world(state: DurableObjectState) {
         (tx) => run(tx, sql`INSERT INTO ${table} (id, body, locked) VALUES (${id}, ${"first"}, ${locked})`),
       ),
     );
-  return { ops, rows, seed };
+  return { ops, rows, seed, desk, reader };
 }
 
 const request = (parts: Partial<DoorRequest>): DoorRequest => ({
@@ -223,4 +229,27 @@ export const Cases = casesObject({
     );
     assert.deepEqual(rows(), [{ id: "N-1", body: "first", locked: 1 }]);
   },
+
+  // canon:b5zd75 — The ops kernel routes a call to the head first, then to the owning scope
+  // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
+  "an op whose owner is bound in another scope runs there, reached from the head by the door and a dependent's call":
+    async (state) => {
+      const { ops, rows, seed, reader, desk } = world(state, "corpus");
+      seed("N-1", 0);
+      const ann = "session-ann";
+      assert.equal(
+        (await serve(ops, request({ op: "note_edit", args: { id: "N-1", body: "second" }, credential: ann }))).ok,
+        true,
+      );
+      const ctx = value(await admitCaller(ops, ann));
+      assert.deepEqual(await call(reader, ctx, NOTE_EDIT, { id: "N-1", body: "third" }), {
+        ok: true,
+        value: { written: { id: "N-1" }, by: "ann", at: "2026-12-21T09:30:00.000Z" },
+      });
+      assert.deepEqual(await call(desk, ctx, NOTE_EDIT, { id: "N-1", body: "fourth" }), {
+        ok: false,
+        code: "not_a_dependency",
+      });
+      assert.deepEqual(rows(), [{ id: "N-1", body: "third", locked: 0 }]);
+    },
 });

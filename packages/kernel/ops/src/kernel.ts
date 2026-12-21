@@ -39,6 +39,8 @@ export class Kernel {
   readonly provided = new Map<string, Provided>();
   // The contexts this kernel made, so a context it did not make is told apart at once.
   readonly #contexts = new WeakSet<object>();
+  // Set at the first admission: from then on the packages and their ops are fixed for the kernel's life.
+  #closed = false;
 
   constructor(clock: Clock) {
     this.clock = clock;
@@ -50,6 +52,13 @@ export class Kernel {
     throw new TypeError("ops: an ops kernel is made only by createOps");
   }
 
+  /** Throws once the first caller has been admitted: a package bound or an op provided after that is a defect, as
+   *  the kernel outlives the request that would change it. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  assertOpen(): void {
+    if (this.#closed) throw new TypeError("ops: packages are bound and ops provided only before the first call");
+  }
+
   /** Throws unless the context was made by this kernel: a context made anywhere else is a defect. */
   vouch(ctx: CallContext): void {
     if (!this.#contexts.has(ctx)) throw new TypeError("ops: a call's context is made only by admitCaller");
@@ -59,6 +68,7 @@ export class Kernel {
   async admit(presented: unknown): Promise<Outcome<CallContext, string>> {
     const { resolver, producer } = this;
     if (resolver === null || producer === null) return refuse<AdmissionUnready>("admission_unready");
+    this.#closed = true;
     const resolved = await resolver(presented);
     if (!resolved.ok) return refuse(resolved.code);
     const sight = producer(resolved.value);
@@ -70,13 +80,15 @@ export class Kernel {
   }
 }
 
-// A copy of the producer's sight that no package holding the context can change.
+// A copy of the producer's sight that no package holding the context can change. A sight that breaks its type's
+// promises is the producer's defect and throws, so no context carries a skeleton project as one in full sight.
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 function frozenSight(sight: Sight): Sight {
-  return Object.freeze({
-    projects: sight.projects === "all" ? "all" : Object.freeze([...sight.projects]),
-    skeleton: Object.freeze([...sight.skeleton]),
-    administers: sight.administers,
-  });
+  const skeleton = Object.freeze([...sight.skeleton]);
+  const projects = sight.projects === "all" ? "all" : Object.freeze([...sight.projects]);
+  const overlaps = projects === "all" ? skeleton.length > 0 : skeleton.some((project) => projects.includes(project));
+  if (overlaps) throw new TypeError("ops: a sight's skeleton shares a project with the projects it sees");
+  return Object.freeze({ projects, skeleton, administers: sight.administers });
 }
 
 /** A package's hold at run time: the kernel, the package's name and the packages it depends on. */
@@ -144,6 +156,7 @@ export function bindOpsPackage<R extends string, P extends string>(
   declaration: PackageDeclaration,
 ): Outcome<PackageOps, PackageBound> {
   const kernel = Kernel.of(ops);
+  kernel.assertOpen();
   if (kernel.packages.has(declaration.name)) return refuse("package_bound");
   const hold = new Hold(kernel, declaration);
   kernel.packages.set(declaration.name, hold);

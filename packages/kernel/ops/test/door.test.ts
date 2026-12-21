@@ -1,7 +1,14 @@
 // The door: a request from outside, read, admitted and answered by the same path as a package's call.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createOps, type DoorRequest, provideOp, serve } from "../contract.ts";
+import {
+  createOps,
+  type DoorRequest,
+  provideOp,
+  registerClassResolver,
+  registerSightProducer,
+  serve,
+} from "../contract.ts";
 import {
   ATTESTED,
   bind,
@@ -9,10 +16,12 @@ import {
   opOf,
   type ProducerCode,
   pkg,
+  produce,
   REASONED,
   type ResolverCode,
   readyOps,
   refusedWith,
+  resolve,
   testClock,
   value,
 } from "./support.ts";
@@ -234,4 +243,27 @@ test("an object's needs at the door span every package's ops its kind and the ca
     ai.map((act) => act.op.name),
     ["loose_note"],
   );
+});
+
+// canon:86wenk — An AI credential sees no more than the one it acts for
+test("a refusal at the door carries its code alone, whatever detail the resolver, the producer or the parser gives", async () => {
+  const ops = createOps<ResolverCode, ProducerCode>(testClock());
+  const detail = { count: 3, exists: true, project: "PRJ-2026-0009" };
+  value(
+    registerClassResolver(ops, async (presented) =>
+      presented === "forged" ? ({ ok: false, code: "credential_unknown", ...detail } as never) : resolve(presented),
+    ),
+  );
+  value(
+    registerSightProducer(ops, (caller) =>
+      caller.caller === "dee" ? ({ ok: false, code: "member_inactive", ...detail } as never) : produce(caller),
+    ),
+  );
+  const notes = bind(ops, "notes");
+  const op = opOf("look", { parse: () => ({ ok: false, code: "text_missing", ...detail }) as never });
+  value(provideOp(notes, op, async () => ({ ok: true, value: 1 }), null, null));
+  const asked = (credential: string) => serve(ops, request({ op: "note_read", args: { text: "a" }, credential }));
+  assert.deepEqual(await asked("forged"), { ok: false, code: "credential_unknown" });
+  assert.deepEqual(await asked("inactive"), { ok: false, code: "member_inactive" });
+  assert.deepEqual(await asked("ai-ann"), { ok: false, code: "text_missing" });
 });
