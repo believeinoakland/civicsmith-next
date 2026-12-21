@@ -26,6 +26,7 @@ One row per package and subject, stored beside the questions.
 | `sources` | every change, merge or report that touched the subject while the notice was open, in order |
 | `detail` | for a flaw or a contract change: the evidence or the item's before and after, as given |
 | `state` | `open`, `taken`, `done`, with who took it, when, and the pull request that closed it |
+| `sender` | who raised it: the package that reported the flaw or changed the contract, or the change that raised a requirement notice; NULL where not known |
 
 **One open notice per package and subject.** A further change to the same subject while the notice is open is added to its `sources`, not raised again. The diff then spans everything since `since`, so it reflects the whole of the work (Bob, item 199).
 
@@ -66,7 +67,7 @@ What does not:
 
 ## In the viewer
 
-A Notices tab beside Questions lists the open notices by package, with each notice's diff. Bob reads them. He does not act on them.
+A Notices tab beside Questions shows every notice, grouped by state, kind, receiver, sender or day, each group collapsible and loaded only when opened, with a filter by package (Bob, 21 December 2026; `tools/canon/README.md`). Each notice says in plain words what happened and what is owed, with its diff. A notice's `sender` (migration `0003-notice-sender.sql`) is the package whose report or contract change raised it, or the change that raised a requirement notice. Bob reads them. He does not act on them.
 
 ## Part 2: what was built
 

@@ -19,6 +19,14 @@ function caller(request, env) {
   return null;
 }
 
+// The filters the viewer's notice groups put on a query; sender= (empty) is the notices with no sender known.
+const noticeFilters = (url) => {
+  const f = {};
+  for (const k of ["package", "kind", "state", "day", "involving"]) if (url.searchParams.get(k)) f[k] = url.searchParams.get(k);
+  if (url.searchParams.has("sender")) f.sender = url.searchParams.get("sender");
+  return f;
+};
+
 export async function handle(request, env, viewerHtml = "") {
   const url = new URL(request.url);
   const p = url.pathname;
@@ -61,7 +69,11 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/titles": return json(await core.titles(db, (q("keys") || "").split(",").filter(Boolean)));
       case "POST /api/merged": return json(await core.merged(db, body));
       case "GET /api/packages": return json(await core.packages(db));
-      case "GET /api/notices": return json(await core.notices(db, { package: q("package") || null, state: q("state") || "open" }));
+      case "GET /api/notices/groups": return json(await core.noticeGroups(db, { by: q("by") || "state", ...noticeFilters(url) }));
+      case "GET /api/notices":
+        // With a limit: a page of one group's notices, newest first, for the viewer. Without: as the command reads them.
+        if (url.searchParams.has("limit")) return json(await core.noticePage(db, { limit: q("limit"), cursor: q("cursor"), ...noticeFilters(url) }));
+        return json(await core.notices(db, { package: q("package") || null, state: q("state") || "open" }));
       case "POST /api/notice": return json(await core.raiseNotice(db, body, who));
       case "POST /api/notices/take": return json(await core.takeNotices(db, body, who));
       case "POST /api/notices/done": return json(await core.doneNotices(db, body));

@@ -38,7 +38,17 @@ node tools/canon/cli/canon.mjs notice k7m2qx Edition before-after.txt --kind con
 node tools/canon/cli/canon.mjs notices-done n1234abcd,n5678efgh --by "#41"   # here --by names the pull request
 ```
 
-A file under `packages/<tier>/<name>/` belongs to the package entry whose title begins with `` `<tier>/<name>` ``. The viewer's Notices tab lists the open notices by package. The live database takes each file in `migrations/` once, in order; `schema.sql` is the whole current schema.
+A file under `packages/<tier>/<name>/` belongs to the package entry whose title begins with `` `<tier>/<name>` ``. Each notice records its `sender`: the package whose report or contract change raised it, or, for a requirement notice, the change that raised it (whose author the viewer shows). Notices older than migration `0003-notice-sender.sql` get what their rows show; the rest show as "unknown".
+
+**In the viewer** (Bob, 21 December 2026), the Notices tab groups every notice, of any state, by a field chosen with "Group by": state (the default, with Open expanded), kind, the package it is for (by title and tier), who raised it, or the day it was raised. Each group is a collapsible header with its count; a "Package" filter keeps the notices a package sent or receives, and lists each package with its tier and count. Each notice's header says what happened and what is owed ("Contract change: kernel/ops changed CallContext — kernel/record must check its use"), then its state, when it was raised, by whom and for whom; the diff and detail follow as before. The choice, the filter and which groups are open are kept in the browser. Only counts are loaded at first; a group's notices load when it is opened, newest first, twenty at a time with "Show more". The 15-second refresh fetches the counts only and reloads an open group whose count changed.
+
+```
+GET /api/notices/groups?by=state|kind|receiver|sender|created[&involving=<pkg>][&state=…]   counts per group, and per package
+GET /api/notices?limit=20[&cursor=<next>][&state=…][&kind=…][&package=…][&sender=…][&day=YYYY-MM-DD][&involving=<pkg>]
+                                    a page, newest first: { notices, next }; sender= (empty) is the notices with no sender known
+```
+
+Without `limit`, `GET /api/notices` answers the command as before. The live database takes each file in `migrations/` once, in order; `schema.sql` is the whole current schema.
 
 ## Citations and uses (notices, part 2)
 
