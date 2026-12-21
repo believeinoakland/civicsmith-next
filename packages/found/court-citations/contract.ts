@@ -42,11 +42,14 @@ export const reporterFor: (spelling: string) => readonly ReporterEdition[] | nul
 
 // ---- citations in a text ----
 
-/** A court citation read from a text: the volume, the reporter's standard abbreviation, the reporter as the text
- *  spells it, the page, the pin page when one follows, and where it lies in the text. */
+/** A court citation read from a text: the volume, the reporter's standard abbreviation, the edition's (the series
+ *  the volume is in: "F.2d", not "F."), the reporter as the text spells it, the page, the pin page when one follows
+ *  (the first page of a pin range such as "115-16", which the citation's run then covers), and where it lies in the
+ *  text. */
 export interface CourtCitation {
   readonly volume: number;
   readonly reporter: string;
+  readonly edition: string;
   readonly spelling: string;
   readonly page: number;
   readonly pin?: number;
@@ -56,9 +59,11 @@ export interface CourtCitation {
 
 /** Why some of a text's citations could not be read. */
 export type CitationsUndetermined =
-  /** A run of the text has a citation's shape and no reporter the data holds. */
+  /** A run of the text has a citation's shape and was not read: its reporter is none the data holds as written
+   *  or with its white space varied (a reporter written without its periods is one), or it is a short form
+   *  ("410 U.S. at 115"). */
   | "unrecognized"
-  /** A citation is written with a spelling that stands for more than one reporter. */
+  /** A citation is written with a spelling that stands for more than one reporter or edition. */
   | "ambiguous";
 
 /** The court citations a text makes, in reading order, and, when any part could not be read, why, with the runs that
@@ -78,7 +83,8 @@ export interface CitationReading {
 }
 
 /** Takes a text and returns the court citations it makes: a volume, then the reporter as exactly the words between
- *  it and the page (the most words first), then the page and any pin page. A citation recognized is never a case
- *  resolved and never verified; finding none says nothing about what the text cites when a run was unrecognized.
- *  Never throws. */
+ *  it and the page (the most words first), then the page and any pin page. An ambiguous citation lists the distinct
+ *  reporters its spelling stands for (one, when it stands for several editions of one). "Id." names no volume or
+ *  reporter and is neither read nor listed. A citation recognized is never a case resolved and never verified;
+ *  finding none says nothing about what the text cites when a run was unrecognized. Never throws. */
 export const recognizeCourtCitations: (text: string) => CitationReading = recognizeCourtCitationsImpl;

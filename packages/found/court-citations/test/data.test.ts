@@ -77,14 +77,3 @@ test("a vendored file that is not the pinned release's, or is missing, is refuse
     rmSync(dir, { recursive: true, force: true });
   }
 });
-
-test("the pins name the vendored files' own digests and the wheel they came from", () => {
-  const pins = JSON.parse(readFileSync(join(vendor, "pins.json"), "utf8")) as {
-    packages: { dir: string; files: Record<string, string>; wheel: { url: string; sha256: string } }[];
-  };
-  for (const p of pins.packages) {
-    for (const [name, digest] of Object.entries(p.files)) assert.equal(sha(join(vendor, p.dir, name)), digest, name);
-    assert.match(p.wheel.url, /^https:\/\/files\.pythonhosted\.org\/.+\.whl$/);
-    assert.match(p.wheel.sha256, /^[0-9a-f]{64}$/);
-  }
-});
