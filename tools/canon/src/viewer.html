@@ -53,6 +53,7 @@
   #keyd h2 { margin:0 0 .4rem; font-size:1.1rem; }
   #keyd input { width:100%; padding:.5rem .6rem; border:1px solid var(--line); border-radius:6px; font:16px ui-monospace, Menlo, monospace; margin:.6rem 0; }
   #keyd .err { color:var(--warn); font-weight:600; }
+  #reload { background:var(--warn); color:#fff; padding:.25rem .6rem; border-radius:6px; text-decoration:none; font-size:.85rem; white-space:nowrap; }
   .nctl { display:flex; flex-wrap:wrap; gap:.4rem .9rem; margin:.5rem 0; }
   .nctl label { font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:.35rem; max-width:100%; }
   .nctl select { font:inherit; color:var(--ink); padding:.25rem .4rem; border:1px solid var(--line); border-radius:6px; background:#fff; max-width:100%; min-width:0; }
@@ -80,6 +81,7 @@
 <body>
 <header>
   <h1>The Civicsmith canon</h1>
+  <a id="reload" href="" hidden onclick="location.reload(); return false;" title="The viewer was updated after this page loaded">Updated: reload</a>
   <input id="q" type="search" placeholder="Search every entry: title, reason, text">
   <button id="bq">Questions</button>
   <button id="bp">Waiting for you</button>
@@ -224,10 +226,13 @@ async function afterOwnChange() {
 }
 // Every 15 seconds while the page is visible: if anything changed, redraw what is on screen, unless
 // you are writing an answer or a question (what you type is never thrown away).
+const VIEWER_VERSION = "__VIEWER_VERSION__";
 async function poll() {
   if (document.hidden || !token) return;
   const st = await api("/api/stamp").catch(() => null);
   if (!st) return;
+  // A redeploy since this page loaded: offer a reload, since the page itself never refreshes.
+  if (st.viewer && VIEWER_VERSION !== "__VIEWER_" + "VERSION__" && st.viewer !== VIEWER_VERSION) $("reload").hidden = false;
   const prev = lastStamp; lastStamp = st;
   if (!prev) return;
   if (panel === "notices") await refreshNotices().catch(() => null); // taken and closed notices change no stamp count
