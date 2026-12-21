@@ -1,6 +1,4 @@
-# Substrate level 1 follow-ups: contracts from captured text, holidays due from 1 November
-
-Harvest map §6 item 292's two follow-ups for `substrate/contracts` and `substrate/time`.
+# Substrate level 1 follow-ups (§6 item 292): contracts from captured text, holidays due from 1 November
 
 ## What was done
 
