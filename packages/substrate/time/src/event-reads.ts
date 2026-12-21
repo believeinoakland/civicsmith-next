@@ -16,7 +16,7 @@ import {
   parseStatementsOf,
   parseTimeline,
 } from "./declare.ts";
-import { entityHeld, eventView, heldWhen, isEventKind, standing } from "./events.ts";
+import { entityHeld, eventView, isEventKind, seenStanding, standing } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -74,12 +74,13 @@ function eventsOfEntity(state: TimeState, entity: string, roles: readonly string
   return [...new Set([...parts, ...concerns])].sort() as EventId[];
 }
 
-/** Events as the call may see them, a held when that is stale being a defect here. */
+/** Events as the call may see them; a list refuses no one item, so an event whose held when is stale (its governing
+ *  dated fact purged, until the rebuild runs) is shown with its when derived afresh. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function viewsOf(state: TimeState, ctx: CallContext, ids: readonly EventId[]): readonly Event[] {
   return ids.flatMap((id) => {
-    const view = eventView(state, ctx, id);
-    if (view === "when_stale") throw new TypeError("time: an event's held when is stale");
-    return view === "event_unknown" ? [] : [view];
+    const view = eventView(state, ctx, id, true);
+    return typeof view === "string" ? [] : [view];
   });
 }
 
@@ -130,16 +131,17 @@ export async function eventsForRun(
   });
 }
 
-/** The event an old act's identifier is an alias of, or `null`. */
+/** The event an old act's identifier is an alias of, or `null`, as for an event the call may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function eventForActRun(
   state: TimeState,
-  _ctx: CallContext,
+  ctx: CallContext,
   given: unknown,
 ): Answer<{ readonly event: EventId | null }, "arguments_malformed"> {
   const args = parseEventForAct(given);
   if (!args.ok) return args;
   const [row] = state.rows(sql`SELECT event FROM ${ALIAS} WHERE act = ${args.value.act}`);
-  return accept({ event: row === undefined ? null : standing(state, row.event) });
+  return accept({ event: row === undefined ? null : seenStanding(state, ctx, row.event) });
 }
 
 /** Who was sent, copied or present, as the attestations the call may see state it. */
@@ -158,12 +160,11 @@ export async function whoWasSentRun(
 > {
   const args = parseEventArgs(given);
   if (!args.ok) return args;
-  const event = eventFor(state, ctx, args.value.event);
-  if (!event.ok) {
-    if (event.code === "when_stale") throw new TypeError("time: an event's held when is stale");
-    return refuse(event.code);
-  }
-  const of = (role: string) => event.value.participants.filter((part) => part.role === role);
+  if (typeof args.value.event !== "string") return refuse("arguments_malformed");
+  const id = standing(state, args.value.event);
+  const view = id === null ? "event_unknown" : eventView(state, ctx, id, true);
+  if (typeof view === "string") return refuse("event_unknown");
+  const of = (role: string) => view.participants.filter((part) => part.role === role);
   return accept({ sentTo: of("recipient"), copied: of("copied"), present: of("present") });
 }
 
@@ -220,10 +221,9 @@ export async function sequenceRun(
   if (!a.ok) return a;
   const b = eventFor(state, ctx, args.value.b);
   if (!b.ok) return b;
-  const whenA = heldWhen(state, a.value.id);
-  const whenB = heldWhen(state, b.value.id);
-  if (whenA === "when_stale" || whenB === "when_stale") return refuse("when_stale");
-  const dated = order(whenA.when, whenB.when);
+  // Each when as the call may see it: one whose governing attestation it may not see orders nothing.
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  const dated = order(a.value.when, b.value.when);
   const cited = state
     .rows(
       sql`SELECT id, from_event FROM ${RELATION} WHERE kind = 'precedes' AND withdrawn_at IS NULL AND ((from_event = ${a.value.id} AND to_event = ${b.value.id}) OR (from_event = ${b.value.id} AND to_event = ${a.value.id})) ORDER BY seq`,

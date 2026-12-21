@@ -177,7 +177,8 @@ export type InForceResolver = (
  *  `substrate/norms`' `startNorms`, which is given time's handle, with the core's `inForceResolver`: the core's
  *  in-force read over a whole norm, in force as "in", not in force as "out", undetermined as "undetermined" (a whole
  *  norm is never answered overridden), with the version that was. Time asks it where a progression definition's basis
- *  or a rule a due date is counted on names a norm; until it is filled, such a basis reads "undetermined". */
+ *  names a norm, on the due date of an overdue stage; until it is filled, such a basis reads "undetermined". A rule a
+ *  due date is counted on names no norm: a jurisdiction's deadline carries its citation as text. */
 export const registerInForceResolver: (time: Time, resolver: InForceResolver) => Outcome<true, SlotClosed> =
   registerInForceResolverImpl;
 
@@ -344,8 +345,8 @@ export type DatedFact = {
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
 
-/** Takes a document, the member's request it answers (the bundle that cites it, or the request's id, which the call
- *  must see), and the dates the slice that reads documents drew from it (each `{ passage, kind, value, method, grade }`:
+/** Takes a document, the member's request it answers (a bundle the call must see, other than the document, with a
+ *  standing edge to it: a finding that cites it, or a member's request for it), and the dates the slice that reads documents drew from it (each `{ passage, kind, value, method, grade }`:
  *  a passage of the document, the kind, the date with its precision and zone or written plainly in the jurisdiction's
  *  zone, how it was read, and the capture letter or `null`), and holds them as dated facts; one already held is
  *  answered, not held twice. Drawn only for a document a member cites or requests. */
@@ -457,7 +458,8 @@ export type Role =
   | "party"
   | "subject";
 
-/** A participant's id. Made only by time. */
+/** A participant's id, prefix `PAR`, a row kind registered with `kernel/record`, so a finding may cite the
+ *  participant it rests on. Made only by time. */
 export type ParticipantId = Branded<string, "ParticipantId">;
 
 /** An entity that took part, with its role, citing the attestation that states it; never text, and never filled in
@@ -585,27 +587,31 @@ export const attest: Op<
 export type CascadeLimit = "other_scope";
 
 /** What an act that moves an event's when, or corrects a participant, reached through `kernel/record`'s cascade (cause
- *  `date_moved` or `participant_corrected`, set off over the event, a corrected participant's included): the
- *  dependents held in time's scope it flagged that the call may see, and each moved event or corrected participant
- *  whose dependents it could not all reach, with why. A fact it could not reach is always answered here, never
- *  dropped: since no project's scope is read in time's commit, every moved event and corrected participant is
- *  answered `other_scope`, and each cascade is kept in the feed `cascadesAfter` gives the package that opens holds on
- *  projects, which sets it off again in each project's scope. */
+ *  `date_moved` over the event, or `participant_corrected` over the participant and over its event, whose dependents
+ *  may rest on who took part without citing the participant): the dependents held in time's scope it flagged that the
+ *  call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
+ *  call may see; and each moved event or corrected participant whose dependents it could not all reach, with why. A
+ *  fact it could not reach is always answered here, never dropped: since no project's scope is read in time's commit,
+ *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the feed
+ *  `cascadesAfter` gives the package that opens holds on projects, which sets it off again in each project's scope. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:tnxf4b — The removal of cited material is never silent
 export type CascadeReach = {
   readonly flagged: readonly Id<string>[];
+  readonly named: readonly Id<string>[];
   readonly unreached: readonly { readonly fact: EventId | ParticipantId; readonly why: CascadeLimit }[];
 };
 
 /** A position in the feed of cascades time set off. Made only by `cascadesAfter`. */
 export type CascadeFeedPosition = Branded<number, "CascadeFeedPosition">;
 
-/** One cascade time set off: its cause, the event it was set off over, and when. */
+/** One cascade time set off: its cause, the event it was set off over, the participant corrected (`null` for a moved
+ *  date), and when. */
 export type CascadeSet = {
   readonly cause: "date_moved" | "participant_corrected";
   readonly event: EventId;
+  readonly participant: ParticipantId | null;
   readonly at: Instant;
 };
 
@@ -1103,7 +1109,7 @@ export type StageUnknown = "stage_unknown";
 export type StageFull = "stage_full";
 
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
- *  member's act. */
+ *  member's act. An entity of a kind the definition does not follow is an argument not of its type. */
 // canon:1t7tht — An instance is assembled by following one entity
 export const placeInStage: Op<
   { readonly progression: string; readonly entity: string; readonly stage: string; readonly item: string },
@@ -1285,9 +1291,14 @@ export const factsDue: Op<
 > = factsDueImpl;
 
 /** A time rule due for re-reading that live deadlines use: its key in the jurisdiction's deadlines, the day it came
- *  due for re-reading, and the live deadlines resting on it that the call may see. It still applies, marked so. */
+ *  due for re-reading (`null` where no reading of its source is dated, so it came due on no day the record holds), and
+ *  the live deadlines resting on it that the call may see. It still applies, marked so. */
 // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
-export type RuleDue = { readonly rule: string; readonly dueSince: string; readonly deadlines: readonly string[] };
+export type RuleDue = {
+  readonly rule: string;
+  readonly dueSince: string | null;
+  readonly deadlines: readonly string[];
+};
 
 /** Takes a position and a limit, and answers an administrator a page of the time rules due for re-reading that the
  *  registered sources' live deadlines use, with what the sources answered. */
@@ -1434,7 +1445,10 @@ export const proposeToTime: Op<
   "propose"
 > = proposeToTimeImpl;
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. */
+/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
+ *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
+ *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
+ *  document holds none, or several and none drawn from the passage. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,
@@ -1446,6 +1460,7 @@ export const acceptTimeProposal: Op<
   | PassageUnknown
   | DateMalformed
   | HypothesisCited
+  | PartUnknown
   | ForeignCode,
   "authored"
 > = acceptTimeProposalImpl;

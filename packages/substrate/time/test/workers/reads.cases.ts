@@ -27,6 +27,7 @@ import {
   document,
   entity,
   event,
+  finding,
   onPage,
   refusedWith,
   testimony,
@@ -44,7 +45,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const doc = document(w);
-    const request = document(w);
+    const request = finding(w, [doc]);
     const facts = await wrote(w, recordDatedFacts, {
       document: doc,
       requestedBy: request,
@@ -98,12 +99,13 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, datedFactsFor, { document: doc })), facts);
   },
 
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
   "drawing refuses an unseen document, an unrequested one, a date not real, and a fact not of its shape": async (s) => {
     const w = await world(s);
     const doc = document(w);
     const hidden = document(w, true);
-    const request = document(w);
+    const request = finding(w, [doc]);
     const fact = (value: unknown, extra: Record<string, unknown> = {}) => ({
       passage: onPage(doc, 1),
       kind: "signed",
@@ -123,6 +125,16 @@ export const Cases = casesObject({
     refusedWith(
       await act(w, recordDatedFacts, { document: doc, requestedBy: "DOC-2026-9999", facts: [] }),
       "document_not_requested",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: document(w), facts: [] }),
+      "document_not_requested",
+      "a bundle that neither cites nor requests the document is not its request",
+    );
+    refusedWith(
+      await act(w, recordDatedFacts, { document: doc, requestedBy: finding(w, [hidden]), facts: [] }),
+      "document_not_requested",
+      "a finding citing another document is not this one's request",
     );
     refusedWith(
       await act(w, recordDatedFacts, { document: doc, requestedBy: request, facts: [fact("2026-02-31")] }),

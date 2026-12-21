@@ -51,3 +51,29 @@ None open on `y74wrq`.
 2. Technical, `4gc66g`: a stated cause on a member's testimony is refused `arguments_malformed`; recommend its own code (`cause_unsourced`).
 3. Technical, `m5d9k3`: a document placed in a stage has no own date in time, so stages timed from it read `anchor_undated`; recommend timing from its dated facts.
 4. Technical, `qe1kkf`: traverse's hops do not say a relationship's own direction, so the governing walk cannot keep to "upward"; recommend `Hop` carry it.
+
+## Fixes (from the blind verification, `time-verify.md`)
+
+- **V1 fixed.** Every act finds its event, and the attestation or participant it names, under the call's sight (`seenStanding`, `attestationOfEventSeen`); an unseen one is `event_unknown` (or `part_unknown`) and nothing is written. Test: `sight.cases.ts`.
+- **V2 fixed.** A new consumer `when-rebuild` rebuilds each when whose governing dated fact a purge removed and sets off `date_moved` over it; until then `readEvent` and `sequence` refuse `when_stale`, and lists show the when derived afresh instead of throwing. Test: `purge.cases.ts` (also the first `when_stale` test).
+- **V3 fixed.** A `before` stage is due on the anchor's local day in the jurisdiction's zone, at day precision, whatever the anchor's precision or zone. Test: minute and instant meetings across the UTC/local boundary.
+- **V4 fixed.** The governing lines are walked as of the first instant of the date counted. Test: an office part of one body in March and another in December.
+- **V5 rejected (question for the coordinator).** `RowResolver` gets a bare `Sight`, and no item of `kernel/record`'s contract applies a sight to a document's bundle (`heldAndVisible` needs a `CallContext`, made only by `admitCaller`), so time cannot judge whether an event attested only by a restricted document's dated fact is seen. The resolver still answers held for any sight; time's own acts and reads apply the sight (V1, V13), and the doc comment says so.
+- **V6 fixed.** `requestedBy` must be a bundle the call may see with a standing edge to the document. Contract doc changed. Test: an unrelated document and a finding citing another document are refused.
+- **V7 fixed.** A correction to the entity already named answers the participant and sets off nothing. Test added.
+- **V8 fixed.** Participants are a row kind (`PAR`, allocated by the store), so a finding may cite one; a correction cascades over the participant and over its event (a dependent may rest on who took part without citing the participant), and the feed names the participant. *Tradeoff:* findings citing only the event are still flagged, against missing one that rested on the participant without citing it.
+- **V9 fixed.** A relation already standing on the same attestation is answered. Test added.
+- **V10 fixed.** `placeInStage` refuses an entity of a kind the definition does not follow (`arguments_malformed`). Contract doc changed. Test added.
+- **V11 fixed.** An import never sets a `within` that closes a loop; the event's history logs `within_refused`. Test added.
+- **V12 fixed.** A present stage whose dated item's order with the item of the stage it presupposes is not settled reads `undetermined`, `order_undetermined` (undated items, documents, order nothing; out of order stays underived, w3aqjp). Test also covers `calendar_undetermined`.
+- **V13 fixed.** `sequence`, an instance's items (when, grade, presence), `dueDate`'s event anchor, `relateEvents`' `precedes` check and `eventForAct` read only what the call may see; `overdueRaised` filters by `ctx`. Tests in `sight.cases.ts` and `scan.cases.ts`.
+- **V14 fixed.** Two named offices equally near on the date answer undetermined (`due_undetermined`, why `office_cannot_read` naming both), never one arbitrarily. Test added.
+- **V15 fixed (contract doc).** No jurisdiction deadline names a norm (its citation is text), so the contract now says the resolver is asked only for a definition's basis.
+- **V16 question raised.** `qyhf3r87j` on c6qy4p asks whether K921 Q7's horizons (183 days, year end, due from 1 November) belong in the canon; the code keeps the first two meanwhile.
+- **V17 fixed.** Days are counted by `found/civil-time` (`localDay`, `dayRange`, `evaluateRule`); `RuleDue.dueSince` is `null` for a rule with no dated reading (contract change). Test: the `rulesDue` case, the scan across the UTC/local boundary.
+- **V18 fixed.** The tests listed above, 13 cases added (63 to 76).
+- **V19 fixed.** A taken-up event, participant or relation proposal is attested through the passage's document's dated fact (the one drawn from that passage, else its only one), never as testimony; otherwise `part_unknown` (contract change). Test added.
+- **V20 fixed.** The tables' header and `importSourceRows`' doc state that a source row's date is written over on re-import, the earlier one kept in the history.
+- **V21 fixed.** `CascadeReach.named` answers the dependents the record named in another team-wide scope (contract change). Test: a corpus document citing the event.
+
+Contract changes (`packages/*/*/contract.ts` users: none of `CascadeReach`, `CascadeSet`, `RuleDue`, `acceptTimeProposal`, `recordDatedFacts`, `placeInStage`, `ParticipantId`; `registerInForceResolver` is named in `substrate/norms`' contract docs only, its type unchanged): `CascadeReach.named`; `CascadeSet.participant`; `RuleDue.dueSince: string | null`; `acceptTimeProposal` adds `PartUnknown`; docs of `recordDatedFacts`, `placeInStage`, `registerInForceResolver`, `ParticipantId`, `CascadeReach`. Decisions 2, 3, 6, 7 and 10 above are superseded by V8, V1/V13, V6, V12 and V19.

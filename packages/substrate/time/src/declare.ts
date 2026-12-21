@@ -39,11 +39,17 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 /** An event's id kind; an id written in the sequential form is still read. */
 export const EVENT_ID: IdKind<"EVT"> = must(declareIdKind("EVT", "opaque", "sequential", false), "the event id kind");
 
+/** A participant's id kind: a participant is a row a finding may cite, registered with `kernel/record`. */
+export const PARTICIPANT_ID: IdKind<"PAR"> = must(
+  declareIdKind("PAR", "opaque", null, false),
+  "the participant id kind",
+);
+
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([EVENT_ID]),
+  idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),

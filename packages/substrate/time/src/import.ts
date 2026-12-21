@@ -10,7 +10,7 @@ import type { CascadeReach, EventId, EventKind, EventStatus, Role, Where } from 
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
-import { inTransaction, logChange, newEventId } from "./event-acts.ts";
+import { holdParticipant, inTransaction, logChange, newEventId, withinLoops } from "./event-acts.ts";
 import {
   addConcerns,
   entityHeld,
@@ -19,7 +19,6 @@ import {
   isEventKind,
   isEventStatus,
   isRole,
-  nextSeq,
   rebuildWhen,
   standing,
 } from "./events.ts";
@@ -90,7 +89,9 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
 }
 
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
- *  whose date moved, and what the cascade reached. */
+ *  whose date moved, and what the cascade reached. A row imported before has its attestation brought to the date the
+ *  row now states, written over the earlier one, which the event's history keeps; a row whose larger event lies within
+ *  it is not set within it, and the event's history says so. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function importSourceRowsRun(
@@ -181,11 +182,13 @@ export async function importSourceRowsRun(
           sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE event = ${own.event} AND entity = ${part.entity} AND role = ${part.role} AND vote IS ${part.vote} AND replaced_by IS NULL`,
         );
         if (present !== undefined) continue;
-        const seq = nextSeq(tx, PARTICIPANT);
-        runIn(
-          tx,
-          sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${`par-${seq}`}, ${own.event}, ${part.entity}, ${part.role}, ${own.attestation}, ${part.vote}, ${ctx.caller}, ${state.now()})`,
-        );
+        holdParticipant(state, tx, ctx, {
+          event: own.event,
+          entity: part.entity,
+          role: part.role,
+          attestation: own.attestation,
+          vote: part.vote,
+        });
       }
       if (row.within === null) continue;
       const [larger] = runIn(
@@ -193,7 +196,20 @@ export async function importSourceRowsRun(
         sql`SELECT event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
-      if (up !== null && up !== own.event) runIn(tx, sql`UPDATE ${EVENT} SET within = ${up} WHERE id = ${own.event}`);
+      if (up === null || up === own.event) continue;
+      // An event never lies within itself: a row whose larger event lies within it is kept out, and the change logged.
+      // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+      if (withinLoops(state, tx, own.event, up))
+        logChange(
+          state,
+          tx,
+          ctx,
+          own.event,
+          "within_refused",
+          up,
+          "the source's row states it within an event within it",
+        );
+      else runIn(tx, sql`UPDATE ${EVENT} SET within = ${up} WHERE id = ${own.event}`);
     }
     const facts: Moved[] = moved.map((event) => ({ fact: event, event, cause: "date_moved" }));
     const cascade = facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts);

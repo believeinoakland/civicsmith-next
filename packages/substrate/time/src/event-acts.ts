@@ -1,6 +1,7 @@
 // The acts on events: holding one, attesting it, choosing what governs its when, its status and where, its
 // participants, merging and splitting, relating two events, and aliasing an old act's identifier. Each is a member's
 // act in their own session, writes in one transaction, and rebuilds every when it touches there.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
@@ -17,6 +18,7 @@ import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { order } from "./dates.ts";
 import {
   EVENT_ID,
+  PARTICIPANT_ID,
   PRODUCED_BY,
   parseAddParticipant,
   parseAliasAct,
@@ -34,6 +36,7 @@ import {
 } from "./declare.ts";
 import {
   addConcerns,
+  attestationOfEventSeen,
   deriveWhen,
   entityHeld,
   eventView,
@@ -50,12 +53,14 @@ import {
   participantOf,
   rebuildWhen,
   sameAttestation,
+  sameRelation,
+  seenStanding,
   standing,
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { idText, LIST_MAX, memberText, text } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -101,6 +106,28 @@ export function newEventId(state: TimeState, tx: Transaction): EventId {
   return must(allocateId(tx, EVENT_ID, state.year(), null), "an event's id") as EventId;
 }
 
+/** Holds a participant in the transaction under a newly allocated id, numbered in the order held; returns its id. */
+export function holdParticipant(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  part: {
+    readonly event: string;
+    readonly entity: string;
+    readonly role: string;
+    readonly attestation: string;
+    readonly vote: string | null;
+  },
+): ParticipantId {
+  const seq = nextSeq(tx, PARTICIPANT);
+  const id = must(allocateId(tx, PARTICIPANT_ID, state.year(), null), "a participant's id") as string as ParticipantId;
+  runIn(
+    tx,
+    sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${part.event}, ${part.entity}, ${part.role}, ${part.attestation}, ${part.vote}, ${ctx.caller}, ${state.now()})`,
+  );
+  return id;
+}
+
 // ---- holding and attesting ----
 
 /** Holds an event from its first attestation as the member's act. */
@@ -137,12 +164,12 @@ export async function holdEventRun(
   if (typeof where === "string") return refuse(where);
   const concerns: string[] = [];
   for (const target of args.value.concerns) {
-    const event = standing(state, target);
+    const event = seenStanding(state, ctx, target);
     const entity = event === null ? entityHeld(state, ctx, target) : null;
     if (event === null && entity === null) return refuse(eventLike(target) ? "event_unknown" : "entity_unknown");
     concerns.push(event ?? (entity as string));
   }
-  const within = args.value.within === null ? null : standing(state, args.value.within);
+  const within = args.value.within === null ? null : seenStanding(state, ctx, args.value.within);
   if (args.value.within !== null && within === null) return refuse("event_unknown");
   const fence = hypothesisFence(state, [
     ...args.value.concerns,
@@ -187,7 +214,7 @@ export async function attestRun(
   const args = parseAttest(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const attestation = givenAttestation(state, ctx, args.value.attestation);
   if (typeof attestation === "string") return refuse(attestation);
@@ -210,10 +237,8 @@ function namedOrGiven(
   event: EventId,
   value: unknown,
 ): { readonly id: AttestationId } | GivenAttestation | ReturnType<typeof givenAttestation> {
-  if (typeof value === "string") {
-    const [row] = state.rows(sql`SELECT id FROM ${ATTESTATION} WHERE id = ${value} AND event = ${event}`);
-    return row === undefined ? "part_unknown" : { id: text(row.id) as AttestationId };
-  }
+  if (typeof value === "string")
+    return attestationOfEventSeen(state, ctx, event, value) ? { id: value as AttestationId } : "part_unknown";
   return givenAttestation(state, ctx, value);
 }
 
@@ -239,7 +264,7 @@ export async function setWhereRun(
   const args = parseSetWhere(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const where = givenWhere(state, ctx, args.value.where);
   if (typeof where === "string") return refuse(where);
@@ -283,7 +308,7 @@ export async function setStatusRun(
   const args = parseSetStatus(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   if (!isEventStatus(args.value.status)) return refuse("vocabulary_unknown");
   const attestation = givenAttestation(state, ctx, args.value.attestation);
@@ -317,14 +342,15 @@ export async function chooseGoverningRun(
   const args = parseChooseGoverning(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const reason = memberText(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const choosable = state.rows(
     sql`SELECT a.id FROM ${ATTESTATION} a WHERE a.id = ${args.value.attestation} AND a.event = ${event} AND (a.value IS NOT NULL OR a.dated_fact IS NOT NULL)`,
   );
-  if (choosable.length === 0) return refuse("part_unknown");
+  if (choosable.length === 0 || !attestationOfEventSeen(state, ctx, event, args.value.attestation))
+    return refuse("part_unknown");
   const attestation = args.value.attestation;
   const reached = inTransaction(state, ctx, (tx) => {
     runIn(
@@ -354,7 +380,7 @@ export async function addParticipantRun(
   const args = parseAddParticipant(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
@@ -364,7 +390,8 @@ export async function addParticipantRun(
   const [attestation] = state.rows(
     sql`SELECT id FROM ${ATTESTATION} WHERE id = ${args.value.attestation} AND event = ${event}`,
   );
-  if (attestation === undefined) return refuse("part_unknown");
+  if (attestation === undefined || !attestationOfEventSeen(state, ctx, event, attestation.id))
+    return refuse("part_unknown");
   const role = args.value.role;
   const made = inTransaction(state, ctx, (tx) => {
     const [held] = runIn(
@@ -372,12 +399,7 @@ export async function addParticipantRun(
       sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} AND entity = ${entity} AND role = ${role} AND attestation = ${text(attestation.id)} AND vote IS ${vote} AND replaced_by IS NULL`,
     );
     if (held !== undefined) return accept(participantOf(held));
-    const seq = nextSeq(tx, PARTICIPANT);
-    const id = `par-${seq}`;
-    runIn(
-      tx,
-      sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${event}, ${entity}, ${role}, ${text(attestation.id)}, ${vote}, ${ctx.caller}, ${state.now()})`,
-    );
+    const id = holdParticipant(state, tx, ctx, { event, entity, role, attestation: text(attestation.id), vote });
     const [row] = runIn(tx, sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${id}`);
     return accept(participantOf(row ?? {}));
   });
@@ -385,7 +407,9 @@ export async function addParticipantRun(
 }
 
 /** Corrects a participant forward to the entity it now resolves to: the corrected participant stays, replaced, with
- *  who, when and why; the cascade is set off over its event's dependents. */
+ *  who, when and why; the cascade is set off over the participant and over its event, whose dependents may rest on
+ *  who took part without citing the participant. A correction to the entity the participant already names changes
+ *  nothing: the participant is answered as it stands, and nothing is set off. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export async function correctParticipantRun(
   state: TimeState,
@@ -402,18 +426,22 @@ export async function correctParticipantRun(
     sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${args.value.participant} AND replaced_by IS NULL`,
   );
   if (old === undefined) return refuse("part_unknown");
+  const event = seenStanding(state, ctx, old.event);
+  if (event === null || !attestationOfEventSeen(state, ctx, event, old.attestation)) return refuse("part_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
   const reason = memberText(args.value.reason);
   if (reason === null) return refuse("text_malformed");
+  if (entity === old.entity) return accept({ participant: participantOf(old), cascade: NOTHING_MOVED });
   return inTransaction(state, ctx, (tx) => {
-    const seq = nextSeq(tx, PARTICIPANT);
-    const id = `par-${seq}`;
     const now = state.now();
-    runIn(
-      tx,
-      sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${text(old.event)}, ${entity}, ${text(old.role)}, ${text(old.attestation)}, ${old.vote ?? null}, ${ctx.caller}, ${now})`,
-    );
+    const id = holdParticipant(state, tx, ctx, {
+      event: text(old.event),
+      entity,
+      role: text(old.role),
+      attestation: text(old.attestation),
+      vote: old.vote === null || old.vote === undefined ? null : text(old.vote),
+    });
     runIn(
       tx,
       sql`UPDATE ${PARTICIPANT} SET replaced_by = ${id}, replaced_author = ${ctx.caller}, replaced_at = ${now}, replaced_reason = ${reason} WHERE id = ${text(old.id)}`,
@@ -450,8 +478,8 @@ export async function mergeEventsRun(
   const args = parseMerge(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const keep = standing(state, args.value.keep);
-  const absorb = standing(state, args.value.absorb);
+  const keep = seenStanding(state, ctx, args.value.keep);
+  const absorb = seenStanding(state, ctx, args.value.absorb);
   if (keep === null || absorb === null) return refuse("event_unknown");
   if (keep === absorb) return refuse("arguments_malformed");
   const reason = memberText(args.value.reason);
@@ -518,12 +546,12 @@ export async function splitEventRun(
   const args = parseSplit(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const moving = [...new Set(args.value.attestations)];
   if (moving.length === 0 || moving.length > LIST_MAX) return refuse("arguments_malformed");
   const held = state.rows(sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event}`).map((row) => text(row.id));
-  const unknown = moving.filter((id) => !held.includes(id));
+  const unknown = moving.filter((id) => !held.includes(id) || !attestationOfEventSeen(state, ctx, event, id));
   if (unknown.length > 0) return refuse("part_unknown", { items: unknown as never[] });
   if (held.length <= moving.length) return refuse("split_empty");
   const reason = memberText(args.value.reason);
@@ -585,8 +613,8 @@ export async function relateEventsRun(
   const args = parseRelate(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const from = standing(state, args.value.from);
-  const to = standing(state, args.value.to);
+  const from = seenStanding(state, ctx, args.value.from);
+  const to = seenStanding(state, ctx, args.value.to);
   if (from === null || to === null) return refuse("event_unknown");
   if (from === to) return refuse("arguments_malformed");
   const kind = args.value.kind;
@@ -598,13 +626,12 @@ export async function relateEventsRun(
   if (kind === "stated_cause" && attestation.form !== "dated_fact") return refuse("arguments_malformed");
   const fence = hypothesisFence(state, [args.value.from, args.value.to, attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
-  if (
-    kind === "precedes" &&
-    order(deriveWhen(state, null, from).when, deriveWhen(state, null, to).when) !== "undetermined"
-  )
+  if (kind === "precedes" && order(seenWhen(state, ctx, from), seenWhen(state, ctx, to)) !== "undetermined")
     return refuse("order_settled");
-  if (kind === "within" && withinLoops(state, from, to)) return refuse("arguments_malformed");
+  if (kind === "within" && withinLoops(state, null, from, to)) return refuse("arguments_malformed");
   return inTransaction(state, ctx, (tx) => {
+    const held = sameRelation(tx, { kind, from, to }, attestation);
+    if (held !== null) return accept(relationOf(state, tx, held));
     const att = holdAttestation(state, tx, ctx, null, attestation);
     const seq = nextSeq(tx, RELATION);
     const id = `rel-${seq}`;
@@ -616,14 +643,24 @@ export async function relateEventsRun(
   });
 }
 
-/** Whether `from within to` would close a loop: `from` is reached walking up from `to`. */
-function withinLoops(state: TimeState, from: EventId, to: EventId): boolean {
+/** An event's when as the call may see it, or `null`. */
+function seenWhen(state: TimeState, ctx: CallContext, event: EventId): DateTime | null {
+  const view = eventView(state, ctx, event, true);
+  return typeof view === "string" ? null : (view.when as DateTime | null);
+}
+
+/** Whether `from within to` would close a loop: `from` is reached walking up from `to`, read through the transaction
+ *  when one is open. */
+export function withinLoops(state: TimeState, tx: Transaction | null, from: EventId, to: EventId): boolean {
+  if (from === to) return true;
   const seen = new Set<string>([to]);
   let frontier: string[] = [to];
   for (let depth = 0; frontier.length > 0 && depth < 64; depth++) {
     const next: string[] = [];
     for (const node of frontier)
-      for (const row of state.rows(
+      for (const row of rowsIn(
+        state,
+        tx,
         sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${node} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT within AS to_event FROM ${EVENT} WHERE id = ${node} AND within IS NOT NULL`,
       )) {
         const up = text(row.to_event);
@@ -678,7 +715,7 @@ export async function aliasActRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const act = idText(args.value.act);
   if (act === null) return refuse("arguments_malformed");
-  const event = standing(state, args.value.event);
+  const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
   const [held] = state.rows(sql`SELECT event FROM ${ALIAS} WHERE act = ${act}`);
   if (held !== undefined && standing(state, held.event) !== event) return refuse("act_aliased");

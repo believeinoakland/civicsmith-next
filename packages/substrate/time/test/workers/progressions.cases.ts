@@ -164,6 +164,103 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
+  // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+  "an agenda is due on the meeting's local day, whatever the meeting's precision or zone, and overdue only after it":
+    async (s) => {
+      const w = await world(s);
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const morning = await event(w, "meeting", "2026-12-21T08:00");
+      const instant = await event(w, "meeting", "2026-12-21T17:00:00Z");
+      const bodies = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Parks Board")];
+      for (const [i, meeting] of [morning, instant].entries())
+        await wrote(w, placeInStage, {
+          progression: "meetings",
+          entity: bodies[i],
+          stage: "meeting",
+          item: meeting.id,
+        });
+      const agendas = async () =>
+        Promise.all(
+          bodies.map(async (body) => {
+            const read = value(await act(w, readInstance, { progression: "meetings", entity: body }));
+            const agenda = read.stages[0];
+            return [agenda?.state, agenda?.due];
+          }),
+        );
+      const day = { value: "2026-12-21", precision: "day", zone: "America/Los_Angeles" };
+      assert.deepEqual(
+        await agendas(),
+        [
+          ["not_yet_due", day],
+          ["not_yet_due", day],
+        ],
+        "09:30 on the meeting day in Harbor Town: due that day, not yet overdue",
+      );
+      w.clock.set(Date.UTC(2026, 11, 22, 3, 0));
+      assert.deepEqual(
+        (await agendas()).map(([state]) => state),
+        ["not_yet_due", "not_yet_due"],
+        "22 December in universal time is still the meeting day in Harbor Town",
+      );
+      w.clock.set(Date.UTC(2026, 11, 22, 8, 30));
+      assert.deepEqual(
+        (await agendas()).map(([state]) => state),
+        ["overdue", "overdue"],
+      );
+    },
+
+  // canon:1t7tht — An instance is assembled by following one entity
+  "an instance follows only an entity of a kind its definition follows": async (s) => {
+    const w = await world(s);
+    await wrote(w, declareProgression, declare("meetings", MEETING));
+    const person = await entity(w, "person", "Sam Ortiz");
+    const meeting = await event(w, "meeting", "2026-12-01");
+    refusedWith(
+      await act(w, placeInStage, { progression: "meetings", entity: person, stage: "meeting", item: meeting.id }),
+      "arguments_malformed",
+      "the flow follows bodies",
+    );
+  },
+
+  // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+  // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+  "a stage whose date does not settle its order with the one before reads order undetermined; a count the calendar cannot make, calendar undetermined":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const stages = [
+        stage("notice", []),
+        stage("hearing", ["notice"]),
+        stage("record", ["hearing"], { due: "after", amount: 3, unit: "business_days" }),
+      ];
+      await wrote(w, declareProgression, declare("ordinance", stages));
+      const place = async (key: string, item: string, body = council) =>
+        wrote(w, placeInStage, { progression: "ordinance", entity: body, stage: key, item });
+      await place("notice", (await event(w, "statement", "2026-12-10")).id);
+      const same = await place("hearing", (await event(w, "hearing", "2026-12-10")).id);
+      assert.deepEqual(
+        same.stages.map((r) => [r.stage, r.state, r.why]).slice(0, 2),
+        [
+          ["notice", "present", null],
+          ["hearing", "undetermined", "order_undetermined"],
+        ],
+        "the same day at day precision settles no order",
+      );
+      const board = await entity(w, "body", "Parks Board");
+      await place("notice", (await event(w, "statement", "2030-03-01")).id, board);
+      const later = await place("hearing", (await event(w, "hearing", "2030-03-05")).id, board);
+      assert.deepEqual(
+        later.stages.map((r) => [r.stage, r.state, r.why]),
+        [
+          ["notice", "present", null],
+          ["hearing", "present", null],
+          ["record", "undetermined", "calendar_undetermined"],
+        ],
+        "dates that settle the order read present; the calendar holds no 2030 holidays to count business days on",
+      );
+    },
+
   // canon:xfekpe — A later stage present and an earlier one absent is a finding
   // canon:7t12ha — A skipped stage is a finding only without an exception document
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

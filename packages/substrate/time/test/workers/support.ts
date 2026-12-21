@@ -4,12 +4,16 @@
 // the scheduler and the work kernel, a test jurisdiction combined by `found/jurisdictions`, and time started.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import { validAt } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
 import {
   bindDimensionPackage,
   createDimensions,
   type DimensionsReader,
   dimensionsReader,
+  type Relationship,
+  type RelationshipId,
+  registerDimension,
 } from "@civicsmith/kernel-dimension";
 import {
   declareIdKind,
@@ -67,6 +71,8 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
+  registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
@@ -86,6 +92,7 @@ import {
   holdEvent,
   recordDatedFacts,
   registerFollowReader,
+  registerGoverningLines,
   registerHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -271,15 +278,22 @@ export type World = {
   readonly ctx: Contexts;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
+  /** Purges the rows keyed to one bundle, as expunging it does, no hold standing. */
+  purgeBundle(bundle: string): Promise<void>;
   /** Whether the hypothesis test calls an id a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The bodies a member follows, and whether the follow reader refuses. */
   readonly follows: { bodies: Set<string>; refuses: boolean };
+  /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
+   *  was asked for them. */
+  readonly lines: { from: string; to: string; fromDay: string; toDay: string }[];
 };
 
 export type Options = {
   readonly hypothesisTest?: boolean;
   readonly followReader?: boolean;
+  /** Registers a fake owner of `part_of` as the governing lines, holding `World.lines`. */
+  readonly governingLines?: boolean;
   readonly before?: (time: Time, entities: Entities, start: TimeStart) => void;
 };
 
@@ -288,7 +302,9 @@ export type Options = {
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), clock, randomness));
+  const storeName = value(parseStoreName("harbor-team"));
+  const store = value(openStore(state.storage, storeName, clock, randomness));
+  value(registerHoldCheck(store, async () => false));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
@@ -362,6 +378,44 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const time = value(startTime(timeStart));
+  const lines: World["lines"] = [];
+  if (options.governingLines === true) {
+    const ORGS = pkg("substrate-orgs-test");
+    const [partOf] = value(
+      registerDimension(
+        value(
+          bindDimensionPackage(dimensions, { name: ORGS, scope: "meaning", tables: [], idKinds: [], dependsOn: [] }),
+        ),
+        {
+          recordTypes: [],
+          relationshipKinds: [{ name: "part_of", graded: true, hubBound: 1000, class: "evidenced" }],
+          neighbours: (_ctx, ask) => {
+            const items: Relationship[] = lines.flatMap((line, i) => {
+              if (line.from !== ask.node && line.to !== ask.node) return [];
+              const valid = { valid: { from: line.fromDay, to: line.toDay, precision: "day", zone: "UTC" } } as const;
+              const holds = ask.at === null ? "in" : validAt(valid, ask.at);
+              if (holds === "out" || partOf === undefined) return [];
+              return [
+                {
+                  id: `line-${i}` as RelationshipId,
+                  from: line.from as Id<string>,
+                  to: line.to as Id<string>,
+                  kind: partOf,
+                  owner: ORGS,
+                  valid,
+                  grounds: { basis: { cites: [] }, grade: { scale: "connection", letter: "B" } },
+                  undeterminedAt: holds !== "in",
+                },
+              ];
+            });
+            return { ok: true, value: { items, next: null, hub: null } };
+          },
+        },
+      ),
+    );
+    if (partOf === undefined) throw new Error("the fake lines' kind was not named");
+    value(registerGoverningLines(time, [partOf]));
+  }
   const hypotheses = new Set<string>();
   const follows = { bodies: new Set<string>(), refuses: false };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(time, (id) => hypotheses.has(id)));
@@ -406,8 +460,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     setJurisdiction(j) {
       current = j;
     },
+    async purgeBundle(bundle) {
+      value(await purge(store, storeName, { form: "bundle", bundle: bundle as Id<string> }));
+    },
     hypotheses,
     follows,
+    lines,
   };
 }
 
@@ -465,8 +523,8 @@ function documentText(type: string, references: readonly JsonValue[]): string {
   );
 }
 
-/** A captured document held in the corpus, restricted to project A where asked; answers its id. */
-export function document(w: World, restricted = false): string {
+/** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its id. */
+export function document(w: World, restricted = false, cites: readonly string[] = []): string {
   let made: string | null = null;
   value(
     transact(
@@ -481,7 +539,17 @@ export function document(w: World, restricted = false): string {
             ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
           },
           writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text: documentText("document", []), sha256: null }],
+          files: [
+            {
+              held: "inline",
+              path: "bundle.md",
+              text: documentText(
+                "document",
+                cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
+              ),
+              sha256: null,
+            },
+          ],
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };
@@ -544,7 +612,7 @@ export const whole = (document: string): CitedPassage =>
 export const onPage = (document: string, page: number): CitedPassage =>
   ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
 
-/** Draws one dated fact from a document for a request, and answers it. */
+/** Draws one dated fact from a document for a member's request, a finding citing it, and answers it. */
 export async function datedFact(
   w: World,
   doc: string,
@@ -553,7 +621,7 @@ export async function datedFact(
   grade: string | null = "B",
   page = 1,
 ): Promise<DatedFact> {
-  const request = document(w);
+  const request = finding(w, [doc]);
   const facts = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: request,

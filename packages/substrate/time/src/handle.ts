@@ -110,11 +110,11 @@ export function dueDate(time: Time, ctx: CallContext, ask: DueAsk) {
 
 export function overdueRaised(
   time: Time,
-  _ctx: CallContext,
+  ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
 ): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
-  return overdueRaisedRun(TimeState.of(time).serve(), after, limit);
+  return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
 }
 
 export function cascadesAfter(time: Time, after: CascadeFeedPosition | null, limit: number) {

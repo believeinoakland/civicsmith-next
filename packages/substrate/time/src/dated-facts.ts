@@ -2,8 +2,9 @@
 // with its passage, kind, value at its precision and zone, how it was read and its grade on the capture scale.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readBundle } from "@civicsmith/kernel-record";
 import { append, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind } from "../contract.ts";
@@ -63,9 +64,18 @@ const factOf = (row: Readonly<Record<string, unknown>>): DatedFact => ({
   grade: json<Grade>(row.grade),
 });
 
-/** Holds the dates the slice that reads documents drew from a document, for the member's request it answers: the
- *  bundle citing the document, or the request, which the call must see. A fact already held is answered, not held
- *  twice. */
+/** Whether the request names the document: a bundle the call may see, other than the document, whose standing edges
+ *  include one to it, as a finding citing it or a member's request for it holds. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+function requests(state: TimeState, ctx: CallContext, request: string, document: string): boolean {
+  if (request === document) return false;
+  const read = readBundle(state.record, ctx, request as Id<string>);
+  return read.ok && read.value.edges.some((edge) => edge.target === document && edge.status !== "severed");
+}
+
+/** Holds the dates the slice that reads documents drew from a document, for the member's request it answers: a bundle
+ *  the call may see with an edge to the document. A fact already held is answered, not held twice. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
@@ -87,7 +97,7 @@ export async function recordDatedFactsRun(
   const list = boundedList(args.value.facts);
   if (document === null || request === null || list === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
-  if (request === document || !state.sees(ctx, request)) return refuse("document_not_requested");
+  if (!requests(state, ctx, request, document)) return refuse("document_not_requested");
   const facts: Given[] = [];
   for (const value of list) {
     const fact = givenFact(state, ctx, document, value);

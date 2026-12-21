@@ -1,6 +1,8 @@
 // Time's tables in the meaning scope, under no project. Dated facts name the document they were read from as their
-// bundle column, so purging that document takes them; every other row is team data a whole-store purge clears. A
-// withdrawal or a correction is written beside what it ends, never in its place.
+// bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`);
+// every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
+// never in its place, save a source's row: it stands for the row as the source now publishes it, so a re-import writes
+// the date the row now states over the one it stated, the earlier date kept in the event's history.
 import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -151,7 +153,8 @@ export const CHANGE = table(
   ]),
 );
 
-/** Every cascade time set off, in the order set off: the cause, the event it is about and when. Read by the package
+/** Every cascade time set off, in the order set off: the cause, the event it is about, the participant corrected (or
+ *  `null`) and when. Read by the package
  *  that opens holds on projects, so a moved date reaches the dependents held in each project's scope. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const CASCADE = table(
@@ -160,7 +163,7 @@ export const CASCADE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, cause TEXT NOT NULL, event TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, cause TEXT NOT NULL, event TEXT NOT NULL, participant TEXT, made_at TEXT NOT NULL)`,
   ]),
 );
 

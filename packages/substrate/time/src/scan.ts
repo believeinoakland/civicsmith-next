@@ -9,6 +9,7 @@ import { sql, transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
+import { eventIdOf, eventView, standing } from "./events.ts";
 import { accept, must } from "./outcome.ts";
 import { definition, everyInstance, instanceOf } from "./progressions.ts";
 import { json, text } from "./shapes.ts";
@@ -24,13 +25,14 @@ function today(instant: string, zone: string): string | null {
   return typeof day === "string" ? day : null;
 }
 
-/** The first instant of the local day after the one the instant falls on. */
+/** The first instant of the local day after the one the instant falls on: where that day's range ends, as
+ *  `found/civil-time` counts it. */
+// canon:wp5k15 — One engine does every day computation
 function nextDayStart(instant: string, zone: string): Instant | null {
   const day = today(instant, zone);
   if (day === null) return null;
-  const next = new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
-  const range = dayRange(next, next, zone, instant.replace(/\.\d+Z$/, "Z"));
-  return "refused" in range ? null : instantAt(Date.parse(range.start), "millisecond");
+  const range = dayRange(day, day, zone, instant.replace(/\.\d+Z$/, "Z"));
+  return "refused" in range ? null : instantAt(Date.parse(range.end), "millisecond");
 }
 
 /** Whether any item is placed in any instance: with none, the scan wants no alarm. */
@@ -91,10 +93,20 @@ export function overdueScan(state: TimeState): ConsumerSpec {
   };
 }
 
-/** What the scan raised after the position, oldest first, with the position to read after. Every raised stage is
- *  team-wide, as instances are. */
+/** Whether the call may see what an item was timed from: an event and its governing attestation, or a document. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function fromSeen(state: TimeState, ctx: CallContext, from: string): boolean {
+  const event = eventIdOf(from) === null ? null : standing(state, from);
+  if (event === null) return eventIdOf(from) === null && state.sees(ctx, from);
+  const view = eventView(state, ctx, event, true);
+  return typeof view !== "string" && view.when !== null;
+}
+
+/** What the scan raised after the position that the call may see (the item each was timed from, and its when),
+ *  oldest first, with the position to read after, past the items it may not see as well. */
 export function overdueRaisedRun(
   state: TimeState,
+  ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
 ): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
@@ -104,13 +116,15 @@ export function overdueRaisedRun(
   );
   const last = rows[rows.length - 1];
   return {
-    items: rows.map((row) => ({
-      progression: text(row.progression) as ProgressionKey,
-      entity: text(row.entity) as EntityId,
-      stage: text(row.stage),
-      day: text(row.day),
-      derivation: json<OverdueDerivation>(row.derivation),
-    })),
+    items: rows
+      .map((row) => ({
+        progression: text(row.progression) as ProgressionKey,
+        entity: text(row.entity) as EntityId,
+        stage: text(row.stage),
+        day: text(row.day),
+        derivation: json<OverdueDerivation>(row.derivation),
+      }))
+      .filter((item) => fromSeen(state, ctx, item.derivation.from)),
     next: last === undefined ? after : (Number(last.position) as OverduePosition),
   };
 }

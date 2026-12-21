@@ -14,7 +14,20 @@ import {
   registerLiveDeadlines,
   rulesDue,
 } from "../../contract.ts";
-import { act, DAY, document, entity, event, refusedWith, value, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  DAY,
+  document,
+  entity,
+  event,
+  HARBOR,
+  jurisdiction,
+  refusedWith,
+  value,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 const dueOf = (answer: DueAnswer): unknown => ("due" in answer ? answer.due : answer);
 
@@ -138,6 +151,50 @@ export const Cases = casesObject({
     assert.equal(officeOf(desk), "Town Clerk", "walked through the governing lines");
     assert.equal(officeOf(alone), null, "no office the profiles name: the jurisdiction's calendar");
   },
+
+  // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+  // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+  "the governing lines are walked as of the date counted, and two offices equally near leave the calendar undetermined":
+    async (s) => {
+      const w = await world(s, { governingLines: true });
+      const [clerkParty] = HARBOR.counterparties;
+      w.setJurisdiction(
+        jurisdiction({
+          ...HARBOR,
+          counterparties: [...HARBOR.counterparties, { ...clerkParty, role: "Port Clerk", body: "Port of Harbor" }],
+        }),
+      );
+      const clerk = await entity(w, "office", "Town Clerk");
+      const port = await entity(w, "office", "Port Clerk");
+      const desk = await entity(w, "office", "Records Desk");
+      w.lines.push(
+        { from: desk, to: clerk, fromDay: "2026-01-01", toDay: "2026-06-30" },
+        { from: desk, to: port, fromDay: "2026-06-01", toDay: "2026-12-31" },
+      );
+      const counted = (at: string) =>
+        value(
+          dueDate(w.time, w.ctx.ann, { basis: "rule", rule: "minutes_due", anchor: { at }, office: desk as never }),
+        );
+      const officeOf = (answer: DueAnswer) =>
+        "trace" in answer ? (answer.trace as { readonly office: unknown }).office : answer;
+      assert.equal(officeOf(counted("2026-03-02T17:00:00Z")), "Town Clerk", "in March the desk was the clerk's");
+      assert.equal(
+        officeOf(counted("2026-12-01T17:00:00Z")),
+        "Port Clerk",
+        "in December the port's, whatever today is",
+      );
+      assert.deepEqual(
+        counted("2026-06-15T17:00:00Z"),
+        {
+          undetermined: true,
+          code: "due_undetermined",
+          why: { code: "office_cannot_read", fills: { year: "2026", offices: "Town Clerk; Port Clerk" } },
+          basisKind: "rule",
+          lawSet: true,
+        },
+        "in June the desk was part of both: no calendar is chosen arbitrarily",
+      );
+    },
 
   // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
   "a deadline is proposed as a look, writing nothing, from what is asked from outside": async (s) => {
@@ -393,7 +450,7 @@ export const Cases = casesObject({
           ),
       });
       const due = value(await act(w, rulesDue, { after: null, limit: 10 }, w.ctx.admin));
-      assert.deepEqual(due.items, [{ rule: "records_answer", dueSince: "2026-12-21", deadlines: ["occ-1", "occ-2"] }]);
+      assert.deepEqual(due.items, [{ rule: "records_answer", dueSince: null, deadlines: ["occ-1", "occ-2"] }]);
       refusedWith(await act(w, rulesDue, { after: null, limit: 10 }), "not_an_administrator");
       refusedWith(await act(w, rulesDue, { after: "", limit: 10 }, w.ctx.admin), "position_malformed");
     },

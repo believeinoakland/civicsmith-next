@@ -49,9 +49,49 @@ export function standing(state: TimeState, value: unknown, tx: Transaction | nul
   return null;
 }
 
-/** Whether time holds an event of that id, standing or absorbed: what the record asks of an edge's target. */
+/** Whether time holds an event of that id, standing or absorbed: what the record asks of an edge's target. The
+ *  record gives the resolver a bare sight, which no item of `kernel/record`'s contract applies to a document's bundle,
+ *  so an event is answered held for any sight; time's own reads and acts apply the call's sight (`seenStanding`). */
 export function eventHeld(state: TimeState, value: string): boolean {
   return state.rows(sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${value}`).length > 0;
+}
+
+/** Whether time holds a participant of that id, standing or replaced: what the record asks of an edge's target, held
+ *  for any sight as an event is. */
+export function participantHeld(state: TimeState, value: string): boolean {
+  return state.rows(sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE id = ${value}`).length > 0;
+}
+
+/** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
+function attestationsSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  tx: Transaction | null = null,
+): readonly Readonly<Record<string, unknown>>[] {
+  return rowsIn(
+    state,
+    tx,
+    sql`SELECT a.*, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+  ).filter((att) => attestationSeen(state, ctx, att));
+}
+
+/** The standing event an id names, where the call may see it (one of its attestations), or `null`: an event the call
+ *  may not see is answered as unknown, never acted on. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenStanding(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+  tx: Transaction | null = null,
+): EventId | null {
+  const id = standing(state, value, tx);
+  return id === null || attestationsSeen(state, ctx, id, tx).length === 0 ? null : id;
+}
+
+/** Whether the call may see the attestation of that id: one the event holds, where the call may see its documents. */
+export function attestationOfEventSeen(state: TimeState, ctx: CallContext, event: EventId, id: unknown): boolean {
+  return typeof id === "string" && attestationsSeen(state, ctx, event).some((att) => att.id === id);
 }
 
 /** Whether the entity named is one entities holds. */
@@ -201,6 +241,20 @@ export function sameAttestation(tx: Transaction, event: EventId, given: GivenAtt
   return row === undefined ? null : (text(row.id) as AttestationId);
 }
 
+/** The standing relation of that kind between the two events resting on an attestation the same as the one given;
+ *  its id if so. */
+export function sameRelation(
+  tx: Transaction,
+  relation: { readonly kind: string; readonly from: EventId; readonly to: EventId },
+  given: GivenAttestation,
+): string | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT r.id FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.kind = ${relation.kind} AND r.from_event = ${relation.from} AND r.to_event = ${relation.to} AND r.withdrawn_at IS NULL AND a.form = ${given.form} AND a.dated_fact IS ${given.datedFact} AND a.passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND a.testifier IS ${given.testifier} AND a.basis IS ${given.basis} AND a.value IS ${given.date?.value ?? null} AND a.zone IS ${given.date?.zone ?? null} AND a.directness = ${given.directness} ORDER BY r.seq LIMIT 1`,
+  );
+  return row === undefined ? null : text(row.id);
+}
+
 // ---- where ----
 
 /** Where an event took place, from outside: an entity entities holds, the words a document states, or `null`. */
@@ -325,19 +379,23 @@ export function participantOf(row: Readonly<Record<string, unknown>>): Participa
 }
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
- *  where its held when is stale. Its when is shown only where the call may see the governing attestation. */
+ *  where its held when is stale; a list, which refuses no one item, asks it `lenient`, and is given the when derived
+ *  afresh, never the stale one held. Its when is shown only where the call may see the governing attestation. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-export function eventView(state: TimeState, ctx: CallContext, id: EventId): Event | "event_unknown" | "when_stale" {
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function eventView(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  lenient = false,
+): Event | "event_unknown" | "when_stale" {
   const [row] = state.rows(sql`SELECT * FROM ${EVENT} WHERE id = ${id}`);
   if (row === undefined) return "event_unknown";
-  const rows = state
-    .rows(
-      sql`SELECT a.*, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
-    )
-    .filter((att) => attestationSeen(state, ctx, att));
+  const rows = attestationsSeen(state, ctx, id);
   if (rows.length === 0) return "event_unknown";
-  const when = heldWhen(state, id);
-  if (when === "when_stale") return "when_stale";
+  const held = heldWhen(state, id);
+  if (held === "when_stale" && !lenient) return "when_stale";
+  const when = held === "when_stale" ? deriveWhen(state, null, id) : held;
   const seen = new Set(rows.map((att) => text(att.id)));
   const governing = when.governing !== null && seen.has(when.governing) ? when.governing : null;
   const participants = state

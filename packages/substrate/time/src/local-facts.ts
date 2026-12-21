@@ -3,6 +3,7 @@
 // active profiles on every read, and a confirmation lapses at its horizon on the profile's local day.
 import {
   type CalendarFact,
+  evaluateRule,
   type FactOf,
   type FactStatus,
   isCalendarDate,
@@ -207,8 +208,16 @@ function actsOn(state: TimeState, path: string): readonly LocalFactAct[] {
     }));
 }
 
-const addDays = (day: string, n: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** The local day a number of calendar days after the day, counted by `found/civil-time`, or `null` where it cannot. */
+// canon:wp5k15 — One engine does every day computation
+function daysAfter(state: TimeState, day: string, zone: string, amount: number): string | null {
+  const counted = evaluateRule({
+    rule: { units: "days", amount, count: "calendar", direction: "forward" },
+    anchor: { value: day, precision: "day", zone },
+    jurisdiction: state.jurisdiction(),
+  });
+  return "due" in counted && "value" in counted.due ? counted.due.value : null;
+}
 
 /** The local day of an instant in the zone, or `null` where the zone is not one the engine knows. */
 const dayIn = (instant: string, zone: string | null): string | null => {
@@ -245,9 +254,9 @@ export function localFactOf(state: TimeState, path: LocalFactPath, parts: FactPa
   const zone = state.zone();
   const today = dayIn(instantAt(state.nowMs(), "second"), zone);
   const confirmed = dayIn(latest.at, zone);
-  if (today === null || confirmed === null) return out("unconfirmed");
-  const lapses = parts.fact === "holidays" ? `${parts.year + 1}-01-01` : addDays(confirmed, LAPSE_DAYS);
-  return today >= lapses ? out("unconfirmed") : out("confirmed", lapses);
+  if (zone === null || today === null || confirmed === null) return out("unconfirmed");
+  const lapses = parts.fact === "holidays" ? `${parts.year + 1}-01-01` : daysAfter(state, confirmed, zone, LAPSE_DAYS);
+  return lapses === null || today >= lapses ? out("unconfirmed") : out("confirmed", lapses);
 }
 
 /** The calendar reader `found/civil-time` counts with: each holiday entry's status on this copy, and the correction

@@ -9,12 +9,12 @@ import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
 import { DATED_FACT_KINDS, parseAcceptance, parseProposed, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
-import { holdEventRun, inTransaction, isMember, relateEventsRun } from "./event-acts.ts";
-import { entityHeld, eventIdOf, holdAttestation, isEventKind, isRole, nextSeq, standing } from "./events.ts";
+import { addParticipantRun, attestRun, holdEventRun, inTransaction, isMember, relateEventsRun } from "./event-acts.ts";
+import { entityHeld, eventIdOf, isEventKind, isRole, seenStanding } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, passage } from "./shapes.ts";
+import { isObject, json, keysAre, LIST_MAX, passage, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { PARTICIPANT, PROPOSAL } from "./tables.ts";
+import { DATED_FACT, PROPOSAL } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -28,7 +28,8 @@ function judged(state: TimeState, ctx: CallContext, value: unknown): TimeProposa
     if (cited === null) return "arguments_malformed";
     return state.sees(ctx, cited.document) ? cited : "passage_unknown";
   };
-  const event = (id: unknown) => (typeof id === "string" && standing(state, id) !== null ? (id as never) : null);
+  const event = (id: unknown) =>
+    typeof id === "string" && seenStanding(state, ctx, id) !== null ? (id as never) : null;
   if (isObject(value.datedFact)) {
     const p = value.datedFact;
     if (!keysAre(p, ["passage", "kind", "value"]) || typeof p.kind !== "string") return "arguments_malformed";
@@ -105,9 +106,25 @@ export async function proposeToTimeRun(
   });
 }
 
-/** The basis of the testimony a member's uptake rests on: the passage the proposal cites. */
-const basisOf = (at: CitedPassage): string =>
-  `${at.document}: ${String((at.extent as { readonly ref?: unknown }).ref ?? "")}`.slice(0, 2000);
+/** The attestation a passage of a captured document gives, through the document's dated fact, never as testimony: the
+ *  fact drawn from that very passage (the passage then not repeated), else the document's one dated fact with the
+ *  passage stating the happening; `part_unknown` where the document holds none, or several and none from the passage,
+ *  so the member names the one by holding the event themselves. */
+// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+// canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
+function documentAttestation(
+  state: TimeState,
+  at: CitedPassage,
+): { readonly datedFact: string; readonly passage: CitedPassage | null } | "part_unknown" {
+  const facts = state.rows(
+    sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`,
+  );
+  const cited = canonicalJson(at as unknown as JsonValue);
+  const exact = facts.find((fact) => fact.passage === cited);
+  if (exact !== undefined) return { datedFact: text(exact.id), passage: null };
+  const [only] = facts;
+  return facts.length === 1 && only !== undefined ? { datedFact: text(only.id), passage: at } : "part_unknown";
+}
 
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words, and performs what
  *  it proposes; the uptake is kept with what it made. */
@@ -126,6 +143,7 @@ export async function acceptTimeProposalRun(
   | "passage_unknown"
   | "date_malformed"
   | "hypothesis_cited"
+  | "part_unknown"
   | ForeignCode
 > {
   const args = parseAcceptance(given);
@@ -161,7 +179,7 @@ async function perform(
   ctx: CallContext,
   proposal: TimeProposal,
   request: string,
-): Promise<Outcome<string | null, ForeignCode | "hypothesis_cited">> {
+): Promise<Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown">> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
     refuse(outcome.code === "hypothesis_cited" ? "hypothesis_cited" : (outcome.code as ForeignCode));
   if ("datedFact" in proposal) {
@@ -178,10 +196,12 @@ async function perform(
     return held.ok ? accept(held.value[0]?.id ?? null) : foreign(held);
   }
   if ("event" in proposal) {
+    const attestation = documentAttestation(state, proposal.event.passage);
+    if (attestation === "part_unknown") return refuse("part_unknown");
     const held = await holdEventRun(state, ctx, {
       kind: proposal.event.kind,
       status: "scheduled",
-      attestation: { testimony: { basis: basisOf(proposal.event.passage) } },
+      attestation,
       where: null,
       concerns: proposal.event.concerns,
       within: null,
@@ -190,38 +210,32 @@ async function perform(
   }
   if ("participant" in proposal) {
     const p = proposal.participant;
-    const event = standing(state, p.event);
-    if (event === null) return refuse("event_unknown" as ForeignCode);
-    return inTransaction(state, ctx, (tx) => {
-      const attestation = holdAttestation(state, tx, ctx, event, {
-        form: "testimony",
-        datedFact: null,
-        passage: null,
-        system: null,
-        key: null,
-        testifier: ctx.caller,
-        basis: basisOf(p.passage),
-        date: null,
-        directness: "reported",
-        grade: { scale: "testimony", letter: "D", author: ctx.caller },
-      });
-      const seq = nextSeq(tx, PARTICIPANT);
-      const id = `par-${seq}`;
-      runIn(
-        tx,
-        sql`INSERT INTO ${PARTICIPANT} (seq, id, event, entity, role, attestation, vote, author, made_at) VALUES (${seq}, ${id}, ${event}, ${p.entity}, ${p.role}, ${attestation}, ${null}, ${ctx.caller}, ${state.now()})`,
-      );
-      return accept(id);
+    const attestation = documentAttestation(state, p.passage);
+    if (attestation === "part_unknown") return refuse("part_unknown");
+    const attested = await attestRun(state, ctx, { event: p.event, attestation });
+    if (!attested.ok) return foreign(attested);
+    const governs = attested.value.attestations.find(
+      (one) =>
+        "datedFact" in one.by &&
+        one.by.datedFact === attestation.datedFact &&
+        canonicalJson(one.by.passage as unknown as JsonValue) ===
+          canonicalJson(attestation.passage as unknown as JsonValue),
+    );
+    if (governs === undefined) throw new TypeError("time: an attestation just held is not read back");
+    const held = await addParticipantRun(state, ctx, {
+      event: attested.value.id,
+      entity: p.entity,
+      role: p.role,
+      attestation: governs.id,
+      vote: null,
     });
+    return held.ok ? accept(held.value.id) : foreign(held);
   }
   if ("relation" in proposal) {
     const p = proposal.relation;
-    const held = await relateEventsRun(state, ctx, {
-      from: p.from,
-      to: p.to,
-      kind: p.kind,
-      attestation: { testimony: { basis: basisOf(p.passage) } },
-    });
+    const attestation = documentAttestation(state, p.passage);
+    if (attestation === "part_unknown") return refuse("part_unknown");
+    const held = await relateEventsRun(state, ctx, { from: p.from, to: p.to, kind: p.kind, attestation });
     return held.ok ? accept(held.value.id) : foreign(held);
   }
   return accept(null);

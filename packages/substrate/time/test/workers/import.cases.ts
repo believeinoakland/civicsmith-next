@@ -14,6 +14,29 @@ const row = (key: string, date: unknown, extra: Record<string, unknown> = {}) =>
 });
 
 export const Cases = casesObject({
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "an imported row is never set within an event that lies within it": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const imported = value(
+      await act(
+        w,
+        importSourceRows,
+        {
+          body: council,
+          from: "2026-12-01",
+          to: "2026-12-31",
+          rows: [row("A", "2026-12-08", { within: "B" }), row("B", "2026-12-08", { within: "A" })],
+        },
+        w.ctx.scheduler,
+      ),
+    );
+    const [a, b] = imported.written.written;
+    const withins = await Promise.all([a, b].map(async (id) => value(await act(w, readEvent, { event: id })).within));
+    assert.deepEqual(withins, [b, null], "A lies within B, so B is not set within A");
+  },
+
   // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
   "a followed body's rows become events attested by those rows, each concerning the body, items within their meeting":
     async (s) => {
@@ -44,7 +67,7 @@ export const Cases = casesObject({
       assert.equal(imported.by, "scheduler");
       const [meeting, item] = imported.written.written;
       assert.deepEqual(imported.written.moved, []);
-      assert.deepEqual(imported.written.cascade, { flagged: [], unreached: [] });
+      assert.deepEqual(imported.written.cascade, { flagged: [], named: [], unreached: [] });
       const read = value(await act(w, readEvent, { event: meeting }));
       assert.deepEqual(read.when, { value: "2026-12-08T18:00", precision: "minute", zone: "America/Los_Angeles" });
       assert.deepEqual(read.where, { stated: "Council Chamber" });
@@ -81,7 +104,11 @@ export const Cases = casesObject({
     });
     assert.deepEqual(second.written, []);
     assert.deepEqual(second.moved, [moving]);
-    assert.deepEqual(second.cascade, { flagged: [citer], unreached: [{ fact: moving, why: "other_scope" }] });
+    assert.deepEqual(second.cascade, {
+      flagged: [citer],
+      named: [],
+      unreached: [{ fact: moving, why: "other_scope" }],
+    });
     assert.deepEqual(flagged(w), [citer]);
     assert.equal(value(await act(w, readEvent, { event: moving })).when?.value, "2026-12-09");
     assert.equal(value(await act(w, readEvent, { event: staying })).when?.value, "2026-12-15");

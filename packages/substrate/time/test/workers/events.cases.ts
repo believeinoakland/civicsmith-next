@@ -100,6 +100,7 @@ export const Cases = casesObject({
       const second = attested.attestations[1]?.id ?? "";
       const citer = finding(w, [held.id]);
       const unrelated = finding(w, []);
+      const elsewhere = document(w, false, [held.id]);
       const chosen = await wrote(w, chooseGoverning, {
         event: held.id,
         attestation: second,
@@ -107,13 +108,23 @@ export const Cases = casesObject({
       });
       assert.equal(chosen.event.when?.value, "2026-12-03");
       assert.equal(chosen.event.attestations[1]?.governs, true);
-      assert.deepEqual(chosen.cascade, { flagged: [citer], unreached: [{ fact: held.id, why: "other_scope" }] });
+      assert.deepEqual(chosen.cascade, {
+        flagged: [citer],
+        named: [elsewhere],
+        unreached: [{ fact: held.id, why: "other_scope" }],
+      });
       assert.deepEqual(flagged(w), [citer]);
       assert.ok(!flagged(w).includes(unrelated));
       const again = await wrote(w, chooseGoverning, { event: held.id, attestation: second, reason: "Once more." });
-      assert.deepEqual(again.cascade, { flagged: [], unreached: [] }, "a choice that moves nothing cascades nothing");
+      assert.deepEqual(
+        again.cascade,
+        { flagged: [], named: [], unreached: [] },
+        "a choice that moves nothing cascades nothing",
+      );
       const feed = cascadesAfter(w.time, null, 10);
-      assert.deepEqual(feed.items, [{ cause: "date_moved", event: held.id, at: "2026-12-21T17:30:00.250Z" }]);
+      assert.deepEqual(feed.items, [
+        { cause: "date_moved", event: held.id, participant: null, at: "2026-12-21T17:30:00.250Z" },
+      ]);
       assert.deepEqual(
         cascadesAfter(w.time, feed.next, 10),
         { items: [], next: feed.next },
@@ -341,6 +352,7 @@ export const Cases = casesObject({
   },
 
   // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+  // canon:aj9ta0 — Every edge's target resolves
   "a participant is corrected forward, the corrected one kept replaced, and its event's dependents flagged": async (
     s,
   ) => {
@@ -355,7 +367,20 @@ export const Cases = casesObject({
       attestation: held.attestations[0]?.id,
       vote: null,
     });
+    assert.match(part.id, /^PAR-2026-/, "a participant is a row kind a finding may cite");
     const citer = finding(w, [held.id]);
+    const onPart = finding(w, [part.id]);
+    const unchanged = await wrote(w, correctParticipant, {
+      participant: part.id,
+      entity: wrong,
+      reason: "Checked again.",
+    });
+    assert.deepEqual(
+      unchanged,
+      { participant: part, cascade: { flagged: [], named: [], unreached: [] } },
+      "a correction to the entity already named changes nothing and flags nothing",
+    );
+    assert.deepEqual(cascadesAfter(w.time, null, 10).items, [], "nor is it fed on");
     const corrected = await wrote(w, correctParticipant, {
       participant: part.id,
       entity: right,
@@ -364,7 +389,16 @@ export const Cases = casesObject({
     assert.equal(corrected.participant.entity, right);
     assert.equal(corrected.participant.role, "speaker");
     assert.notEqual(corrected.participant.id, part.id);
-    assert.deepEqual(corrected.cascade, { flagged: [citer], unreached: [{ fact: part.id, why: "other_scope" }] });
+    assert.deepEqual(corrected.cascade, {
+      flagged: [citer, onPart].sort(),
+      named: [],
+      unreached: [{ fact: part.id, why: "other_scope" }],
+    });
+    assert.deepEqual(
+      cascadesAfter(w.time, null, 10).items.map((one) => [one.cause, one.event, one.participant]),
+      [["participant_corrected", held.id, part.id]],
+      "the feed names the participant corrected",
+    );
     assert.deepEqual(value(await act(w, readEvent, { event: held.id })).participants, [corrected.participant]);
     refusedWith(
       await act(w, correctParticipant, { participant: part.id, entity: right, reason: "x" }),
@@ -413,7 +447,11 @@ export const Cases = casesObject({
       assert.equal(merged.event.participants.length, 1);
       assert.deepEqual(merged.event.aliases, [absorb.id]);
       assert.equal(merged.event.when?.value, "2026-12-01", "the kept event's governing attestation stays governing");
-      assert.deepEqual(merged.cascade, { flagged: [onAbsorbed], unreached: [{ fact: absorb.id, why: "other_scope" }] });
+      assert.deepEqual(merged.cascade, {
+        flagged: [onAbsorbed],
+        named: [],
+        unreached: [{ fact: absorb.id, why: "other_scope" }],
+      });
       assert.deepEqual(
         value(await act(w, readEvent, { event: absorb.id })).id,
         keep.id,
@@ -453,7 +491,7 @@ export const Cases = casesObject({
     assert.equal(split.split.when?.value, "2026-12-08");
     assert.equal(split.split.participants.length, 1);
     assert.equal(split.kept.participants.length, 0);
-    assert.deepEqual(split.cascade, { flagged: [], unreached: [] });
+    assert.deepEqual(split.cascade, { flagged: [], named: [], unreached: [] });
     refusedWith(
       await act(w, splitEvent, { event: held.id, attestations: [held.attestations[0]?.id], reason: "x" }),
       "split_empty",
@@ -581,6 +619,18 @@ export const Cases = casesObject({
       await act(w, relateEvents, { from: meeting.id, to: item.id, kind: "within", attestation: testimony("x") }),
       "arguments_malformed",
     );
+  },
+
+  // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
+  "a relation already standing on the same attestation is answered, not held twice": async (s) => {
+    const w = await world(s);
+    const a = await event(w, "statement", "2026-12-01");
+    const b = await event(w, "statement", "2026-12-02");
+    const given = { from: b.id, to: a.id, kind: "answers", attestation: testimony("The reply names the letter.") };
+    const first = await wrote(w, relateEvents, given);
+    assert.deepEqual(await wrote(w, relateEvents, given), first, "the same relation on the same attestation");
+    const other = await wrote(w, relateEvents, { ...given, attestation: testimony("The clerk's log says so.") });
+    assert.notEqual(other.id, first.id, "another attestation is another relation");
   },
 
   // canon:ca7gvc — The act a determination judges is an event

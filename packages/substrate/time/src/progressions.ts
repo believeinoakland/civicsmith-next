@@ -1,7 +1,7 @@
 // Progressions: the team's declared flows, connection rules among them as two-stage progressions in one table, each an
 // append-only line of versions with their basis; the events and documents members place in their stages; and each
 // instance's stage readings and grade, derived on every read and never stored.
-import { type DateTime, type Due, evaluateRule, overdueOn } from "@civicsmith/found-civil-time";
+import { bounds, type DateTime, type Due, evaluateRule, localDay, overdueOn } from "@civicsmith/found-civil-time";
 import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
@@ -18,6 +18,7 @@ import {
   type CitedPassage,
   ENTITY_KINDS,
   type EntityId,
+  entityOf,
   type Page,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
@@ -33,6 +34,7 @@ import type {
   StageTiming,
   StageUndetermined,
 } from "../contract.ts";
+import { order } from "./dates.ts";
 import {
   parseDecide,
   parseDeclareProgression,
@@ -44,13 +46,12 @@ import {
 } from "./declare.ts";
 import { inTransaction, isMember } from "./event-acts.ts";
 import { limitOk, PAGE_MAX } from "./event-reads.ts";
-import { deriveWhen, entityHeld, eventIdOf, hypothesisFence, standing } from "./events.ts";
+import { entityHeld, eventIdOf, eventView, hypothesisFence, seenStanding, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { governingGrade } from "./relations.ts";
 import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { DECISION, DEFINITION, DISCHARGE, EVENT, PLACEMENT } from "./tables.ts";
+import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -262,15 +263,20 @@ type PlacedItem = {
   readonly grade: Grade;
 };
 
-function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: string): PlacedItem {
+/** An item as the call may see it, or `null` for an event it may not see: an event's when only where it may see the
+ *  governing attestation, and its grade likewise. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: string): PlacedItem | null {
   const event = eventIdOf(item) === null ? null : standing(state, item);
   if (event !== null) {
-    const [row] = state.rows(sql`SELECT status FROM ${EVENT} WHERE id = ${event}`);
+    const view = eventView(state, ctx, event, true);
+    if (typeof view === "string") return null;
+    const governs = view.attestations.find((one) => one.governs);
     return {
       id: item,
-      when: deriveWhen(state, null, event).when,
-      canceled: row?.status === "canceled",
-      grade: hopGrade(governingGrade(state, null, event)),
+      when: view.when as DateTime | null,
+      canceled: view.status === "canceled",
+      grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
     };
   }
   const strongest = strongestByDocument(state.entities, ctx, entity, PAGE_MAX);
@@ -295,10 +301,23 @@ function later(stages: readonly Stage[], key: string): readonly string[] {
   return [...found];
 }
 
-/** How a stage's due is counted from its anchor's when: on the day itself, or an interval after it on the local
- *  calendar, counted by `found/civil-time`. */
+/** The local day a dated anchor falls on, in the jurisdiction's zone (the anchor's own where none is held), at day
+ *  precision; a band is kept as it is. `null` where the engine cannot read it. */
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+function localDayOf(state: TimeState, from: DateTime): DateTime | null {
+  if (from.precision === "day" || from.precision === "edtf") return from;
+  const span = bounds(from);
+  if ("refused" in span || span.earliest === null) return null;
+  const zone = state.zone() ?? from.zone;
+  const day = localDay(span.earliest, zone);
+  return typeof day === "string" ? { value: day, precision: "day", zone } : null;
+}
+
+/** How a stage's due is counted from its anchor's when: the anchor's local day itself, or an interval after it on the
+ *  local calendar, counted by `found/civil-time`. */
+// canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
 function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
-  if (timing.due === "before") return from;
+  if (timing.due === "before") return localDayOf(state, from);
   const rule =
     timing.unit === "months"
       ? { units: "months", amount: timing.amount, direction: "forward" }
@@ -352,8 +371,10 @@ function readStages(
   for (const row of state.rows(
     sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   )) {
+    const item = placedItem(state, ctx, entity, text(row.item));
+    if (item === null) continue;
     const list = placed.get(text(row.stage)) ?? [];
-    list.push(placedItem(state, ctx, entity, text(row.item)));
+    list.push(item);
     placed.set(text(row.stage), list);
   }
   const discharged = new Set(
@@ -369,8 +390,22 @@ function readStages(
       reading: Omit<StageReading, "stage" | "placed">,
       derivation: OverdueDerivation | null = null,
     ): Read => ({ reading: { ...base, ...reading }, derivation });
-    if (items.length > 0) return read({ state: "present", due: null, why: null, level: null });
     const anchors = stage.after.flatMap((key) => placed.get(key) ?? []);
+    if (items.length > 0) {
+      // A present stage and the one it presupposes, both dated, whose dates do not settle their order at their
+      // precision: the pair reads "order undetermined", never a finding. An item with no date of its own here (a
+      // document) orders nothing, and a pair whose dates settle the order is not judged further.
+      // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+      // canon:w3aqjp — A stage observed out of order is not derived
+      const unsettled = items.some(
+        (item) =>
+          item.when !== null &&
+          anchors.some((before) => before.when !== null && order(before.when, item.when) === "undetermined"),
+      );
+      return unsettled
+        ? read({ state: "undetermined", due: null, why: "order_undetermined", level: null })
+        : read({ state: "present", due: null, why: null, level: null });
+    }
     if (anchors.some((item) => item.canceled))
       return read({ state: "owes_nothing", due: null, why: null, level: null });
     if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0)) {
@@ -454,8 +489,17 @@ export function instanceOf(
   };
 }
 
+/** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */
+// canon:1t7tht — An instance is assembled by following one entity
+function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
+  if (def.follows.length === 0) return true;
+  const found = entityOf(state.entities, ctx, entity);
+  return found.ok && def.follows.includes(found.value.kind);
+}
+
 /** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
- *  placed again is answered, not held twice. */
+ *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
+ *  argument not of its type. */
 // canon:1t7tht — An instance is assembled by following one entity
 export async function placeInStageRun(
   state: TimeState,
@@ -481,12 +525,13 @@ export async function placeInStageRun(
   if (def === null) return refuse("progression_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
+  if (!followed(state, ctx, def, entity)) return refuse("arguments_malformed");
   const stage = def.stages.find((s) => s.key === args.value.stage);
   if (stage === undefined) return refuse("stage_unknown");
   const item = idText(args.value.item);
   if (item === null) return refuse("arguments_malformed");
   const event = eventIdOf(item);
-  const placed: string | null = event !== null ? standing(state, event) : state.sees(ctx, item) ? item : null;
+  const placed: string | null = event !== null ? seenStanding(state, ctx, event) : state.sees(ctx, item) ? item : null;
   if (placed === null) return refuse(event !== null ? "event_unknown" : "passage_unknown");
   const fence = hypothesisFence(state, [entity, item]);
   if (fence !== null) return fence;

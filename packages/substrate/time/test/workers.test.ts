@@ -10,3 +10,5 @@ workersSuite(new URL("./workers/due.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/recurrences.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/proposals.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/scan.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/sight.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/purge.cases.ts", import.meta.url));

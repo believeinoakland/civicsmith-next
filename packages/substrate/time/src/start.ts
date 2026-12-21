@@ -1,5 +1,6 @@
-// Starting time: its row kind registered with `kernel/record`, its kinds and read with `kernel/dimension`, the
-// overdue scan with `kernel/scheduler`, every op provided, and its handle made.
+// Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds and read with
+// `kernel/dimension`, the overdue scan and the rebuild of stale whens with `kernel/scheduler`, every op provided, and
+// its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -40,7 +41,7 @@ import {
   timelineRun,
   whoWasSentRun,
 } from "./event-reads.ts";
-import { eventHeld } from "./events.ts";
+import { eventHeld, participantHeld } from "./events.ts";
 import { importSourceRowsRun } from "./import.ts";
 import { actOnLocalFactRun, localFactRun } from "./local-facts.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
@@ -55,6 +56,7 @@ import {
   readProgressionRun,
 } from "./progressions.ts";
 import { acceptTimeProposalRun, proposeToTimeRun } from "./proposals.ts";
+import { whenRebuild } from "./rebuild.ts";
 import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
 import { overdueScan } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -80,6 +82,8 @@ export function startTime(
   const state = new TimeState(start);
   const row = registerRowKind(state.record, D.EVENT_ID, (id) => eventHeld(state, id));
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
+  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id) => participantHeld(state, id));
+  if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
   const registered = registerDimension(state.dimension, {
     recordTypes: [],
     relationshipKinds: [
@@ -105,8 +109,10 @@ export function startTime(
     relations,
     placed: take(D.ROLES.length + 1 + D.RELATION_KINDS.length),
   } as KindNames;
-  const consumer = registerConsumer(state.scheduler, overdueScan(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  for (const spec of [overdueScan(state), whenRebuild(state)]) {
+    const consumer = registerConsumer(state.scheduler, spec);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,

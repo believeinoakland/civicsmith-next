@@ -3,12 +3,25 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptTimeProposal, datedFactsFor, proposeToTime, readEvent } from "../../contract.ts";
-import { act, document, entity, event, onPage, refusedWith, requestId, value, world, wrote } from "./support.ts";
+import {
+  act,
+  datedFact,
+  document,
+  entity,
+  event,
+  onPage,
+  refusedWith,
+  requestId,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
   // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
+  // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
   "a proposal is held apart until a member takes it up, which performs it as the member's act": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -50,6 +63,14 @@ export const Cases = casesObject({
     });
     const held = value(await act(w, readEvent, { event: edited.made }));
     assert.deepEqual([held.kind, held.concerns], ["meeting", [council]]);
+    assert.deepEqual(
+      [held.attestations.map((one) => one.by), held.when],
+      [
+        [{ datedFact: facts[0]?.id, passage: onPage(doc, 2) }],
+        { value: "2026-12-02", precision: "day", zone: "America/Los_Angeles" },
+      ],
+      "the passage is cited through the document's dated fact, which gives the when, never as testimony",
+    );
     const meeting = await event(w);
     const person = await entity(w, "person", "Sam Ortiz");
     await act(
@@ -62,9 +83,15 @@ export const Cases = casesObject({
       w.ctx.assistant,
     );
     const part = await wrote(w, acceptTimeProposal, { request: requestId(3), taken: { uptake: "as_proposed" } });
+    const attended = value(await act(w, readEvent, { event: meeting.id }));
     assert.deepEqual(
-      value(await act(w, readEvent, { event: meeting.id })).participants.map((p) => [p.id, p.entity]),
+      attended.participants.map((p) => [p.id, p.entity]),
       [[part.made, person]],
+    );
+    assert.deepEqual(
+      attended.attestations.find((one) => one.id === attended.participants[0]?.attestation)?.by,
+      { datedFact: facts[0]?.id, passage: onPage(doc, 3) },
+      "a participant taken up cites the passage through the document's dated fact",
     );
     const other = await event(w, "vote");
     await act(
@@ -97,6 +124,7 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
   "a proposal naming what is not held or seen is refused, and so is an acceptance of none": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -183,6 +211,15 @@ export const Cases = casesObject({
       ),
       "passage_unknown",
     );
+    refusedWith(
+      await act(w, acceptTimeProposal, {
+        request: requestId(9),
+        taken: { uptake: "edited", content: { event: { kind: "meeting", passage: onPage(doc, 1), concerns: [] } } },
+      }),
+      "part_unknown",
+      "a document with no dated fact attests nothing, and is never taken up as testimony",
+    );
+    await datedFact(w, doc, "2026-12-02");
     const council = await entity(w, "body", "Harbor Council");
     w.hypotheses.add(council);
     refusedWith(

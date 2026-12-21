@@ -2,16 +2,25 @@
 // fact's confirmation read from time's own record, and derived on every read, never stored. And the reads over the
 // live deadlines their owners register: the local facts due for confirmation, and the rules due for re-reading.
 import {
+  bounds,
   type DueAnswer,
   due,
   type Lead,
+  localDay,
   type Office,
   type TimeRule,
   type Undetermined,
   type When,
 } from "@civicsmith/found-civil-time";
 import { rereadDue } from "@civicsmith/found-jurisdictions";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  type Outcome,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -19,7 +28,7 @@ import type { DeadlinesRead, DueAsk, EventId, LiveDeadline, LocalFact, LocalFact
 import { readDate } from "./dates.ts";
 import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
 import { limitOk } from "./event-reads.ts";
-import { entityHeld, eventIdOf, heldWhen, standing } from "./events.ts";
+import { entityHeld, eventIdOf, eventView, standing } from "./events.ts";
 import { factIn, factReader, localFactOf, partsOf } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asJson, isObject, keysAre, memberText, passage } from "./shapes.ts";
@@ -47,30 +56,65 @@ function officeNamed(state: TimeState, ctx: CallContext, entity: Id<string>): Of
   return byBody.length === 1 ? String(byBody[0]?.role) : null;
 }
 
-/** The office whose calendar governs: the office's own, where the profiles name it; else the nearest the governing
- *  lines reach, walked through traverse as of the present; `null` where none is named, the jurisdiction's own calendar
- *  then governing. */
+/** The office whose calendar governs, as of the instant the date counted from begins: the office's own, where the
+ *  profiles name it; else the nearest the governing lines reach on that date, walked through traverse; `undetermined`
+ *  where two named offices are equally near; `null` where none is named, the jurisdiction's own calendar then
+ *  governing. */
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
-export function governingOffice(state: TimeState, ctx: CallContext, office: EntityId): Office | null {
+// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+export function governingOffice(
+  state: TimeState,
+  ctx: CallContext,
+  office: EntityId,
+  at: Instant,
+): Office | null | { readonly undetermined: readonly Office[] } {
   const own = officeNamed(state, ctx, office);
   if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return own;
   const walked = walk(state.traverse, ctx, {
     from: office as Id<string>,
     to: null,
     kinds: state.slots.lines,
-    at: state.now(),
+    at,
     depth: null,
   });
   if (!walked.ok) return null;
-  const nodes = [...walked.value.paths]
-    .sort((a, b) => a.hops.length - b.hops.length)
-    .flatMap((path) => path.hops.map((hop) => hop.reaches));
-  for (const node of new Set(nodes)) {
-    const named = officeNamed(state, ctx, node);
-    if (named !== null) return named;
-  }
-  return null;
+  const nearest = new Map<number, Map<string, Office>>();
+  for (const path of walked.value.paths)
+    path.hops.forEach((hop, index) => {
+      const named = officeNamed(state, ctx, hop.reaches);
+      if (named === null) return;
+      const atDistance = nearest.get(index) ?? new Map<string, Office>();
+      atDistance.set(canonicalJson(named as JsonValue), named);
+      nearest.set(index, atDistance);
+    });
+  const [closest] = [...nearest.keys()].sort((a, b) => a - b);
+  if (closest === undefined) return null;
+  const offices = [...(nearest.get(closest)?.values() ?? [])];
+  const [only] = offices;
+  return offices.length === 1 && only !== undefined ? only : { undetermined: offices };
 }
+
+/** The first instant a date counted from covers, or the present where it has no earliest. */
+function instantOf(state: TimeState, when: When): Instant {
+  const span = bounds(when);
+  return "refused" in span || span.earliest === null ? state.now() : instantAt(Date.parse(span.earliest), "second");
+}
+
+/** An answer undetermined because the office whose calendar governs is not settled on the date counted. */
+const officeUndetermined = (offices: readonly Office[], anchor: When): DueAnswer =>
+  ({
+    undetermined: true,
+    code: "due_undetermined",
+    why: {
+      code: "office_cannot_read",
+      fills: {
+        year: (typeof anchor === "string" ? anchor : anchor.value).slice(0, 4),
+        offices: offices.map((one) => (typeof one === "string" ? one : one.venue)).join("; "),
+      },
+    },
+    basisKind: "rule",
+    lawSet: true,
+  }) as DueAnswer;
 
 /** An answer undetermined because the date counted from is not held. */
 const anchorUndetermined = (basisKind: DueAnswer["basisKind"], lawSet: boolean): DueAnswer =>
@@ -82,12 +126,17 @@ const anchorUndetermined = (basisKind: DueAnswer["basisKind"], lawSet: boolean):
     lawSet,
   }) as DueAnswer;
 
-/** The when of the event a due date is counted from, or a refusal. */
-function eventWhen(state: TimeState, event: EventId): { readonly when: When | null } | "event_unknown" | "when_stale" {
+/** The when of the event a due date is counted from, as the call may see it, or a refusal. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function eventWhen(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+): { readonly when: When | null } | "event_unknown" | "when_stale" {
   const id = standing(state, event);
   if (id === null) return "event_unknown";
-  const held = heldWhen(state, id);
-  return held === "when_stale" ? "when_stale" : { when: held.when };
+  const view = eventView(state, ctx, id);
+  return typeof view === "string" ? view : { when: view.when as When | null };
 }
 
 /** Counts a due date from what it is asked from, on the governing calendar, with the calendar facts' confirmation
@@ -110,7 +159,7 @@ export function dueDateRun(
     if (rule === null) return refuse("rule_unknown");
     let anchor: When | Undetermined;
     if ("event" in ask.anchor) {
-      const held = eventWhen(state, ask.anchor.event);
+      const held = eventWhen(state, ctx, ask.anchor.event);
       if (typeof held === "string") return refuse(held);
       if (held.when === null) return accept(anchorUndetermined("rule", true));
       anchor = held.when;
@@ -118,14 +167,17 @@ export function dueDateRun(
     let office: Office | null = null;
     if (ask.office !== null) {
       if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
-      office = governingOffice(state, ctx, ask.office);
+      const governing = governingOffice(state, ctx, ask.office, instantOf(state, anchor));
+      if (governing !== null && typeof governing === "object" && "undetermined" in governing)
+        return accept(officeUndetermined(governing.undetermined, anchor));
+      office = governing;
     }
     return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, office, factOf }));
   }
   if (ask.basis === "commitment")
     return accept(due({ basis: "commitment", date: ask.date, citation: ask.cites as unknown as JsonValue }));
   if (ask.basis === "window") return accept(due({ basis: "window", date: ask.date }));
-  const held = eventWhen(state, ask.precedes);
+  const held = eventWhen(state, ctx, ask.precedes);
   if (typeof held === "string") return refuse(held);
   if (held.when === null) return accept(anchorUndetermined("dependency", false));
   return accept(due({ basis: "dependency", precedes: held.when, lead: ask.lead, why: ask.why, jurisdiction, factOf }));
@@ -288,16 +340,18 @@ export async function rulesDueRun(
   if (!limitOk(args.value.limit)) return refuse("arguments_malformed");
   if (args.value.after !== null && args.value.after.length === 0) return refuse("position_malformed");
   const { deadlines, read } = liveDeadlines(state, ctx);
-  const zone = state.zone() ?? "UTC";
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(state.nowMs()));
-  const byRule = new Map<string, { dueSince: string; deadlines: string[] }>();
+  const day = localDay(instantAt(state.nowMs(), "second"), state.zone() ?? "UTC");
+  if (typeof day !== "string") throw new TypeError("time: the jurisdiction's zone gives no local day");
+  const today = day;
+  const byRule = new Map<string, { dueSince: string | null; deadlines: string[] }>();
   for (const deadline of deadlines) {
     if (deadline.ask.basis !== "rule") continue;
     const rule = ruleOf(state, deadline.ask.rule);
     if (rule === null) continue;
     const reread = rereadDue(rule as unknown as Parameters<typeof rereadDue>[0]);
-    const since = reread.due === "now" ? today : reread.due === "on" && reread.date <= today ? reread.date : null;
-    if (since === null) continue;
+    // A rule with no dated reading of its source has been due since no day the record holds.
+    if (reread.due === "none" || (reread.due === "on" && reread.date > today)) continue;
+    const since = reread.due === "on" ? reread.date : null;
     const held = byRule.get(deadline.ask.rule) ?? { dueSince: since, deadlines: [] };
     held.deadlines.push(deadline.deadline);
     byRule.set(deadline.ask.rule, held);
