@@ -1,6 +1,6 @@
 # `substrate/contracts`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 270).
+The contract is `contract.ts`; it is this package's only export, binding the code in `src/`. Tests run in workerd through `tools/workers-test` (`test/workers/`).
 
 ## Keys this package implements
 
@@ -20,4 +20,4 @@ One record per contract entity, keyed by the entity and with no identity of its 
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `found/calc`, `found/civil-time`, `found/passages`, `substrate/entities`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `found/calc`, `found/civil-time`, `found/passages`, `substrate/entities`. No third-party dependency. `found/passages` has no code yet, so `src/passages.ts` holds the four items of its shape contracts uses (a passage read from outside, `passageWithin`, the portion path, `instrumentKey`); it is replaced by imports once that foundation is built. Tests also use `found/jurisdictions` (the test profile) and `tools/workers-test`.

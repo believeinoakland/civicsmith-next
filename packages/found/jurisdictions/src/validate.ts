@@ -719,9 +719,21 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "key",
         "series",
         "normal",
+        "publication",
         "basis",
       ]);
       if (own(s, "key") && (typeof s.key !== "string" || !idRe.test(s.key))) err(`${at}.key`, "value_invalid");
+      // Whether a body publishes its contract or purchase order numbers is marked on its contracts source alone.
+      // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+      if (own(s, "publication")) {
+        const pb = s.publication;
+        if (!isObj(pb) || s.kind !== "contract") err(`${at}.publication`, "value_invalid");
+        else {
+          fields(`${at}.publication`, pb, ["published", "basis"]);
+          if (typeof pb.published !== "boolean") err(`${at}.publication.published`, "value_invalid");
+          basis(`${at}.publication`, pb);
+        }
+      }
       str(`${at}.source`, s.source);
       str(`${at}.issuer`, s.issuer);
       // A contracts source is never a norm (`dmshf0`), so an action kind's law may not name one.

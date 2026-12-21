@@ -1,0 +1,56 @@
+// Contracts' tables in the meaning scope, under no project. The contract's own record is its bundle in `kernel/record`;
+// these tables index it (which bundle holds each contract's record, its kind and its instrument), date each version of
+// its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place.
+import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (
+  name: string,
+  mode: "mutable" | "append-only",
+  key: readonly string[],
+  migrations: readonly Migration[],
+): TableDeclaration =>
+  must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+
+/** One row per contract entity with a record: the bundle that holds it, its kind, and its instrument's key once terms
+ *  are held. An instrument is the terms of one contract only. */
+// canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
+// canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
+export const CONTRACT = table(
+  "contract",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, bundle TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, instrument TEXT UNIQUE)`,
+    sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, entity)`,
+  ]),
+);
+
+/** Who held each version of a contract's terms and when, as the record stamped the write that held it. */
+// canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+export const VERSION = table(
+  "version",
+  "append-only",
+  ["entity", "version"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT NOT NULL, version INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every join of a subcontract to its contract, with the passage that states it (as JSON) and its author, and its
+ *  withdrawal with its author and reason. The instant of each act is its receipt's: contracts is given no clock. */
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+export const SUBCONTRACT = table(
+  "subcontract",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, subcontract TEXT NOT NULL, contract TEXT NOT NULL, cites TEXT NOT NULL, author TEXT NOT NULL, withdrawn_by TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_subcontract ON ${t} (subcontract, seq)`,
+    sql`CREATE INDEX ${t}_by_contract ON ${t} (contract, seq)`,
+  ]),
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([CONTRACT, VERSION, SUBCONTRACT]);
