@@ -2,6 +2,9 @@
 // nothing; an attestation it may not see is no part of the event to it; and the order of two events and an instance's
 // stages are read from the dates the call may see.
 import assert from "node:assert/strict";
+import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible, judge } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
@@ -26,6 +29,7 @@ import {
   act,
   datedFact,
   document,
+  documentText,
   entity,
   event,
   refusedWith,
@@ -133,6 +137,67 @@ export const Cases = casesObject({
     assert.deepEqual(after, { ...before, participants: [part], aliases: ["ACT-2"] }, "nothing Bo tried was written");
     assert.deepEqual(after.when, { value: "2026-11-01", precision: "day", zone: "America/Los_Angeles" });
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:aj9ta0 — Every edge's target resolves
+  "an event or participant seen only through a document the call may not see is not held to it, nor citable": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const held = await hiddenEvent(w);
+    const person = await entity(w, "person", "Sam Ortiz");
+    const part = await wrote(w, addParticipant, {
+      event: held.id,
+      entity: person,
+      role: "present",
+      attestation: held.attestations[0]?.id,
+      vote: null,
+    });
+    const citing = (ctx: CallContext, target: string) =>
+      value(
+        judge(w.findings.hold, ctx, {
+          target: { create: "finding" as ObjectTypeName, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [
+            {
+              held: "inline",
+              path: "bundle.md",
+              text: documentText("finding", [{ kind: "cites", target, status: "confirmed", note: "rests on it" }]),
+              sha256: null,
+            },
+          ],
+          resolves: [],
+        }),
+      ).map((found) => found.code);
+    for (const id of [held.id, part.id] as Id<string>[]) {
+      assert.equal(value(heldAndVisible(w.findings.hold, w.ctx.ann, id)).held, "row");
+      refusedWith(heldAndVisible(w.findings.hold, w.ctx.bo, id), "id_unknown");
+      assert.deepEqual(citing(w.ctx.ann, id), []);
+      assert.deepEqual(citing(w.ctx.bo, id), ["edge_target_unresolved"]);
+    }
+    const open = await event(w, "vote", "2026-11-02");
+    assert.equal(value(heldAndVisible(w.findings.hold, w.ctx.bo, open.id)).held, "row", "a public document's event");
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "splitting off every attestation of an event the call sees is refused as empty, whatever it may not see stays":
+    async (s) => {
+      const w = await world(s);
+      const held = await hiddenEvent(w);
+      const told = await wrote(w, attest, { event: held.id, attestation: testimony("I was there.", "2026-11-05") });
+      const own = told.attestations[2]?.id;
+      await wrote(w, chooseGoverning, { event: held.id, attestation: own, reason: "Ann was in the room." });
+      const before = value(await act(w, readEvent, { event: held.id }));
+      refusedWith(
+        await act(w, splitEvent, { event: held.id, attestations: [own], reason: "Two meetings." }, w.ctx.bo),
+        "split_empty",
+        "Bo would keep an event he sees through nothing, and is not told that anything stays",
+      );
+      assert.deepEqual(value(await act(w, readEvent, { event: held.id })), before, "nothing is written");
+      const split = await wrote(w, splitEvent, { event: held.id, attestations: [own], reason: "Two meetings." });
+      assert.equal(split.split.when?.value, "2026-11-05", "Ann, who sees what stays, may split it off");
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "an attestation the call may not see is no part of the event to it, and its date orders nothing": async (s) => {

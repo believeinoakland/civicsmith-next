@@ -553,7 +553,11 @@ export async function splitEventRun(
   const held = state.rows(sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event}`).map((row) => text(row.id));
   const unknown = moving.filter((id) => !held.includes(id) || !attestationOfEventSeen(state, ctx, event, id));
   if (unknown.length > 0) return refuse("part_unknown", { items: unknown as never[] });
-  if (held.length <= moving.length) return refuse("split_empty");
+  // An attestation the call may not see is answered as absent: one the call sees must stay, or the kept event would
+  // be one it no longer sees, and whether any it may not see stay is not told.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  if (held.filter((id) => attestationOfEventSeen(state, ctx, event, id)).length <= moving.length)
+    return refuse("split_empty");
   const reason = memberText(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const list = canonicalJson(moving);

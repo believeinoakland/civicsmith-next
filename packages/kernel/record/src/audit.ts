@@ -1,7 +1,7 @@
 // The minimal audit pass: every gate check and every audit check that applies, over a page of held bundles, writing
 // nothing.
 import { type Id, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
   AuditCheckSpec,
   AuditFinding,
@@ -94,7 +94,7 @@ export async function auditPage(
     if (skip + rows.length < held) more = true;
     skip = 0;
     for (const row of rows) {
-      findings.push(...(await auditOne(kernel, reach, row, probe, ctx.sight)));
+      findings.push(...(await auditOne(kernel, reach, row, probe, ctx)));
       position++;
       left--;
     }
@@ -109,8 +109,9 @@ async function auditOne(
   reach: Reach,
   row: ReturnType<typeof bundleRows>[number],
   probe: BytesProbe,
-  sight: Sight,
+  ctx: CallContext,
 ): Promise<readonly AuditFinding[]> {
+  const sight = ctx.sight;
   const version = versionRow(reach, row.id, row.version, writerReader(kernel));
   if (version === null) throw new Error("record: a live bundle's version is held");
   const text = textReader(reach, row.id, version.files, new Map());
@@ -128,7 +129,7 @@ async function auditOne(
     null,
   );
   const reader = readerFor(kernel, reach, sight);
-  const own = ownContext(kernel, reach, row.id, version.kind === "replayed" ? null : version.at, true, false, sight);
+  const own = ownContext(kernel, reach, row.id, version.kind === "replayed" ? null : version.at, true, false, ctx);
   const found = [...runGate(kernel, reach.scope, subject, reader, own)];
   for (const entry of kernel.catalog) {
     if (entry.judge.form !== "audit" || !applies(entry, subject.stamp, reach.scope)) continue;

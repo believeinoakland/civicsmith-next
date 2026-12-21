@@ -500,7 +500,7 @@ export async function entity(
   return value(await act(w, createEntity, { kind, label, aliases })).written.entity;
 }
 
-function documentText(type: string, references: readonly JsonValue[]): string {
+export function documentText(type: string, references: readonly JsonValue[]): string {
   return writeDocument(
     {
       id: "X-2026-0000",

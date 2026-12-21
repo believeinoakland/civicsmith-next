@@ -2,7 +2,8 @@
 // between two people derived on read through traverse; and the read traverse walks, with a hub named by its size.
 import assert from "node:assert/strict";
 import { neighbours, type RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { readBundle } from "@civicsmith/kernel-record";
 import { createEntity, declareRelation, entityKinds, resolve } from "@civicsmith/substrate-entities";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -17,7 +18,7 @@ import {
   registerOverlapKinds,
   TIES_PACKAGE,
 } from "../../contract.ts";
-import { act, capture, entity, ref, refusedWith, value, type World, world } from "./support.ts";
+import { act, capture, entity, ref, refusedWith, value, type World, workingDocument, world } from "./support.ts";
 
 const AT = "2026-12-21T10:00:00Z" as Instant;
 
@@ -108,6 +109,22 @@ export const Cases = casesObject({
     refusedWith(await act(w, connectionsOf, { of: hidden, after: null, limit: 10 }, w.ctx.bo), "end_unknown");
     refusedWith(await act(w, asserted, { document: hidden, limit: 10 }, w.ctx.bo), "end_unknown");
     refusedWith(await act(w, asserted, { document: d, limit: 2001 }), "arguments_malformed");
+  },
+
+  // canon:xaka4d — The references of every document are held as edges between documents
+  // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
+  "a document held in a project's scope shows no link, even to a caller who sees the project": async (state) => {
+    const w = await world(state);
+    const linked = capture(w);
+    const kept = workingDocument(w, [linked]);
+    assert.equal(value(readBundle(w.working.hold, w.ctx.ann, kept as Id<string>)).edges.length, 1, "the link is held");
+    const seen = capture(w, { links: [linked] });
+    assert.deepEqual(
+      value(await act(w, connectionsOf, { of: linked, after: null, limit: 10 })).items.map((one) => one.from),
+      [seen],
+      "the corpus document's link is shown; the project's is not",
+    );
+    refusedWith(await act(w, connectionsOf, { of: kept, after: null, limit: 10 }), "end_unknown");
   },
 
   // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
