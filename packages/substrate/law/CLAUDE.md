@@ -1,6 +1,6 @@
 # `substrate/law`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first (harvest map §6 items 202 and 270).
+The contract is `contract.ts`; it is this package's only export. The implementation is under `src/`; its cases run in workerd (`test/workers/`).
 
 ## Keys this package implements
 
