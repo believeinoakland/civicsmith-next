@@ -620,7 +620,7 @@ test("Combine: standard sources unioned; a family's label, cite and normal, and 
 
 test("The first profile holds Oakland's AI, DGO, Special Order and Training Bulletin families and OUSD's BP/AR, each read on its primary pages", () => {
   const f: any = get(FIRST);
-  const fam = f.standard_sources.filter((s: any) => s.series);
+  const fam = f.standard_sources.filter((s: any) => s.series && s.kind !== "contract");
   assert.deepEqual(
     fam.map((s: any) => `${s.key}/${s.series.key}`),
     ["city-administrator/ai", "opd/dgo", "opd/so", "opd/tb", "ousd/bp", "ousd/ar", "calea/standards"],
@@ -674,7 +674,7 @@ test("The first profile holds Oakland's AI, DGO, Special Order and Training Bull
   assert.equal(cites(fam.at(-1), "Ref: CALEA\nStandards 15.1.1;").edition, undefined);
   assert.ok(!f.standard_sources.some((s: any) => s.basis === "UNMEASURED"));
 
-  const v: any = combine([FIRST]).view.standard_sources.filter((s: any) => s.series);
+  const v: any = combine([FIRST]).view.standard_sources.filter((s: any) => s.series && s.kind !== "contract");
   assert.deepEqual(
     v.map((s: any) => [s.series.key, s.profile]),
     fam.map((s: any) => [s.series.key, FIRST]),
@@ -936,4 +936,58 @@ test("A contracts source is a standard_sources entry of kind contract: never a k
     v.filter((s: any) => s.kind === "contract").map((s: any) => [s.source, s.key, s.series.key]),
     [["Port Ellery Contracts", "port-ellery", "contract"]],
   );
+});
+
+test("The first profile holds the City of Oakland's purchase orders as its contracts source, read in the city's own Contract Authority Reports", () => {
+  const f: any = get(FIRST);
+  const c: any = f.standard_sources.filter((s: any) => s.kind === "contract");
+  assert.deepEqual(
+    c.map((s: any) => [s.source, s.key, s.series.key, s.level, s.sector]),
+    [["City of Oakland purchase orders", "city-of-oakland", "po", "city", undefined]],
+  );
+  const po: any = c[0];
+  assert.ok(
+    po.basis.split("; ").every((b: any) => /^2026-12-21 https:\/\/\S+\.pdf$/.test(b)),
+    "dated readings of the reports",
+  );
+  // Lines as the FY 2019-20 and FY 2020-21 reports' Attachment A print them.
+  for (const [line, number] of [
+    ["PWA CITYWIDE BOLTS AND FITTINGS HARDWARE CPO 2018000068, REQ# 202001745", "2018000068"],
+    ["ADMINP, PWA - FLEET, EQUIPMENT AND PARTS REPAIR SERVICES, CPO 2018004930, NO", "2018004930"],
+    ["PWA OPW 912.00 RFQ ON-CALL CONSTRUCTION SERVICES, CPO 2019001509, REQ 202002742", "2019001509"],
+    ["ADMINS: DHS, PROGRAM EVALUATION SERVICE, REPLACEMENT FOR PO 2019006168, PER", "2019006168"],
+    ["PWA , TO PAY SPO# 2020002152, INV# 087347 ONLY, PER REQ# 202002482", "2020002152"],
+  ] as const) {
+    const m = cites(po, line);
+    assert.ok(m, line);
+    assert.deepEqual([m.number, m.normal], [number, number], line);
+  }
+  // Near-misses from the same reports, and forms one digit or one word away.
+  for (const line of [
+    "ADMINS: HSD, LIFELINE SYSTEMS COMPANY FY19-20 INVOICES, PER REQ# 2021003184",
+    "PER REQ# 202002482",
+    "5050P-2020-0001504",
+    "PROTELESIS CORPORATION Contract Number AR627, PER REQ # 202104038",
+    "DHS, PO TO PAY INVOICES, CITY ADMIN AUTHORISES PAYMENT, REQ 202008797",
+    "FMA SUBSCRIPTION LEASEACCELERATOR NEEDS SPO",
+    "ADMINS, PWA, Agreement #WP12915 - GUARDRAIL work",
+    "Resolution No. 88274 C.M.S.",
+    "PO 201900616",
+    "PO 20190061681",
+    "PO 3019006168",
+    "XPO 2019006168",
+    "po 2019006168",
+    "P.O. Box 2019006168",
+  ])
+    assert.equal(cites(po, line), null, line);
+  for (const line of [
+    ...NOT_CITATIONS,
+    ...Object.values<any>(FAMILIES).flatMap((F: any) => F.citations.map((x: any) => x[0])),
+  ])
+    assert.equal(cites(po, line), null, `takes ${line}`);
+  for (const s of f.standard_sources.filter((x: any) => x !== po))
+    assert.equal(rx(s.cite).test("CPO 2018004930"), false, `${s.source} takes a purchase order`);
+
+  const v: any = combine([FIRST]).view.standard_sources.find((s: any) => s.kind === "contract");
+  assert.deepEqual([v.key, v.series, v.profile], ["city-of-oakland", { key: "po", label: "Purchase order" }, FIRST]);
 });
