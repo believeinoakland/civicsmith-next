@@ -1,0 +1,289 @@
+// The recognizer, testimony and reports that a resolution is wrong, seen through the ops a reading slice calls.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addAlias,
+  addIdentifier,
+  declareRelation,
+  type Resolution,
+  reportWrongResolution,
+  resolutionsFor,
+  resolve,
+  testify,
+  type Unresolved,
+  withdrawAlias,
+  withdrawIdentifier,
+} from "../../contract.ts";
+import { act, entity, ref, refusedWith, value, world } from "./support.ts";
+
+const D1 = "DOC-2026-0001";
+const D2 = "DOC-2026-0002";
+
+const resolved = (items: readonly (Resolution | Unresolved)[]) =>
+  items.flatMap((item) => ("unresolved" in item ? [] : [item]));
+const unresolved = (items: readonly (Resolution | Unresolved)[]) =>
+  items.flatMap((item) => ("unresolved" in item ? [item.reference.text] : []));
+
+export const Cases = casesObject({
+  // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
+  // canon:v3sqap — A resolution is a judgment with a method, and the method is the grade
+  "the recognizer: A on the reference's text, else B on its key, else C on its name, else unresolved; every entity at the first tier any matches":
+    async (s) => {
+      const w = await world(s);
+      const byText = await entity(w, "ordinance", "Ord One", ["ord:26-1"]);
+      const byKey = await entity(w, "ordinance", "Ord Two", ["26-2"]);
+      const byKey2 = await entity(w, "fund", "Other", ["26-2"]);
+      const byName = await entity(w, "office", "Harbour Office");
+      const loser = await entity(w, "office", "Clerk");
+      const answer = value(
+        await act(w, resolve, {
+          document: D1,
+          references: [
+            ref(D1, "ORD:26-1", "26-1", "Clerk"),
+            ref(D1, "ord:26-2", "26-2", "Harbour Office"),
+            ref(D1, "doc:9", "9", "harbour  OFFICE"),
+            ref(D1, "doc:10", "10", "nobody"),
+            ref(D1, "file:7", "file:7", null),
+          ],
+        }),
+      ).written;
+      const got = resolved(answer).map((r) => [r.reference.text, r.entity, r.method, r.grade.letter, r.matched]);
+      assert.deepEqual(got, [
+        ["ORD:26-1", byText, "source_identifier", "A", "ORD:26-1"],
+        ["ord:26-2", byKey, "exact_identifier", "B", "26-2"],
+        ["ord:26-2", byKey2, "exact_identifier", "B", "26-2"],
+        ["doc:9", byName, "correspondence", "C", "harbour  OFFICE"],
+      ]);
+      assert.ok(!got.some(([, e]) => e === loser), "an A on one entity leaves no C for another");
+      assert.deepEqual(unresolved(answer), ["doc:10", "file:7"], "a key folding as the text gives no B tier");
+      for (const r of resolved(answer)) {
+        assert.equal(r.grade.scale, "connection");
+        assert.deepEqual([r.basis, r.disputed, r.at], [null, null, "2026-12-21T09:30:00.250Z"]);
+      }
+    },
+
+  // canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+  "a scheme identifier an entity holds, recognized in the reference's text or key, resolves it at A; a withdrawn one does not":
+    async (s) => {
+      const w = await world(s);
+      const project = await entity(w, "contract", "Paving");
+      value(
+        await act(w, addIdentifier, { entity: project, space: "project", value: "C12345", valid: null, basis: null }),
+      );
+      const answer = value(
+        await act(w, resolve, { document: D1, references: [ref(D1, "Project #c12345 budget", "c 12345", "Paving")] }),
+      ).written;
+      assert.deepEqual(
+        resolved(answer).map((r) => [r.entity, r.method, r.matched]),
+        [[project, "source_identifier", "c 12345"]],
+      );
+      value(await act(w, withdrawIdentifier, { entity: project, space: "project", value: "C12345", reason: "wrong" }));
+      const later = value(await act(w, resolve, { document: D2, references: [ref(D2, "x", "C12345", null)] })).written;
+      assert.deepEqual(unresolved(later), ["x"]);
+    },
+
+  // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+  "a declared relation never resolves a reference, and a withdrawn alias matches nothing new": async (s) => {
+    const w = await world(s);
+    const movement = await entity(w, "movement", "Harbor Forward");
+    const leader = await entity(w, "person", "Pat Lee", ["Lee"]);
+    value(
+      await act(w, declareRelation, {
+        from: leader,
+        to: movement,
+        kind: "proxy_for",
+        justification: "leads",
+        cites: null,
+      }),
+    );
+    const answer = value(
+      await act(w, resolve, { document: D1, references: [ref(D1, "t", null, "Harbor Forward")] }),
+    ).written;
+    assert.deepEqual(
+      resolved(answer).map((r) => r.entity),
+      [movement],
+    );
+    value(await act(w, withdrawAlias, { entity: leader, alias: "Lee", reason: "too common" }));
+    assert.deepEqual(
+      unresolved(value(await act(w, resolve, { document: D2, references: [ref(D2, "t", null, "Lee")] })).written),
+      ["t"],
+    );
+  },
+
+  // canon:r5ex3z — Grade is improvable
+  "a resolution is raised in place by a stronger method, and an equal or weaker one is not kept; a testimony never lowers it":
+    async (s) => {
+      const w = await world(s);
+      const office = await entity(w, "office", "Port Office");
+      const reading = ref(D1, "po:1", "1", "Port Office");
+      const first = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
+      assert.deepEqual(
+        first.map((r) => r.grade.letter),
+        ["C"],
+      );
+      w.clock.advance(1000);
+      const same = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
+      assert.deepEqual(same, first, "an equal grade is kept as it was");
+      value(await act(w, addAlias, { entity: office, alias: "po:1" }));
+      const raised = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
+      assert.deepEqual(
+        raised.map((r) => [r.grade.letter, r.method, r.at]),
+        [["A", "source_identifier", "2026-12-21T09:30:01.250Z"]],
+      );
+      const kept = value(
+        await act(w, testify, { document: D1, reference: reading, entity: office, basis: "I was there" }),
+      );
+      assert.deepEqual(
+        [kept.written.grade.letter, kept.written.basis],
+        ["A", null],
+        "testimony after an A keeps the A",
+      );
+      assert.equal(
+        resolved(value(await act(w, resolutionsFor, { document: D1 }))).length,
+        1,
+        "never a second resolution",
+      );
+    },
+
+  // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+  "a member's testimony is held at D with its author, date and stated basis, and only a stronger method raises it":
+    async (s) => {
+      const w = await world(s);
+      const person = await entity(w, "person", "Pat");
+      const reading = ref(D1, "x:1", null, "unrelated");
+      const base = { document: D1, reference: reading, entity: person, basis: " I saw it " };
+      refusedWith(
+        await act(w, testify, { ...base, reference: { ...reading, passage: { ...reading.passage, document: D2 } } }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, testify, { ...base, document: "DOC-2026-0404", reference: ref("DOC-2026-0404", "x:1") }),
+        "document_unknown",
+      );
+      refusedWith(await act(w, testify, { ...base, entity: "ENT-2026-0404" }), "entity_unknown");
+      refusedWith(await act(w, testify, { ...base, basis: "   " }), "text_malformed");
+      const held = value(await act(w, testify, base));
+      assert.deepEqual(held.written, {
+        reference: reading,
+        entity: person,
+        method: "testimony",
+        grade: { scale: "testimony", letter: "D", author: "ann" },
+        matched: "x:1",
+        at: "2026-12-21T09:30:00.250Z",
+        basis: "I saw it",
+        disputed: null,
+      });
+      const again = value(await act(w, testify, { ...base, basis: "again" }, w.ctx.bo));
+      assert.deepEqual(
+        [again.written.grade, again.written.basis],
+        [held.written.grade, "I saw it"],
+        "an equal one is not kept",
+      );
+      assert.deepEqual(resolved(value(await act(w, resolutionsFor, { document: D1 }))), [held.written]);
+    },
+
+  "resolving refuses malformed references, a document the call may not see, then more than 500 references": async (
+    s,
+  ) => {
+    const w = await world(s);
+    refusedWith(await act(w, resolve, { document: D1, references: [{ text: "x" }] }), "arguments_malformed");
+    refusedWith(await act(w, resolve, { document: D1, references: [ref(D2, "x")] }), "arguments_malformed");
+    refusedWith(
+      await act(w, resolve, { document: D1, references: [{ ...ref(D1, "x"), extra: 1 }] }),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, resolve, { document: D1, references: [ref(D1, "   ")] }), "arguments_malformed");
+    refusedWith(await act(w, resolve, { document: "has space", references: [] }), "arguments_malformed");
+    refusedWith(await act(w, resolve, { document: "DOC-2026-0404", references: [] }), "document_unknown");
+    w.hidden.add(D1);
+    refusedWith(await act(w, resolve, { document: D1, references: [] }, w.ctx.bo), "document_unknown");
+    const many = Array.from({ length: 501 }, (_, i) => ref(D1, `r${i}`));
+    refusedWith(await act(w, resolve, { document: D1, references: many }), "references_over");
+    assert.equal(value(await act(w, resolve, { document: D1, references: many.slice(0, 500) })).written.length, 500);
+    refusedWith(await act(w, resolve, { document: D1, references: [] }, w.ctx.assistant), "assistant_fenced");
+  },
+
+  // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+  "a report that a resolution is wrong keeps the resolution and its grade, read with the latest report until it is made again":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w, "office", "Clerk");
+      const other = await entity(w, "person", "Pat");
+      const reading = ref(D1, "c:1", null, "Clerk");
+      value(await act(w, resolve, { document: D1, references: [reading] }));
+      const base = { document: D1, reference: reading, entity: clerk, reason: "a different clerk" };
+      refusedWith(await act(w, reportWrongResolution, { ...base, entity: other }), "resolution_unknown");
+      refusedWith(await act(w, reportWrongResolution, { ...base, reference: ref(D1, "c:2") }), "resolution_unknown");
+      refusedWith(await act(w, reportWrongResolution, { ...base, entity: "nonsense" }), "resolution_unknown");
+      refusedWith(await act(w, reportWrongResolution, { ...base, reason: "" }), "text_malformed");
+      w.clock.advance(1000);
+      assert.deepEqual(value(await act(w, reportWrongResolution, base)).written, { reported: true });
+      w.clock.advance(1000);
+      value(await act(w, reportWrongResolution, { ...base, reason: "still wrong" }, w.ctx.bo));
+      const [read] = resolved(value(await act(w, resolutionsFor, { document: D1 })));
+      assert.deepEqual(
+        [read?.grade.letter, read?.disputed],
+        ["C", { by: "bo", at: "2026-12-21T09:30:02.250Z", reason: "still wrong" }],
+      );
+      w.hidden.add(D1);
+      refusedWith(
+        await act(w, reportWrongResolution, base, w.ctx.bo),
+        "resolution_unknown",
+        undefined,
+        "an unseen document",
+      );
+      w.clock.advance(1000);
+      value(await act(w, addAlias, { entity: clerk, alias: "c:1" }));
+      const [remade] = resolved(value(await act(w, resolve, { document: D1, references: [reading] })).written);
+      assert.deepEqual([remade?.grade.letter, remade?.disputed], ["A", null], "made again by a stronger method");
+    },
+
+  "a report stands until a member testifies after it that the reference names another entity": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w, "office", "Clerk");
+    const other = await entity(w, "person", "Pat");
+    const reading = ref(D1, "c:1", null, "Clerk");
+    value(await act(w, resolve, { document: D1, references: [reading] }));
+    value(await act(w, reportWrongResolution, { document: D1, reference: reading, entity: clerk, reason: "wrong" }));
+    w.clock.advance(1000);
+    value(await act(w, testify, { document: D1, reference: reading, entity: other, basis: "the minutes name Pat" }));
+    const read = resolved(value(await act(w, resolutionsFor, { document: D1 })));
+    assert.deepEqual(
+      read.map((r) => [r.entity, r.grade.letter, r.disputed]),
+      [
+        [clerk, "C", null],
+        [other, "D", null],
+      ],
+    );
+  },
+
+  "a document's resolutions and unresolved references are read in the order first pushed, each reference's strongest first":
+    async (s) => {
+      const w = await world(s);
+      const a = await entity(w, "fund", "Alpha");
+      const b = await entity(w, "fund", "Beta", ["b-key"]);
+      value(
+        await act(w, resolve, {
+          document: D1,
+          references: [ref(D1, "nobody"), ref(D1, "both", "b-key", "Alpha"), ref(D1, "alpha", null, null)],
+        }),
+      );
+      value(
+        await act(w, testify, { document: D1, reference: ref(D1, "both", "b-key", "Alpha"), entity: a, basis: "seen" }),
+      );
+      const read = value(await act(w, resolutionsFor, { document: D1 }));
+      assert.deepEqual(
+        read.map((item) => ("unresolved" in item ? [item.reference.text, null] : [item.reference.text, item.entity])),
+        [
+          ["nobody", null],
+          ["both", b],
+          ["both", a],
+          ["alpha", a],
+        ],
+      );
+      assert.deepEqual(value(await act(w, resolutionsFor, { document: D2 })), [], "a document with nothing pushed");
+      refusedWith(await act(w, resolutionsFor, { document: "DOC-2026-0404" }), "document_unknown");
+      w.hidden.add(D1);
+      refusedWith(await act(w, resolutionsFor, { document: D1 }, w.ctx.bo), "document_unknown");
+    },
+});

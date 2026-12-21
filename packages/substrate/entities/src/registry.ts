@@ -1,0 +1,243 @@
+// The registry: entities with their aliases and scheme identifiers, read back as the contract's `Entity`, and the acts
+// that register an entity and give or withdraw an alias.
+import { canonicalJson, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { allocateId, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import type {
+  AliasAbsent,
+  AliasHeld,
+  ArgumentsMalformed,
+  CitedPassage,
+  Entity,
+  EntityId,
+  EntityKind,
+  EntityUnknown,
+  KindUnknown,
+  SchemeIdentifier,
+  TextMalformed,
+} from "../contract.ts";
+import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { ALIASES_MAX, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
+import { type EntitiesState, runIn, text } from "./state.ts";
+import { ALIAS, ENTITY, IDENTIFIER } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The entity's id parsed from outside, or `null` when it is not an entity's id. */
+export function entityIdOf(value: unknown): EntityId | null {
+  const parsed = parseId(ENTITY_ID, value);
+  return parsed.ok ? parsed.value : null;
+}
+
+/** Whether the registry holds an entity of that id, read through the transaction when one is open. */
+export function holds(state: EntitiesState, id: EntityId, tx: Transaction | null = null): boolean {
+  const statement = sql`SELECT 1 AS held FROM ${ENTITY} WHERE id = ${id}`;
+  return (tx === null ? state.rows(statement) : runIn(tx, statement)).length > 0;
+}
+
+/** The entity named from outside, if the registry holds it. */
+export function heldEntity(state: EntitiesState, value: unknown, tx: Transaction | null = null): EntityId | null {
+  const id = entityIdOf(value);
+  return id !== null && holds(state, id, tx) ? id : null;
+}
+
+const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonValue;
+
+/** The entities of the ids given, as the registry holds them, in the order given; an id it does not hold is left out.
+ *  Each carries its standing aliases and its standing identifiers, each in the order given. */
+export function entitiesOf(state: EntitiesState, ids: readonly string[]): readonly Entity[] {
+  if (ids.length === 0) return [];
+  const list = canonicalJson([...new Set(ids)]);
+  const rows = state.rows(
+    sql`SELECT id, kind, label FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list}))`,
+  );
+  const aliases = new Map<string, string[]>();
+  for (const row of state.rows(
+    sql`SELECT entity, alias FROM ${ALIAS} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
+  )) {
+    const held = aliases.get(text(row.entity)) ?? [];
+    held.push(text(row.alias));
+    aliases.set(text(row.entity), held);
+  }
+  const identifiers = new Map<string, SchemeIdentifier[]>();
+  for (const row of state.rows(
+    sql`SELECT entity, space, normal, valid, basis FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
+  )) {
+    const held = identifiers.get(text(row.entity)) ?? [];
+    held.push(identifierOf(row));
+    identifiers.set(text(row.entity), held);
+  }
+  const byId = new Map(
+    rows.map((row) => {
+      const id = text(row.id);
+      const entity: Entity = {
+        id: id as EntityId,
+        kind: text(row.kind) as EntityKind,
+        label: text(row.label),
+        aliases: aliases.get(id) ?? [],
+        identifiers: identifiers.get(id) ?? [],
+      };
+      return [id, entity] as const;
+    }),
+  );
+  return ids.flatMap((id) => {
+    const entity = byId.get(id);
+    return entity === undefined ? [] : [entity];
+  });
+}
+
+/** One identifier row as the contract's `SchemeIdentifier`. */
+export function identifierOf(row: { readonly [column: string]: unknown }): SchemeIdentifier {
+  return {
+    space: text(row.space) as SchemeIdentifier["space"],
+    value: text(row.normal),
+    valid: row.valid === null ? null : (parsed(row.valid) as unknown as SchemeIdentifier["valid"]),
+    basis: row.basis === null ? null : (parsed(row.basis) as unknown as CitedPassage),
+  };
+}
+
+/** The standing alias of the entity that folds as the text does, if any, read through the transaction. */
+function standingAlias(tx: Transaction, entity: EntityId, folded: string): { seq: number; alias: string } | null {
+  const [row] = runIn(
+    tx,
+    sql`SELECT seq, alias FROM ${ALIAS} WHERE entity = ${entity} AND fold = ${folded} AND withdrawn_at IS NULL ORDER BY seq LIMIT 1`,
+  );
+  return row === undefined ? null : { seq: Number(row.seq), alias: text(row.alias) };
+}
+
+function addAliasRow(state: EntitiesState, tx: Transaction, ctx: CallContext, entity: EntityId, alias: string): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${ALIAS} (entity, alias, fold, author, made_at) VALUES (${entity}, ${alias}, ${fold(alias)}, ${ctx.caller}, ${state.now()})`,
+  );
+}
+
+/** Registers an entity: its kind, its label, and its label and first aliases as its aliases, one per fold, the label
+ *  first, so the entity is never without a name a document could be matched by. */
+// canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
+// canon:dnkf6v — Every kind the registry carries is a legal subject
+export async function createEntityRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<{ readonly entity: EntityId }, ArgumentsMalformed | KindUnknown | TextMalformed> {
+  const args = parseCreateEntity(given);
+  if (!args.ok) return args;
+  const { kind, label, aliases } = args.value;
+  if (aliases.length > ALIASES_MAX) return refuse("arguments_malformed");
+  if (!(ENTITY_KINDS as readonly string[]).includes(kind)) return refuse("kind_unknown");
+  const names: string[] = [];
+  for (const name of [label, ...aliases]) {
+    const kept = memberText(name, NAME_MAX, true);
+    if (kept === null) return refuse("text_malformed");
+    names.push(kept);
+  }
+  const [labelText = ""] = names;
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const id = must(allocateId(tx, ENTITY_ID, state.year(), null), "an entity's id");
+    must(
+      append(tx, ENTITY, {
+        id,
+        kind,
+        label: labelText,
+        label_fold: fold(labelText),
+        author: ctx.caller,
+        made_at: state.now(),
+      }),
+      "an entity's row",
+    );
+    const folds = new Set<string>();
+    for (const name of names) {
+      if (folds.has(fold(name))) continue;
+      folds.add(fold(name));
+      addAliasRow(state, tx, ctx, id, name);
+    }
+    return accept({ entity: id });
+  });
+}
+
+/** Gives an entity one more alias. The same alias may be held by other entities: an ambiguous name is kept so. */
+// canon:me5rsg — Registry entries carry aliases and authored, justified relations
+export async function addAliasRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly entity: EntityId; readonly alias: string },
+  ArgumentsMalformed | EntityUnknown | TextMalformed | AliasHeld
+> {
+  const args = parseAlias(given);
+  if (!args.ok) return args;
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const entity = heldEntity(state, args.value.entity, tx);
+    if (entity === null) return refuse("entity_unknown");
+    const alias = memberText(args.value.alias, NAME_MAX, true);
+    if (alias === null) return refuse("text_malformed");
+    if (standingAlias(tx, entity, fold(alias)) !== null) return refuse("alias_held");
+    addAliasRow(state, tx, ctx, entity, alias);
+    return accept({ entity, alias });
+  });
+}
+
+/** Withdraws a standing alias of the entity, keeping it with who withdrew it, when and why; it matches nothing new. */
+// canon:me5rsg — Registry entries carry aliases and authored, justified relations
+export async function withdrawAliasRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly entity: EntityId; readonly alias: string },
+  ArgumentsMalformed | EntityUnknown | TextMalformed | AliasAbsent
+> {
+  const args = parseWithdrawAlias(given);
+  if (!args.ok) return args;
+  return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+    const entity = heldEntity(state, args.value.entity, tx);
+    if (entity === null) return refuse("entity_unknown");
+    const alias = memberText(args.value.alias, NAME_MAX, true);
+    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    if (alias === null || reason === null) return refuse("text_malformed");
+    const held = standingAlias(tx, entity, fold(alias));
+    if (held === null) return refuse("alias_absent");
+    runIn(
+      tx,
+      sql`UPDATE ${ALIAS} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE seq = ${held.seq}`,
+    );
+    return accept({ entity, alias: held.alias });
+  });
+}
+
+/** The entity, as the registry holds it. */
+export async function readEntityRun(
+  state: EntitiesState,
+  id: string,
+): Answer<Entity, ArgumentsMalformed | EntityUnknown> {
+  const [entity] = entitiesOf(state, entityIdOf(id) === null ? [] : [id]);
+  return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+/** Every entity holding a standing alias that folds as the text does, in id order; none for a text that folds to
+ *  nothing. */
+export function entitiesByFold(state: EntitiesState, alias: string): readonly Entity[] {
+  const folded = fold(alias);
+  if (folded.length === 0) return [];
+  const ids = state
+    .rows(sql`SELECT DISTINCT entity FROM ${ALIAS} WHERE fold = ${folded} AND withdrawn_at IS NULL ORDER BY entity`)
+    .map((row) => text(row.entity));
+  return entitiesOf(state, ids);
+}
+
+/** The label and kind of each id given, or `null` for both where the registry holds no entity of that id. */
+export function labelsOfIds(
+  state: EntitiesState,
+  ids: readonly string[],
+): readonly { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null }[] {
+  const list = canonicalJson([...new Set(ids)]);
+  const held = new Map(
+    state
+      .rows(sql`SELECT id, label, kind FROM ${ENTITY} WHERE id IN (SELECT value FROM json_each(${list}))`)
+      .map((row) => [text(row.id), { label: text(row.label), kind: text(row.kind) as EntityKind }] as const),
+  );
+  return ids.map((id) => ({ id, label: held.get(id)?.label ?? null, kind: held.get(id)?.kind ?? null }));
+}

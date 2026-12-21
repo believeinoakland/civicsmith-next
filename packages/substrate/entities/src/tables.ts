@@ -1,0 +1,136 @@
+// Entities' tables in the meaning scope, under no project. The registry (entities, aliases, declared relations,
+// scheme identifiers) is team data a whole-store purge clears; every reference, resolution and report names the
+// document it was read in as its bundle column, so purging that document takes them. A withdrawal is written beside
+// what it withdraws, never in its place.
+import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./outcome.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (
+  name: string,
+  mode: "mutable" | "append-only",
+  key: readonly string[],
+  bundleColumn: string | null,
+  migrations: readonly Migration[],
+): TableDeclaration =>
+  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+
+/** Every entity: its id, kind and label, the label folded, who registered it and when. An entity is never changed or
+ *  removed. */
+// canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
+export const ENTITY = table(
+  "entity",
+  "append-only",
+  ["id"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, label_fold TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
+  ]),
+);
+
+/** Every alias an entity was given, in the order given, folded for comparison, and its withdrawal when withdrawn. */
+// canon:me5rsg — Registry entries carry aliases and authored, justified relations
+export const ALIAS = table(
+  "alias",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, alias TEXT NOT NULL, fold TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_fold ON ${t} (fold, entity)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
+  ]),
+);
+
+/** Every declared relation, with its author, justification and citation (as JSON, or `null`), and its withdrawal.
+ *  There is no column for a grade. */
+// canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
+export const RELATION = table(
+  "relation",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, from_entity TEXT NOT NULL, to_entity TEXT NOT NULL, kind TEXT NOT NULL, justification TEXT NOT NULL, cites TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_from ON ${t} (from_entity, id)`,
+    sql`CREATE INDEX ${t}_by_to ON ${t} (to_entity, id)`,
+  ]),
+);
+
+/** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
+ *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`), and its withdrawal. */
+// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+export const IDENTIFIER = table(
+  "identifier",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, space TEXT NOT NULL, form TEXT NOT NULL, value TEXT NOT NULL, normal TEXT NOT NULL, valid TEXT, basis TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_value ON ${t} (space, normal, form)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
+  ]),
+);
+
+/** Every reference a reading of a document carried, keyed by its digest, as JSON, with its text, key and name folded,
+ *  in the order first pushed. */
+// canon:9h9mg8 — From readings to entities
+export const REFERENCE = table(
+  "reference",
+  "append-only",
+  ["document", "ref_key"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT)`,
+    sql`CREATE INDEX ${t}_by_text ON ${t} (text_fold, document)`,
+    sql`CREATE INDEX ${t}_by_name ON ${t} (name_fold, document)`,
+  ]),
+);
+
+/** Every resolution, one per reference and entity: its method and the rank of the grade it earns (raised in place,
+ *  never lowered), the testimony's author and stated basis, the text that matched, and when it was made. */
+// canon:r5ex3z — Grade is improvable
+export const RESOLUTION = table(
+  "resolution",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, entity TEXT NOT NULL, method TEXT NOT NULL, rank INTEGER NOT NULL, author TEXT, matched TEXT NOT NULL, basis TEXT, made_at TEXT NOT NULL, PRIMARY KEY (document, ref_key, entity))`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, document, rank)`,
+  ]),
+);
+
+/** Every report that a resolution is wrong, numbered per resolution in the order made. */
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+export const DISPUTE = table(
+  "dispute",
+  "append-only",
+  ["document", "ref_key", "entity", "n"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, entity TEXT NOT NULL, n INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ]),
+);
+
+/** The feed of entities whose resolutions changed, numbered in the order changed. */
+export const CHANGE = table(
+  "change",
+  "append-only",
+  ["position"],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (position INTEGER NOT NULL, entity TEXT NOT NULL)`]),
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  ENTITY,
+  ALIAS,
+  RELATION,
+  IDENTIFIER,
+  REFERENCE,
+  RESOLUTION,
+  DISPUTE,
+  CHANGE,
+]);

@@ -1,0 +1,295 @@
+// Starting entities, its read for traversal through `kernel/dimension`, and the reads the packages above make through
+// its handle.
+import assert from "node:assert/strict";
+import {
+  bindDimensionPackage,
+  createDimensions,
+  dimensions,
+  neighbours,
+  registerDimension,
+} from "@civicsmith/kernel-dimension";
+import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  declareRelation,
+  ENTITIES_PACKAGE,
+  entityKinds,
+  entityOf,
+  type ResolutionFeedPosition,
+  resolutionsChangedAfter,
+  resolve,
+  startEntities,
+  strongestByDocument,
+  testify,
+} from "../../contract.ts";
+import {
+  act,
+  entity,
+  HARBOR,
+  id,
+  jurisdiction,
+  pkg,
+  ref,
+  refusedWith,
+  testClock,
+  value,
+  whole,
+  world,
+} from "./support.ts";
+
+const D1 = "DOC-2026-0001";
+const D2 = "DOC-2026-0002";
+const AT = "2026-06-01T12:00:00Z" as Parameters<typeof neighbours>[3]["at"];
+
+export const Cases = casesObject({
+  // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
+  "entities registers its three declared kinds and resolves_to, each with a hub bound of 1,000, and names them": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [entry] = dimensions(w.reader);
+    assert.deepEqual(
+      entry?.relationshipKinds.map((k) => [k.name, k.graded, k.hubBound, k.class]),
+      [
+        ["proxy_for", false, 1000, "declared"],
+        ["member_of", false, 1000, "declared"],
+        ["overlaps", false, 1000, "declared"],
+        ["resolves_to", true, 1000, "evidenced"],
+      ],
+    );
+    assert.deepEqual(entityKinds(w.entities), {
+      declared: { proxy_for: "proxy_for", member_of: "member_of", overlaps: "overlaps" },
+      resolvesTo: "resolves_to",
+    });
+  },
+
+  "starting refuses kinds the registry will not take, naming its code, and a second start of the same ops": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const clock = testClock();
+    const store = value(
+      openStore(s.storage, value(parseStoreName("other-team")), clock, { fill: (b) => crypto.getRandomValues(b) }),
+    );
+    const own = value(bindPackage(store, ENTITIES_PACKAGE));
+    const registry = createDimensions();
+    const squatter = value(bindDimensionPackage(registry, { ...ENTITIES_PACKAGE, name: pkg("squatter") }));
+    value(
+      registerDimension(squatter, {
+        recordTypes: [],
+        relationshipKinds: [{ name: "overlaps", graded: false, hubBound: 5 }],
+        neighbours: () => ({ ok: true, value: { items: [], next: null, hub: null } }),
+      }),
+    );
+    const hold = value(bindDimensionPackage(registry, ENTITIES_PACKAGE));
+    const ops = value(bindOpsPackage(createOps(clock), ENTITIES_PACKAGE));
+    const refused = startEntities(
+      own,
+      ops,
+      hold,
+      () => jurisdiction(HARBOR),
+      () => true,
+      clock,
+    );
+    assert.deepEqual(refused, { ok: false, code: "kinds_unregistered", dimensionCode: "kind_taken" });
+    const fresh = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
+    value(
+      startEntities(
+        own,
+        ops,
+        fresh,
+        () => jurisdiction(HARBOR),
+        () => true,
+        clock,
+      ),
+    );
+    const again = value(bindDimensionPackage(createDimensions(), ENTITIES_PACKAGE));
+    refusedWith(
+      startEntities(
+        own,
+        ops,
+        again,
+        () => jurisdiction(HARBOR),
+        () => true,
+        clock,
+      ),
+      "op_name_taken",
+    );
+    assert.ok(w.entities);
+  },
+
+  // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+  // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+  "the read answers declared relations ungraded and resolutions graded, both undated, citing what they rest on": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const a = await entity(w, "person", "Pat", ["Pat"]);
+    const b = await entity(w, "movement", "Forward");
+    const relation = value(
+      await act(w, declareRelation, { from: a, to: b, kind: "proxy_for", justification: "leads", cites: whole(D2) }),
+    ).written.relation;
+    value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Pat")] }));
+    value(await act(w, testify, { document: D2, reference: ref(D2, "y"), entity: a, basis: "seen" }));
+    const page = value(
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, { node: a, kinds: null, at: AT, after: null, limit: 100 }),
+    );
+    assert.deepEqual(page.hub, null);
+    assert.deepEqual(
+      page.items.map((r) => [r.kind, r.from, r.to, r.grounds, r.undeterminedAt]),
+      [
+        ["proxy_for", a, b, { basis: { cites: [D2] }, grade: null }, true],
+        ["resolves_to", D1, a, { basis: { cites: [D1] }, grade: { scale: "connection", letter: "C" } }, true],
+        [
+          "resolves_to",
+          D2,
+          a,
+          { basis: { cites: [D2] }, grade: { scale: "testimony", letter: "D", author: "ann" } },
+          true,
+        ],
+      ],
+    );
+    assert.equal(page.items[0]?.id, relation);
+    const fromDocument = value(
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+        node: id(D1),
+        kinds: null,
+        at: null,
+        after: null,
+        limit: 100,
+      }),
+    );
+    assert.deepEqual(
+      fromDocument.items.map((r) => [r.from, r.to, r.undeterminedAt]),
+      [[D1, a, false]],
+    );
+    w.hidden.add(D1);
+    const unseen = value(
+      neighbours(w.reader, w.ctx.bo, ENTITIES_PACKAGE.name, {
+        node: a,
+        kinds: null,
+        at: null,
+        after: null,
+        limit: 100,
+      }),
+    );
+    assert.deepEqual(
+      unseen.items.map((r) => r.from),
+      [a, D2],
+      "a document the call may not see is left out",
+    );
+  },
+
+  "the read pages by kind and id, asks only the kinds given, and answers a hub by the size of its set": async (s) => {
+    const w = await world(s);
+    const hub = await entity(w, "body", "Council");
+    const members = [];
+    for (let i = 0; i < 3; i += 1) members.push(await entity(w, "person", `Member ${i}`));
+    for (const m of members)
+      value(
+        await act(w, declareRelation, { from: m, to: hub, kind: "member_of", justification: "seated", cites: null }),
+      );
+    const ask = { node: hub, kinds: null, at: null, after: null, limit: 2 };
+    const first = value(neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, ask));
+    assert.equal(first.items.length, 2);
+    const rest = value(neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, { ...ask, after: first.next }));
+    assert.deepEqual([rest.items.length, rest.next], [1, null]);
+    const kinds = entityKinds(w.entities);
+    const none = value(
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, { ...ask, kinds: [kinds.declared.overlaps], limit: 10 }),
+    );
+    assert.deepEqual(none.items, []);
+    const references = Array.from({ length: 500 }, (_, i) => ref(D1, `r${i}`, null, "Council"));
+    value(await act(w, resolve, { document: D1, references }));
+    for (let d = 2; d <= 9; d += 1) {
+      const document = `DOC-2026-000${d}`;
+      value(await act(w, resolve, { document, references: [ref(document, "c", null, "Council")] }));
+    }
+    const small = value(neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, { ...ask, limit: 100 }));
+    assert.equal(small.items.length, 12, "one hop per document, however many references in it resolve");
+  },
+
+  "a node over the hub bound is answered with its set's size and no items": async (s) => {
+    const w = await world(s);
+    const hub = await entity(w, "body", "Council");
+    for (let i = 1; i <= 1001; i += 1) w.documents.add(`DOC-2027-${String(i).padStart(4, "0")}`);
+    for (let i = 1; i <= 1001; i += 1) {
+      const document = `DOC-2027-${String(i).padStart(4, "0")}`;
+      value(await act(w, resolve, { document, references: [ref(document, "c", null, "Council")] }));
+    }
+    const page = value(
+      neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+        node: hub,
+        kinds: null,
+        at: null,
+        after: null,
+        limit: 100,
+      }),
+    );
+    assert.deepEqual(page, { items: [], next: null, hub: { setSize: 1001 } });
+  },
+
+  "entityOf reads an entity from outside, or refuses": async (s) => {
+    const w = await world(s);
+    const a = await entity(w, "person", "Pat");
+    assert.equal(value(entityOf(w.entities, w.ctx.ann, a)).label, "Pat");
+    refusedWith(entityOf(w.entities, w.ctx.ann, 3), "arguments_malformed");
+    refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
+  },
+
+  // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+  "strongestByDocument answers each seen document's strongest resolution, strongest first then by id, at most the limit":
+    async (s) => {
+      const w = await world(s);
+      const a = await entity(w, "person", "Pat", ["pat:1"]);
+      value(await act(w, resolve, { document: D2, references: [ref(D2, "x", null, "Pat"), ref(D2, "pat:1")] }));
+      value(await act(w, resolve, { document: D1, references: [ref(D1, "y", null, "Pat")] }));
+      value(
+        await act(w, testify, {
+          document: "DOC-2026-0003",
+          reference: ref("DOC-2026-0003", "z"),
+          entity: a,
+          basis: "b",
+        }),
+      );
+      const all = value(strongestByDocument(w.entities, w.ctx.ann, a, 10));
+      assert.deepEqual(
+        [all.documents.map((d) => [d.document, d.strongest.grade.letter]), all.more],
+        [
+          [
+            [D2, "A"],
+            [D1, "C"],
+            ["DOC-2026-0003", "D"],
+          ],
+          false,
+        ],
+      );
+      const two = value(strongestByDocument(w.entities, w.ctx.ann, a, 2));
+      assert.deepEqual([two.documents.length, two.more], [2, true]);
+      refusedWith(strongestByDocument(w.entities, w.ctx.ann, a, 0), "arguments_malformed");
+      refusedWith(strongestByDocument(w.entities, w.ctx.ann, "ENT-2026-0404" as typeof a, 10), "entity_unknown");
+    },
+
+  "the feed answers each entity whose resolutions were added or raised once, oldest change first, from a position":
+    async (s) => {
+      const w = await world(s);
+      const a = await entity(w, "person", "Alpha", ["a:1"]);
+      const b = await entity(w, "person", "Beta");
+      const c = await entity(w, "person", "Gamma");
+      assert.deepEqual(resolutionsChangedAfter(w.entities, null, 10), { entities: [], next: null });
+      value(
+        await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Alpha"), ref(D1, "y", null, "Beta")] }),
+      );
+      value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Alpha")] }));
+      value(await act(w, resolve, { document: D2, references: [ref(D2, "a:1", null, "Alpha")] }));
+      value(await act(w, resolve, { document: D2, references: [ref(D2, "z", null, "Gamma")] }));
+      const first = resolutionsChangedAfter(w.entities, null, 2);
+      assert.deepEqual(first.entities, [a, b], "Alpha's second change is passed over within the page");
+      const rest = resolutionsChangedAfter(w.entities, first.next, 10);
+      assert.deepEqual(rest.entities, [c]);
+      assert.deepEqual(resolutionsChangedAfter(w.entities, rest.next, 10), { entities: [], next: rest.next });
+      assert.throws(() => resolutionsChangedAfter(w.entities, null, 0), TypeError);
+      assert.deepEqual(resolutionsChangedAfter(w.entities, 1 as ResolutionFeedPosition, 10).entities, [b, a, c]);
+    },
+});

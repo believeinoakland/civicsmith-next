@@ -1,0 +1,177 @@
+// The reverse reads: the documents that concern an entity and those that name it, each a page of the documents the
+// call may see; and the entities a member's words name.
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type {
+  ArgumentsMalformed,
+  ConcernedDocument,
+  DocumentId,
+  Entity,
+  EntityId,
+  EntityUnknown,
+  KindUnknown,
+  Page,
+  PositionMalformed,
+} from "../contract.ts";
+import { ENTITY_KINDS, parsePage, parseSubjects } from "./declare.ts";
+import { accept, refuse } from "./outcome.ts";
+import { entitiesOf, heldEntity } from "./registry.ts";
+import { resolutionsOfRows } from "./resolve.ts";
+import { fold } from "./shapes.ts";
+import { type EntitiesState, text } from "./state.ts";
+import { ALIAS, ENTITY, REFERENCE, RESOLUTION } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The most documents one page of a reverse read holds. */
+export const DOCUMENTS_PAGE_MAX = 500;
+/** The most entities one page of `subjectsNamed` holds. */
+export const SUBJECTS_PAGE_MAX = 200;
+/** How many rows a read takes from storage at a time while it leaves out documents the call may not see. */
+const BATCH = 200;
+
+const whole = (limit: number, max: number): boolean => Number.isInteger(limit) && limit >= 1 && limit <= max;
+
+/** A position in the strongest-first order: a grade's rank and a document. */
+type Strongest = { readonly rank: number; readonly document: string };
+
+const START: Strongest = { rank: 5, document: "" };
+
+function strongestPosition(position: string | null): Strongest | null {
+  if (position === null) return START;
+  const match = /^c:([1-4]):(.+)$/.exec(position);
+  return match === null ? null : { rank: Number(match[1]), document: match[2] ?? "" };
+}
+
+/** For each document holding a resolution to the entity and seen by the call, its strongest resolution, strongest
+ *  first and then by document, after the position; at most `limit`, and whether more are held. */
+// canon:n8eedk — The record answers which documents concern an entity and which name it
+export function strongestAfter(
+  state: EntitiesState,
+  ctx: CallContext,
+  entity: EntityId,
+  after: Strongest,
+  limit: number,
+): { readonly documents: readonly ConcernedDocument[]; readonly more: boolean } {
+  const kept: Row[] = [];
+  let cursor = after;
+  for (;;) {
+    const rows = state.rows(
+      sql`SELECT * FROM (SELECT r.*, f.body, row_number() OVER (PARTITION BY r.document ORDER BY r.rank DESC, r.made_at, r.ref_key) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}) WHERE pick = 1 AND (rank < ${cursor.rank} OR (rank = ${cursor.rank} AND document > ${cursor.document})) ORDER BY rank DESC, document LIMIT ${BATCH}`,
+    );
+    for (const row of rows) {
+      if (state.sees(ctx, text(row.document) as DocumentId)) kept.push(row);
+      if (kept.length > limit) break;
+    }
+    const last = rows[rows.length - 1];
+    if (kept.length > limit || rows.length < BATCH || last === undefined) break;
+    cursor = { rank: Number(last.rank), document: text(last.document) };
+  }
+  const page = kept.slice(0, limit);
+  const resolutions = resolutionsOfRows((statement) => state.rows(statement), page);
+  return {
+    documents: page.flatMap((row, i) => {
+      const strongest = resolutions[i];
+      return strongest === undefined ? [] : [{ document: text(row.document) as DocumentId, strongest }];
+    }),
+    more: kept.length > limit,
+  };
+}
+
+/** A page of the documents that concern the entity, strongest first. */
+// canon:n8eedk — The record answers which documents concern an entity and which name it
+export async function concernsRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<ConcernedDocument>, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+  const args = parsePage(given);
+  if (!args.ok) return args;
+  if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
+  const entity = heldEntity(state, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  const after = strongestPosition(args.value.after);
+  if (after === null) return refuse("position_malformed");
+  const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit);
+  const last = documents[documents.length - 1];
+  const next = more && last !== undefined ? `c:${rankOfGrade(last.strongest.grade.letter)}:${last.document}` : null;
+  return accept({ items: documents, next });
+}
+
+const rankOfGrade = (letter: "A" | "B" | "C" | "D" | null): number =>
+  letter === "A" ? 4 : letter === "B" ? 3 : letter === "C" ? 2 : 1;
+
+/** A page of the documents that name the entity: those holding a reference whose text or name folds as one of its
+ *  standing aliases does, resolved or not, in document order. */
+// canon:n8eedk — The record answers which documents concern an entity and which name it
+export async function namingDocumentsRun(
+  state: EntitiesState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<DocumentId>, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+  const args = parsePage(given);
+  if (!args.ok) return args;
+  if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
+  const entity = heldEntity(state, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  const position = args.value.after;
+  if (position !== null && !/^n:.+$/.test(position)) return refuse("position_malformed");
+  let cursor = position === null ? "" : position.slice(2);
+  const kept: DocumentId[] = [];
+  const limit = args.value.limit;
+  for (;;) {
+    const rows = state.rows(
+      sql`SELECT DISTINCT document FROM ${REFERENCE} WHERE document > ${cursor} AND (text_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL) OR name_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL)) ORDER BY document LIMIT ${BATCH}`,
+    );
+    for (const row of rows) {
+      const document = text(row.document) as DocumentId;
+      if (state.sees(ctx, document)) kept.push(document);
+      if (kept.length > limit) break;
+    }
+    const last = rows[rows.length - 1];
+    if (kept.length > limit || rows.length < BATCH || last === undefined) break;
+    cursor = text(last.document);
+  }
+  const items = kept.slice(0, limit);
+  const last = items[items.length - 1];
+  return accept({ items, next: kept.length > limit && last !== undefined ? `n:${last}` : null });
+}
+
+/** A page of the entities, of the kinds asked, whose label or one standing alias holds every word given, compared
+ *  folded and word by word, in id order. It ranks nothing. */
+// canon:8fbmdz — A statement's subject is a registry entry, never free text
+export async function subjectsNamedRun(
+  state: EntitiesState,
+  given: unknown,
+): Answer<Page<Entity>, ArgumentsMalformed | KindUnknown | PositionMalformed> {
+  const args = parseSubjects(given);
+  if (!args.ok) return args;
+  const words = [
+    ...new Set(
+      fold(args.value.words)
+        .split(" ")
+        .filter((word) => word.length > 0),
+    ),
+  ];
+  if (words.length === 0 || !whole(args.value.limit, SUBJECTS_PAGE_MAX)) return refuse("arguments_malformed");
+  const kinds = args.value.kinds;
+  if (kinds !== null && kinds.some((kind) => !(ENTITY_KINDS as readonly string[]).includes(kind)))
+    return refuse("kind_unknown");
+  const position = args.value.after;
+  if (position !== null && !/^s:.+$/.test(position)) return refuse("position_malformed");
+  const after = position === null ? "" : position.slice(2);
+  const terms = canonicalJson(words);
+  const kindList = canonicalJson(kinds === null ? [...ENTITY_KINDS] : [...kinds]);
+  const ids = state
+    .rows(
+      sql`SELECT e.id FROM ${ENTITY} e WHERE e.id > ${after} AND e.kind IN (SELECT value FROM json_each(${kindList})) AND (NOT EXISTS (SELECT 1 FROM json_each(${terms}) w WHERE instr(' ' || e.label_fold || ' ', ' ' || w.value || ' ') = 0) OR EXISTS (SELECT 1 FROM ${ALIAS} a WHERE a.entity = e.id AND a.withdrawn_at IS NULL AND NOT EXISTS (SELECT 1 FROM json_each(${terms}) w WHERE instr(' ' || a.fold || ' ', ' ' || w.value || ' ') = 0))) ORDER BY e.id LIMIT ${args.value.limit + 1}`,
+    )
+    .map((row) => text(row.id));
+  const page = ids.slice(0, args.value.limit);
+  const last = page[page.length - 1];
+  return accept({
+    items: entitiesOf(state, page),
+    next: ids.length > args.value.limit && last !== undefined ? `s:${last}` : null,
+  });
+}

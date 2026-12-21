@@ -1,0 +1,91 @@
+// The reads the packages above make through entities' handle.
+import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import type {
+  ArgumentsMalformed,
+  ConcernedDocument,
+  Entities,
+  Entity,
+  EntityId,
+  EntityUnknown,
+  RelationKind,
+  ResolutionFeedPosition,
+} from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { strongestAfter } from "./reads.ts";
+import { entitiesOf, entityIdOf } from "./registry.ts";
+import { EntitiesState, text } from "./state.ts";
+import { CHANGE } from "./tables.ts";
+
+/** How many feed rows are read from storage at a time. */
+const FEED_BATCH = 500;
+
+export function entityOf(
+  entities: Entities,
+  _ctx: CallContext,
+  id: unknown,
+): Outcome<Entity, ArgumentsMalformed | EntityUnknown> {
+  const state = EntitiesState.of(entities);
+  if (typeof id !== "string") return refuse("arguments_malformed");
+  const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, [id]);
+  return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+/** The strongest resolution of each document the call sees, strongest first and then by document id. */
+// canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+export function strongestByDocument(
+  entities: Entities,
+  ctx: CallContext,
+  entity: EntityId,
+  limit: number,
+): Outcome<
+  { readonly documents: readonly ConcernedDocument[]; readonly more: boolean },
+  ArgumentsMalformed | EntityUnknown
+> {
+  const state = EntitiesState.of(entities);
+  if (!Number.isInteger(limit) || limit < 1) return refuse("arguments_malformed");
+  if (entityIdOf(entity) === null || entitiesOf(state, [entity]).length === 0) return refuse("entity_unknown");
+  return accept(strongestAfter(state, ctx, entity, { rank: 5, document: "" }, limit));
+}
+
+/** The entities whose resolutions changed after the position, each once, oldest change first: an entity changed
+ *  again within the page is passed over, and the page ends before the first entity past the limit. A limit that is
+ *  not a positive whole number is a defect and throws. */
+export function resolutionsChangedAfter(
+  entities: Entities,
+  after: ResolutionFeedPosition | null,
+  limit: number,
+): { readonly entities: readonly EntityId[]; readonly next: ResolutionFeedPosition | null } {
+  const state = EntitiesState.of(entities);
+  if (!Number.isInteger(limit) || limit < 1) throw new TypeError("entities: a feed's limit is a positive whole number");
+  const seen = new Set<EntityId>();
+  let position = after === null ? 0 : Number(after);
+  let consumed: number | null = after === null ? null : position;
+  for (;;) {
+    const rows = state.rows(
+      sql`SELECT position, entity FROM ${CHANGE} WHERE position > ${position} ORDER BY position LIMIT ${FEED_BATCH}`,
+    );
+    for (const row of rows) {
+      const entity = text(row.entity) as EntityId;
+      if (!seen.has(entity) && seen.size === limit)
+        return { entities: [...seen], next: consumed as ResolutionFeedPosition };
+      seen.add(entity);
+      consumed = Number(row.position);
+    }
+    const last = rows[rows.length - 1];
+    if (rows.length < FEED_BATCH || last === undefined) break;
+    position = Number(last.position);
+  }
+  return { entities: [...seen], next: consumed === null ? null : (consumed as ResolutionFeedPosition) };
+}
+
+export function entityKinds(entities: Entities): {
+  readonly declared: Readonly<Record<RelationKind, RelationshipKindName>>;
+  readonly resolvesTo: RelationshipKindName;
+} {
+  const kinds = EntitiesState.of(entities).kinds;
+  if (kinds === null) throw new TypeError("entities: its kinds were not registered");
+  return kinds;
+}
