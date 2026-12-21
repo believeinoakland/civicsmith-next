@@ -102,6 +102,19 @@ test("a group's notices come newest first, a page at a time, with a cursor to th
   assert.equal((await call(e, "GET", "/api/notices?limit=-5")).notices.length, 1); // a limit is at least one
 });
 
+test("a group's notices come oldest first when asked, paged the other way", async () => {
+  const { e } = await seeded();
+  e.DB.db.exec("UPDATE notice SET at = '2026-12-0' || (rowid) || 'T10:00:00.000Z'");
+  const ids = e.DB.db.prepare("SELECT id FROM notice ORDER BY at ASC").all().map((r) => r.id);
+  const seen = [];
+  let cursor = null;
+  do {
+    const p = await call(e, "GET", "/api/notices?limit=3&order=oldest" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+    seen.push(...p.notices.map((n) => n.id)); cursor = p.next;
+  } while (cursor);
+  assert.deepEqual(seen, ids);
+});
+
 test("new notices record their sender: the change for a requirement, the package for a flaw or a contract", async () => {
   const { e, k, change } = await seeded();
   const rows = e.DB.db.prepare("SELECT kind, package, sender FROM notice").all().map((r) => [r.kind, r.package, r.sender].join(" ")).sort();

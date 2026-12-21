@@ -768,17 +768,19 @@ async function noticeParty(db, value) {
   return { label: value, party: "unknown" };
 }
 
-// One group's notices, newest first, a page at a time: at most `limit` (1-100), then `next`, the cursor for
+// One group's notices, newest first (or oldest first with `order: "oldest"`), a page at a time: at most `limit` (1-100), then `next`, the cursor for
 // the page after, or null. Each with its diff, and its receiver and sender named.
-export async function noticePage(db, { limit = 20, cursor, ...filters } = {}) {
+export async function noticePage(db, { limit = 20, cursor, order, ...filters } = {}) {
   limit = Math.max(1, Math.min(100, Number(limit) || 20));
+  const asc = order === "oldest";
   const w = noticeWhere(filters);
   if (cursor) {
     const [at, id] = String(cursor).split("|");
-    w.sql += (w.sql ? " AND " : "WHERE ") + "(n.at < ? OR (n.at = ? AND n.id < ?))";
+    const cmp = asc ? ">" : "<";
+    w.sql += (w.sql ? " AND " : "WHERE ") + `(n.at ${cmp} ? OR (n.at = ? AND n.id ${cmp} ?))`;
     w.args.push(at, at, id || "");
   }
-  const rows = await all(db, `SELECT n.* FROM notice n ${w.sql} ORDER BY n.at DESC, n.id DESC LIMIT ?`, ...w.args, limit + 1);
+  const rows = await all(db, `SELECT n.* FROM notice n ${w.sql} ORDER BY n.at ${asc ? "ASC" : "DESC"}, n.id ${asc ? "ASC" : "DESC"} LIMIT ?`, ...w.args, limit + 1);
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const out = [];
