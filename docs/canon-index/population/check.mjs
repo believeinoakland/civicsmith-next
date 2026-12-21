@@ -13,7 +13,7 @@
 // row's disposition is known and has keys or a note as it needs; every key is current and has a source
 // row pointing to the map's document; entered bodies hold no ruling id; "group" stays out of bodies;
 // group sizes stay within the bounds.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const CANON = new URL("../../../tools/canon/cli/canon.mjs", import.meta.url).pathname;
@@ -28,9 +28,15 @@ function units(doc) {
   // A source in the old repository is written "civicsmith-copy:<path>"; it is read from that repository's clone
   // (OLD_REPO, else the session's read-only clone beside this repository).
   const old = doc.match(/^civicsmith-copy:(.+)$/);
-  const text = old
-    ? readFileSync(`${process.env.OLD_REPO || new URL("../../../../neobobkrause/civicsmith-copy/", import.meta.url).pathname}${old[1]}`, "utf8")
-    : readFileSync(ROOT + doc, "utf8");
+  // "<path>@<branch>" names the file on that branch of the old repository (fetched by name, as the handoff says);
+  // a folder has no sections of its own, so only its rows' keys are checked.
+  const OLD = process.env.OLD_REPO || new URL("../../../../neobobkrause/civicsmith-copy/", import.meta.url).pathname;
+  const [path, branch] = old ? old[1].split("@") : [doc, null];
+  const full = old ? OLD + path : ROOT + path;
+  if (statSync(full, { throwIfNoEntry: false })?.isDirectory()) return { sections: [], rules: [] };
+  const text = branch
+    ? execFileSync("git", ["-C", OLD, "show", `origin/${branch}:${path}`], { maxBuffer: 1 << 28 }).toString()
+    : readFileSync(full, "utf8");
   let sections = [...text.matchAll(/^## (\d+[a-z]?)\./gm)].map((m) => m[1]);
   let rules = [];
   if (doc.startsWith("docs/specs/")) {
