@@ -1,6 +1,37 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date at the end of 21 December 2026, with the kernel complete and the substrate's contracts written and approved (by delegation, §6 item 280); the earlier section of 21 December records the kernel's contracts; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 21 December 2026, with the substrate's levels 0 and 1 merged and level 2 under way; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+
+
+## Now (21 December 2026, latest): the substrate's code, levels 0 and 1 merged, level 2 under way
+
+**Merged today** (each package ported, verified blind and fixed with `../engineering/substrate/workflows/level.js`, then checked by the coordinator; record: `../engineering/substrate/PORT-LEVELS.md`; reports in `../engineering/substrate/port/`, `follow-ups/` and `../engineering/foundations/port/`):
+- #73 the substrate's contracts; #76 the kernel follow-ups (FOLLOW-UPS 1-6) and the open notices; #80 the canon folds FOLLOW-UPS 13-22; #83 the foundations `found/id-spaces`, `calc`, `court-citations`; #75, #77, #79 Oakland's and Alameda County's contract numbers in `found/jurisdictions`; #87 citation cleanup; #88 a timeless relationship in `kernel/dimension`.
+- **Level 0** (#78 `traverse`, #86 `entities`) and **level 1** (#91 `ties`, `time`, `contracts`, with a `kernel/record` speed-up: each distinct edge target judged once per write).
+- #92 the viewer's back and forward (redeployed).
+- No notice is open on the kernel, the foundations or levels 0-1, except nqnz81k21 (`substrate/contracts`, entry `dfzs9q`) and ngnry1awp (`substrate/time`, entry `1v432c`): the level-1 follow-ups below implement them; close them (`canon notices-done <ids> --by <pr>`) when those merge.
+
+**Decisions:** §6 items 282 (kernel follow-ups), 283 (canon folds), 284 (foundations), 285 and 287 (Bob: any jurisdiction's sources reached with minimal intervention; a search or capture presents as the member's own act, with K1492, honest provenance and courtesy pacing kept beside it), 286 (level 0), 292 (level 1). The discussion session recorded Bob's 288-291 (public records vs private platforms; private sources only through a valid signed-in account, member's or team's; private platforms used as journalists use them; the Foundation principle "The research is ours; the tools are ours", approved). **§6's next free item is 293**; tell the discussion session before taking one.
+
+**Running at handoff** (each in its own worktree branched from level 1; if this section still says running, check the branch on origin, it was pushed as it stood):
+- Level 2's `money`: branch `claude/sub-l2-money`.
+- Level-1 follow-ups, owed before level 2 or 3 merges: `claude/found-passages` (the new foundation's code, replacing contracts' stand-in; `norms` waits for it), `claude/kernel-row-sight` (a row kind's resolver judges the call's sight, so nobody cites an event they cannot see; readBundle and dependentsOf reaching team-wide scopes), `claude/l1-followups` (contracts held from captured text where a body publishes no number; time lists the coming year's holidays from 1 November).
+
+**Finished after the handoff was written, all pushed, none merged:** `claude/sub-l2-money` (money: 68 workerd cases; 21 of 24 blind findings fixed), `claude/found-passages` (49 tests; contracts now imports it), `claude/kernel-row-sight` (a row kind's resolver gets the call's context), `claude/l1-followups` (contracts from captured text; time's 1 November listing). Merge `kernel-row-sight` before money, then switch money's row resolver to the call's context (money's rejected V2 waits on exactly that). Money's open points (`../engineering/substrate/port/money-port.md`, questions): its V10 reading, that a team's own fiscal year governs every body's fiscal label, conflicts with `xsghym` (a body's fiscal year is read from its profile; the team's own is kept beside its zone): recommended fix, the team's year governs only the team's own records; two exact figures that differ have no reconcile dimension (`08rvry`; money names it `rounding` meanwhile): check the canon before treating it as Bob's; debt facts on no dated event need contracts' `undated` list; `entityByIdentifier` refuses the scheduler class, so analysis's consumer never resolves a party; traverse's hops state no direction. The `kernel/record` change also leaves a write citing 12,000 distinct targets reading each once (measure with real data).
+
+**Next:**
+1. Finish and merge what was running: check each branch yourself (whole suite, Biome), decide its questions, record them in §6, merge by pull request with auto-merge, close the notices taken, raise notices for contract changes to packages with code.
+2. Level 2's `norms` once `found/passages` is merged; then levels 3 (`organisations`, `law`, `standards`, `policies`), 4 (`obligations`, `judgments`; judgments' `ReporterCitation` gains `edition`, item 284) and 5 (`analysis`; `found/formats`' contract first, FOLLOW-UPS 12; calc's deferred points, item 284). Owed at each port (item 292): rename the start item's refusal detail `code` to `kernelCode`; norms' contract names its record bundle. Report to Bob after each level in a few plain lines.
+3. For the intake tier later (not the substrate): `qpt20g`, the fetch from a member's own browser or network, is to be designed (item 285); the capture credentials design must allow a team-scope login for a member's own retries (item 289).
+
+**Lessons from this session.**
+- Run `level.js` per level with `args.units`; the porter, verifier and fixer each get the plan text. Turbo's `--filter=...pkg` is the package and its dependents; `pkg...` is its dependencies.
+- The blind verifier keeps finding sight leaks (documents answered to callers who may not see them): every level so far had one. Keep asking it to probe sight.
+- A merged kernel change can turn a dependent test's expectation from "undetermined" to determined; when an integrated suite fails after merging main, read the change before suspecting the level.
+- CI's runner is several times slower than the container; a test near the Durable Object storage limit (30 s) failed there only. Measure on main's CI logs before calling a failure a flake.
+- Never force-push; a branch whose pull request merged gets a new branch for follow-on commits.
+- A worker inside a running workflow takes no messages; act on its results after it returns.
+- The environment now allows Oakland's and Alameda County's sites (Bob, 21 December); Oakland's Legistar refuses automated readers, and Alameda County's Board site has moved to bos.alamedacountyca.gov, not yet allowed.
 
 ## Now (21 December 2026, end of session): the substrate's contracts, and what comes next
 
