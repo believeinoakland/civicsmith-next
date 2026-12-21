@@ -193,7 +193,7 @@ export function bound(state: DurableObjectState): Bound {
   );
   value(registerHoldCheck(store, async () => false));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
-  const record = createRecord(clock);
+  const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
   const intakeStore = value(bindPackage(store, INTAKE()));
   const editionsStore = value(bindPackage(store, EDITIONS()));

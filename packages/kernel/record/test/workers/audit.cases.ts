@@ -2,7 +2,14 @@
 import assert from "node:assert/strict";
 import { type ObjectTypeName, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { auditPage, changesAfter, onProject, type Promoted, promote, registerAuditCheck } from "../../contract.ts";
+import {
+  auditPage,
+  changesForProjection,
+  onProject,
+  type Promoted,
+  promote,
+  registerAuditCheck,
+} from "../../contract.ts";
 import { caseStore, documentOf, inline, inTx, PROJECT_A, value, type World, world } from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
@@ -32,7 +39,7 @@ export const Cases = casesObject({
     const absent = note(w, [{ held: "large", path: "scan.pdf", sha256: ABSENT, bytes: 10 }]);
     const unknown = note(w, [{ held: "large", path: "scan.pdf", sha256: UNKNOWN, bytes: 10 }]);
     note(w, [{ held: "large", path: "scan.pdf", sha256: sha256("held"), bytes: 10 }]);
-    const page = await auditPage(w.record, probe, [], 0, 10);
+    const page = await auditPage(w.record, w.ctx.scheduler, probe, [], 0, 10);
     assert.deepEqual(
       page.findings.map((found) => [found.bundle, found.finding.code, found.finding.severity, found.finding.path]),
       [
@@ -75,27 +82,31 @@ export const Cases = casesObject({
         }),
       ),
     ) as Promoted;
-    const first = await auditPage(w.record, probe, [PROJECT_A], 0, 2);
+    const first = await auditPage(w.record, w.ctx.scheduler, probe, [PROJECT_A], 0, 2);
     assert.deepEqual(
       first.findings.map((found) => found.bundle),
       [a.bundle, b.bundle],
     );
     assert.equal(first.next, 2);
-    const second = await auditPage(w.record, probe, [PROJECT_A], first.next ?? 0, 2);
+    const second = await auditPage(w.record, w.ctx.scheduler, probe, [PROJECT_A], first.next ?? 0, 2);
     assert.deepEqual(
       second.findings.map((found) => [found.bundle, found.finding.check]),
       [[c.bundle, "@civicsmith/slice-notes#every_bundle"]],
     );
     assert.equal(second.next, null);
     assert.deepEqual(seen, [a.bundle, b.bundle, c.bundle]);
-    assert.equal((await auditPage(w.record, probe, [], 0, 10)).findings.length, 2, "no project given, none read");
-    assert.equal(changesAfter(w.notes, null, 10).changes.length, 2, "the audit wrote nothing");
+    assert.equal(
+      (await auditPage(w.record, w.ctx.scheduler, probe, [], 0, 10)).findings.length,
+      2,
+      "no project given, none read",
+    );
+    assert.equal(changesForProjection(w.notes, null, 10).changes.length, 2, "the audit wrote nothing");
   },
 
   // canon:9dh0gq — Checks are versioned with schema stamps
   "the audit judges a held bundle by the record's own checks as its live version holds it": async (s) => {
     const w = await world(s);
     note(w);
-    assert.deepEqual((await auditPage(w.record, probe, [], 0, 10)).findings, []);
+    assert.deepEqual((await auditPage(w.record, w.ctx.scheduler, probe, [], 0, 10)).findings, []);
   },
 });

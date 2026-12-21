@@ -99,7 +99,8 @@ export type Grounds = { readonly basis: Basis; readonly grade: Grade | null; rea
 
 /** A grade's place in the one order every reader of grades shares: 4 for A, 3 for B, 2 for C and 1 for D, whatever the
  *  scale, testimony's D included; 0 for undetermined, below every letter, so that a derivation from what cannot be
- *  graded cannot be graded either. A higher rank is a stronger grade. */
+ *  graded cannot be graded either, and an unknown never strengthens a chain (harvest map §6 item 276). A higher rank is
+ *  a stronger grade. */
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 export type GradeRank = 0 | 1 | 2 | 3 | 4;
 
@@ -183,8 +184,11 @@ export type RegisteredKind = {
 /** A relationship's id, unique within its owning dimension. Made only by that dimension. */
 export type RelationshipId = Branded<string, "RelationshipId">;
 
-/** How a derived relationship was made: its method's name (lower-case words of `[a-z0-9]` joined by underscores, named
- *  by its owner) and the calendar date (`YYYY-MM-DD`) it was derived as of. */
+/** How a derived relationship was made: its method, a text its owner writes (not blank, at most 512 characters, kept
+ *  verbatim, so the old record's sentences, such as "duties/met-by/1: a member's match of the event to the occurrence,
+ *  governing as of the date", are kept as written), and what it was derived as of, a calendar date (`YYYY-MM-DD`) or
+ *  an instant, kept verbatim (the old record's contradiction connections are derived as of the instant proposed). The
+ *  old record's `derived.inputs` are not carried: its id hashed none of them. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export type Derivation = { readonly method: string; readonly asOf: string };
 
@@ -362,8 +366,8 @@ export const ownerOf: (reader: DimensionsReader, kind: RelationshipKindName) => 
 /** No dimension of that package is registered, or it declares no read (for `rederive`, no re-derivation). */
 export type OwnerUnknown = "owner_unknown";
 /** The limit is not a whole number from 1 to the page maximum, or a kind asked is not the owner's; for `rederive`, the
- *  kind is not one of the owner's derived kinds, an end is not a string, or the derivation's method is not lower-case
- *  words joined by underscores or its as-of date not a calendar date. */
+ *  kind is not one of the owner's derived kinds, an end is not a string, or the derivation is not as `Derivation`
+ *  states (its method blank or past 512 characters, its as-of neither a calendar date nor an instant). */
 export type AskMalformed = "ask_malformed";
 /** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end or with
  *  an end that is not an id, out at the moment asked, marked undetermined where it holds there or where no moment was

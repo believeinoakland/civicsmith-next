@@ -5,7 +5,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   annotationsOf,
   bundleHistory,
-  changesAfter,
+  changesForProjection,
   classifyDivergence,
   dependentsOf,
   onProject,
@@ -211,7 +211,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const a = note(w);
     const b = note(w);
-    const first = changesAfter(w.notes, null, 1);
+    const first = changesForProjection(w.notes, null, 1);
     assert.equal(first.changes.length, 1);
     assert.deepEqual(
       { ...first.changes[0], position: undefined },
@@ -227,18 +227,18 @@ export const Cases = casesObject({
         restrictedTo: null,
       },
     );
-    const second = changesAfter(w.notes, first.next, 10);
+    const second = changesForProjection(w.notes, first.next, 10);
     assert.deepEqual(
       second.changes.map((change) => change.bundle),
       [b.bundle],
     );
     assert.ok((second.changes[0]?.position ?? 0) > (first.changes[0]?.position ?? 0));
-    assert.deepEqual(changesAfter(w.notes, second.next, 10), { changes: [], next: second.next });
+    assert.deepEqual(changesForProjection(w.notes, second.next, 10), { changes: [], next: second.next });
     value(caseOf(w, {}, PROJECT_A));
     value(caseOf(w, {}, PROJECT_B));
-    assert.equal(changesAfter(w.cases, null, 10).changes.length, 1);
-    assert.equal(changesAfter(onProject(w.casesHold, PROJECT_B), null, 10).changes.length, 1);
-    assert.deepEqual(changesAfter(w.notes, null, 0), { changes: [], next: null });
+    assert.equal(changesForProjection(w.cases, null, 10).changes.length, 1);
+    assert.equal(changesForProjection(onProject(w.casesHold, PROJECT_B), null, 10).changes.length, 1);
+    assert.deepEqual(changesForProjection(w.notes, null, 0), { changes: [], next: null });
   },
 
   // canon:td726h — An annotation's states

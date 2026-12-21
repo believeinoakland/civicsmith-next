@@ -18,11 +18,11 @@ import type {
   TypeNotOwned,
   VersionKey,
 } from "../contract.ts";
+import { flagUnseenCiters } from "./cascade.ts";
 import { anyError } from "./checks.ts";
 import { edgesTo } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { visible } from "./rows.ts";
 import { isOneSentence } from "./words.ts";
 import { land, liveOf, prepareOwnWrite, writeReach } from "./write.ts";
 
@@ -31,6 +31,7 @@ import { land, liveOf, prepareOwnWrite, writeReach } from "./write.ts";
 // canon:wa7b0w — Lifecycle state lives in front matter only
 // canon:97q32s — A member authors every transition that binds
 // canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function changeState(
   given: RecordHold,
   tx: Transaction,
@@ -61,16 +62,16 @@ export function changeState(
   const transition = machine?.transitions.find((edge) => edge.from === from && edge.to === change.to);
   if (machine === undefined || transition === undefined) return refuse("transition_illegal");
   if (transition.binds && ctx.class !== "interface") return refuse("transition_unauthored");
-  if (machine.retired.includes(change.to)) {
-    const citing = edgesTo(hold.kernel, reach, change.bundle).filter(
+  // Only a citer the caller may see refuses the retirement; one it may not see is counted nowhere and is flagged once
+  // the retirement lands.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  const retiring = machine.retired.includes(change.to);
+  if (retiring) {
+    const citing = edgesTo(hold.kernel, reach, change.bundle, ctx.sight).filter(
       (held) => held.derived.edge.status !== "severed" && held.derived.from !== change.bundle,
     );
     if (citing.length > 0) {
-      const citedBy = [
-        ...new Set(
-          citing.filter((held) => visible(ctx.sight, held.project, held.restrictedTo)).map((held) => held.derived.from),
-        ),
-      ].sort();
+      const citedBy = [...new Set(citing.map((held) => held.derived.from))].sort();
       return refuse("retirement_cited", { citedBy });
     }
   }
@@ -100,6 +101,7 @@ export function changeState(
   );
   if (anyError(findings)) return refuse("checks_failed", { findings });
   const version = land(hold, reach, ctx, landing);
+  if (retiring) flagUnseenCiters(hold.kernel, reach, ctx, change.bundle, landing.at);
   return accept(
     Object.freeze({
       landed: "promoted",

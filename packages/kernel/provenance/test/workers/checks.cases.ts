@@ -160,7 +160,7 @@ export const Cases = casesObject({
     );
     const probe: BytesProbe = async (address) =>
       address === digest("absent") || address === sha256("q2") ? false : address === digest("unsure") ? null : true;
-    const page = await auditPage(w.record, probe, [], 0, 50);
+    const page = await auditPage(w.record, w.ctx.scheduler, probe, [], 0, 50);
     const found = page.findings
       .filter((one) => one.finding.check.startsWith("@civicsmith/kernel-provenance"))
       .map((one) => [one.bundle, one.finding.code, one.finding.severity, one.finding.path]);

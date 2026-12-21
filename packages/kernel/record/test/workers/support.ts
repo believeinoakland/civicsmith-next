@@ -232,7 +232,7 @@ export async function world(state: DurableObjectState, options: { readonly reade
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const notesStore = value(bindPackage(store, NOTES()));
   const casesScopes = value(bindPackage(store, CASES()));
-  const record = createRecord(clock);
+  const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   const team = { current: "oakland-team" as TeamSlug | null };
   if (options.reader !== false) value(registerTeamReader(record, () => team.current));
   const notes = value(bindRecordPackage(record, stores.corpus, NOTES(), [NOTE_TYPE]));

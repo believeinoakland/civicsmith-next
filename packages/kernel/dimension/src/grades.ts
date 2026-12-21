@@ -9,6 +9,8 @@ const RANKS: Readonly<Record<string, GradeRank>> = { A: 4, B: 3, C: 2, D: 1 };
 function rankOf(grade: Grade): GradeRank {
   if (typeof grade !== "object" || grade === null || typeof grade.scale !== "string")
     throw new TypeError("dimension: a grade is ranked, and a hunch carries none");
+  // Undetermined ranks below D, so an unknown never strengthens a chain: no canon entry orders it against D, and the
+  // coordinating session decided it under Bob's delegation (harvest map §6 item 276).
   if (grade.letter === null) return 0;
   const rank = RANKS[grade.letter];
   if (rank === undefined) throw new TypeError("dimension: a grade's letter is one of A, B, C and D");

@@ -147,7 +147,8 @@ export const DELETIONS = table({
 
 /** The projects a team-wide bundle's sight is restricted to, written at its creation and never changed: one row per
  *  restricted bundle, the projects as a JSON list. A bundle with no row is seen as its scope is. */
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const RESTRICTIONS = table({
   name: "restrictions",
   mode: "append-only",
@@ -158,6 +159,43 @@ export const RESTRICTIONS = table({
     {
       step: 1,
       statements: (t) => [sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, projects TEXT NOT NULL)`],
+    },
+  ],
+});
+
+/** A restricted bundle's release to the team: one row, never removed, so a release is never undone. It names the
+ *  project the releasing owner owns, the owner, the instant and the reason. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const RELEASES = table({
+  name: "releases",
+  mode: "append-only",
+  key: ["bundle"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner_of TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+      ],
+    },
+  ],
+});
+
+/** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
+ *  team-wide scope), made at the first change the feed records, so a position read under a context is opaque and
+ *  tells nothing of the changes between two it shows. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const FEED_KEYS = table({
+  name: "feed_keys",
+  mode: "mutable",
+  key: ["project"],
+  purge: "clear",
+  bundleColumn: null,
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [sql`CREATE TABLE ${t} (project TEXT, key TEXT NOT NULL)`],
     },
   ],
 });
@@ -187,7 +225,19 @@ if (!NAME.ok) throw new TypeError("record: its own name is refused");
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
   name: NAME.value,
-  tables: Object.freeze([BUNDLES, VERSIONS, TEXTS, EDGES, ANNOTATIONS, ADDRESSINGS, DELETIONS, FEED, RESTRICTIONS]),
+  tables: Object.freeze([
+    BUNDLES,
+    VERSIONS,
+    TEXTS,
+    EDGES,
+    ANNOTATIONS,
+    ADDRESSINGS,
+    DELETIONS,
+    FEED,
+    RESTRICTIONS,
+    RELEASES,
+    FEED_KEYS,
+  ]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });

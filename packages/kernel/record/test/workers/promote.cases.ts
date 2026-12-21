@@ -6,7 +6,7 @@ import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bundleHistory,
-  changesAfter,
+  changesForProjection,
   declareMechanicalOperation,
   INLINE_MAX,
   judge,
@@ -63,7 +63,7 @@ const revise = (w: World, bundle: string, base: VersionKey, fields: Fields = {},
     }),
   );
 
-const feedOf = (w: World) => changesAfter(w.notes, null, 100).changes.map((change) => change.change);
+const feedOf = (w: World) => changesForProjection(w.notes, null, 100).changes.map((change) => change.change);
 
 export const Cases = casesObject({
   // canon:y3v11t — A canonical id is assigned at creation and never changes
@@ -152,7 +152,7 @@ export const Cases = casesObject({
     refusedWith(refused, "team_unreadable");
     const replayed = value(
       inTx(w.notesStore, (tx) =>
-        promote(w.notes, tx, w.ctx.ann, {
+        promote(w.notes, tx, w.ctx.operator, {
           target: { replay: NOTE_NAME, id: id("NOTE-2025-0007") },
           writer: { writer: "authored" },
           files: [inline("bundle.md", documentOf("note", { id: "NOTE-2025-0007" }))],
@@ -169,7 +169,7 @@ export const Cases = casesObject({
     const past = documentOf("note", { id: "NOTE-2025-0007", group: "old-team", created: "2025-03-01T10:00:00Z" });
     const replay = (bundle: string) =>
       inTx(w.notesStore, (tx) =>
-        promote(w.notes, tx, w.ctx.ann, {
+        promote(w.notes, tx, w.ctx.operator, {
           target: { replay: NOTE_NAME, id: id(bundle) },
           writer: { writer: "authored" },
           files: [inline("bundle.md", past)],
@@ -182,7 +182,7 @@ export const Cases = casesObject({
     const created = create(w);
     refusedWith(
       inTx(w.notesStore, (tx) =>
-        promote(w.notes, tx, w.ctx.ann, {
+        promote(w.notes, tx, w.ctx.operator, {
           target: { replay: NOTE_NAME, id: created.bundle },
           writer: { writer: "authored" },
           files: [inline("bundle.md", documentOf("note", { id: created.bundle, group: "old-team" }))],
@@ -205,7 +205,7 @@ export const Cases = casesObject({
       }),
     );
     refusedWith(refused, "checks_failed");
-    assert.deepEqual(changesAfter(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
     refusedWith(readBundle(w.notes, w.ctx.ann, id("NOTE-2026-0001")), "bundle_unknown");
     assert.equal(create(w).bundle, "NOTE-2026-0001", "the refused creation spent no id");
   },
@@ -628,7 +628,7 @@ export const Cases = casesObject({
       findings.map((finding) => finding.code),
       ["edge_target_unresolved"],
     );
-    assert.deepEqual(changesAfter(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
     refusedWith(judge(w.notes, w.ctx.ann, { ...write, files: [inline("x.md", "")] }), "document_missing");
     refusedWith(judge(w.notes, w.ctx.ann, { ...write, files: [inline("bundle.md", "plain")] }), "document_unreadable");
     refusedWith(
@@ -652,11 +652,11 @@ export const Cases = casesObject({
   // canon:y3v11t — A canonical id is assigned at creation and never changes
   "a refused creation spends no id even when its caller commits its own work": async (state) => {
     const w = await world(state);
-    const commitAfter = (write: Promotion) => {
+    const commitAfter = (write: Promotion, ctx = w.ctx.ann) => {
       let refused: ReturnType<typeof promote> | undefined;
       value(
         transact(w.notesStore, attribution(), (tx) => {
-          refused = promote(w.notes, tx, w.ctx.ann, write);
+          refused = promote(w.notes, tx, ctx, write);
           return { ok: true as const, value: null };
         }),
       );
@@ -678,10 +678,13 @@ export const Cases = casesObject({
       resolves: [],
     });
     const past = documentOf("note", { id: "NOTE-2025-0007", references: [cites("NOTE-2026-0099")] });
-    refusedWith(commitAfter(replay([inline("bundle.md", past)])) as ReturnType<typeof promote>, "checks_failed");
+    refusedWith(
+      commitAfter(replay([inline("bundle.md", past)]), w.ctx.operator) as ReturnType<typeof promote>,
+      "checks_failed",
+    );
     const corrected = documentOf("note", { id: "NOTE-2025-0007" });
     const landed = value(
-      inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, replay([inline("bundle.md", corrected)]))),
+      inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.operator, replay([inline("bundle.md", corrected)]))),
     );
     assert.equal(landed.landed, "promoted", "the refused replay recorded no id");
   },
@@ -706,7 +709,7 @@ export const Cases = casesObject({
     assert.ok(landed !== undefined);
     refusedWith(readBundle(w.notes, w.ctx.ann, landed.bundle), "bundle_unknown");
     refusedWith(bundleHistory(w.notes, w.ctx.ann, landed.bundle, 0, 10), "bundle_unknown");
-    assert.deepEqual(changesAfter(w.notes, null, 10).changes, []);
+    assert.deepEqual(changesForProjection(w.notes, null, 10).changes, []);
   },
 
   // canon:s12nnt — The record keeps one set of bundle tables in each scope
@@ -723,7 +726,7 @@ export const Cases = casesObject({
     assert.throws(() =>
       transact(caseStore(w, PROJECT_B), attribution(), (tx) => promote(w.cases, tx, w.ctx.ann, write)),
     );
-    assert.deepEqual(changesAfter(w.cases, null, 10).changes, []);
+    assert.deepEqual(changesForProjection(w.cases, null, 10).changes, []);
   },
 
   // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it

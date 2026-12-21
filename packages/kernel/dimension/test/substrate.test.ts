@@ -339,16 +339,23 @@ test("an answer that breaks the new promises is refused whole", async () => {
       "a derived kind whose id is of another as-of date",
       derived({ derivation: { ...DERIVATION, asOf: "2026-06-02" } }),
     ],
-    [
-      "a derived kind whose method is malformed",
+    ...(
+      [
+        ["blank", "   "],
+        ["empty", ""],
+        ["past 512 characters", "m".repeat(513)],
+      ] as const
+    ).map(([why, method]): [string, unknown] => [
+      `a derived kind whose method is ${why}`,
       relationship(
-        derivedRelationshipId(kindName("shares_officer"), NODE, OTHER, {
-          method: "Common Officer",
-          asOf: DERIVATION.asOf,
-        }),
+        derivedRelationshipId(kindName("shares_officer"), NODE, OTHER, { method, asOf: DERIVATION.asOf }),
         "shares_officer",
-        { derivation: { method: "Common Officer", asOf: DERIVATION.asOf } },
+        { derivation: { method, asOf: DERIVATION.asOf } },
       ),
+    ]),
+    [
+      "a derived kind whose method is no text",
+      relationship(DERIVED_ID, "shares_officer", { derivation: { method: 7, asOf: DERIVATION.asOf } }),
     ],
     [
       "a derived kind whose as-of date is no calendar date",
@@ -362,14 +369,14 @@ test("an answer that breaks the new promises is refused whole", async () => {
       ),
     ],
     [
-      "a derived kind whose as-of is an instant",
+      "a derived kind whose as-of is neither a calendar date nor an instant",
       relationship(
         derivedRelationshipId(kindName("shares_officer"), NODE, OTHER, {
           method: "common_officer",
-          asOf: "2026-06-01T00:00:00Z",
+          asOf: "2026-06-01 noon",
         }),
         "shares_officer",
-        { derivation: { method: "common_officer", asOf: "2026-06-01T00:00:00Z" } },
+        { derivation: { method: "common_officer", asOf: "2026-06-01 noon" } },
       ),
     ],
     ["a derivation that is not an object", derived({ derivation: "common_officer" })],
@@ -381,6 +388,45 @@ test("an answer that breaks the new promises is refused whole", async () => {
   ];
   for (const [why, item] of broken) {
     refusedWith(await judged([relationship("fine", "holds_seat"), item]), { code: "answer_nonconforming" }, why);
+  }
+});
+
+/** Derivations as the old record wrote them: a duty's method sentence as of a day, and a contradiction's as of the
+ *  instant proposed, with the ids the old `connection-grammar` `derivedId` made from them (computed by the old code,
+ *  `bio-plane/src/connection-grammar/shape.mjs`, for these ends and kind). */
+const OLD: readonly { readonly derivation: Derivation; readonly id: string }[] = [
+  {
+    derivation: {
+      method: "duties/met-by/1: a member's match of the event to the occurrence, governing as of the date",
+      asOf: "2025-03-04",
+    },
+    id: "7bc28032a7149022125be9c2dc36c2d8b277e2d424568e507893c081fbde1a9b",
+  },
+  {
+    derivation: { method: "contradiction amount: candidate CND-2025-0003", asOf: "2025-03-04T10:11:12.345Z" },
+    id: "ec41424d2963ea332cbeeca76b9857ee1079baae7a485726e416afb0beea2613",
+  },
+];
+
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+test("a derivation the old record wrote, its method a sentence and its as-of a day or an instant, is accepted verbatim under the id the old code made", async () => {
+  const ctx = await context();
+  for (const old of OLD) {
+    const made = derivedRelationshipId(kindName("shares_officer"), NODE, OTHER, old.derivation);
+    assert.equal(made, old.id, "the old code's id, reproduced exactly");
+    const item = relationship(made, "shares_officer", { derivation: old.derivation });
+    const got = await judged([item]);
+    assert.ok(got.ok, JSON.stringify(got));
+    assert.deepEqual(got.value.items, [item]);
+    const asked = { kind: kindName("shares_officer"), from: NODE, to: OTHER, derivation: old.derivation };
+    const again = rederive(
+      registered(empty, () => ({ ok: true, value: { ...item, undeterminedAt: false } as Relationship })),
+      ctx,
+      SAMPLE,
+      asked,
+    );
+    assert.ok(again.ok, JSON.stringify(again));
+    assert.equal(again.value?.id, old.id);
   }
 });
 
@@ -441,7 +487,9 @@ test("re-deriving from an owner with no re-derivation, or a malformed ask, is re
     ["a kind not the owner's", { ...rederiveAsk, kind: kindName("unknown_kind") }],
     ["an end that is not a string", { ...rederiveAsk, to: 7 }],
     ["a derivation that is not an object", { ...rederiveAsk, derivation: null }],
-    ["a method malformed", { ...rederiveAsk, derivation: { ...DERIVATION, method: "Common" } }],
+    ["a method blank", { ...rederiveAsk, derivation: { ...DERIVATION, method: " " } }],
+    ["a method past 512 characters", { ...rederiveAsk, derivation: { ...DERIVATION, method: "m".repeat(513) } }],
+    ["an as-of that is no date or instant", { ...rederiveAsk, derivation: { ...DERIVATION, asOf: "today" } }],
     ["a method missing", { ...rederiveAsk, derivation: { asOf: DERIVATION.asOf } }],
     ["an as-of date that is no day", { ...rederiveAsk, derivation: { ...DERIVATION, asOf: "2026-13-01" } }],
   ];

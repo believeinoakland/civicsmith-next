@@ -29,6 +29,7 @@ import type {
   EveryScopeDeclaration,
   PackageDeclaration,
   PackageName,
+  Randomness,
   Scope,
   Transaction,
 } from "@civicsmith/kernel-store";
@@ -47,16 +48,19 @@ import {
   declareMechanicalOperation as declareMechanicalOperationImpl,
   onProject as onProjectImpl,
   registerEdgeKind as registerEdgeKindImpl,
+  registerProjectReader as registerProjectReaderImpl,
   registerTeamReader as registerTeamReaderImpl,
 } from "./src/kernel.ts";
 import {
   annotationsOf as annotationsOfImpl,
   bundleHistory as bundleHistoryImpl,
   changesAfter as changesAfterImpl,
+  changesForProjection as changesForProjectionImpl,
   dependentsOf as dependentsOfImpl,
   readBundle as readBundleImpl,
   readFile as readFileImpl,
 } from "./src/reads.ts";
+import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
 import { declareBundleType as declareBundleTypeImpl } from "./src/types.ts";
@@ -73,7 +77,8 @@ import {
  *  composition root alone. */
 export type RecordKernel = Branded<object, "RecordKernel">;
 
-/** Takes the clock every write's instant is read from, and returns a record kernel holding no package yet and only
+/** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
+ *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package yet and only
  *  the record's own checks, which the gate runs on every write and the audit on every held bundle: ids and front
  *  matter readable; state and transitions legal for the type at the bundle's stamp, each transition with a
  *  state-history entry the write adds, giving one sentence why and naming the write's author and instant; retirement
@@ -84,8 +89,8 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
  *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
  *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
- *  ran first. Every registration (packages, the team reader, checks, audit checks, edge kinds and mechanical
- *  operations) is made at startup: once the record has served a read or a write, one is a defect and throws. */
+ *  ran first. Every registration (packages, the team reader, the project reader, checks, audit checks, edge kinds and
+ *  mechanical operations) is made at startup: once the record has served a read or a write, one is a defect and throws. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -93,11 +98,13 @@ export type RecordKernel = Branded<object, "RecordKernel">;
 // canon:z4nmy2 — A project's citations are bounded by the size of its state surface
 // canon:4emk46 — The invariant set: identity, contract, state and references
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-export const createRecord: (clock: Clock) => RecordKernel = createRecordImpl;
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const createRecord: (clock: Clock, randomness: Randomness) => RecordKernel = createRecordImpl;
 
 /** What the record declares to the store, which the composition root binds with `bindEveryScope`: its name, its one set
- *  of tables (bundles, their versions and texts, edges, annotations, deletions and the change feed), kept in each
- *  scope, and no id kind. The handles that binding returns are the ones `bindRecordPackage` takes. */
+ *  of tables (bundles, their versions and texts, edges, annotations, deletions, the change feed and the key its
+ *  positions are read under, and the restrictions of team-wide bundles and their releases), kept in each scope, and no
+ *  id kind. The handles that binding returns are the ones `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 
@@ -143,6 +150,7 @@ export const bindRecordPackage: <S extends Scope>(
  *  projects at its creation (`Creation.restrictedTo`). */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export const onProject: (hold: RecordHold, project: Id<string>) => RecordHold = onProjectImpl;
 
 // ---- the producing team ----
@@ -161,6 +169,27 @@ export type TeamReaderRegistered = "team_reader_registered";
 // canon:xvg0vd — The store's recorded producing team governs
 export const registerTeamReader: (record: RecordKernel, reader: TeamReader) => Outcome<true, TeamReaderRegistered> =
   registerTeamReaderImpl;
+
+// ---- the projects ----
+
+/** Reads a project as it stands when asked: its owners, or `null` when the id names no project. Read at each use,
+ *  never kept by the record: by a restricted creation whose caller's sight is every project (a narrower sight holds
+ *  only projects, so it is its own check), and by every release. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type ProjectReader = (project: Id<string>) => { readonly owners: readonly Actor[] } | null;
+
+/** A project reader is already registered. */
+export type ProjectReaderRegistered = "project_reader_registered";
+
+/** Takes the record kernel and the reader the package that keeps the projects offers, and registers it; there is one.
+ *  Called once by the composition root, at startup, so the record reads the projects without importing the package
+ *  that keeps them. Until one is registered, a restricted creation by a caller who sees every project, and every
+ *  release, is refused with `projects_unreadable`. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const registerProjectReader: (
+  record: RecordKernel,
+  reader: ProjectReader,
+) => Outcome<true, ProjectReaderRegistered> = registerProjectReaderImpl;
 
 // ---- bundle types and their state machines ----
 
@@ -309,7 +338,8 @@ export type HeldFile = InlineFile | LargeFile;
  *  (or `null`), its live version and when that version was promoted, its front matter fields and the body of its state
  *  surface, its edges, the files of its live version, the count of its pending annotations as its last write left it
  *  (writing an annotation does not refresh it; the bundle's next write does), and the projects its sight is restricted
- *  to (`null` when it is not restricted). */
+ *  to that the reader sees (every one, to a reader who sees every project), or `null` when it is not restricted or its
+ *  restriction was released. */
 // canon:8zs8ab — A reader can start from the state surface alone
 // canon:wa7b0w — Lifecycle state lives in front matter only
 // canon:frq7dw — Writing an annotation does not promote its target
@@ -330,8 +360,9 @@ export type BundleView = {
 };
 
 /** No bundle of that id is held where the hold reaches, or the caller may not see it (its project's, or, for a
- *  team-wide bundle restricted to named projects, none of them, is in the caller's sight), or it was removed by a gated
- *  deletion; the three are not told apart. A deleted bundle's history stays readable through `bundleHistory`. */
+ *  team-wide bundle restricted to named projects and not released, none of them, is in the caller's sight), or it was
+ *  removed by a gated deletion; the three are not told apart. A deleted bundle's history stays readable through
+ *  `bundleHistory`. */
 export type BundleUnknown = "bundle_unknown";
 /** The bundle's live version holds no file at that path. */
 export type FileUnknown = "file_unknown";
@@ -382,6 +413,18 @@ export type StateEntry = {
   readonly reason: string;
 };
 
+/** A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them
+ *  the releasing owner owns, the owner, the instant and the reason. Kept forever: a release is never undone. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type ReleaseEntry = {
+  readonly bundle: Id<string>;
+  readonly restrictedTo: readonly Id<string>[];
+  readonly ownerOf: Id<string>;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
 /** A version kept as a diverged branch: it was written over a base that no longer matched, and is not live. */
 // canon:343836 — A write over a stale base is never silently applied
 export type Branch = {
@@ -393,10 +436,10 @@ export type Branch = {
 
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
- *  `null` while it is live), and the position to read the next page after; or refuses as `readBundle` does, except
- *  that a deleted bundle the context may see is answered: a restricted bundle's history, after its deletion too, is
- *  seen only as the bundle was. Facts only: why the team has the bundle is answered from what
- *  it holds. */
+ *  `null` while it is live), its release (or `null` while none is recorded), and the position to read the next page
+ *  after; or refuses as `readBundle` does, except that a deleted bundle the context may see is answered: a restricted
+ *  bundle's history, after its deletion too, is seen only as the bundle was. A release names only the projects the
+ *  reader sees. Facts only: why the team has the bundle is answered from what it holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export const bundleHistory: (
@@ -411,14 +454,15 @@ export const bundleHistory: (
     readonly states: readonly StateEntry[];
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
+    readonly release: ReleaseEntry | null;
     readonly next: number;
   },
   BundleUnknown
 > = bundleHistoryImpl;
 
 /** Takes a package's hold, the call's context and a bundle's id, and returns every edge whose target it is, from the
- *  bundles the context may see (a restricted dependent only when it sees one of its projects), as their front matter
- *  holds them now; or refuses as `readBundle` does. */
+ *  bundles the context may see (a restricted dependent only when it sees one of its projects, the sight applied in the
+ *  statement that reads them), as their front matter holds them now; or refuses as `readBundle` does. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export const dependentsOf: (
   hold: RecordHold,
@@ -585,15 +629,28 @@ export type GivenFile =
  *  document, with the producing team the instance has recorded written over whatever the document states. Only while
  *  none is recorded is the document's own statement of its team kept.
  *
- *  A restricted bundle, such as the norm bundle a confidential policy's source keeps in the meaning scope, is seen,
- *  through every read, its history and its dependents, the change feed read under a context, and the flags and
- *  citations a write names, only by a caller whose sight holds one of those projects, or every project. The
- *  restriction is fixed at creation and kept after a gated deletion; it is never widened or narrowed. It limits who
- *  sees the bundle, not what cites it: a bundle that may be seen more widely can hold an edge naming it, and that edge's
- *  target id is seen with its holder. */
+ *  A restricted bundle, such as the norm bundle of a policy captured from a hidden project's confidential material,
+ *  which keeps that material's sight, is seen only by a caller whose sight holds one of those projects, or every
+ *  project; the creator must see each project it names. To any other caller it is answered exactly as an id not held,
+ *  and is counted nowhere: in every read, its history and its dependents, the change feed read under a context, the
+ *  flags and citations a write names, the gate's reader and its checks (an edge naming it does not resolve, as one
+ *  naming an id not held), `judge`, and the audit read under a context. Nor is a write refused on its account: a
+ *  retirement whose only live citers the caller may not see is not refused (`RetirementCited`), and those citers are
+ *  flagged instead. The restriction is kept after a gated deletion; it is never widened or narrowed, and is lifted
+ *  only by a release (`releaseRestriction`), which is never undone. It limits who sees the bundle, not what cites it:
+ *  a bundle seen more widely, written by a caller who saw it, may hold an edge naming it, and that edge's target id is
+ *  seen with its holder.
+ *
+ *  Limits. A sequential id is allocated from one sequence per kind and year, restricted creations included, so a gap
+ *  in the ids a caller is allocated can tell it that one was made; a restricted bundle's type that must not show this
+ *  takes an opaque kind. The restriction names projects only: the canon gives a confidential source its own rules
+ *  (`1kjdx3`) and no sight the record can name, so a policy captured from a source's material held in no hidden
+ *  project is not restricted here. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:vp9bes — A write that must name its producing team is never given a default
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export type Creation = {
   readonly create: ObjectTypeName;
@@ -604,8 +661,10 @@ export type Creation = {
 
 /** A creation replayed from the past: one of the package's types, the id its past bytes carry, and, as for a creation,
  *  the projects its sight is restricted to, if any. The files are written as given, byte for byte, the producing team
- *  they state included; the record allocates no id and stamps no team. */
+ *  they state included; the record allocates no id and stamps no team. Only a caller who sees every project replays:
+ *  whether the id is already held would otherwise tell a caller that a bundle it may not see exists. */
 // canon:5mzwff — A replayed creation carries the past's bytes verbatim
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type Replaying = {
   readonly replay: ObjectTypeName;
   readonly id: Id<string>;
@@ -730,11 +789,27 @@ export type TeamUnreadable = "team_unreadable";
 export type TeamUnstated = "team_unstated";
 /** A creation asks its bundle restricted while the hold is on a project: a project's bundle is already seen only by the
  *  project's participants. */
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export type RestrictionMisplaced = "restriction_misplaced";
 /** The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty
  *  string without surrounding space, named once. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionMalformed = "restriction_malformed";
+/** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
+ *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart. Its creator
+ *  could not read it. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type RestrictionUnseen = "restriction_unseen";
+/** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no
+ *  project. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type RestrictionNotProject = "restriction_not_project";
+/** No project reader is registered, so a project cannot be read: a restricted creation by a caller who sees every
+ *  project, or a release, is refused. */
+export type ProjectsUnreadable = "projects_unreadable";
+/** A replayed creation is asked by a caller whose sight is not every project. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type ReplayUnsighted = "replay_unsighted";
 /** A check found an error in what the write would leave; nothing was written. The detail carries every finding. */
 // canon:vnmq1y — Every change to a bundle goes through one write path
 // canon:63d8g8 — The checks run against what was written, before anything is presented or promoted
@@ -748,7 +823,8 @@ export type ChecksFailed = "checks_failed";
  *  class from the context. A revision over a base that no longer matches is kept as a branch and answers `Diverged`. A
  *  refusal writes nothing, and the caller's transaction, rolled back, leaves nothing either: no half-landed write and
  *  no spent id. The record's own checks run here on every write, mechanical or authored; a mechanical writer's own gate
- *  does not replace them. */
+ *  does not replace them. They read the record as the context's sight allows. A revision entering a retired state
+ *  flags, in its commit, each live citer held where the hold is that the caller may not see, as `changeState` does. */
 // canon:vnmq1y — Every change to a bundle goes through one write path
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
@@ -786,6 +862,10 @@ export const promote: (
   | TeamSlugMalformed
   | RestrictionMalformed
   | RestrictionMisplaced
+  | RestrictionUnseen
+  | RestrictionNotProject
+  | ProjectsUnreadable
+  | ReplayUnsighted
   | ChecksFailed,
   {
     readonly findings?: readonly Finding[];
@@ -798,15 +878,29 @@ export const promote: (
 
 /** Takes a package's hold, the call's context and a write, and returns every finding the gate would give, having
  *  written nothing. A mechanical writer gates its own writes, and ratification judges a case document, through the
- *  same checks as `promote`. */
+ *  same checks as `promote`, which read the record as the context's sight allows. A restriction, and a replay, are
+ *  refused here as `promote` refuses them, being nothing only a landing write is refused for. */
 // canon:rbywqt — Where the gate runs
 // canon:2psv4g — There is one check codebase
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const judge: (
   hold: RecordHold,
   ctx: CallContext,
   write: Promotion,
-) => Outcome<readonly Finding[], BundleUnknown | TypeNotOwned | DocumentMissing | DocumentUnreadable | StampChanged> =
-  judgeImpl;
+) => Outcome<
+  readonly Finding[],
+  | BundleUnknown
+  | TypeNotOwned
+  | DocumentMissing
+  | DocumentUnreadable
+  | StampChanged
+  | RestrictionMalformed
+  | RestrictionMisplaced
+  | RestrictionUnseen
+  | RestrictionNotProject
+  | ProjectsUnreadable
+  | ReplayUnsighted
+> = judgeImpl;
 
 /** Takes a package's hold, the call's context, a bundle's id and one of its kept branches, and returns how the branch
  *  diverged from the live version, or refuses. The one classifier: the gate, `promote` and every promoter that
@@ -843,11 +937,20 @@ export type TransitionUnauthored = "transition_unauthored";
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 export type ReasonMissing = "reason_missing";
-/** The state entered is retired and a live edge cites the bundle; the detail names the citing bundles the caller may
- *  see, a restricted one only when it sees one of its projects. The citation is withdrawn first, by the path its kind has. The edges read are those held where the hold is and
- *  in each team-wide scope; a citation held in another project's scope is not yet seen. A revision through `promote`
- *  that enters a retired state is refused by the gate alike, with `checks_failed`. */
+/** The state entered is retired and a live edge from a bundle the caller may see cites the bundle; the detail names
+ *  those citing bundles. The citation is withdrawn first, by the path its kind has. The edges read are those held
+ *  where the hold is and in each team-wide scope; a citation held in another project's scope is not yet seen. A
+ *  revision through `promote` that enters a retired state is refused by the gate alike, with `checks_failed`.
+ *
+ *  A live citer the caller may not see, a bundle restricted to projects none of which it sees, is counted nowhere
+ *  (`jppjc8` over `gse9ge`'s protection, which the flag keeps): it does not refuse the retirement, which, when every
+ *  live citer is out of the caller's sight, lands, and each such citer held where the hold is is flagged in the same
+ *  commit, with the cause `source_status` and the retired bundle as its source, so that those who see it re-evaluate
+ *  what it rests on. One held in another team-wide scope is not flagged by that commit, as a cascade's dependents held
+ *  in another scope are not; its retired citation still reads as retired. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:cqpe2q — A cascade flags every direct dependent
 export type RetirementCited = "retirement_cited";
 
 /** The base named is not the live version; the detail names the live one. */
@@ -858,7 +961,7 @@ export type BaseStale = "base_stale";
  *  call's context and a state change, and writes it through the one write path: the current and prior state, and a
  *  state-history entry whose instant, author and states the record fills in. Returns what landed, or refuses. A binding
  *  transition is fired only by a member's own authored act. A state change over a stale base is refused, never kept as
- *  a branch. */
+ *  a branch. A retirement flags the live citers the caller may not see (`RetirementCited`). */
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:wa7b0w — Lifecycle state lives in front matter only
@@ -1026,6 +1129,37 @@ export const annotationsOf: (
   bundle: Id<string>,
 ) => Outcome<readonly Annotation[], BundleUnknown> = annotationsOfImpl;
 
+// ---- releasing a restriction ----
+
+/** A release asked for: the restricted bundle and the reason, one sentence. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type Release = { readonly bundle: Id<string>; readonly reason: string };
+
+/** The bundle is not restricted, or its restriction was already released. */
+export type ReleaseUnrestricted = "release_unrestricted";
+/** The caller is not a member acting in its own session (its context's class is not the interface's) who owns one of
+ *  the projects the bundle is restricted to, as the project reader reads them now. */
+export type ReleaseNotOwner = "release_not_owner";
+
+/** What a release answers: its entry. */
+export type Released = { readonly landed: "released"; readonly entry: ReleaseEntry };
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a release, and releases a live restricted bundle to the team: from its commit it is seen as every
+ *  team-wide bundle of its scope is, its earlier changes included. The release is recorded with the project the caller
+ *  owns, the caller, the instant and the reason, readable in the bundle's history, and reported as a change in the
+ *  feed; nothing undoes it. Returns the entry, or refuses: a bundle the caller may not see as `bundle_unknown`. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const releaseRestriction: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  release: Release,
+) => Outcome<
+  Released,
+  BundleUnknown | TypeNotOwned | ReasonMissing | ReleaseUnrestricted | ReleaseNotOwner | ProjectsUnreadable
+> = releaseRestrictionImpl;
+
 // ---- the cascade ----
 
 /** A gated deletion of the source. */
@@ -1095,7 +1229,8 @@ export const recordReevaluation: (
 
 /** Takes a package's hold, the call's context, an age in milliseconds, a position to read after (0 for the start) and
  *  a limit, and returns the flags the context may see that are older than the age (a restricted bundle's only when it
- *  sees one of its projects), with the position to read the next page after. Each is a finding to surface. */
+ *  sees one of its projects), with the position to read the next page after. The sight is applied in the statement
+ *  that reads the page, so its positions count only flags the context may see. Each is a finding to surface. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
 export const agedFlags: (
   hold: RecordHold,
@@ -1107,7 +1242,9 @@ export const agedFlags: (
 
 // ---- the change feed ----
 
-/** A position in a scope's change feed. Positions only increase. */
+/** A position in a scope's change feed, read back only by the read that gave it. `changesForProjection`'s positions
+ *  only increase. `changesAfter`'s are opaque, made under a key the scope keeps, so that no two of them tell how many
+ *  changes lie between them: a reader passes one back and orders nothing by them. */
 export type FeedPosition = Branded<number, "FeedPosition">;
 
 /** What a change did to its bundle. */
@@ -1121,11 +1258,13 @@ export type ChangeKind =
   | "reevaluated"
   | "deleted"
   | "annotated"
-  | "annotation_addressed";
+  | "annotation_addressed"
+  | "released";
 
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its
  *  type, what changed, the version it left, the actor and the actor's class, the instant, and the projects the
- *  bundle's sight is restricted to (`null` for none), which whatever projects the row carries with it. */
+ *  bundle's sight is restricted to as the read shows them (`null` for none, or once released), which whatever
+ *  projects the row carries with it. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 export type Change = {
   readonly position: FeedPosition;
@@ -1139,19 +1278,35 @@ export type Change = {
   readonly restrictedTo: readonly Id<string>[] | null;
 };
 
-/** Takes a package's hold, a position to read after (`null` for the start), a limit and, optionally, the call's
- *  context, and returns the changes in the hold's scope in the order they committed, with the position to read the
- *  next page after. Given a context, the changes of bundles it may not see are passed over (the position still moves
- *  past them); without one, every change is returned with its bundle's restriction, for a projection to carry. A
- *  reader keeps its own position; the feed is how anything is projected into another scope. */
+/** Takes a package's hold, a position to read after (`null` for the start), a limit and the call's context, and
+ *  returns the changes in the hold's scope the context may see, in the order they committed, with the position to read
+ *  the next page after (the one given, when none is returned). The sight is applied in the statement that reads the
+ *  page, so a page is filled with changes the context may see, and its positions, opaque, tell nothing of the changes
+ *  it may not see; each change names only the projects of a restriction the context sees. A bundle released since is
+ *  seen with its earlier changes. A reader keeps its own position. */
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const changesAfter: (
   hold: RecordHold,
   after: FeedPosition | null,
   limit: number,
-  ctx?: CallContext,
+  ctx: CallContext,
 ) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesAfterImpl;
+
+/** Takes a package's hold, a position to read after (`null` for the start) and a limit, and returns every change in
+ *  the hold's scope in the order they committed, each with its bundle's whole restriction, with the position to read
+ *  the next page after; its positions only increase. Internal: the one read of the record that returns what a caller
+ *  may not see, for a consumer that applies sight itself, such as a projection into another scope, which carries each
+ *  change's restriction; never for what a member is shown. The feed is how anything is projected into another
+ *  scope. */
+// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const changesForProjection: (
+  hold: RecordHold,
+  after: FeedPosition | null,
+  limit: number,
+) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesForProjectionImpl;
 
 // ---- the audit ----
 
@@ -1179,25 +1334,30 @@ export const registerAuditCheck: <C extends string>(
   check: AuditCheckSpec<C>,
 ) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerAuditCheckImpl;
 
-/** A finding of the audit: the bundle it concerns, the finding, and the projects the bundle's sight is restricted to
- *  (`null` for none), so that the finding reaches only those who may see the bundle. */
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+/** A finding of the audit: the bundle it concerns, the finding, and the projects the bundle's sight is restricted to as
+ *  the audit's context is shown them (`null` for none, or once released), so that the finding reaches only those who
+ *  may see the bundle. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type AuditFinding = {
   readonly bundle: Id<string>;
   readonly finding: Finding;
   readonly restrictedTo: readonly Id<string>[] | null;
 };
 
-/** Takes the record kernel, the bytes probe, the projects whose scopes it reads, a position to read after (0 for the
- *  start) and a limit, and runs, over that page of held bundles (read through the handles each package's hold was bound
- *  with: every team-wide scope, then the scope of each project given, in the order given), every gate check and every
- *  audit check that applies to each; returns what they found, with the position to read the next page after, or `null`
- *  when no bundle is left. Writes nothing. Its findings are what members are shown as Noticed
- *  items; where they are kept is not promised here. */
+/** Takes the record kernel, the call's context, the bytes probe, the projects whose scopes it reads, a position to read
+ *  after (0 for the start) and a limit, and runs, over that page of held bundles the context may see (read through the
+ *  handles each package's hold was bound with: every team-wide scope, then the scope of each project given that the
+ *  context sees, in the order given), every gate check and every audit check that applies to each, reading the record
+ *  as the context's sight allows; returns what they found, with the position to read the next page after, or `null`
+ *  when no bundle is left. The sight is applied in the statements that count and read the page. Writes nothing. Its
+ *  findings are what members are shown as Noticed items; where they are kept is not promised here. The scheduler's
+ *  context, which sees every project, audits the whole record. */
 // canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const auditPage: (
   record: RecordKernel,
+  ctx: CallContext,
   probe: BytesProbe,
   projects: readonly Id<string>[],
   after: number,

@@ -11,7 +11,7 @@ import {
   bundleHistory,
   cascade,
   changeState,
-  changesAfter,
+  changesForProjection,
   deleteBundle,
   type Promoted,
   promote,
@@ -178,7 +178,7 @@ export const Cases = casesObject({
       assert.equal(after.openAnnotations, 1);
       assert.equal(after.fields.annotations_open, 1);
       assert.deepEqual(
-        changesAfter(w.notes, null, 10).changes.map((change) => change.change),
+        changesForProjection(w.notes, null, 10).changes.map((change) => change.change),
         ["created", "annotated", "revised"],
       );
     },

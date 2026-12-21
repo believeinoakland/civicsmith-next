@@ -1,12 +1,13 @@
 // One owner's read for traversal: the ask checked, passed to the owner unchanged, and the answer judged against the
 // read's promise before it is returned. An answer that breaks the promise is refused whole, never trimmed.
 import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type PackageName, parseActor } from "@civicsmith/kernel-store";
 import type {
   AnswerNonconforming,
   AskMalformed,
+  Derivation,
   DimensionsReader,
   Grade,
   NeighboursAsk,
@@ -96,6 +97,22 @@ function conforms(page: unknown, dimension: Registered, owner: PackageName, ask:
   return true;
 }
 
+/** The most characters a derivation's method holds. */
+const METHOD_MAX = 512;
+
+/** A derivation as the contract states it: its method a text its owner wrote, not blank and at most `METHOD_MAX`
+ *  characters, kept verbatim (the old record's methods are sentences, such as "duties/met-by/1: a member's match of
+ *  the event to the occurrence, governing as of the date"); its as-of a calendar date or an instant, kept verbatim
+ *  (the old record's contradiction connections are derived as of the instant proposed). Either way the id the old
+ *  record made from them is made again. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+function derivationWellFormed(derivation: unknown): derivation is Derivation {
+  if (!isObject(derivation)) return false;
+  const { method, asOf } = derivation;
+  if (typeof method !== "string" || method.trim() === "" || [...method].length > METHOD_MAX) return false;
+  return typeof asOf === "string" && (isCalendarDate(asOf) || parseInstant(asOf).ok);
+}
+
 /** What every relationship an owner answers keeps whatever was asked: its grounds as its kind is graded, and a
  *  derivation exactly when its kind is derived, under the id made from it. */
 function itemConforms(item: Loose, kind: RegisteredKind): boolean {
@@ -103,8 +120,7 @@ function itemConforms(item: Loose, kind: RegisteredKind): boolean {
   // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
   if (kind.class !== "derived") return item.derivation === undefined;
   const derivation = item.derivation;
-  if (!isObject(derivation) || typeof derivation.method !== "string" || !CODE.test(derivation.method)) return false;
-  if (typeof derivation.asOf !== "string" || !isCalendarDate(derivation.asOf)) return false;
+  if (!derivationWellFormed(derivation)) return false;
   const made = derivedRelationshipId(kind.name, item.from as Id<string>, item.to as Id<string>, {
     method: derivation.method,
     asOf: derivation.asOf,
@@ -238,8 +254,7 @@ export function rederive(
   if (kind === undefined || kind.class !== "derived") return refuse("ask_malformed");
   if (typeof ask.from !== "string" || typeof ask.to !== "string" || !isObject(derivation))
     return refuse("ask_malformed");
-  if (typeof derivation.method !== "string" || !CODE.test(derivation.method)) return refuse("ask_malformed");
-  if (typeof derivation.asOf !== "string" || !isCalendarDate(derivation.asOf)) return refuse("ask_malformed");
+  if (!derivationWellFormed(derivation)) return refuse("ask_malformed");
 
   const answer: unknown = read(ctx, ask);
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
