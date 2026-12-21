@@ -530,7 +530,8 @@ export type TermMalformed = "term_malformed";
 
 /** Takes a package's handle, a bundle's id, the actor and a term in milliseconds, and leases the bundle to the actor
  *  until the term ends, renewing the actor's own lease; or refuses while another actor's lease is live. A lease
- *  expires by itself, without its holder. */
+ *  expires by itself, without its holder. A lease is kept in the scope of the handle that takes it, so a bundle is
+ *  leased through a handle in the bundle's own scope, where every actor seeking it looks. */
 // canon:f0tttn — Lease
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export const acquireLease: (
