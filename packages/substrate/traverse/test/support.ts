@@ -68,6 +68,8 @@ export type Held = {
   readonly cites?: readonly string[];
   readonly project?: string;
   readonly derivation?: Derivation;
+  /** Held at all times: answered timeless, its validity stating no bound. */
+  readonly timeless?: boolean;
 };
 
 /** A relationship of a fake owner's kind between two nodes. */
@@ -117,7 +119,8 @@ function answered(owner: Owner, item: Held, undetermined: boolean): Relationship
     to: id(item.to),
     kind: kind(item.kind),
     owner: pkg(owner.name),
-    valid: item.valid ?? days("2026-01-01", "2026-12-31"),
+    valid: item.timeless === true ? days(null, null) : (item.valid ?? days("2026-01-01", "2026-12-31")),
+    ...(item.timeless === true ? { timeless: true as const } : {}),
     grounds: { basis: { cites: (item.cites ?? []).map(id) }, grade, ...(ends === undefined ? {} : { ends }) },
     undeterminedAt: undetermined,
     ...(item.derivation === undefined ? {} : { derivation: item.derivation }),
@@ -137,7 +140,10 @@ function readOf(owner: Owner, log: NeighboursAsk[]) {
     for (const item of owner.holds) {
       if (!asked.includes(kind(item.kind)) || (item.from !== ask.node && item.to !== ask.node)) continue;
       if (item.project !== undefined && sight !== "all" && !sight.includes(id(item.project))) continue;
-      const holds = ask.at === null ? "in" : validAt(item.valid ?? days("2026-01-01", "2026-12-31"), ask.at);
+      const holds =
+        ask.at === null || item.timeless === true
+          ? "in"
+          : validAt(item.valid ?? days("2026-01-01", "2026-12-31"), ask.at);
       if (holds === "out") continue;
       matching.push(answered(owner, item, holds !== "in"));
     }

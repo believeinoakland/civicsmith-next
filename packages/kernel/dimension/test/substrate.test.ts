@@ -520,6 +520,8 @@ test("a re-derivation that answers another relationship than the one asked, or b
     ["marked undetermined", again({ undeterminedAt: true })],
     ["ungraded", again({ grounds: HUNCH })],
     ["a validity that is no validity", again({ valid: "always" })],
+    ["timeless with a stated bound", again({ timeless: true })],
+    ["timeless and marked undetermined", again({ timeless: true, valid: OPEN, undeterminedAt: true })],
     ["no relationship at all", "nothing"],
   ];
   for (const [why, answer] of broken) {
@@ -537,6 +539,20 @@ test("a re-derivation that answers another relationship than the one asked, or b
     const reader = registered(empty, () => answer as never);
     refusedWith(rederive(reader, ctx, SAMPLE, rederiveAsk), { code: "answer_nonconforming" }, why);
   }
+});
+
+const OPEN = { valid: { from: null, to: null } };
+
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+test("a timeless re-derivation, its validity stating no bound, stands unmarked", async () => {
+  const answer = again({ valid: OPEN, timeless: true, undeterminedAt: false });
+  const got = rederive(
+    registered(empty, () => ({ ok: true, value: answer })),
+    await context(),
+    SAMPLE,
+    rederiveAsk,
+  );
+  assert.deepEqual(got, { ok: true, value: answer });
 });
 
 test("a re-derivation closes registration, as a first neighbours read does", async () => {

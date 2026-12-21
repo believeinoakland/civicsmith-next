@@ -148,8 +148,9 @@ export type Truncation = {
 /** A walk's answer: the paths found, one for each relationship walked into a node at the level that first reaches
  *  it, extending the best path into the node it leaves (so every connection on a shortest path is listed once, and
  *  two equal paths through different middle nodes are not both carried beyond them), ordered fewest hops first, then
- *  the strongest weakest hop, then the earliest date the path holds from, then the hops' ids, which is a fact-based
- *  order and never a score; for a walk with an end, whether a path reaches it (`true`; an end that is the start is
+ *  the strongest weakest hop, then the earliest date the path holds from (a timeless hop sets none, so a path of
+ *  timeless hops holds always and comes first, and one whose start is not settled comes last), then the hops' ids,
+ *  which is a fact-based order and never a score; for a walk with an end, whether a path reaches it (`true`; an end that is the start is
  *  reached in no hop, with no path), none does (`false`), or none was found where the look was not complete, a bound
  *  having truncated it, a hub left a kind unexpanded or no kind being walked, so that its absence is undetermined
  *  (`null`); where none was found, the level it was looked for at (the record's meaning, as of the moment, to the
