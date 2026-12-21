@@ -1,0 +1,696 @@
+// Progressions: the team's declared flows, connection rules among them as two-stage progressions in one table, each an
+// append-only line of versions with their basis; the events and documents members place in their stages; and each
+// instance's stage readings and grade, derived on every read and never stored.
+import { bounds, type DateTime, type Due, evaluateRule, localDay, overdueOn } from "@civicsmith/found-civil-time";
+import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type JsonValue,
+  type Outcome,
+} from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
+import { type Actor, append, sql } from "@civicsmith/kernel-store";
+import {
+  type CitedPassage,
+  ENTITY_KINDS,
+  type EntityId,
+  entityOf,
+  type Page,
+  strongestByDocument,
+} from "@civicsmith/substrate-entities";
+import type {
+  Decision,
+  Definition,
+  DefinitionBasis,
+  Instance,
+  OverdueDerivation,
+  ProgressionKey,
+  Stage,
+  StageReading,
+  StageTiming,
+  StageUndetermined,
+} from "../contract.ts";
+import { order } from "./dates.ts";
+import {
+  parseDecide,
+  parseDeclareProgression,
+  parseDischarge,
+  parseInstancesFor,
+  parsePlace,
+  parseReadInstance,
+  parseReadProgression,
+} from "./declare.ts";
+import { inTransaction, isMember } from "./event-acts.ts";
+import { limitOk, PAGE_MAX } from "./event-reads.ts";
+import { entityHeld, eventIdOf, eventView, hypothesisFence, seenStanding, standing } from "./events.ts";
+import { hopGrade } from "./neighbours.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text } from "./shapes.ts";
+import { runIn, type TimeState } from "./state.ts";
+import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
+
+type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HOLDS: readonly string[] = ["one", "at_most_one", "any"];
+const REQUIRED: readonly string[] = ["always", "usually", "sometimes", "never", "unless_exception"];
+const UNITS: readonly string[] = ["days", "business_days", "months"];
+
+// ---- definitions ----
+
+/** One stage from outside, or `null` where it is not of its shape. */
+function stageOf(value: unknown): Stage | null {
+  if (!isObject(value)) return null;
+  if (!keysAre(value, ["key", "name", "after", "holds", "timing", "required"], ["obligation", "relation", "nature"]))
+    return null;
+  const key = idText(value.key);
+  const name = memberText(value.name, NAME_MAX);
+  const after = value.after;
+  if (key === null || name === null || !Array.isArray(after) || !after.every((a) => typeof a === "string")) return null;
+  if (typeof value.holds !== "string" || !HOLDS.includes(value.holds)) return null;
+  if (typeof value.required !== "string" || !REQUIRED.includes(value.required)) return null;
+  let timing: StageTiming | null = null;
+  if (value.timing !== null) {
+    const t = value.timing;
+    if (!isObject(t)) return null;
+    if (keysAre(t, ["due"]) && t.due === "before") timing = { due: "before" };
+    else if (keysAre(t, ["due", "amount", "unit"]) && t.due === "after") {
+      if (typeof t.amount !== "number" || !Number.isInteger(t.amount) || t.amount < 1 || t.amount > 3650) return null;
+      if (typeof t.unit !== "string" || !UNITS.includes(t.unit)) return null;
+      timing = { due: "after", amount: t.amount, unit: t.unit as "days" | "business_days" | "months" };
+    } else return null;
+  }
+  const obligation = value.obligation === undefined || value.obligation === null ? null : idText(value.obligation);
+  if (value.obligation !== undefined && value.obligation !== null && obligation === null) return null;
+  const relation =
+    value.relation === undefined || value.relation === null ? null : memberText(value.relation, NAME_MAX);
+  if (value.relation !== undefined && value.relation !== null && relation === null) return null;
+  const nature = value.nature ?? "referential";
+  if (nature !== "referential" && nature !== "temporal") return null;
+  return {
+    key,
+    name,
+    after: [...new Set(after as string[])],
+    holds: value.holds as Stage["holds"],
+    timing,
+    required: value.required as Stage["required"],
+    obligation: obligation as Id<string> | null,
+    relation,
+    nature,
+  };
+}
+
+/** Whether the stages form a flow: keys unique, every stage presupposed named, none presupposing itself, and no cycle
+ *  among them. */
+function flowOk(stages: readonly Stage[]): boolean {
+  const keys = new Set(stages.map((stage) => stage.key));
+  if (keys.size !== stages.length) return false;
+  if (stages.some((stage) => stage.after.some((a) => a === stage.key || !keys.has(a)))) return false;
+  const byKey = new Map(stages.map((stage) => [stage.key, stage]));
+  const visiting = new Set<string>();
+  const done = new Set<string>();
+  const cyclic = (key: string): boolean => {
+    if (done.has(key)) return false;
+    if (visiting.has(key)) return true;
+    visiting.add(key);
+    const found = (byKey.get(key)?.after ?? []).some(cyclic);
+    visiting.delete(key);
+    done.add(key);
+    return found;
+  };
+  return !stages.some((stage) => cyclic(stage.key));
+}
+
+/** A definition row as the contract's `Definition`. */
+function definitionOf(row: Readonly<Record<string, unknown>>): Definition {
+  return {
+    key: text(row.progression) as ProgressionKey,
+    name: text(row.name),
+    follows: json<string[]>(row.follows),
+    stages: json<Stage[]>(row.stages),
+    version: Number(row.version),
+    basis: json<DefinitionBasis>(row.basis),
+    by: text(row.author) as Actor,
+    at: text(row.made_at) as Instant,
+  };
+}
+
+/** The version asked of a progression (the current one for `null`), or `null` where none is held. */
+export function definition(state: TimeState, key: string, version: number | null): Definition | null {
+  const [row] =
+    version === null
+      ? state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} ORDER BY version DESC LIMIT 1`)
+      : state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} AND version = ${version}`);
+  return row === undefined ? null : definitionOf(row);
+}
+
+/** A basis from outside: `null` for none stated, or a statement and a citation (a passage, or a norm by its id). */
+function basisOf(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+): DefinitionBasis | null | "basis_missing" | "passage_unknown" {
+  if (value === null) return null;
+  if (!isObject(value) || !keysAre(value, [], ["statement", "cites"])) return "basis_missing";
+  const statement = memberText(value.statement);
+  if (statement === null || value.cites === undefined || value.cites === null) return "basis_missing";
+  const cites = value.cites;
+  if (isObject(cites) && keysAre(cites, ["norm"])) {
+    const norm = idText(cites.norm);
+    return norm === null ? "basis_missing" : { statement, cites: { norm: norm as Id<string> } };
+  }
+  const at = passage(cites);
+  if (at === null) return "basis_missing";
+  if (!state.sees(ctx, at.document)) return "passage_unknown";
+  return { statement, cites: at };
+}
+
+/** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
+ *  writes nothing. A revision names the version it revises, which must be the current one, and states its basis in
+ *  full; a first version may state none. */
+// canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
+// canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
+// canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
+// canon:585v47 — A connection rule is a progression of two stages, in one table
+// canon:v82hmg — The kinds of connection to look for are data members can view and edit
+export async function declareProgressionRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly definition: Definition; readonly wrote: boolean },
+  | "arguments_malformed"
+  | "not_a_member"
+  | "stages_malformed"
+  | "basis_missing"
+  | "version_not_current"
+  | "passage_unknown"
+> {
+  const args = parseDeclareProgression(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { key, follows, revises } = args.value;
+  const name = memberText(args.value.name, NAME_MAX);
+  if (!KEY.test(key) || name === null) return refuse("arguments_malformed");
+  if (!follows.every((kind) => (ENTITY_KINDS as readonly string[]).includes(kind)))
+    return refuse("arguments_malformed");
+  if (args.value.stages.length === 0 || args.value.stages.length > 100) return refuse("stages_malformed");
+  const stages: Stage[] = [];
+  for (const value of args.value.stages) {
+    const stage = stageOf(value);
+    if (stage === null) return refuse("stages_malformed");
+    stages.push(stage);
+  }
+  if (!flowOk(stages)) return refuse("stages_malformed");
+  const current = definition(state, key, null);
+  if ((current === null) !== (revises === null) || (current !== null && revises !== current.version))
+    return refuse("version_not_current");
+  const basis = basisOf(state, ctx, args.value.basis);
+  if (basis === "basis_missing" || basis === "passage_unknown") return refuse(basis);
+  if (current !== null && basis === null) return refuse("basis_missing");
+  const followed = [...new Set(follows)];
+  if (
+    current !== null &&
+    current.name === name &&
+    canonicalJson(current.follows as JsonValue) === canonicalJson(followed) &&
+    canonicalJson(current.stages as unknown as JsonValue) === canonicalJson(stages as unknown as JsonValue)
+  )
+    return accept({ definition: current, wrote: false });
+  const version = current === null ? 1 : current.version + 1;
+  const written = inTransaction(state, ctx, (tx) => {
+    must(
+      append(tx, DEFINITION, {
+        progression: key,
+        version,
+        name,
+        follows: canonicalJson(followed),
+        stages: canonicalJson(stages as unknown as JsonValue),
+        basis: canonicalJson((basis ?? { notStated: true }) as unknown as JsonValue),
+        author: ctx.caller,
+        made_at: state.now(),
+      }),
+      "a definition's version",
+    );
+    return accept(true);
+  });
+  if (!written.ok) return written;
+  return accept({ definition: definition(state, key, version) as Definition, wrote: true });
+}
+
+export async function readProgressionRun(
+  state: TimeState,
+  _ctx: CallContext,
+  given: unknown,
+): Answer<Definition, "arguments_malformed" | "progression_unknown"> {
+  const args = parseReadProgression(given);
+  if (!args.ok) return args;
+  const found = definition(state, args.value.key, args.value.version);
+  return found === null ? refuse("progression_unknown") : accept(found);
+}
+
+// ---- instances ----
+
+/** What an item placed in a stage reads as: an event's when and status, or a document, which has no when of its own
+ *  here. */
+type PlacedItem = {
+  readonly id: string;
+  readonly when: DateTime | null;
+  readonly canceled: boolean;
+  readonly grade: Grade;
+};
+
+/** An item as the call may see it, or `null` for an event it may not see: an event's when only where it may see the
+ *  governing attestation, and its grade likewise. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: string): PlacedItem | null {
+  const event = eventIdOf(item) === null ? null : standing(state, item);
+  if (event !== null) {
+    const view = eventView(state, ctx, event, true);
+    if (typeof view === "string") return null;
+    const governs = view.attestations.find((one) => one.governs);
+    return {
+      id: item,
+      when: view.when as DateTime | null,
+      canceled: view.status === "canceled",
+      grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
+    };
+  }
+  const strongest = strongestByDocument(state.entities, ctx, entity, PAGE_MAX);
+  const resolution = strongest.ok ? strongest.value.documents.find((doc) => doc.document === item) : undefined;
+  return {
+    id: item,
+    when: null,
+    canceled: false,
+    grade: resolution === undefined ? { scale: "connection", letter: null } : resolution.strongest.grade,
+  };
+}
+
+/** The stages that presuppose the stage, directly or not. */
+function later(stages: readonly Stage[], key: string): readonly string[] {
+  const found = new Set<string>();
+  let frontier = [key];
+  while (frontier.length > 0) {
+    const next = stages.filter((s) => s.after.some((a) => frontier.includes(a)) && !found.has(s.key)).map((s) => s.key);
+    for (const one of next) found.add(one);
+    frontier = next;
+  }
+  return [...found];
+}
+
+/** The local day a dated anchor falls on, in the jurisdiction's zone (the anchor's own where none is held), at day
+ *  precision; a band is kept as it is. `null` where the engine cannot read it. */
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+function localDayOf(state: TimeState, from: DateTime): DateTime | null {
+  if (from.precision === "day" || from.precision === "edtf") return from;
+  const span = bounds(from);
+  if ("refused" in span || span.earliest === null) return null;
+  const zone = state.zone() ?? from.zone;
+  const day = localDay(span.earliest, zone);
+  return typeof day === "string" ? { value: day, precision: "day", zone } : null;
+}
+
+/** How a stage's due is counted from its anchor's when: the anchor's local day itself, or an interval after it on the
+ *  local calendar, counted by `found/civil-time`. */
+// canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
+function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
+  if (timing.due === "before") return localDayOf(state, from);
+  const rule =
+    timing.unit === "months"
+      ? { units: "months", amount: timing.amount, direction: "forward" }
+      : {
+          units: "days",
+          amount: timing.amount,
+          count: timing.unit === "business_days" ? "business" : "calendar",
+          direction: "forward",
+        };
+  const counted = evaluateRule({ rule, anchor: from, jurisdiction: state.jurisdiction() });
+  return "due" in counted ? counted.due : null;
+}
+
+/** The last candidate of a due, the day by which it is past on every reading. */
+const latestOf = (due: Due): DateTime =>
+  "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
+
+/** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
+ *  undetermined. */
+function basisUndetermined(state: TimeState, ctx: CallContext, basis: DefinitionBasis, at: DateTime): boolean {
+  if (!("statement" in basis) || !("norm" in basis.cites)) return false;
+  const resolver = state.slots.inForce;
+  if (resolver === null) return true;
+  const read = resolver(ctx, basis.cites.norm, at as never);
+  return !read.ok || read.value === null || read.value.inForce !== "in";
+}
+
+/** One stage's reading and, where overdue, how it was derived. */
+type Read = { readonly reading: StageReading; readonly derivation: OverdueDerivation | null };
+
+/** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
+ *  item's own date), missing while a later stage is present, skipped with or without its exception document, owed
+ *  nothing because the event it follows was canceled, or undetermined with why. */
+// canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
+// canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+// canon:xfekpe — A later stage present and an earlier one absent is a finding
+// canon:7t12ha — A skipped stage is a finding only without an exception document
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
+// canon:wd6bzt — A time limit on an expected document raises a question, never asserts a violation
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+// canon:r6qz6p — A statement of absence names the search level it was found at
+// canon:1c53r8 — Absence is never an event
+function readStages(
+  state: TimeState,
+  ctx: CallContext,
+  def: Definition,
+  entity: EntityId,
+): { readonly reads: readonly Read[]; readonly items: readonly PlacedItem[] } {
+  const placed = new Map<string, PlacedItem[]>();
+  for (const row of state.rows(
+    sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+  )) {
+    const item = placedItem(state, ctx, entity, text(row.item));
+    if (item === null) continue;
+    const list = placed.get(text(row.stage)) ?? [];
+    list.push(item);
+    placed.set(text(row.stage), list);
+  }
+  const discharged = new Set(
+    state
+      .rows(sql`SELECT DISTINCT stage FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity}`)
+      .map((row) => text(row.stage)),
+  );
+  const now = instantAt(state.nowMs(), "second");
+  const reads = def.stages.map((stage): Read => {
+    const items = placed.get(stage.key) ?? [];
+    const base = { stage: stage.key, placed: items.map((item) => item.id as Id<string>) };
+    const read = (
+      reading: Omit<StageReading, "stage" | "placed">,
+      derivation: OverdueDerivation | null = null,
+    ): Read => ({ reading: { ...base, ...reading }, derivation });
+    const anchors = stage.after.flatMap((key) => placed.get(key) ?? []);
+    if (items.length > 0) {
+      // A present stage and the one it presupposes, both dated, whose dates do not settle their order at their
+      // precision: the pair reads "order undetermined", never a finding. An item with no date of its own here (a
+      // document) orders nothing, and a pair whose dates settle the order is not judged further.
+      // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
+      // canon:w3aqjp — A stage observed out of order is not derived
+      const unsettled = items.some(
+        (item) =>
+          item.when !== null &&
+          anchors.some((before) => before.when !== null && order(before.when, item.when) === "undetermined"),
+      );
+      return unsettled
+        ? read({ state: "undetermined", due: null, why: "order_undetermined", level: null })
+        : read({ state: "present", due: null, why: null, level: null });
+    }
+    if (anchors.some((item) => item.canceled))
+      return read({ state: "owes_nothing", due: null, why: null, level: null });
+    if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0)) {
+      if (discharged.has(stage.key))
+        return read({ state: "skipped_with_exception", due: null, why: null, level: null });
+      return stage.required === "unless_exception"
+        ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
+        : read({ state: "missing", due: null, why: null, level: "meaning" });
+    }
+    if (stage.timing === null || anchors.length === 0)
+      return read({ state: "not_yet_due", due: null, why: null, level: null });
+    const anchor = anchors.find((item) => item.when !== null);
+    if (anchor === undefined || anchor.when === null)
+      return read({ state: "undetermined", due: null, why: "anchor_undated", level: null });
+    const due = stageDue(state, stage.timing, anchor.when);
+    if (due === null) return read({ state: "undetermined", due: null, why: "calendar_undetermined", level: null });
+    const last = latestOf(due);
+    const passed = overdueOn({ due, at: now, side: "body" });
+    if (passed === "not_overdue") return read({ state: "not_yet_due", due: last, why: null, level: null });
+    if (passed !== "overdue")
+      return read({ state: "undetermined", due: last, why: "calendar_undetermined", level: null });
+    if (basisUndetermined(state, ctx, def.basis, last))
+      return read({ state: "undetermined", due: last, why: "basis_undetermined" as StageUndetermined, level: null });
+    return read(
+      { state: "overdue", due: last, why: null, level: "meaning" },
+      { from: anchor.id as Id<string>, fromWhen: anchor.when, timing: stage.timing, due: last },
+    );
+  });
+  return { reads, items: [...placed.values()].flat() };
+}
+
+/** The decisions recorded on the progression's questions, the latest per stage, each saying whether it is about the
+ *  current version. */
+// canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
+// canon:ykvds9 — After a revision the question reopens at the new version, carrying the earlier decision
+function decisionsOf(state: TimeState, def: Definition): readonly Decision[] {
+  const latest = new Map<string, Decision>();
+  for (const row of state.rows(sql`SELECT * FROM ${DECISION} WHERE progression = ${def.key} ORDER BY seq`))
+    latest.set(text(row.stage), {
+      stage: text(row.stage),
+      decision: text(row.decision) as Decision["decision"],
+      version: Number(row.version),
+      current: Number(row.version) === def.version,
+      by: text(row.author) as Actor,
+      at: text(row.made_at) as Instant,
+      reason: text(row.reason),
+    });
+  return [...latest.values()].sort((a, b) => (a.stage < b.stage ? -1 : 1));
+}
+
+/** The instance a progression and an entity make, read against the current version at the moment asked. */
+// canon:52k8h8 — Instance
+// canon:ywy608 — An instance inherits the weakest connection grade along its chain
+// canon:7weyrg — An instance and each finding read from it name the definition's version
+export function instanceOf(
+  state: TimeState,
+  ctx: CallContext,
+  def: Definition,
+  entity: EntityId,
+): {
+  readonly instance: Instance;
+  readonly overdue: readonly { readonly stage: string; readonly derivation: OverdueDerivation }[];
+} {
+  const { reads, items } = readStages(state, ctx, def, entity);
+  const grade = items.reduce<Grade | null>(
+    (weakest, item) => (weakest === null ? item.grade : weakerGrade(weakest, item.grade)),
+    null,
+  );
+  return {
+    instance: {
+      progression: def.key,
+      version: def.version,
+      entity,
+      stages: reads.map((r) => r.reading),
+      grade,
+      decisions: decisionsOf(state, def),
+    },
+    overdue: reads.flatMap((r) =>
+      r.derivation === null ? [] : [{ stage: r.reading.stage, derivation: r.derivation }],
+    ),
+  };
+}
+
+/** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */
+// canon:1t7tht — An instance is assembled by following one entity
+function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
+  if (def.follows.length === 0) return true;
+  const found = entityOf(state.entities, ctx, entity);
+  return found.ok && def.follows.includes(found.value.kind);
+}
+
+/** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
+ *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
+ *  argument not of its type. */
+// canon:1t7tht — An instance is assembled by following one entity
+export async function placeInStageRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Instance,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "progression_unknown"
+  | "entity_unknown"
+  | "stage_unknown"
+  | "stage_full"
+  | "event_unknown"
+  | "passage_unknown"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable"
+> {
+  const args = parsePlace(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const def = definition(state, args.value.progression, null);
+  if (def === null) return refuse("progression_unknown");
+  const entity = entityHeld(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  if (!followed(state, ctx, def, entity)) return refuse("arguments_malformed");
+  const stage = def.stages.find((s) => s.key === args.value.stage);
+  if (stage === undefined) return refuse("stage_unknown");
+  const item = idText(args.value.item);
+  if (item === null) return refuse("arguments_malformed");
+  const event = eventIdOf(item);
+  const placed: string | null = event !== null ? seenStanding(state, ctx, event) : state.sees(ctx, item) ? item : null;
+  if (placed === null) return refuse(event !== null ? "event_unknown" : "passage_unknown");
+  const fence = hypothesisFence(state, [entity, item]);
+  if (fence !== null) return fence;
+  const held = state
+    .rows(
+      sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
+    )
+    .map((row) => text(row.item));
+  if (!held.includes(placed)) {
+    if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
+    const done = inTransaction(state, ctx, (tx) => {
+      runIn(
+        tx,
+        sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, author, made_at) VALUES (${def.key}, ${entity}, ${stage.key}, ${placed}, ${ctx.caller}, ${state.now()})`,
+      );
+      return accept(true);
+    });
+    if (!done.ok) return done;
+    await arm(state.scheduler);
+  }
+  return accept(instanceOf(state, ctx, def, entity).instance);
+}
+
+/** Records the exception document that makes skipping a stage lawful, and why. */
+// canon:6t0d38 — Exception document
+// canon:7t12ha — A skipped stage is a finding only without an exception document
+export async function dischargeStageRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Instance,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "progression_unknown"
+  | "entity_unknown"
+  | "stage_unknown"
+  | "passage_unknown"
+  | "text_malformed"
+> {
+  const args = parseDischarge(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const def = definition(state, args.value.progression, null);
+  if (def === null) return refuse("progression_unknown");
+  const entity = entityHeld(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  if (!def.stages.some((s) => s.key === args.value.stage)) return refuse("stage_unknown");
+  const document = typeof args.value.document === "string" ? idText(args.value.document) : passage(args.value.document);
+  if (document === null) return refuse("arguments_malformed");
+  const cited: CitedPassage | string = document;
+  const id = typeof cited === "string" ? cited : cited.document;
+  if (!state.sees(ctx, id)) return refuse("passage_unknown");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const stage = args.value.stage;
+  const done = inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${reason}, ${ctx.caller}, ${state.now()})`,
+    );
+    return accept(true);
+  });
+  return done.ok ? accept(instanceOf(state, ctx, def, entity).instance) : done;
+}
+
+/** Records a member's decision on the question gathered for a progression and stage, about the version the member
+ *  saw, which must be the current one. */
+// canon:drcy2j — Derived questions are gathered one per progression and stage
+// canon:p7atyb — A decision records the definition's version the member saw, and is refused if that version is not current
+export async function decideQuestionRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Decision,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "progression_unknown"
+  | "stage_unknown"
+  | "version_not_current"
+  | "text_malformed"
+> {
+  const args = parseDecide(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { decision, version } = args.value;
+  if (decision !== "dismissed" && decision !== "kept") return refuse("arguments_malformed");
+  const def = definition(state, args.value.progression, null);
+  if (def === null) return refuse("progression_unknown");
+  if (!def.stages.some((s) => s.key === args.value.stage)) return refuse("stage_unknown");
+  if (version !== def.version) return refuse("version_not_current");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  const at = state.now();
+  const stage = args.value.stage;
+  const done = inTransaction(state, ctx, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${DECISION} (progression, stage, version, decision, reason, author, made_at) VALUES (${def.key}, ${stage}, ${version}, ${decision}, ${reason}, ${ctx.caller}, ${at})`,
+    );
+    return accept(true);
+  });
+  if (!done.ok) return done;
+  return accept({ stage, decision, version, current: true, by: ctx.caller, at, reason });
+}
+
+export async function readInstanceRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Instance, "arguments_malformed" | "progression_unknown" | "entity_unknown"> {
+  const args = parseReadInstance(given);
+  if (!args.ok) return args;
+  const def = definition(state, args.value.progression, null);
+  if (def === null) return refuse("progression_unknown");
+  const entity = entityHeld(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_unknown");
+  return accept(instanceOf(state, ctx, def, entity).instance);
+}
+
+/** A page of the instances the entities given are followed in, by entity and then progression. */
+export async function instancesForRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<Instance>, "arguments_malformed" | "position_malformed"> {
+  const args = parseInstancesFor(given);
+  if (!args.ok) return args;
+  if (!limitOk(args.value.limit) || args.value.over.length > PAGE_MAX) return refuse("arguments_malformed");
+  const after = args.value.after;
+  if (after !== null && !/^[^|]+\|[a-z0-9-]+$/.test(after)) return refuse("position_malformed");
+  const over = canonicalJson([...new Set(args.value.over)]);
+  const pairs = state
+    .rows(
+      sql`SELECT DISTINCT entity, progression FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) ORDER BY entity, progression`,
+    )
+    .map((row) => ({
+      entity: text(row.entity) as EntityId,
+      progression: text(row.progression),
+      key: `${text(row.entity)}|${text(row.progression)}`,
+    }))
+    .filter((pair) => after === null || pair.key > after);
+  const page = pairs.slice(0, args.value.limit);
+  const last = page[page.length - 1];
+  return accept({
+    items: page.flatMap((pair) => {
+      const def = definition(state, pair.progression, null);
+      return def === null ? [] : [instanceOf(state, ctx, def, pair.entity).instance];
+    }),
+    next: pairs.length > page.length && last !== undefined ? last.key : null,
+  });
+}
+
+/** Every instance any placement makes, for the overdue scan. */
+export function everyInstance(
+  state: TimeState,
+): readonly { readonly progression: string; readonly entity: EntityId }[] {
+  return state
+    .rows(sql`SELECT DISTINCT progression, entity FROM ${PLACEMENT} ORDER BY progression, entity`)
+    .map((row) => ({ progression: text(row.progression), entity: text(row.entity) as EntityId }));
+}

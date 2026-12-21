@@ -1,0 +1,232 @@
+// Sight in the acts and the derived reads: an event the call may not see is unknown to every act, which writes
+// nothing; an attestation it may not see is no part of the event to it; and the order of two events and an instance's
+// stages are read from the dates the call may see.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addParticipant,
+  aliasAct,
+  attest,
+  chooseGoverning,
+  correctParticipant,
+  declareProgression,
+  eventForAct,
+  holdEvent,
+  mergeEvents,
+  placeInStage,
+  readEvent,
+  readInstance,
+  relateEvents,
+  sequence,
+  setStatus,
+  setWhere,
+  splitEvent,
+} from "../../contract.ts";
+import {
+  act,
+  datedFact,
+  document,
+  entity,
+  event,
+  refusedWith,
+  testimony,
+  value,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
+
+/** An event Ann holds from two dated facts of a document restricted to her project, which Bo may not see. */
+async function hiddenEvent(w: World) {
+  const hidden = document(w, true);
+  const first = await datedFact(w, hidden, "2026-11-01", "meeting", "B", 1);
+  const second = await datedFact(w, hidden, "2026-11-03", "meeting", "B", 2);
+  const held = await wrote(w, holdEvent, {
+    kind: "meeting",
+    status: "scheduled",
+    attestation: { datedFact: first.id, passage: null },
+    where: null,
+    concerns: [],
+    within: null,
+  });
+  return wrote(w, attest, { event: held.id, attestation: { datedFact: second.id, passage: null } });
+}
+
+export const Cases = casesObject({
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "every act on an event the call may not see is refused as unknown, and writes nothing": async (s) => {
+    const w = await world(s);
+    const held = await hiddenEvent(w);
+    const other = await event(w, "vote", "2026-11-02");
+    const person = await entity(w, "person", "Sam Ortiz");
+    const before = value(await act(w, readEvent, { event: held.id }));
+    const second = before.attestations[1]?.id;
+    const bo = w.ctx.bo;
+    refusedWith(
+      await act(w, chooseGoverning, { event: held.id, attestation: second, reason: "The later notice." }, bo),
+      "event_unknown",
+    );
+    refusedWith(await act(w, attest, { event: held.id, attestation: testimony("I heard.") }, bo), "event_unknown");
+    refusedWith(
+      await act(w, setWhere, { event: held.id, where: { stated: "City Hall" }, attestation: testimony("x") }, bo),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, setStatus, { event: held.id, status: "canceled", attestation: testimony("x") }, bo),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(
+        w,
+        addParticipant,
+        { event: held.id, entity: person, role: "present", attestation: second, vote: null },
+        bo,
+      ),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, mergeEvents, { keep: other.id, absorb: held.id, reason: "One meeting." }, bo),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, splitEvent, { event: held.id, attestations: [second], reason: "Two meetings." }, bo),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, relateEvents, { from: other.id, to: held.id, kind: "answers", attestation: testimony("x") }, bo),
+      "event_unknown",
+    );
+    refusedWith(await act(w, aliasAct, { act: "ACT-1", event: held.id }, bo), "event_unknown");
+    await wrote(w, aliasAct, { act: "ACT-2", event: held.id });
+    assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2" }, bo)), { event: null }, "nor through an alias");
+    assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2" })), { event: held.id });
+    refusedWith(
+      await act(
+        w,
+        holdEvent,
+        {
+          kind: "vote",
+          status: "scheduled",
+          attestation: testimony("x"),
+          where: null,
+          concerns: [held.id],
+          within: null,
+        },
+        bo,
+      ),
+      "event_unknown",
+    );
+    const part = await wrote(w, addParticipant, {
+      event: held.id,
+      entity: person,
+      role: "present",
+      attestation: second,
+      vote: null,
+    });
+    const someone = await entity(w, "person", "Sam Ortega");
+    refusedWith(
+      await act(w, correctParticipant, { participant: part.id, entity: someone, reason: "Another Sam." }, bo),
+      "part_unknown",
+    );
+    const after = value(await act(w, readEvent, { event: held.id }));
+    assert.deepEqual(after, { ...before, participants: [part], aliases: ["ACT-2"] }, "nothing Bo tried was written");
+    assert.deepEqual(after.when, { value: "2026-11-01", precision: "day", zone: "America/Los_Angeles" });
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an attestation the call may not see is no part of the event to it, and its date orders nothing": async (s) => {
+    const w = await world(s);
+    const held = await hiddenEvent(w);
+    const hiddenAttestation = held.attestations[1]?.id;
+    const seenToo = await wrote(w, attest, { event: held.id, attestation: testimony("I was there.", "2026-11-05") });
+    const own = seenToo.attestations[2]?.id;
+    const later = await event(w, "vote", "2026-11-20");
+    const bo = w.ctx.bo;
+    const asBo = value(await act(w, readEvent, { event: held.id }, bo));
+    assert.deepEqual(
+      [asBo.when, asBo.attestations.map((one) => one.id)],
+      [null, [own]],
+      "Bo sees the testimony, and no when: the governing attestation is hidden from him",
+    );
+    refusedWith(
+      await act(w, chooseGoverning, { event: held.id, attestation: hiddenAttestation, reason: "x" }, bo),
+      "part_unknown",
+    );
+    refusedWith(
+      await act(w, splitEvent, { event: held.id, attestations: [hiddenAttestation], reason: "x" }, bo),
+      "part_unknown",
+    );
+    refusedWith(
+      await act(w, setWhere, { event: held.id, where: { stated: "Hall" }, attestation: hiddenAttestation }, bo),
+      "part_unknown",
+    );
+    assert.deepEqual(value(await act(w, sequence, { a: held.id, b: later.id })), {
+      order: "before",
+      by: "dates",
+      precedes: null,
+    });
+    assert.deepEqual(
+      value(await act(w, sequence, { a: held.id, b: later.id }, bo)),
+      { order: "undetermined", by: null, precedes: null },
+      "a hidden date orders nothing for Bo",
+    );
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
+  "an instance's stages are read from the items and dates the call may see": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, declareProgression, {
+      key: "meetings",
+      name: "Meetings",
+      follows: ["body"],
+      stages: [
+        { key: "meeting", name: "meeting", after: [], holds: "one", timing: null, required: "always" },
+        {
+          key: "minutes",
+          name: "minutes",
+          after: ["meeting"],
+          holds: "any",
+          timing: { due: "after", amount: 10, unit: "days" },
+          required: "always",
+        },
+      ],
+      basis: null,
+      revises: null,
+    });
+    const held = await hiddenEvent(w);
+    refusedWith(
+      await act(
+        w,
+        placeInStage,
+        { progression: "meetings", entity: council, stage: "meeting", item: held.id },
+        w.ctx.bo,
+      ),
+      "event_unknown",
+    );
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: held.id });
+    const asAnn = value(await act(w, readInstance, { progression: "meetings", entity: council }));
+    assert.deepEqual(
+      asAnn.stages.map((one) => [one.stage, one.state, one.placed]),
+      [
+        ["meeting", "present", [held.id]],
+        ["minutes", "overdue", []],
+      ],
+    );
+    assert.equal(asAnn.grade?.letter, "B");
+    const asBo = value(await act(w, readInstance, { progression: "meetings", entity: council }, w.ctx.bo));
+    assert.deepEqual(
+      [asBo.stages.map((one) => [one.stage, one.state, one.placed, one.due]), asBo.grade],
+      [
+        [
+          ["meeting", "not_yet_due", [], null],
+          ["minutes", "not_yet_due", [], null],
+        ],
+        null,
+      ],
+      "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
+    );
+  },
+});
