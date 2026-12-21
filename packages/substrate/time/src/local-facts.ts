@@ -39,7 +39,12 @@ type Office = { readonly role: string; readonly body: string } | { readonly venu
 
 /** How long a confirmation lasts: a holiday year's until that year ends; an office's hours and a zone 183 days. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 const LAPSE_DAYS = 183;
+
+/** The month and day of the year before from which a coming year's holidays are due for confirmation. */
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
+const COMING_YEAR_DUE_FROM = "11-01";
 
 const PROFILE = /^[a-z0-9][a-z0-9-]*$/;
 const LIST = /^[a-z][a-z0-9_]*$/;
@@ -226,12 +231,23 @@ const dayIn = (instant: string, zone: string | null): string | null => {
   return typeof day === "string" ? day : null;
 };
 
+/** The coming year, whose holidays are due for confirmation from 1 November of the year before on the profile's local
+ *  day; `null` before that day, or where the profile's zone is not one the engine knows. */
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
+export function comingYearDue(state: TimeState): number | null {
+  const today = dayIn(instantAt(state.nowMs(), "second"), state.zone());
+  if (today === null) return null;
+  const year = Number(today.slice(0, 4));
+  return today >= `${today.slice(0, 4)}-${COMING_YEAR_DUE_FROM}` ? year + 1 : null;
+}
+
 /** A fact's status, the value governing here, the acts and the day its confirmation lapses: absent where the active
  *  profiles hold none; disputed, corrected or confirmed by the latest act; unconfirmed with no act, where the value
  *  confirmed no longer governs, or where the confirmation lapsed on the profile's local day. */
 // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
 // canon:rhp9m3 — Confirmation, of a local fact
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export function localFactOf(state: TimeState, path: LocalFactPath, parts: FactParts): LocalFact {
   const view = state.jurisdiction().view as unknown as Loose;
   const held = factIn(view, parts);

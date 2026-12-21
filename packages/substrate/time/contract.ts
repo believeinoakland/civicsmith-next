@@ -1281,8 +1281,10 @@ export type DeadlinesRead = {
 
 /** Takes a position and a limit, and answers a page of the local facts a live deadline reads that are due for
  *  confirmation, their confirmation lapsed or never made: the facts each registered source's live deadlines are
- *  counted on (its rule's calendar, through the governing lines), with what the sources answered. */
+ *  counted on (its rule's calendar, through the governing lines), and, from 1 November on the profile's local day,
+ *  the coming year's holidays of each calendar they are counted on, with what the sources answered. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
 export const factsDue: Op<
   { readonly after: string | null; readonly limit: number },
   Page<LocalFact> & { readonly read: DeadlinesRead },

@@ -113,10 +113,28 @@ export const CONTRACT_KINDS: readonly ContractKind[] = CONTRACT_KINDSImpl;
 /** A version's number within its instrument: 1 for the first text held, each amendment the next. */
 export type VersionNumber = Branded<number, "VersionNumber">;
 
-/** A clause as an obligation cites it: the instrument's key, the version and the clause's section path. */
+/** What the instrument key of a contract whose body publishes no number reads: unpublished at source, never
+ *  undetermined. */
+// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+export type UnpublishedAtSource = "unpublished_at_source";
+
+/** The instrument of a contract whose body publishes no number, held from the captured text of the contract: its key
+ *  reads unpublished at source, and it names the contract whose terms it is, since no number names it. */
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+// canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
+export type UnpublishedInstrument = { readonly key: UnpublishedAtSource; readonly contract: EntityId };
+
+/** The instrument a contract's terms are held as: its key composed from the profiles and the citation, or, where the
+ *  body publishes no number, the instrument whose key reads unpublished at source. */
+// canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
+export type ContractInstrument = InstrumentKey | UnpublishedInstrument;
+
+/** A clause as an obligation cites it: the instrument (its key, or the unpublished instrument naming its contract), the
+ *  version and the clause's section path. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 export type ClauseRef = {
-  readonly instrument: InstrumentKey;
+  readonly instrument: ContractInstrument;
   readonly version: VersionNumber;
   readonly path: PortionPath;
 };
@@ -178,15 +196,15 @@ export type Period = {
   readonly extended: AsJson<Validity>;
 };
 
-/** A contract's own record: the contract entity it is keyed by, its kind, its terms (the instrument's key and its
- *  versions, oldest first; `null` while no text is held) and its period. It holds no value and no party. */
+/** A contract's own record: the contract entity it is keyed by, its kind, its terms (the instrument and its versions,
+ *  oldest first; `null` while no text is held) and its period. It holds no value and no party. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
 // canon:1wwb06 — Each fact about a contract lives in its owner's home
 export type ContractRecord = {
   readonly contract: EntityId;
   readonly kind: ContractKind;
-  readonly terms: { readonly instrument: InstrumentKey; readonly versions: readonly TermsVersion[] } | null;
+  readonly terms: { readonly instrument: ContractInstrument; readonly versions: readonly TermsVersion[] } | null;
   readonly period: Period;
 };
 
@@ -209,13 +227,8 @@ export type PassageUnknown = "passage_unknown";
 /** A reason is blank or longer than its limit. */
 export type TextMalformed = "text_malformed";
 /** The instrument's key cannot be composed from the profiles and the citation, for one of the reasons `found/passages`'
- *  `InstrumentKeyUndetermined` names. */
+ *  `InstrumentKeyUndetermined` names, and the citation is not of a body whose number is unpublished at source. */
 export type InstrumentKeyUnresolved = "instrument_key_unresolved";
-/** The citation names the contracts source of a body the profiles mark as publishing no contract or purchase order
- *  numbers, and states no number the key can be composed from: its number reads unpublished at source, never as
- *  undetermined. */
-// canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
-export type UnpublishedAtSource = "unpublished_at_source";
 /** The instrument's key composed is already the key of another contract's terms. */
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
 export type InstrumentHeld = "instrument_held";
@@ -253,9 +266,12 @@ export const setKind: Op<
 /** Takes a contract, the citation its text is known by (from which, with the profiles, the instrument's key is
  *  composed on the first version), the passages of the held text, the document that amends it (`null` for the first)
  *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the
- *  caller's act. */
+ *  caller's act. Where the citation names the contracts source of a body the profiles mark as publishing no contract
+ *  or purchase order numbers and states no number, the terms are held all the same, from the captured text cited by
+ *  document and passage, under the instrument whose key reads unpublished at source. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+// canon:dfzs9q — A contract whose body publishes no number is held from its captured text
 export const holdTerms: Op<
   {
     readonly contract: string;
@@ -264,13 +280,12 @@ export const holdTerms: Op<
     readonly amendedBy: string | null;
     readonly follows: number | null;
   },
-  { readonly instrument: InstrumentKey; readonly version: VersionNumber },
+  { readonly instrument: ContractInstrument; readonly version: VersionNumber },
   | ArgumentsMalformed
   | NotAContract
   | RecordAbsent
   | PassageUnknown
   | InstrumentKeyUnresolved
-  | UnpublishedAtSource
   | InstrumentHeld
   | VersionUnknown
   | VersionStale,

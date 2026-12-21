@@ -404,14 +404,62 @@ export const Cases = casesObject({
       const due = value(await act(w, factsDue, { after: null, limit: 10 }));
       assert.deepEqual(
         due.items.map((f) => f.path),
-        ["test-harbor/holidays/2026", "test-harbor/time_zone"],
+        ["test-harbor/holidays/2026", "test-harbor/holidays/2027", "test-harbor/time_zone"],
+        "on 21 December the coming year's holidays are due too",
       );
       assert.deepEqual(due.read, { sources: 2, refused: [{ source: "action", code: "clocks_closed" }] });
       await wrote(w, actOnLocalFact, { path: "test-harbor/time_zone", act: "confirm", value: null, how: "Checked." });
+      await wrote(w, actOnLocalFact, { path: "test-harbor/holidays/2027", act: "confirm", value: null, how: "Read." });
       const page = value(await act(w, factsDue, { after: null, limit: 1 }));
       assert.deepEqual([page.items.map((f) => f.path), page.next], [["test-harbor/holidays/2026"], null]);
       refusedWith(await act(w, factsDue, { after: "nowhere", limit: 1 }), "position_malformed");
       refusedWith(await act(w, factsDue, { after: null, limit: 0 }), "arguments_malformed");
+    },
+
+  // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
+  "a calendar a live deadline is counted on is due for the coming year from 1 November, on the profile's local day":
+    async (s) => {
+      /** The day the one live deadline is counted from, five business days on the town's calendar. */
+      let anchor = "2026-10-20";
+      const w = await world(s, {
+        before: (time) =>
+          value(
+            registerLiveDeadlines(time, "obligations", () => ({
+              ok: true,
+              value: [
+                {
+                  deadline: "occ-1",
+                  ask: {
+                    basis: "rule",
+                    rule: "records_answer",
+                    anchor: { at: { value: anchor, precision: "day", zone: "America/Los_Angeles" } },
+                    office: null,
+                  },
+                },
+              ],
+            })),
+          ),
+      });
+      const holidays = async () =>
+        value(await act(w, factsDue, { after: null, limit: 10 }))
+          .items.map((f) => f.path)
+          .filter((path) => path.includes("/holidays/"));
+      // Midnight of 1 November in Los Angeles is 07:00 UTC, daylight time lasting until two that morning.
+      w.clock.set(Date.UTC(2026, 10, 1, 6, 59, 59));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026"], "1 November in UTC, still 31 October locally");
+      w.clock.set(Date.UTC(2026, 10, 1, 7, 0, 0));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026", "test-harbor/holidays/2027"]);
+      await wrote(w, actOnLocalFact, { path: "test-harbor/holidays/2027", act: "confirm", value: null, how: "Read." });
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026"], "confirmed, it is no longer due");
+      // A count that reaches into the coming year reads its calendar before 1 November, so it is listed then.
+      w.clock.set(Date.UTC(2026, 9, 1, 12, 0, 0));
+      anchor = "2026-12-28";
+      await wrote(w, actOnLocalFact, { path: "test-harbor/holidays/2027", act: "dispute", value: null, how: "Odd." });
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2026", "test-harbor/holidays/2027"]);
+      // The profiles hold no calendar for 2028, so none is listed as due for it.
+      anchor = "2027-03-01";
+      w.clock.set(Date.UTC(2027, 10, 2, 12, 0, 0));
+      assert.deepEqual(await holidays(), ["test-harbor/holidays/2027"]);
     },
 
   "with no live deadline registered, the reads say no source is registered": async (s) => {
