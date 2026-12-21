@@ -346,8 +346,11 @@ export function judgeFact(
 const partyIds = (party: Party) =>
   party.stated ? [party.entity, party.fund, party.account] : ([null, null, null] as const);
 
-/** Holds a judged fact in the transaction under a new id, as the actor's, and marks the detectors due; answers its id.
- *  The figure is held as `found/calc` read it, never as a number. */
+/** Which sides' identifiers resolved, through entities, to the entity the side names when the fact was written. */
+export type Matched = { readonly payer: boolean; readonly payee: boolean };
+
+/** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched, and
+ *  marks the detectors due; answers its id. The figure is held as `found/calc` read it, never as a number. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export function holdFact(
   state: MoneyState,
@@ -356,6 +359,7 @@ export function holdFact(
   by: string,
   machine: boolean,
   rowKey: string | null,
+  matched: Matched,
 ): MoneyFactId {
   const id = must(allocateId(tx, MONEY_FACT_ID, state.year(), null), "a fact's id") as MoneyFactId;
   const [payerEntity, payerFund, payerAccount] = partyIds(fact.payer);
@@ -363,7 +367,7 @@ export function holdFact(
   const fiscal = fact.period.period.fiscal;
   runIn(
     tx,
-    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, method, inquiry, author, made_at, machine) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0})`,
+    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0})`,
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
   markDetectorsDue(state, tx);

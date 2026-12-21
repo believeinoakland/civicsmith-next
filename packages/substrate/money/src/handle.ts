@@ -19,7 +19,7 @@ import type {
   SlotClosed,
 } from "../contract.ts";
 import { contractMoney, debtService } from "./checks.ts";
-import { concernsOf, factSeen, flowEnd, withdrawnOf } from "./facts.ts";
+import { concernsSeen, factSeen, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
 import { json, text } from "./shapes.ts";
@@ -104,7 +104,7 @@ export function moneyLane(money: Money): TimelineSource {
     for (const id of [...ids].sort()) {
       const [row] = served.rows(sql`SELECT * FROM ${FACT} WHERE id = ${id}`);
       if (row === undefined || withdrawnOf(served, id) !== null || !factSeen(served, ctx, row)) continue;
-      const concerns = concernsOf(served, id);
+      const concerns = concernsSeen(served, ctx, id);
       const when =
         concerns
           .filter((target) => target.startsWith("EVT-"))

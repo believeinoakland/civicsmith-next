@@ -6,6 +6,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
+import { eventOf } from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
   FactSource,
@@ -85,14 +86,15 @@ export function readingGrade(state: MoneyState, row: Row): Grade {
 const onConnection = (grade: Grade): Grade =>
   grade.scale === "capture" ? { scale: "connection", letter: grade.letter } : grade;
 
-/** How one side resolved: A where the side states an identifier the entity holds; else the strongest resolution of the
- *  entity in the document the fact rests on; else the recording member's attribution, at the lowest grade. `null` where
- *  the side names no entity. */
+/** How one side resolved: A where the side's identifier resolved through entities to the entity it names; else the
+ *  strongest resolution of the entity in the document the fact rests on; else the recording member's attribution, at
+ *  the lowest grade. `null` where the side names no entity. */
 // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
 function sideGrade(
   state: MoneyState,
   ctx: CallContext,
   party: Party,
+  matched: boolean,
   document: string | null,
   by: string,
 ): Grade | null {
@@ -100,13 +102,7 @@ function sideGrade(
   const id = party.entity ?? party.fund ?? party.account;
   if (id === null) return null;
   const entity = entityOf(state.entities, ctx, id);
-  const identifier = party.identifier;
-  if (
-    identifier !== null &&
-    entity.ok &&
-    entity.value.identifiers.some((held) => held.space === identifier.space && held.value === identifier.value)
-  )
-    return { scale: "connection", letter: "A" };
+  if (matched && party.identifier !== null && entity.ok) return { scale: "connection", letter: "A" };
   if (document !== null && entity.ok) {
     const strongest = strongestByDocument(state.entities, ctx, id, 500);
     const resolution = strongest.ok ? strongest.value.documents.find((one) => one.document === document) : undefined;
@@ -120,8 +116,8 @@ function sideGrade(
 export function partiesGrade(state: MoneyState, ctx: CallContext, row: Row): EndGrades | null {
   const document = textOrNull(row.sight_document);
   const by = text(row.author);
-  const from = sideGrade(state, ctx, json<Party>(row.payer), document, by);
-  const to = sideGrade(state, ctx, json<Party>(row.payee), document, by);
+  const from = sideGrade(state, ctx, json<Party>(row.payer), Number(row.payer_matched) === 1, document, by);
+  const to = sideGrade(state, ctx, json<Party>(row.payee), Number(row.payee_matched) === 1, document, by);
   if (from === null && to === null) return null;
   const undetermined: Grade = { scale: "connection", letter: null };
   const a = from ?? undetermined;
@@ -141,7 +137,19 @@ export function concernsOf(state: MoneyState, fact: string): readonly Id<string>
     .map((row) => text(row.target) as Id<string>);
 }
 
-/** The fact as answered to the call: the inquiry shown only to who may see it. */
+/** What a fact concerns that the call may see, in the order held: an event time shows it, a line the line reader finds
+ *  for it (none while the reader is not registered), an entity the registry holds. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function concernsSeen(state: MoneyState, ctx: CallContext, fact: string): readonly Id<string>[] {
+  return concernsOf(state, fact).filter((id) => {
+    if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+    if (id.startsWith("LIN-")) return state.slots.lines !== null && state.slots.lines(ctx, id);
+    return entityOf(state.entities, ctx, id).ok;
+  });
+}
+
+/** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it. */
 // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
 export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFact {
   const id = text(row.id);
@@ -160,7 +168,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     payee: json<Party>(row.payee),
     balanceClass: textOrNull(row.balance_class) as MoneyFact["balanceClass"],
     buys: row.buys === null ? null : json<MoneyFact["buys"]>(row.buys),
-    concerns: concernsOf(state, id),
+    concerns: concernsSeen(state, ctx, id),
     source: json<FactSource>(row.source),
     method: text(row.method) as MoneyFact["method"],
     grade: gradeOf(state, ctx, row),

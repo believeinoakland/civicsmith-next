@@ -198,7 +198,10 @@ export const Cases = casesObject({
     });
     await wrote(w, setFundType, { fund: general, type: "proprietary", basis: null }, w.ctx.admin);
     const held = await looked(w, fundTypeOf, { fund: general });
-    assert.deepEqual([held.type, held.by], ["proprietary", "ada"]);
+    assert.deepEqual([held.type, held.by, held.basis], ["proprietary", "ada", { memberWord: true }]);
+    await wrote(w, setFundType, { fund: general, type: "fiduciary", basis: onPage(hidden) });
+    assert.deepEqual((await looked(w, fundTypeOf, { fund: general })).basis, { passage: onPage(hidden) });
+    assert.deepEqual((await looked(w, fundTypeOf, { fund: general }, w.ctx.bo)).basis, null);
     refusedWith(await act(w, setFundType, { fund: city, type: "governmental", basis: null }), "entity_unknown");
     refusedWith(await act(w, fundTypeOf, { fund: city }), "entity_unknown");
     refusedWith(await act(w, setFundType, { fund: general, type: "enterprise", basis: null }), "vocabulary_unknown");
@@ -241,7 +244,7 @@ export const Cases = casesObject({
       await looked(
         w,
         proposeToMoney,
-        { request: requestId(2), proposal: { inclusion: { set, fact: a } } },
+        { request: requestId(2), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
         w.ctx.assistant,
       );
       assert.deepEqual(
@@ -253,7 +256,10 @@ export const Cases = casesObject({
         await act(
           w,
           proposeToMoney,
-          { request: requestId(3), proposal: { inclusion: { set: "MSR-2026-9999", fact: a } } },
+          {
+            request: requestId(3),
+            proposal: { inclusion: { set: "MSR-2026-9999", fact: a, reason: "the same paving job" } },
+          },
           w.ctx.assistant,
         ),
         "set_unknown",
@@ -262,7 +268,10 @@ export const Cases = casesObject({
         await act(
           w,
           proposeToMoney,
-          { request: requestId(3), proposal: { inclusion: { set, fact: "MNY-2026-9999" } } },
+          {
+            request: requestId(3),
+            proposal: { inclusion: { set, fact: "MNY-2026-9999", reason: "the same paving job" } },
+          },
           w.ctx.assistant,
         ),
         "fact_unknown",
@@ -317,7 +326,7 @@ export const Cases = casesObject({
       await looked(
         w,
         proposeToMoney,
-        { request: requestId(5), proposal: { inclusion: { set, fact: a } } },
+        { request: requestId(5), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
         w.ctx.assistant,
       );
       refusedWith(
@@ -334,7 +343,7 @@ export const Cases = casesObject({
     await looked(
       w,
       proposeToMoney,
-      { request: requestId(1), proposal: { inclusion: { set, fact: a } } },
+      { request: requestId(1), proposal: { inclusion: { set, fact: a, reason: "the same paving job" } } },
       w.ctx.assistant,
     );
     w.clock.advance(5);
@@ -342,4 +351,43 @@ export const Cases = casesObject({
     const read = await looked(w, readSet, { set, at: null });
     assert.deepEqual([read.proposed, read.included], [[], []]);
   },
+
+  // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
+  // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
+  // canon:g27nkw — The machine may propose trail inclusions, labeled
+  "an inclusion taken up from a proposal is held with the reason the member took up, and only a trail takes one":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const a = await fact(w, doc);
+      const b = await fact(w, doc, { figure: "$7.00" });
+      const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });
+      const propose = (request: number, inclusion: Record<string, unknown>) =>
+        act(w, proposeToMoney, { request: requestId(request), proposal: { inclusion } }, w.ctx.assistant);
+      await propose(1, { set, fact: a, reason: "the same paving job" });
+      await propose(2, { set, fact: b, reason: "the same paving job" });
+      await wrote(w, acceptMoneyProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      await wrote(w, acceptMoneyProposal, {
+        request: requestId(2),
+        taken: { uptake: "edited", content: { inclusion: { set, fact: b, reason: "the second invoice of that job" } } },
+      });
+      const read = await looked(w, readSet, { set, at: null });
+      assert.deepEqual(
+        read.included.map((one) => [one.fact, one.reason, one.by]).sort(),
+        [
+          [a, "the same paving job", "ann"],
+          [b, "the second invoice of that job", "ann"],
+        ].sort(),
+      );
+      refusedWith(await propose(3, { set, fact: a }), "arguments_malformed");
+      refusedWith(await propose(3, { set, fact: a, reason: " " }), "arguments_malformed");
+      const contract = await entity(w, "contract", "Paving contract");
+      const attribution = await wrote(w, createSet, {
+        purpose: "attribution",
+        label: "Paving payments",
+        concerns: contract,
+        focus: null,
+      });
+      refusedWith(await propose(3, { set: attribution.set, fact: a, reason: "paid on it" }), "arguments_malformed");
+    },
 });

@@ -48,3 +48,40 @@ All 173 old tests (`test/m/money`, `test/m/money-checks`) pass on the old code (
 5. Technical, `xsghym`: whether a team's own fiscal year governs every body's facts or only the team's. Money reads it for every body, as the contract says; recommend the canon say so.
 6. Technical, `1h6fmx` (l23a Q2): debt facts on no dated event have no schedule row; recommend contracts' `undated` list.
 7. Technical, `BoundRow`: analysis's fund and account roles have no place on a side; recommend analysis give `payerFund`/`payeeFund` with their spaces.
+
+## Fixes
+
+From the blind verifier's report (`money-verify.md`): 21 fixed, 3 rejected. Every fix has a workerd case that would have caught it; 68 cases pass (58 before).
+
+- **V1 fixed.** `MNY` is declared `opaque`, the old record's form (`ids.mjs` row `MNY` opaque, minted through `allocId`), so a counter no longer tells how many facts were minted on documents a reader may not see.
+- **V2 rejected.** `RowResolver` gets a bare `Sight`; a fact's sight follows a document's restriction, which no item of `kernel/record` applies to a bare sight, or a binding, which analysis's resolver judges only for a call's context. Owed by `kernel/record` (harvest map §6 item 292, as time's V5); the comment at `startMoney` now says so. A case shows a held fact resolving through `heldAndVisible`.
+- **V3 fixed.** An approximate figure is read, as the old record did, as standing for half a unit of its last stated digit, so "about $2 million" against "$5" names `rounding` and against "$2,400,000" is consistent. A difference of two exact figures is still named `rounding` until port question 4 (an `amount` dimension, Bob's) is answered.
+- **V4 fixed.** `stateCheckParameter` tests the check with `Object.hasOwn`; `constructor`, `toString` and `__proto__` are `vocabulary_unknown`.
+- **V5 fixed.** A row's identity is its table and row, whatever adopted binding names it (`t9qem8`: no row is written twice).
+- **V6 fixed.** A side is graded A where its identifier resolved through `entityByIdentifier` to the entity it names when written (held per side), so "v999" or "V100" grade as "V-999" and "V-100" do, and a machine-written fact is never testimony. Found with it: identifiers were looked up at an instant with milliseconds, which civil time cannot place against a day-long holding, so a row with a fiscal label never resolved its parties; the lookup now names the local day.
+- **V7 fixed.** What a fact concerns is filtered by the reader's sight (events through time, lines through the line reader, entities through the registry) in `readFact`, `moneyOf`, `factOf` and the money lane; the line-reader fake now judges the caller.
+- **V8 fixed.** A detector's label, denominator or derivation saying "violation", "breach", "conflict" or "suspicious" in any form is `text_malformed` (`qqdv3m`; the code's doc says so).
+- **V9 fixed.** A contract side with no fact the call may see is the refusal `no_committed_held` or `no_paid_held`, never an exact zero, as the checks already said (`zxxqde`); `sumOf` has no sum of nothing.
+- **V10 rejected.** The approved contracts read the team's statement as governing every body's fiscal label (`kernel/instance`: "withdraw ... so the profiles' fiscal years govern again"; money's `TeamFiscalYearReader`); the reading is port question 5, left with the coordinator.
+- **V11 rejected.** Time withholds an event the call may not see from the instance it derives and from the walk, as absent (`p80hn5`), so money never reads one and has nothing to withhold; withholding on an event money is never told of would need time to say it exists.
+- **V12 fixed.** The row's currency is put before an amount that reads with none, a scale word ("2.1M") included.
+- **V13 fixed.** A bound row is refused `period_malformed` (detail `zone`) where the jurisdiction holds no zone, as `recordFact` is.
+- **V14 fixed.** A detector evaluates each subject's facts, and the population, within one kind, phase or stage, basis, currency and period, as a sum must; an evaluation refused or unsettled is held as undetermined and counted apart in `detectorResults`' new `undetermined`.
+- **V15 fixed.** An inclusion proposal carries its reason, which the member takes up as proposed or edits, and is held as theirs; a set that is not a trail takes no inclusion proposal (`arguments_malformed`).
+- **V16 fixed.** A debt fact is placed at the first dated event it names (as the money lane places it), not the lowest id. A fact with no dated event still has no row: that needs contracts' `undated` list (port question 6).
+- **V17 fixed.** `fundTypeOf` answers its basis: the passage (`null` to a call that may not see its document) or the member's word.
+- **V18 fixed.** `followFlow`'s doc says why a foreign code or a nonconforming answer is a defect: the flow kind's only read is money's, which refuses nothing and pages consistently. Settles traverse's open item.
+- **V19 fixed** (own_words_required rejected). Cases added for hidden lines, a fact resolving through the record, the hub bound (1,001 flows), row refusals `figure_malformed`, `stage_mismatch` and `period_malformed`, summable's phase and stage, reconcile's kind, phase, stage, currency and parties, and V3, V5, V6 and V14. `own_words_required` cannot be reached: neither of money's work kinds vouches; nor can a row's `entity_unknown`, since both parties resolved first.
+- **V20 fixed.** A walk to a contract's events cut by a hub or a bound makes committed the refusal `concerning_events_cut` and each check undetermined with that reason (a case with 1,001 events).
+- **V21 fixed.** A code outside `RowRefusal` cannot be met by a row's fields, so it throws as a defect instead of being relabeled `vocabulary_unknown`.
+- **V22 fixed.** The literals `attribution`, `debt` and `''` are bound.
+- **V23 fixed.** The three slots' docs no longer enumerate codes.
+- **V24 fixed.** The named cases cite what they prove; the assertion that `ours` is absent, which the type proves, is removed.
+
+### Contract changes (users from `grep` of `packages/*/*/contract.ts`)
+
+1. `MONEY_FACT_ID` is opaque. The type `MoneyFactId` is unchanged; ids it names change form. Users of `MoneyFactId`: `substrate/analysis`, `substrate/obligations`, `substrate/organisations`.
+2. `fundTypeOf` answers `FundTypeRead`, adding `basis`. Users: none.
+3. `detectorResults` answers `undetermined` beside its page. Users: none.
+4. `MoneyProposal`'s inclusion carries `reason` (so `MONEY_WORK_KINDS`' proposal type). Users: none.
+5. Docs: `TextMalformed`, `followFlow`, `contractMoneyReader`, `registerLineReader`, `registerBindingResolver`, `registerHypothesisTest`. Users of none.

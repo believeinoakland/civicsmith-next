@@ -3,12 +3,12 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type { FundType } from "../contract.ts";
+import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import type { FundType, FundTypeRead } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { FUND_TYPES, oneOf, parseFundTypeOf, parseSetFundType } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { passage, text } from "./shapes.ts";
+import { json, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { FUND_TYPE } from "./tables.ts";
 
@@ -56,25 +56,26 @@ export async function setFundTypeRun(
   return done.ok ? accept({ fund, type }) : done;
 }
 
-/** A fund's type now, with who set it and when. */
+/** A fund's type now, with who set it, when and on what basis: the passage only to who may see its document. */
 export async function fundTypeOfRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  { readonly fund: EntityId; readonly type: FundType; readonly by: Actor; readonly at: Instant },
-  "arguments_malformed" | "entity_unknown" | "fund_type_absent"
-> {
+): Answer<FundTypeRead, "arguments_malformed" | "entity_unknown" | "fund_type_absent"> {
   const args = parseFundTypeOf(given);
   if (!args.ok) return args;
   const fund = fundOf(state, ctx, args.value.fund);
   if (fund === null) return refuse("entity_unknown");
   const [row] = state.rows(sql`SELECT * FROM ${FUND_TYPE} WHERE fund = ${fund} ORDER BY seq DESC LIMIT 1`);
   if (row === undefined) return refuse("fund_type_absent");
+  const held = json<{ readonly passage: CitedPassage } | { readonly memberWord: true }>(row.basis);
+  const basis: FundTypeRead["basis"] =
+    "memberWord" in held ? { memberWord: true } : state.sees(ctx, held.passage.document) ? held : null;
   return accept({
     fund,
     type: text(row.type) as FundType,
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
+    basis,
   });
 }

@@ -11,6 +11,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  day,
   document,
   entity,
   fact,
@@ -102,6 +103,10 @@ export const Cases = casesObject({
       const person = await entity(w, "person", "Pat Doe");
       refusedWith(await act(w, defineDetector, definition({ label: " " })), "text_malformed");
       refusedWith(await act(w, defineDetector, definition({ denominator: "" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ label: "Suspicious payments" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ derivation: "a breach of trust" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ denominator: "violations found" })), "text_malformed");
+      refusedWith(await act(w, defineDetector, definition({ label: "Conflicted payees" })), "text_malformed");
       refusedWith(await act(w, defineDetector, definition({ detector: "nobody" })), "detector_unknown");
       refusedWith(
         await act(w, defineDetector, definition({ population: { subject: "person", kinds: null, phases: null } })),
@@ -198,7 +203,7 @@ export const Cases = casesObject({
       const { big, small, a, b } = await payments(w);
       const { detector } = await wrote(w, defineDetector, definition());
       await fireOnce(w);
-      assert.deepEqual(await results(w), { items: [], next: null });
+      assert.deepEqual(await results(w), { items: [], next: null, undetermined: 0 });
       await wrote(
         w,
         recordDetectorGate,
@@ -217,7 +222,7 @@ export const Cases = casesObject({
       const [noticed] = shown.items;
       assert.deepEqual(
         [noticed?.check, noticed?.subject, noticed?.facts, noticed?.level, noticed?.denominator],
-        [detector, big, [a, b], "meaning", "the paid amounts of the population"],
+        [detector, big, [a, b].sort(), "meaning", "the paid amounts of the population"],
       );
       assert.match(noticed?.derivation ?? "", /^each payee's paid amounts over all paid amounts;ratio=/);
       await fireOnce(w);
@@ -254,6 +259,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: null, limit: 0 }), "arguments_malformed");
   },
 
+  // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
   "a payee that is a person is never a subject": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -273,4 +279,33 @@ export const Cases = casesObject({
       [vendor],
     );
   },
+
+  // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+  "a population spanning periods is evaluated one period at a time, and an evaluation calc cannot settle is counted apart":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const big = await entity(w, "institution", "Acme Paving");
+      const small = await entity(w, "institution", "Beta Supply");
+      const march = await fact(w, doc, { figure: "$300", payee: party(big) });
+      const marchSmall = await fact(w, doc, { figure: "$100", payee: party(small) });
+      const april = await fact(w, doc, { figure: "$300", payee: party(small), period: day("2026-04-01") });
+      const aprilBig = await fact(w, doc, { figure: "$100", payee: party(big), period: day("2026-04-01") });
+      await fact(w, doc, { figure: "$100-$300", payee: party(big), period: day("2026-05-01") });
+      await fact(w, doc, { figure: "$200", payee: party(small), period: day("2026-05-01") });
+      const { detector } = await wrote(w, defineDetector, definition());
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      await fireOnce(w);
+      const read = await results(w);
+      assert.deepEqual(
+        read.items.map((one) => [one.subject, one.facts]).sort(),
+        [
+          [big, [march, marchSmall].sort()],
+          [small, [april, aprilBig].sort()],
+        ].sort(),
+      );
+      assert.equal(read.undetermined, 2);
+    },
 });

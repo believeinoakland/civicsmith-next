@@ -85,7 +85,10 @@ import { startMoney as startMoneyImpl } from "./src/start.ts";
 
 // ---- ids ----
 
-/** A money fact's id kind: prefix `MNY`, sequential, the old record's form, so every id already written stays valid. */
+/** A money fact's id kind: prefix `MNY`, opaque, the old record's form, so every id already written stays valid and an
+ *  id tells its reader nothing of how many facts were minted before it, on documents they may not see. */
+// canon:a7ncz0 — The id grammar
+// canon:m6svhy — A money fact follows its source's visibility
 export const MONEY_FACT_ID: IdKind<"MNY"> = MONEY_FACT_IDImpl;
 
 /** A money fact's id. */
@@ -175,8 +178,8 @@ export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 
 /** Takes the handle and the line reader, and registers it; there is one. Filled once at startup by the composition
  *  root with `substrate/organisations`' reader (`lineReader`), which money imports not. A fact may concern a line only
- *  where the reader finds it; until it is filled, a fact naming a line among what it concerns is refused
- *  `lines_unreadable`. */
+ *  where the reader finds it, and a line among what a fact concerns is shown only where the reader finds it for the
+ *  call; until it is filled, no fact may concern a line. */
 // canon:7y270s — Money does not depend on the people records or on obligations
 export const registerLineReader: (money: Money, reader: LineReader) => Outcome<true, SlotClosed> =
   registerLineReaderImpl;
@@ -209,8 +212,7 @@ export type BindingResolver = (
 ) => Outcome<AdoptedBinding | null, ForeignCode>;
 
 /** Takes the handle and the resolver, and registers it; there is one. Filled once at startup by the composition root
- *  with `substrate/analysis`' resolver. Until it is filled, a fact whose source is a table's row is refused
- *  `bindings_unreadable`. */
+ *  with `substrate/analysis`' resolver. Until it is filled, no fact whose source is a table's row is written or seen. */
 // canon:9t1783 — A money fact's source is never a calculation
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 export const registerBindingResolver: (money: Money, resolver: BindingResolver) => Outcome<true, SlotClosed> =
@@ -220,8 +222,8 @@ export const registerBindingResolver: (money: Money, resolver: BindingResolver) 
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. A fact, a check's parameter or a detector naming a hypothesis in any field is refused
- *  `hypothesis_cited`; until the test is filled, such writes are refused `hypotheses_unreadable`. */
+ *  `slice/inquiry`'s test. No fact, check's parameter or detector names a hypothesis in any field; until the test is
+ *  filled, none of them is written. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -234,7 +236,9 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
  *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
  *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
  *  date whose principal or interest the summation rule refuses is answered as that refusal on its row, with its facts,
- *  never as a figure, and the rest of the schedule is answered. */
+ *  never as a figure, and the rest of the schedule is answered. A side with no fact the call may see, or whose events
+ *  a hub or a bound cut from the walk, is answered as a refusal naming why, never as zero. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
@@ -422,7 +426,8 @@ export type FactRead = { readonly fact: MoneyFact; readonly adjustments: readonl
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A reason, a label or words as written are blank or past their limit; the detail names it. */
+/** A reason, a label or words as written are blank or past their limit, or a detector's label, denominator or
+ *  derivation uses a word no result says; the detail names it. */
 export type TextMalformed = "text_malformed";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
 export type FigureMalformed = "figure_malformed";
@@ -850,7 +855,10 @@ export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, Argum
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
  *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers
  *  traverse's `walk` over the flow kind alone, as of that moment: money's preset of the one exploration, each hop a
- *  money fact cited and graded. It holds no walk of its own. */
+ *  money fact cited and graded. It holds no walk of its own. The flow kind's only read is money's own, which refuses
+ *  nothing and pages consistently, so a walk refused with a foreign code or as nonconforming is a defect and throws:
+ *  neither is among its codes. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 export const followFlow: Op<
   { readonly from: string; readonly to: string | null; readonly at: string; readonly depth: number | null },
@@ -875,10 +883,21 @@ export const setFundType: Op<
   "authored"
 > = setFundTypeImpl;
 
+/** A fund's type as read: the fund, its type, who set it and when, and on what basis: the passage that states it, the
+ *  member's own word, or `null` where the passage lies in a document the call's sight may not see. */
+// canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
+export type FundTypeRead = {
+  readonly fund: EntityId;
+  readonly type: FundType;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly basis: { readonly passage: CitedPassage } | { readonly memberWord: true } | null;
+};
+
 /** Takes a fund, and answers its type with who set it, when and on what basis. */
 export const fundTypeOf: Op<
   { readonly fund: string },
-  { readonly fund: EntityId; readonly type: FundType; readonly by: Actor; readonly at: Instant },
+  FundTypeRead,
   ArgumentsMalformed | EntityUnknown | FundTypeAbsent,
   "look"
 > = fundTypeOfImpl;
@@ -1090,14 +1109,17 @@ export const recordDetectorGate: Op<
 export const detectors: Op<Record<never, never>, readonly Detector[], never, "look"> = detectorsImpl;
 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what detectors switched on for it
- *  noticed: only from a version whose recorded false-alarm rate is at most 20%, only where the call may see every
- *  input cited; every other result withheld and not counted. */
+ *  noticed, with the number of their evaluations that were undetermined (refused by the summation rule or unsettled by
+ *  `found/calc`), counted apart: only from a version whose recorded false-alarm rate is at most 20%, only where the
+ *  call may see every input cited; every other result withheld and not counted. A detector evaluates a subject's
+ *  facts within one kind, phase or stage, basis, currency and period at a time, as a sum must. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export const detectorResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
-  Page<Noticed>,
+  Page<Noticed> & { readonly undetermined: number },
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = detectorResultsImpl;
@@ -1105,7 +1127,9 @@ export const detectorResults: Op<
 // ---- what the assistant proposes ----
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
- *  fact's inclusion in a trail. Never a sweep over every budget book. */
+ *  fact's inclusion in a trail (never an attribution) with the reason proposed for it, which the member who takes it
+ *  up, as proposed or edited, makes their own. Never a sweep over every budget book. */
+// canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
 export type MoneyProposal =
@@ -1120,7 +1144,7 @@ export type MoneyProposal =
         readonly passage: CitedPassage;
       };
     }
-  | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId } };
+  | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
  *  act decides. */

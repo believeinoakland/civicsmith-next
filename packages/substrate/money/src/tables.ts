@@ -26,7 +26,7 @@ export const FACT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, figure TEXT NOT NULL, currency TEXT NOT NULL, kind TEXT NOT NULL, phase TEXT NOT NULL, stage TEXT, adjusts TEXT, basis TEXT NOT NULL, period TEXT NOT NULL, period_start TEXT, period_end TEXT, fiscal_label TEXT, fiscal_body TEXT, debt_part TEXT, payer TEXT NOT NULL, payee TEXT NOT NULL, payer_entity TEXT, payer_fund TEXT, payer_account TEXT, payee_entity TEXT, payee_fund TEXT, payee_account TEXT, balance_class TEXT, buys TEXT, source TEXT NOT NULL, source_document TEXT, source_fact TEXT, sight_document TEXT, sight_table TEXT, sight_binding TEXT, row_key TEXT, method TEXT NOT NULL, inquiry TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, machine INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, figure TEXT NOT NULL, currency TEXT NOT NULL, kind TEXT NOT NULL, phase TEXT NOT NULL, stage TEXT, adjusts TEXT, basis TEXT NOT NULL, period TEXT NOT NULL, period_start TEXT, period_end TEXT, fiscal_label TEXT, fiscal_body TEXT, debt_part TEXT, payer TEXT NOT NULL, payee TEXT NOT NULL, payer_entity TEXT, payer_fund TEXT, payer_account TEXT, payee_entity TEXT, payee_fund TEXT, payee_account TEXT, balance_class TEXT, buys TEXT, source TEXT NOT NULL, source_document TEXT, source_fact TEXT, sight_document TEXT, sight_table TEXT, sight_binding TEXT, row_key TEXT, payer_matched INTEGER NOT NULL, payee_matched INTEGER NOT NULL, method TEXT NOT NULL, inquiry TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, machine INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_payer ON ${t} (payer_entity)`,
     sql`CREATE INDEX ${t}_by_payee ON ${t} (payee_entity)`,
     sql`CREATE INDEX ${t}_by_payer_fund ON ${t} (payer_fund)`,
@@ -161,7 +161,7 @@ export const DETECTOR_RESULT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, version, subject)`,
   ]),
 );

@@ -248,8 +248,10 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
-  /** Lines the line reader finds, for every caller. */
+  /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
+  /** Lines the line reader finds only for the actors listed. */
+  readonly lineSight: Map<string, readonly string[]>;
   /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
   readonly bindings: Map<string, { readonly by: string; readonly seenBy: readonly string[] | "all" }>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/authority` answers. */
@@ -261,6 +263,8 @@ export type Options = {
   readonly hypothesisTest?: boolean;
   readonly lineReader?: boolean;
   readonly bindingResolver?: boolean;
+  /** Whether the jurisdiction holds a time zone (`true` unless said otherwise). */
+  readonly zone?: boolean;
   readonly before?: (money: Money, start: MoneyStart) => void;
 };
 
@@ -299,7 +303,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const inquiriesStore = value(bindPackage(store, INQUIRIES));
   const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
-  const current = jurisdiction(HARBOR);
+  const { time_zone: _zone, ...zoneless } = HARBOR;
+  const current = jurisdiction(options.zone === false ? zoneless : HARBOR);
   const entities = value(
     startEntities(
       value(bindPackage(store, ENTITIES_PACKAGE)),
@@ -373,9 +378,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const money = value(startMoney(start));
   const hypotheses = new Set<string>();
   const lines = new Set<string>();
+  const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
   if (options.hypothesisTest !== false) value(registerHypothesisTest(money, (id) => hypotheses.has(id)));
-  if (options.lineReader !== false) value(registerLineReader(money, (_ctx, line) => lines.has(line)));
+  if (options.lineReader !== false)
+    value(
+      registerLineReader(money, (ctx, line) => lines.has(line) && (lineSight.get(line)?.includes(ctx.caller) ?? true)),
+    );
   if (options.bindingResolver !== false)
     value(
       registerBindingResolver(money, (ctx, table, binding) => {
@@ -433,6 +442,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     hypotheses,
     lines,
+    lineSight,
     bindings,
     contributors,
   };

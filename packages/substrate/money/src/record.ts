@@ -1,5 +1,6 @@
 // The acts on facts: a member records a fact, withdraws one, attests another member's typed figure; and the machine
 // writes facts from a table a member bound, at a member's request, for the rows whose payer and payee resolve.
+import { localDay } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, parseActor, sql } from "@civicsmith/kernel-store";
@@ -8,7 +9,16 @@ import type { BoundRow, MoneyFactId, MoneyGrade, RowRefusal, RowWritten, Withdra
 import { inTransaction, isMember } from "./acts.ts";
 import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
 import { factRow, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
-import { holdFact, hypothesisFence, type JudgeCode, judgeFact, markDetectorsDue, readFigure } from "./judge.ts";
+import {
+  holdFact,
+  hypothesisFence,
+  type JudgeCode,
+  type Judged,
+  judgeFact,
+  type Matched,
+  markDetectorsDue,
+  readFigure,
+} from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { spanOf } from "./period.ts";
 import { idText, isObject, keysAre, LIST_MAX, memberText, text } from "./shapes.ts";
@@ -35,8 +45,26 @@ export async function recordFactRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const judged = judgeFact(state, ctx, args.value);
   if (!judged.ok) return judged;
-  const held = inTransaction(state, ctx, (tx) => accept(holdFact(state, tx, judged.value, ctx.caller, false, null)));
+  const matched = await matchedSides(state, ctx, judged.value);
+  const held = inTransaction(state, ctx, (tx) =>
+    accept(holdFact(state, tx, judged.value, ctx.caller, false, null, matched)),
+  );
   return held.ok ? accept({ fact: held.value }) : held;
+}
+
+/** Which sides state an identifier that entities resolves, in the identifier's space and on the period's first day (or
+ *  now), to the entity the side names: compared as entities reads identifiers, whatever form the source wrote. */
+// canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
+export async function matchedSides(state: MoneyState, ctx: CallContext, fact: Judged): Promise<Matched> {
+  const at = dayAt(fact.period.start ?? state.now(), fact.period.period.period.zone);
+  const side = async (party: Judged["payer"]): Promise<boolean> => {
+    if (!party.stated || party.identifier === null) return false;
+    const named = party.entity ?? party.fund ?? party.account;
+    if (named === null) return false;
+    const found = await byIdentifier(state, ctx, party.identifier.space, party.identifier.value, at);
+    return found === named;
+  };
+  return { payer: await side(fact.payer), payee: await side(fact.payee) };
 }
 
 /** Withdraws a fact with the member's reason; nothing is deleted. */
@@ -119,6 +147,14 @@ function boundRow(value: unknown): BoundRow | null {
   return { row: value.row, fields };
 }
 
+/** The local day an instant falls on in a zone, which entities reads an identifier's holding on (a day-long holding
+ *  cannot settle an instant without a zone); the instant itself where civil time cannot place it. */
+const dayAt = (instant: string, zone: string): string => {
+  // Civil time reads an instant to the second; the day is the same without its fraction.
+  const day = localDay(instant.replace(/\.\d+Z$/, "Z"), zone);
+  return typeof day === "string" ? day : instant;
+};
+
 /** The entity holding an identifier in a space on a date, as entities answers it, or `null`. */
 async function byIdentifier(
   state: MoneyState,
@@ -148,12 +184,14 @@ async function rowFact(
 > {
   const f = bound.fields;
   const currency = f.currency === undefined ? null : f.currency.trim().toUpperCase();
-  if (readFigure(f.amount, currency) === null) return { refused: "figure_malformed", detail: "amount" };
-  const zone = state.zone() ?? "UTC";
+  const figure = readFigure(f.amount, currency);
+  if (figure === null || f.amount === undefined) return { refused: "figure_malformed", detail: "amount" };
+  const zone = state.zone();
+  if (zone === null) return { refused: "period_malformed", detail: "zone" };
   const value = (f.period ?? "").trim();
   const asDate = value.length === 10 ? "day" : "edtf";
   const dated = value.length > 0 && spanOf({ value, precision: asDate, zone }) !== null;
-  const start = dated ? (spanOf({ value, precision: asDate, zone })?.start ?? state.now()) : state.now();
+  const start = dayAt(dated ? (spanOf({ value, precision: asDate, zone })?.start ?? state.now()) : state.now(), zone);
   const payer = await byIdentifier(state, ctx, f.payerSpace, f.payer, start);
   if (payer === null) return { refused: "binding_refused", detail: "payer" };
   const payee = await byIdentifier(state, ctx, f.payeeSpace, f.payee, start);
@@ -164,10 +202,9 @@ async function rowFact(
     asWritten: written?.trim() ?? null,
     identifier: { space: space ?? "", value: written?.trim() ?? "" },
   });
-  const figure = readFigure(f.amount, currency);
   return {
     args: {
-      figure: figure?.currency === undefined || f.amount === undefined ? "" : withCurrency(f.amount, figure.currency),
+      figure: withCurrency(f.amount, figure.currency ?? ""),
       kind: f.kind ?? "",
       phase: f.phase ?? "",
       stage: f.stage === undefined || f.stage.trim() === "" ? null : f.stage.trim(),
@@ -189,12 +226,15 @@ async function rowFact(
   };
 }
 
-/** A figure's text with the row's currency code before it where the figure states none, so it reads with one. */
+/** A figure's text with the row's currency code before it where the figure states none, so it reads with one; a scale
+ *  word ("2.1M") is not a currency. */
+// canon:zmnmcn — Every amount keeps the figure as the source printed it
 const withCurrency = (amount: string, currency: string): string =>
-  /[A-Za-z$€£¥]/.test(amount) ? amount : `${currency} ${amount.trim()}`;
+  readFigure(amount) === null ? `${currency} ${amount.trim()}` : amount;
 
 /** Writes a fact from each row whose payer and payee resolve, citing its row, attributed to the machine; a row whose
- *  live fact is held is listed with it, and a refused row with its code. Called at a member's request, never alone. */
+ *  live fact is held, under this binding or another of the same table, is listed with it, and a refused row with its
+ *  code. Called at a member's request, never alone. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 // canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
@@ -233,7 +273,7 @@ export async function writeFactsFromTableRun(
   if (!adopted.ok || adopted.value === null) return refuse("binding_refused");
   const out: RowWritten[] = [];
   for (const bound of rows) {
-    const key = `${table}:${binding}:${bound.row}`;
+    const key = `${table}:${bound.row}`;
     const live = state
       .rows(sql`SELECT id FROM ${FACT} WHERE row_key = ${key} ORDER BY id`)
       .find((held) => withdrawnOf(state, text(held.id)) === null);
@@ -248,11 +288,16 @@ export async function writeFactsFromTableRun(
     }
     const judged = judgeFact(state, ctx, read.args);
     if (!judged.ok) {
-      const code = ROW_CODES.has(judged.code) ? (judged.code as RowRefusal) : "vocabulary_unknown";
-      out.push({ row: bound.row, refused: code, detail: judged.items?.[0] ?? null });
+      // A row's fields fill only what its column roles give, so no other code of `judgeFact` can be met here.
+      if (!ROW_CODES.has(judged.code)) throw new TypeError(`money: a bound row was refused ${judged.code}`);
+      out.push({ row: bound.row, refused: judged.code as RowRefusal, detail: judged.items?.[0] ?? null });
       continue;
     }
-    const held = inTransaction(state, ctx, (tx) => accept(holdFact(state, tx, judged.value, MACHINE, true, key)));
+    // Both sides resolved through their identifiers before the row was read into a fact.
+    const matched = { payer: true, payee: true };
+    const held = inTransaction(state, ctx, (tx) =>
+      accept(holdFact(state, tx, judged.value, MACHINE, true, key, matched)),
+    );
     if (held.ok) out.push({ row: bound.row, written: held.value });
   }
   return accept(out);

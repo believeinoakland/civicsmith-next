@@ -169,8 +169,9 @@ export const Cases = casesObject({
       const two = await fact(w, doc, { source: { passage: onPage(doc, 2) } });
       const gone = await fact(w, doc, { source: { passage: onPage(doc, 2) } });
       await wrote(w, withdrawFact, { fact: gone, reason: "a duplicate" });
+      // Facts are listed by id, which is opaque: the first of the two standing facts is the one listed.
       assert.deepEqual(await looked(w, factsFromPassage, { passage: whole(doc), limit: 1 }), {
-        facts: [one],
+        facts: [one, two].sort().slice(0, 1),
         more: true,
       });
       assert.deepEqual(await looked(w, factsFromPassage, { passage: onPage(doc, 2), limit: 10 }), {
@@ -280,5 +281,44 @@ export const Cases = casesObject({
       refusedWith(await act(w, reconcile, { a: about, b: "MNY-2026-9999" }), "fact_unknown");
       const read = await looked(w, readFact, { fact: exact });
       assert.equal(valueOf(read.fact.figure), "2097431");
+    },
+
+  // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+  // canon:vg7kd8 — Amounts at different precision are not a contradiction
+  // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
+  "an approximate reading is consistent only within half a unit of its last stated digit; phase, stage, kind, currency and parties are named":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const about = await fact(w, doc, { figure: "about $2 million" });
+      const five = await fact(w, doc, { figure: "$5" });
+      assert.deepEqual(await looked(w, reconcile, { a: about, b: five }), {
+        consistent: false,
+        differs: [{ dimension: "rounding", a: "about $2 million", b: "$5" }],
+      });
+      const near = await fact(w, doc, { figure: "$2,400,000" });
+      assert.deepEqual(await looked(w, reconcile, { a: about, b: near }), { consistent: true });
+      const adopted = await fact(w, doc, { phase: "adopted", stage: null, kind: "expenditure", payee: party(vendor) });
+      const euro = await fact(w, doc, { figure: "€1,000.00", stage: "encumbered" });
+      assert.deepEqual(await looked(w, reconcile, { a: adopted, b: euro }), {
+        consistent: false,
+        differs: [
+          { dimension: "kind", a: "expenditure", b: "payment" },
+          { dimension: "phase", a: "adopted", b: "actual" },
+          { dimension: "stage", a: "", b: "encumbered" },
+          { dimension: "currency", a: "USD", b: "EUR" },
+          { dimension: "parties", a: `not_stated > ${vendor}`, b: "not_stated > not_stated" },
+        ],
+      });
+      const paid = await fact(w, doc);
+      assert.deepEqual(await looked(w, summable, { facts: [paid, adopted] }), {
+        summable: false,
+        differs: [
+          { axis: "kind", values: ["payment", "expenditure"] },
+          { axis: "phase", values: ["actual", "adopted"] },
+          { axis: "stage", values: ["paid", ""] },
+        ],
+      });
     },
 });

@@ -63,6 +63,8 @@ export const Cases = casesObject({
       assert.equal(any.items.length, 1);
     },
 
+  // canon:m6svhy — A money fact follows its source's visibility
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
   "a flow resting on a document the call may not see is not walked, and the hub bound names a node's set size": async (
     s,
   ) => {
@@ -74,8 +76,17 @@ export const Cases = casesObject({
     const ask = { node: city as Id<string>, kinds: null, at: AT, after: null, limit: 100 };
     assert.deepEqual(value(neighbours(w.reader, w.ctx.bo, MONEY, ask)).items, []);
     assert.equal(value(neighbours(w.reader, w.ctx.ann, MONEY, ask)).items.length, 1);
+    const doc = document(w);
+    for (let n = 0; n < 1000; n++) await fact(w, doc, { payer: party(city), payee: party(vendor) });
+    assert.deepEqual(value(neighbours(w.reader, w.ctx.ann, MONEY, ask)), {
+      items: [],
+      next: null,
+      hub: { setSize: 1001 },
+    });
+    assert.equal(value(neighbours(w.reader, w.ctx.bo, MONEY, ask)).hub, null);
   },
 
+  // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
   "following a flow walks the flow kind alone as of a moment, and refuses an unknown entity, a bad moment or depth":
     async (s) => {
       const w = await world(s);
@@ -149,10 +160,11 @@ export const Cases = casesObject({
       [
         [placed, "what_they_did", "money_payment", "2026-06-15", "money"],
         [nowhere, "what_they_did", "money_payment", null, "money"],
-      ],
+      ].sort(([a], [b]) => String(a).localeCompare(String(b))),
     );
-    assert.deepEqual(items[0]?.concerns, [payment.id, contract, vendor]);
-    assert.deepEqual(items[0]?.cites, [onPage(doc)]);
+    const item = items.find((one) => one.id === placed);
+    assert.deepEqual(item?.concerns, [payment.id, contract, vendor]);
+    assert.deepEqual(item?.cites, [onPage(doc)]);
     assert.deepEqual(
       value(lane(w.ctx.ann, { over: [contract], from: "2026-07-01", to: null })).map((one) => one.id),
       [nowhere],

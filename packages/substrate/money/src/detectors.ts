@@ -164,6 +164,11 @@ function recipeFits(recipe: Recipe, parameters: ReadonlySet<string>): boolean {
   return first !== undefined && (first.op === "ratio" || first.op === "share");
 }
 
+/** The words no detector's label, denominator or derivation says, in any form: a result raises a question, never one of
+ *  these. */
+// canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
+const FORBIDDEN = /(violat|breach|conflict|suspicio)/i;
+
 /** A detector's id from its label: lower-case words joined by hyphens, numbered where another holds it. */
 function idFor(state: MoneyState, label: string): DetectorId {
   const base =
@@ -206,6 +211,7 @@ export async function defineDetectorRun(
   const denominator = memberText(args.value.denominator, PROSE_MAX);
   const derivation = memberText(args.value.derivation, PROSE_MAX);
   if (label === null || denominator === null || derivation === null) return refuse("text_malformed");
+  if ([label, denominator, derivation].some((words) => FORBIDDEN.test(words))) return refuse("text_malformed");
   const held = args.value.detector === null ? null : versionRow(state, args.value.detector);
   if (args.value.detector !== null && held === null) return refuse("detector_unknown");
   const population = readPopulation(args.value.population);
@@ -379,16 +385,28 @@ function populationRows(state: MoneyState, population: Population): readonly Row
     .filter((row) => withdrawnOf(state, text(row.id)) === null);
 }
 
-/** The population's subjects, each with the facts it groups: each fact; each set's included facts; each contract's
- *  facts; or the pattern of facts paid to each payee, a payee that is a person never a subject. */
+/** The summation rule's axes a row holds, as one key: facts are evaluated together only within one kind, phase or
+ *  stage, basis, currency and period, as a sum must be. */
+// canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
+const axesOf = (row: Row): string =>
+  JSON.stringify([row.kind, row.phase, row.stage, row.basis, row.currency, row.period_start, row.period_end]);
+
+/** The population's subjects, each with the facts it groups within one set of the summation rule's axes, and that
+ *  part of the population: each fact; each set's included facts; each contract's facts; or the pattern of facts paid
+ *  to each payee, a payee that is a person never a subject. */
 function subjectsOf(
   state: MoneyState,
   ctx: CallContext,
   population: Population,
   rows: readonly Row[],
-): readonly { readonly subject: string; readonly rows: readonly Row[] }[] {
-  const groups = new Map<string, Row[]>();
-  const put = (subject: string, row: Row) => groups.set(subject, [...(groups.get(subject) ?? []), row]);
+): readonly { readonly subject: string; readonly rows: readonly Row[]; readonly population: readonly Row[] }[] {
+  const groups = new Map<string, { subject: string; axes: string; rows: Row[] }>();
+  const put = (subject: string, row: Row) => {
+    const key = JSON.stringify([subject, axesOf(row)]);
+    const group = groups.get(key) ?? { subject, axes: axesOf(row), rows: [] };
+    group.rows.push(row);
+    groups.set(key, group);
+  };
   const byId = new Map(rows.map((row) => [text(row.id), row]));
   if (population.subject === "fact") for (const row of rows) put(text(row.id), row);
   else if (population.subject === "set") {
@@ -410,17 +428,25 @@ function subjectsOf(
       const entity = entityOf(state.entities, ctx, text(payee));
       if (entity.ok && entity.value.kind !== "person") put(entity.value.id, row);
     }
-  return [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([subject, held]) => ({ subject, rows: held }));
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, group]) => ({
+      subject: group.subject,
+      rows: group.rows,
+      population: rows.filter((row) => axesOf(row) === group.axes),
+    }));
 }
 
-/** A subject's result under a version, or `null` where its condition raises none: the comparison answers "higher" and
- *  its ratio or share has a denominator that is a figure other than zero. Pure over what it is given. */
+/** A subject's result under a version: noticed where the comparison answers "higher" and its ratio or share has a
+ *  denominator that is a figure other than zero; undetermined, with why, where `found/calc` refuses the evaluation or
+ *  cannot settle it; `null` where the condition raises nothing. Pure over what it is given. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function evaluateSubject(
   version: Row,
   subject: string,
   facts: readonly Row[],
   population: readonly Row[],
-): { readonly key: string; readonly noticed: Noticed } | null {
+): { readonly key: string; readonly noticed: Noticed; readonly undetermined: string | null } | null {
   const recipe = json<Recipe>(version.condition);
   const parameters = json<CheckParameter[]>(version.parameters);
   const bindings: Record<string, TableInput | Figure> = {
@@ -428,30 +454,40 @@ function evaluateSubject(
     population: { fields: FACT_FIELDS, rows: population.map(boundFact) },
   };
   for (const parameter of parameters) bindings[parameter.name] = parameter.value as Figure;
-  const evaluated = evaluate(recipe, bindings, {});
-  if (!evaluated.ok || evaluated.result !== "higher") return null;
-  const output = recipe.steps.find((step) => step.as === recipe.output);
-  const first = output?.op === "compare" ? output.a : null;
-  const ratio = evaluated.trace.find((step) => step.step === first)?.output;
-  if (ratio === undefined || typeof ratio !== "object" || !("denominator" in ratio)) return null;
-  const denominator = ratio.denominator;
-  if ("undetermined" in denominator || ("value" in denominator && /^0*\.?0*$/.test(denominator.value))) return null;
   const reads = recipe.inputs.some((input) => input.name === "population") ? [...facts, ...population] : facts;
   const inputs = [...new Set(reads.map((row) => text(row.id)))].sort();
   const detector = text(version.detector);
   const key = sha256(canonicalJson({ detector, version: Number(version.version), subject, inputs }));
   const shown = (figure: unknown) => canonicalJson(asJson(figure) ?? null);
-  return {
+  const result = (derivation: string, undetermined: string | null) => ({
     key,
     noticed: {
       check: detector,
       subject: subject as Id<string>,
-      derivation: `${text(version.derivation)};ratio=${shown(ratio.value)};numerator=${shown(ratio.numerator)};denominator=${shown(denominator)}`,
+      derivation: `${text(version.derivation)};${derivation}`,
       denominator: text(version.denominator),
       facts: inputs as MoneyFactId[],
-      level: "meaning",
+      level: "meaning" as const,
     },
-  };
+    undetermined,
+  });
+  const undetermined = (why: string) => result(`undetermined=${why}`, why);
+  const evaluated = evaluate(recipe, bindings, {});
+  if (!evaluated.ok) return undetermined(evaluated.code);
+  if (typeof evaluated.result === "object" && "undetermined" in evaluated.result)
+    return undetermined(evaluated.result.why);
+  if (evaluated.result !== "higher") return null;
+  const output = recipe.steps.find((step) => step.as === recipe.output);
+  const first = output?.op === "compare" ? output.a : null;
+  const ratio = evaluated.trace.find((step) => step.step === first)?.output;
+  if (ratio === undefined || typeof ratio !== "object" || !("denominator" in ratio)) return null;
+  const denominator = ratio.denominator;
+  if ("undetermined" in denominator) return undetermined(denominator.why);
+  if ("value" in denominator && /^0*\.?0*$/.test(denominator.value)) return undetermined("division_by_zero");
+  return result(
+    `ratio=${shown(ratio.value)};numerator=${shown(ratio.numerator)};denominator=${shown(denominator)}`,
+    null,
+  );
 }
 
 /** Runs every detector's current version over the facts held and holds each result once; a result its subject no
@@ -463,15 +499,15 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
     if (state.nowMs() - began > BUDGET_MS) return false;
     const population = json<Population>(version.population);
     const rows = populationRows(state, population);
-    for (const { subject, rows: facts } of subjectsOf(state, ctx, population, rows)) {
-      const result = evaluateSubject(version, subject, facts, rows);
+    for (const { subject, rows: facts, population: within } of subjectsOf(state, ctx, population, rows)) {
+      const result = evaluateSubject(version, subject, facts, within);
       if (result === null) continue;
       kept.add(result.key);
       must(
         transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
           runIn(
             tx,
-            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${state.now()}) ON CONFLICT (result_key) DO NOTHING`,
+            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${state.now()}) ON CONFLICT (result_key) DO NOTHING`,
           );
           return accept(true);
         }),
@@ -508,15 +544,16 @@ export function detectorsConsumer(state: MoneyState): ConsumerSpec {
   };
 }
 
-/** A page of what the detectors switched on for a project noticed: only from a version whose latest gate measured at
- *  most 20%, only where the call may see every fact read; every other result withheld and not counted. */
+/** A page of what the detectors switched on for a project noticed, with how many of their evaluations were
+ *  undetermined, counted apart: only from a version whose latest gate measured at most 20%, only where the call may see
+ *  every fact read; every other result withheld and not counted. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export async function detectorResultsRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Noticed>, "arguments_malformed" | "position_malformed"> {
+): Answer<Page<Noticed> & { readonly undetermined: number }, "arguments_malformed" | "position_malformed"> {
   const args = parseDetectorResults(given);
   if (!args.ok) return args;
   const limit = pageLimit(args.value.limit);
@@ -524,9 +561,9 @@ export async function detectorResultsRun(
   if (limit === null || project === null) return refuse("arguments_malformed");
   const after = args.value.after === null ? 0 : Number(args.value.after);
   if (!Number.isSafeInteger(after) || after < 0) return refuse("position_malformed");
-  if (!seesProject(ctx, project)) return accept({ items: [], next: null });
-  const shown = state
-    .rows(sql`SELECT * FROM ${DETECTOR_RESULT} WHERE seq > ${after} ORDER BY seq`)
+  if (!seesProject(ctx, project)) return accept({ items: [], next: null, undetermined: 0 });
+  const passing = state
+    .rows(sql`SELECT * FROM ${DETECTOR_RESULT} ORDER BY seq`)
     .filter((row) => {
       const gate = gateOf(state, text(row.detector), Number(row.version));
       return gate !== null && gate.falseAlarmRate <= GATE_MAX && switchedOn(state, text(row.detector), project);
@@ -537,10 +574,12 @@ export async function detectorResultsRun(
         return held !== null && factSeen(state, ctx, held);
       }),
     );
+  const shown = passing.filter((row) => row.undetermined === null && Number(row.seq) > after);
   const page = shown.slice(0, limit);
   const last = page.at(-1);
   return accept({
     items: page.map((row) => json<Noticed>(row.noticed)),
     next: shown.length > limit && last !== undefined ? String(last.seq) : null,
+    undetermined: passing.filter((row) => row.undetermined !== null).length,
   });
 }

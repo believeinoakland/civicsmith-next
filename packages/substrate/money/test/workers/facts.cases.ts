@@ -1,6 +1,7 @@
 // Recording, withdrawing and attesting facts, and writing them from a bound table.
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attestFigure,
@@ -47,7 +48,7 @@ export const Cases = casesObject({
         payee: party(vendor, { asWritten: "ACME PAVING INC" }),
         buys: { what: "asphalt, tons", quantity: "120" },
       });
-      assert.match(id, /^MNY-2026-\d{4}$/);
+      assert.match(id, /^MNY-2026-[a-z0-9]{16}$/);
       const read = await looked(w, readFact, { fact: id });
       assert.deepEqual(read.fact.figure, {
         value: "1234.50",
@@ -82,7 +83,6 @@ export const Cases = casesObject({
         [read.fact.by, read.fact.withdrawn, read.fact.inquiry, read.adjustments],
         ["ann", null, null, []],
       );
-      assert.equal("ours" in read.fact, false);
     },
 
   // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
@@ -505,6 +505,8 @@ export const Cases = casesObject({
     refusedWith(await act(w, writeFactsFromTable, args), "hypothesis_cited");
   },
 
+  // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
+  // canon:m6svhy — A money fact follows its source's visibility
   "a fact sourced to a table row needs the resolver, and an adopted binding the caller may see": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -516,5 +518,163 @@ export const Cases = casesObject({
     refusedWith(await act(w, readFact, { fact: id }, w.ctx.bo), "fact_unknown");
     const unread = await world(s, { bindingResolver: false });
     refusedWith(await act(unread, recordFact, factArgs(document(unread), { source })), "bindings_unreadable");
+  },
+
+  // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+  // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+  // canon:zmnmcn — Every amount keeps the figure as the source printed it
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a table's row is written once whatever binding of the table names it, a scale word reads in the row's currency, and each refused field names its code":
+    async (s) => {
+      const w = await world(s);
+      const table = hex("a");
+      w.bindings.set(`${table}:${hex("b")}`, { by: "ann", seenBy: "all" });
+      w.bindings.set(`${table}:${hex("c")}`, { by: "bo", seenBy: "all" });
+      const town = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      await supplier(w, town, "V-999");
+      await supplier(w, vendor, "V-100");
+      const row = (n: string, fields: Record<string, string> = {}) => ({
+        row: n,
+        fields: {
+          amount: "2.1M",
+          currency: "usd",
+          kind: "payment",
+          phase: "actual",
+          stage: "paid",
+          basis: "cash",
+          period: "2026-03-15",
+          payer: "V-999",
+          payerSpace: "vendor",
+          payee: "V-100",
+          payeeSpace: "vendor",
+          ...fields,
+        },
+      });
+      const [first] = await wrote(w, writeFactsFromTable, { table, binding: hex("b"), rows: [row("2")] });
+      const written = first !== undefined && "written" in first ? first.written : "";
+      const read = await looked(w, readFact, { fact: written });
+      assert.deepEqual([valueOf(read.fact.figure), read.fact.figure.currency], ["2100000", "USD"]);
+      assert.deepEqual(await wrote(w, writeFactsFromTable, { table, binding: hex("c"), rows: [row("2")] }), [
+        { row: "2", alreadyWritten: written },
+      ]);
+      assert.deepEqual(
+        await wrote(w, writeFactsFromTable, {
+          table,
+          binding: hex("b"),
+          rows: [
+            row("3", { amount: "a lot" }),
+            row("4", { phase: "adopted" }),
+            row("5", { period: "sometime" }),
+            row("6", { stage: "collected" }),
+          ],
+        }),
+        [
+          { row: "3", refused: "figure_malformed", detail: "amount" },
+          { row: "4", refused: "stage_mismatch", detail: null },
+          { row: "5", refused: "period_malformed", detail: null },
+          { row: "6", refused: "stage_mismatch", detail: null },
+        ],
+      );
+    },
+
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+  "a bound row's day is refused where the jurisdiction holds no zone, as a recorded fact's is": async (s) => {
+    const w = await world(s, { zone: false });
+    const table = hex("a");
+    w.bindings.set(`${table}:${hex("b")}`, { by: "ann", seenBy: "all" });
+    const fields = { amount: "100", currency: "usd", kind: "payment", phase: "actual", stage: "paid", basis: "cash" };
+    const rows = [{ row: "2", fields: { ...fields, period: "2026-03-15", payer: "V-1", payerSpace: "vendor" } }];
+    assert.deepEqual(await wrote(w, writeFactsFromTable, { table, binding: hex("b"), rows }), [
+      { row: "2", refused: "period_malformed", detail: "zone" },
+    ]);
+  },
+
+  // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
+  // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+  "a side whose identifier resolves to its entity grades A in whatever form it was written; a machine never testifies":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const town = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      await supplier(w, town, "V-999");
+      await supplier(w, vendor, "V-100");
+      const typed = await fact(w, doc, {
+        payee: party(vendor, { identifier: { space: "vendor", value: "v100" } }),
+        payer: party(town, { identifier: { space: "vendor", value: "V-100" } }),
+      });
+      const grade = (await looked(w, readFact, { fact: typed })).fact.grade.parties;
+      assert.deepEqual(
+        [grade?.to, grade?.from],
+        [
+          { scale: "connection", letter: "A" },
+          { scale: "testimony", letter: "D", author: "ann" },
+        ],
+      );
+      const table = hex("a");
+      w.bindings.set(`${table}:${hex("b")}`, { by: "ann", seenBy: "all" });
+      const fields = { amount: "100", currency: "usd", kind: "payment", phase: "actual", stage: "paid", basis: "cash" };
+      const [row] = await wrote(w, writeFactsFromTable, {
+        table,
+        binding: hex("b"),
+        rows: [
+          {
+            row: "2",
+            fields: { ...fields, period: "2026-03-15", payer: "v999", payerSpace: "vendor", payee: "V100" },
+          },
+        ],
+      });
+      assert.ok(row !== undefined && "refused" in row && row.detail === "payee");
+      const [machine] = await wrote(w, writeFactsFromTable, {
+        table,
+        binding: hex("b"),
+        rows: [
+          {
+            row: "3",
+            fields: {
+              ...fields,
+              period: "2026-03-15",
+              payer: "v999",
+              payerSpace: "vendor",
+              payee: "V100",
+              payeeSpace: "vendor",
+            },
+          },
+        ],
+      });
+      const id = machine !== undefined && "written" in machine ? machine.written : "";
+      const parties = (await looked(w, readFact, { fact: id })).fact.grade.parties;
+      assert.deepEqual(parties, {
+        from: { scale: "connection", letter: "A" },
+        to: { scale: "connection", letter: "A" },
+        weaker: { scale: "connection", letter: "A" },
+      });
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what a fact concerns is shown only as the reader may see it: a line the line reader hides from the caller is left out":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const contract = await entity(w, "contract", "Paving contract");
+      w.lines.add("LIN-2026-0001");
+      w.lineSight.set("LIN-2026-0001", ["ann"]);
+      const id = await fact(w, doc, { concerns: ["LIN-2026-0001", contract] });
+      assert.deepEqual((await looked(w, readFact, { fact: id })).fact.concerns, ["LIN-2026-0001", contract]);
+      assert.deepEqual((await looked(w, readFact, { fact: id }, w.ctx.bo)).fact.concerns, [contract]);
+    },
+
+  // canon:aj9ta0 — Every edge's target resolves
+  "a held fact resolves through the record as a row of money's, and an id money holds not does not": async (s) => {
+    const w = await world(s);
+    const id = await fact(w, document(w));
+    assert.deepEqual(value(heldAndVisible(w.docs.hold, w.ctx.ann, id as never)), {
+      held: "row",
+      owner: "@civicsmith/substrate-money",
+    });
+    refusedWith(heldAndVisible(w.docs.hold, w.ctx.ann, "MNY-2026-aaaaaaaaaaaaaaaa" as never), "id_unknown");
   },
 });

@@ -12,17 +12,14 @@ import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { holdAct, latestActs, setRow } from "./sets.ts";
-import { isObject, json, keysAre, passage, text } from "./shapes.ts";
+import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** The reason an inclusion taken up from a proposal is kept with: a code, the uptake itself kept beside it. */
-const TAKEN_UP = "taken_up_from_proposal";
-
 /** A proposal from outside, judged: a fact whose passage the call may see, or an inclusion of a fact the call may see
- *  in a held set. */
+ *  in a held trail, with the reason proposed for it. */
 function judged(
   state: MoneyState,
   ctx: CallContext,
@@ -39,12 +36,15 @@ function judged(
   }
   if (isObject(value.inclusion)) {
     const p = value.inclusion;
-    if (!keysAre(p, ["set", "fact"])) return "arguments_malformed";
+    if (!keysAre(p, ["set", "fact", "reason"])) return "arguments_malformed";
+    const reason = memberText(p.reason);
+    if (reason === null) return "arguments_malformed";
     const set = setRow(state, p.set);
     if (set === null) return "set_unknown";
+    if (set.purpose !== "trail") return "arguments_malformed";
     const fact = seenRow(state, ctx, p.fact);
     if (fact === null) return "fact_unknown";
-    return { inclusion: { set: text(set.id) as MoneySetId, fact: text(fact.id) as MoneyFactId } };
+    return { inclusion: { set: text(set.id) as MoneySetId, fact: text(fact.id) as MoneyFactId, reason } };
   }
   return "arguments_malformed";
 }
@@ -119,14 +119,17 @@ export async function acceptMoneyProposalRun(
       inquiry: null,
     });
     if (!fact.ok) return fact;
-    const written = inTransaction(state, ctx, (tx) => accept(holdFact(state, tx, fact.value, ctx.caller, false, null)));
+    const written = inTransaction(state, ctx, (tx) =>
+      accept(holdFact(state, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false })),
+    );
     if (!written.ok) return written;
     made = written.value;
   } else {
-    const { set, fact } = content.inclusion;
+    const { set, fact, reason } = content.inclusion;
     const latest = latestActs(state, null, set).get(fact);
     if (latest !== undefined && latest.act === "include") return refuse("act_standing");
-    holdAct(state, ctx, set, fact, "include", TAKEN_UP);
+    // The reason taken up, as proposed or as the member edited it, is the member's own from this act on.
+    holdAct(state, ctx, set, fact, "include", reason);
   }
   const request = args.value.request;
   const kept = inTransaction(state, ctx, (tx) => {

@@ -41,8 +41,10 @@ type Run<T extends JsonValue, C extends string> = (
 ) => Promise<Outcome<T, C, OffendingItems>>;
 
 /** Takes what money is given and starts it. A fact is a row kind whose resolver answers a held fact for any sight: the
- *  record gives it a bare sight, which cannot judge the document a fact's sight follows, so money's own reads apply
- *  the call's sight. Each handler marks money as serving, closing its slots, and runs its op's parser first. */
+ *  record gives it a bare sight, and a fact's sight follows a document's restriction, which no item of `kernel/record`
+ *  applies to a bare sight, or a binding, which the resolver judges only for a call's context. Until the record gives
+ *  a row kind's resolver the call's context, money's own reads apply the call's sight. Each handler marks money as
+ *  serving, closing its slots, and runs its op's parser first. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in

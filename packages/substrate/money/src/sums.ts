@@ -60,13 +60,13 @@ export function summableOf(rows: readonly Row[]): Summable {
 /** The sum's code `found/calc` names for the first axis the rule refuses on. */
 const codeOf = (axis: SumAxis) => sumRule.find(([field]) => field === axis)?.[1] ?? "sum_mixed_kind";
 
-/** No figure: the sum of no fact, in no currency. */
-export const NOTHING: Figure = { value: "0", sign: "+", precision: "exact" };
-
-/** The facts' sum under the summation rule, or the rule's refusal naming the first axis that differs. Exact decimals
- *  throughout; a rounded figure widens the sum into a range where half its unit no longer holds every reading. */
+/** The facts' sum under the summation rule, or the rule's refusal naming the first axis that differs; no fact has no
+ *  sum, never zero. Exact decimals throughout; a rounded figure widens the sum into a range where half its unit no
+ *  longer holds every reading. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export function sumOf(rows: readonly Row[]): Outcome<Figure, string> {
+  if (rows.length === 0) return { ok: false, code: "no_fact_held" };
   const rule = summableOf(rows);
   if (!rule.summable) return { ok: false, code: codeOf(rule.differs[0]?.axis ?? "kind") };
   let total: Figure | null = null;
@@ -77,7 +77,7 @@ export function sumOf(rows: readonly Row[]): Outcome<Figure, string> {
     if ("ok" in next && next.ok === false) return { ok: false, code: next.code };
     total = next as Figure;
   }
-  return { ok: true, value: total ?? NOTHING };
+  return total === null ? { ok: false, code: "no_fact_held" } : { ok: true, value: total };
 }
 
 /** A party's ends as shown: the entity, fund or account named, else the words written, else "not stated". */
@@ -86,9 +86,18 @@ function sideShown(party: Party): string {
   return party.entity ?? party.fund ?? party.account ?? party.asWritten ?? party.identifier?.value ?? "not_stated";
 }
 
+/** A figure as reconciling reads it: an approximate one ("about $2 million") stands, as a rounded one does, for half a
+ *  unit of its last stated digit either side, so it is equal within its precision to what lies there and to nothing
+ *  else. */
+// canon:vg7kd8 — Amounts at different precision are not a contradiction
+const loose = (figure: Figure): Figure => {
+  const { asRead: _read, ...bare } = figure;
+  return bare.precision === "approximate" ? { ...bare, precision: "rounded" } : (bare as Figure);
+};
+
 /** Two readings set side by side: consistent where every dimension agrees and the figures are equal or equal within
- *  the coarser one's precision; otherwise each dimension that differs with the value on each side. A difference in
- *  the figures alone is named `rounding`, with each figure as printed. */
+ *  the coarser one's precision (their readings overlap); otherwise each dimension that differs with the value on each
+ *  side. A difference in the figures that no precision covers is named `rounding`, with each figure as printed. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
@@ -103,9 +112,10 @@ export function reconciled(a: Row, b: Row): Reconciled {
   if (a.currency === b.currency) {
     const fa = figureOf(a);
     const fb = figureOf(b);
-    const related = relate(fa, fb);
-    if (related === "lower" || related === "higher")
-      differs.push({ dimension: "rounding", a: fa.asRead ?? fa.precision, b: fb.asRead ?? fb.precision });
+    const related = relate(loose(fa), loose(fb));
+    const within =
+      related === "equal" || (typeof related === "object" && "why" in related && related.why === "readings_overlap");
+    if (!within) differs.push({ dimension: "rounding", a: fa.asRead ?? fa.precision, b: fb.asRead ?? fb.precision });
   }
   return differs.length === 0 ? { consistent: true } : { consistent: false, differs };
 }

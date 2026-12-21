@@ -36,7 +36,7 @@ export const PACKAGE_NAME = named("@civicsmith/substrate-money");
 // canon:m86wyg — A write names the version of the component that produced it
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
-export const MONEY_FACT_ID: IdKind<"MNY"> = must(declareIdKind("MNY", "sequential", null, false), "the fact id kind");
+export const MONEY_FACT_ID: IdKind<"MNY"> = must(declareIdKind("MNY", "opaque", null, false), "the fact id kind");
 export const MONEY_SET_ID: IdKind<"MSR"> = must(declareIdKind("MSR", "sequential", null, false), "the set id kind");
 
 // canon:crd775 — Money facts carry no project

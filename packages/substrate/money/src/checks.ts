@@ -63,15 +63,20 @@ export function awardEvents(
   state: MoneyState,
   ctx: CallContext,
   contract: string,
-): { readonly awards: readonly EventId[]; readonly orders: readonly EventId[] } {
-  const awards = eventsConcerning(state, ctx, contract).filter((id) => {
+): { readonly awards: readonly EventId[]; readonly orders: readonly EventId[]; readonly cut: boolean } {
+  const concerning = eventsConcerning(state, ctx, contract);
+  let cut = concerning.cut;
+  const awards = concerning.events.filter((id) => {
     const event = eventOf(state.time, ctx, id);
     return event.ok && event.value.kind === "award";
   });
   const orders = new Set<EventId>();
-  for (const award of awards)
-    for (const order of eventsRelated(state, ctx, award, "amends")) if (!awards.includes(order)) orders.add(order);
-  return { awards, orders: [...orders].sort() };
+  for (const award of awards) {
+    const amending = eventsRelated(state, ctx, award, "amends");
+    cut ||= amending.cut;
+    for (const order of amending.events) if (!awards.includes(order)) orders.add(order);
+  }
+  return { awards, orders: [...orders].sort(), cut };
 }
 
 /** The facts a contract's sides are read over: committed at its award, committed by its change orders, and paid. */
@@ -86,14 +91,15 @@ export function contractFacts(
   readonly orders: readonly Row[];
   readonly paid: readonly Row[];
   readonly awards: readonly EventId[];
+  readonly cut: boolean;
 } {
-  const { awards, orders } = awardEvents(state, ctx, contract);
+  const { awards, orders, cut } = awardEvents(state, ctx, contract);
   const award = concerning(state, awards, "actual", "encumbered");
   const atAward = new Set(award.map((row) => text(row.id)));
   const ordered = concerning(state, orders, "actual", "encumbered").filter((row) => !atAward.has(text(row.id)));
   const paid = new Map(concerning(state, [contract], "actual", "paid").map((row) => [text(row.id), row]));
   for (const set of state.rows(
-    sql`SELECT id FROM ${MONEY_SET} WHERE purpose = 'attribution' AND concerns = ${contract} ORDER BY id`,
+    sql`SELECT id FROM ${MONEY_SET} WHERE purpose = ${"attribution"} AND concerns = ${contract} ORDER BY id`,
   ))
     for (const act of latestActs(state, null, text(set.id)).values()) {
       if (act.act !== "include" || paid.has(text(act.fact))) continue;
@@ -106,12 +112,20 @@ export function contractFacts(
       )
         paid.set(text(row.id), row);
     }
-  return { award, orders: ordered, paid: [...paid.values()], awards };
+  return { award, orders: ordered, paid: [...paid.values()], awards, cut };
 }
 
-/** One side: its facts and their sum, or the summation rule's refusal with its facts. */
-function side(rows: readonly Row[]): MoneySide {
+/** Why a side has no sum though no rule refused it: no fact the call may see is held for it, or the walk to the
+ *  events its facts concern was cut by a hub or a bound. */
+type SideAbsent = "no_committed_held" | "no_paid_held" | "no_fact_held" | "concerning_events_cut";
+
+/** One side: its facts and their sum, or the summation rule's refusal with its facts; with no fact, or a cut walk,
+ *  the reason, never a zero. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+function side(rows: readonly Row[], absent: SideAbsent): MoneySide {
   const facts = rows.map((row) => text(row.id) as Id<string>);
+  if (rows.length === 0 || absent === "concerning_events_cut")
+    return { refused: absent as string as ForeignCode, facts };
   const sum = sumOf(rows);
   return sum.ok ? { sum: sum.value as AsJson<Figure>, facts } : { refused: sum.code as ForeignCode, facts };
 }
@@ -126,12 +140,16 @@ export function contractMoney(
   if (contractOf(state, ctx, contract) === "not_a_contract") return refuse("not_a_contract" as ForeignCode);
   const seen = (rows: readonly Row[]) => rows.filter((row) => factSeen(state, ctx, row));
   const facts = contractFacts(state, ctx, contract);
-  return accept({ committed: side(seen([...facts.award, ...facts.orders])), paid: side(seen(facts.paid)) });
+  return accept({
+    committed: side(seen([...facts.award, ...facts.orders]), facts.cut ? "concerning_events_cut" : "no_committed_held"),
+    paid: side(seen(facts.paid), "no_paid_held"),
+  });
 }
 
 /** A debt instrument's schedule: its standing debt facts the call may see, grouped by the governing when of the event
- *  each concerns (an amount's date is its event's, never its period), principal and interest apart, in date order. A
- *  fact concerning no dated event is placed in no row. */
+ *  each concerns (an amount's date is its event's, never its period), principal and interest apart, in date order.
+ *  Where a fact concerns more than one dated event, the first it names governs, as in the money lane. A fact
+ *  concerning no dated event is placed in no row: the schedule has no row for an undated fact. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export function debtService(
@@ -142,13 +160,13 @@ export function debtService(
   if (contractOf(state, ctx, contract) === "not_a_contract") return refuse("not_a_contract" as ForeignCode);
   const rows = state
     .rows(
-      sql`SELECT f.* FROM ${FACT} f JOIN ${CONCERN} c ON c.fact = f.id WHERE c.target = ${contract} AND f.kind = 'debt' ORDER BY f.id`,
+      sql`SELECT f.* FROM ${FACT} f JOIN ${CONCERN} c ON c.fact = f.id WHERE c.target = ${contract} AND f.kind = ${"debt"} ORDER BY f.id`,
     )
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row));
   const byDate = new Map<string, { due: DateTime; rows: Row[] }>();
   for (const row of rows) {
     const events = state
-      .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${text(row.id)} ORDER BY target`)
+      .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${text(row.id)} ORDER BY write_order`)
       .map((one) => eventOf(state.time, ctx, text(one.target)))
       .flatMap((event) => (event.ok && event.value.when !== null ? [event.value.when as DateTime] : []));
     const due = events[0];
@@ -160,7 +178,7 @@ export function debtService(
   }
   const part = (group: readonly Row[], debtPart: string) => {
     const of = group.filter((row) => row.debt_part === debtPart);
-    return of.length === 0 ? null : side(of);
+    return of.length === 0 ? null : side(of, "no_fact_held");
   };
   return accept(
     [...byDate.values()]
@@ -187,7 +205,7 @@ function parameterOf(state: MoneyState, check: string, name: string, contract: s
   const row =
     own ??
     state.rows(
-      sql`SELECT * FROM ${CHECK_PARAMETER} WHERE check_name = ${check} AND name = ${name} AND contract = '' ORDER BY seq DESC LIMIT 1`,
+      sql`SELECT * FROM ${CHECK_PARAMETER} WHERE check_name = ${check} AND name = ${name} AND contract = ${""} ORDER BY seq DESC LIMIT 1`,
     )[0];
   return row === undefined ? null : parameterView(row);
 }
@@ -238,7 +256,7 @@ export async function stateParameterRun(
   const fence = hypothesisFence(state, Object.values(args.value));
   if (fence !== null) return fence;
   const { check, name, cites } = args.value;
-  if (!(check in CHECK_PARAMETERS)) return refuse("vocabulary_unknown");
+  if (!Object.hasOwn(CHECK_PARAMETERS, check)) return refuse("vocabulary_unknown");
   if (!CHECK_PARAMETERS[check as AmountCheckName].includes(name)) return refuse("parameter_unknown");
   const value = shareFigure(args.value.value);
   if (value === null) return refuse("figure_malformed");
@@ -346,6 +364,18 @@ function changeOrdersCheck(
   );
 }
 
+/** Where the walk to the events a check reads was cut by a hub or a bound, each check is undetermined with that
+ *  reason, never answered over the events the walk happened to reach. */
+// canon:r6qz6p — A statement of absence names the search level it was found at
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+const cutWhere = (cut: boolean, checks: readonly Judged[]): readonly Judged[] =>
+  cut
+    ? checks.map((one) => ({
+        answer: { check: one.answer.check, undetermined: "concerning_events_cut" },
+        read: one.read,
+      }))
+    : checks;
+
 /** Withholds a check that read a fact the call may not see; the rest are answered. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 const answered = (state: MoneyState, ctx: CallContext, checks: readonly Judged[]): readonly AmountCheck[] =>
@@ -367,34 +397,45 @@ export async function contractChecksRun(
   const committed = [...facts.award, ...facts.orders];
   const adopted = concerning(state, facts.awards, "adopted", null);
   return accept(
-    answered(state, ctx, [
-      {
-        answer: setAgainst(
-          "committed_against_paid",
-          contract,
-          { name: "paid", sum: summed(facts.paid, "no_paid_held") },
-          { name: "committed", sum: summed(committed, "no_committed_held") },
-          (relation) => relation === "higher",
-          [...committed, ...facts.paid],
-        ),
-        read: [...committed, ...facts.paid],
-      },
-      {
-        answer: setAgainst(
-          "signed_against_award",
-          contract,
-          { name: "signed", sum: summed(facts.award, "no_signed_held") },
-          { name: "award", sum: summed(adopted, "no_award_held") },
-          (relation) => relation !== "equal",
-          [...adopted, ...facts.award],
-        ),
-        read: [...adopted, ...facts.award],
-      },
-      {
-        answer: changeOrdersCheck(state, "change_orders_against_award", contract, contract, facts.award, facts.orders),
-        read: [...facts.award, ...facts.orders],
-      },
-    ]),
+    answered(
+      state,
+      ctx,
+      cutWhere(facts.cut, [
+        {
+          answer: setAgainst(
+            "committed_against_paid",
+            contract,
+            { name: "paid", sum: summed(facts.paid, "no_paid_held") },
+            { name: "committed", sum: summed(committed, "no_committed_held") },
+            (relation) => relation === "higher",
+            [...committed, ...facts.paid],
+          ),
+          read: [...committed, ...facts.paid],
+        },
+        {
+          answer: setAgainst(
+            "signed_against_award",
+            contract,
+            { name: "signed", sum: summed(facts.award, "no_signed_held") },
+            { name: "award", sum: summed(adopted, "no_award_held") },
+            (relation) => relation !== "equal",
+            [...adopted, ...facts.award],
+          ),
+          read: [...adopted, ...facts.award],
+        },
+        {
+          answer: changeOrdersCheck(
+            state,
+            "change_orders_against_award",
+            contract,
+            contract,
+            facts.award,
+            facts.orders,
+          ),
+          read: [...facts.award, ...facts.orders],
+        },
+      ]),
+    ),
   );
 }
 
@@ -422,9 +463,8 @@ export async function flowChecksRun(
     });
   const awards = ofKind("award");
   const signed = ofKind("signing");
-  const amenders = [...new Set(awards.flatMap((award) => eventsRelated(state, ctx, award, "amends")))].filter(
-    (id) => !awards.includes(id as never),
-  );
+  const amending = awards.map((award) => eventsRelated(state, ctx, award, "amends"));
+  const amenders = [...new Set(amending.flatMap((one) => one.events))].filter((id) => !awards.includes(id as never));
   const award = concerning(state, awards, "actual", null);
   const signedRows = concerning(state, signed, "actual", null);
   const amendments = concerning(state, amenders, "actual", null);
@@ -444,10 +484,15 @@ export async function flowChecksRun(
         ),
         read: [...award, ...signedRows],
       },
-      {
-        answer: changeOrdersCheck(state, "flow_amendments_against_award", entity, contract, award, amendments),
-        read: [...award, ...amendments],
-      },
+      ...cutWhere(
+        amending.some((one) => one.cut),
+        [
+          {
+            answer: changeOrdersCheck(state, "flow_amendments_against_award", entity, contract, award, amendments),
+            read: [...award, ...amendments],
+          },
+        ],
+      ),
     ]),
   );
 }
