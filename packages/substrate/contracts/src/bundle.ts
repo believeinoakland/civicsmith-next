@@ -36,7 +36,8 @@ export type HeldVersion = {
   readonly clauses: readonly Clause[];
 };
 
-/** A contract's index row: the bundle that holds its record, its kind, its instrument and how many versions it holds. */
+/** A contract's index row: the bundle that holds its record, its kind and its instrument; how many versions it holds is
+ *  `versionCount`'s. */
 export type Indexed = {
   readonly bundle: Id<string>;
   readonly kind: ContractKind;
@@ -94,21 +95,13 @@ function landed(outcome: ReturnType<typeof promote>): Promoted {
   return outcome.value;
 }
 
-/** The year the contract's entity id carries, which its bundle's id carries too: the bundle is made with no clock, and
- *  its id is never offered. */
-function yearOf(contract: EntityId): number {
-  const year = /^ENT-(\d{4})-/.exec(contract)?.[1];
-  if (year === undefined) throw new TypeError("contracts: a contract entity's id carries no year");
-  return Number(year);
-}
-
 /** Creates the contract's bundle holding its record, and indexes it. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
 export function createRecord(state: ContractsState, tx: Transaction, ctx: CallContext, held: HeldRecord): Promoted {
   const made = landed(
     promote(state.record, tx, ctx, {
-      target: { create: CONTRACT_TYPE, year: yearOf(held.contract), slug: null },
+      target: { create: CONTRACT_TYPE, year: state.year(), slug: null },
       writer: { writer: "authored" },
       files: [
         { held: "inline", path: "bundle.md", text: documentOf(held.contract), sha256: null },

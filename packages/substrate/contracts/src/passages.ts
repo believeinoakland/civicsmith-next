@@ -6,6 +6,7 @@ import type { InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civ
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CitedPassage, DocumentId, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { ClauseRequirement } from "../contract.ts";
 
 type Jurisdiction = ReturnType<JurisdictionReader>;
 
@@ -90,6 +91,19 @@ export function passages(values: readonly unknown[]): readonly CitedPassage[] | 
     const read = passage(value);
     if (read === null) return null;
     out.push(read);
+  }
+  return out;
+}
+
+/** A clause's requirements from outside, each `{ quoted }` with a passage, as `found/passages`' `Requirement`; or
+ *  `null` where any is not. */
+export function requirements(values: readonly unknown[]): readonly ClauseRequirement[] | null {
+  const out: ClauseRequirement[] = [];
+  for (const value of values) {
+    if (!isObject(value) || Object.keys(value).some((key) => key !== "quoted")) return null;
+    const quoted = passage(value.quoted);
+    if (quoted === null) return null;
+    out.push({ quoted });
   }
   return out;
 }
@@ -219,11 +233,14 @@ export function instrumentKey(jurisdiction: Jurisdiction, citation: string): Com
   return { ok: true, key: `/eli/${place}/${source.key}/${number}` as InstrumentKey, source };
 }
 
-/** Whether the profiles mark the source as a body's contracts source that publishes no contract or purchase order
- *  numbers. */
+/** Whether a key not composed is so because the citation states no number and the source it names is one the profiles
+ *  mark as a body's contracts source that publishes no contract or purchase order numbers. Any other reason stays the
+ *  reason it is. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
-export function unpublishedAtSource(source: Source | null): boolean {
+export function unpublishedAtSource(composed: Composed & { readonly ok: false }): boolean {
+  const source = composed.source;
   return (
+    composed.code === "number_unstated" &&
     source !== null &&
     source.kind === "contract" &&
     isObject(source.publication) &&

@@ -1,11 +1,19 @@
-// Contracts' state, which its handle is: the store handle, the record hold, entities' handle, the jurisdiction reader,
+// Contracts' state, which its handle is: the store handle, the record hold, entities' handle, the jurisdiction reader, the clock,
 // the name `kernel/dimension` gave `subcontract_of`, and the two slots the composition root fills at startup. It holds
 // nothing read from storage, so nothing outlives a request; the slots close at the first call it serves.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
-import { type PackageStore, type Row, read, run, type Statement, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Clock,
+  type PackageStore,
+  type Row,
+  read,
+  run,
+  type Statement,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type { DocumentId, Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { ContractMoneyReader, PartyReader } from "../contract.ts";
 
@@ -14,16 +22,24 @@ export class ContractsState {
   readonly record: RecordHold;
   readonly entities: Entities;
   readonly #jurisdiction: JurisdictionReader;
+  readonly #clock: Clock;
   subcontractOf: RelationshipKindName | null = null;
   partyReader: PartyReader | null = null;
   moneyReader: ContractMoneyReader | null = null;
   #served = false;
 
-  constructor(store: PackageStore, record: RecordHold, entities: Entities, jurisdiction: JurisdictionReader) {
+  constructor(
+    store: PackageStore,
+    record: RecordHold,
+    entities: Entities,
+    jurisdiction: JurisdictionReader,
+    clock: Clock,
+  ) {
     this.store = store;
     this.record = record;
     this.entities = entities;
     this.#jurisdiction = jurisdiction;
+    this.#clock = clock;
   }
 
   static of(value: unknown): ContractsState {
@@ -39,6 +55,13 @@ export class ContractsState {
 
   get served(): boolean {
     return this.#served;
+  }
+
+  /** The year, in UTC, of the clock's present: the year a new bundle's id carries. Ids are hints; nothing reads the
+   *  year back out of one. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  year(): number {
+    return new Date(this.#clock.now()).getUTCFullYear();
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

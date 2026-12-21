@@ -12,6 +12,7 @@ import type {
   ClauseHeld,
   ClauseNotInText,
   ClauseRef,
+  ClauseUnknown,
   ContractRecord,
   InstrumentHeld,
   InstrumentKeyUnresolved,
@@ -19,6 +20,7 @@ import type {
   NotAContract,
   PassageUnknown,
   Period,
+  PeriodBound,
   PeriodInverted,
   RecordAbsent,
   RecordHeld,
@@ -33,6 +35,7 @@ import {
   type HeldVersion,
   heldRecord,
   heldVersion,
+  type Indexed,
   indexed,
   recordOf,
   reviseRecord,
@@ -47,9 +50,10 @@ import {
   passages,
   passageWithin,
   portionPath,
+  requirements,
   unpublishedAtSource,
 } from "./passages.ts";
-import { boundOf, periodInverted, periodOf, UNSTATED } from "./period.ts";
+import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
@@ -157,7 +161,7 @@ export async function holdTermsRun(
     if (instrument === null) {
       const composed = instrumentKey(state.jurisdiction(), citation);
       if (!composed.ok)
-        return refuse(unpublishedAtSource(composed.source) ? "unpublished_at_source" : "instrument_key_unresolved");
+        return refuse(unpublishedAtSource(composed) ? "unpublished_at_source" : "instrument_key_unresolved");
       const [taken] = runIn(tx, sql`SELECT entity FROM ${CONTRACT} WHERE instrument = ${composed.key}`);
       if (taken !== undefined && text(taken.entity) !== contract) return refuse("instrument_held");
       instrument = composed.key;
@@ -172,24 +176,31 @@ export async function holdTermsRun(
 }
 
 /** Holds a clause in a held version: its path, its passage and its requirements, each a passage of that version's
- *  text. */
+ *  text in a document the call may see. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:awrcsv — A contract's clause is shaped like a norm's provision, and is never a norm
 // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export async function holdClauseRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<ClauseRef, ArgumentsMalformed | NotAContract | RecordAbsent | VersionUnknown | ClauseNotInText | ClauseHeld> {
+): Answer<
+  ClauseRef,
+  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | VersionUnknown | ClauseNotInText | ClauseHeld
+> {
   const args = parseClause(given);
   if (!args.ok) return args;
   const path = portionPath(args.value.path);
   const at = passage(args.value.passage);
-  const requires = passages(args.value.requires);
+  const requires = requirements(args.value.requires);
   if (path === null || at === null || requires === null || requires.length > PASSAGES_MAX)
     return refuse("arguments_malformed");
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
+  // Sight first: a caller who may not see a passage learns nothing of the clauses held beside it.
+  const quoted = [at, ...requires.map((one) => one.quoted)];
+  if (!quoted.every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
   return transact(state.store, attribution(ctx), (tx) => {
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
@@ -197,7 +208,7 @@ export async function holdClauseRun(
     if (index.instrument === null || number < 1 || number > versionCount(state, contract, tx))
       return refuse("version_unknown");
     const version = heldVersion(state, ctx, index.bundle, number);
-    if (![at, ...requires].every((one) => passageWithin(one, version.text))) return refuse("clause_not_in_text");
+    if (!quoted.every((one) => passageWithin(one, version.text))) return refuse("clause_not_in_text");
     if (version.clauses.some((clause) => clause.path === path)) return refuse("clause_held");
     const revised: HeldVersion = { ...version, clauses: [...version.clauses, { path, passage: at, requires }] };
     reviseRecord(state, tx, ctx, index.bundle, heldRecord(state, ctx, index.bundle), [revised]);
@@ -205,36 +216,50 @@ export async function holdClauseRun(
   });
 }
 
-/** Sets the period: each bound stated with the passage of a held version's text that states it, or not stated; the
+/** The bound given, its clause resolved in the contract's own instrument; `null` where no clause is held at that
+ *  version and path, or the call may not see its passage, which `clauseAt` answers alike. */
+function clauseBound(
+  state: ContractsState,
+  ctx: CallContext,
+  index: Indexed,
+  count: number,
+  bound: GivenBound,
+): PeriodBound | null {
+  if (!bound.stated) return bound;
+  const { version, path } = bound.cites;
+  if (index.instrument === null || version > count) return null;
+  const clause = heldVersion(state, ctx, index.bundle, version).clauses.find((one) => one.path === path);
+  if (clause === undefined || !state.sees(ctx, clause.passage.document)) return null;
+  return {
+    stated: true,
+    value: bound.value,
+    cites: { instrument: index.instrument, version: version as VersionNumber, path },
+  };
+}
+
+/** Sets the period: each bound stated with the clause of the contract's held terms that states it, or not stated; the
  *  validity form is made from the bounds in the same write. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export async function setPeriodRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  Period,
-  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | ClauseNotInText | PeriodInverted
-> {
+): Answer<Period, ArgumentsMalformed | NotAContract | RecordAbsent | ClauseUnknown | PeriodInverted> {
   const args = parsePeriod(given);
   if (!args.ok) return args;
-  const start = boundOf(args.value.start);
-  const end = boundOf(args.value.end);
-  const longestExtension = boundOf(args.value.longestExtension);
-  if (start === undefined || end === undefined || longestExtension === undefined) return refuse("arguments_malformed");
+  const bounds = [boundOf(args.value.start), boundOf(args.value.end), boundOf(args.value.longestExtension)];
+  if (bounds.some((bound) => bound === undefined)) return refuse("arguments_malformed");
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   return transact(state.store, attribution(ctx), (tx) => {
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
-    const stated = [start, end, longestExtension].flatMap((bound) => (bound.stated ? [bound.cites] : []));
-    for (const cites of stated) if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
-    if (stated.length > 0) {
-      const count = versionCount(state, contract, tx);
-      const held = Array.from({ length: count }, (_, i) => heldVersion(state, ctx, index.bundle, i + 1).text).flat();
-      if (!stated.every((cites) => passageWithin(cites, held))) return refuse("clause_not_in_text");
-    }
+    const count = versionCount(state, contract, tx);
+    const cited = bounds.map((bound) => clauseBound(state, ctx, index, count, bound as GivenBound));
+    const [start, end, longestExtension] = cited;
+    if (start == null || end == null || longestExtension == null) return refuse("clause_unknown");
     if (periodInverted(start, end, longestExtension)) return refuse("period_inverted");
     const period = periodOf(start, end, longestExtension);
     reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), period }, []);

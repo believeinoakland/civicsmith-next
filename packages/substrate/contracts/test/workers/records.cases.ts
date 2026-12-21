@@ -1,7 +1,9 @@
 // The contract's own record: its kinds, recording it, correcting its kind, and reading it with its parties.
 import assert from "node:assert/strict";
+import { read, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { CONTRACT_KINDS, type ContractRecord, readContract, recordContract, setKind } from "../../contract.ts";
+import { CONTRACT } from "../../src/tables.ts";
 import { act, contract, entity, refusedWith, value, world } from "./support.ts";
 
 const unstated = { valid: { from: null, to: null }, basis: [] };
@@ -51,6 +53,18 @@ export const Cases = casesObject({
       ...expected,
       parties: { parties: "unread", refused: null },
     });
+  },
+
+  // canon:ytmtxf — The whole id is the identity; its legible parts are hints
+  "a record's bundle id carries the year it was made, read from the clock, never from the entity's id": async (s) => {
+    const w = await world(s);
+    const made = await entity(w);
+    w.clock.advance(365 * 24 * 60 * 60 * 1000);
+    value(await act(w, recordContract, { contract: made, kind: "grant" }));
+    const rows = read(w.own, sql`SELECT bundle FROM ${CONTRACT} WHERE entity = ${made}`);
+    assert.ok(rows.ok);
+    assert.match(made, /^ENT-2026-/);
+    assert.match(String(rows.value[0]?.bundle), /^CTR-2027-/);
   },
 
   "recording refuses arguments not of their type, an entity that is no contract, a kind outside the list, and a second record":

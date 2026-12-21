@@ -25,6 +25,7 @@ import type {
   ClauseHeld,
   ClauseNotInText,
   ClauseRef,
+  ClauseUnknown,
   ContractKind,
   ContractMoney,
   ContractRead,
@@ -289,7 +290,7 @@ export const holdTerms: Op<
 export const holdClause: Op<
   ClauseArgs,
   ClauseRef,
-  ArgumentsMalformed | NotAContract | RecordAbsent | VersionUnknown | ClauseNotInText | ClauseHeld,
+  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | VersionUnknown | ClauseNotInText | ClauseHeld,
   "authored"
 > = authoredOp("hold_contract_clause", parseClause);
 
@@ -297,7 +298,7 @@ export const holdClause: Op<
 export const setPeriod: Op<
   PeriodArgs,
   Period,
-  ArgumentsMalformed | NotAContract | RecordAbsent | PassageUnknown | ClauseNotInText | PeriodInverted,
+  ArgumentsMalformed | NotAContract | RecordAbsent | ClauseUnknown | PeriodInverted,
   "authored"
 > = authoredOp("set_contract_period", parsePeriod);
 

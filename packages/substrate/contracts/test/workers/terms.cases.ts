@@ -1,9 +1,23 @@
 // A contract's terms: each held text a version of its instrument, each clause a portion, and a clause read by its
 // reference.
 import assert from "node:assert/strict";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ClauseRef, clauseAt, holdClause, holdTerms, readContract } from "../../contract.ts";
-import { act, captured, contract, entity, page, refusedWith, region, value, whole, world } from "./support.ts";
+import { type ClauseRef, clauseAt, contractsOfKind, holdClause, holdTerms, readContract } from "../../contract.ts";
+import {
+  act,
+  captured,
+  contract,
+  entity,
+  jurisdiction,
+  page,
+  portEllery,
+  refusedWith,
+  region,
+  value,
+  whole,
+  world,
+} from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2025-031";
 const KEY = "/eli/xx-port-ellery/port-ellery/2025-031";
@@ -174,6 +188,68 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+  "only a marked body's source with no number stated reads unpublished at source; any other reason stays unresolved":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const water = "the Ellery Water Board agreement for the Harbour Road main";
+      const hold = async (citation: string) =>
+        act(w, holdTerms, {
+          contract: await contract(w),
+          citation,
+          text: [whole(doc)],
+          amendedBy: null,
+          follows: null,
+        });
+      /** The test profile, its Water Board source changed as given. */
+      const withWater = (change: (source: Record<string, JsonValue>) => void) => {
+        const profile = portEllery();
+        const sources = profile.standard_sources as Record<string, JsonValue>[];
+        const source = sources.find((one) => one.key === "water-board");
+        if (source === undefined) assert.fail("the test profile has the Water Board source");
+        change(source);
+        w.current.jurisdiction = jurisdiction(profile);
+      };
+      refusedWith(await hold(water), "unpublished_at_source");
+      withWater((source) => {
+        delete source.publication;
+      });
+      refusedWith(await hold(water), "instrument_key_unresolved", "a source the profiles do not mark");
+      withWater((source) => {
+        source.publication = { published: true, basis: "TEST" };
+      });
+      refusedWith(await hold(water), "instrument_key_unresolved", "a source marked as publishing numbers");
+      withWater((source) => {
+        delete source.key;
+      });
+      refusedWith(await hold(water), "instrument_key_unresolved", "a marked source with no issuer segment");
+    },
+
+  // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
+  "the source is the first whose citation pattern matches, as found/passages composes a key": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const citation = "Ellery Water Board, Port Ellery Contract No. 2025-031";
+    const hold = async () =>
+      act(w, holdTerms, { contract: await contract(w), citation, text: [whole(doc)], amendedBy: null, follows: null });
+    /** The test profile, its Water Board source matching any citation naming the board, placed first or last. */
+    const order = (first: boolean) => {
+      const profile = portEllery();
+      const sources = profile.standard_sources as Record<string, JsonValue>[];
+      const water = sources.pop();
+      if (water === undefined) assert.fail("the test profile has the Water Board source");
+      water.cite = { re: "\\bEllery\\s+Water\\s+Board\\b", flags: "i" };
+      if (first) sources.unshift(water);
+      else sources.push(water);
+      w.current.jurisdiction = jurisdiction(profile);
+    };
+    order(false);
+    assert.deepEqual(value(await hold()).written, { instrument: KEY, version: 1 });
+    order(true);
+    refusedWith(await hold(), "unpublished_at_source", "the board's source is the one the citation names first");
+  },
+
   // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
   "an instrument is the terms of one contract only": async (s) => {
     const w = await world(s);
@@ -212,12 +288,12 @@ export const Cases = casesObject({
           version: 1,
           path: " 4.2(a) ",
           passage: page(doc, 3),
-          requires: [region(doc, 3)],
+          requires: [{ quoted: region(doc, 3) }],
         }),
       );
       const ref: ClauseRef = answer.written;
       assert.deepEqual(ref, { instrument: KEY, version: 1, path: "4.2(a)" });
-      const clause = { path: "4.2(a)", passage: page(doc, 3), requires: [region(doc, 3)] };
+      const clause = { path: "4.2(a)", passage: page(doc, 3), requires: [{ quoted: region(doc, 3) }] };
       assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)), { contract: made, clause });
       assert.deepEqual(value(await act(w, readContract, { contract: made })).terms?.versions[0]?.clauses, [clause]);
       refusedWith(clauseAt(w.contracts, w.ctx.ann, { ...ref, path: "4.3" as ClauseRef["path"] }), "clause_unknown");
@@ -256,7 +332,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, holdClause, clause("1", page(other, 3))), "clause_not_in_text", "another document");
     refusedWith(await act(w, holdClause, clause("1", whole(doc))), "clause_not_in_text", "wider than the text");
     refusedWith(
-      await act(w, holdClause, clause("1", page(doc, 3), [page(doc, 5)])),
+      await act(w, holdClause, clause("1", page(doc, 3), [{ quoted: page(doc, 5) }])),
       "clause_not_in_text",
       "a requirement",
     );
@@ -267,6 +343,15 @@ export const Cases = casesObject({
     refusedWith(await act(w, holdClause, clause(" ", page(doc, 3))), "arguments_malformed");
     refusedWith(await act(w, holdClause, clause("x".repeat(201), page(doc, 3))), "arguments_malformed");
     refusedWith(await act(w, holdClause, clause("2", { document: doc })), "arguments_malformed");
+    refusedWith(
+      await act(w, holdClause, clause("2", page(doc, 3), [page(doc, 3)])),
+      "arguments_malformed",
+      "a requirement is a quoted passage, `{ quoted }`, as found/passages' portion holds it",
+    );
+    refusedWith(
+      await act(w, holdClause, clause("2", page(doc, 3), [{ quoted: page(doc, 3), note: "x" }])),
+      "arguments_malformed",
+    );
     refusedWith(
       await act(w, holdClause, { ...clause("2", page(doc, 3)), contract: await contract(w) }),
       "version_unknown",
@@ -299,17 +384,70 @@ export const Cases = casesObject({
         version: 1,
         path: "1",
         passage: page(doc, 0),
-        requires: [page(hidden, 0)],
+        requires: [{ quoted: page(hidden, 0) }],
       }),
     );
+    const first = value(
+      await act(w, holdClause, { contract: made, version: 1, path: "1a", passage: page(doc, 1), requires: [] }),
+    ).written;
     const ref = value(
       await act(w, holdClause, { contract: made, version: 1, path: "2", passage: page(hidden, 1), requires: [] }),
     ).written;
     const asBo = value(await act(w, readContract, { contract: made }, w.ctx.bo)).terms?.versions[0];
     assert.deepEqual(asBo?.text, [whole(doc)]);
-    assert.deepEqual(asBo?.clauses, [{ path: "1", passage: page(doc, 0), requires: [] }]);
-    assert.equal(value(await act(w, readContract, { contract: made })).terms?.versions[0]?.clauses.length, 2);
+    assert.deepEqual(asBo?.clauses, [
+      { path: "1", passage: page(doc, 0), requires: [] },
+      { path: "1a", passage: page(doc, 1), requires: [] },
+    ]);
+    assert.equal(value(await act(w, readContract, { contract: made })).terms?.versions[0]?.clauses.length, 3);
     refusedWith(clauseAt(w.contracts, w.ctx.bo, ref), "clause_unknown");
     assert.equal(value(clauseAt(w.contracts, w.ctx.ann, ref)).clause.path, "2");
+    const one = { ...first, path: "1" as ClauseRef["path"] };
+    assert.deepEqual(value(clauseAt(w.contracts, w.ctx.bo, one)).clause.requires, [], "a requirement Bo may not see");
+    assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, one)).clause.requires, [{ quoted: page(hidden, 0) }]);
+    const listed = value(await act(w, contractsOfKind, { kind: null, after: null, limit: 10 }, w.ctx.bo)).items;
+    assert.deepEqual(
+      listed.find((record) => record.contract === made)?.terms?.versions[0],
+      asBo,
+      "a page of records leaves out the same",
+    );
   },
+
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "a clause is held only over passages the caller may see, and a caller learns nothing of a clause it may not see":
+    async (s) => {
+      const w = await world(s);
+      const made = await contract(w);
+      const [doc, hidden] = [captured(w), captured(w, true)];
+      value(
+        await act(w, holdTerms, {
+          contract: made,
+          citation: CITATION,
+          text: [whole(doc), whole(hidden)],
+          amendedBy: null,
+          follows: null,
+        }),
+      );
+      const clause = (path: string, passage: unknown, requires: unknown[] = []) => ({
+        contract: made,
+        version: 1,
+        path,
+        passage,
+        requires,
+      });
+      value(await act(w, holdClause, clause("9", page(hidden, 0))));
+      refusedWith(await act(w, holdClause, clause("10", page(hidden, 2)), w.ctx.bo), "passage_unknown");
+      refusedWith(
+        await act(w, holdClause, clause("10", page(doc, 2), [{ quoted: page(hidden, 2) }]), w.ctx.bo),
+        "passage_unknown",
+        "a requirement Bo may not see",
+      );
+      refusedWith(
+        await act(w, holdClause, clause("9", page(hidden, 1)), w.ctx.bo),
+        "passage_unknown",
+        "sight is judged before the path held",
+      );
+      refusedWith(await act(w, holdClause, clause("10", page("DOC-2026-9999", 0))), "passage_unknown");
+      assert.equal(value(await act(w, readContract, { contract: made })).terms?.versions[0]?.clauses.length, 1);
+    },
 });

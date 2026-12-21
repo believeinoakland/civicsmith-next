@@ -1,6 +1,7 @@
 // The reads of a contract's record: the record with whether any party is recorded, a page of records by kind, a clause
 // by its reference, and the money read over a contract through the slot `substrate/money` fills. Every passage is read
-// with the call's sight: a part of the text, a clause or a requirement in a document the call may not see is left out.
+// with the call's sight: a part of the text, a clause or a requirement in a document the call may not see is left out,
+// and a period bound citing a clause whose passage it may not see is withheld.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -25,6 +26,7 @@ import { contractOf } from "./acts.ts";
 import { heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
 import { isKind, parseContract, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
+import { periodSeen } from "./period.ts";
 import { type ContractsState, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
 
@@ -34,21 +36,24 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const PAGE_MAX = 500;
 
 /** The record with what the call may not see left out: a version's text passages and clauses in documents it may not
- *  see, and a clause's requirements so too. */
+ *  see, and a clause's requirements so too; and each period bound citing a clause it may not see withheld. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 function seen(state: ContractsState, ctx: CallContext, record: ContractRecord): ContractRecord {
-  if (record.terms === null) return record;
   const sees = (document: string) => state.sees(ctx, document as Id<string>);
-  const versions = record.terms.versions.map((version) => ({
+  const versions = (record.terms?.versions ?? []).map((version) => ({
     ...version,
     text: version.text.filter((one) => sees(one.document)),
     clauses: version.clauses.flatMap((clause): Clause[] =>
       sees(clause.passage.document)
-        ? [{ ...clause, requires: clause.requires.filter((one) => sees(one.document)) }]
+        ? [{ ...clause, requires: clause.requires.filter((one) => sees(one.quoted.document)) }]
         : [],
     ),
   }));
-  return { ...record, terms: { ...record.terms, versions } };
+  // A bound cites a clause of the contract's own terms; it is seen where that clause is.
+  const clauseSeen = (ref: ClauseRef) =>
+    versions.some((one) => one.version === ref.version && one.clauses.some((clause) => clause.path === ref.path));
+  const period = periodSeen(record.period, clauseSeen);
+  return record.terms === null ? { ...record, period } : { ...record, terms: { ...record.terms, versions }, period };
 }
 
 /** Whether any party of the contract is recorded, through the registered reader: unread while none is registered or
@@ -133,7 +138,7 @@ export function clauseAtRun(
   if (clause === undefined || !state.sees(ctx, clause.passage.document)) return refuse("clause_unknown");
   return accept({
     contract,
-    clause: { ...clause, requires: clause.requires.filter((one) => state.sees(ctx, one.document)) },
+    clause: { ...clause, requires: clause.requires.filter((one) => state.sees(ctx, one.quoted.document)) },
   });
 }
 

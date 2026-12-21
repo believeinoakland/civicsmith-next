@@ -278,7 +278,7 @@ export async function world(
 ): Promise<World> {
   const b = bound(state);
   const contracts = value(
-    startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction),
+    startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction, b.clock),
   );
   fill(contracts);
   return { ...b, contracts, ctx: await b.admit() };
@@ -394,8 +394,8 @@ export const region = (document: string, n: number): CitedPassage =>
     extent: { kind: "pdf-page", ref: `page ${n + 1}, top`, page: n, rect: [0, 600, 612, 792], space: "user" },
   }) as unknown as CitedPassage;
 
-/** A stated bound: a calendar day in the port's zone, with the passage that states it. */
-export const day = (value: string, cites: CitedPassage) => ({
+/** A stated bound: a calendar day in the port's zone, with the clause that states it (`{ version, path }`). */
+export const day = (value: string, cites: unknown) => ({
   value: { value, precision: "day", zone: "America/Halifax" },
   cites,
 });

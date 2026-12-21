@@ -17,6 +17,7 @@ import type {
   ArgumentsMalformed,
   NotAContract,
   PassageUnknown,
+  PositionMalformed,
   SubcontractAbsent,
   SubcontractHeld,
   SubcontractSelf,
@@ -108,6 +109,9 @@ export async function withdrawSubcontractRun(
   });
 }
 
+/** The walk's refusal of a position this read did not make, declared in contracts' contract. */
+const POSITION_MALFORMED: PositionMalformed = "position_malformed";
+
 /** The read for traversal: the standing joins with the node at one end, from the subcontract to its contract, graded
  *  B on the connection scale as an explicit textual reference in a captured document, their basis the document cited
  *  where the call may see it, and undated. */
@@ -122,7 +126,7 @@ export function neighboursOf(
   state.serve();
   if (ask.kinds !== null && !ask.kinds.includes(kind)) return accept({ items: [], next: null, hub: null });
   const after = ask.after === null ? 0 : Number(ask.after);
-  if (!Number.isSafeInteger(after) || after < 0) return refuse("position_malformed" as ForeignCode);
+  if (!Number.isSafeInteger(after) || after < 0) return refuse(POSITION_MALFORMED as ForeignCode);
   const node = ask.node;
   const [count] = state.rows(
     sql`SELECT count(*) AS n FROM ${SUBCONTRACT} WHERE (subcontract = ${node} OR contract = ${node}) AND withdrawn_by IS NULL`,

@@ -11,7 +11,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { type RecordHold, registerCheck } from "@civicsmith/kernel-record";
-import type { PackageStore } from "@civicsmith/kernel-store";
+import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type {
   Clause,
@@ -64,12 +64,13 @@ export function startContracts(
   dimension: DimensionHold,
   entities: Entities,
   jurisdiction: JurisdictionReader,
+  clock: Clock,
 ): Outcome<
   Contracts,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
-  const state = new ContractsState(store, record, entities, jurisdiction);
+  const state = new ContractsState(store, record, entities, jurisdiction, clock);
   for (const check of [recordFormed, recordOnce(state)]) {
     const registered = registerCheck(record, check);
     if (!registered.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: registered.code });

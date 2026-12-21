@@ -37,6 +37,12 @@ const ROWS: readonly DebtServiceRow[] = [
     interest: null,
     facts: [FACT],
   },
+  {
+    due: { value: "2027-07-01", precision: "day", zone: "America/Halifax" },
+    principal: { refused: "axes_differ" as ForeignCode, facts: [FACT] },
+    interest: { refused: "unit_mixed" as ForeignCode, facts: [FACT] },
+    facts: [FACT],
+  },
 ];
 
 /** A money reader answering what the case sets, and noting who asked about which contract. */
@@ -117,17 +123,31 @@ export const Cases = casesObject({
     },
 
   // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
-  "a debt instrument's debt-service schedule is read over its money facts; any other contract has none": async (s) => {
-    const { fake, reader } = moneyReader();
-    const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
-    const bond = await contract(w, "debt_instrument");
-    assert.deepEqual(value(await act(w, debtService, { contract: bond })), ROWS);
-    fake.schedule = { ok: false, code: "kind_unread" as ForeignCode };
-    refusedWith(await act(w, debtService, { contract: bond }), "kind_unread");
-    refusedWith(await act(w, debtService, { contract: await contract(w, "grant") }), "not_a_debt_instrument");
-    refusedWith(await act(w, debtService, { contract: await entity(w) }), "record_absent");
-    refusedWith(await act(w, debtService, { contract: "ENT-2026-9999" }), "not_a_contract");
-  },
+  // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
+  "a debt instrument's debt-service schedule is read over its money facts, a refused side answered as the refusal; any other contract has none":
+    async (s) => {
+      const { fake, reader } = moneyReader();
+      const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
+      const bond = await contract(w, "debt_instrument");
+      const schedule = value(await act(w, debtService, { contract: bond }));
+      assert.deepEqual(schedule, ROWS);
+      assert.deepEqual(
+        schedule.map((row) => [row.principal, row.interest]),
+        [
+          [{ sum: figure("100000"), facts: [FACT] }, null],
+          [
+            { refused: "axes_differ", facts: [FACT] },
+            { refused: "unit_mixed", facts: [FACT] },
+          ],
+        ],
+        "a refused side is the refusal, never a figure, and a side no fact states is null",
+      );
+      fake.schedule = { ok: false, code: "kind_unread" as ForeignCode };
+      refusedWith(await act(w, debtService, { contract: bond }), "kind_unread");
+      refusedWith(await act(w, debtService, { contract: await contract(w, "grant") }), "not_a_debt_instrument");
+      refusedWith(await act(w, debtService, { contract: await entity(w) }), "record_absent");
+      refusedWith(await act(w, debtService, { contract: "ENT-2026-9999" }), "not_a_contract");
+    },
 
   "with no money reader, a contract's money is unread": async (s) => {
     const w = await world(s);
@@ -160,9 +180,9 @@ export const Cases = casesObject({
 
   "starting contracts is refused where a kernel refuses a registration, naming the kernel and its code": async (s) => {
     const b = bound(s);
-    value(startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction));
+    value(startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction, b.clock));
     assert.deepEqual(
-      startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction),
+      startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction, b.clock),
       {
         ok: false,
         code: "registration_refused",
@@ -186,6 +206,7 @@ export const Cases = casesObject({
         taken.dimension,
         taken.entities,
         () => taken.current.jurisdiction,
+        taken.clock,
       ),
       {
         ok: false,
@@ -203,6 +224,7 @@ export const Cases = casesObject({
         foreign.dimension,
         foreign.entities,
         () => foreign.current.jurisdiction,
+        foreign.clock,
       ),
       "op_not_owned",
     );
