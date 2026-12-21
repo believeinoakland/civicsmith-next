@@ -1,0 +1,107 @@
+// Provenance's tables in the corpus, the declaration the composition root binds, and the name its writes are produced
+// under. Every table is append-only, names the document each row concerns as its bundle column, so a purge of that
+// document takes its rows, and names the project the document is recorded under, so each read applies sight.
+import {
+  type Actor,
+  type CorpusScope,
+  declareTable,
+  type Migration,
+  type PackageDeclaration,
+  parseActor,
+  parsePackageName,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+import { must } from "./kernel.ts";
+
+const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+const table = (name: string, key: readonly string[], migrations: readonly Migration[]): TableDeclaration =>
+  must(
+    declareTable({ name, mode: "append-only", key, purge: "clear", bundleColumn: "document", migrations }),
+    `the table ${name}`,
+  );
+
+export const PACKAGE_NAME = must(parsePackageName("@civicsmith/kernel-provenance"), "the package's name");
+
+/** The version every write names as its producer. */
+// canon:m86wyg — A write names the version of the component that produced it
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+/** The actor a content authority assigned or marked at capture is recorded under: the system, named by this package,
+ *  which no member's handle can spell. */
+// canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
+export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name");
+
+/** The register: one row per byte sequence, keyed by its digest, naming the document that is its home. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:h8jrre — A grade upgrade in a provenance register is an accretive add
+export const REGISTER = table(
+  "register",
+  ["capture"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document, capture)`,
+  ]),
+);
+
+/** Each list of parts a capture's home stated, numbered in the order stated, the list as canonical JSON (empty for
+ *  bytes held whole): the last is the list read. A list is appended only when it differs from the last, and a part
+ *  is no home: two wholes may name a byte-equal part. */
+export const PARTS = table(
+  "parts",
+  ["capture", "listing"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, listing INTEGER NOT NULL, parts TEXT NOT NULL, document TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
+ *  built (as JSON), the instant, the actor and its class, the kind of evidence, the content authority assigned at
+ *  capture (as JSON, its status apart for reading), the source address it was read at (or `null`), and how many
+ *  containers it lies inside. */
+// canon:pspvfz — Provenance
+export const RECEIPTS = table(
+  "receipts",
+  ["seq"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, route TEXT NOT NULL, fetched INTEGER NOT NULL, hops TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, class TEXT NOT NULL, evidence TEXT NOT NULL, authority TEXT NOT NULL, authority_status TEXT NOT NULL, address TEXT, depth INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, seq)`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (address, seq)`,
+    sql`CREATE INDEX ${t}_by_status ON ${t} (authority_status, seq)`,
+  ]),
+);
+
+/** Each member's determination of a captured document's content authority, numbered in the order made, with the
+ *  number of the last receipt recorded before it, which orders it against the receipts. */
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export const DETERMINATIONS = table(
+  "determinations",
+  ["seq"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, status TEXT NOT NULL, issuer TEXT, other_origins TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, after_receipt INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture, document, after_receipt)`,
+  ]),
+);
+
+/** The feed of undetermined authorities raised at capture, one row per receipt that raised one, at the receipt's
+ *  number. */
+// canon:y0cd3w — An undetermined authority raises a task
+export const RAISED = table(
+  "raised",
+  ["position"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,
+  ]),
+);
+
+/** What provenance declares to the store, to ops and to the record: its name, the corpus, its tables, no id kind, and
+ *  no package whose ops or exposures it reaches. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
+  name: PACKAGE_NAME,
+  scope: "corpus",
+  tables: Object.freeze([REGISTER, PARTS, RECEIPTS, DETERMINATIONS, RAISED]),
+  idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([]),
+}) as PackageDeclaration<CorpusScope>;

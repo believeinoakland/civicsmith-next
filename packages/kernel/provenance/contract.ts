@@ -5,9 +5,41 @@
 // concerns, and so is made only in provenance's scope.
 
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { AuthoredNature, CallContext, CallerClass, Op } from "@civicsmith/kernel-ops";
+import type {
+  AuthoredNature,
+  CallContext,
+  CallerClass,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+} from "@civicsmith/kernel-ops";
 import type { Edge, RecordHold } from "@civicsmith/kernel-record";
-import type { Actor, PackageStore, Transaction } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  PackageDeclaration,
+  PackageName,
+  PackageStore,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
+import {
+  awaitingDetermination as awaitingDeterminationImpl,
+  receiptsAt as receiptsAtImpl,
+  receiptsOf as receiptsOfImpl,
+  recordReceipt as recordReceiptImpl,
+  undeterminedRaised as undeterminedRaisedImpl,
+} from "./src/receipts.ts";
+import {
+  homeOf as homeOfImpl,
+  partsHeld as partsHeldImpl,
+  registerBytes as registerBytesImpl,
+} from "./src/register.ts";
+import { startProvenance as startProvenanceImpl } from "./src/start.ts";
+import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
+import { weightOf as weightOfImpl } from "./src/weight.ts";
 
 // ---- the provenance handle ----
 
@@ -18,14 +50,28 @@ export type Provenance = Branded<object, "Provenance">;
 /** A check could not be added to the record's catalog; the detail carries the record's code. */
 export type CheckUnregistered = "check_unregistered";
 
-/** Takes provenance's own store handle and its hold on the record, registers the register check with the gate and
- *  with the audit, and the check that a capture is published only with its route and authority stated, and returns
- *  the handle; or refuses. Called once by the composition root, at startup. */
+/** What provenance declares to the store, to ops and to the record: its name, the corpus, its tables, and no id kind.
+ *  The composition root binds it once to each, and passes the handle, the hold and the ops hold they return to
+ *  `startProvenance`. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PACKAGEImpl;
+
+/** Takes provenance's own store handle, its hold on the record, its ops hold and the clock its rows are stamped by;
+ *  registers the register check with the gate and with the audit, and the check that a capture is published only with
+ *  its route and authority stated; provides `determineAuthority`; and returns the handle; or refuses, a refusal of
+ *  ops' provision with ops' code. Called once by the composition root, at startup, before the record serves a call. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-export declare function startProvenance(
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const startProvenance: (
   store: PackageStore,
   record: RecordHold,
-): Outcome<Provenance, CheckUnregistered, { readonly recordCode?: string }>;
+  ops: PackageOps,
+  clock: Clock,
+) => Outcome<
+  Provenance,
+  CheckUnregistered | OpNotOwned | OpNameTaken,
+  { readonly recordCode?: string; readonly heldBy?: PackageName }
+> = startProvenanceImpl;
 
 // ---- locators and hops ----
 
@@ -163,20 +209,27 @@ export type Receipt = {
   readonly authority: ContentAuthority;
 };
 
-/** The unpacked capture's container is not registered. */
+/** The unpacked capture's container is not registered, or has no receipt the caller may see to build the chain from. */
 export type ContainerUnregistered = "container_unregistered";
 /** The unpacked capture lies deeper in nested containers than the read depth allows. */
 export type ContainerTooDeep = "container_too_deep";
 /** The document is not one the caller may see, or not held. */
 export type DocumentUnknown = "document_unknown";
+/** The register does not home the capture at the document: it is unregistered, or its home is another document. */
+export type CaptureUnhomed = "capture_unhomed";
+/** An address, or a name the observation gives (who served or archived the bytes, another origin, the publishing team,
+ *  an inner path), is empty or only spaces. */
+export type ObservationMalformed = "observation_malformed";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
- *  context, the capture's digest, the document it belongs to, its evidence class and what the capturing component
- *  observed; builds the chain of hops from the observation; assigns the content authority where it can be determined
- *  mechanically (the host, when the host alone supplied a direct capture) and otherwise records it undetermined with
- *  its dated basis, marked for a member to determine, writing in the same transaction the row that raises its task (see
+ *  context, the capture's digest, the document it belongs to (the capture's home, registered by `registerBytes` before
+ *  it), its evidence class and what the capturing component observed; builds the chain of hops from the observation;
+ *  assigns the content authority where it can be determined mechanically (the host the address names, when that host
+ *  alone served and supplied a direct capture) and otherwise records it undetermined with its dated basis, naming
+ *  every other origin that served or supplied it, marked for a member to determine, writing in the same transaction
+ *  the row that raises its task (see
  *  `undeterminedRaised`); and records the receipt with the real instant, returning it; or refuses. An unpacked
- *  capture's depth is bounded by `found/formats-container`'s archive depth. It works only when the caller's transaction
+ *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction
  *  is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
  *  throws. */
 // canon:p832q6 — No transaction spans two scopes
@@ -184,7 +237,9 @@ export type DocumentUnknown = "document_unknown";
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
-export declare function recordReceipt(
+// canon:1ar7x7 — Provenance authority and content authority
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+export const recordReceipt: (
   provenance: Provenance,
   tx: Transaction,
   ctx: CallContext,
@@ -192,23 +247,27 @@ export declare function recordReceipt(
   document: Id<string>,
   evidence: EvidenceClass,
   observed: Observation,
-): Outcome<Receipt, DocumentUnknown | ContainerUnregistered | ContainerTooDeep>;
+) => Outcome<
+  Receipt,
+  ObservationMalformed | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
+> = recordReceiptImpl;
 
 /** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
  *  may see, oldest first. */
 // canon:pspvfz — Provenance
-export declare function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sha256Hex): readonly Receipt[];
+export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha256Hex) => readonly Receipt[] =
+  receiptsOfImpl;
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures read at that address that the context may see, oldest first, with the
  *  position to read the next page after. */
-export declare function receiptsAt(
+export const receiptsAt: (
   provenance: Provenance,
   ctx: CallContext,
   address: string,
   after: number,
   limit: number,
-): { readonly receipts: readonly Receipt[]; readonly next: number };
+) => { readonly receipts: readonly Receipt[]; readonly next: number } = receiptsAtImpl;
 
 // ---- the register ----
 
@@ -228,7 +287,8 @@ export type PartsMalformed = "parts_malformed";
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the call's
  *  context, a capture's digest, the document registering it and its parts (none for bytes held whole), and registers
- *  the document as the bytes' one home, or answers that it already is; or refuses a second home. Bytes whose home was
+ *  the document as the bytes' one home, or answers that it already is; or refuses a second home. The parts given at
+ *  each registration by the home, when they differ from those last given, are the parts read. Bytes whose home was
  *  purged register afresh. A grade upgrade is an add: the new capture lands beside the old in the register, which is
  *  never replaced or regraded. It works only when the caller's transaction is open in provenance's scope: a
  *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
@@ -237,14 +297,15 @@ export type PartsMalformed = "parts_malformed";
 // canon:aax7vk — Register
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
-export declare function registerBytes(
+export const registerBytes: (
   provenance: Provenance,
   tx: Transaction,
   ctx: CallContext,
   capture: Sha256Hex,
   document: Id<string>,
   parts: readonly Part[],
-): Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }>;
+) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> =
+  registerBytesImpl;
 
 /** The bytes have a home; `document` is `null` when the caller may not see it. */
 export type Homed = { readonly home: "held"; readonly document: Id<string> | null };
@@ -263,11 +324,11 @@ export type RowUnreadable = "row_unreadable";
  *  may see it. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
-export declare function homeOf(
+export const homeOf: (
   provenance: Provenance,
   ctx: CallContext,
   capture: Sha256Hex,
-): Homed | Unregistered | HomeUndetermined;
+) => Homed | Unregistered | HomeUndetermined = homeOfImpl;
 
 /** Every part the record names is present and verified. */
 export type PartsSound = { readonly parts: "sound" };
@@ -298,11 +359,11 @@ export type PartReader = (address: Sha256Hex, maxBytes: number) => Promise<Bytes
  *  other bytes, and undetermined when the reader cannot tell. Answers `Unregistered` when the register holds no parts
  *  for it. */
 // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
-export declare function partsHeld(
+export const partsHeld: (
   provenance: Provenance,
   reader: PartReader,
   capture: Sha256Hex,
-): Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered>;
+) => Promise<PartsSound | PartsMissing | PartsUndetermined | Unregistered> = partsHeldImpl;
 
 // ---- determining authority ----
 
@@ -325,23 +386,23 @@ export type DetermineMalformed = "determine_malformed";
  *  recorded with its author and the real instant. Answers the authority recorded. */
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
-export declare const determineAuthority: Op<
+export const determineAuthority: Op<
   DetermineAuthorityArgs,
   { readonly status: "determined" | "undetermined"; readonly issuer: string | null; readonly at: Instant },
   CaptureUnknown | DocumentUnknown | DetermineMalformed,
   AuthoredNature
->;
+> = determineAuthorityImpl;
 
 /** Takes provenance's handle, the call's context, a position to read after (0 for the start) and a limit, and returns
  *  the receipts the context may see whose content authority is undetermined and awaits a member, oldest first, with
  *  the position to read the next page after. The visible record of what is still to be followed up. */
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
-export declare function awaitingDetermination(
+export const awaitingDetermination: (
   provenance: Provenance,
   ctx: CallContext,
   after: number,
   limit: number,
-): { readonly receipts: readonly Receipt[]; readonly next: number };
+) => { readonly receipts: readonly Receipt[]; readonly next: number } = awaitingDeterminationImpl;
 
 /** A position in provenance's feed of raised determinations. Positions only increase. */
 export type RaisedPosition = Branded<number, "RaisedPosition">;
@@ -362,11 +423,11 @@ export type AuthorityRaised = {
  *  with the position to read the next page after. This is the queue the task inbox reads to create each task; a
  *  reader keeps its own position. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
 // canon:y0cd3w — An undetermined authority raises a task
-export declare function undeterminedRaised(
+export const undeterminedRaised: (
   provenance: Provenance,
   after: RaisedPosition | null,
   limit: number,
-): { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null };
+) => { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null } = undeterminedRaisedImpl;
 
 // ---- weight ----
 
@@ -388,7 +449,8 @@ export type CorroboratingEdge = { readonly record: Id<string>; readonly edge: Ed
 
 /** The corroboration read from the edges given: the confirmed edges, each as what it is; the distinct content and the
  *  distinct determined authorities of the records at their other ends; and how many of those records provenance could
- *  not read a capture or a determined authority for, counted apart. Proposed and severed edges are not counted. */
+ *  not read a capture or a determined authority for, counted apart. Proposed and severed edges are not counted, nor a
+ *  record that is the capture's own document or holds its content, nor the capture's own issuer as an authority. */
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:djefh7 — A count of corroboration is over distinct content and distinct authorities
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
@@ -418,9 +480,9 @@ export type CaptureUnseen = "capture_unseen";
  *  document, and returns the capture's weight from the receipts the context may see and those edges; or refuses. It is
  *  the one function that reads weight: computed when read, never stored. */
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
-export declare function weightOf(
+export const weightOf: (
   provenance: Provenance,
   ctx: CallContext,
   capture: Sha256Hex,
   corroborating: readonly CorroboratingEdge[],
-): Outcome<Weight, CaptureUnseen>;
+) => Outcome<Weight, CaptureUnseen> = weightOfImpl;

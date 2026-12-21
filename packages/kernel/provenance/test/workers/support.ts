@@ -1,0 +1,381 @@
+// Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope; an
+// intake package in the corpus that owns documents, and an editions package in the published scope; provenance bound
+// and started; contexts admitted through ops; and captures written as intake writes them, the document's promotion,
+// its register row and its receipt in one transaction.
+import assert from "node:assert/strict";
+import {
+  declareIdKind,
+  type Heading,
+  type Id,
+  type IdKind,
+  type ObjectTypeName,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+  type TeamSlug,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
+import {
+  admitCaller,
+  bindOpsPackage,
+  type CallContext,
+  createOps,
+  type Ops,
+  type PackageOps,
+  type ResolvedCaller,
+  registerClassResolver,
+  registerSightProducer,
+  type SessionId,
+  type Sight,
+} from "@civicsmith/kernel-ops";
+import {
+  bindRecordPackage,
+  createRecord,
+  declareBundleType,
+  type GivenFile,
+  type Promoted,
+  promote,
+  RECORD_PACKAGE,
+  type RecordHold,
+  type RecordKernel,
+  registerTeamReader,
+} from "@civicsmith/kernel-record";
+import {
+  type Attribution,
+  append,
+  bindEveryScope,
+  bindPackage,
+  type Clock,
+  type EveryScopeStores,
+  openStore,
+  type PackageDeclaration,
+  type PackageStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  type Row,
+  registerHoldCheck,
+  type Store,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
+import {
+  type EvidenceClass,
+  type Observation,
+  type Part,
+  PROVENANCE_PACKAGE,
+  type Provenance,
+  type Receipt,
+  recordReceipt,
+  registerBytes,
+  startProvenance,
+} from "../../contract.ts";
+
+export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
+  return outcome.value;
+}
+
+export function refusedWith<T, C extends string, D extends object>(
+  outcome: Outcome<T, C, D>,
+  code: C,
+  label?: string,
+): void {
+  assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
+}
+
+/** A clock that stands still until a case moves it. */
+export type TestClock = Clock & { advance(milliseconds: number): void };
+
+export function testClock(start = Date.UTC(2026, 11, 21, 9, 30, 0, 250)): TestClock {
+  let now = start;
+  return {
+    now: () => now,
+    advance(milliseconds) {
+      now += milliseconds;
+    },
+  };
+}
+
+export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
+export const actor = (name: string) => value(parseActor(name));
+export const id = (text: string) => text as Id<string>;
+
+export const DOC = value(declareIdKind("DOC", "sequential", null, false));
+export const EDITION = value(declareIdKind("EDN", "sequential", null, false));
+
+const machine = {
+  states: ["captured", "verified", "retired"],
+  legacyStates: [],
+  transitions: [
+    { from: "captured", to: "verified", binds: true },
+    { from: "captured", to: "retired", binds: false },
+  ],
+  retired: ["retired"],
+  lowest: "captured",
+};
+
+const typeOf = (name: string, kind: IdKind<string>) =>
+  value(declareBundleType(name as ObjectTypeName, kind, [{ version: 1, headings: [] as Heading[], machine }]));
+
+export const INTAKE = (): PackageDeclaration<"corpus"> => ({
+  name: pkg("slice-intake"),
+  scope: "corpus",
+  tables: [],
+  idKinds: [DOC],
+  dependsOn: [PROVENANCE_PACKAGE.name],
+});
+
+export const EDITIONS = (): PackageDeclaration<"published"> => ({
+  name: pkg("slice-editions"),
+  scope: "published",
+  tables: [],
+  idKinds: [EDITION],
+  dependsOn: [],
+});
+
+/** A package keeping its own tables in the meaning scope, whose transactions provenance cannot join. */
+export const TERMS = (): PackageDeclaration<"meaning"> => ({
+  name: pkg("slice-terms"),
+  scope: "meaning",
+  tables: [],
+  idKinds: [],
+  dependsOn: [],
+});
+
+/** The callers the test resolver knows, by what is presented. */
+const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
+  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
+  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
+  operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
+};
+
+const SIGHTS: Readonly<Record<string, Sight>> = {
+  ann: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false },
+  bo: { projects: [], skeleton: [], administers: false },
+};
+
+export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "scheduler" | "operator", CallContext>>;
+
+/** Everything a case starts from. */
+export type World = {
+  readonly state: DurableObjectState;
+  readonly clock: TestClock;
+  readonly store: Store;
+  readonly stores: EveryScopeStores;
+  readonly record: RecordKernel;
+  readonly ops: Ops<"credential_unknown", never>;
+  readonly intakeStore: PackageStore;
+  readonly intake: RecordHold;
+  readonly intakeOps: PackageOps;
+  readonly editionsStore: PackageStore;
+  readonly editions: RecordHold;
+  readonly termsStore: PackageStore;
+  readonly provenanceStore: PackageStore;
+  readonly provenanceHold: RecordHold;
+  readonly provenanceOps: PackageOps;
+  readonly provenance: Provenance;
+  readonly ctx: Contexts;
+};
+
+/** Every package bound as the composition root binds them, provenance not yet started. */
+export type Bound = Omit<World, "provenance" | "ctx">;
+
+/** Binds every package as the composition root would, short of starting provenance. */
+export function bound(state: DurableObjectState): Bound {
+  const clock = testClock();
+  const store = value(
+    openStore(state.storage, value(parseStoreName("oakland-team")), clock, {
+      fill: (bytes) => crypto.getRandomValues(bytes),
+    }),
+  );
+  value(registerHoldCheck(store, async () => false));
+  const stores = value(bindEveryScope(store, RECORD_PACKAGE));
+  const record = createRecord(clock);
+  value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
+  const intakeStore = value(bindPackage(store, INTAKE()));
+  const editionsStore = value(bindPackage(store, EDITIONS()));
+  const termsStore = value(bindPackage(store, TERMS()));
+  const provenanceStore = value(bindPackage(store, PROVENANCE_PACKAGE));
+  const intake = value(bindRecordPackage(record, stores.corpus, INTAKE(), [typeOf("document", DOC)]));
+  const editions = value(bindRecordPackage(record, stores.published, EDITIONS(), [typeOf("edition", EDITION)]));
+  const provenanceHold = value(bindRecordPackage(record, stores.corpus, PROVENANCE_PACKAGE, []));
+  const ops = createOps<"credential_unknown", never>(clock);
+  value(
+    registerClassResolver(ops, async (presented) => {
+      const found = typeof presented === "string" ? CALLERS[presented] : undefined;
+      return found === undefined
+        ? { ok: false as const, code: "credential_unknown" as const }
+        : { ok: true as const, value: found };
+    }),
+  );
+  value(
+    registerSightProducer(ops, (caller) => ({
+      ok: true as const,
+      value:
+        caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
+          ? (SIGHTS[caller.actsFor] as Sight)
+          : { projects: "all" as const, skeleton: [], administers: false },
+    })),
+  );
+  const provenanceOps = value(bindOpsPackage(ops, PROVENANCE_PACKAGE));
+  const intakeOps = value(bindOpsPackage(ops, INTAKE()));
+  return {
+    state,
+    clock,
+    store,
+    stores,
+    record,
+    ops,
+    intakeStore,
+    intake,
+    intakeOps,
+    editionsStore,
+    editions,
+    termsStore,
+    provenanceStore,
+    provenanceHold,
+    provenanceOps,
+  };
+}
+
+/** Binds every package, starts provenance, then admits the test callers. */
+export async function world(state: DurableObjectState): Promise<World> {
+  const b = bound(state);
+  const provenance = value(startProvenance(b.provenanceStore, b.provenanceHold, b.provenanceOps, b.clock));
+  const made: Record<string, CallContext> = {};
+  for (const name of Object.keys(CALLERS)) made[name] = value(await admitCaller(b.ops, name));
+  return { ...b, provenance, ctx: made as Contexts };
+}
+
+export function attribution(who = "ann"): Attribution {
+  return { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor(who) };
+}
+
+/** Runs the work in a transaction on the handle given, as the owner's op would, and returns what it returned, its
+ *  refusal's detail included; a refusal rolls the transaction back. */
+export function inTx<R extends Outcome<unknown, string, object>>(store: PackageStore, work: (tx: Transaction) => R): R {
+  let result: R | undefined;
+  transact(store, attribution(), (tx) => {
+    result = work(tx);
+    return result.ok ? { ok: true as const, value: null } : { ok: false as const, code: result.code };
+  });
+  if (result === undefined) throw new Error("the work ran");
+  return result;
+}
+
+/** A document of the type given, every core field present. */
+export function documentOf(type = "document"): string {
+  return writeDocument(
+    {
+      id: "DOC-2026-0000",
+      object_type: type,
+      schema: `${type}@1`,
+      title: "A captured document",
+      current_state: "captured",
+      prior_state: null,
+      created: "2020-01-01T00:00:00Z",
+      last_updated: "2020-01-01T00:00:00Z",
+      produced_by: "tester",
+      group: "oakland-team",
+      references: [],
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+    } as Parameters<typeof writeDocument>[0],
+    "",
+  );
+}
+
+export const inline = (path: string, text: string): GivenFile => ({ held: "inline", path, text, sha256: null });
+export const large = (path: string, digest: Sha256Hex, bytes = 1000): GivenFile => ({
+  held: "large",
+  path,
+  sha256: digest,
+  bytes,
+});
+
+/** A new document holding the files given, promoted through intake's hold in the transaction given. */
+export function createDocument(w: World, tx: Transaction, files: readonly GivenFile[], ctx = w.ctx.ann): Promoted {
+  return value(
+    promote(w.intake, tx, ctx, {
+      target: { create: "document" as ObjectTypeName, year: 2026, slug: null },
+      writer: { writer: "authored" },
+      files: [inline("bundle.md", documentOf()), ...files],
+      resolves: [],
+    }),
+  ) as Promoted;
+}
+
+/** A direct fetch of the address, the host alone supplying it. */
+export const direct = (
+  address = "https://clerk.example.gov/minutes.pdf",
+  servedBy = "clerk.example.gov",
+): Observation => ({
+  route: "direct",
+  locator: { locator: "address", address },
+  servedBy,
+  hostAlone: true,
+  otherOrigins: [],
+});
+
+/** What a captured document is: its id, the version it landed at, and its receipt. */
+export type Captured = {
+  readonly document: Id<string>;
+  readonly version: Promoted["version"];
+  readonly receipt: Receipt;
+};
+
+/** Captures bytes as intake does: in one transaction, a new document holding them as a large file, their register row
+ *  homing them there, and their receipt. */
+export function capture(
+  w: World,
+  digest: Sha256Hex,
+  observed: Observation = direct(),
+  options: { readonly ctx?: CallContext; readonly evidence?: EvidenceClass; readonly parts?: readonly Part[] } = {},
+): Captured {
+  const ctx = options.ctx ?? w.ctx.ann;
+  return value(
+    inTx(w.intakeStore, (tx) => {
+      const made = createDocument(w, tx, [large("capture.bin", digest)], ctx);
+      const registered = registerBytes(w.provenance, tx, ctx, digest, made.bundle, options.parts ?? []);
+      if (!registered.ok) return registered;
+      const received = recordReceipt(
+        w.provenance,
+        tx,
+        ctx,
+        digest,
+        made.bundle,
+        options.evidence ?? "document",
+        observed,
+      );
+      return received.ok
+        ? { ok: true as const, value: { document: made.bundle, version: made.version, receipt: received.value } }
+        : received;
+    }),
+  );
+}
+
+/** Another receipt of bytes already held, of the document given, in a transaction of its own. */
+export function receive(
+  w: World,
+  digest: Sha256Hex,
+  document: Id<string>,
+  observed: Observation,
+  ctx: CallContext = w.ctx.ann,
+): ReturnType<typeof recordReceipt> {
+  return inTx(w.intakeStore, (tx) => recordReceipt(w.provenance, tx, ctx, digest, document, "document", observed));
+}
+
+export const digest = (text: string): Sha256Hex => sha256(text);
+
+/** Simulates a damaged row of one of provenance's tables, as no item of its contract writes it: appended through
+ *  provenance's own store handle to the table its declaration names. */
+export function damaged(w: World, table: string, row: Row): void {
+  const declared = PROVENANCE_PACKAGE.tables.find((one) => one.name === table);
+  if (declared === undefined) throw new Error(`provenance declares no table ${table}`);
+  value(transact(w.provenanceStore, attribution(), (tx) => append(tx, declared, row)));
+}
