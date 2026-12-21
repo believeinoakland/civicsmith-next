@@ -1,0 +1,291 @@
+// The proceeding's facet: registered and corrected by a member's act, every version kept, read with its label composed
+// afresh and its caption kept to its document's sight, its parties read from organisations' lines, the judgments made
+// in it, and the page of proceedings.
+import assert from "node:assert/strict";
+import { sql } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  correctProceeding,
+  type ProceedingFacet,
+  type ProceedingRead,
+  proceedingOf,
+  proceedings,
+  readProceeding,
+  registerProceeding,
+} from "../../contract.ts";
+import { FACET } from "../../src/declare.ts";
+import { JudgmentsState } from "../../src/state.ts";
+import {
+  act,
+  captured,
+  detail,
+  entity,
+  facetArgs,
+  jurisdiction,
+  looked,
+  norm,
+  page,
+  party,
+  portEllery,
+  proceeding,
+  refusedWith,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+  // canon:xmv4gf — Proceeding
+  "a proceeding's facet is registered as the member's act, labeled forum, number and description": async (s) => {
+    const w = await world(s);
+    const forum = await entity(w, "institution", "Marlow County Court");
+    const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+    const caption = page(captured(w), 0);
+    const facet = await wrote(w, registerProceeding, facetArgs(held, forum, { caption, number: "  MC-2026-114 " }));
+    assert.deepEqual(facet, {
+      proceeding: held,
+      forum,
+      number: "MC-2026-114",
+      kind: "commitment_suit",
+      description: "Suit on the harbour dredging commitment",
+      caption,
+      label: "Marlow County Court, MC-2026-114, Suit on the harbour dredging commitment",
+      by: "ann",
+      at: facet.at,
+    });
+    assert.deepEqual(value(proceedingOf(w.judgments, w.ctx.bo, held)), facet);
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum)), "proceeding_held");
+  },
+
+  // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
+  "a forum is an institution, a body or an office": async (s) => {
+    const w = await world(s);
+    for (const kind of ["institution", "body", "office"]) {
+      const forum = await entity(w, kind, `A ${kind}`);
+      const held = await entity(w, "proceeding", `Before a ${kind}`);
+      assert.equal((await wrote(w, registerProceeding, facetArgs(held, forum))).forum, forum, kind);
+    }
+    for (const kind of ["person", "movement", "contract", "proceeding"]) {
+      const forum = await entity(w, kind, `A ${kind}`);
+      const held = await entity(w, "proceeding", `Before a ${kind}`);
+      refusedWith(await act(w, registerProceeding, facetArgs(held, forum)), "forum_not_an_organisation", kind);
+    }
+  },
+
+  "each refusal of a registration, in order": async (s) => {
+    const w = await world(s);
+    const forum = await entity(w, "institution", "Marlow County Court");
+    const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+    const body = await entity(w, "body", "Port Ellery Selectboard");
+    const hidden = page(captured(w, true), 0);
+    refusedWith(await act(w, registerProceeding, { ...facetArgs(held, forum), extra: 1 }), "arguments_malformed");
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum, { number: 7 })), "arguments_malformed");
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum), w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum), w.ctx.assistant), "assistant_fenced");
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum, { number: " " })), "text_malformed");
+    refusedWith(
+      await act(w, registerProceeding, facetArgs(held, forum, { number: "x".repeat(101) })),
+      "text_malformed",
+    );
+    refusedWith(
+      await act(w, registerProceeding, facetArgs(held, forum, { description: "x".repeat(301) })),
+      "text_malformed",
+    );
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum, { caption: "page 1" })), "arguments_malformed");
+    refusedWith(await act(w, registerProceeding, facetArgs("ENT-2026-9999", forum)), "entity_unknown");
+    refusedWith(await act(w, registerProceeding, facetArgs(body, forum)), "not_a_proceeding");
+    refusedWith(await act(w, registerProceeding, facetArgs(held, "ENT-2026-9999")), "entity_unknown");
+    refusedWith(
+      await act(w, registerProceeding, facetArgs(held, forum, { kind: "divorce" })),
+      "proceeding_kind_unknown",
+    );
+    refusedWith(
+      await act(w, registerProceeding, facetArgs(held, forum, { caption: hidden }), w.ctx.bo),
+      "passage_unknown",
+    );
+    assert.equal(
+      (await wrote(w, registerProceeding, facetArgs(held, forum, { caption: hidden }))).caption?.document,
+      hidden.document,
+    );
+  },
+
+  // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+  "a proceeding kind two profiles give differently is withheld, and refused": async (s) => {
+    const w = await world(s);
+    const forum = await entity(w, "institution", "Marlow County Court");
+    const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+    const other = portEllery();
+    (other as { id: string }).id = "test-port-ellery-2";
+    (other as unknown as { proceeding_kinds: unknown[] }).proceeding_kinds = [
+      { kind: "commitment_suit", label: "a different suit", forum_kind: "court", basis: "TEST" },
+      { kind: "harbour_inquiry", label: "harbour commission inquiry", forum_kind: "commission", basis: "TEST" },
+    ];
+    w.setJurisdiction(jurisdiction(portEllery(), other));
+    refusedWith(await act(w, registerProceeding, facetArgs(held, forum)), "proceeding_kind_unknown");
+    assert.equal(
+      (await wrote(w, registerProceeding, facetArgs(held, forum, { kind: "harbour_inquiry" }))).kind,
+      "harbour_inquiry",
+      "a kind both give alike is named",
+    );
+  },
+
+  "a correction records a new version with its reason; every earlier one is kept": async (s) => {
+    const w = await world(s);
+    const { proceeding: held, forum } = await proceeding(w);
+    w.clock.advance(60_000);
+    const corrected = await wrote(w, correctProceeding, {
+      ...facetArgs(held, forum, { number: "MC-2026-0114" }),
+      reason: "The clerk's register writes the number with four digits.",
+    });
+    assert.equal(corrected.number, "MC-2026-0114");
+    assert.deepEqual(value(proceedingOf(w.judgments, w.ctx.ann, held)), corrected);
+    const versions = JudgmentsState.of(w.judgments).rows(
+      sql`SELECT version, number, reason, author FROM ${FACET} WHERE proceeding = ${held} ORDER BY version`,
+    );
+    assert.deepEqual(
+      versions.map((row) => [row.version, row.number, row.reason, row.author]),
+      [
+        [1, "MC-2026-114", null, "ann"],
+        [2, "MC-2026-0114", "The clerk's register writes the number with four digits.", "ann"],
+      ],
+    );
+    const unregistered = await entity(w, "proceeding", "Unregistered");
+    const body = await entity(w, "body", "Port Ellery Selectboard");
+    const reason = "A reason.";
+    refusedWith(await act(w, correctProceeding, { ...facetArgs(unregistered, forum), reason }), "proceeding_absent");
+    refusedWith(await act(w, correctProceeding, { ...facetArgs(body, forum), reason }), "proceeding_absent");
+    refusedWith(await act(w, correctProceeding, { ...facetArgs(held, forum), reason: " " }), "text_malformed");
+    refusedWith(await act(w, correctProceeding, facetArgs(held, forum)), "arguments_malformed");
+    refusedWith(
+      await act(w, correctProceeding, { ...facetArgs(held, forum), reason }, w.ctx.sessionless),
+      "not_a_member",
+    );
+    refusedWith(await act(w, correctProceeding, { ...facetArgs("ENT-2026-9999", forum), reason }), "entity_unknown");
+    refusedWith(
+      await act(w, correctProceeding, { ...facetArgs(held, body, { kind: "x" }), reason }),
+      "proceeding_kind_unknown",
+    );
+    refusedWith(await act(w, correctProceeding, { ...facetArgs(held, held), reason }), "forum_not_an_organisation");
+    refusedWith(
+      await act(
+        w,
+        correctProceeding,
+        { ...facetArgs(held, forum, { caption: page(captured(w, true), 0) }), reason },
+        w.ctx.bo,
+      ),
+      "passage_unknown",
+    );
+  },
+
+  // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
+  "a proceeding as read: its facet, its parties on the date, and the judgments made in it": async (s) => {
+    const w = await world(s);
+    const { proceeding: held, forum } = await proceeding(w);
+    const trust = await entity(w, "institution", "Harbour Trust");
+    const town = await entity(w, "body", "Port Ellery Selectboard");
+    await party(w, trust, held, "plaintiff");
+    await party(w, town, held, "defendant");
+    const first = await norm(w, { issuer: { entity: forum }, detail: detail({ madeIn: { proceeding: held } }) });
+    await norm(w);
+    const second = await norm(w, { detail: detail({ form: "order", madeIn: { proceeding: held } }) });
+    const read = await looked<unknown, ProceedingRead, string>(w, readProceeding, {
+      proceeding: held,
+      at: "2026-01-01",
+    });
+    assert.deepEqual(read.facet, value(proceedingOf(w.judgments, w.ctx.ann, held)));
+    assert.deepEqual(
+      read.parties.parties.map((one) => [one.party, one.role]).sort(),
+      [
+        [town, "defendant"],
+        [trust, "plaintiff"],
+      ].sort(),
+    );
+    assert.deepEqual(read.judgments, [first.id, second.id]);
+    const before = await looked<unknown, ProceedingRead, string>(w, readProceeding, {
+      proceeding: held,
+      at: "2019-01-01",
+    });
+    assert.deepEqual(before.parties.parties, []);
+    const ever = await looked<unknown, ProceedingRead, string>(w, readProceeding, { proceeding: held, at: null });
+    assert.equal(ever.parties.parties.length, 2);
+    refusedWith(await act(w, readProceeding, { proceeding: held, at: "2026-02-30" }), "date_malformed");
+    refusedWith(await act(w, readProceeding, { proceeding: "ENT-2026-9999", at: null }), "entity_unknown");
+    refusedWith(await act(w, readProceeding, { proceeding: town, at: null }), "proceeding_absent");
+    refusedWith(await act(w, readProceeding, { proceeding: held }), "arguments_malformed");
+    refusedWith(proceedingOf(w.judgments, w.ctx.ann, "ENT-2026-9999" as never), "entity_unknown");
+    refusedWith(proceedingOf(w.judgments, w.ctx.ann, town), "proceeding_absent");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a caption is answered only to a call that may see its document": async (s) => {
+    const w = await world(s);
+    const forum = await entity(w, "institution", "Marlow County Court");
+    const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+    const caption = page(captured(w, true), 0);
+    await wrote(w, registerProceeding, facetArgs(held, forum, { caption }));
+    assert.deepEqual(value(proceedingOf(w.judgments, w.ctx.ann, held)).caption, caption);
+    assert.equal(value(proceedingOf(w.judgments, w.ctx.bo, held)).caption, null);
+    const read = await looked<unknown, ProceedingRead, string>(
+      w,
+      readProceeding,
+      { proceeding: held, at: null },
+      w.ctx.bo,
+    );
+    assert.equal(read.facet.caption, null);
+  },
+
+  "proceedings answers a page of facets in the order registered, by forum and kind": async (s) => {
+    const w = await world(s);
+    const court = await entity(w, "institution", "Marlow County Court");
+    const commission = await entity(w, "body", "Marlow Harbour Commission");
+    const made: string[] = [];
+    for (const [n, forum, kind] of [
+      [1, court, "commitment_suit"],
+      [2, commission, "harbour_inquiry"],
+      [3, court, "commitment_suit"],
+      [4, court, "harbour_inquiry"],
+    ] as const) {
+      const held = await entity(w, "proceeding", `Matter ${n}`);
+      await wrote(w, registerProceeding, facetArgs(held, forum, { kind, number: `M-${n}` }));
+      made.push(held);
+    }
+    // A correction leaves the order as registered and the page reads the corrected facet.
+    await wrote(w, correctProceeding, {
+      ...facetArgs(made[0] as string, court, { number: "M-1a" }),
+      reason: "Renumbered.",
+    });
+    type P = { readonly items: readonly ProceedingFacet[]; readonly next: string | null };
+    const all = await looked<unknown, P, string>(w, proceedings, { forum: null, kind: null, after: null, limit: 200 });
+    assert.deepEqual(
+      all.items.map((one) => one.number),
+      ["M-1a", "M-2", "M-3", "M-4"],
+    );
+    assert.equal(all.next, null);
+    const first = await looked<unknown, P, string>(w, proceedings, { forum: court, kind: null, after: null, limit: 2 });
+    assert.deepEqual([first.items.map((one) => one.proceeding), first.next], [[made[0], made[2]], made[2]]);
+    const rest = await looked<unknown, P, string>(w, proceedings, {
+      forum: court,
+      kind: null,
+      after: first.next,
+      limit: 2,
+    });
+    assert.deepEqual([rest.items.map((one) => one.proceeding), rest.next], [[made[3]], null]);
+    const inquiries = await looked<unknown, P, string>(w, proceedings, {
+      forum: null,
+      kind: "harbour_inquiry",
+      after: null,
+      limit: 10,
+    });
+    assert.deepEqual(
+      inquiries.items.map((one) => one.proceeding),
+      [made[1], made[3]],
+    );
+    refusedWith(
+      await act(w, proceedings, { forum: null, kind: null, after: "ENT-2026-9999", limit: 2 }),
+      "position_malformed",
+    );
+    for (const limit of [0, 201, 1.5])
+      refusedWith(await act(w, proceedings, { forum: null, kind: null, after: null, limit }), "arguments_malformed");
+  },
+});

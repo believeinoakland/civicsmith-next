@@ -1,6 +1,6 @@
 # `substrate/judgments`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first.
+The contract is `contract.ts`; it is this package's only export, binding the code in `src/`. Tests run in workerd through `tools/workers-test` (`test/workers/`), over the norms core, organisations and a test layer of laws and policies (`test/workers/support.ts`).
 
 ## Keys this package implements
 
@@ -19,4 +19,4 @@ Judgments over the norms core: a court's decisions and orders, and a regulator's
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/court-citations`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/court-citations`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`. No third-party dependency. Tests also use `kernel/record`, `kernel/scheduler`, `kernel/work`, `kernel/provenance`, `found/jurisdictions`, `substrate/money`, `substrate/traverse` and `tools/workers-test`.
