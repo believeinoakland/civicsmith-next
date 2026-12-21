@@ -525,7 +525,7 @@ export type PartUnknown = "part_unknown";
 export type WhenStale = "when_stale";
 /** A precedes relation names a pair whose dates already settle the order. */
 export type OrderSettled = "order_settled";
-/** No event would remain with an attestation. */
+/** No event would remain with an attestation the caller may see. */
 export type SplitEmpty = "split_empty";
 
 /** Where an event took place, as given: an entity (a place or a body's chamber), or the words a document states, or

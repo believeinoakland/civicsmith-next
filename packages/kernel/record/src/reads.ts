@@ -1,4 +1,5 @@
-// Reads, open to every package: each applies the caller's sight, and reaches only where the hold's handle does.
+// Reads, open to every package: each applies the caller's sight, and reaches a bundle where the hold is or in a
+// team-wide scope.
 import { type AnnotationId, type Id, type Instant, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass, Sight } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
@@ -40,7 +41,7 @@ import {
   visible,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
-import { liveOf, readReach, writerReader } from "./write.ts";
+import { liveOf, readReach, readReaches, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
 export const PAGE_LIMIT = 200;
@@ -48,12 +49,16 @@ export const PAGE_LIMIT = 200;
 const pageOf = (limit: number): number => (Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, PAGE_LIMIT) : 0);
 const positionOf = (after: number): number => (Number.isSafeInteger(after) && after > 0 ? after : 0);
 
-/** The live view of a bundle the hold reaches and the caller may see, or `null`. */
+/** The live view of a bundle the caller may see, where the hold is or in a team-wide scope, with the reach it was found
+ *  in; or `null`. A project-scoped hold not opened on a project reaches nothing. */
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
 export function seen(hold: Hold, ctx: CallContext, bundle: string): { reach: Reach; view: BundleView } | null {
-  const reach = readReach(hold);
-  if (reach === null) return null;
-  const live = liveOf(hold, reach, ctx, bundle);
-  return live === null ? null : { reach, view: live.view };
+  if (readReach(hold) === null) return null;
+  for (const reach of readReaches(hold)) {
+    const live = liveOf(hold, reach, ctx, bundle);
+    if (live !== null) return { reach, view: live.view };
+  }
+  return null;
 }
 
 // canon:8zs8ab — A reader can start from the state surface alone
@@ -128,10 +133,9 @@ export function bundleHistory(
   BundleUnknown
 > {
   const hold = Hold.of(given);
-  const reach = readReach(hold);
-  if (reach === null || !visible(ctx.sight, reach.project)) return refuse("bundle_unknown");
-  const versions = versionRows(reach, bundle, writerReader(hold.kernel));
-  if (versions.length === 0) return refuse("bundle_unknown");
+  const found = historyHeld(hold, ctx.sight, bundle);
+  if (found === null) return refuse("bundle_unknown");
+  const { reach, versions } = found;
   // A restricted bundle's history, a deleted one's included, is seen as the bundle was.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
@@ -183,6 +187,23 @@ export function bundleHistory(
   });
 }
 
+/** Where a bundle's versions are held, live or deleted, where the hold is or in a team-wide scope, in the sight's
+ *  projects; or `null`. A project-scoped hold not opened on a project reaches nothing. */
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
+function historyHeld(
+  hold: Hold,
+  sight: Sight,
+  bundle: string,
+): { readonly reach: Reach; readonly versions: ReturnType<typeof versionRows> } | null {
+  if (readReach(hold) === null) return null;
+  for (const reach of readReaches(hold)) {
+    if (!visible(sight, reach.project)) continue;
+    const versions = versionRows(reach, bundle, writerReader(hold.kernel));
+    if (versions.length > 0) return { reach, versions };
+  }
+  return null;
+}
+
 /** The bundle's release where the reach is, naming only the projects the sight given sees, or `null`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function releaseOf(reach: Reach, bundle: string, sight: Sight | null): ReleaseEntry | null {
@@ -207,10 +228,11 @@ export function dependentsOf(
   bundle: Id<string>,
 ): Outcome<readonly DerivedEdge[], BundleUnknown> {
   const hold = Hold.of(given);
-  const found = seen(hold, ctx, bundle);
-  if (found === null) return refuse("bundle_unknown");
+  // Read from where the hold is, so a dependent in the hold's own project is found beside those team-wide.
+  const own = readReach(hold);
+  if (own === null || seen(hold, ctx, bundle) === null) return refuse("bundle_unknown");
   return accept(
-    edgesTo(hold.kernel, found.reach, bundle, ctx.sight)
+    edgesTo(hold.kernel, own, bundle, ctx.sight)
       .filter((held) => visible(ctx.sight, held.project))
       .map((held) => held.derived),
   );

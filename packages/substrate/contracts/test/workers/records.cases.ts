@@ -105,7 +105,7 @@ export const Cases = casesObject({
     const before = { ...b, ctx: await b.admit() } as unknown as World;
     const [keyed, bare] = [await entity(before), await entity(before)];
     const doc = captured(before);
-    const KEY = "/eli/xx-port-ellery/port-ellery/2025-031";
+    const KEY = "/eli/xx-port-ellery/port-ellery/contract/2025-031";
     const text = [whole(doc)];
     /** Writes a contract's record and its step-1 index row as contracts then did, with version 1 when keyed. */
     const early = (made: string, kind: string, instrument: string | null) =>

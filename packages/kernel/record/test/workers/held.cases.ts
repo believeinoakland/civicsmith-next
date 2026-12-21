@@ -5,7 +5,7 @@
 // newest later capture, hold it.
 import assert from "node:assert/strict";
 import { declareIdKind, type Id, type ObjectTypeName } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { bindPackage, type PackageDeclaration, type PackageStore } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -80,11 +80,12 @@ const OTHER = id("EVT-2026-0002");
 const BS = id("EVT-2026-0003");
 const NOT_HELD = id("EVT-2026-0404");
 
-/** The events' resolver: held, and seen by the sight given. */
-const resolver: RowResolver = (fact, sight: Sight) => {
+/** The events' resolver: held, and seen by the context's sight. */
+const resolver: RowResolver = (fact, ctx) => {
   if (!(fact in EVENT_ROWS)) return false;
   const only = EVENT_ROWS[fact] ?? null;
-  return only === null || sight.projects === "all" || sight.projects.includes(only);
+  const projects = ctx.sight.projects;
+  return only === null || projects === "all" || projects.includes(only);
 };
 
 type Events = { readonly store: PackageStore; readonly hold: RecordHold };
@@ -160,11 +161,11 @@ export const Cases = casesObject({
   "an edge to a row resolves when its owner answers it held and seen by the caller, at the gate, in judging and in the audit":
     async (s) => {
       const w = await world(s);
-      const asked: Sight[] = [];
+      const asked: CallContext[] = [];
       bindEvents(w, {
-        resolve: (fact, sight) => {
-          asked.push(sight);
-          return resolver(fact, sight);
+        resolve: (fact, ctx) => {
+          asked.push(ctx);
+          return resolver(fact, ctx);
         },
       });
       const landed = value(note(w, { references: [cites(HELD), cites(OTHER, "proposed")] })) as Promoted;
@@ -216,10 +217,75 @@ export const Cases = casesObject({
       );
       assert.ok(asked.length > 0);
       assert.deepEqual(
-        asked.filter((sight) => sight !== w.ctx.scheduler.sight),
+        asked.filter((ctx) => ctx !== w.ctx.scheduler),
         [],
-        "the resolver is given the auditor's sight",
+        "the resolver is given the auditor's context",
       );
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a row seen through a restricted document is seen only by a call that sees the document, at the gate, in judging, the cascade, held and visible and the audit":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const attested = id("EVT-2026-0005");
+      let document: Id<string> | null = null;
+      const asked: CallContext[] = [];
+      const events = bindEvents(w, {
+        resolve: (fact, ctx) => {
+          asked.push(ctx);
+          if (fact !== attested) return resolver(fact, ctx);
+          return document !== null && heldAndVisible(events.hold, ctx, document).ok;
+        },
+      });
+      document = term(w, terms, {}, [PROJECT_B], w.ctx.bo).bundle;
+      refusedWith(heldAndVisible(w.notes, w.ctx.ann, attested), "id_unknown", "ann does not see the document");
+      assert.equal(value(heldAndVisible(w.notes, w.ctx.bo, attested)).held, "row");
+      assert.equal(value(heldAndVisible(w.notes, w.ctx.operator, attested)).held, "row");
+      const write = (references: Fields["references"]) => ({
+        target: { create: NOTE_TYPE, year: 2026, slug: null },
+        writer: { writer: "authored" as const },
+        files: [inline("bundle.md", documentOf("note", { references }))],
+        resolves: [],
+      });
+      const refused = inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.ann, write([cites(attested)])));
+      refusedWith(refused, "checks_failed");
+      assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["edge_target_unresolved"]);
+      assert.deepEqual(
+        value(judge(w.notes, w.ctx.ann, write([cites(attested)]))).map((finding) => finding.code),
+        ["edge_target_unresolved"],
+      );
+      assert.deepEqual(value(judge(w.notes, w.ctx.bo, write([cites(attested)]))), []);
+      const bos = value(
+        inTx(w.notesStore, (tx) => promote(w.notes, tx, w.ctx.bo, write([cites(attested)]))),
+      ) as Promoted;
+      refusedWith(
+        inTx(w.notesStore, (tx) => cascade(w.notes, tx, w.ctx.ann, { cause: "date_moved", source: attested })),
+        "bundle_unknown",
+        "a cascade's source ann may not see, named by a package that does not own it",
+      );
+      assert.deepEqual(
+        value(
+          inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: attested })),
+        ),
+        { flagged: [], unreached: [bos.bundle], projectsRead: [] },
+        "its owner names its own row whether or not ann sees it; ann is told only of the dependent she sees",
+      );
+      assert.deepEqual(
+        value(
+          inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.bo, { cause: "date_moved", source: attested })),
+        ),
+        { flagged: [], unreached: [bos.bundle], projectsRead: [] },
+      );
+      asked.length = 0;
+      const audit = await auditPage(w.record, w.ctx.scheduler, async () => true, [], 0, 50);
+      assert.deepEqual(
+        audit.findings.filter((found) => found.bundle === bos.bundle),
+        [],
+      );
+      assert.ok(asked.length > 0 && asked.every((ctx) => ctx === w.ctx.scheduler), "the auditor's context");
     },
 
   // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
@@ -299,7 +365,8 @@ export const Cases = casesObject({
     },
 
   // canon:aef3q8 — What sets off a cascade
-  "a cascade from a row nothing rests on flags nothing and writes nothing; one its owner does not answer is refused":
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a cascade from a row nothing rests on flags nothing and writes nothing; one its owner does not answer is refused to another package, never to its owner":
     async (s) => {
       const w = await world(s);
       const events = bindEvents(w);
@@ -317,12 +384,26 @@ export const Cases = casesObject({
         [id("ZZZ-2026-0001"), "of no registered row kind"],
       ] as const) {
         refusedWith(
-          inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source })),
+          inTx(terms.store, (tx) => cascade(terms.hold, tx, w.ctx.ann, { cause: "date_moved", source })),
           "bundle_unknown",
-          why,
+          `named by a package that does not own it: ${why}`,
         );
       }
+      refusedWith(
+        inTx(events.store, (tx) =>
+          cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: id("ZZZ-2026-0001") }),
+        ),
+        "bundle_unknown",
+        "of no registered row kind, named by the package that declares the kind",
+      );
       assert.deepEqual(flagsOf(w, terms.hold), [], "a refused cascade flags nothing");
+      assert.equal(
+        value(inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.ann, { cause: "date_moved", source: BS })))
+          .flagged.length,
+        1,
+        "its owner names a row ann does not see, and the dependent ann sees is flagged",
+      );
+      assert.equal(flagsOf(w, terms.hold).length, 1);
       assert.deepEqual(
         value(inTx(events.store, (tx) => cascade(events.hold, tx, w.ctx.bo, { cause: "date_moved", source: BS })))
           .flagged.length,
@@ -409,6 +490,14 @@ export const Cases = casesObject({
       });
       refusedWith(heldAndVisible(w.cases, w.ctx.bo, kase.bundle), "id_unknown", "a project bo does not see");
       refusedWith(heldAndVisible(w.notes, w.ctx.ann, kase.bundle), "id_unknown", "not through a hold on the project");
+      // A project-scoped hold not opened on a project reaches no bundle, as `onProject` promises; a row is answered.
+      for (const [bundle, why] of [
+        [shown.bundle, "a team-wide bundle"],
+        [kase.bundle, "the project's own"],
+      ] as const) {
+        refusedWith(heldAndVisible(w.casesHold, w.ctx.ann, bundle), "id_unknown", `a hold not opened: ${why}`);
+      }
+      assert.equal(value(heldAndVisible(w.casesHold, w.ctx.ann, HELD)).held, "row", "a row, through any hold");
       value(
         inTx(w.notesStore, (tx) =>
           deleteBundle(w.notes, tx, w.ctx.ann, { bundle: shown.bundle, base: shown.version, reason: "A duplicate." }),
@@ -619,5 +708,46 @@ export const Cases = casesObject({
     });
     refusedWith(await readPassage(w.cases, w.ctx.bo, passage, null), "passage_unknown", "a project bo does not see");
     refusedWith(await readPassage(w.notes, w.ctx.ann, passage, null), "passage_unknown", "not through the project");
+    const shown = value(note(w)) as Promoted;
+    for (const document of [kase.bundle, shown.bundle]) {
+      refusedWith(
+        await readPassage(w.casesHold, w.ctx.ann, { document, extent: { kind: "document" } }, null),
+        "passage_unknown",
+        "a project-scoped hold not opened on a project reaches no document",
+      );
+    }
+    assert.equal(
+      value(await readPassage(w.notes, w.ctx.ann, { document: shown.bundle, extent: { kind: "document" } }, null))
+        .holds,
+      true,
+    );
+  },
+
+  // canon:aj9ta0 — Every edge's target resolves
+  "a resolver that asks again about a row it is judging is its owner's defect, thrown rather than recursed": async (
+    s,
+  ) => {
+    const w = await world(s);
+    let hold: RecordHold | null = null;
+    // Each of two rows is judged through the other: a loop with no end but the record's.
+    const through: Readonly<Record<string, Id<string>>> = { [HELD]: OTHER, [OTHER]: HELD };
+    const events = bindEvents(w, {
+      resolve: (fact, ctx) => {
+        const other = through[fact];
+        return other === undefined || hold === null ? resolver(fact, ctx) : heldAndVisible(hold, ctx, other).ok;
+      },
+    });
+    hold = events.hold;
+    for (const fact of [HELD, OTHER]) {
+      assert.throws(
+        () => heldAndVisible(w.notes, w.ctx.ann, fact),
+        new RegExp(`record: a row resolver asked again about the row ${fact} it is judging`),
+      );
+    }
+    assert.equal(
+      value(heldAndVisible(w.notes, w.ctx.bo, BS)).held,
+      "row",
+      "after a throw, the next row is judged afresh",
+    );
   },
 });

@@ -30,7 +30,7 @@ import {
 } from "./support.ts";
 
 const CITATION = "Port Ellery Contract No. 2025-031";
-const KEY = "/eli/xx-port-ellery/port-ellery/2025-031";
+const KEY = "/eli/xx-port-ellery/port-ellery/contract/2025-031";
 /** A citation of the Water Board, whose contracts source the test profile marks as publishing no numbers. */
 const WATER = "the Ellery Water Board agreement for the Harbour Road main";
 
@@ -458,7 +458,7 @@ export const Cases = casesObject({
       refusedWith(
         clauseAt(w.contracts, w.ctx.ann, {
           ...ref,
-          instrument: "/eli/xx-port-ellery/port-ellery/1" as ClauseRef["instrument"],
+          instrument: "/eli/xx-port-ellery/port-ellery/contract/1" as ClauseRef["instrument"],
         }),
         "clause_unknown",
       );

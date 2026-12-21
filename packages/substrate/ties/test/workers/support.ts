@@ -40,6 +40,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  onProject,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -66,6 +67,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  projectStore,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
@@ -190,8 +192,8 @@ const EVERY: Sight = { projects: "all", skeleton: [], administers: true };
 
 export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "assistant" | "operator", CallContext>>;
 
-/** The capturing package's documents: bundles of one type, team-wide in the meaning scope, where ties' own hold reads
- *  their edges (`kernel/record` does not promise a hold's reads reach another scope). */
+/** The capturing package's documents: bundles of one type, team-wide in the corpus scope, which ties' own hold, in the
+ *  meaning scope, reads with their edges. */
 const CAP = value(declareIdKind("CAP", "sequential", null, false));
 const CAPTURE = "capture" as ObjectTypeName;
 const CAPTURE_TYPE = value(
@@ -205,9 +207,29 @@ const CAPTURE_TYPE = value(
 );
 const CAPTURES = {
   name: pkg("slice-capture"),
-  scope: "meaning" as const,
+  scope: "corpus" as const,
   tables: [],
   idKinds: [CAP],
+  dependsOn: [],
+};
+
+/** A project's own working document, held in project A's scope. */
+const WRK = value(declareIdKind("WRK", "sequential", null, false));
+const WORKING = "working" as ObjectTypeName;
+const WORKING_TYPE = value(
+  declareBundleType(WORKING, WRK, [
+    {
+      version: 1,
+      headings: ["## Text" as Heading],
+      machine: { states: ["held"], legacyStates: [], transitions: [], retired: [], lowest: "held" },
+    },
+  ]),
+);
+const WORKINGS = {
+  name: pkg("slice-working"),
+  scope: "project" as const,
+  tables: [],
+  idKinds: [WRK],
   dependsOn: [],
 };
 
@@ -231,6 +253,8 @@ export type World = {
   /** The ids the hypothesis test answers true for. */
   readonly hypotheses: Set<string>;
   readonly captures: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** A project package's handle and its hold, opened on project A. */
+  readonly working: { readonly store: PackageStore; readonly hold: RecordHold };
   /** The record's tables in the meaning scope, where a case may bind another record kernel. */
   readonly meaning: Parameters<typeof bindRecordPackage>[1];
   /** What ties was started with. */
@@ -259,7 +283,11 @@ export async function world(
   );
   const captures = {
     store: value(bindPackage(store, CAPTURES)),
-    hold: value(bindRecordPackage(record, stores.meaning, CAPTURES, [CAPTURE_TYPE])),
+    hold: value(bindRecordPackage(record, stores.corpus, CAPTURES, [CAPTURE_TYPE])),
+  };
+  const working = {
+    store: projectStore(value(bindPackage(store, WORKINGS)), PROJECT_A),
+    hold: onProject(value(bindRecordPackage(record, stores.project, WORKINGS, [WORKING_TYPE])), PROJECT_A),
   };
   const ops = createOps<never, never>(clock);
   value(
@@ -372,6 +400,7 @@ export async function world(
     origins,
     hypotheses,
     captures,
+    working,
     meaning: stores.meaning,
     start,
   };
@@ -442,6 +471,48 @@ export function promoteCapture(
   );
   if (answer === null) assert.fail("a capture was not attempted");
   return answer as ReturnType<typeof promote>;
+}
+
+/** Holds a working document in project A's scope, linking with `links_to` to the documents given; answers its id. */
+export function workingDocument(w: World, links: readonly string[]): string {
+  const text = writeDocument(
+    {
+      id: "WRK-2026-0000",
+      object_type: "working",
+      schema: "working@1",
+      title: "A project's working document",
+      current_state: "held",
+      prior_state: null,
+      created: "2026-01-01T00:00:00Z",
+      last_updated: "2026-01-01T00:00:00Z",
+      produced_by: "tester",
+      group: "harbor-team",
+      references: links.map((target) => ({ kind: "links_to", target, status: "confirmed", note: "linked" })),
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+    } as Parameters<typeof writeDocument>[0],
+    "## Text\nThe project's own text.\n",
+  );
+  let landed: Promoted | null = null;
+  transact(
+    w.working.store,
+    { producedBy: { component: pkg("slice-working"), version: "1.0.0" }, actor: actor("ann") },
+    (tx) => {
+      landed = value(
+        promote(w.working.hold, tx, w.ctx.ann, {
+          target: { create: WORKING, year: 2026, slug: null },
+          writer: { writer: "authored" },
+          files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
+          resolves: [],
+        }),
+      ) as Promoted;
+      return { ok: true as const, value: null };
+    },
+  );
+  if (landed === null) assert.fail("a working document was not held");
+  return (landed as Promoted).bundle;
 }
 
 /** Captures a document, linking with `links_to` to the documents given, holding the text given, hidden from Bo when

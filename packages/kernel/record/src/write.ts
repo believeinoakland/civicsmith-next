@@ -186,6 +186,20 @@ export function teamWideReach(kernel: Kernel, scope: Scope): Reach | null {
   return store === null ? null : { store, scope, project: null, tx: null };
 }
 
+/** Where a read looks for a bundle, in order: where the hold is (unless it is a project-scoped hold not opened on a
+ *  project), then each team-wide scope the kernel reaches. Another project's scope is never among them. */
+// canon:s12nnt — The record keeps one set of bundle tables in each scope
+export function readReaches(hold: Hold): readonly Reach[] {
+  const own = readReach(hold);
+  const reaches: Reach[] = own === null ? [] : [own];
+  for (const scope of TEAM_WIDE) {
+    if (own !== null && scope === own.scope) continue;
+    const elsewhere = teamWideReach(hold.kernel, scope);
+    if (elsewhere !== null) reaches.push(elsewhere);
+  }
+  return reaches;
+}
+
 // Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
 // read), or `null`.
 function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
@@ -224,9 +238,9 @@ export function readerFor(kernel: Kernel, reach: Reach, sight: Sight | null): Sc
 const deletedInSight = (reach: Reach, id: string, sight: Sight | null): boolean =>
   deleted(reach, id) && (sight === null || visible(sight, reach.project, restrictionOf(reach, id)));
 
-/** What the record's own checks are given for a subject written or held where the reach is, as the sight given (the
- *  writer's, or the auditor's) sees the record: an edge to a bundle or a row out of it does not resolve, as one to an
- *  id not held, and a citer out of it is not counted. */
+/** What the record's own checks are given for a subject written or held where the reach is, as the context given (the
+ *  writer's, or the auditor's) sees the record: an edge to a bundle or a row out of its sight does not resolve, as one
+ *  to an id not held, and a citer out of it is not counted. A row's owner is given the context itself. */
 export function ownContext(
   kernel: Kernel,
   reach: Reach,
@@ -234,8 +248,9 @@ export function ownContext(
   at: Instant | null,
   legacyReadable: boolean,
   creating: boolean,
-  sight: Sight,
+  ctx: CallContext,
 ): OwnContext {
+  const sight = ctx.sight;
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
   return {
     kernel,
@@ -253,9 +268,9 @@ export function ownContext(
         const elsewhere = scope === reach.scope ? null : teamWideReach(kernel, scope);
         return elsewhere !== null && deletedInSight(elsewhere, target, sight);
       }),
-    // A row of a registered row kind resolves when its owner answers it held and seen by the sight.
+    // A row of a registered row kind resolves when its owner answers it held and seen under the context.
     // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
-    row: (target) => rowSeen(kernel, target, sight) !== null,
+    row: (target) => rowSeen(kernel, target, ctx) !== null,
     // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     citers: () =>
       edgesTo(kernel, reach, subject, sight)
@@ -958,7 +973,7 @@ function prepare(
     typeof entered === "string" &&
     entered !== live.view.state &&
     (type.schema(stamp.version)?.machine.retired.some((state) => state === entered) ?? false);
-  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating, ctx.sight);
+  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating, ctx);
   const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged
     ? "diverged"
@@ -1212,7 +1227,7 @@ export function prepareOwnWrite(
     textReader(reach, live.row.id, files, texts),
     live.view,
   );
-  const own = ownContext(kernel, reach, live.row.id, at, false, false, ctx.sight);
+  const own = ownContext(kernel, reach, live.row.id, at, false, false, ctx);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   return {
     landing: {

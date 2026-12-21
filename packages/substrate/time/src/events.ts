@@ -49,17 +49,22 @@ export function standing(state: TimeState, value: unknown, tx: Transaction | nul
   return null;
 }
 
-/** Whether time holds an event of that id, standing or absorbed: what the record asks of an edge's target. The
- *  record gives the resolver a bare sight, which no item of `kernel/record`'s contract applies to a document's bundle,
- *  so an event is answered held for any sight; time's own reads and acts apply the call's sight (`seenStanding`). */
-export function eventHeld(state: TimeState, value: string): boolean {
-  return state.rows(sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${value}`).length > 0;
+/** Whether time holds an event of that id, standing or absorbed, and the call may see it through one of its
+ *  attestations: what the record asks of an edge's target, a cascade's source and `heldAndVisible`, under the call's
+ *  context, so an event attested only by a document the call may not see is answered as not held. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function eventSeen(state: TimeState, ctx: CallContext, value: string): boolean {
+  return seenStanding(state, ctx, value) !== null;
 }
 
-/** Whether time holds a participant of that id, standing or replaced: what the record asks of an edge's target, held
- *  for any sight as an event is. */
-export function participantHeld(state: TimeState, value: string): boolean {
-  return state.rows(sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE id = ${value}`).length > 0;
+/** Whether time holds a participant of that id, standing or replaced, and the call may see it: its event, and the
+ *  attestation stating it. What the record asks of an edge's target, under the call's context. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function participantSeen(state: TimeState, ctx: CallContext, value: string): boolean {
+  const [part] = state.rows(sql`SELECT event, attestation FROM ${PARTICIPANT} WHERE id = ${value}`);
+  if (part === undefined) return false;
+  const event = seenStanding(state, ctx, part.event);
+  return event !== null && attestationOfEventSeen(state, ctx, event, part.attestation);
 }
 
 /** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
