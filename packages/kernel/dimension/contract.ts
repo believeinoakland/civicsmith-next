@@ -21,12 +21,11 @@ import {
 
 // ---- grades and bases ----
 
-/** The letters every evidence scale shares: A is the easiest for someone else to check, D rests on a person's word.
- *  Not every scale has every letter. */
+/** The letters of the record's evidence scales, from A down to D. Not every scale has every letter. */
 // canon:tx0bf8 — No dimension invents or composes a scale of its own
 export type GradeLetter = "A" | "B" | "C" | "D";
 
-/** The letters of the capture scale: A, B or C. It has no D, since a member's own account is testimony. */
+/** The letters of the capture scale: A, B or C. */
 // canon:8399w9 — Capture grade
 export type CaptureLetter = "A" | "B" | "C";
 
@@ -77,7 +76,6 @@ export type Grounds = { readonly basis: Basis; readonly grade: Grade | null };
 /** A relationship kind's name, as registered here: lower-case words of `[a-z0-9]` joined by underscores, unique among
  *  every dimension's kinds. Made only by `registerDimension`. These kinds are a closed list of their own, apart from
  *  the record's edge kinds between bundles: a kind exists only when its dimension registers it. */
-// canon:m3hdz1 — `kernel/dimension`: what a dimension declares
 export type RelationshipKindName = Branded<string, "RelationshipKindName">;
 
 /** A relationship kind as a dimension declares it: its name, whether its relationships are graded (a hunch's kind is
@@ -206,7 +204,6 @@ export type HubBoundMalformed = "hub_bound_malformed";
  *  dimension has registered its bundle types with `kernel/record`. A relationship kind exists only once registered
  *  here, and a relationship of any other kind is refused (`neighbours` refuses an answer that carries one). Called after
  *  the registry's first `neighbours` read, it is a defect and throws. */
-// canon:m3hdz1 — `kernel/dimension`: what a dimension declares
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export const registerDimension: (
   hold: DimensionHold,
@@ -234,11 +231,15 @@ export const ownerOf: (reader: DimensionsReader, kind: RelationshipKindName) => 
 export type OwnerUnknown = "owner_unknown";
 /** The limit is not a whole number from 1 to the page maximum, or a kind asked is not the owner's. */
 export type AskMalformed = "ask_malformed";
-/** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end, out at
- *  the moment asked, marked undetermined where it holds there or where no moment was asked, given twice, graded where
- *  its kind is not or ungraded where it is, or graded with a letter its scale does not have; a page over its limit; or
- *  a hub with items or a next page, or whose set is not over the least hub bound of the kinds asked); it is refused
- *  whole, never trimmed. */
+/** The owner's answer breaks the read's promise (an item of another kind or owner, without the node at an end or with
+ *  an end that is not an id, out at the moment asked, marked undetermined where it holds there or where no moment was
+ *  asked, given twice, graded where its kind is not or ungraded where it is, graded on the capture scale, graded with a
+ *  letter its scale does not have, or a testimony naming no actor; a page over its limit; a hub with items or a next
+ *  page, or whose set is not over the least hub bound of the kinds asked; or a refusal whose code is not a code or is
+ *  one of this registry's own); it is refused whole, never trimmed. A validity that states no zone, which the owner
+ *  reads with the team's jurisdiction, is judged in every offset a zone keeps: unmarked, it must hold in one; marked
+ *  undetermined, it must hold or be undetermined in one and not hold in another. */
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 export type AnswerNonconforming = "answer_nonconforming";
 
 /** Takes the reader, the call's context, a dimension's package and what is asked, passes the ask to that dimension's

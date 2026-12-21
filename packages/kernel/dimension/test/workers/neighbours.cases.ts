@@ -76,8 +76,8 @@ async function contextOf(): Promise<CallContext> {
   return value(await admitCaller(ops, "session-ann"));
 }
 
-/** The ties dimension over the case's own storage object: its table, its read and the registry it is registered in. */
-function world(state: DurableObjectState) {
+/** The ties dimension over the case's own storage object, its validities in the zone given or stating none: its table, its read and the registry it is registered in. */
+function world(state: DurableObjectState, zone: string | null = "America/Los_Angeles") {
   const store = value(
     openStore(
       state.storage,
@@ -123,7 +123,7 @@ function world(state: DurableObjectState) {
           from: row.starts as string | null,
           to: row.ends as string | null,
           precision: "day",
-          zone: "America/Los_Angeles",
+          ...(zone === null ? {} : { zone }),
         },
       },
       grounds: { basis: { cites: [] }, grade: { scale: "connection", letter: row.letter as "A" | "B" | "C" | "D" } },
@@ -190,6 +190,19 @@ export const Cases = casesObject({
     const ctx = await contextOf();
     assert.equal(value(neighbours(reader, ctx, TIES, ask("2026-06-01T06:00:00Z"))).items.length, 1);
     assert.deepEqual(neighbours(reader, ctx, TIES, ask("2026-06-01T08:00:00Z")), {
+      ok: false,
+      code: "answer_nonconforming",
+    });
+  },
+
+  "a validity stating no zone is judged in every offset a zone keeps, with the zones workerd holds": async (state) => {
+    const { seed, reader } = world(state, null);
+    seed([["T-1", NODE, "ENT-2026-0002", "worked_with", "2026-06-01", "2026-06-01", "C"]]);
+    const ctx = await contextOf();
+    // At 11:00 UTC that day is over in the zones furthest east and not begun in those furthest west, but holds between.
+    assert.equal(value(neighbours(reader, ctx, TIES, ask("2026-06-01T11:00:00Z"))).items.length, 1);
+    // A day later it is over in every zone.
+    assert.deepEqual(neighbours(reader, ctx, TIES, ask("2026-06-03T00:00:00Z")), {
       ok: false,
       code: "answer_nonconforming",
     });

@@ -29,7 +29,7 @@ Old tests shown passing on the old code: all 43 in `test/m/connection-grammar` (
 - **Record types and relationship kinds are separate name spaces**; each is unique across dimensions. Cost: a type and a kind may share a name (tested), which nothing reads together.
 - **Check order:** `dimension_registered`, `dimension_empty`, `read_mismatch`, record types, then each kind (name, hub bound, taken). `owner_unknown`, then the limit, then the kinds asked.
 - **An empty `kinds` list is asked as given**, not refused: the owner answers nothing; any item it gives is nonconforming. Cost: a useless ask is not called out.
-- **Validity is judged only where certain.** `validAt` reads an instant to the second; bounds fall on whole seconds, so a millisecond moment is read as its second exactly. The registry has no jurisdiction, so where civil-time answers undetermined for want of a zone (`zone_unstated`), the owner's mark stands; out, and in-but-marked, are refused regardless. A validity civil-time refuses is nonconforming. With no moment asked, validity is not read and the item must be unmarked.
+- **Validity is judged only where certain.** `validAt` reads an instant to the second; bounds fall on whole seconds, so a millisecond moment is read as its second exactly. The registry has no jurisdiction, so where civil-time answers undetermined for want of a zone (`zone_unstated`), the validity is read in every offset a zone keeps and the owner's mark stands wherever some zone bears it out (see Fixes, V1); out, and in-but-marked, are refused regardless. A validity civil-time refuses is nonconforming. With no moment asked, validity is not read and the item must be unmarked.
 - **The owner's refusal keeps its code only**, as ops does with foreign codes.
 - **A hub page must have no next page** and a whole-number set size.
 - **Registration closes at the first `neighbours`**, not at `dimensionsReader`, `dimensions` or `ownerOf`, which the root may call while wiring.
@@ -41,3 +41,19 @@ Old tests shown passing on the old code: all 43 in `test/m/connection-grammar` (
 ## Notice
 
 `n22anpdkj` (the store's enforced rules): dimension declares no table and issues no statement; its workerd fixture follows the rules (one statement per `sql`, tables only interpolated, writes only inside `transact`). Nothing to change.
+
+## Fixes
+
+From the blind verification (`dimension-verify.md`). One contract change: `AnswerNonconforming`'s doc comment now lists an end that is not an id, a capture grade, a testimony naming no actor, an owner's refusal whose code is not a code or is the registry's own, and how a zoneless validity is judged; no other package's contract uses it.
+
+- **V1 fixed.** A zoneless validity is read in zones keeping every offset from UTC (`Etc` whole hours, named zones for the rest): unmarked, it must hold in one; marked, it must hold or be undetermined in one and not hold in another. Out-everywhere, inverted, no-end-unmarked and in-everywhere-but-marked are refused (Node test, and a workerd case showing workerd holds those zones).
+- **V2 fixed.** Both ends must be strings (`Id<string>` has no kind here to parse against); missing and numeric ends are tested.
+- **V3 fixed.** A testimony author is judged with `kernel/store`'s `parseActor`; `""`, `"  "` and a number are tested.
+- **V4 fixed.** `c5jc81` grades a relationship on the connection scale (or testimony, a member's firsthand account); capture grades a copy (`8399w9`). A relationship graded on capture is now nonconforming; the passing-scales test no longer lists capture, and each capture letter is a refused case. Decided as a technical reading of a settled rule; `Grade` keeps capture for a dimension's other facts.
+- **V5 fixed.** The owner's code must be lower-case words joined by underscores and none of the registry's three codes, or the answer is `answer_nonconforming` (`19f91f`).
+- **V6 fixed.** Tests added for each gap named, including registration closed after a first read refused `owner_unknown`. The old zoneless test asserted that an in-range zoneless item marked undetermined stands; in every zone it holds, which the contract names nonconforming, so that assertion now expects the refusal.
+- **V7 fixed.** A thenable answer is refused and its rejection caught (`kr2j97`); the test listens for unhandled rejections.
+- **V8 fixed.** `m3hdz1` removed from `RelationshipKindName` and `registerDimension` (`s6cae3`).
+- **V9 fixed.** `4vcan1` (and `c5jc81`, `8399w9`, `tx0bf8`) cited above the refusals test; `tx0bf8` cited on `groundsConform`, whose default refuses an unknown scale.
+- **V10 fixed.** `GradeLetter` and `CaptureLetter` state their letters only (`7e3qd3`).
+

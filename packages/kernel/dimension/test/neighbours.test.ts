@@ -118,6 +118,15 @@ test("the owner's own refusal reaches the caller as its code alone", async () =>
   assert.deepEqual(neighbours(reader, await context(), SAMPLE, ask()), { ok: false, code: "store_unreadable" });
 });
 
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("an owner's refusal with one of the registry's own codes, or with no code, breaks the read's promise", async () => {
+  const ctx = await context();
+  for (const code of ["owner_unknown", "ask_malformed", "answer_nonconforming", "", "Store Unreadable", 7, undefined]) {
+    const { reader } = registryWith(() => ({ ok: false, code }) as never);
+    refusedWith(neighbours(reader, ctx, SAMPLE, ask()), { code: "answer_nonconforming" }, String(code));
+  }
+});
+
 test("a read that throws is a defect: the throw reaches the caller", async () => {
   const { reader } = registryWith(() => {
     throw new Error("the store is closed");
@@ -129,6 +138,10 @@ test("a read that throws is a defect: the throw reaches the caller", async () =>
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:66ts9h — A hunch carries no grade: it is held as a hunch, ungraded and labeled
 // canon:6dyrxm — Testimony is the lowest grade and no other
+// canon:4vcan1 — Testimony
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+// canon:8399w9 — Capture grade
+// canon:tx0bf8 — No dimension invents or composes a scale of its own
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 test("every way an answer breaks the read's promise is refused whole, never trimmed", async () => {
   const testimonyBy = value(parseActor("ann"));
@@ -144,6 +157,8 @@ test("every way an answer breaks the read's promise is refused whole, never trim
       "an item without the node at either end",
       page([relationship("r-1", "holds_seat", { from: id("ENT-2026-0009") })]),
     ],
+    ["an item whose other end is missing", page([relationship("r-1", "holds_seat", { to: undefined })])],
+    ["an item whose other end is not an id", page([relationship("r-1", "holds_seat", { to: 42 })])],
     ["an item given twice", page([relationship("r-1", "holds_seat"), relationship("r-1", "attended")])],
     ["an item out at the moment asked", page([relationship("r-1", "holds_seat", { valid: OUT_VALID })])],
     [
@@ -172,6 +187,14 @@ test("every way an answer breaks the read's promise is refused whole, never trim
       page([relationship("r-1", "holds_seat", { grounds: { basis: { cites: [] }, grade: null } })]),
     ],
     ["a hunch's item with a grade", page([relationship("r-1", "suspected_tie", { grounds: GRADED })])],
+    ...["A", "B", "C", null].map((letter): [string, NeighboursPage] => [
+      `a relationship graded on the capture scale, ${letter}`,
+      page([
+        relationship("r-1", "holds_seat", {
+          grounds: { basis: { cites: [id("CAP-2026-0001")] }, grade: { scale: "capture", letter } },
+        }),
+      ]),
+    ]),
     [
       "a capture grade of D",
       page([
@@ -220,6 +243,14 @@ test("every way an answer breaks the read's promise is refused whole, never trim
         }),
       ]),
     ],
+    ...["", "  ", 7].map((author): [string, NeighboursPage] => [
+      `a testimony grade whose author is not an actor, ${JSON.stringify(author)}`,
+      page([
+        relationship("r-1", "holds_seat", {
+          grounds: { basis: { cites: [] }, grade: { scale: "testimony", letter: "D", author } },
+        }),
+      ]),
+    ]),
     [
       "a basis that is not a list of cited bundles",
       page([
@@ -244,10 +275,25 @@ test("every way an answer breaks the read's promise is refused whole, never trim
   }
 });
 
-test("an answer given asynchronously breaks the read's promise", async () => {
-  const read = (() => Promise.resolve({ ok: true, value: page([]) })) as unknown as NeighboursRead;
-  const { reader } = registryWith(read);
-  refusedWith(neighbours(reader, await context(), SAMPLE, ask()), { code: "answer_nonconforming" });
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("an answer given asynchronously breaks the read's promise, and a rejection of it is not left unhandled", async () => {
+  const ctx = await context();
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    for (const answer of [
+      () => Promise.resolve({ ok: true, value: page([]) }),
+      () => Promise.reject(new Error("late")),
+    ]) {
+      const { reader } = registryWith(answer as unknown as NeighboursRead);
+      refusedWith(neighbours(reader, ctx, SAMPLE, ask()), { code: "answer_nonconforming" });
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  assert.deepEqual(unhandled, []);
 });
 
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
@@ -264,10 +310,9 @@ test("a hub is judged by the bound of each kind asked: over the least of them it
 
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
-test("each scale's letters and undetermined pass where its kind is graded, and a hunch passes ungraded", async () => {
+test("each relationship scale's letters and undetermined pass where its kind is graded, and a hunch passes ungraded", async () => {
   const ann = value(parseActor("ann"));
   const grades = [
-    ...["A", "B", "C", null].map((letter) => ({ scale: "capture", letter })),
     ...["A", "B", "C", "D", null].map((letter) => ({ scale: "connection", letter })),
     { scale: "testimony", letter: "D", author: ann },
   ];
@@ -308,8 +353,32 @@ test("a moment written to the millisecond is judged as exactly as one written to
   );
 });
 
-test("a validity stating no zone is left to the owner's mark, since the owner reads it with the team's jurisdiction", async () => {
-  const zoneless = { valid: { from: "2026-01-01", to: "2026-12-31", precision: "day" } };
+// A validity stating no zone is read by its owner with the team's jurisdiction, so the owner's mark stands wherever
+// some zone bears it out, and only what no zone bears out is refused.
+test("a validity stating no zone is left to the owner's mark where some zone bears it out", async () => {
+  const zoneless = (from: string | null, to: string | null) => ({ valid: { from, to, precision: "day" } });
+  const judgedAt = async (valid: object, undeterminedAt: boolean, moment: string) =>
+    (await judged(page([relationship("r-1", "holds_seat", { valid, undeterminedAt })]), { at: at(moment) })).ok;
+  // Through 2026, asked in June: it holds in every zone, so it stands unmarked and is refused marked undetermined.
+  assert.equal(await judgedAt(zoneless("2026-01-01", "2026-12-31"), false, "2026-06-01T12:00:00Z"), true);
+  assert.equal(await judgedAt(zoneless("2026-01-01", "2026-12-31"), true, "2026-06-01T12:00:00Z"), false);
+  // On its first day's edge it holds in some zones and not in others: either mark stands.
   for (const undeterminedAt of [true, false])
-    assert.ok((await judged(page([relationship("r-1", "holds_seat", { valid: zoneless, undeterminedAt })]))).ok);
+    assert.equal(await judgedAt(zoneless("2026-06-01", "2026-12-31"), undeterminedAt, "2026-06-01T02:00:00Z"), true);
+  // Out in every zone, marked or not: ended in March asked in June, ended a year before, or ending before it begins.
+  for (const valid of [
+    zoneless("2026-01-01", "2026-03-31"),
+    zoneless("2024-01-01", "2025-05-31"),
+    zoneless("2026-07-01", "2026-05-01"),
+  ])
+    for (const undeterminedAt of [true, false])
+      assert.equal(await judgedAt(valid, undeterminedAt, "2026-06-01T12:00:00Z"), false, JSON.stringify(valid));
+  // One day, asked at an hour when it is out in the zones furthest west and east but holds in those between: it stands.
+  for (const undeterminedAt of [true, false])
+    assert.equal(await judgedAt(zoneless("2026-06-01", "2026-06-01"), undeterminedAt, "2026-06-01T11:00:00Z"), true);
+  // No end stated: undetermined in every zone, so it must be marked.
+  assert.equal(await judgedAt(zoneless("2026-01-01", null), false, "2026-06-01T12:00:00Z"), false);
+  assert.equal(await judgedAt(zoneless("2026-01-01", null), true, "2026-06-01T12:00:00Z"), true);
+  // A bound civil-time refuses is refused, though no zone is stated.
+  assert.equal(await judgedAt(zoneless("2026-02-30", "2026-12-31"), false, "2026-06-01T12:00:00Z"), false);
 });

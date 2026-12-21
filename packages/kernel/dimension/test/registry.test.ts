@@ -198,6 +198,20 @@ test("a registry, a hold or a reader not made here is a defect and throws", () =
   assert.throws(() => ownerOf(hold as never, "x" as RelationshipKindName), TypeError);
 });
 
+test("a first neighbours read that is refused closes registration too", async () => {
+  const registry = createDimensions();
+  const late = holdOf(registry, "late");
+  const reader = dimensionsReader(registry);
+  refusedWith(neighbours(reader, await context(), pkg("nobody"), ask({ at: null, limit: 1 })), {
+    code: "owner_unknown",
+  });
+  assert.throws(() => bindDimensionPackage(registry, declaration("later")), TypeError);
+  assert.throws(
+    () => registerDimension(late, { recordTypes: [type("x")], relationshipKinds: [], neighbours: null }),
+    TypeError,
+  );
+});
+
 test("binding or registering after the registry's first neighbours read is a defect and throws", async () => {
   const registry = createDimensions();
   const late = holdOf(registry, "late");
