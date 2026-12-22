@@ -12,33 +12,43 @@ export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
 export const rowQuoted = (material: Material | undefined, { address }: CitedPassage): RegisterExtract | null =>
   (material === undefined ? [] : rowsOf(material)).find((row) => row.address === address) ?? null;
 
-/** What a reader of tables puts between two cells, or a heading and its cell. */
-const MARK = /[\s|,;:="'\u2013\u2014-]/u;
+/** What a reader of tables puts between two cells, or a heading and its cell. `plain` makes every dash a hyphen. */
+const MARK = /[\s|,;:="'-]/u;
+const FIGURE_NEXT = /^[-(]?\s?[\p{Sc}.\d]/u;
+
+/** Whether what stands between two things quoted parts them and changes neither: a dash that touches one, or stands
+ *  before a figure, may be read as its minus, and a comma, a colon or an apostrophe between two digits as one number's. */
+function parts(before: string, gap: string, after: string): boolean {
+  if (gap === "" && before !== "" && after !== "") return false;
+  if (/(?<! )-|-(?! )/.test(gap) || (gap.includes("-") && FIGURE_NEXT.test(after))) return false;
+  return !(/^[,:']$/.test(gap) && /\d$/.test(before) && /^\d/.test(after));
+}
 
 /** Whether words are a row's cells, in their order, with nothing between but marks and the cells' own headings. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export function isOfCells(quoted: string, { cells }: RegisterExtract): boolean {
   const said = plain(onlySeen(quoted));
   let at = 0;
+  /** Passes over marks and then one of these, the first that stands there, and returns which, or `null` for none. */
+  const pass = (...wanted: readonly string[]): string | null => {
+    for (let next = at; ; next++) {
+      const found = wanted.find((one) => one !== "" && said.startsWith(one, next));
+      if (found !== undefined && parts(said.slice(0, at), said.slice(at, next), said.slice(next))) {
+        at = next + found.length;
+        return found;
+      }
+      if (!MARK.test(said[next] ?? "")) return null;
+    }
+  };
   for (const { heading, written } of cells) {
     const cell = plain(onlySeen(written ?? ""));
     const named = plain(onlySeen(heading));
-    if (cell === "") {
-      // An empty cell may still be told by its heading.
-      let next = at;
-      while (MARK.test(said[next] ?? "")) next++;
-      if (named !== "" && said.startsWith(named, next)) at = next + named.length;
-      continue;
-    }
-    for (let past = false; !said.startsWith(cell, at); ) {
-      if (!past && named !== "" && said.startsWith(named, at)) {
-        at += named.length;
-        past = true;
-      } else if (MARK.test(said[at] ?? "")) at++;
-      else return false;
-    }
-    at += cell.length;
+    // An empty cell may still be told by its heading.
+    if (cell === "") pass(named);
+    else if (pass(cell, named) !== cell && pass(cell) !== cell) return false;
   }
-  return at > 0 && [...said.slice(at)].every((one) => MARK.test(one));
+  const rest = said.slice(at);
+  return at > 0 && parts(said.slice(0, at), rest, "") && [...rest].every((one) => MARK.test(one));
 }
 
 const blank = (words: string): boolean => plain(onlySeen(words)) === "";

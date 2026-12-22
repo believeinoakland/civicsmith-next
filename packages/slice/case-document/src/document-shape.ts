@@ -57,7 +57,6 @@ import type {
   DividedFrom,
   DraftablePart,
   EarlierTimestamp,
-  EntryRef,
   FindingRole,
   LensStatement,
   LevelSearched,
@@ -210,7 +209,9 @@ const target: Shape<LegTarget> = (value, at) => {
   const read = readLegTarget(value);
   if (!read.ok) return read.field === null ? at : `${at}.${read.field}`;
   // A field given in another form than the target keeps, such as one left out, is not the target the page would name.
-  return canonicalJson(read.value as unknown as JsonValue) === canonicalJson(value as JsonValue) ? null : at;
+  if (canonicalJson(read.value as unknown as JsonValue) !== canonicalJson(value as JsonValue)) return at;
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  return read.value.kind === "derived_connection" ? day(read.value.asOf, `${at}.asOf`) : null;
 };
 
 const editionFields: Fields<CitedEdition> = { manifest: digest, address: text, strength };
@@ -361,10 +362,14 @@ const hopWho: Shape<CustodyHop["who"]> = (value, at) =>
   value === "unrecorded"
     ? null
     : chosen<Exclude<CustodyHop["who"], "unrecorded">>((row) =>
-        has(row, "member") ? object({ member: credit }) : has(row, "withheld") ? withheld : object({ named: text }),
+        has(row, "member") ? object({ member: credit }) : object({ named: text }),
       )(value, at);
 const hop: Shape<CustodyHop> = object<CustodyHop>({ who: hopWho, did: text, at: orNull(moment) });
-const hopByDay: Shape<CustodyHopByDay> = object<CustodyHopByDay>({ who: hopWho, did: text, day: orNull(day) });
+const hopByDay: Shape<CustodyHopByDay> = object<CustodyHopByDay>({
+  who: (value, at) => (isRow(value) && has(value, "withheld") ? withheld : hopWho)(value, at),
+  did: text,
+  day: orNull(day),
+});
 
 /** A signed account shows its signer's key, so it is admitted only beside a member credited by name. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -436,10 +441,16 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   }),
   register_extract: object({ as: word("register_extract"), rows: list(registerExtract) }),
 });
-const authorSaid = (undetermined: Shape<never>) => (row: Readonly<Record<string, unknown>>) =>
-  has(row, "undetermined") ? undetermined : has(row, "withheld") ? withheld : object({ named: text });
-const author = chosen<ContentAuthor>(authorSaid(form({ undetermined: yes, asOf: moment, basis: text })));
-const authorByDay = chosen<ContentAuthorByDay>(authorSaid(form({ undetermined: yes, day, basis: text })));
+const author = chosen<ContentAuthor>((row) =>
+  has(row, "undetermined") ? object({ undetermined: yes, asOf: moment, basis: text }) : object({ named: text }),
+);
+const authorByDay = chosen<ContentAuthorByDay>((row) =>
+  has(row, "undetermined")
+    ? object({ undetermined: yes, day, basis: text })
+    : has(row, "withheld")
+      ? withheld
+      : object({ named: text }),
+);
 const materialFields = {
   sha256: digest,
   document: id<string>(),
@@ -645,7 +656,16 @@ const orWithheld =
     isRow(value) && has(value, "withheldBy")
       ? object({ withheldBy: object({ case: id("CASE"), entry: ordinal }) })(value, at)
       : shape(value, at);
-const entryRef: Shape<EntryRef> = object({ case: id("CASE"), entry: ordinal });
+type Deleted = Extract<PreviousEdition, { readonly deletedBy: unknown }>;
+const deletedEdition = object<Deleted>({
+  edition: ordinal,
+  document: digest,
+  deletedBy: object<Deleted["deletedBy"]>({
+    entry: ordinal,
+    on: day,
+    ground: oneOf<Deleted["deletedBy"]["ground"]>({ court_order: true, unlawful_to_hold: true }),
+  }),
+});
 type Stated = Exclude<PreviousEdition, { readonly deletedBy: unknown }>;
 const statedEdition = object<Stated>({
   edition: ordinal,
@@ -662,9 +682,7 @@ const statedEdition = object<Stated>({
   ),
 });
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-const previous = chosen<PreviousEdition>((row) =>
-  has(row, "deletedBy") ? object({ edition: ordinal, document: digest, deletedBy: entryRef }) : statedEdition,
-);
+const previous = chosen<PreviousEdition>((row) => (has(row, "deletedBy") ? deletedEdition : statedEdition));
 const relatedWork: Shape<RelatedWork> = object({ team: text, title: text, address: text });
 
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them

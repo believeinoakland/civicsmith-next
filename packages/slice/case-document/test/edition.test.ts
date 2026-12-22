@@ -539,7 +539,10 @@ test("a withheld source is shown as withheld with its reason and no address, and
   assert.ok(materials.includes(words["label.source"].replace("{source}", unnamed)), "named by no receipt too");
   assert.ok(!materials.includes(opening("label.origin")));
   // canon:bas156 — Published case
-  const receipt = words["label.receipt"].replace("{fingerprint}", digest("a receipt")).replace("{day}", "2024-04-09");
+  const by = (day: string) => words["label.day"].replace("{day}", day);
+  const receipt = words["label.receipt"]
+    .replace("{fingerprint}", digest("a receipt"))
+    .replace("{day}", by("2024-04-09"));
   assert.ok(materials.includes(receipt));
   for (const [label, at] of [
     ["label.attested_project", "2024-04-10"],
@@ -547,11 +550,14 @@ test("a withheld source is shown as withheld with its reason and no address, and
     ["label.attested_timestamp_day", "2024-04-12"],
   ] as const) {
     const said = words[label].replace("{credit}", words["credit.team"]).replace("{authority}", "An authority");
-    const line = said.replace("{at}", at).replace("{day}", at).replace("{token}", digest("token"));
+    const line = said.replace("{at}", by(at)).replace("{day}", by(at)).replace("{token}", digest("token"));
     assert.ok(materials.includes(line), line);
   }
   assert.doesNotMatch(materials, /\dT\d\d:/, "no time of anything the document states");
   assert.ok(read(editionOf(doc)).includes(words["credit.team"]));
+  // A day by UTC may be another than the reader's, so the page says what such a day is, and only where it gives one.
+  assert.ok(read(editionOf(doc)).includes(words["day.by_utc"]));
+  assert.ok(!read(editionOf(caseOf())).includes(words["day.by_utc"]));
 });
 
 test("every text of a case is written as text and none as markup, and what cannot be seen in one is shown", () => {

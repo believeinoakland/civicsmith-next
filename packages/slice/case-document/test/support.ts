@@ -135,6 +135,11 @@ export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   as: "fact",
   ...over,
 });
+/** Material in the order of its digests, as a case with an unnamed source lists it. */
+export const inOrder = (materials: readonly Material[]): readonly Material[] =>
+  [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
+/** What says that an edition was deleted, as the next one states it. */
+export const DELETED = { entry: 4, on: "2026-09-04", ground: "court_order" } as const;
 /** A day by itself, as a case may state one. */
 export const day = (written: string): CaseDay => written as CaseDay;
 /** A letter from a source the case does not name, which came in on March 9, 2024. */
@@ -144,7 +149,7 @@ export const unnamed = (
 ): Extract<Material, { readonly source: UnnamedSource }> => ({
   is: "member_document",
   sha256: sha,
-  document: "INFO-2026-0008-letter" as Id<string>,
+  document: "INFO-2026-7h3k9m2x5q8d4w6r" as Id<string>,
   title: "A letter about the lease",
   text: null,
   custody: [

@@ -541,10 +541,12 @@ export const Cases = casesObject({
         preparedAt: preparedAt as CaseDocument["preparedAt"],
         // Evidence from a source not named counts a letter lower, and this project declares no bar.
         bar: null,
-        chain: [finding({ legs: [...finding().legs, contentLeg(letter, "INFO-2026-0005-letter", "Skip the vote.")] })],
+        chain: [
+          finding({ legs: [...finding().legs, contentLeg(letter, "INFO-2026-7h3k9m2x5q8d4w6r", "Skip the vote.")] }),
+        ],
         materials: [
           ...caseOf(newCase(w)).materials,
-          document(letter, "INFO-2026-0005-letter", {
+          document(letter, "INFO-2026-7h3k9m2x5q8d4w6r", {
             is: "member_document",
             travels: { as: "cleaned_copy", copy: letter, nothingToClean: true },
             custody: [{ who: withheld, did: "handed it over", day: "2026-12-18" }],
@@ -554,7 +556,7 @@ export const Cases = casesObject({
             attestations: [{ by: "timestamp", authority: "An authority", day: "2026-12-19", token }],
             earlierTimestamp: "left_out",
           }),
-        ],
+        ].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1)),
       });
     refused(await clearing(w, on("2026-12-22")), "signing_misdated");
     const doc = on("2026-12-21");

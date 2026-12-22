@@ -267,7 +267,8 @@ export const drawCaseId: (publication: Publication) => Outcome<Id<"CASE">, IdsEx
 
 /** What the next edition of a case must state: its number, one more than the last; the edition before it, to be stated
  *  exactly so, `null` for the first; and, of that edition, what a court order now withholds, whose words the new text
- *  must not say again. One deleted for cause is stated by its number, its digest and the entry that deleted it. */
+ *  must not say again. One deleted for cause is stated by its number, its digest and the entry that deleted it, with its
+ *  day and its ground. */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently

@@ -923,6 +923,7 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   tie_undisclosed: true,
   standard_misstated: true,
   stake_misstated: true,
+  extract_misstated: true,
   calculation_misstated: true,
   actions_misstated: true,
   lens_misstated: true,

@@ -56,13 +56,16 @@ export function deletedBy(kernel: Kernel, { case: of, edition }: EditionRef): En
 export const anyDeleted = (kernel: Kernel): boolean =>
   kernel.one(sql`SELECT 1 AS held FROM ${STAMPS} WHERE stamp = 'deleted' LIMIT 1`) !== null;
 
-/** What the entry that deleted an edition says. It is read whatever an order withholds of it. */
-export function deletionAt(kernel: Kernel, { case: of, entry }: EntryRef): Extract<EntryBody, { kind: "deletion" }> {
+/** What the entry that deleted an edition says, and the day it is dated. It is read whatever an order withholds of it. */
+export function deletionAt(
+  kernel: Kernel,
+  { case: of, entry }: EntryRef,
+): Extract<EntryBody, { kind: "deletion" }> & Pick<DocketEntry, "date"> {
   const row = kernel.one(sql`SELECT text_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`);
   if (row === null) throw new Error("publication: the entry that deleted an edition is not held");
-  const { body } = JSON.parse(textOf(kernel, text(row, "text_sha256"))) as DocketEntry;
+  const { body, date } = JSON.parse(textOf(kernel, text(row, "text_sha256"))) as DocketEntry;
   if (body.kind !== "deletion") throw new Error("publication: an edition is deleted by an entry of another kind");
-  return body;
+  return { ...body, date };
 }
 
 /** The first of some files that an edition deleted and not yet destroyed carried, or `null`. While one is, no act that

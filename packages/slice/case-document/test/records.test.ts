@@ -1,9 +1,8 @@
 // The records a case names, by the fields that give an id.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, recordsNamed } from "../contract.ts";
-import { caseOf, DREDGING, digest, everyForm, MINUTES_ID, QUESTION } from "./support.ts";
+import { caseOf, DELETED, DREDGING, digest, everyForm, MINUTES_ID, QUESTION } from "./support.ts";
 
 const named = (doc: CaseDocument) => new Map(recordsNamed(doc).map(({ id, as }) => [id as string, as]));
 
@@ -41,10 +40,10 @@ test("every record a field gives the id of is named once, by the most it is, and
 });
 
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-test("the case whose docket deleted the edition before is named", () => {
-  const deletedBy = { case: "CASE-2025-0007-pier" as Id<"CASE">, entry: 4 };
-  assert.equal(
-    named(caseOf({ previous: { edition: 1, document: digest("one"), deletedBy } })).get(deletedBy.case),
-    "case",
+test("an edition deleted names no record but its own case, whose docket says so", () => {
+  const doc = caseOf();
+  assert.deepEqual(
+    named({ ...doc, previous: { edition: 1, document: digest("one"), deletedBy: DELETED } }),
+    named(doc),
   );
 });

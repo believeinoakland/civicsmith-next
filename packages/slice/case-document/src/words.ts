@@ -370,7 +370,14 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.excluded": "{what}: {why}",
   "label.some_time_on": "some time on {day}",
   "label.edition_deleted":
-    "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. Entry {entry} of the docket of case {case} says why. The SHA-256 of its signed text: {document}",
+    "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "deleted.court_order": "A court ordered it deleted.",
+  "deleted.unlawful_to_hold": "It carried material that is unlawful to possess.",
+  // canon:bas156 — Published case
+  "label.day": "{day} (UTC)",
+  "day.by_utc":
+    "A day marked UTC runs from midnight to midnight by Coordinated Universal Time. Where local clocks are behind it, as everywhere in the Americas, an evening falls on the next such day.",
   "label.edition_before":
     "The edition before: edition {edition}, titled {title}, prepared at {at}, SHA-256 of its signed text {document}",
   "label.finding": "Finding {finding}",

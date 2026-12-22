@@ -49,3 +49,45 @@ Those of `kernel/ops`, `kernel/record`, the grammar and the store's file kinds c
 - **`slice/case-preparation`:** picks the timestamp by how it was asked; cuts instants with `dayOf`; lists `materials` in an order that tells nothing; words a hop without a time; weighs the names in an extract; shows the publisher signed accounts and what others did.
 - **`slice/docket` and the edge:** words for `deletion`, the warning that copies elsewhere aren't reached, `whereIs` first for what other editions carry, then `armCaseFiles`.
 - **`slice/inquiry`, `slice/import`:** a leg on an edition `deletedBy` says so; the move `deleted` raises re-evaluation as `withdrawn` does. **`slice/registers`:** `RowExtract` maps to `RegisterExtract`. **Whoever writes publication's `OwnerRebuild`** passes over deleted editions.
+
+## Fixes
+After the blind verification (`case-format-verify.md`), 22 December 2026: 19 findings, all real. 18 are fixed whole, and V15 in part. Each has a test that fails without its fix, but V7, V13 and V19, which are of the contract's words or of the tests. The format and the checks stay version 1.
+
+- **V1, fixed.** A time in words is judged within a day of a day the material came in, since a writer and a device go by their own clock. An archive's address stays by UTC.
+- **V2, fixed.** The team's own words of what it did and chose are judged (`ownOf` lists them), as is a sentence whose time nothing it cites gives, and another document's title in the digits a device names a file by. What only a reader can judge is now listed in the contract: claims, questions, the case's title, a title in words, what others did, what a search asked.
+- **V3, fixed.** The day a member vouched, and the one as of which an author is unknown, count as days it may have come in. Material that states no such day is itself a fault, with a timestamp or without.
+- **V4, fixed in the type.** Somebody withheld, as a hop or as the author, stands only in material whose source is withheld. Nothing is lost: whoever wrote a document handed over unnamed is still named as its author.
+- **V5, fixed.** Instants counted from 1970, days with parts unpadded or the year last, noon and other times in words, and four digits before the day where they open the text or a word makes them a time.
+- **V6, fixed.** A receipt's id is found in one form of every letter and mark, however its parts are joined.
+- **V7, fixed.** The contract says which: an earlier edition is never judged; the id is judged in words quoted too, since it gives the hour wherever it stands.
+- **V8, fixed.** A timestamp dated on a later day the material came in is a fault, but for the day right after another, where it may be the one asked once that other had ended.
+- **V9, fixed.** An archive's address is found wherever a case gives an address.
+- **V10, fixed.** A derived connection's as-of date is a day (`2ydqg7`); an instant is refused as malformed.
+- **V11, fixed.** Every day stated alone is marked `(UTC)`, and a page that has one says once what that means.
+- **V12, fixed.** Marks must part two cells, and none may make another figure of them.
+- **V13, fixed.** New record check `extract_misstated`, a notice left out among what it finds.
+- **V14, fixed.** What an extract states of its register, its file and its standing bears out a sentence.
+- **V15, fixed in part.** `deletedBy` states the entry's day and its ground, and a sentence may rest on both. The court's name is not stated: it is in the entry's reason, which a court order can withhold, so a sentence that names the court is still refused, and the page points to the docket.
+- **V16, fixed.** `deletedBy` is an entry of the case's own docket, by its number alone.
+- **V17, fixed.** Material from an unnamed source must stand under an opaque id, and a case that has any lists all its material in the order of the digests; both are `hour_told`. *Tradeoff:* what was taken in under an older id is captured again before it is published.
+- **V18, fixed.** The seven places are tried.
+- **V19, fixed.** The tests go by the words' keys.
+
+### Contract changes
+| Item | Why | Contracts that use it |
+|---|---|---|
+| `CustodyHop`, `CustodyHopByDay`, `ContentAuthor`, `ContentAuthorByDay` | V4 | none |
+| `PreviousEdition` (`deletedBy` is `{entry, on, ground}`), the words of `recordsNamed` | V15, V16 | `slice/publication` (`NextEdition`) |
+| `LegRests` (an as-of date is a day), in words | V10 | none |
+| `RecordCheck` gains `extract_misstated` | V13 | `tool/case-checker`, `slice/case-drafts` |
+| `hour_told`, `extract_differs`, `Material`, `caseEvidence`, in words | V1-V3, V5-V9, V12, V14, V17 | none by type; the checker's specification says the same |
+| `FixedWordKey` gains `label.day`, `day.by_utc`, `deleted.*` | V11, V15 | none by name |
+
+`slice/publication` builds the new `deletedBy` from the docket entry. Every dependent typechecks.
+
+### Tests
+The three changed packages, run once, all passing. `slice/public-read` and the other dependents are left to `ci`.
+
+### What others must know
+- **`slice/case-preparation`:** gives a function for `extract_misstated`; sorts `materials` by digest where any source is withheld; puts a document with a withheld hop in the by-day form; tells a member whose material has an older id to capture it again.
+- **`substrate/obligations` and `substrate/traverse`:** a connection derived from obligations gives an instant as its as-of date, and `traverse` accepts one. A leg on it can't be published until it is made with a day, which both already accept.

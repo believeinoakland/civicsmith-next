@@ -6,6 +6,7 @@ import {
   type CaseDocument,
   type CitedPassage,
   caseEvidence,
+  checkSentences,
   fixedWords,
   type RegisterExtract,
   writeCaseDocument,
@@ -27,9 +28,12 @@ import {
   ROW,
   register,
   rowPassage,
+  said,
 } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
+/** What a fixed word begins with, before anything of the case's own. */
+const opening = (key: keyof typeof words): string => words[key].slice(0, words[key].indexOf("{"));
 /** A case whose third leg cites these places of a register's kept file, which travels as these extracts. */
 const citing = (
   passages: readonly CitedPassage[] = [rowPassage(ROW)],
@@ -76,6 +80,30 @@ test("what is quoted of a row is its cells in their order, with only marks and h
     "",
   ])
     assert.deepEqual(on(quoted), ofLeg, quoted);
+  // Nothing between two cells may make another figure of them.
+  const cells = (quoted: string, ...written: readonly string[]) =>
+    faults(
+      citing([rowPassage(quoted)], [extract({ cells: written.map((one) => ({ heading: "amount", written: one })) })]),
+    );
+  for (const [quoted, ...written] of [
+    ["-$2,500.00", "$2,500.00"],
+    ["PORT | -$2,500.00", "PORT", "$2,500.00"],
+    ["PORT - $2,500.00", "PORT", "$2,500.00"],
+    ["PORT | $2,500.00- | 1", "PORT", "$2,500.00", "1"],
+    ["PORT | \u2212$2,500.00", "PORT", "$2,500.00"],
+    ["$2,5000", "$2,500", "0"],
+    ["15", "1", "5"],
+    ["1,500", "1", "500"],
+    ["amount15", "15"],
+  ] as const)
+    assert.deepEqual(cells(quoted, ...written), ofLeg, quoted);
+  for (const [quoted, ...written] of [
+    ["PORT | -$2,500.00", "PORT", "-$2,500.00"],
+    ["PORT - PIER", "PORT", "PIER"],
+    ["1 | 5", "1", "5"],
+    ["amount: 1, amount: 5", "1", "5"],
+  ] as const)
+    assert.deepEqual(cells(quoted, ...written), [], quoted);
   // A leg on one cell has an extract of that cell.
   const amount = rowPassage("$2,500.00", "B7:B7");
   const cell = extract({ address: amount.address, cells: [{ heading: "amount", written: "$2,500.00" }] });
@@ -113,7 +141,11 @@ test("no list of a register's rows is carried as a calculation's input, and the 
     .replace("{words}", "No name copied from these filings may be used to solicit.");
   const page = writeCaseDocument(citing());
   assert.equal(page.split(limit).length - 1, 2, "beside the passage, and beside the extract");
-  assert.ok(!writeCaseDocument(citing([rowPassage(ROW)], [extract({ useLimit: null })])).includes("Limit on the use"));
+  assert.ok(
+    !writeCaseDocument(citing([rowPassage(ROW)], [extract({ useLimit: null })])).includes(
+      opening("register.use_limit"),
+    ),
+  );
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
@@ -139,6 +171,14 @@ test("a reader is told of the file a row stood in, how it came and by which dige
   assert.ok(second.includes(words["register.came.given"].split("{")[0] ?? "-"));
   const { texts } = caseEvidence(citing()).of({ to: "material", material: REGISTER }) ?? assert.fail();
   assert.ok(texts.includes("PORT PIER LLC") && texts.includes("Contributions"));
+  const on = (text: string) =>
+    checkSentences([said(text, { cites: [{ to: "material", material: REGISTER }] })], caseEvidence(citing()));
+  for (const text of [
+    "The row was gone from the register by August 20, 2026.",
+    'The file was read from "https://fec.example.gov/bulk.zip" on August 3, 2026.',
+  ])
+    assert.deepEqual(on(text), [], text);
+  assert.equal(on("The row was gone from the register by August 21, 2026.").length, 1);
   // Only what a register's file is takes this form.
   const plain = document(MINUTES, MINUTES_ID);
   assert.ok(!writeCaseDocument(caseOf({ materials: [plain] })).includes(words["travels.register_extract"]));

@@ -311,7 +311,7 @@ export const legOn = (inquiry: Id<"INQ">, over: Partial<CaseLeg> = {}): CaseLeg 
     ...over,
   }) as CaseLeg;
 
-export const MINUTES_ID = "INFO-2026-0001-port-minutes";
+export const MINUTES_ID = "INFO-2026-2b8d4k6m9p3r5t7w";
 export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const PHOTO_ID = "INFO-2026-0003-gate-photo";
 type Document = Extract<Material, { readonly source: NamedSource }>;
@@ -375,6 +375,9 @@ export const registerRow = (): Material =>
   });
 /** A day by itself, as a case may state one. */
 export const day = (written: string): CaseDay => written as CaseDay;
+/** Material in the order of its digests, as a case with an unnamed source lists it. */
+export const inOrder = (...materials: readonly Material[]): readonly Material[] =>
+  [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
 /** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them. They held
  *  nothing to clean. */
 export const unnamedMinutes = (

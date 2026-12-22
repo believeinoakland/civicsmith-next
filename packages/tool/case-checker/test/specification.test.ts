@@ -106,7 +106,7 @@ test("it names every publication check, every departure of a manifest, and every
       }
   };
   const unnamed = unnamedMinutes([{ by: "project", day: day("2024-03-05") }]);
-  const deletedBy = { case: doc.case, entry: 3 };
+  const deletedBy = { entry: 3, on: "2026-09-04", ground: "unlawful_to_hold" } as const;
   const second = caseOf({ edition: 2, previous: { edition: 1, document: digest("the first"), deletedBy } });
   for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed, second, registerRow()])
     walk(value);

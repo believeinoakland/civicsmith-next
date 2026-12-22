@@ -11,6 +11,7 @@ import {
   CHECKS_VERSION,
   type ChainFinding,
   type CitedStandard,
+  type CustodyHopByDay,
   chainFacts,
   checkCaseDocument,
   type DocumentCheck,
@@ -149,7 +150,7 @@ const LISTED = `
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed standard_misstated stake_misstated calculation_misstated actions_misstated lens_misstated
+  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
@@ -960,8 +961,8 @@ test("each part of a finding against an office is in words and taken from legs o
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
 test("every document states a custody whose every hop says who, a name withheld with its reason among them", () => {
-  const hop = (who: Material["custody"][number]["who"]) => ({
-    materials: withMemo({ custody: [{ who, did: "kept it", at: null }] }),
+  const hop = (who: CustodyHopByDay["who"]) => ({
+    materials: withMemo({ ...fromWithheld, attestations: [], custody: [{ who, did: "kept it", day: null }] } as never),
   });
   clean("custody_incomplete", hop(withheld));
   clean("custody_incomplete", hop({ member: { level: "team" } }));
@@ -978,7 +979,7 @@ test("a document says where it came from in words: nothing it must give a name o
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
     { ...fromWithheld, attestations: [], source: { withheld: true, reason: say, receipts: [] } } as never,
-    { author: { withheld: true, reason: say } },
+    { ...fromWithheld, attestations: [], author: { withheld: true, reason: say } } as never,
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },
     { source: { named: say, basis: "consent" } },

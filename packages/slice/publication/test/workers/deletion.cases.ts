@@ -238,12 +238,16 @@ export const Cases = casesObject({
       const receipt = await publish(w, caseOf(of));
       w.clock.advance(1_000);
       const before = revised(w, of, {}, [{ key: "lease" }]);
-      const deletedBy = { case: of, entry: await place(w, of, deletion()) };
+      const entry = await place(w, of, deletion());
       refused(await clearing(w, before), "edition_stale");
       const next = nextEdition(w.publication, of);
       assert.deepEqual(next, {
         edition: 2,
-        previous: { edition: 1, document: receipt.document, deletedBy },
+        previous: {
+          edition: 1,
+          document: receipt.document,
+          deletedBy: { entry, on: now(w).slice(0, 10), ground: "unlawful_to_hold" },
+        },
         withheld: [],
       });
 

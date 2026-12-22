@@ -8,6 +8,7 @@ import {
   type CaseDocument,
   caseEvidence,
   checkCaseDocument,
+  checkSentences,
   fixedWords,
   readCaseDocument,
   writeCaseDocument,
@@ -17,6 +18,7 @@ import {
 import {
   ANA,
   caseOf,
+  DELETED,
   day,
   digest,
   everyForm,
@@ -476,15 +478,17 @@ test("what a first edition states of a change is on its page, and one that state
 
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 test("an edition whose predecessor was deleted says that it was published and deleted, and where that is said, and is read back", () => {
-  const deletedBy = { case: caseOf().case, entry: 4 };
-  const before = { edition: 1, document: digest("edition one"), deletedBy };
+  const before = { edition: 1, document: digest("edition one"), deletedBy: DELETED };
   const doc = caseOf({ edition: 2, previous: before });
   const text = writeCaseDocument(doc);
   assert.deepEqual(readCaseDocument(text), { ok: true, value: doc });
-  const says = fixedWords(CASE_FORMAT)
-    ["label.edition_deleted"].replace("{edition}", "1")
+  const words = fixedWords(CASE_FORMAT);
+  const says = words["label.edition_deleted"]
+    .replace("{edition}", "1")
+    .replace("{ground}", words["deleted.court_order"])
     .replace("{entry}", "4")
-    .replace("{case}", deletedBy.case)
+    .replace("{case}", doc.case)
+    .replace("{on}", "2026-09-04")
     .replace("{document}", before.document);
   assert.ok(text.includes(says));
   assert.ok(caseEvidence(doc).of({ to: "previous_edition" })?.texts.includes(says), "a sentence may rest on it");
@@ -494,6 +498,53 @@ test("an edition whose predecessor was deleted says that it was published and de
       malformedAt((facts: Facts) => Object.assign(facts["previous"] as Facts, over), doc),
       `previous.${Object.keys(over)[0]}`,
     );
+  // It is an entry of this case's own docket, on one of the two grounds there are.
+  for (const over of [{ case: "CASE-2025-0007-pier" }, { ground: "regret" }, { on: "2026-09" }])
+    assert.equal(
+      malformedAt((facts: { previous: { deletedBy: Facts } }) => Object.assign(facts.previous.deletedBy, over), doc),
+      `previous.deletedBy.${Object.keys(over)[0]}`,
+    );
+});
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+test("a sentence on an edition deleted may give when and on which ground, and a name only where something says it", () => {
+  const doc = caseOf({ edition: 2, previous: { edition: 1, document: digest("edition one"), deletedBy: DELETED } });
+  const on = (text: string) =>
+    checkSentences([said(text, { cites: [{ to: "previous_edition" }] })], caseEvidence(doc)).map(({ code }) => code);
+  assert.deepEqual(on("Edition 1 was deleted on September 4, 2026, because a court ordered it."), []);
+  assert.deepEqual(on("Edition 1 was deleted on September 5, 2026."), ["sentence_fact_not_cited"]);
+  assert.deepEqual(on("Edition 1 was deleted because the Superior Court of Alameda County ordered it."), [
+    "sentence_fact_not_cited",
+  ]);
+});
+
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("somebody withheld stands only in material whose source is withheld, which tells when by the day", () => {
+  type Doc = { materials: (Facts & { custody: Facts[] })[] };
+  const who = { withheld: true, reason: "They fear for their job" };
+  for (const [place, author] of [
+    [0, true],
+    [5, false],
+  ] as const) {
+    const hop = (facts: Doc) => Object.assign(facts.materials[place]?.custody[0] as Facts, { who });
+    assert.equal(malformedAt(hop), `materials[${place}].custody[0].who.named`);
+    if (author)
+      assert.equal(
+        malformedAt((facts: Doc) => Object.assign(facts.materials[place] as Facts, { author: who })),
+        `materials[${place}].author.named`,
+      );
+  }
+});
+
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+test("a derived connection is as of a day, so no hour of it enters a finding's signed text", () => {
+  type Doc = { chain: { legs: { target: Facts }[] }[] };
+  const at = everyForm().chain[0]?.legs.findIndex(({ target }) => target.kind === "derived_connection") ?? -1;
+  const asOf = (said: string) =>
+    malformedAt((facts: Doc) => Object.assign(facts.chain[0]?.legs[at]?.target as Facts, { asOf: said }));
+  assert.equal(asOf("2024-03-09T14:05:11.123Z"), `chain[0].legs[${at}].target.asOf`);
+  assert.equal(asOf("March 2024"), `chain[0].legs[${at}].target.asOf`);
 });
 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in

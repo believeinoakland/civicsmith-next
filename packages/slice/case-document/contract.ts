@@ -377,7 +377,9 @@ export type CitedConnection = {
 /** What a leg states of the thing it rests on, by that thing's kind, so that no leg reaches a reader as a bare id: for
  *  content, the version cited and the passages relied on; for a published finding, its edition; for a standard, an
  *  occurrence or a derived connection, what it is. A question is stated by its own finding in the chain, and a
- *  calculation among the case's calculations. */
+ *  calculation among the case's calculations. A derived connection's target gives its as-of date as a day alone, which
+ *  is all its id is made from; an instant there is refused, since the finding's own signed text holds the target. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 // canon:sxt8qr — What a leg may rest on, and nothing else
 // canon:gmvnb7 — Each citation states the document version it was made against, or "undetermined"
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
@@ -506,21 +508,26 @@ export type CaseFinding = {
 // ---- the evidence ----
 
 /** One hop of a capture's custody: who attests it, what kind of hop it is, and when, or `null` where not recorded.
- *  Who is an office, body, service or person the case may name; a member, credited as they chose; the source, or
- *  another whose name would reveal them, withheld; or `unrecorded`, which is never filled by a guess and holds the
- *  case back. */
+ *  Who is an office, body, service or person the case may name; a member, credited as they chose; or `unrecorded`, which
+ *  is never filled by a guess and holds the case back. Somebody withheld stands only in the custody of material whose
+ *  source is withheld (`CustodyHopByDay`): whoever handed it over unnamed is its source, whoever wrote or issued it. */
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
-// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 export type CustodyHop = {
-  readonly who: { readonly named: string } | { readonly member: Credit } | WithheldSource | "unrecorded";
+  readonly who: { readonly named: string } | { readonly member: Credit } | "unrecorded";
   readonly did: string;
   readonly at: CaseMoment | null;
 };
 
 /** One hop of the custody of material whose source is withheld, as `CustodyHop`, but stating its day alone: whoever made
- *  it, the time of a hop there can tell when the source's material came in. */
+ *  it, the time of a hop there can tell when the source's material came in. Who may also be the source, or another whose
+ *  name would reveal them, withheld. */
 // canon:bas156 — Published case
-export type CustodyHopByDay = Omit<CustodyHop, "at"> & { readonly day: CaseDay | null };
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+export type CustodyHopByDay = {
+  readonly who: CustodyHop["who"] | WithheldSource;
+  readonly did: string;
+  readonly day: CaseDay | null;
+};
 
 /** A member's word for a document that came off the record, or that an account is their own, credited as they chose.
  *  Only a member credited by name shows their signed account: a signature is made with their key, and names whoever
@@ -647,19 +654,19 @@ export type Travels =
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 export const pixelsDigest: (width: number, height: number, samples: Uint8Array) => Sha256Hex = pixelsDigestImpl;
 
-/** Who wrote a document's content, or that this is undetermined, as of a date and on a stated basis; or that it was the
- *  source, whose identity is withheld. */
+/** Who wrote a document's content, or that this is undetermined, as of a date and on a stated basis. */
 // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
 export type ContentAuthor =
-  | { readonly named: string }
-  | { readonly undetermined: true; readonly asOf: CaseMoment; readonly basis: string }
-  | WithheldSource;
+  { readonly named: string } | { readonly undetermined: true; readonly asOf: CaseMoment; readonly basis: string };
 
 /** Who wrote the content of a document whose source is withheld, as `ContentAuthor`, but undetermined as of a day alone:
- *  that was first judged when the material came in, or soon after. */
+ *  that was first judged when the material came in, or soon after; or that it was the source, whose identity is
+ *  withheld. */
 // canon:bas156 — Published case
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 export type ContentAuthorByDay =
   | Exclude<ContentAuthor, { asOf: CaseMoment }>
+  | WithheldSource
   | { readonly undetermined: true; readonly day: CaseDay; readonly basis: string };
 
 /** One document or observation a finding of the case rests on, keyed by its capture's digest: what it is; its title;
@@ -675,7 +682,12 @@ export type ContentAuthorByDay =
  *  graded as evidence from a withheld source. A copy's original is named by its digest here and never carried, but where
  *  it held nothing to clean.
  *
- *  The list is in an order that says nothing of when each came in, which whoever prepares the case sees to. */
+ *  Material from an unnamed source stands under an opaque id, since the number of an older one tells its place among
+ *  what came in, and its words may name somebody; what is held under an older id is captured again to be published. A
+ *  case with any such material lists all its material in the order of the digests, which says nothing of when each came
+ *  in. Both are judged by `hour_told`. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:a7ncz0 — The id grammar
 // canon:fp4kz9 — What the case file holds
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
@@ -1273,8 +1285,10 @@ export type OpenedThinking = { readonly is: "ruled_out" | "hunch_cleared" | "not
 /** The edition before this one, as it was published: its number, the digest of its signed text, when it was
  *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. What a
  *  court order now withholds of these is said to be withheld by it, and not stated again. One since deleted for cause is
- *  told by its number, its digest and the docket entry that deleted it and says why, and by nothing it said. It is what a
- *  statement of what changed is checked against. */
+ *  told by its number, its digest and `deletedBy`: the entry of this case's own docket that deleted it, by its number and
+ *  the day it is dated, and on which of the two grounds; and by nothing it said. The words of the entry's reason are the
+ *  docket's alone, where a court order can still withhold them. It is what a statement of what changed is checked
+ *  against. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
@@ -1289,7 +1303,13 @@ export type PreviousEdition = { readonly edition: number; readonly document: Sha
         readonly strength: FrozenStrength | WithheldByOrder;
       }[];
     }
-  | { readonly deletedBy: EntryRef }
+  | {
+      readonly deletedBy: {
+        readonly entry: number;
+        readonly on: string;
+        readonly ground: "court_order" | "unlawful_to_hold";
+      };
+    }
 );
 
 /** Published work the case points a reader to, this team's or another's: whose it is, its title and its address. */
@@ -1465,13 +1485,15 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the
  *    case, that finding's claim;
  *  - a material: its title, its named author and source, its addresses, its dates, and the words of every passage of it
- *    that any leg of the case quotes. The rest of its text is not in the document, and a sentence that leans on it
- *    needs a leg or a passage that quotes it;
+ *    that any leg of the case quotes; and for a register's rows, their cells, the register and its address, where their
+ *    file came from and when, and since when a row no longer stands. The rest of its text is not in the document, and a
+ *    sentence that leans on it needs a leg or a passage that quotes it;
  *  - a calculation: its question, terms and period, the figures it was given and what it came to, as printed, with how
  *    many rows were set aside and how many withdrawn money facts were left out, where any were, and that it was given
  *    transfers between funds where it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a level's answer, a search, an exclusion, a bias statement, a contradiction or
- *    the edition before: all the document states of it, for an edition deleted that it was, and which entry says why. */
+ *    the edition before: all the document states of it, for an edition deleted that it was, when, on which ground, and which entry
+ *    says why. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1497,7 +1519,7 @@ export type RecordNamed = {
 /** Takes a case document and returns every record it names, each once, by the most it is there: a question that is a
  *  finding of the case is that. A record is named by a field that gives an id: the case and its project; a finding's
  *  question, what it was divided from and beside; what a leg rests on; a document, an observation or a calculation; a
- *  question of the edition before; and the case whose docket names an order, or a deletion. An id in words somebody
+ *  question of the edition before; and the case whose docket names an order. An id in words somebody
  *  wrote names nothing. It is the one list of those fields: what a published edition is said to name, and which lines of
  *  a weekly seal are opened for it and found in it, all go by it. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
@@ -1579,8 +1601,9 @@ export type DocumentCheck =
   | "original_carried"
   /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
    *  leg cites, or one whose register, a heading or the limit on its use is left blank; or a leg cites a place in it that
-   *  no extract is of, or quotes other words than that extract's cells, in their order, with nothing between them but
-   *  marks and their headings. */
+   *  no extract is of, or quotes other words than that extract's cells, in their order, with marks between them and
+   *  nothing else but their headings. Marks that could change a figure are none: a dash that touches a word or stands
+   *  before a figure, and a comma, a colon or an apostrophe alone between two digits. */
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
   | "extract_differs"
@@ -1629,23 +1652,35 @@ export type DocumentCheck =
   // canon:b89akp — The fence sits on the provenance chain, and every hop names who
   // canon:r6x1v0 — A capture may be published only with its route and authority stated
   | "custody_incomplete"
-  /** Something tells the hour that material from an unnamed source came in, or narrows it. A day the material's
-   *  receipts, its custody or the project's record of it gives, or for an account that relays somebody the day its
-   *  author gives, is a day it may have come in. The fault is:
+  /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
+   *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
+   *  one as of which its author is undetermined. A time in words, or one a device put in a file's name, is by its
+   *  writer's own clock, so it is judged within a day of one. The fault is:
    *
+   *  - the material states no such day, so that nobody could judge; its id is not opaque; or a case with such material
+   *    does not list its material in the order of the digests;
    *  - an instant anywhere in the document on such a day, of whatever it is the time; or a time of day of one of the
-   *    team's own acts, in its lane of the timeline or among its outward acts, within a day of one, since a zone may
-   *    part them;
+   *    team's own acts, in its lane of the timeline or among its outward acts, within a day of one;
    *  - a timestamp of a document whose source is named, or of an account that relays nobody, dated on such a day, stated
-   *    by the day or not, since its file tells the second; and an archive's address of one that gives a time on it;
-   *  - a timestamp of the material itself dated on or before the first day its receipts or the project's record give,
-   *    or with neither the last day of its custody;
+   *    by the day or not, since its file tells the second; and an archive's address, wherever the case gives it, that
+   *    holds a time on it;
+   *  - a timestamp of the material itself dated on or before the first day the team had it, by its receipts or the
+   *    project's record, and with neither by its custody or whoever vouches for it; or on a later day it came in again,
+   *    but for the day right after another, where it may be the one asked once that other had ended;
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a
    *    time of day beside it, or a time of day in what a hop did;
-   *  - in any case, the id of a receipt, whose fingerprint then gives the hour.
+   *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day where
+   *    the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of other
+   *    material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is disclosed of
+   *    a calculation, the publisher's words on a contradiction, and what is opened of its thinking; and in other
+   *    material's title, the two written in digits as a device names a file;
+   *  - a sentence that gives such a day with a time of day that nothing it cites gives;
+   *  - in any case, the id of a receipt, anywhere, words quoted included, since its fingerprint then gives the hour.
    *
-   *  What an earlier edition stated is not judged, since it is public already; nor words quoted from a document, a table's
-   *  cells, or what others did, in the timeline, which only a reader can judge. */
+   *  What an earlier edition stated is not judged, since it is public already. These are not judged and only a reader
+   *  can: words quoted from a document, but for that id; a table's cells; what others did, in the timeline; the case's
+   *  title, its questions and claims and its form against an office; another document's title in words; and what was
+   *  asked in a search. */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "hour_told"
@@ -1765,6 +1800,12 @@ export type RecordCheck =
   /** The stakes stated are not those the team has declared as the case is signed. */
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "stake_misstated"
+  /** What the case states of a register's row is not what the record holds: the register, its cells, the columns left
+   *  out, its file, its line, whether it stands or a later version of it is held, or the limit on its use, one left out
+   *  among them. */
+  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  | "extract_misstated"
   /** What the case states of a calculation is not what the record holds: its question, terms, period, kind or method
    *  note; of the money facts it was given, how many were withdrawn and left out or whether any is a transfer between
    *  funds; or of its workbook, the checks a second member made, one left out among them. */
@@ -2250,6 +2291,7 @@ export type FixedLabel =
   | "side"
   | "signature"
   | "some_time_on"
+  | "day"
   | "source"
   | "standard_text"
   | "statement"
@@ -2391,6 +2433,10 @@ export type FixedWordKey =
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "timestamp.left_out"
   | "timestamp.none_shown"
+  // canon:bas156 — Published case
+  | "day.by_utc"
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  | `deleted.${Extract<PreviousEdition, { readonly deletedBy: unknown }>["deletedBy"]["ground"]}`
   // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
   | "falsifier.none_stated"
   // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it

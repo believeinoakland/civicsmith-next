@@ -167,6 +167,7 @@ const DOCUMENT: Readonly<Record<PlainText<CaseDocument>, boolean>> = {
   "materials[].travels.rows[].useLimit.law": false,
   "materials[].travels.rows[].useLimit.words": false,
   "people[].name": true,
+  "previous.deletedBy.on": false,
   "previous.findings[].claim": true,
   "previous.title": true,
   "publisher.name": true,

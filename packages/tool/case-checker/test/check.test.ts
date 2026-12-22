@@ -28,6 +28,7 @@ import {
   finding,
   GATE,
   gate,
+  inOrder,
   instant,
   LEASE,
   LEASE_ID,
@@ -439,9 +440,12 @@ test("a timestamp on an unnamed source's document is held to the day stated, by 
   const under = async (stamped: string, stated: string) => {
     const token = tokenOver(MINUTES, stamped);
     const attestation = { by: "timestamp", authority: "An authority", day: day(stated), token: digest(token) } as const;
-    const check = await checkOf(caseOf({ bar: null, materials: [unnamedMinutes([attestation]), leaseDocument()] }), {
-      bytes: [token],
-    });
+    const check = await checkOf(
+      caseOf({ bar: null, materials: inOrder(unnamedMinutes([attestation]), leaseDocument()) }),
+      {
+        bytes: [token],
+      },
+    );
     return of(check, "lease").differs.flatMap((one) =>
       one.code === "timestamp_differs" ? [one.why] : one.code === "check_fails" ? [one.fault.check] : [],
     );
@@ -466,9 +470,12 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
   } as const;
   const on = async (earlier: "left_out" | "none") =>
     of(
-      await checkOf(caseOf({ bar: null, materials: [unnamedMinutes([attestation], earlier), leaseDocument()] }), {
-        bytes: [token],
-      }),
+      await checkOf(
+        caseOf({ bar: null, materials: inOrder(unnamedMinutes([attestation], earlier), leaseDocument()) }),
+        {
+          bytes: [token],
+        },
+      ),
       "lease",
     );
   const left = await on("left_out");
@@ -510,7 +517,7 @@ test("an edition whose predecessor was deleted recreates as any other does", asy
   const { statements } = caseOf();
   const [reason] = statements.left_out;
   assert.ok(reason !== undefined);
-  const deletedBy = { case: caseOf().case, entry: 3 };
+  const deletedBy = { entry: 3, on: "2026-09-04", ground: "unlawful_to_hold" } as const;
   const what_changed = [
     { ...reason, text: "The first edition was deleted, and this one does without what it carried." },
   ];

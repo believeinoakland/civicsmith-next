@@ -36,7 +36,8 @@ function ofTarget(target: Target): readonly Named[] {
 }
 
 function ofPrevious(previous: PreviousEdition): readonly Named[] {
-  if ("deletedBy" in previous) return [[previous.deletedBy.case, "case"]];
+  // An edition is deleted by an entry of its own case's docket.
+  if ("deletedBy" in previous) return [];
   const said = previous.findings.flatMap(({ claim, role, strength }): readonly unknown[] => [claim, role, strength]);
   return [
     ...previous.findings.map(({ inquiry }): Named => [inquiry, "question"]),

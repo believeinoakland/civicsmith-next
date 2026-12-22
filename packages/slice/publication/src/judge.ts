@@ -23,7 +23,7 @@ import type {
   SignedAct,
 } from "../contract.ts";
 import type { EditionAct, EntryAct } from "./crossing.ts";
-import { beingDestroyed, deletedBy } from "./deletion.ts";
+import { beingDestroyed, deletedBy, deletionAt } from "./deletion.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import {
   documentAt,
@@ -84,8 +84,11 @@ export function nextEdition(kernel: Kernel, of: Id<"CASE">): NextEdition {
   const withheld = standing.map(({ withholding }) => withholding);
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   const gone = deletedBy(kernel, ref);
-  if (gone !== null)
-    return { edition: edition + 1, previous: { edition, document: digest, deletedBy: gone }, withheld };
+  if (gone !== null) {
+    const { ground, date } = deletionAt(kernel, gone);
+    const said = { entry: gone.entry, on: date, ground: ground.is };
+    return { edition: edition + 1, previous: { edition, document: digest, deletedBy: said }, withheld };
+  }
   const document = documentAt(kernel, ref);
   if (document === null) throw new Error("publication: its newest edition is not held");
   return { edition: edition + 1, previous: statedAgain(document, digest, standing), withheld };
