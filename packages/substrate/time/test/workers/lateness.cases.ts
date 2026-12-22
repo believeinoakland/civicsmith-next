@@ -307,6 +307,8 @@ export const Cases = casesObject({
     for (let n = 0; n < 100; n += 1) {
       const body = await entity(w, "body", `Harbor Board ${n}`);
       for (let m = 0; m < 20; m += 1) await place(w, body, "meeting", document(w));
+      // Storage commits only between turns: thousands of writes in one turn outlast its timeout on a slow machine.
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
     const read = lateStage(w.time).observations;
     assert.deepEqual(count(w, asked(null)), [0, 2000, 2000]);

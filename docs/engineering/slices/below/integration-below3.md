@@ -23,7 +23,9 @@ The whole tree type-checks and Biome is clean on what changed. Two branches chan
 - **`slice/looks`, contract.** Both sides had changed `expungeWords`. A lead or a look is refused by the litigation hold (`5qbxm3`); by something purged, the answer stays `not_said` even where a hold kept the words, since a refusal would tell that there were some (`arfayn`; `../contracts/looks.md`).
 - **`substrate/time`.** A stage's placed items listed a restricted document's id to a call that may not see it, which the substrate's report found and left. Such a document is now left out as an event is, and the stage reads as if it were not placed (`p80hn5`). *Cost:* a member who may not see the minutes reads them as overdue, as was already so for an event. One case added.
 
-The tree type-checks and Biome is clean on what changed. The substrate's branch ran the tests of the eleven packages it changed. Only `substrate/time` changed after that; its tests were run once and pass (151).
+  An instance's connection grades are now read once, not once for each document placed. `ci` first failed on the case of 2,000 cases: its 2,000 placements ran in one turn, so storage could not commit within its timeout. The case now gives storage a turn after each; what it asserts is the same.
+
+The tree type-checks and Biome is clean on what changed. The substrate's branch ran the tests of the eleven packages it changed. Only `substrate/time` changed after that; its tests were run after each of the two changes and pass (151).
 
 ## Left open
 
