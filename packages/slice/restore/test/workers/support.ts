@@ -2,6 +2,7 @@
 // kind of row an export follows, and export and restore started as the composition root would; an export taken from it
 // through export's ops, kept as plain texts and bytes a case may change; and whoever gives one back.
 import assert from "node:assert/strict";
+import type { FirstEntry } from "@civicsmith/kernel-credentials";
 import {
   canonicalJson,
   declareIdKind,
@@ -254,6 +255,14 @@ export type Options = {
   /** The copy's name, under which its files are held apart from another's. */
   readonly name?: string;
   readonly files?: unknown;
+  readonly firstEntry?: FirstEntry;
+};
+
+/** A team none of whose administrators is told of. */
+const NOBODY: FirstEntry = {
+  choices: () => [],
+  letIn: () => ({ ok: false, code: "administrator_absent" }),
+  entered: () => null,
 };
 
 /** Rebuilds the cache from the versions, one item a call. */
@@ -332,6 +341,7 @@ export async function world(
       ops: value(bindOpsPackage(ops, RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
       ...files,
+      firstEntry: options.firstEntry ?? NOBODY,
       clock,
     }),
   );

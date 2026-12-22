@@ -90,10 +90,11 @@ export const Cases = casesObject({
       const old = await world(s, env, { name: "moving-old", leavesOut });
       for (let i = 0; i < 5; i++) mint(old.probe);
       await fill(old);
+      write(old, body("Unlawful."), version("DOC-2026-0003", 1, [], "Unlawful."), version("DOC-2026-0005", 1));
       // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
       const imported = await store(old, bytesOf(IMPORTED), "imported");
       write(old, version("DOC-2026-0004", 1, [["imported", imported, IMPORTED.length]]));
-      write(old, body("Unlawful."), version("DOC-2026-0003", 1, [], "Unlawful."), version("DOC-2026-0005", 1));
+      write(old, sql`INSERT INTO ${CACHE} (item, latest) VALUES ('DOC-2026-0004', 1)`);
       await askHold(old.probe, { form: "whole" }, (hold) =>
         value(
           transact(old.probe, WRITER, (tx) => {

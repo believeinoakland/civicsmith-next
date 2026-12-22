@@ -5,6 +5,13 @@
 // bytes, and nothing names one until the rows are written. Every step is a small call, and a broken connection, or a
 // restart, goes on from where it stood. Its own tables live in the head.
 
+import type {
+  AdministratorAbsent,
+  AlreadyEntered,
+  FirstEntry,
+  FounderFirst,
+  ResetIssued,
+} from "@civicsmith/kernel-credentials";
 import type { Branded, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
@@ -57,9 +64,12 @@ import {
   checkPage as checkPageImpl,
   completeRestoration as completeRestorationImpl,
   filesWanted as filesWantedImpl,
+  firstInChoices as firstInChoicesImpl,
   giveFile as giveFileImpl,
   givePart as givePartImpl,
   judgeCopy as judgeCopyImpl,
+  letFirstIn as letFirstInImpl,
+  letInNotices as letInNoticesImpl,
   RESTORE_PACKAGE as RESTORE_PACKAGEImpl,
   readCopy as readCopyImpl,
   restorationLog as restorationLogImpl,
@@ -90,7 +100,7 @@ export type Restoring = Branded<object, "Restoring">;
 
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
  *  composition root names it for (`nameRestorer`); the team's captured, published and
- *  imported files; and the clock. */
+ *  imported files; what lets the first administrator in (`firstEntry`); and the clock. */
 export type RestoreStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -98,6 +108,7 @@ export type RestoreStart = {
   readonly captured: FileStore;
   readonly published: FileStore;
   readonly imported: FileStore;
+  readonly firstEntry: FirstEntry;
   readonly clock: Clock;
 };
 
@@ -424,6 +435,63 @@ export const restorationProgress: Op<
   RestorationUnbegun,
   "look"
 > = restorationProgressImpl;
+
+// ---- who gets in first ----
+
+/** Takes nothing, and answers who may be named to get in first: the founder alone where they still administer the team,
+ *  otherwise every administrator; none once one of them has a password. Only once the restoration is completed. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export const firstInChoices: Op<
+  Record<never, never>,
+  { readonly administrators: readonly Actor[] },
+  RestorationUnbegun | StepOther,
+  "look"
+> = firstInChoicesImpl;
+
+/** Takes a member and a reason, and issues the one-time link with which that administrator chooses a new password, the
+ *  first in a copy put back, where no password came; it is answered this once, to whoever put the copy back, who gives
+ *  it to them, and it is the only way in: the administrator then makes a link for each other member. The founder is the
+ *  one named where they still administer the team (`founder_first`). It may be asked again, for a link lost or lapsed or
+ *  another administrator, which ends the link before; and is refused once an administrator has a password. Only once
+ *  the restoration is completed. Every administrator is told (`letInNotices`). The act is reasoned, no rung being
+ *  assigned it. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
+// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+export const letFirstIn: Op<
+  { readonly member: string; readonly reason: string },
+  { readonly member: Actor } & ResetIssued,
+  | ArgumentsMalformed
+  | ReasonMalformed
+  | RestorationUnbegun
+  | StepOther
+  | AdministratorAbsent
+  | FounderFirst
+  | AlreadyEntered,
+  "authored"
+> = letFirstInImpl;
+
+/** One naming of who gets in first, as every administrator is told of it: the export put back, the administrator named,
+ *  when, the operator it is recorded as and the reason; and when they chose their password by the link, `null` while
+ *  they have not, for one whose link another naming ended, and for one of a copy before this one. */
+export type LetInNotice = {
+  readonly export: ExportId;
+  readonly member: Actor;
+  readonly at: Instant;
+  readonly by: Actor;
+  readonly reason: string;
+  readonly entered: Instant | null;
+};
+
+/** Takes nothing, and answers the notice every administrator's queue shows: the namings, newest first, at most
+ *  `LOG_LISTED`. Admitted to an administrator's session alone. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export const letInNotices: Op<
+  Record<never, never>,
+  { readonly notices: readonly LetInNotice[] },
+  NotAnAdministrator,
+  "look"
+> = letInNoticesImpl;
 
 // ---- the log ----
 

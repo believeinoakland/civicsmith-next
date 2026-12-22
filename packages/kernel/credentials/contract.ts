@@ -5,6 +5,7 @@
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type {
+  CustodyReader,
   MemberAbsent,
   MemberSecrets,
   NotAnAdministrator,
@@ -43,8 +44,10 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import { awayCredentials as awayCredentialsImpl } from "./src/away.ts";
+import { firstEntry as firstEntryImpl } from "./src/first-entry.ts";
 import {
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
@@ -373,6 +376,38 @@ export const resetPassword: Op<
   ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak | SignInPaused,
   "authored"
 > = resetPasswordImpl;
+
+// ---- who gets in first once a copy is put back ----
+
+/** An administrator of the team has a password here, so nobody is let in this way: they issue the others' links. */
+export type AlreadyEntered = "already_entered";
+/** The one named does not administer the team now: no member, deactivated, or a member who is no administrator. */
+export type AdministratorAbsent = "administrator_absent";
+/** The founder still administers the team, so it is they who are named. */
+export type FounderFirst = "founder_first";
+
+/** Lets the first administrator in, in a team's copy put back, where nobody has a password: held by the package that
+ *  puts a copy back, and by no other. `choices` answers who may be named: the founder alone where they still administer
+ *  the team, otherwise every administrator; none once one of them has a password. `letIn` takes that package's transaction in the head, the call and a member, and
+ *  issues the one-time link with which that member chooses a new password (`resetPassword`), as an administrator's
+ *  would be, in the same commit, withdrawing every link still open; or refuses. It judges neither whether a copy was
+ *  put back nor who calls: its holder does. It may be asked again, for the same member or another, until one of the
+ *  team's administrators has a password. `entered` answers when a member first chose one by such a link here, or `null`. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export type FirstEntry = {
+  readonly choices: () => readonly Actor[];
+  readonly letIn: (
+    tx: Transaction,
+    ctx: CallContext,
+    member: Actor,
+  ) => Outcome<ResetIssued, AlreadyEntered | AdministratorAbsent | FounderFirst>;
+  readonly entered: (member: Actor) => Instant | null;
+};
+
+/** Takes credentials' hold and authority's reader of who administers and who the founder is (`custodyReader`), and
+ *  returns what lets the first administrator in, for the composition root to give the package that puts a copy back. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export const firstEntry: (root: CredentialsRoot, custody: CustodyReader) => FirstEntry = firstEntryImpl;
 
 /** Takes the caller's password, and issues them a new set of recovery codes, answered this once, voiding any earlier
  *  set. The password is asked because a code sets a new one, which then confirms anything: without it a session left

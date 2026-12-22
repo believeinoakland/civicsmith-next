@@ -35,6 +35,17 @@ export const LOG = table(
   ],
 );
 
+/** Each naming of the administrator who gets in first, `n` counting those of one export put back, with whoever named them
+ *  and why. Whether they got in is read from who keeps the link. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export const LET_IN = table(
+  "let_in",
+  { mode: "append-only", key: ["export", "n"], purge: "exempt", exportClass: "administrators_only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (export TEXT NOT NULL, n INTEGER NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ],
+);
+
 /** The one restoration of this copy: its manifest's text, whether that states every table as this Civicsmith declares
  *  it, how many parts of it are had, the step it is at and how far that has come (JSON, or `NULL`); what the parts had count (JSON); whether some row was not read, so that what it
  *  names is not known; and the verdict (JSON) once there is one. */
@@ -102,6 +113,7 @@ export const NOTES: readonly TableDeclaration[] = Object.freeze([PAGES, FILES, T
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LOG,
+  LET_IN,
   RUN,
   PARTS,
   ...LEFT.map(([, table]) => table),
@@ -111,6 +123,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const RESTORE_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
-  tables: Object.freeze({ [LOG.name]: SAYS_NOTHING }),
+  tables: Object.freeze({ [LOG.name]: SAYS_NOTHING, [LET_IN.name]: SAYS_NOTHING }),
   accounts: () => ({ items: [], texts: [] }),
 });
