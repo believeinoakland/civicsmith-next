@@ -1,11 +1,12 @@
 // What an act newly cites, asked of the record before anything is written: whether each document is released for use, and
 // whether it holds the passage. What is held already is never asked again, so a read of it answers whatever became of
 // its document since.
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
+import type { CaptureRead } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -33,6 +34,26 @@ export async function judgePassage(
   return accept(
     read.value.holds === null ? [{ passage, within: "undetermined", level: "content", why: "reader_cannot_tell" }] : [],
   );
+}
+
+/** Reads a capture for an act that newly cites it, at most the bytes given (0 for none, to ask only whether it may be
+ *  cited): refused where it is not held or not seen; where its document is not released for use; or, by the code given,
+ *  where it is over the bound, naming its size and the bound. Any other refusal of the reader carries its code. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export async function readCapture<Over extends string>(
+  state: AnalysisState,
+  ctx: CallContext,
+  capture: string,
+  bound: number,
+  over: Over,
+): Promise<Outcome<CaptureRead, "capture_unknown" | "document_not_in_use" | Over | "port_refused", OffendingItems>> {
+  const read = await state.captures(ctx, capture as Sha256Hex, bound);
+  if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
+  if (read.code === "capture_unknown") return refuse("capture_unknown");
+  if (read.code === "document_not_in_use") return notInUse(read.items ?? []);
+  if (read.code === "capture_over") return refuse(over, { size: read.size ?? null, bound });
+  return refuse("port_refused", { portCode: read.code });
 }
 
 /** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. What

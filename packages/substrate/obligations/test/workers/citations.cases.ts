@@ -81,6 +81,26 @@ export const Cases = casesObject({
     value(await act(w, declareObligation, { fields: fields(clerk, n), clause: CLAUSE }));
     const unread = await world(s, { passageReader: false });
     refusedWith(await act(unread, declareObligation, { fields: cite, clause: CLAUSE }), "passages_unreadable");
+    const plain = await declared(unread, fields(clerk, n));
+    refusedWith(
+      await act(unread, reviseObligation, {
+        obligation: plain,
+        changes: { exceptions: cite.exceptions },
+        reason: "it is held",
+      }),
+      "passages_unreadable",
+    );
+    // A proposal held while passages could be judged is judged again when it is taken up.
+    const proposal = { fields: fields(clerk, n), clause: CLAUSE, why: "it says so", from: page(captured(w)) };
+    const sent = { request: requestId(1), proposal };
+    refusedWith(await act(unread, proposeToObligations, sent, unread.ctx.assistant), "passages_unreadable");
+    const read = await world(s);
+    const { proposal: id } = value(await act(read, proposeToObligations, sent, read.ctx.assistant));
+    const again = await world(s, { passageReader: false });
+    refusedWith(
+      await act(again, acceptObligationsProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
+      "passages_unreadable",
+    );
   },
 
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -180,5 +200,50 @@ export const Cases = casesObject({
         read.versions[0]?.passagesUndetermined.map((one) => one.passage),
         [page(cited)],
       );
+    },
+
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a passage a proposal cites or was read from that the record cannot place is said on it, and on what it is taken up as":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, n } = await start(w);
+      const [charter, cited] = [captured(w), captured(w)];
+      const propose = async () =>
+        value(
+          await act(
+            w,
+            proposeToObligations,
+            {
+              request: requestId(1),
+              proposal: {
+                fields: fields(clerk, n, PLACES["an exception"]?.(cited)),
+                clause: CLAUSE,
+                why: "it says so",
+                from: page(charter),
+              },
+            },
+            w.ctx.assistant,
+          ),
+        ).proposal;
+      const passages = (given: readonly { readonly passage: unknown }[] | undefined) =>
+        given?.map((one) => one.passage);
+      const placed = await propose();
+      for (const document of [charter, cited]) w.fakes.holds.set(document, null);
+      const unplaced = await propose();
+      const open = await looked(w, openObligationsProposals, { request: null, after: null, limit: 10 });
+      assert.deepEqual(
+        open.items.map((one) => [one.id, passages(one.passagesUndetermined)]),
+        [
+          [placed, []],
+          [unplaced, [page(cited), page(charter)]],
+        ],
+      );
+      const { obligation } = await wrote(w, acceptObligationsProposal, {
+        proposal: unplaced,
+        taken: { uptake: "as_proposed" },
+      });
+      const { versions } = await looked(w, readObligation, { obligation, at: "2026-03-01" });
+      assert.deepEqual(passages(versions[0]?.passagesUndetermined), [page(cited), page(charter)]);
     },
 });

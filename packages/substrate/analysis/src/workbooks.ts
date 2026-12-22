@@ -11,7 +11,6 @@ import {
 } from "@civicsmith/found-calc";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -30,7 +29,7 @@ import type {
   WorkbookBinding,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
-import { type CitationCode, heldOutOfUse, judgePassage } from "./citations.ts";
+import { type CitationCode, judgePassage, readCapture } from "./citations.ts";
 import { dateTimeOf } from "./compute.ts";
 import { rowsOf, tableGrade, tableRow } from "./datasets.ts";
 import {
@@ -358,7 +357,8 @@ function comparisonsOf(
     });
 }
 
-/** A workbook's grade facts: each standing binding its source's grade, capped as every reading is; any input (a
+/** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
+ *  declaration of it the call sees), capped as every reading is; any input (a
  *  constant a formula reads) no binding covers as testimony, the author's; and the formula results undetermined, a third-party engine's value,
  *  whatever a recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -366,6 +366,7 @@ function comparisonsOf(
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
 function gradeOf(
   state: AnalysisState,
+  ctx: CallContext,
   envelope: Envelope,
   bindings: readonly WorkbookBinding[],
   author: string,
@@ -375,15 +376,9 @@ function gradeOf(
   const inputs: GradeFacts["inputs"][number][] = [];
   for (const binding of standing) {
     if ("table" in binding.source) {
-      const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${binding.source.table}`);
-      const graded =
-        row === undefined ? { grade: { scale: "capture", letter: null } as Grade, capped: false } : tableGrade(row);
-      inputs.push({
-        name: binding.id,
-        grade: graded.grade,
-        why: graded.capped ? "derivation_cap" : "capture",
-        parties: null,
-      });
+      const row = tableRow(state, ctx, binding.source.table);
+      if (row === null) throw new TypeError("analysis: a binding's table was not seen");
+      inputs.push({ name: binding.id, ...tableGrade(row), parties: null });
     } else
       inputs.push({ name: binding.id, grade: { scale: "capture", letter: "C" }, why: "derivation_cap", parties: null });
   }
@@ -426,7 +421,7 @@ function regrade(
   envelope: Envelope,
   author: string,
 ): void {
-  const grade = gradeOf(state, envelope, bindingsOf(state, calculation), author);
+  const grade = gradeOf(state, ctx, envelope, bindingsOf(state, calculation), author);
   state.write(ctx, (tx) =>
     runIn(tx, sql`UPDATE ${CALCULATION} SET grade = ${JSON.stringify(grade)} WHERE id = ${calculation}`),
   );
@@ -465,10 +460,8 @@ export async function addWorkbookRun(
   if (period === null) return refuse("date_malformed");
   const focus = args.value.focus;
   if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
-  const captured = await state.captures(ctx, capture as never, boundOf("workbook", "bytes"));
-  if (!captured.ok) return refuse("capture_unknown");
-  const waiting = heldOutOfUse(state, ctx, [captured.value.document]);
-  if (waiting !== null) return waiting;
+  const captured = await readCapture(state, ctx, capture, boundOf("workbook", "bytes"), "workbook_over");
+  if (!captured.ok) return captured;
   const read = await readEnvelope(captured.value.bytes);
   if (!read.ok) {
     if (read.code === "over-limit") return refuse("workbook_over", { size: read.size, bound: read.limit });
@@ -498,7 +491,7 @@ export async function addWorkbookRun(
     names: read.names.map(({ name, sheet, refersTo }) => ({ name, sheet, refersTo })),
   };
   const lint = lintOf(envelope);
-  const grade = gradeOf(state, envelope, [], ctx.caller);
+  const grade = gradeOf(state, ctx, envelope, [], ctx.caller);
   const now = state.now();
   const results = {
     value: { undetermined: { undetermined: true, why: "input_undetermined" } },
@@ -750,7 +743,7 @@ export async function recomputeRun(
       };
     }
   }
-  // A recompute that agrees or differs sets where the workbook stands; a stale workbook stays stale.
+  // A recompute that agrees or differs sets where the workbook stands; a stale workbook still reads as stale.
   const status = recompute.outcome === "agrees" || recompute.outcome === "differs" ? recompute.outcome : null;
   state.write(ctx, (tx) => {
     const [count] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${RECOMPUTE} WHERE calculation = ${calculation}`);
@@ -758,8 +751,7 @@ export async function recomputeRun(
       append(tx, RECOMPUTE, { calculation, seq: Number(count?.n ?? 0), recompute: JSON.stringify(recompute) }),
       "a recompute",
     );
-    if (status !== null)
-      runIn(tx, sql`UPDATE ${CALCULATION} SET status = ${status} WHERE id = ${calculation} AND status != 'stale'`);
+    if (status !== null) runIn(tx, sql`UPDATE ${CALCULATION} SET status = ${status} WHERE id = ${calculation}`);
   });
   return accept(recompute);
 }
@@ -819,7 +811,7 @@ export async function readWorkbookRun(
       by: text(row.author) as SecondCheck["by"],
       at: text(row.made_at) as Instant,
     })),
-    grade: gradeOf(state, envelope, bindings, text(held.calc.author)),
+    grade: gradeOf(state, ctx, envelope, bindings, text(held.calc.author)),
   });
 }
 

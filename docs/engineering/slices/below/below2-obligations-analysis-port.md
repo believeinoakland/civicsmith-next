@@ -60,10 +60,50 @@ New dependencies: `found/query` in both; `kernel/authority` in analysis (types o
 7. **Only calculations are searched in analysis.** Tables and sets are found through the calculations on them. *Cost:* a table nobody has computed over is not found.
 8. **A calculation resting on another is not found by that one's documents.** *Cost:* two searches, against walking a chain on each record.
 9. **The project named as focus is not a search field.** *Cost:* `calculationsOf` lists by it instead.
-10. **A superseding table in a hidden project still marks open calculations stale.** *Cost:* an outsider sees that a source changed, and no more.
+10. **Withdrawn:** that a superseding table in a hidden project still marks open calculations stale. It does not (Fixes, V1).
 
 ## Questions (technical; recommendations followed meanwhile)
 
 - `j5jjrt`: does "fenced to that project" cover tables, sets and draws as well as calculations? Recommend yes, as the entry lists them all.
 - `wt0wed`: an obligation's focus is still judged by sight, so an administrator may name a project they never joined. Recommend `positionReader` there too, in a later change; the task names it for analysis alone.
 - `hcfewr`: a publisher may open a hidden project's thinking. The fence reads that choice once `slice/case-signing` records it; until then it stays closed.
+
+## Fixes
+
+From `below2-obligations-analysis-verify.md`: 11 fixed (V6 less one act), 1 rejected. Each fix has a case that shows the fault, save where the line says so.
+
+- **V1, fixed.** A table's supersession is no longer stored on it but read from the declarations' vintages, under the call's sight. A staling keeps the two declarations that caused it, so a calculation is stale only to who may see both, in every read of it and in the feed; one so marked is still watched, so an open table supersedes for everyone later. A calculation resting on a stale one takes on its cause.
+- **V2, fixed.** By the same: `supersededBy` is the first superseding table the call may see.
+- **V3, fixed.** A table input is graded on each read by the declaration of it the call sees, in a recipe, in a workbook and through a calculation used as an input. *Cost:* one calculation may show two grades, to two people who see different captures of the same bytes.
+- **V4, fixed.** An adoption is held with the declaration it was adopted over and follows its sight; the same roles adopted by a caller who cannot see it are an adoption of their own under the same key. An ingest follows the declarations it was asked over.
+- **V5, fixed.** `CaptureReader` tells a capture not released, unknown and over the bound apart, and each act answers which. Asked for no bytes it says only whether the capture may be read, which is all a proposal asks. The tests' reader now keeps the contract.
+- **V6, fixed for the request and the consumer.** `writeMoneyFromTable` refuses `document_not_in_use`; a row whose turn comes after the release was withdrawn is kept as refused with that code. Rejected for `adoptBinding`: a binding only proves a member adopted it, and the source a fact cites is the table's row (`money/contract.ts`, `BindingResolver`). `bindingResolver` must go on answering, or facts already held would vanish. Money's own act is listed below.
+- **V7, fixed.** An open proposal states what the record could not place, and the obligation's first version states the passage the proposal was read from too.
+- **V8, fixed.** Positions are opaque: the last calculation's id in `calculationsOf`, a random staling id in `staleSince`, which no longer moves for what it withholds.
+- **V9, fixed.** A workbook's grounds are its standing bindings.
+- **V10, fixed.** Five cases in `fence`: superseding and staleness in every read, positions, grades, bindings with ingests, and rosters. Writing the last found one more fault of the same kind, fixed: the people a roster's rows were matched to were held once for the bytes, so a hidden project's matches answered for an open declaration. Each declaration now holds its own.
+- **V11, fixed.** `passages_unreadable` is shown for all five acts, and the bound of 1,000 in analysis.
+- **V12, rejected.** `slices/BELOW.md` (harvest map §6 item 311) decides it: "Nothing is installed anywhere, so no stored data needs migrating; a table may simply change." It is later than `h6t7f0`'s item 187. The fixes here change tables in place on the same ground.
+
+### Contract changes of the fixes
+
+No other package's contract uses any of these items.
+
+| Item | Change | Why |
+|---|---|---|
+| `CaptureReader`, `CaptureOver` | its own refusals named; 0 bytes asks only whether it may be read | V5 |
+| `writeMoneyFromTable` | `document_not_in_use` | V6 |
+| `StalePosition` | text, not a number | V8 |
+| `OpenObligationsProposal`, answered by `openObligationsProposals` | new: an open proposal with `passagesUndetermined` | V7 |
+| `ObligationVersion`, `Table.supersededBy`, `RecomputeStatus`, `GradeFacts`, `adoptBinding`, `bindingResolver`, `calculationsOf`, `staleSince` | their words only | V1-V4, V7, V8 |
+
+`ANALYSIS_PACKAGE` declares a second id kind, `STL`, for stalings.
+
+### What other packages must do, from the fixes
+
+- **`substrate/money`:** its own act that records a fact from a table's row asks nothing about the document's use (`81qzj2`), and it cannot know the document: `AdoptedBinding` would have to carry it. And `writeFactsFromTable` lists a row already written with its fact's id, though the fact may rest on a binding the asker cannot see.
+- **`intake/file-safety`:** its `captureReader` must refuse with the three codes above, and answer 0 bytes.
+
+### Seen and left
+
+- `patternResults`' position is a row's number, as the two of V8 were; the finding does not name it, and a pattern's results are replaced on each run, so its position needs a thought of its own.

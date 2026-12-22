@@ -40,22 +40,21 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, lastDay, passagesOf } from "./compute.ts";
-import { tableRow } from "./datasets.ts";
-import { CALCULATION_ID, parseCalculation, parseCalculationsOf, parseCreate, parseTrial } from "./declare.ts";
-import { bindInput, calculationRow, THRESHOLD_NAME } from "./inputs.ts";
+import { type Supersession, supersessionSeen, supersessionsOf, tableRow } from "./datasets.ts";
+import {
+  CALCULATION_ID,
+  parseCalculation,
+  parseCalculationsOf,
+  parseCreate,
+  parseTrial,
+  STALING_ID,
+} from "./declare.ts";
+import { bindInput, calculationRow, gradeSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
-import { idText, isObject, json, keysAre, seqAfter, text, textOrNull, wholeIn } from "./shapes.ts";
+import { idText, isObject, json, keysAre, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
-import {
-  CALC_EVIDENCE,
-  CALC_INPUT,
-  CALCULATION,
-  DATA_TABLE,
-  STALED,
-  STALENESS_CURSOR,
-  WORKBOOK_BINDING,
-} from "./tables.ts";
+import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -68,8 +67,9 @@ const refused = (one: ComputeRefusal) =>
     ...(one.items === undefined ? {} : { items: one.items }),
   });
 
-/** A calculation held, as the call reads it: its focus only to who may see that project. */
-export function calculationOf(ctx: CallContext, row: Row): Calculation {
+/** A calculation held, as the call reads it: its focus only to who may see that project, and its grade and where it
+ *  stands from what the call may see. */
+export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row): Calculation {
   return {
     id: text(row.id) as CalculationId,
     engine: text(row.engine) as Calculation["engine"],
@@ -88,9 +88,9 @@ export function calculationOf(ctx: CallContext, row: Row): Calculation {
     results: json<Results>(row.results),
     computedAt: text(row.computed_at) as Instant,
     target: row.target === null ? null : json<TargetReading>(row.target),
-    grade: json<GradeFacts>(row.grade),
+    grade: gradeSeen(state, ctx, row),
     passagesUndetermined: json<readonly PassageUndetermined[]>(row.passages_undetermined),
-    status: text(row.status) as RecomputeStatus,
+    status: statusSeen(state, ctx, row),
     accepted:
       row.accepted_by === null
         ? null
@@ -144,7 +144,7 @@ async function createFrom(state: AnalysisState, ctx: CallContext, given: Calcula
   const id = state.write(ctx, judged.value);
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined) throw new TypeError("analysis: a created calculation was not held");
-  return accept(calculationOf(ctx, row));
+  return accept(calculationOf(state, ctx, row));
 }
 
 /** What a calculation is created from, already parsed. */
@@ -254,7 +254,7 @@ export async function acceptRun(
   state.write(ctx, (tx) =>
     runIn(
       tx,
-      sql`UPDATE ${CALCULATION} SET accepted_by = ${ctx.caller}, accepted_at = ${at}, status = CASE WHEN status = 'stale' THEN status WHEN engine = 'recipe' THEN 'agrees' ELSE status END WHERE id = ${id}`,
+      sql`UPDATE ${CALCULATION} SET accepted_by = ${ctx.caller}, accepted_at = ${at}, status = CASE WHEN engine = 'recipe' THEN 'agrees' ELSE status END WHERE id = ${id}`,
     ),
   );
   return accept({ calculation: id as CalculationId, by: ctx.caller, at });
@@ -270,7 +270,7 @@ export async function readRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
-  return row === null ? refuse("calculation_unknown") : accept(calculationOf(ctx, row));
+  return row === null ? refuse("calculation_unknown") : accept(calculationOf(state, ctx, row));
 }
 
 /** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
@@ -287,8 +287,11 @@ export async function calculationsOfRun(
   const { focus, input } = args.value;
   const limit = wholeIn(args.value.limit, 1, PAGE_MAX);
   if (limit === null || (focus === null) === (input === null)) return refuse("arguments_malformed");
-  const after = seqAfter(args.value.after);
-  if (after === null) return refuse("position_malformed");
+  // A position is the last calculation's own id, never its number, which would tell how many were made before it.
+  // canon:m3nb22 — A count is a disclosure
+  const last = args.value.after === null ? null : calculationRow(state, ctx, args.value.after);
+  if (last === null && args.value.after !== null) return refuse("position_malformed");
+  const after = Number(last?.seq ?? 0);
   if (focus !== null && !seesProject(ctx, focus)) return accept({ items: [], next: null });
   const rows =
     focus !== null
@@ -297,19 +300,12 @@ export async function calculationsOfRun(
           sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${input} AND c.seq > ${after} ORDER BY c.seq`,
         );
   const items: Calculation[] = [];
-  let next: string | null = null;
-  let more = false;
   for (const row of rows) {
     if (calculationRow(state, ctx, text(row.id)) === null) continue;
-    if (items.length === limit) {
-      more = true;
-      break;
-    }
-    items.push(calculationOf(ctx, row));
-    next = String(row.seq);
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push(calculationOf(state, ctx, row));
   }
-  if (!more) next = null;
-  return accept({ items, next });
+  return accept({ items, next: null });
 }
 
 /** A figure as a spreadsheet cell: its signed value, or its low bound's for a range; anything else as text. */
@@ -462,7 +458,7 @@ export async function exportRun(
   const figureRows: WriteCell[][] = [];
   let cells = 0;
   const bound = boundOf("table", "cells");
-  if (text(row.status) === "stale") return refuse("export_refused", { detail: "stale" });
+  if (statusSeen(state, ctx, row) === "stale") return refuse("export_refused", { detail: "stale" });
   for (const input of json<readonly Input[]>(row.inputs)) {
     const one = bindInput(state, ctx, input.ref);
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
@@ -526,13 +522,15 @@ export function gradeFactsOfRun(
   const row = calculationRow(state, ctx, parsed.value);
   if (row === null) return refuse("calculation_unknown");
   return accept({
-    grade: json<GradeFacts>(row.grade),
+    grade: gradeSeen(state, ctx, row),
     accepted: row.accepted_by !== null,
-    status: text(row.status) as RecomputeStatus,
+    status: statusSeen(state, ctx, row),
   });
 }
 
-/** The stalings after a position, of calculations the call may see whole, each once. */
+/** The stalings after a position, of calculations the call may see whole, each once, by the first cause it may see; and
+ *  the position of the last answered, or the one given where none is. What is withheld moves nothing. */
+// canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function staleSinceRun(
   state: AnalysisState,
@@ -544,19 +542,19 @@ export function staleSinceRun(
   "arguments_malformed" | "position_malformed"
 > {
   if (wholeIn(limit, 1, PAGE_MAX) === null) return refuse("arguments_malformed");
-  const from = after === null ? 0 : after;
-  const [last] = state.rows(sql`SELECT COALESCE(MAX(seq), 0) AS n FROM ${STALED}`);
-  if (!Number.isInteger(from) || from < 0 || from > Number(last?.n ?? 0)) return refuse("position_malformed");
-  const rows = state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${from} ORDER BY seq LIMIT ${limit}`);
-  const items = rows
-    .filter((row) => calculationRow(state, ctx, text(row.calculation)) !== null)
-    .map((row) => ({
-      calculation: text(row.calculation) as CalculationId,
-      input: text(row.input),
-      at: text(row.made_at) as Instant,
-    }));
-  const end = rows[rows.length - 1];
-  return accept({ items, next: end === undefined ? after : (Number(end.seq) as StalePosition) });
+  const [position] = after === null ? [] : state.rows(sql`SELECT seq FROM ${STALED} WHERE id = ${String(after)}`);
+  if (after !== null && position === undefined) return refuse("position_malformed");
+  const items: Staled[] = [];
+  let next = after;
+  for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
+    if (items.length === limit) break;
+    const { seq, id, calculation, input, at } = stalingOf(row);
+    if (calculationRow(state, ctx, calculation) === null) continue;
+    if (stalingSeen(state, ctx, calculation)?.seq !== seq) continue;
+    items.push({ calculation: calculation as CalculationId, input, at: at as Instant });
+    next = id as string as StalePosition;
+  }
+  return accept({ items, next });
 }
 
 /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the
@@ -576,8 +574,8 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       out.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
-        grade: json<GradeFacts>(row.grade).grade,
-        current: text(row.status) !== "stale",
+        grade: gradeSeen(state, ctx, row).grade,
+        current: statusSeen(state, ctx, row) !== "stale",
       });
     }
     return accept(out);
@@ -592,16 +590,24 @@ const STALENESS_BATCH = 100;
 const STALENESS_EVERY = 60 * 60 * 1000;
 const STALENESS_PHASE = 40;
 
-/** The consumer that marks a calculation stale, once, where an input's fingerprint is no longer what it was computed
- *  over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input calculation stale) or
- *  the input can no longer be read, and a workbook where a standing binding's source is superseded or no longer read. It re-reads the held calculations in passes, a batch a firing, a pass an hour;
- *  nothing recomputes, and stored results do not change. */
+/** What made a calculation stale: the input, and the supersession where a later table superseded what it was computed
+ *  over, `null` for any other change, which stales it for every call. */
+type Cause = { readonly input: string; readonly by: Supersession | null };
+
+/** The consumer that marks a calculation stale, once for each cause, where an input's fingerprint is no longer what it
+ *  was computed over (a money fact corrected or withdrawn, a table superseded, a new visit recorded, an input
+ *  calculation stale) or the input can no longer be read, and a workbook where a standing binding's source is
+ *  superseded or no longer read. A supersession is marked with its declarations, so it stales the calculation only for
+ *  who may see them, and a calculation so marked is still watched. It re-reads the held calculations in passes, a batch
+ *  a firing, a pass an hour; nothing recomputes, and stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
   const due = (now: Instant): Instant | null => {
     const [cursor] = state.rows(sql`SELECT after, began FROM ${STALENESS_CURSOR}`);
-    const [any] = state.rows(sql`SELECT seq FROM ${CALCULATION} WHERE status != 'stale' LIMIT 1`);
+    const [any] = state.rows(
+      sql`SELECT c.seq FROM ${CALCULATION} c WHERE NOT EXISTS (SELECT 1 FROM ${STALED} s WHERE s.calculation = c.id AND s.superseding IS NULL) LIMIT 1`,
+    );
     if (any === undefined) return null;
     if (cursor === undefined || Number(cursor.after) > 0) return now;
     const next = Date.parse(text(cursor.began)) + STALENESS_EVERY;
@@ -618,23 +624,25 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
       const rows = state.rows(
         sql`SELECT * FROM ${CALCULATION} WHERE seq > ${after} ORDER BY seq LIMIT ${STALENESS_BATCH}`,
       );
-      const marks: { readonly id: string; readonly input: string }[] = [];
-      for (const row of rows) {
-        if (text(row.status) === "stale") continue;
-        const changed =
-          text(row.engine) === "workbook"
-            ? staleBinding(state, ctx, text(row.id))
-            : json<readonly Input[]>(row.inputs).find((input) => inputChanged(state, ctx, input));
-        if (changed !== undefined)
-          marks.push({ id: text(row.id), input: typeof changed === "string" ? changed : changed.name });
-      }
+      const marks = rows.flatMap((row) => {
+        const id = text(row.id);
+        const held = new Set(stalingsOf(state, id).map((one) => causeKey(one.by)));
+        if (held.has(causeKey(null))) return [];
+        const causes = text(row.engine) === "workbook" ? bindingCauses(state, ctx, id) : inputCauses(state, ctx, row);
+        const fresh = new Map<string, Cause>();
+        for (const cause of causes) {
+          const key = causeKey(cause.by);
+          if (!held.has(key) && !fresh.has(key)) fresh.set(key, cause);
+        }
+        return [...fresh.values()].map((cause) => ({ id, ...cause }));
+      });
       const end = rows.length < STALENESS_BATCH ? 0 : Number(rows[rows.length - 1]?.seq ?? 0);
       state.write(ctx, (tx) => {
-        for (const mark of marks) {
-          runIn(tx, sql`UPDATE ${CALCULATION} SET status = 'stale' WHERE id = ${mark.id}`);
+        for (const { id, input, by } of marks) {
+          const staling = must(allocateId(tx, STALING_ID, state.year(), null), "a staling's id");
           runIn(
             tx,
-            sql`INSERT INTO ${STALED} (calculation, input, made_at) VALUES (${mark.id}, ${mark.input}, ${state.now()}) ON CONFLICT (calculation) DO NOTHING`,
+            sql`INSERT INTO ${STALED} (id, calculation, input, superseded, superseding, made_at) VALUES (${staling}, ${id}, ${input}, ${by?.superseded ?? null}, ${by?.superseding ?? null}, ${state.now()})`,
           );
         }
         runIn(
@@ -648,39 +656,61 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
   };
 }
 
-/** Whether an input no longer reads as it was computed over: unreadable, its fingerprint changed, a table superseded,
- *  or a calculation stale. A table's fingerprint is its key, so its rows are never loaded to tell. */
+const causeKey = (by: Supersession | null): string => (by === null ? "" : `${by.superseded}:${by.superseding}`);
+
+/** What stales a table's reader: the table no longer read, or each supersession of it. */
+const tableCauses = (state: AnalysisState, ctx: CallContext, input: string, table: string): readonly Cause[] =>
+  tableRow(state, ctx, table) === null
+    ? [{ input, by: null }]
+    : supersessionsOf(state, table).map((by) => ({ input, by }));
+
+/** Why a calculation's inputs no longer read as they were computed over: one unreadable, its fingerprint changed, a
+ *  table superseded, or a calculation stale, whose causes it takes on. A table's fingerprint is its key, so its rows
+ *  are never loaded to tell. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-function inputChanged(state: AnalysisState, ctx: CallContext, input: Input): boolean {
-  if ("table" in input.ref)
-    return tableRow(state, ctx, input.ref.table) === null || tableSuperseded(state, input.ref.table);
-  const now = bindInput(state, ctx, input.ref);
-  return (
-    typeof now === "string" ||
-    now.fingerprint !== input.fingerprint ||
-    ("calculation" in input.ref && calculationStale(state, input.ref.calculation))
-  );
-}
+const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly Cause[] =>
+  json<readonly Input[]>(row.inputs).flatMap(({ name, ref, fingerprint }) => {
+    if ("table" in ref) return tableCauses(state, ctx, name, ref.table);
+    const now = bindInput(state, ctx, ref);
+    if (typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
+    return "calculation" in ref ? stalingsOf(state, ref.calculation).map(({ by }) => ({ input: name, by })) : [];
+  });
 
-/** The first standing binding of a workbook whose source changed: a table superseded or no longer read, or a figure's
- *  document no longer seen; `undefined` where none did. */
-function staleBinding(state: AnalysisState, ctx: CallContext, calculation: string): string | undefined {
-  for (const binding of state.rows(
-    sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NULL ORDER BY seq`,
-  )) {
-    const source = json<{ readonly table?: string; readonly cites?: { readonly document: string } }>(binding.source);
-    const changed =
-      source.table !== undefined
-        ? tableRow(state, ctx, source.table) === null || tableSuperseded(state, source.table)
-        : source.cites === undefined || !state.sees(ctx, source.cites.document);
-    if (changed) return text(binding.id);
-  }
-  return undefined;
-}
+/** Why a workbook's standing bindings no longer read as they were bound: a table superseded or no longer read, or a
+ *  figure's document no longer seen. */
+const bindingCauses = (state: AnalysisState, ctx: CallContext, calculation: string): readonly Cause[] =>
+  state
+    .rows(
+      sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NULL ORDER BY seq`,
+    )
+    .flatMap((binding) => {
+      const input = text(binding.id);
+      const source = json<{ readonly table?: string; readonly cites?: { readonly document: string } }>(binding.source);
+      if (source.table !== undefined) return tableCauses(state, ctx, input, source.table);
+      return source.cites !== undefined && state.sees(ctx, source.cites.document) ? [] : [{ input, by: null }];
+    });
 
-const tableSuperseded = (state: AnalysisState, key: string): boolean =>
-  state.rows(sql`SELECT 1 AS superseded FROM ${DATA_TABLE} WHERE key = ${key} AND superseded_by IS NOT NULL`).length >
-  0;
+/** A staling held: its number, its id, its calculation, its cause and when it was marked. */
+type Staling = Cause & { readonly seq: number; readonly id: string; readonly calculation: string; readonly at: string };
 
-const calculationStale = (state: AnalysisState, id: string): boolean =>
-  state.rows(sql`SELECT 1 AS stale FROM ${CALCULATION} WHERE id = ${id} AND status = 'stale'`).length > 0;
+const stalingOf = (row: Row): Staling => ({
+  seq: Number(row.seq),
+  id: text(row.id),
+  calculation: text(row.calculation),
+  input: text(row.input),
+  by: row.superseding === null ? null : { superseded: Number(row.superseded), superseding: Number(row.superseding) },
+  at: text(row.made_at),
+});
+
+/** A calculation's stalings, in the order marked, whoever may see their causes. */
+const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling[] =>
+  state.rows(sql`SELECT * FROM ${STALED} WHERE calculation = ${calculation} ORDER BY seq`).map(stalingOf);
+
+/** The staling that made a calculation stale to the call: the first whose cause it may see; `undefined` for none. */
+// canon:m3nb22 — A count is a disclosure
+const stalingSeen = (state: AnalysisState, ctx: CallContext, calculation: string): Staling | undefined =>
+  stalingsOf(state, calculation).find((one) => one.by === null || supersessionSeen(state, ctx, one.by));
+
+/** Where a held calculation stands to the call: stale by a cause it may see, or as last recomputed. */
+export const statusSeen = (state: AnalysisState, ctx: CallContext, row: Row): RecomputeStatus =>
+  stalingSeen(state, ctx, text(row.id)) === undefined ? (text(row.status) as RecomputeStatus) : "stale";

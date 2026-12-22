@@ -27,6 +27,7 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -199,16 +200,29 @@ export type SheetEngine = {
  *  capture grade as provenance grades it. */
 export type CaptureRead = { readonly bytes: Uint8Array; readonly document: DocumentId; readonly grade: Grade };
 
+/** The capture holds more bytes than were asked for at most; the detail carries how many. */
+export type CaptureOver = "capture_over";
+
 /** What reads a capture for analysis: takes the call's context, a capture and the most bytes to read, and answers it
- *  when the call may see it and its file safety verdict releases it for use, or refuses with its owner's code. Given by
- *  the composition root from `intake/file-safety`, which offers the one gated read of a capture's bytes; a reader of
- *  the held parts alone would answer bytes that no verdict has released. */
+ *  when the call may see it and its file safety verdict releases it for use. It refuses one not held or not seen
+ *  `capture_unknown`; one seen and not released `document_not_in_use`, naming its document, so the member is told it
+ *  waits and not that it is missing; one over the bytes asked `capture_over`; and anything else with its owner's code.
+ *  Asked for no bytes (0), it says only whether the capture may be read, answering empty bytes and never
+ *  `capture_over`. Given by the composition root from `intake/file-safety`, which offers the one gated read of a
+ *  capture's bytes; a reader of the held parts alone would answer bytes that no verdict has released. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type CaptureReader = (
   ctx: CallContext,
   capture: Sha256Hex,
   maxBytes: number,
-) => Promise<Outcome<CaptureRead, ForeignCode>>;
+) => Promise<
+  Outcome<
+    CaptureRead,
+    CaptureUnknown | DocumentNotInUse | CaptureOver | ForeignCode,
+    OffendingItems & { readonly size?: number }
+  >
+>;
 
 // ---- binding ----
 
@@ -314,9 +328,9 @@ export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) 
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. Money's slot names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey`
- *  are these), which are their only identity, and a row crosses to money as the decimal form of the row number its
- *  sheet gave it. */
+ *  call may see. One adopted over a declaration of the table the call may not see is not answered to it. Money's slot
+ *  names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey` are these), which are their
+ *  only identity, and a row crosses to money as the decimal form of the row number its sheet gave it. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const bindingResolver: (analysis: Analysis) => BindingResolver = bindingResolverImpl;
 
@@ -354,8 +368,8 @@ export type CaptureUnknown = "capture_unknown";
 /** A passage lies in no document the call's sight may see, or its document does not hold it. */
 export type PassageUnknown = "passage_unknown";
 /** A document newly cited is not released for use, whether for a passage, as the capture a table or workbook is read
- *  from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail names it. What rested on it before
- *  its release was withdrawn stays held and read. */
+ *  from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail
+ *  names it. What rested on it before its release was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */
@@ -444,7 +458,8 @@ export type CellUndetermined = { readonly row: number; readonly column: string; 
 
 /** A table as held: its key; the capture and extent it was declared from; its columns and declared header; its counts
  *  of rows and bytes; the cells left undetermined (their count, and the first 200); its vintage and the table that
- *  superseded it (`null` for none the call may see); the project it names as its focus; who declared it and when. */
+ *  superseded it (the first the call may see, `null` for none); the project it names as its focus; who declared it and
+ *  when. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type Table = {
@@ -553,7 +568,7 @@ export type BindingRolesRefused = "binding_roles_refused";
 export type BindingUnknown = "binding_unknown";
 
 /** Takes a table and the roles, and adopts the binding, as the caller's act; the same roles again answer the binding
- *  held. */
+ *  held, where it was adopted over a declaration of the table the caller may see, and else adopt it as the caller's. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const adoptBinding: Op<
   { readonly table: string; readonly roles: unknown },
@@ -590,14 +605,17 @@ export type IngestUnknown = "ingest_unknown";
 /** Takes a binding and the rows asked (their row numbers, or `null` for every row with a stated reason), and records
  *  the caller's request to write a money fact from each row whose payer and payee resolve; the consumer
  *  `analysis-money-ingest` then writes them within its budget through `substrate/money`'s `writeFactsFromTable`, in
- *  pages of 500, so no member's call waits on a ledger. Reading a ledger writes nothing by itself. */
+ *  pages of 500, so no member's call waits on a ledger. Reading a ledger writes nothing by itself. Each fact cites the
+ *  table's document anew, so the request is refused while that is not released for use, and a row whose turn comes after
+ *  its release was withdrawn is kept as refused (`binding_refused`, with `document_not_in_use`). */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export const writeMoneyFromTable: Op<
   { readonly binding: string; readonly rows: readonly number[] | null; readonly reason: string | null },
   { readonly ingest: IngestKey },
-  ArgumentsMalformed | NotAMember | BindingUnknown | ReasonMissing | TextMalformed,
+  ArgumentsMalformed | NotAMember | BindingUnknown | DocumentNotInUse | ReasonMissing | TextMalformed,
   "authored"
 > = writeMoneyFromTableImpl;
 
@@ -743,7 +761,8 @@ export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
  *  never combined with them, how surely the parties of its money inputs are who they are said to be: for each input
  *  the weakest of its facts' party grades (a calculation's as an input, its own), and the weakest of those (`parties`),
- *  each as it was when computed and `null` where no fact names a party. A total said to be paid to someone leans on it. */
+ *  each as it was when computed and `null` where no fact names a party. A total said to be paid to someone leans on it.
+ *  A table declared from several captures is graded, on each read, by the declaration of it the call sees. */
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 // canon:q19h04 — Recipe arithmetic is not a weakening step: the method is disclosed, not graded
@@ -763,7 +782,8 @@ export type GradeFacts = {
 };
 
 /** Where a calculation stands against its stored results: not yet checked, a recompute agreed or differed, or stale
- *  because an input changed. */
+ *  because an input changed. One stale only by a table the call may not see is not stale to it. */
+// canon:m3nb22 — A count is a disclosure
 export type RecomputeStatus = "unchecked" | "agrees" | "differs" | "stale";
 
 /** What a calculation names as measured evidence of an occurrence of an obligation. */
@@ -955,7 +975,9 @@ export const readCalculation: Op<
 > = readCalculationImpl;
 
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
- *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. */
+ *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
+ *  position is one the read answered, and tells nothing of what was withheld. */
+// canon:m3nb22 — A count is a disclosure
 export const calculationsOf: Op<
   {
     readonly focus: string | null;
@@ -996,15 +1018,19 @@ export const gradeFactsOf: (
   CalculationUnknown
 > = gradeFactsOfImpl;
 
-/** A position in the feed of calculations marked stale. Made only by `staleSince`. */
-export type StalePosition = Branded<number, "StalePosition">;
+/** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
+ *  only by `staleSince`. */
+// canon:m3nb22 — A count is a disclosure
+export type StalePosition = Branded<string, "StalePosition">;
 
 /** One staling: the calculation, the input whose fingerprint changed, and when it was marked. */
 export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers
- *  each staling of a calculation the call may see whole recorded after it, once, with the position to read after. A
- *  position must be one this package made, and the limit within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
+ *  each staling of a calculation the call may see whole recorded after it, once, by the first cause the call may see,
+ *  with the position to read after: the one given where nothing it may see was marked since. A position must be one this
+ *  package made, and the limit within its range. Read by the slices that re-evaluate what cites a calculation; stored
+ *  results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,

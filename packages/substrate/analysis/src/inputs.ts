@@ -137,13 +137,11 @@ export function bindInput(
   if ("table" in ref) {
     const row = tableRow(state, ctx, ref.table);
     if (row === null) return "unknown";
-    const graded = tableGrade(row);
     const cols = json<readonly Column[]>(row.columns);
     return {
       bound: tableInput(state, row),
       fingerprint: text(row.key) as Sha256Hex,
-      grade: graded.grade,
-      why: graded.capped ? "derivation_cap" : row.document === null ? "testimony" : "capture",
+      ...tableGrade(row),
       people: cols.some((column) => column.role === "person_key" || column.role === "roster_person"),
       withdrawn: 0,
       transfers: false,
@@ -172,16 +170,17 @@ export function bindInput(
     if (row === null) return "unknown";
     const value = json<{ readonly value: { readonly figure?: Figure } }>(row.results).value;
     if (value.figure === undefined) return "unknown";
+    const graded = gradeSeen(state, ctx, row);
     return {
       bound: value.figure,
       fingerprint: text(row.result_key) as Sha256Hex,
-      grade: json<GradeFacts>(row.grade).grade,
+      grade: graded.grade,
       why: "capture",
       people: false,
       withdrawn: 0,
       transfers: false,
       refs: [text(row.id)],
-      parties: json<GradeFacts>(row.grade).parties,
+      parties: graded.parties,
     };
   }
   if ("set" in ref) {
@@ -403,6 +402,35 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
       ? tableRow(state, ctx, source.table) !== null
       : source.cites !== undefined && state.sees(ctx, source.cites.document);
   });
+}
+
+/** A held calculation's grade facts as the call reads them: as computed, save that a table input is graded by the
+ *  declaration of it the call sees, and a calculation input by its own grade read so; so one made from a capture the
+ *  call may not see grades nothing for it. */
+// canon:m3nb22 — A count is a disclosure
+// canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+export function gradeSeen(state: AnalysisState, ctx: CallContext, row: Row): GradeFacts {
+  const held = json<GradeFacts>(row.grade);
+  const refs = new Map(
+    row.workbook === null
+      ? json<readonly Input[]>(row.inputs).map((input) => [input.name, input.ref] as const)
+      : state
+          .rows(sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${text(row.id)}`)
+          .map((binding) => [text(binding.id), json<InputRef>(binding.source)] as const),
+  );
+  const inputs = held.inputs.map((one) => {
+    const ref = refs.get(one.name);
+    if (ref !== undefined && "table" in ref) {
+      const table = tableRow(state, ctx, ref.table);
+      return table === null ? one : { ...one, ...tableGrade(table) };
+    }
+    if (ref !== undefined && "calculation" in ref) {
+      const [input] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${ref.calculation}`);
+      return input === undefined ? one : { ...one, grade: gradeSeen(state, ctx, input).grade };
+    }
+    return one;
+  });
+  return { ...held, grade: weakest(inputs.map((one) => one.grade)), inputs };
 }
 
 /** The weakest of the grades given; with none, undetermined. */

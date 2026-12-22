@@ -8,6 +8,7 @@ import {
   addWorkbook,
   bindWorkbookInput,
   createCalculation,
+  unbindWorkbookInput,
 } from "../../contract.ts";
 import {
   act,
@@ -266,5 +267,49 @@ export const Cases = casesObject({
       );
       const whole = { kind: "document", ref: "the whole document" };
       assert.deepEqual([at([whole]).items.length, at([whole], 2).items.length, at([whole], 2).bounded], [3, 2, true]);
+    },
+
+  // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+  "a workbook's grounds name what its standing bindings rest on, and no longer what a withdrawn one did": async (s) => {
+    const w = await world(s);
+    const [first, second] = [captured(w), captured(w)];
+    const book = capture(w, spreadsheet([{ name: "Model", rows: [[{ number: "1" }, { number: "2" }]] }]));
+    const { calculation } = await wrote(w, addWorkbook, { capture: book, question: "q", period: YEAR, focus: null });
+    const bind = (range: string, document: string) =>
+      wrote(w, bindWorkbookInput, {
+        calculation,
+        sheet: "Model",
+        range,
+        source: { figure: figure("1"), cites: page(document) },
+      });
+    const withdrawn = await bind("A1", first);
+    await bind("B1", second);
+    const grounds = () => found(w).items[0]?.grounds.basis.cites;
+    assert.deepEqual(grounds(), [first, second].sort());
+    await wrote(w, unbindWorkbookInput, { calculation, binding: withdrawn.id, reason: "the wrong page" });
+    assert.deepEqual(grounds(), [second]);
+    assert.deepEqual(ids(w, { documents: [first as never] }), []);
+  },
+
+  // canon:13fwm1 — The tally is bounded and publishes its bound
+  // canon:m3nb22 — A count is a disclosure
+  "one look goes through 1,000 calculations the caller may see, says where it was cut, and is taken up from there":
+    async (s) => {
+      const w = await world(s);
+      const t = value(await table(w, CSV, COLUMNS)).written;
+      const make = async (over: Record<string, unknown> = {}) =>
+        (await wrote(w, createCalculation, args([{ name: "n", ref: { table: t.key } }], over))).id as string;
+      const all: string[] = [];
+      for (let i = 0; i < 1000; i++) all.push(await make());
+      all.push(await make({ focus: PROJECT_A }));
+      // Bo may see 1,000, so nothing he may see was left; what he may not see is no reason to say otherwise.
+      assert.deepEqual(count(w, {}, w.ctx.bo), { n: 1000, undetermined: 0, bounded: false });
+      assert.deepEqual(count(w), { n: 1000, undetermined: 0, bounded: true });
+      const last = [...all].sort().at(-1) as string;
+      const first = found(w, { terms: word("nowhere") });
+      assert.deepEqual([first.items, first.scanned, first.next === null], [[], "bounded", false]);
+      const rest = found(w, { after: first.next });
+      assert.deepEqual([rest.items.map((one) => one.record), rest.next], [[last], null]);
+      assert.equal(found(w, { order: { field: "made", descending: false } }).scanned, "bounded");
     },
 });

@@ -148,7 +148,21 @@ export const Cases = casesObject({
     refusedWith(await act(unread, createCalculation, created(captured(unread))), "passages_unreadable");
     refusedWith(await act(unread, trialEvaluation, asked(captured(unread))), "passages_unreadable");
     // A table is read whole, so it cites no passage to judge.
-    value(await act(unread, declareTable, tableOf(capture(unread, CSV))));
+    const { key } = value(await act(unread, declareTable, tableOf(capture(unread, CSV)))).written;
+    const { calculation } = value(await (await workbook(unread)).add()).written;
+    refusedWith(await act(unread, bindWorkbookInput, binding(calculation, captured(unread))), "passages_unreadable");
+    await wrote(unread, switchSuggestions, { on: true });
+    const recipe = { question: "How many?", kind: "count", terms: TERMS, period: YEAR, recipe: RECIPE };
+    const proposed = { ...recipe, inputs: [{ name: "n", ref: { table: key } }] };
+    const { proposal } = await looked(unread, proposeToAnalysis, {
+      request: requestId(1),
+      proposal: { recipe: proposed },
+    });
+    const content = { recipe: { ...recipe, inputs: asked(captured(unread)).inputs } };
+    refusedWith(
+      await act(unread, acceptAnalysisProposal, { proposal, taken: { uptake: "edited", content } }),
+      "passages_unreadable",
+    );
   },
 
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

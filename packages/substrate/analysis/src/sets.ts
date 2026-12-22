@@ -426,14 +426,11 @@ export async function freezeUsesRun(
     state.write(ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${0}, ${"[]"}, ${null}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${0}, ${"[]"}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
       );
       if (rowsHeld) return;
       for (const [seq, row] of rows.entries())
-        must(
-          append(tx, TABLE_ROW, { data_table: key, seq, row: seq + 1, cells: JSON.stringify(row), resolved: null }),
-          "a use's row",
-        );
+        must(append(tx, TABLE_ROW, { data_table: key, seq, row: seq + 1, cells: JSON.stringify(row) }), "a use's row");
     });
   const made = already ?? declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a frozen table of uses was not held");

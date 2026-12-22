@@ -305,8 +305,14 @@ const documentType = value(
   declareBundleType("document" as ObjectTypeName, DOC, [{ version: 1, headings: [] as Heading[], machine }]),
 );
 
-/** A capture the fake reader holds: its bytes, the document it lies in and its capture grade. */
-export type HeldCapture = { readonly bytes: Uint8Array; readonly document: string; readonly grade: Grade };
+/** A capture the fake reader holds: its bytes, the document it lies in, its capture grade, and the size it is said to
+ *  be where that is not its bytes'. */
+export type HeldCapture = {
+  readonly bytes: Uint8Array;
+  readonly document: string;
+  readonly grade: Grade;
+  readonly size?: number;
+};
 
 /** Fakes of what the composition root gives analysis, which a case changes. */
 export type Fakes = {
@@ -560,11 +566,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
-  const captures: CaptureReader = async (ctx, capture) => {
+  // As the contract has it: a capture not released is refused by the reader itself, and so is one over the bytes asked.
+  const captures: CaptureReader = async (ctx, capture, maxBytes) => {
     const held = fakes.captures.get(capture);
-    if (held === undefined || !sight(ctx, held.document as Id<string>))
-      return { ok: false, code: "capture_unknown" as ForeignCode };
-    return { ok: true, value: { bytes: held.bytes, document: held.document as Id<string>, grade: held.grade } };
+    if (held === undefined || !sight(ctx, held.document as Id<string>)) return { ok: false, code: "capture_unknown" };
+    const document = held.document as Id<string>;
+    if (notInUse.has(document)) return { ok: false, code: "document_not_in_use", items: [document] };
+    const size = held.size ?? held.bytes.byteLength;
+    if (maxBytes > 0 && size > maxBytes) return { ok: false, code: "capture_over", size };
+    const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
+    return { ok: true, value: { bytes, document, grade: held.grade } };
   };
   const start: AnalysisStart = {
     store: value(bindPackage(store, ANALYSIS_PACKAGE)),
@@ -781,7 +792,7 @@ export const column = (name: string, type = "string", over: Record<string, unkno
   ...over,
 });
 
-/** Declares a table as Ann from a CSV held as a fresh capture, its header and columns as given. */
+/** Declares a table as Ann from a CSV held as a fresh capture (or the capture given), its header and columns as given. */
 export async function table(
   w: World,
   csv: string,
@@ -793,7 +804,7 @@ export async function table(
     w,
     declareTable,
     {
-      capture: capture(w, csv),
+      capture: over.capture ?? capture(w, csv),
       extent: { whole: "file" },
       columns,
       header: columns.map((one) => one.name),

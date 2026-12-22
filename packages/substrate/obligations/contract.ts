@@ -476,8 +476,9 @@ export type PassageUndetermined = {
 };
 
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
- *  record could not place when each was first cited (none where it could place every one), the reason for a revision
- *  (`null` for the first), who made it and when. Every version is kept. */
+ *  record could not place when each was first cited (none where it could place every one), with, on the first version of
+ *  one adopted from a proposal, the passage the proposal was read from where it could not be placed; the reason for a
+ *  revision (`null` for the first), who made it and when. Every version is kept. */
 export type ObligationVersion = {
   readonly version: number;
   readonly fields: ObligationFields;
@@ -1193,11 +1194,19 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
+/** An obligations proposal held and not yet decided: what every open proposal says, and those of the passages it cites or
+ *  was read from that the record could not place when it was sent (none where it could place every one). */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
+  readonly passagesUndetermined: readonly PassageUndetermined[];
+};
+
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A source still a proposal in the norms is held only as a proposal here, and its uptake
  *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. The passages it cites are
- *  asked of the record as a declaration's are, and again when it is taken up. */
+ *  asked of the record as a declaration's are, one it cannot place stated with the open proposal, and again when it is
+ *  taken up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
@@ -1220,7 +1229,7 @@ export const proposeToObligations: Op<
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openObligationsProposals: Op<
   OpenProposalsAsked,
-  Page<OpenProposal<ObligationsProposal>>,
+  Page<OpenObligationsProposal>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openObligationsProposalsImpl;

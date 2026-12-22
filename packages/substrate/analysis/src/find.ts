@@ -19,11 +19,12 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
-import type { GradeFacts, Input, Results, TargetReading, Terms, Threshold, WorkbookBinding } from "../contract.ts";
+import type { Input, Results, TargetReading, Terms, Threshold, WorkbookBinding } from "../contract.ts";
+import { statusSeen } from "./calculations.ts";
 import { lastDay } from "./compute.ts";
 import { tableRow } from "./datasets.ts";
 import { CALCULATION_KINDS } from "./declare.ts";
-import { calculationRow } from "./inputs.ts";
+import { calculationRow, gradeSeen } from "./inputs.ts";
 import { accept } from "./outcome.ts";
 import { type FieldValue, type Found, type Holds, LOOK_MAX, type Records, searchCount, searchPage } from "./search.ts";
 import { json, text, textOrNull } from "./shapes.ts";
@@ -107,6 +108,17 @@ function restsOn(
   return [...new Map(keyed).values()] as unknown as readonly FoundPassage[];
 }
 
+/** What a calculation's own inputs name, each once: a recipe's as indexed when it was made; a workbook's standing
+ *  bindings', since the index keeps those withdrawn, which it rests on no longer. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+function basisOf(state: AnalysisState, row: Row): readonly Id<string>[] {
+  const refs =
+    row.workbook === null
+      ? state.rows(sql`SELECT ref FROM ${CALC_INPUT} WHERE calculation = ${text(row.id)}`).map((one) => text(one.ref))
+      : bindingsOf(state, row).map(({ source }) => ("table" in source ? source.table : source.cites.document));
+  return [...new Set<string>(refs)].sort() as Id<string>[];
+}
+
 /** The entities a calculation concerns: the body its target is read for, and the parties and funds of its money. */
 function concerns(row: Row, facts: readonly MoneyFact[]): readonly Id<string>[] {
   const out = new Set<string>();
@@ -170,7 +182,7 @@ function foundOf(state: AnalysisState, ctx: CallContext, id: string): Found | nu
       : [],
   );
   const terms = json<Terms>(row.terms);
-  const grade = json<GradeFacts>(row.grade);
+  const grade = gradeSeen(state, ctx, row);
   const period = json<AsJson<DateTime>>(row.period);
   const days = daysOf(period);
   const question = text(row.question);
@@ -187,7 +199,7 @@ function foundOf(state: AnalysisState, ctx: CallContext, id: string): Found | nu
   const values: Readonly<Record<string, FieldValue>> = {
     engine: text(row.engine),
     kind: textOrNull(row.kind),
-    status: text(row.status),
+    status: statusSeen(state, ctx, row),
     grade: letterOf(grade.grade),
     parties: grade.parties === null ? null : letterOf(grade.parties),
     question,
@@ -197,7 +209,6 @@ function foundOf(state: AnalysisState, ctx: CallContext, id: string): Found | nu
   const valid: Validity = {
     valid: { from: days.first, to: days.last, precision: "day", zone: period.zone },
   };
-  const refs = state.rows(sql`SELECT ref FROM ${CALC_INPUT} WHERE calculation = ${id} ORDER BY ref`);
   return {
     item: {
       record: id as Id<string>,
@@ -212,7 +223,7 @@ function foundOf(state: AnalysisState, ctx: CallContext, id: string): Found | nu
       ],
       concerns: concerns(row, facts),
       cites: restsOn(state, ctx, row, facts),
-      grounds: { basis: { cites: refs.map((one) => text(one.ref) as Id<string>) }, grade: grade.grade },
+      grounds: { basis: { cites: basisOf(state, row) }, grade: grade.grade },
       valid,
     },
     fields: values,

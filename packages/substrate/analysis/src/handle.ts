@@ -22,7 +22,7 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { occurrenceEvidence as evidenceOf, gradeFactsOfRun, staleSinceRun } from "./calculations.ts";
-import { rowsOf, tableSeen } from "./datasets.ts";
+import { rosterMatches, rowsOf, tableSeen } from "./datasets.ts";
 import { bindingResolver as resolverOf } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
@@ -68,7 +68,10 @@ export function rosterSource(analysis: Analysis): RosterSource {
       if (valid === "out") continue;
       const person = at("roster_person");
       const post = at("roster_post");
-      const rows = rowsOf(state, key).filter((one) => bodies.has(one.resolved.roster_organisation ?? ""));
+      const matches = rosterMatches(state, Number(row.seq));
+      const rows = rowsOf(state, key)
+        .map((one, seq) => ({ ...one, resolved: matches.get(seq) ?? {} }))
+        .filter((one) => bodies.has(one.resolved.roster_organisation ?? ""));
       if (rows.length === 0) continue;
       if (valid !== "in") {
         notRead.set(key, {
