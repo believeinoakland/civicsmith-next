@@ -4,6 +4,7 @@
 import type { Op } from "@civicsmith/kernel-ops";
 import type { registerOutwardActSource } from "@civicsmith/slice-action";
 import type {
+  Attached,
   answerStage,
   attachAction,
   changePursuit,
@@ -61,3 +62,13 @@ declare const source: ReturnType<typeof escalationActs>;
 /** What this package gives of its public acts is what `slice/action` takes. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 export const given: Parameters<typeof registerOutwardActSource>[2] = source;
+
+/** Silence is not recorded where something came, or where nothing says that it was late. */
+// canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
+// canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
+export const silence: Refuses<typeof evaluateResponse> = "not_unanswered";
+/** An attached action gives its dates with their basis, which are the stage's timeline, and none is an empty list. */
+// canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
+export const noneStated: Attached["dates"] = [];
+// canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
+export const based: Exclude<"basis" | "due", keyof Attached["dates"][number]> extends never ? true : false = true;

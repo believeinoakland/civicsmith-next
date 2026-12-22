@@ -27,9 +27,9 @@ Written 22 December 2026 (harvest map §6 items 143, 156, 208, 235, 243, 256, 30
 ### Decided by the session, with the tradeoff
 15. **A plan may name no project,** and every member then sees it and may work on it. *Against:* less private by default; the screen offers the project first.
 16. **A plan may take up a determination or question of another project,** if the member may see it. Others are told that something is withheld. The old code refused. *Against:* two members read one plan differently.
-17. **A member says whether a suspected matter may be an infraction.** The system can't tell. *Against:* one more question; unsaid, nothing asks them to document first.
+17. **A member says whether a suspected matter may be an infraction, and can say otherwise later.** The system can't tell. Of a determined one the outcome says: noncompliant and unclear count, compliant doesn't. *Against:* one more question; and an unclear one is asked about documenting too.
 18. **What seeks evidence is started without a reason for going first** (`v54d2e`). *Against:* a request may tell the office before the account is written, which some teams would want to be asked about.
-19. **Where a matter stands is one word, the furthest that fits.** The old order put "ended" first, as here. *Against:* a stopped one that was also documented says "stopped" alone.
+19. **Where a matter stands is one word, the furthest that fits.** The old order put "ended" first, as here. *Against:* a stopped one that was also documented says "stopped" alone. An account whose approval was taken back doesn't count.
 20. **An option that addresses nobody starts no action.** It is marked done. *Against:* no page of its own.
 21. **Starting an option doesn't put its dates on the action's clock:** each is handed to the member to state there (`x7ct7b`). *Against:* a few more acts; until then the option's own reminder is all that comes.
 22. **Reminders asked for with a choice stay the plan's.** *Against:* a member may have two for one day, one here and one on the action's clock, both of their own asking.
@@ -42,6 +42,13 @@ Written 22 December 2026 (harvest map §6 items 143, 156, 208, 235, 243, 256, 30
 29. **Limits:** 50 matters, 20 dates an option, 50 phases, 3,650 days to a checkpoint; texts of 200, 2,000 and 8,000 characters. Mostly old, none measured. No limit on options or scenarios. *Against:* a very long plan is slow to read whole.
 30. **A plan's days are read in the team's zone,** and undetermined where none is held (K1444). *Against:* a plan about an office elsewhere is read by the team's day.
 31. **No rating of a report's or a plan's end; no figure about a member.** The page of who took up what is all there is.
+32. **A question that somebody concluded is still a matter to plan for,** suspected until a member determines (K5131). *Against:* the page has to say "concluded, not yet determined".
+33. **A matter the reader can't see is left out whole,** and what is worked out over the matters is worked out for that reader, `undetermined` where the hidden part could turn it. *Against:* two members can read one option's support differently.
+34. **An option that lobbies and names no existing requirement is refused** (`xhkyqk`; Bob, K590 (6)), so it needs no check. *Against:* `7px9v2`, provisional, lists it as a flag.
+35. **A checkpoint can be judged again, with a note;** what a member already started stays. Laying a scenario out with another condition asks for a new judgment. *Against:* a branch can open on one judgment and close on the next.
+36. **A chosen option that is written again stays chosen,** and its history says so. *Against:* what was chosen may read differently now.
+37. **A reminder can be taken off after the plan closed or the option was declined;** until then it comes as asked. *Against:* one about a dropped option still comes. The days offered with a choice are the screen's defaults, as in the old requirement (R29) and in `slice/action`: this package sets none.
+38. **Documenting has begun once an account is drafted,** or an option that takes up that offer was started. *Against:* an empty draft is enough.
 
 ### Truly Bob's
 None found.
@@ -54,11 +61,13 @@ None found.
 5. **`changePlan` takes one change of seven.** *Against:* long lists of codes.
 6. **One kind of note for reviews, comments and reports.** *Against:* none seen.
 7. **`plan-reexamination` also notes since when a matter's promises are met,** since `planReader.met` must answer at once. *Against:* it can be a pass late.
-8. **A proposal's run is kept, and the version of its instructions is read from `slice/assistant` by the screen.** *Against:* two reads for one line.
+8. **A proposal's run and the versions of its instructions are kept here,** since another member may not be able to read the run. *Against:* one fact in two places; a run's instructions never change.
 
 ## What other packages must offer or change
 **Must change first, for part of the code**
 - **`substrate/obligations`**: `arisingIn` admits a member's session and the assistant alone, and the consumer calls as the scheduler. *Ask:* admit the scheduler, or offer it as a function for a package. Until then no watch is asked about because its promises were met; closing a plan still asks.
+- **`slice/assistant`**: a function that gives a run's instructions with no caller's sight, for `InstructionsReader`. `readRun` answers sessions alone. Until then `instructions` reads `null`, and the disclosure can't name the version.
+- **`ShortReader`**: the root needs a finding's strength against a project's bar from `slice/publication`, `slice/case-preparation` and `slice/import`. The last gives it already; a published or held finding is known only to have met its own case's bar.
 - **Who registers `cites`**: as in `escalation.md`.
 
 **Smaller**
@@ -66,7 +75,7 @@ None found.
 - **`slice/action`** lists an action's plan and option, and nothing lists a plan's actions: this package keeps that itself.
 - `slice/case-signing`: `registerOpened`.
 - `slice/projects`: its page shows a project's plans by `plans`.
-- `slice/assistant`: the root gives it `PLAN_WORK` as a `WorkTaken`; such a run reads `closed.differently` of the project's earlier plans (`q97db6`). Its `readRun` gives a run's instructions version, for whoever may read that run. Whether another member of the project may is its own contract's.
+- `slice/assistant`: the root gives it `PLAN_WORK` as a `WorkTaken`; such a run reads `closed.differently` of the project's earlier plans (`q97db6`).
 - `slice/guides`: next routes after a reply go by `procedureGuides` and each route's `after`; an outcome's words are `ReplyOutcome`.
 
 **What blocks the code.** The code of `slice/escalation`, `slice/filings` and `slice/action`, and `arisingIn` for one part. Matters, options, scenarios and notes can be written first with stand-ins.
@@ -84,8 +93,8 @@ None found.
 | Keep or stop a watch | `slice/following` | `KEEP_OR_STOP` |
 
 ## Technical questions
-- **T1. `g9q390`** against `gnxwr1` and `72p2gr` (23). *Recommend* "Where enabled, a member may then ask the assistant for options", with the account that pays as it has it.
-- **T2. `7px9v2`** is provisional. *Recommend* settling its first, second and fourth points as written. Its flags are `PlanCheck`.
+- **T1. `g9q390`** against `gnxwr1` and `72p2gr` (23). *To fold before the merge, for the coordinator:* its last sentence becomes "Where enabled, a member may then ask the assistant for labeled proposals, in a run on their own account or the project's, within its limits and the project's and team's AI settings. None starts by itself." Bob's word is K660, and `gnxwr1` has it already.
+- **T2. `7px9v2`** is provisional. *Recommend* settling its first, second and fourth points as written. Its flags are `PlanCheck`, but for the lobbying option with no requirement, which is refused (34).
 - **T3. `mfsxfm`** says "sortable" and "not a graph": the screen's. "Strongest first" is the order sent.
 - **T4. `p61btm`,** "each naming the project it was made in", and 15. The same change `action.md` T5 asks for.
 - **T5. `ys5778`** (open): nothing here offers it.

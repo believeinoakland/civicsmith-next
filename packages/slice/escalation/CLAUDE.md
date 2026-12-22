@@ -20,11 +20,11 @@ An escalation is a bundle of the meaning scope, restricted to its determination'
 Six rules a change must keep.
 
 1. Only a member's act moves an escalation. A met condition is worked out at each read, by the server's clock, and stored nowhere.
-2. Conditions differ from reader to reader, since an attached action the reader may not see meets none. No proposal is cached, and no answer counts what was left out.
+2. Conditions differ from reader to reader, since an attached action the reader may not see meets none. No proposal is cached, no answer counts what was left out, and no refusal turns on it.
 3. The stage table is `STAGE_EDGES`, and nothing else moves a stage.
 4. Suspending, stopping and ending are three things. Only `ended` says that it is over, and it takes both conditions.
 5. Every act is kept with who, when and why, and none is edited or taken back.
-6. `escalationActs` and `escalationTimeline` give the acts that are public alone, and leave out what can't be read.
+6. `escalationActs` and `escalationTimeline` give the acts that are public alone, and leave out what can't be read. The first leaves out the attaching of another project's action.
 
 Export classes: every row is exported, marked with its project.
 

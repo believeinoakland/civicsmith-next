@@ -23,9 +23,9 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 12. A profile's templates are Civicsmith's own, and offered only with a named writer, a professional's review and an approver (`mnvwe4`, `7j4qch`).
 
 ### Decided by the session, with the tradeoff
-13. **A filing whose risk nobody stated waits for a member to state it.** "Undetermined is never tier 1" (`bdt86h`); the old code refused too. Records requests, requests for comment and communications don't wait (`v54d2e`). *Against:* one more step before a first draft.
+13. **A filing that claims a breach waits for a member to state its risk.** "Undetermined is never tier 1" (`bdt86h`). One that claims none asks, seeks evidence or enforces the team's own request, and never waits (`v54d2e`). *Against:* a filing that claims nothing can go out with nobody having judged its risk; the page says so.
 14. **Whether a text is a filing goes by its action's kind having a venue.** *Against:* a cover letter to a venue is a filing too.
-15. **What a list or the record points out must be settled before approval; what the assistant points out needn't be.** The machine then stops no member. *Against:* a member can approve past a good catch of the assistant's.
+15. **Everything pointed out is settled before approval, the assistant's pointings too** (`v0sc9r`, `fbybmj`, which settle it). *Against:* a poor pointing costs the member a line.
 16. **A policy position and an ask for the team's own benefit can be settled by the member's own words** that it is neither. The old code refused the second outright; `v0sc9r` is later. *Against:* a member may let a real one stand, by name.
 17. **Without AI, only a name the record holds among those who acted is found as staff.** *Against:* other names aren't, and the page says so.
 18. **A language with no list is written in all the same,** and the text says that its sentences weren't looked through. *Against:* nothing is pointed out there but what the check of facts, which reads English, finds.
@@ -44,6 +44,9 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 31. **The question about a stake is asked wherever the risk isn't the first tier,** unstated included. *Against:* asked more often.
 32. **Limits:** 65,536 bytes a text (old), 20 cites a sentence, 50 matters, statements or theories a packet, 20 signatories. None measured. *Against:* a longer document is written elsewhere and captured.
 33. **What the stamp covers is a data form of the text, put in the file with it,** as for a review copy; the fingerprint covers the words alone, so a printed letter can be checked too. *Against:* two digests to explain.
+34. **A sending names the version that went and its document.** It isn't refused if a later version was written, and the text says whether the document holds the approved words, or that it can't be told. *Against:* a member who sent through a web form captures the page first.
+35. **A packet is seen by nobody who may not see a matter it is about,** in whatever project it was made. *Against:* a colleague may make a second one, not knowing of the first.
+36. **A member's own words are checked only in a hidden project of theirs that nobody else takes part in.** *Against:* two people can't share such a check.
 
 ### Truly Bob's
 None found.
@@ -62,13 +65,16 @@ None found.
 - **Who registers `cites`**: as in `escalation.md`.
 - **A list of phrasings, English at least, for assertions, positions and own benefit.** `found/jurisdictions` holds only what a profile adds. *Recommend* that the lists stand in this package's `src/`, from the old `action-grammar`. Not a contract change.
 
+- **`slice/projects`** (`rdj7v6`): an op that keeps a member's own advocacy text, with the check as `checkOwnWords` answered it, in their own hidden project, never opened with it. This package lives in the team's scope and can't. Until then the check is given and not kept, and half of the entry is missing.
+- **`slice/action`**: `holdCheck` should ask which action a bundle of another package is for (`actionOfFiling`), by a slot. Until then a hold on the action alone stops an expunging here but not a purge of the draft by itself.
+
 **Smaller**
 - `found/jurisdictions`, data: the Oakland profile has no templates, phrasings, evidence standards or legal organizations to show (survey C6). Until it has, a team there writes its own words.
 - `edge/words`: each `FaceLine` in the text's language, and the packet's marking.
 - `slice/case-signing`: `registerOpened`.
 - `slice/case-document`: `caseEvidence` is for a case; this package makes its own `SentenceEvidence`. No change.
 
-**An entry with no home for one half: `rdj7v6`.** `checkOwnWords` gives the check of a member's own advocacy text. The entry also says that the text and its check are *kept* in the member's own hidden project, and this package lives in the team's scope, so it can't keep them. *Recommend* `slice/projects`, beside shared notes, as a note of the member's own that is never opened.
+
 
 **What blocks the code.** `slice/action`, `slice/determinations`, `slice/content` and `slice/import`. Templates and their reviews can be written first, on merged packages.
 

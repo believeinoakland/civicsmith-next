@@ -23,7 +23,7 @@ Written 22 December 2026 (harvest map §6 items 65, 68, 143, 208, 235, 243, 309-
 ### Decided by the session, with the tradeoff
 11. **When a determination takes the escalated one's place, the escalation goes on with it.** `slice/determinations` already carries the harm and the cures over. *Against:* "one determination" (`s0wwq3`) becomes one line of them.
 12. **While the determination reads undetermined, the page says so and nothing stops.** Only the first edge needs a live one, as the canon has it. *Against:* a team can press on something that is being looked at again; an action's own gate still judges what is claimed.
-13. **Stage 4 looks at an evaluation made since it was last entered,** and stage 5 at something sent since then. Otherwise a new reply would find the next stage proposed already, on the old reading (old code did the same for stage 4). *Against:* one more evaluation for a second reply that says the same.
+13. **An evaluation is in force for the reply it judged.** Once stage 4 is entered again, none is until a member judges, and the page says so; stage 5 likewise looks at something sent since it was entered. Otherwise a new reply would find the next stage proposed already, on the old reading (old code did the same for stage 4). *Against:* one more evaluation for a second reply that says the same; and T2 to fold.
 14. **Only the office's own words are a reply here,** as `slice/action` tells them apart. *Against:* a reply whose speaker can't be told meets no condition until a member settles it.
 15. **Only a date the other side owes, and that has passed for certain, meets the clock stage.** *Against:* an uncertain date proposes a few days later.
 16. **At stage 2 the action must speak to the office that acted.** *Against:* notice to its parent body doesn't count.
@@ -32,8 +32,10 @@ Written 22 December 2026 (harvest map §6 items 65, 68, 143, 208, 235, 243, 309-
 19. **Attaching and evaluating are allowed while it is suspended;** only its moves wait. *Against:* "suspended" isn't still.
 20. **Ending takes a reason, is allowed at any stage and from a suspension, and never from a stop** (it is reopened first). *Against:* one act more for a stopped one that turned out well.
 21. **Reopening is refused while the determination has another escalation.** A new one may be opened after a stop. *Against:* the old code allowed only reopening.
-22. **A proposal's To-do goes to whoever took it up, else whoever opened it, else the project's owners,** and goes away once declined. *Against:* a declined stage is seen on the page alone.
-23. **The answer about attaching says which stage-7 refusals would come, never which escalation already has the action.** *Against:* the member has to look for it.
+22. **A proposal's To-do goes to the first who can see what met it: whoever took it up, whoever opened it, the project's owners;** else it is with nobody yet, shown so to the members who can. It goes away once declined. *Against:* a declined stage is seen on the page alone.
+23. **An action attached to an escalation the member can't see can be attached here too.** Refusing would tell of the other one. *Against:* whoever sees both finds one action at two escalations, where the canon has one.
+24. **"None" is refused while a reply waits to be judged, or while nothing says that a reply is late.** *Against:* a member who knows that nothing came records the silence on the action first.
+25. **The attaching of another project's action is in no published record.** *Against:* that record is short of a step.
 
 ### Truly Bob's
 None found.
@@ -57,7 +59,7 @@ None found.
 
 ## Technical questions
 - **T1. `vgb53y`** and **`62dj9f`** are provisional. *Recommend* settling both as written; the contract follows them.
-- **T2. `jd70fs`,** "the latest is the one in force", and 13. *Recommend* adding to `ksjztj`: "made since the stage was last entered".
+- **T2. `jd70fs`,** "the latest is the one in force", and 13. *To fold before the merge, for the coordinator.* In `ksjztj`, stage 4: "To 5 and to 7: the evaluation in force, made since the stage was last entered, reads denied, partial or none." In `jd70fs`: "the latest is the one in force, until the stage is entered again on a new reply."
 - **T3. `s0wwq3`** and 11. *Recommend* adding "and whichever takes its place".
 - **T4. `8ja2qh`:** the stages as questions are words, at the edge. Nothing here.
 

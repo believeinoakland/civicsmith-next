@@ -9,9 +9,9 @@
 //
 // An escalation is of its determination's project, and is seen by those who may see that project's thinking: to any
 // other call it answers exactly as one that does not exist, and no list, count or refusal turns on it. An attached
-// action the call may not see is left out whole and meets no condition for that call, so two members can read different
-// proposals; the escalation then says that something is withheld, and not what or how many. Nothing recorded here is
-// ever edited.
+// action the call may not see is left out whole, with every id of its entries and dates, and meets no condition for
+// that call, so two members can read different proposals; the escalation then says that something is withheld, and not
+// what or how many. Nothing recorded here is ever edited.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -57,6 +57,7 @@ import type {
   Actions,
   ActionUnknown,
   ClockId,
+  ClockShown,
   DemandKindUnlisted,
   EntryId,
   EntryUnknown,
@@ -322,9 +323,11 @@ export type StageTakesNone = "stage_takes_none";
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
 export type NotOfThisBreach = "not_of_this_breach";
-/** The action is attached to an escalation already. Which, is not said. */
+/** The action is attached already, to this escalation or to another that the caller may see. Where one they may not see
+ *  has it, it is attached here all the same, since to refuse would tell of that one. */
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export type AlreadyAttached = "already_attached";
 /** At `notification`, the action is addressed to another office than the one that acted. */
 // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
@@ -356,11 +359,13 @@ export type AttachRefused =
   | OfficeNotOversight;
 
 /** An attached action: which, at what stage, by whom, when and why; at the last stage its purpose, the norms, and how
- *  the office addressed stands to that purpose, `null` for a purpose that asks nothing of it; and the override it was
- *  sent under, or `null`. */
+ *  the office addressed stands to that purpose, `null` for a purpose that asks nothing of it; the override it was sent
+ *  under, or `null`; and its dated entries, the earliest due first, each with its basis. The dates of the actions
+ *  attached at a stage are that stage's only timeline: where there are none, none is stated, and the page says so. */
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
 // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+// canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
 export type Attached = {
   readonly action: ActionId;
   readonly stage: Stage;
@@ -371,6 +376,7 @@ export type Attached = {
   readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null }[];
   readonly office: OfficeStanding | null;
   readonly override: OverrideShown | null;
+  readonly dates: readonly Omit<ClockShown, "action" | "reminder">[];
 };
 /** Takes an attachment as it would be made, but for its reason, and answers every code it would be refused with; how
  *  the office addressed stands to the purpose, or `null`; and the offices the record says oversee the one that acted,
@@ -387,8 +393,8 @@ export declare const beforeAttaching: Op<
   ArgumentsMalformed | EscalationUnknown | ActionUnknown,
   "look"
 >;
-/** Takes an attachment and makes it at the escalation's stage. An action is attached once, at one stage, and stays so.
- *  Rung: reasoned. */
+/** Takes an attachment and makes it at the escalation's stage. An action is attached to one escalation, at one stage,
+ *  as far as anybody who may see both can tell, and stays so. Rung: reasoned. */
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
@@ -412,6 +418,12 @@ export type NotEvaluating = "not_evaluating";
 /** A reply is named with `none`, or none with another reading; or what is named is no reply, in the office's own words,
  *  to an action attached here. */
 export type ResponseRefused = "response_refused";
+/** `none` is found, and it is not so as far as the caller may see: the office replied, on an attached action, later
+ *  than the latest evaluation; or on no attached action does a recorded silence, or a date the office owes that passed
+ *  for certain (`overdue`), say that nothing came by the clock. One whose addressee owes no reply never counts. */
+// canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
+// canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
+export type NotUnanswered = "not_unanswered";
 /** Takes an escalation at `response_evaluation`, what the member finds, the reply they judge, `null` for `none`, and
  *  why, and records it after any before it. The latest is in force. Compliance in part neither stops the clock nor ends
  *  anything. Rung: reasoned. */
@@ -425,7 +437,7 @@ export declare const evaluateResponse: Op<
     readonly reason: Wording;
   },
   { readonly escalation: EscalationShown },
-  ActRefused | EscalationUnknown | EscalationOver | NotEvaluating | EntryUnknown | ResponseRefused,
+  ActRefused | EscalationUnknown | EscalationOver | NotEvaluating | EntryUnknown | ResponseRefused | NotUnanswered,
   "authored"
 >;
 
@@ -463,8 +475,8 @@ export type StillLacks =
  *  - To `clock`: the action attached at `notification` was sent.
  *  - From `clock`: after that sending the office replied, its silence was recorded, or the earliest pending date it
  *    owes has passed for certain (`overdue`).
- *  - To `legal_tools` or `political_accountability`: the latest evaluation made since `response_evaluation` was last
- *    entered finds other than `complied`; from `legal_tools`, the evaluation in force.
+ *  - To `legal_tools` or `political_accountability`: the evaluation in force finds other than `complied`
+ *    (`EscalationShown`).
  *  - To `sustained_attention`: something was sent, since `legal_tools` was last entered, under an action attached
  *    there.
  *  - From the last two: the office replied, on any attached action, later than the latest evaluation. */
@@ -601,12 +613,16 @@ export type EscalationListed = {
   readonly why: Written;
 };
 /** An escalation as its page reads it: what a list shows; since when it stands at its stage; each edge from there; the
- *  attached actions, whose pending dates, each with its basis, are the only timeline a stage has; the evaluations, the
- *  latest first, that being the one in force; what ending it still wants; the actions that seek evidence and rest on
- *  the same determination, which are never attached and meet no condition; whether anything is withheld; and how it
- *  read. */
+ *  attached actions with their dates; the evaluations, the latest first, each with the reply it judged, `null` for
+ *  `none` and for a reply of an action the call may not see; what ending it still wants; the actions that seek
+ *  evidence and rest on the same determination, which are never attached and meet no condition; whether anything is
+ *  withheld; and how it read.
+ *
+ *  The latest evaluation is the one in force. It judges the reply it was made on: once `response_evaluation` is
+ *  entered again none is in force until a member evaluates, and the page says that the new reply waits to be judged. */
 // canon:q91sqq — The seven stages, and what the protocol shows at any stage
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
+// canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
 export type EscalationShown = EscalationListed & {
@@ -635,7 +651,8 @@ export declare const readEscalation: Op<
   "look"
 >;
 /** Takes a project, a determination, a stage and a state to list by, each `null` for any, a position (or `null`) and a
- *  limit, and answers the escalations the call may see, newest first. */
+ *  limit, and answers the escalations the call may see, newest first. To list by something the call may not see answers
+ *  none, as by an id that names nothing. */
 // canon:m3nb22 — A count is a disclosure
 export declare const escalations: Op<
   {
@@ -675,7 +692,7 @@ export type EscalationAct = {
   readonly why: Written | null;
 };
 /** Takes an escalation, a position (or `null`) and a limit, and answers what was done to it, the newest first. The
- *  attaching of an action the call may not see is left out, and so is its id wherever it would stand. */
+ *  attaching of an action the call may not see is left out, and `metBy` leaves out its entries and dates. */
 // canon:maxbp9 — Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
 export declare const escalationHistory: Op<
@@ -708,9 +725,9 @@ export declare const expungeFromEscalation: Op<
 export type StageProposedCode = "stage_proposed";
 /** The kind of item escalation puts before members, for the composition root to bind to the catalog: a To-do for each
  *  open escalation with a stage proposed that no member has declined since its condition was met, with the stage, what
- *  met it and its age. It goes to whoever took the escalation up, else to whoever opened it, and to the project's
- *  owners once that member has left the project; and it is raised only where that reader may see what met the
- *  condition. It leaves by `answerStage`. */
+ *  met it and its age. It goes to the first of these who takes part in the project still and may see what met the
+ *  condition: whoever took the escalation up; whoever opened it; the project's owners. Where none of them may see it,
+ *  it is with nobody yet, and shown so to every member of the project who may. It leaves by `answerStage`. */
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:41geq4 — The feed is judged at the server's own time
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
@@ -729,12 +746,14 @@ export declare const escalationsOf: (
 ) => readonly EscalationListed[];
 
 /** Takes the handle, and returns the source `slice/action` asks for a case's record of actions
- *  (`registerOutwardActSource`, under `escalation`): each opening, move, attachment, end and reopening of the project's
- *  escalations, and each stop, with its day and never its reason. Evaluations, declines and suspensions are in none of
- *  it, nor is anything of a counsel matter, or the attaching of a confidential action. */
+ *  (`registerOutwardActSource`, under `escalation`): each opening, move, attachment, end and reopening of the
+ *  project's escalations, and each stop, with its day and never its reason. Evaluations, declines and suspensions are
+ *  in none of it, nor is anything of a counsel matter, or the attaching of an action that is confidential or of
+ *  another project. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
+// canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export declare const escalationActs: (escalations: Escalations) => OutwardActSource;
 /** Takes the handle, and returns the lane of the timeline (`registerTimelineSource`, under `escalations`): the same
