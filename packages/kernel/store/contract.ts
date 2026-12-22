@@ -42,6 +42,7 @@ import {
   completeFile as completeFileImpl,
   deleteFile as deleteFileImpl,
   FILE_PART_MIN as FILE_PART_MINImpl,
+  fileKeeperOf as fileKeeperOfImpl,
   fileKey as fileKeyImpl,
   fileKindOf as fileKindOfImpl,
   fileSize as fileSizeImpl,
@@ -1245,37 +1246,49 @@ export type CapturedFiles = "captured";
 /** The files the team published, which no act removes. */
 export type PublishedFiles = "published";
 /** The files the system made from captured ones, such as a safe view or the picture of a page as it looked: none is
- *  ever taken for a capture. */
+ *  ever taken for a capture. Each package that makes some keeps them in a space of its own, so that one that removes a
+ *  file no row of its own names never removes another's, though both made the same bytes. */
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
 export type DerivedFiles = "derived";
 /** Which of a team's three file stores: they are never mixed, even where one bucket holds them all. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles;
 
-/** A team's captured files, its published files or those derived from captured ones, held outside the record by the
- *  digest of their bytes: what is read under a digest was put under it as the bytes it is the digest of. Opened by the
- *  composition root alone, which gives each to the package that owns those files, or to those that each keep some. */
+/** A team's captured files, its published files or those one package derived from captured ones, held outside the
+ *  record by the digest of their bytes: what is read under a digest was put under it as the bytes it is the digest of.
+ *  Opened by the composition root alone, which gives each to the package that owns those files. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type FileStore = Branded<object, "FileStore">;
 
-/** Takes the name of a team's store, a kind and a digest, and returns the key the file is held under in its bucket.
+/** Takes the name of a team's store, a kind, a digest and, for a derived file alone, the package that keeps it, and
+ *  returns the key the file is held under in its bucket.
  *  The main program composes every file's key here, and gives a worker of the fleet the key beside the digest: a worker
  *  composes none.
- *  The name comes from the installed instance's bindings, never from a file. A digest that is not one is a defect and
- *  throws. */
+ *  The name comes from the installed instance's bindings, never from a file. A digest that is not one, a derived file
+ *  with no keeper, and a keeper of any other, are defects and throw. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:ye16js — No instance shares another's file stores
-export const fileKey: (name: StoreName, kind: FileKind, digest: Sha256Hex) => string = fileKeyImpl;
+export const fileKey: {
+  (name: StoreName, kind: Exclude<FileKind, DerivedFiles>, digest: Sha256Hex): string;
+  (name: StoreName, kind: DerivedFiles, digest: Sha256Hex, keeper: PackageName): string;
+} = fileKeyImpl;
 
-/** Takes the runtime's binding of a bucket, the name of the team's store and a kind, and returns that file store, or
- *  refuses a binding it cannot use. */
+/** Takes the runtime's binding of a bucket, the name of the team's store, a kind and, for the derived files alone, the
+ *  package whose space of them it is, and returns that file store, or refuses a binding it cannot use. The derived
+ *  files opened for no package, and any others opened for one, are a defect and throw. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
-export const openFiles: (binding: unknown, name: StoreName, kind: FileKind) => Outcome<FileStore, BindingUnusable> =
-  openFilesImpl;
+export const openFiles: {
+  (binding: unknown, name: StoreName, kind: Exclude<FileKind, DerivedFiles>): Outcome<FileStore, BindingUnusable>;
+  (binding: unknown, name: StoreName, kind: DerivedFiles, keeper: PackageName): Outcome<FileStore, BindingUnusable>;
+} = openFilesImpl;
 
 /** Takes a file store and returns which of the team's three it is, so that a package given the wrong one says so at
  *  startup and not at the first file. */
 export const fileKindOf: (files: FileStore) => FileKind = fileKindOfImpl;
+
+/** Takes a file store and returns the package whose space of derived files it is, or `null` for the captured and the
+ *  published, so that a package given another's says so at startup, before it removes any. */
+export const fileKeeperOf: (files: FileStore) => PackageName | null = fileKeeperOfImpl;
 
 /** The file was stored. */
 export type FileStored = "stored";
@@ -1387,9 +1400,10 @@ export type FilesStand = "files_stand";
 
 /** Takes the captured or the derived files and a digest, and removes the file, returning whether one was held. It
  *  removes the bytes alone. Of a captured file the caller has expunged the rows that name it, which leaves the
- *  tombstone, and has seen that no other document is of the same bytes; of a derived one it has seen that no row names
- *  it. It calls again until this accepts. The store keeps no list of uploads, and one still open keeps its parts and
- *  could hold the file again, so the caller first abandons every open upload of the digest (`abandonFile`). */
+ *  tombstone, and has seen that no other document is of the same bytes; of a derived one, which is in the caller's own
+ *  space, it has seen that no row of its own names it. It calls again until this accepts. The store keeps no list of
+ *  uploads, and one still open keeps its parts and could hold the file again, so the caller first abandons every open
+ *  upload of the digest (`abandonFile`). */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const deleteFile: (

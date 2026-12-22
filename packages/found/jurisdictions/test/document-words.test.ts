@@ -115,12 +115,13 @@ test("language: a primary language subtag with its basis; language words: known 
 test("the shared English list: every kind, every pattern compiles, every value is one its kind carries, each word its basis", () => {
   const w = ok(languageWords(viewOf(minimal({ language: { value: "en", basis: "TEST" } }))));
   assert.equal(w.language, "en");
-  for (const kind of languageWordKinds) {
+  const measured = languageWordKinds.indexOf("other_numbers");
+  for (const [i, kind] of languageWordKinds.entries()) {
     assert.ok(w.words[kind].length, kind);
     for (const e of w.words[kind]) {
       assert.doesNotThrow(() => new RegExp(e.pattern.re, "iu"), `${kind} ${e.pattern.re}`);
-      // A shipped list not yet read again says so on every word.
-      assert.equal(e.basis, "NOT_YET_REREAD", `${kind} ${e.pattern.re}`);
+      // A shipped list not yet read again says so on every word, and general English measured on nothing says that.
+      assert.equal(e.basis, i < measured ? "NOT_YET_REREAD" : "UNMEASURED", `${kind} ${e.pattern.re}`);
       // Each shared word is of the shape an addition of its kind takes, and is refused as one in its own language:
       // the list holds it once.
       const { basis: _, ...word } = e;

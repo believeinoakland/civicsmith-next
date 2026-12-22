@@ -9,6 +9,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type { Commitment, CommitmentsReader, NormId } from "@civicsmith/substrate-norms";
 import type { Binding, BindingReader } from "@civicsmith/substrate-organisations";
 import type { LiveDeadlineSource } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import type {
   HypothesisTest,
   ObligationId,
@@ -23,6 +24,7 @@ import type {
 } from "../contract.ts";
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
+import { occurrenceAtRun } from "./occurrence-at.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldUsesRead } from "./powers.ts";
@@ -181,6 +183,9 @@ export function stateKnownOn(
 ) {
   return stateKnownOnRead(ObligationsState.of(obligations).serve(), ctx, obligation, occurrence, day);
 }
+
+export const occurrenceAt: typeof C.occurrenceAt = (obligations, ctx, ask) =>
+  occurrenceAtRun(ObligationsState.of(obligations).serve(), ctx, ask);
 
 export function overdueNoticed(
   obligations: Obligations,

@@ -4,8 +4,11 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
+  DatedFact,
+  DatedFactId,
   DueAsk,
   Event,
+  EventId,
   EventKind,
   EventsConcerning,
   EventWindow,
@@ -21,8 +24,16 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
+import { datedFactOfRun } from "./dated-facts.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun, eventsConcerningRun, eventsListedRun, PAGE_MAX } from "./event-reads.ts";
+import {
+  eventDocumentsRun,
+  eventIdsConcerningRun,
+  eventOfRun,
+  eventsConcerningRun,
+  eventsListedRun,
+  PAGE_MAX,
+} from "./event-reads.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
@@ -104,6 +115,10 @@ export function eventOf(
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
 }
 
+export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
+  return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
 export function eventDocuments(
   time: Time,
   ctx: CallContext,
@@ -139,6 +154,15 @@ export function eventsConcerning(
   window: EventWindow | null = null,
 ): Outcome<EventsConcerning, "arguments_malformed" | "date_malformed" | "entity_unknown" | "vocabulary_unknown"> {
   return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit, window);
+}
+
+export function eventIdsConcerning(
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kind: EventKind,
+): Outcome<readonly EventId[], "entity_unknown" | "vocabulary_unknown"> {
+  return eventIdsConcerningRun(TimeState.of(time).serve(), ctx, entity, kind);
 }
 
 export function eventKinds(time: Time): KindNames {

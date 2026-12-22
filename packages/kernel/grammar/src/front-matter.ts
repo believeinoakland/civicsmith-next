@@ -275,9 +275,22 @@ const scalarCandidates = (value: FrontMatterScalar): string[] =>
     ? [value, `"${value}"`, `'${value}'`]
     : [value === null ? "null" : Object.is(value, -0) ? "-0" : String(value)];
 
+// The first spelling of a value that reads back as given where it is written, or `undefined` when none does.
+const spelled = (value: FrontMatterScalar, place: Place): string | undefined =>
+  scalarCandidates(value).find((raw) => !LINE_BREAK.test(raw) && readsBack(raw, value, place));
+
+const PLACES: readonly Place[] = ["top", "map", "first", "item"];
+// Half of a surrogate pair: held as text it becomes another character, so it is not read back.
+const HALF = /\p{Cs}/u;
+
+// canon:0c3kz4 — Front matter
+export function frontMatterCarries(text: string): boolean {
+  return !HALF.test(text) && PLACES.every((place) => spelled(text, place) !== undefined);
+}
+
 // A value the layout cannot carry, such as a string holding a line break, is a defect of the caller and throws.
 function writeScalar(value: FrontMatterScalar, place: Place): string {
-  const written = scalarCandidates(value).find((raw) => !LINE_BREAK.test(raw) && readsBack(raw, value, place));
+  const written = spelled(value, place);
   if (written === undefined) throw new RangeError("front matter cannot carry this value");
   return written;
 }

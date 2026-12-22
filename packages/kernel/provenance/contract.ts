@@ -784,7 +784,7 @@ export type DocumentExpunged = {
   readonly cutFrom: readonly Id<string>[];
 };
 
-/** The expunging is not a member's own act: the context's class is not the interface's. */
+/** The expunging is not a member's own act, in their own session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
 /** The document is still in the live record: its register row is what keeps its bytes from a second home of its sight,
