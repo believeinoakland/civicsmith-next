@@ -18,6 +18,7 @@ import type {
   ObligationId,
   ObligationsProposal,
   ObligationVersion,
+  PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
 import { judgeMatter, obligorBinding, passagesCited } from "./fields.ts";
@@ -48,6 +49,7 @@ function versionsOf(state: ObligationsState, id: string): readonly ObligationVer
   return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => ({
     version: Number(row.version),
     fields: json<ObligationFields>(row.fields),
+    passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined),
     reason: textOrNull(row.reason),
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
@@ -80,9 +82,9 @@ export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown)
   return versions.every((one) => restsOnSeen(state, ctx, one.fields)) ? { row, versions } : null;
 }
 
-/** Every obligation id held, in id order. */
-export const heldIds = (state: ObligationsState): readonly string[] =>
-  state.rows(sql`SELECT id FROM ${OBLIGATION} ORDER BY id`).map((row) => text(row.id));
+/** Every obligation id held, in id order, after the one given. */
+export const heldIds = (state: ObligationsState, after: string | null = null): readonly string[] =>
+  state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE id > ${after ?? ""} ORDER BY id`).map((row) => text(row.id));
 
 /** An obligation's withdrawal, or `null`. */
 export function withdrawalOf(row: Row): Withdrawal | null {

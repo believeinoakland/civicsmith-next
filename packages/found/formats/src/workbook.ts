@@ -46,6 +46,7 @@ class Cells {
         formula: c.formula,
         cached: c.text,
         cachedKind: c.kind,
+        cachedStored: c.stored,
         volatile: isVolatile(c.formula),
         array: c.array,
       });

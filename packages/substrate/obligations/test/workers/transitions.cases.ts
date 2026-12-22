@@ -374,6 +374,30 @@ export const Cases = casesObject({
     assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, feed.next, 500)).items, []);
   },
 
+  // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+  // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
+  // canon:yref5t — A body's duty to respond is triggered by the team's own request
+  "a request whose date moves once its receipt is recorded still shows what was recorded of it before, and only to who may see it":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const request = (value: string) => [{ ref: "REQ-1" as never, when: day(value) as never, label: null }];
+      w.fakes.requests = request("2026-02-02");
+      const respond = await declared(w, fields(clerk, n, { trigger: { kind: "source", source: "requests" } }));
+      await fireOnce(w);
+      const states = async (ctx = w.ctx.ann) =>
+        (await all(w, { obligation: respond }, ctx)).map((one) => [one.state, one.derivation.triggerDate]);
+      assert.deepEqual(await states(), [["overdue", day("2026-02-02")]]);
+      w.fakes.requests = request("2026-02-20");
+      assert.deepEqual(await states(), [["overdue", day("2026-02-02")]]);
+      w.fakes.withheldFrom.add("bo");
+      assert.deepEqual(await states(w.ctx.bo), []);
+      // One the source no longer holds is one the call may not see.
+      w.fakes.requests = [];
+      assert.deepEqual(await states(), []);
+    },
+
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   // canon:35b01g — Transition, of an occurrence
   "the causes: measured evidence came to count, or the source changed what is derived; evidence out of sight withholds the change":

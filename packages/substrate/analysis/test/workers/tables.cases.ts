@@ -1,5 +1,6 @@
 // Declaring tables from captures, reading them, and which version is valid on a date; and the start's registrations.
 import assert from "node:assert/strict";
+import { boundOf } from "@civicsmith/found-runtime-limits";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { declareTable, readTable, registerHypothesisTest, type Table, tableValidOn } from "../../contract.ts";
@@ -7,6 +8,7 @@ import {
   act,
   capture,
   column,
+  type HeldCapture,
   looked,
   PROJECT_A,
   refusedWith,
@@ -149,6 +151,15 @@ export const Cases = casesObject({
     refusedWith(refused, "table_over");
   },
 
+  // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
+  "a capture over the bytes a table may hold is refused as over, and never as unknown": async (s) => {
+    const w = await world(s);
+    const address = capture(w, CSV);
+    const size = boundOf("table", "bytes") + 1;
+    w.fakes.captures.set(address, { ...(w.fakes.captures.get(address) as HeldCapture), size });
+    refusedWith(await table(w, CSV, COLUMNS, { capture: address }), "table_over");
+  },
+
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
   "a sheet's range reads its typed cells as written, a boolean in its canonical lower case": async (s) => {
     const w = await world(s);
@@ -177,6 +188,7 @@ export const Cases = casesObject({
       { row: 4, cells: ["Bolt", "false"] },
     ]);
     assert.equal(held.focus, PROJECT_A);
+    w.fakes.discoverable.add(PROJECT_A);
     assert.equal((await looked(w, readTable, { table: held.key, after: null, limit: 1 }, w.ctx.bo)).table.focus, null);
   },
 

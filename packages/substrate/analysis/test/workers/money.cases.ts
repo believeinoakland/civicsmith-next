@@ -11,6 +11,7 @@ import {
   entity,
   fireOnce,
   identifier,
+  later,
   looked,
   refusedWith,
   table,
@@ -127,6 +128,44 @@ export const Cases = casesObject({
     refusedWith(await act(w, readMoneyIngest, { ingest: sha256("none"), after: null, limit: 10 }), "ingest_unknown");
     refusedWith(await act(w, readMoneyIngest, { ingest, after: "x", limit: 10 }), "position_malformed");
     refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 0 }), "arguments_malformed");
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "no money fact is written from a table whose document is no longer released for use, asked before or after": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    await identifier(w, town, "vendor", "V-999");
+    await identifier(w, vendor, "vendor", "V-100");
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const document = w.fakes.captures.get(t.capture)?.document as string;
+    const { payer_fund: _f, ...roles } = ROLES;
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles });
+    const ask = () => act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
+    const outcomes = async (ingest: string) => {
+      const read = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+      return [read.done, read.outcomes.items];
+    };
+    const { ingest } = value(await ask()).written;
+    w.fakes.notInUse.add(document);
+    assert.deepEqual(await ask(), { ok: false, code: "document_not_in_use", items: [document] });
+    await fireOnce(w);
+    assert.deepEqual(await outcomes(ingest), [
+      true,
+      [{ row: "2", refused: "binding_refused", detail: "document_not_in_use" }],
+    ]);
+    // The same table declared from another capture, which is released, is written from.
+    assert.equal(value(await table(w, CSV.replaceAll(",", ";"), COLUMNS)).written.key, t.key);
+    later(w, 1);
+    const again = value(await ask()).written;
+    await fireOnce(w);
+    const [done, [written]] = (await outcomes(again.ingest)) as [boolean, [object]];
+    assert.deepEqual([done, "written" in written], [true, true]);
+    // What was written stays read after its document's release is withdrawn.
+    for (const one of w.fakes.captures.values()) w.fakes.notInUse.add(one.document);
+    await looked(w, readFact, { fact: (written as { readonly written: string }).written });
   },
 
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone

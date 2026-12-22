@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { withdrawFact } from "@civicsmith/substrate-money";
+import { readFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -103,7 +103,7 @@ export const Cases = casesObject({
     assert.equal(valueOf(made), "4");
     assert.deepEqual(made.inputs, [{ name: "requests", ref: { table: t.key }, fingerprint: t.key }]);
     assert.deepEqual(made.grade.inputs, [
-      { name: "requests", grade: { scale: "capture", letter: "C" }, why: "derivation_cap" },
+      { name: "requests", grade: { scale: "capture", letter: "C" }, why: "derivation_cap", parties: null },
     ]);
     assert.deepEqual(made.grade.grade, { scale: "capture", letter: "C" });
     assert.deepEqual(
@@ -155,7 +155,7 @@ export const Cases = casesObject({
     const page1 = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 });
     assert.deepEqual(page1.items, []);
     const made = await wrote(w, createCalculation, asked);
-    assert.deepEqual(trial, { results: made.results, target: null, grade: made.grade });
+    assert.deepEqual(trial, { results: made.results, target: null, grade: made.grade, passagesUndetermined: [] });
   },
 
   // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -206,6 +206,41 @@ export const Cases = casesObject({
     assert.equal(valueOf(made), "1000.00");
     assert.deepEqual(made.results.apart, { undetermined: 0, outOfView: 0, withdrawn: 1 });
     assert.equal(made.results.transfersBetweenFunds, false);
+  },
+
+  // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+  // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
+  "a total says how surely its money's parties are who they are said to be, beside its grade and never in it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const fact = await payment(w, town, vendor);
+    const parties = (await looked(w, readFact, { fact })).fact.grade.parties?.weaker;
+    assert.notEqual(parties, undefined);
+    const total = (ref: unknown, over: Record<string, unknown> = {}) =>
+      wrote(w, createCalculation, args([{ name: "paid", ref }], { kind: "total", ...over }));
+    const made = await total({ moneyFacts: [fact] });
+    assert.deepEqual(made.grade.parties, parties);
+    assert.deepEqual(
+      made.grade.inputs.map((one) => one.parties),
+      [parties],
+    );
+    assert.equal(made.grade.grade.scale, "capture");
+    // Carried by what is computed from it, and told of by nothing that names no party.
+    const goal = { name: "goal", ref: { figure: { ...figure("900"), currency: "USD" }, cites: page(captured(w)) } };
+    const over = await wrote(
+      w,
+      createCalculation,
+      args([{ name: "paid", ref: { calculation: made.id } }, goal], { kind: "difference" }),
+    );
+    assert.deepEqual(over.grade.parties, parties);
+    assert.deepEqual(
+      over.grade.inputs.map((one) => one.parties),
+      [parties, null],
+    );
+    assert.deepEqual(value(gradeFactsOf(w.analysis, w.ctx.ann, over.id)).grade, over.grade);
   },
 
   // canon:0fw818 — The grammar is closed, and any other step is refused by name
@@ -376,6 +411,8 @@ export const Cases = casesObject({
       createCalculation,
       args([{ name: "requests", ref: { table: open.key } }], { focus: PROJECT_A }),
     );
+    // Made in a project Bo may learn of but does not see in full, it is answered to him without its project.
+    w.fakes.discoverable.add(PROJECT_A);
     assert.equal((await looked(w, readCalculation, { calculation: shared.id }, w.ctx.bo)).focus, null);
     assert.equal(shared.focus, PROJECT_A);
     // Listed by the project's id, a caller who has not joined it is answered as for an id that names nothing.

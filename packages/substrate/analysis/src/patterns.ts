@@ -155,7 +155,7 @@ export async function switchPatternRun(
   const shipped = shippedOf(args.value.pattern);
   if (shipped === undefined) return refuse("pattern_unknown");
   const project = args.value.project;
-  if (!isMember(ctx) || !seesProject(ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
+  if (!isMember(ctx) || !state.joined(ctx, project) || !state.contribute(ctx)) return refuse("not_a_contributor");
   state.write(ctx, (tx) =>
     runIn(
       tx,
