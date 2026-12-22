@@ -13,7 +13,7 @@ Branch `claude/below3-substrate`. Every row of `../contracts/integration-contrac
 ## Tests
 Runner's counts: store 156, entities 65, ties 87, time 145, money 124, organisations 114, contracts 77, judgments 56, norms 170, obligations 99, analysis 100.
 - **Old tests.** Kept 1, reshaped: a cut, a whole and an empty derivation are each told (`connections/converts-derivation`, R2 and R3). Dropped, for these rows: the figures of `progressions` (counts for a dashboard that no longer exists). The tables and renderings of `corpus-export` are `slice/export`'s to triage. The old program had no measure of lateness and no split tables.
-- **Added, 35 cases:** 19 on readings (one or more for each of the eleven packages), 8 on lateness and events listed, 3 on organisations' tables and lists, 2 on derivations, 1 each on entities listed, facts listed and the suggestions slot. Analysis' cases switch suggestions through the reader now; one assertion went with the op that was removed (a call with no session may not switch).
+- **Added, 36 cases:** 20 on readings (one or more for each of the eleven packages), 8 on lateness and events listed, 3 on organisations' tables and lists, 2 on derivations, 1 each on entities listed, facts listed and the suggestions slot. Analysis' cases switch suggestions through the reader now; one assertion went with the op that was removed (a call with no session may not switch).
 
 ## Contract changes and their users
 | Item | Change | Users |
@@ -45,7 +45,7 @@ Runner's counts: store 156, entities 65, ties 87, time 145, money 124, organisat
 10. **The listings are functions, not ops:** only an export calls them, inside its own op.
 
 ## Found, not changed
-- `substrate/time`: a stage's `placed` lists a restricted document's id to a call that may not see it (`placedItem` in `src/progressions.ts` asks the sight of events alone; `p80hn5`). It was so before this branch. Recommend a small fix before the slices read instances.
+- `substrate/time`: a stage's `placed` lists a restricted document's id to a call that may not see it (`placedItem` in `src/progressions.ts` asks the sight of events alone; `p80hn5`). Seen by reading the code, not by a test; it was so before this branch. Recommend a small fix before the slices read instances.
 
 ## Questions
 None for Bob. One technical, on `jh23xx`: should the entry say that a meeting with no minutes held counts as undetermined (decision 1)? Recommend yes; the code follows it.
