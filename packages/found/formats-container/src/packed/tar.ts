@@ -86,9 +86,12 @@ export async function* tarEntries(input: Input): AsyncGenerator<Found, void, voi
 
   const padded = (size: number): number => Math.ceil(size / blockSize) * blockSize;
   // What a header adds to the next one's, held whole; all of an archive's together are held to the directory's limit.
-  const added = async (size: number): Promise<Uint8Array> => {
+  const states = (size: number): void => {
     headerBytes += size;
     if (headerBytes > archiveDirectoryMax) throw new Over("limit.archive.directory", archiveDirectoryMax);
+  };
+  const added = async (size: number): Promise<Uint8Array> => {
+    states(size);
     return (await input.take(padded(size))).subarray(0, size);
   };
 
@@ -149,6 +152,8 @@ export async function* tarEntries(input: Input): AsyncGenerator<Found, void, voi
       extended && ascii(said("hdrcharset")?.subarray(0, 16) ?? own.subarray(0, 0)) !== "BINARY" ? "utf-8" : null;
     const name = (extended ?? longName ?? (prefix.length > 0 ? joined(prefix, own) : own)).slice();
     if (name.length > archiveNameMax) throw new Over("limit.archive.name", archiveNameMax);
+    // A name one header gives to every entry is held again for each, as if each had stated it.
+    if (extended && extended === (everywhere.get("GNU.sparse.name") ?? everywhere.get("path"))) states(name.length);
 
     let kind: Found["kind"];
     if (type === "0" || type === "7") kind = name[name.length - 1] === 0x2f ? "dir" : "file";
