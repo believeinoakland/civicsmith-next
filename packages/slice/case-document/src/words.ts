@@ -353,7 +353,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   "contradiction.not_shown":
     "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named.",
-  "contradiction.not_carried": "The other side is in a document this case does not carry. Nothing more is said of it.",
+  "contradiction.not_carried":
+    "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  "contradiction.one_level":
+    "This reaches one level: what each finding claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
   // canon:renb8p — Recreating is not endorsing
   "check.what_it_shows": "Recreating is not endorsing: it shows the case intact and consistent, not true.",
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
@@ -381,7 +385,6 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.some_time_on": "some time on {day}",
   "label.edition_deleted":
     "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
   "deleted.court_order": "A court order required that it, or something it carried, be deleted.",
   "deleted.unlawful_to_hold": "It carried material that is unlawful to possess.",

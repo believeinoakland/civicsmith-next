@@ -204,7 +204,7 @@ test("a contradiction with a record not shown has one side and nothing of the ot
   for (const standing of ["in_tension", "explained", "held_irreconcilable"])
     assert.equal(change(0, { standing, sides: notShown?.sides }), "contradictions[0].sides", standing);
   assert.equal(change(0, { standing: "resolved" }), "contradictions[0].standing");
-  // It is not told as a document the case does not carry, nor the other as it.
+  // Only the standing says that a side is not shown. A second side is never marked so.
   assert.equal(change(0, { sides: [explained?.sides[0], { notShown: true }] }), "contradictions[0].sides[1].at");
 });
 

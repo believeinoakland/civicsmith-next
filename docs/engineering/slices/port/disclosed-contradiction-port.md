@@ -54,3 +54,24 @@ None is for Bob. All three are technical and outside this task's three points, s
 1. **`g2hjvc`, "It says so".** No form of the page says that the disclosure reaches one level, though `bas156` asks for it too. *Recommend:* one fixed sentence at the head of the section, as the old document had. It needs no new field.
 2. **`1a89rd` and a read that fails.** `contradiction_undisclosed` refuses a case where the record's contradictions could not be read. `slice/contradiction` (`Disclosures.whole`) and `contradiction.md` say that the case is published and says that some could not be read, which it has no place for. *Recommend:* follow `slice/contradiction`, with a count for each finding in the document.
 3. **`dj60qc` and a side that is a claim.** `notCarried` says "The other side is in a document this case does not carry". The other side may be the claim of another question that every member may see and that this case does not hold, and then the sentence is false. *Recommend:* "in a document or a finding this case does not carry".
+
+## Fixes
+
+After the blind check (`disclosed-contradiction-verify.md`) and with `main` merged, which now has the contract of `slice/case-preparation`. Seven fixed, one rejected. What is said here replaces what the sections above say of the same points.
+
+- **V1, fixed.** A time of day in a cited text now excuses a sentence only where that text names one of the days judged, or no day. A text with no day still counts, since minutes that say "at 2:00 pm" date themselves elsewhere. An instant always has its day, so none on another day excuses any more, whatever is cited.
+- **V2, fixed.** `slice/case-drafts` has `CopyContradiction`: a contradiction as published, but `acknowledged` may be `null`. The report was wrong that this contract does not carry the type. A type test holds it.
+- **V3, fixed.** The section opens with one fixed sentence saying that it reaches one level (`contradiction.one_level`), in both forms, and with no contradiction disclosed too, since "none" is otherwise read as wider than it is.
+- **V4, rejected.** The two contracts agree since `slice/case-preparation` landed (its T1): `Disclosures` now says that no case is signed until every conflict is read. `1a89rd` refuses one undisclosed, and one not read is not disclosed. So no field is wanted.
+- **V5, fixed.** The words are now "The other side is in the team's record, and this case does not carry it", true of a document, a claim and a conclusion alike. *Tradeoff:* a reader is not told which of them it is.
+- **V6, fixed.** The test asks a cited contradiction for how it stands, for each standing the fixture has, and for the sentence of a side not carried.
+- **V7, fixed.** The second citation is gone.
+- **V8, fixed.** The comment says what the assertion shows; the assertion is unchanged.
+
+| Contract item | Change | Why | Users |
+|---|---|---|---|
+| `slice/case-document` `FixedWordKey` | `contradiction.one_level` added | V3 | whoever shows a case beside its own words |
+| `slice/case-document` `DisclosedContradiction`, `hour_told` | comments only | V5, V1 | `tool/case-checker`, `slice/publication`, `slice/case-drafts`, `slice/case-preparation` |
+| `slice/case-drafts` `CopyEvidence`, `EvidencePart` (comment), and `CopyContradiction`, new | `acknowledged` may be `null` | V2 | `slice/case-preparation`, by `DraftComposer` |
+
+Run once, all passing: `slice/case-document` 177, `tool/case-checker` 117. The packages that depend on either contract directly type-check. Questions 1 to 3 above are settled by V3, V4 and V5.

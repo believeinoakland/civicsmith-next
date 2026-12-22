@@ -449,6 +449,33 @@ test("a sentence that gives that day with a time is found, unless what it cites 
   assert.deepEqual(on("We were handed it at noon on March 9, 2024.", [], "opinion"), at);
   assert.deepEqual(on("The letter was handed to us on March 9, 2024.", [ofLetter]), []);
   assert.deepEqual(on("The Board met on March 9, 2024 at 2 pm.", [ofLeg]), [], "what others did, as the minutes say");
+  // A time that what it cites gives of another day alone is no time of this one.
+  const disclosing = (at: CaseMoment): Partial<CaseDocument> => ({
+    contradictions: [
+      {
+        findings: ["lease"],
+        standing: "not_shown",
+        acknowledged: { by: ANA, at },
+        sides: [{ at: ofLeg, says: "x" }],
+        publisherSays: null,
+      },
+    ],
+    account: [
+      said("On March 9, 2024 at 14:05 a letter came to us.", { cites: [{ to: "contradiction", item: 0 }, ofLetter] }),
+    ],
+  });
+  for (const at of ["2026-09-01T14:05:00Z", "2026-09-01T10:00:00Z"])
+    assert.deepEqual(told(beside(disclosing(instant(at)))), [{ part: "account", sentence: 0 }], at);
+  const meeting = (words: string) =>
+    told(
+      beside({
+        chain: [finding({ legs: [contentLeg(MINUTES, MINUTES_ID, words)] })],
+        account: [said("The Board met on March 9, 2024 at 2 pm.", { cites: [ofLeg] })],
+      }),
+    );
+  assert.deepEqual(meeting("The Board met on April 2, 2024 at 2:00 pm."), [{ part: "account", sentence: 0 }]);
+  assert.deepEqual(meeting("The Board met on March 9 at 2:00 pm, and not on April 2, 2024."), []);
+  assert.deepEqual(meeting("The Board met at 2:00 pm, in 2024."), []);
   const { statements } = caseOf();
   const says = said("It came on March 9, 2024 at 2:05 pm.", { cites: [], as: "own_reason" });
   assert.deepEqual(told(beside({ statements: { ...statements, scope: [says] } })), [{ part: "scope", sentence: 0 }]);

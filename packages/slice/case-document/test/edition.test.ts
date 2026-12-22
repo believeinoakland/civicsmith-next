@@ -290,7 +290,9 @@ test("each contradiction says how it stands and who acknowledged it and when, an
   ];
   const open: DisclosedContradiction = { ...explained, standing: "in_tension", sides };
   const cover = words["credit.cover"].replace("{name}", "Harbor Hand");
-  const all = Object.entries(words).filter(([key]) => key.startsWith("contradiction."));
+  const all = Object.entries(words).filter(
+    ([key]) => key.startsWith("contradiction.") && key !== "contradiction.one_level",
+  );
   for (const [one, credit, said] of [
     [open, cover, ["contradiction.in_tension"]],
     [explained, cover, ["contradiction.explained", "contradiction.not_carried"]],
@@ -313,6 +315,15 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     }
     assert.equal(html.includes('<li class="highlighted">'), one.standing === "not_shown", one.standing);
   }
+});
+
+// canon:g2hjvc — The disclosure reaches one level, and says so
+test("the section says that it reaches one level, whether or not any contradiction is disclosed", () => {
+  const reach = words["contradiction.one_level"];
+  for (const doc of [everyForm(), caseOf()])
+    for (const page of [section(editionOf(doc), "contradictions"), writeCaseDocument(doc)])
+      assert.ok(page.includes(reach));
+  assert.ok(section(editionOf(caseOf()), "contradictions").includes(words["section.empty"]));
 });
 
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata

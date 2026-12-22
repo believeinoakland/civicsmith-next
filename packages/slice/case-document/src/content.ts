@@ -1441,7 +1441,7 @@ function lens(teller: Teller): readonly Block[] {
 // canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
 function contradictions(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
-  return listed(
+  const disclosed = listed(
     doc.contradictions.map(({ findings: bearing, standing, sides, acknowledged, publisherSays }, place) => {
       const [one, other] = [sides[0], sides[1] ?? null];
       const told = item(
@@ -1472,6 +1472,9 @@ function contradictions(teller: Teller): readonly Block[] {
       return standing === "not_shown" ? { ...told, highlighted: true } : told;
     }),
   );
+  // With none disclosed, how far was looked is as much to be said.
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  return [paragraph(say("contradiction.one_level")), ...orEmpty(say, disclosed)];
 }
 
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication

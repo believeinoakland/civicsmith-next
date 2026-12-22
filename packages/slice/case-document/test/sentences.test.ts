@@ -7,6 +7,7 @@ import {
   caseEvidence,
   checkSentences,
   type Evidence,
+  fixedWords,
   orderedWords,
   type Sentence,
 } from "../contract.ts";
@@ -325,6 +326,7 @@ test("a leg that cuts against a finding read as supporting it is contradicted, a
 test("each cite of a case holds what the document states of it and nothing further", () => {
   const { of, names } = caseEvidence(everyForm());
   assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
+  const fixed = fixedWords(CASE_FORMAT);
   const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
   const minutes = everyForm().materials[0]?.sha256;
   assert.ok(minutes);
@@ -350,8 +352,12 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
     [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
     [{ to: "contradiction", item: 0 }, ["Approved", "Harbor Hand", "2026-09-01", "We think the minutes are right"]],
-    [{ to: "contradiction", item: 1 }, ["In March", "In April"]],
-    [{ to: "contradiction", item: 2 }, ["With no vote", "Ana", "We stand by the minutes"]],
+    [{ to: "contradiction", item: 0 }, [fixed["contradiction.explained"], fixed["contradiction.not_carried"]]],
+    [{ to: "contradiction", item: 1 }, ["In March", "In April", fixed["contradiction.held_irreconcilable"]]],
+    [
+      { to: "contradiction", item: 2 },
+      ["With no vote", "Ana", "We stand by the minutes", fixed["contradiction.not_shown"]],
+    ],
     [
       { to: "previous_edition" },
       [

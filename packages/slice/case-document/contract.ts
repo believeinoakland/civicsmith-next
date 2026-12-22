@@ -1228,12 +1228,12 @@ export const lensFingerprint: (
 export type ContradictionStanding = "in_tension" | "explained" | "held_irreconcilable" | "not_shown";
 
 /** One contradiction in the record that bears on a finding, unresolved or held irreconcilable, disclosed: which findings;
- *  how it stands; its two sides, the first always one the case carries, the second perhaps a document's that it does
- *  not, said to be so and no more; who acknowledged it for this edition, credited as they chose, and when; and the
+ *  how it stands; its two sides, the first always one the case carries, the second perhaps one that it does not, a
+ *  document's or what the team says elsewhere in its record, said to be so and no more; who acknowledged it for this edition, credited as they chose, and when; and the
  *  publisher's words on it, if any.
  *
  *  One that is `not_shown` has the side the case carries and no other. Neither this nor `notCarried` stands for the
- *  other: a document not carried is one that every member of the team may see. Each form of the page marks one that is
+ *  other: a side not carried is one that every member of the team may see. Each form of the page marks one that is
  *  `not_shown`, and says that the record and who holds it are not named. That the publisher's words name neither is not
  *  judged here, and only somebody who knows of the record could. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -1698,7 +1698,8 @@ export type DocumentCheck =
    *    material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is disclosed of
    *    a calculation, the publisher's words on a contradiction, and what is opened of its thinking; and in other
    *    material's title, the two written in digits as a device names a file;
-   *  - a sentence that gives such a day with a time of day that nothing it cites gives;
+   *  - a sentence that gives such a day with a time of day that nothing it cites gives: a text cited gives one where it
+   *    names such a day too, or no day at all, and not where every day it names is another;
    *  - in any case, the id of a receipt, anywhere, words quoted included, since its fingerprint then gives the hour.
    *
    *  What an earlier edition stated is not judged, since it is public already. These are not judged and only a reader
@@ -2517,6 +2518,8 @@ export type FixedWordKey =
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   | `contradiction.${ContradictionStanding}`
   | "contradiction.not_carried"
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  | "contradiction.one_level"
   // canon:renb8p — Recreating is not endorsing
   | "check.what_it_shows"
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
