@@ -1,7 +1,7 @@
 // Each change of an occurrence's state, recorded append-only by the consumer `obligation-transitions` alone, and the
 // reads of what was recorded: by date, the feed that reaches members once as "Noticed", and the live deadlines.
 import assert from "node:assert/strict";
-import { factsDue } from "@civicsmith/substrate-time";
+import { factsDue, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
@@ -27,6 +27,7 @@ import {
   event,
   fields,
   fireOnce,
+  hiddenFact,
   looked,
   norm,
   payment,
@@ -420,6 +421,42 @@ export const Cases = casesObject({
     // A position naming a transition Bo may not see is not one made for him.
     refusedWith(overdueNoticed(w.obligations, w.ctx.bo, feed.next, 500), "position_malformed");
     assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, feed.next, 500)).items, []);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a change recorded because the matching event was put off is answered only to a call that may see it said so": async (
+    s,
+  ) => {
+    const w = await world(s);
+    at(w, "2026-03-01T16:00:00Z");
+    const [clerk, vendor] = [await entity(w), await entity(w, "institution", "Harbour Waste Co.")];
+    const n = await norm(w);
+    const answered = await declared(w, fields(clerk, n));
+    const term = await payment(w, clerk, vendor, "$5,000.00");
+    const performance = { act: "pay the hauler", moneyFacts: [term], reaches: [] };
+    const paid = await declared(w, fields(clerk, n, { performance }));
+    await fireOnce(w);
+    const on = [await event(w, "meeting", "2026-02-25"), await event(w, "payment", "2026-02-25")];
+    const fact = await payment(w, clerk, vendor, "$5,000.00", [on[1]?.id ?? ""]);
+    for (const [id, by] of [
+      [answered, { event: on[0]?.id, payment: null }],
+      [paid, { event: null, payment: [fact] }],
+    ] as const) {
+      const occurrence = (await all(w, { obligation: id }))[0]?.occurrence;
+      await wrote(w, matchOccurrence, { obligation: id, occurrence, exception: null, reason: "It did.", ...by });
+    }
+    w.clock.set(Date.parse("2026-03-01T18:00:00Z"));
+    await fireOnce(w);
+    const hidden = { datedFact: await hiddenFact(w, "2026-02-25"), passage: null };
+    for (const one of on) await wrote(w, setStatus, { event: one.id, status: "postponed", attestation: hidden });
+    w.clock.set(Date.parse("2026-03-01T20:00:00Z"));
+    await fireOnce(w);
+    for (const id of [answered, paid]) {
+      const states = async (ctx = w.ctx.ann) => (await all(w, { obligation: id }, ctx)).map((t) => t.state);
+      assert.deepEqual((await states()).slice(-2), ["met", "undetermined"]);
+      assert.equal((await states(w.ctx.bo)).at(-1), "met", "Bo may not see that it was put off");
+    }
   },
 
   // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change

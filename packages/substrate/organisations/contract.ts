@@ -1032,8 +1032,8 @@ export const tiesOf: Op<{ readonly member: string | null }, readonly Line[], Arg
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
  *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. Read
- *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties, as one made
- *  for that member while they are away does. */
+ *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
+ *  or an administrator's, in their own session or made for them while they are away. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const tiesConcerning: (
@@ -1543,7 +1543,9 @@ export const personFactsListed: (
 // ---- interest checks ----
 
 /** One end of an interest check's condition: a line kind (with the counterparty's sector, or `null`), a role in an
- *  event, or a money kind and side. */
+ *  event, or a money kind and side. Each has counterparties, which the two ends are joined by: the line's other end; the
+ *  other entities taking part in the event or that it concerns; the money's other party. An event put off with no new
+ *  day known (`substrate/time`'s `Event.putOff`) is before and after nothing. */
 export type CheckEnd =
   | { readonly line: LineKind; readonly sector: Sector | null }
   | { readonly eventRole: Role }
@@ -1581,7 +1583,7 @@ export type InterestCheck = {
 /** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the
  *  cited derivation (the lines, events and money facts it matched), the denominator as its check states it, and how
  *  many people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
- *  version). Held in the checks' own table, never on the person; never a fact, and never a "conflict". */
+ *  version). Shown only where the call may see every input, and an event's saying what it was matched by. Held in the checks' own table, never on the person; never a fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:m3nb22 — A count is a disclosure

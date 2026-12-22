@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { factOf } from "@civicsmith/substrate-money";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   matchOccurrence,
@@ -38,6 +39,9 @@ const LATER = "2026-03-13T16:00:00Z";
 async function occurrences(w: World, id: string, asOf = AS_OF, ctx: CallContext = w.ctx.ann): Promise<Occurrences> {
   return looked(w, occurrencesOf, { obligation: id, asOf, from: "2026-01-01", to: "2026-03-31" }, ctx);
 }
+
+/** The attestation that states an event's status, with no date. */
+const said = { testimony: { basis: "The notice says so.", date: null } };
 
 const byRef = (o: Occurrences): Record<string, Occurrence> =>
   Object.fromEntries(o.occurrences.map((one) => [one.trigger.ref, one]));
@@ -328,6 +332,28 @@ export const Cases = casesObject({
     assert.equal(read.state, "met");
     assert.deepEqual(read.met, day("2026-02-25"));
     assert.deepEqual(read.match?.payment, [fact]);
+    // The payment put off, nothing is met on its old day, nor by its period or a later event the fact concerns.
+    const again = await event(w, "signing", "2026-02-01", []);
+    const second = await payment(w, clerk, vendor, "$5,000.00", [paid.id, again.id]);
+    const match = { obligation: id, occurrence: key, event: null, exception: null, reason: "the warrant" };
+    await wrote(w, matchOccurrence, { ...match, payment: [second] });
+    await wrote(w, setStatus, { event: paid.id, status: "postponed", attestation: said });
+    const off = (await occurrences(w, id)).occurrences[0];
+    assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null]);
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a duty matched to an event put off is undetermined, never met on the day it did not happen": async (s) => {
+    const w = await world(s);
+    const { id, e } = await requests(w);
+    const read = async () => byRef(await occurrences(w, id))[e.req1];
+    const key = (await read())?.key;
+    const match = { obligation: id, occurrence: key, exception: null, payment: null, reason: "the answer" };
+    await wrote(w, matchOccurrence, { ...match, event: e.answer1 });
+    assert.deepEqual([(await read())?.state, (await read())?.met], ["met", day("2026-02-20")]);
+    await wrote(w, setStatus, { event: e.answer1, status: "postponed", attestation: said });
+    const off = await read();
+    assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null]);
   },
 
   // canon:yref5t — A body's duty to respond is triggered by the team's own request

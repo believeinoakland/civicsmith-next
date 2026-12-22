@@ -111,6 +111,15 @@ export const Cases = casesObject({
       assert.deepEqual(tiesConcerning(w.organisations, w.ctx.sessionless, actor("ann"), [office]), []);
     },
 
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "a member's ties are read for an administrator who is away, as they would read them": async (s) => {
+    const w = await world(s);
+    const office = await entity(w, "office", "Town Clerk");
+    await wrote(w, declareTie, tie(office));
+    assert.equal(tiesConcerning(w.organisations, w.ctx.admin, actor("ann"), [office]).length, 1);
+    assert.equal(tiesConcerning(w.organisations, w.ctx.adminAway, actor("ann"), [office]).length, 1);
+  },
+
   "a tie is withdrawn by its member or an administrator, never by another member": async (s) => {
     const w = await world(s);
     const office = await entity(w, "office", "Town Clerk");

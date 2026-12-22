@@ -178,7 +178,6 @@ export const Cases = casesObject({
   },
 
   // canon:t24bx4 — Treatment, of a decision
-  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "a stay holds from its effective date to the day before its end, a court's decision's pending appeal included":
     async (s) => {
       const w = await world(s);
@@ -212,17 +211,22 @@ export const Cases = casesObject({
       const fourth = await decision(w, "2010-05-01");
       await treat(w, "stayed", fourth, stayOrder, { until: { stated: false } });
       assert.equal((await ask(w, fourth, "2020-01-01")).answer.why, "stay_end_unstated");
-      // An event put off still holds its day, and ends nothing on it: its new day is not known.
-      const fifth = await decision(w, "2010-05-01");
-      const hearing = await event(w, "2013-01-01");
-      await treat(w, "stayed", fifth, stayOrder, { until: { event: hearing.id } });
-      const said = { testimony: { basis: "The notice says so.", date: null } };
-      await wrote(w, setStatus, { event: hearing.id, status: "postponed", attestation: said });
-      assert.deepEqual(
-        [(await ask(w, fifth, "2012-12-31")).answer.why, (await ask(w, fifth, "2014-01-01")).answer.why],
-        ["stay_end_unstated", "stay_end_unstated"],
-      );
     },
+
+  // canon:t24bx4 — Treatment, of a decision
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a stay until an event that was put off has no known end, since the event's new day is not known": async (s) => {
+    const w = await world(s);
+    const stayed = await decision(w, "2010-05-01");
+    const hearing = await event(w, "2013-01-01");
+    await treat(w, "stayed", stayed, await decision(w, "2012-03-01"), { until: { event: hearing.id } });
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: hearing.id, status: "postponed", attestation: said });
+    assert.deepEqual(
+      [(await ask(w, stayed, "2012-12-31")).answer.why, (await ask(w, stayed, "2014-01-01")).answer.why],
+      ["stay_end_unstated", "stay_end_unstated"],
+    );
+  },
 
   "a rehearing granted is pending until a later treatment is held": async (s) => {
     const w = await world(s);

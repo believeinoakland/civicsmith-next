@@ -308,8 +308,9 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
  *  encumbered actual facts concerning the contract's award events and the change-order events that amend them) and paid
  *  (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under the
  *  summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the governing
- *  date of the event each concerns, principal and interest apart; an event put off with no new day known
- *  (`substrate/time`'s `Event.putOff`) dates nothing. Each reads with the call's sight. A date whose principal or
+ *  date of the first dated event each concerns, principal and interest apart. A fact concerning no dated event, or whose
+ *  event is put off with no new day known (`substrate/time`'s `Event.putOff`), has no row, though its amount is still
+ *  owed: the schedule is of dated amounts alone, and does not say that one is left out. Each reads with the call's sight. A date whose principal or
  *  interest the summation rule refuses is answered as that refusal on its row, with its facts, never as a figure, and
  *  the rest of the schedule is answered. A side with no fact the call may see, or whose events a hub or a bound cut
  *  from the walk, is answered as a refusal naming why, never as zero. */
@@ -321,8 +322,8 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 export const contractMoneyReader: (money: Money) => ContractMoneyReader = contractMoneyReaderImpl;
 
 /** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the name
- *  `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the event
- *  it concerns (an amount's date is its event's, never its period), or nowhere while that event is put off and its new
+ *  `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the first
+ *  dated event it concerns (an amount's date is its event's, never its period), or nowhere while that event is put off and its new
  *  day not known, with its parties, in "what they did". */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export const moneyLane: (money: Money) => TimelineSource = moneyLaneImpl;

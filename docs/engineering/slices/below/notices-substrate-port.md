@@ -4,7 +4,7 @@
 
 ## What changed
 
-1. **A member who is away** (`kernel/ops` `CallContext`; `ne8rstnj3`, `nwxsxbyfj`, `nszgj7a4k`). Such a call carries that member's own sight, has no session and reaches no op. No substrate package writes for one: every write is in an op or the scheduler's. Three reads took "no session" for "not a member":
+1. **A member who is away** (`kernel/ops` `CallContext`; `ne8rstnj3`, `nwxsxbyfj`, `nszgj7a4k`). Such a call carries that member's own sight, has no session and reaches no op. No substrate package writes for one: every write is in an op, which such a call can't reach, or the scheduler's, or in norms' three items for its layers (`writeRelation`, `writeOverride`, `releaseNorm`), which refuse a call with no session. Three reads took "no session" for "not a member":
    - `norms`: a text kept inside the team (a reading-room standard) was withheld from them.
    - `organisations`: `tiesConcerning` answered that they had declared no ties.
    - `policies`: `discretionOf` read forces through norms' op, so a norm they can read was `norm_unknown`. It now reads them through `forcesOf`, new in `norms`.
@@ -22,7 +22,7 @@
 |---|---|---|
 | norms `forcesOf` | new: a norm's forces, whatever the call's class | `policies` |
 | policies `discretionOf` | no class is answered `norm_unknown` for want of admission any more; the signature is unchanged | none |
-| norms `KindRegistration`; organisations `Line`, `tiesConcerning`; judgments `StayUntil`; money `contractMoneyReader`, `moneyLane`; analysis `FrozenUses` | the comment states 1 or 2 above | `KindRegistration`: judgments, law, policies. `Line`: obligations. The rest: none |
+| norms `KindRegistration`; organisations `Line`, `tiesConcerning`; judgments `StayUntil`; money `contractMoneyReader`, `moneyLane`; analysis `FrozenUses` | the comment states 1 or 2 above | `KindRegistration`: judgments, law, policies, standards (the only one that gives `textKeptInTeam` a test). `Line`: obligations, and `slice/export` (`render-ftm.ts`, `render-others.ts`, `render-people.ts`, `render-source.ts`). The rest: none |
 | `DocumentNotInUse` of analysis, contracts, entities, money, obligations, organisations; entities `PassageJudge`; norms `CitationRefused` | comment only, 3 above | entities' through its `CitationRefused`: ties, time. norms' `CitationRefused`: judgments, law, policies, standards |
 
 ## Tests
@@ -39,8 +39,7 @@ Run once when finished, all passing: norms 181, money 126, organisations 119, po
 
 ## Seen, not changed
 
-- **`obligations` still dates by an event put off** in three places: the event matched to a duty (`occurrences.ts`, `deriveOccurrence`), the money facts that pay it (`factDate`), and uses of a power (`powers.ts`). A duty can so read as met by an event that hasn't happened. No notice is open on it here. The first two also need `Rests` to record whose attestations dated the match: a recorded change of state is shown to anyone who sees the matched event, though its day or its putting off may come from a document they can't see. That gap exists today for the day. It wants a unit of its own.
-- **An interest check with an event at one end seems never to match** (`organisations/src/checks.ts`, `factsAt`): it asks time's `eventsFor` as the scheduler, which that op doesn't admit, and takes the refusal as "none". Read in the code, not tested. `eventsConcerning` would answer it.
+Both items that stood here (`obligations` dating by an event put off, and an interest check with an event at one end) are mended: see Fixes, V2 to V4.
 
 No question for Bob, and none for the canon.
 
@@ -337,3 +336,43 @@ No question for Bob, and none for the canon.
 | `nk5a3xfbp` | analysis | `work.SettingAside` | (a) | its ops are of a team-wide scope, so they take no project |
 | `nqfp7x53q` | analysis | `work.Acceptance` | (a) | its ops are of a team-wide scope, so they take no project |
 | `nv44j2d3j` | analysis | `work.OpenProposalsAsked` | (a) | its proposals belong to no project's scope |
+
+## Fixes
+
+22 December 2026, on the blind verification (`notices-substrate-verify.md`): 12 findings, all real, all fixed.
+
+| Id | Verdict | Why |
+|---|---|---|
+| V1 | fixed | `dateOf` (money) takes all the events a fact concerns: the first dated one governs, and while it is put off the amount has no date. New case, with a second event. |
+| V2 | fixed | obligations places an act put off nowhere (`placeOf`), so it is read whatever the days asked and comes after the dated ones. `usesOfPower` is mended with it. New case, with a window. |
+| V3 | fixed | A duty matched to an event put off, or paid by a fact such an event dates, is undetermined (`match_undated`). A recorded change now also keeps the attestations that dated the match or say it was put off (`Rests.dated`), and is withheld from a reader who may not see them. Two new cases, and one extended. |
+| V4 | fixed | Three causes, not two: the event read refused the scheduler; an event was its own counterparty; and a person named only by events was never among those checked. Two new cases. |
+| V5 | fixed | The first of those cases orders a vote after a post, then puts the vote off: it no longer matches. |
+| V6 | fixed | Stated in `contractMoneyReader` and in `substrate/contracts`' `debtService`: an amount with no known date has no row, and the answer doesn't say so. |
+| V7 | fixed | The contract names an administrator, in session or away (`ttfbje`), and a case covers one away. |
+| V8 | fixed | The users are added to the table above. |
+| V9 | fixed | The reason is corrected above, and a case calls all three items for a member away. |
+| V10 | fixed | `PoliciesState.ops` is removed. |
+| V11 | fixed | `forcesOf` is in norms' list. |
+| V12 | fixed | The stay until an event put off is a case of its own, named for it. |
+
+**Contract changes, comments only; no type changed.**
+
+| Item | Why | Named by |
+|---|---|---|
+| money `contractMoneyReader`, `moneyLane` | V1, V6 | none |
+| contracts `debtService` | V6 | none |
+| obligations `usesOfPower`, `heldUses` | V2: those placed nowhere, whatever the days | `heldUses`: analysis (code, not contract) |
+| obligations `Match`, `transitionsOf` | V3: what a put-off event leaves undetermined, and who sees the recorded change | none |
+| organisations `CheckEnd`, `CheckNoticed` | V4: what each end's counterparties are, and that an event must show the reader what it was matched by | none |
+| organisations `tiesConcerning` | V7 | none |
+
+**Decisions (technical).**
+
+1. **An event's counterparties are the other entities taking part in it or that it concerns.** The contract didn't say. *Tradeoff:* a busy meeting joins a person to everyone it names, so such a check raises more false alarms, which its measured gate shows; the narrower course, only what the event concerns, would miss a deal struck with another participant.
+2. **Two events that name several of the same entities are one result,** kept with every way they match, and shown where the reader may see one of the ways.
+3. **Where a check's first end is an event or money, every registered person is checked,** since nothing narrower lists who events and money name. *Tradeoff:* the pass is longer in a large registry; it still works within its budget at each firing. Checks from a line are unchanged.
+
+**Seen, not changed.** Each end of a check reads at most 500 facts of a person, whether lines, events or money, and doesn't say when it was cut. So a member with over 500 events is checked over the earliest 500. This is older than the change, and wants one answer for all three kinds.
+
+**Tests.** Run once each after the change, all passing: money 127, obligations 118, norms 182, policies 57, judgments 57, organisations 123 (after two failing runs, which found V4's third cause). contracts changed in a comment only, so it was only type-checked. The new cases were not run against the old source: the verifier's probes show V1 to V4 failing there.

@@ -182,6 +182,29 @@ export const Cases = casesObject({
       assert.deepEqual([due(), placed()], [["2026-08-03"], [[id, "2026-08-03"]]]);
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "a payment put off leaves its amount undated, never dated by another event the fact concerns": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const bond = await entity(w, "contract", "2026 bonds");
+    const july = await event(w, "payment", "2026-07-01");
+    const signing = await event(w, "signing", "2020-01-15");
+    const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+    const id = await fact(w, doc, { ...owed, concerns: [bond, july.id, signing.id] });
+    const read = () => [
+      value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never)).map((row) => row.due.value),
+      value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
+        one.id,
+        one.when?.value ?? null,
+      ]),
+    ];
+    assert.deepEqual(read(), [["2026-07-01"], [[id, "2026-07-01"]]]);
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said });
+    assert.deepEqual(read(), [[], [[id, null]]]);
+  },
+
   // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
   "a check's parameter is stated with its citation, for one contract or all, the contract's own governing": async (
     s,

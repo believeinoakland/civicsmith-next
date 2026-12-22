@@ -833,7 +833,11 @@ export type DueRead = AsJson<DueDate>;
  *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
  *  earlier one, which is kept.
  *
- *  A money fact is dated by the first dated event it concerns, else by its own accounting period. Its limit: where
+ *  An event put off with no new day known (`substrate/time`'s `Event.putOff`) meets nothing on the day it still holds:
+ *  the occurrence it matches reads undetermined (`match_undated`) until its new day is known.
+ *
+ *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off, else by its
+ *  own accounting period. Its limit: where
  *  money holds that period undetermined (`MoneyFact.period.period` is `null`) and it concerns no dated event, the
  *  payment is placed nowhere, and the occurrence it matches reads undetermined for want of a date (`match_undated`).
  *  A debt fact on no dated event has no row in a debt instrument's schedule, and `substrate/contracts` offers no list
@@ -842,6 +846,7 @@ export type DueRead = AsJson<DueDate>;
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type Match = {
   readonly occurrence: OccurrenceKey;
   readonly version: number;
@@ -1051,7 +1056,7 @@ export const matchOccurrence: Op<
  *  naming none the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on: the
  *  obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing
- *  match's event or money facts, the measured evidence that counted, the events and norms its source's in-force answer
+ *  match's event or money facts, with the attestations that dated it or say that its event is put off, the measured evidence that counted, the events and norms its source's in-force answer
  *  names, and the clauses a contract's period beside it cites; the consumer derives with every project in sight, and
  *  what rests on confidential material or a project's own thinking is withheld, never a public document because a
  *  hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an
@@ -1215,7 +1220,8 @@ export type NotAUse = "not_a_use";
 export type ActStanding = "act_standing";
 
 /** Takes a power, the inclusive local days to read (each `null` for open), a position and a limit (at most 500), and
- *  answers a page of the held uses linked to it that the call may see, with those placed nowhere. */
+ *  answers a page of the held uses linked to it that the call may see, with those placed nowhere, whatever the days:
+ *  one with no date, or put off with its new day not known (`substrate/time`'s `Event.putOff`). */
 export const usesOfPower: Op<
   {
     readonly obligation: string;
@@ -1259,8 +1265,8 @@ export type HeldUse = {
 };
 
 /** Takes the handle, the call's context, an office (or `null` for every one), the inclusive local days (each `null`
- *  for open) and a limit (at most 5,000), and answers the held uses of powers the call may see, oldest first, with
- *  whether more were held. Read by `substrate/analysis` when a member freezes them into a table. */
+ *  for open) and a limit (at most 5,000), and answers the held uses of powers the call may see, oldest first, those
+ *  placed nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. Read by `substrate/analysis` when a member freezes them into a table. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 export const heldUses: (
   obligations: Obligations,

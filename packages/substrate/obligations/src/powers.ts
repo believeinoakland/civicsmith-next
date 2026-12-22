@@ -10,7 +10,7 @@ import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts"
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, inForceOn, latestLinks, periodOf, seenHeld, useCount } from "./held.ts";
-import { dayOf } from "./occurrences.ts";
+import { dayOf, placeOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { dayBand, isCalendarDateText, memberText, pageLimit, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -90,15 +90,17 @@ function eventIn(when: AsJson<DateTime> | null, from: string | null, to: string 
   );
 }
 
-/** Where an event falls, for ordering: its earliest instant, or none for one placed nowhere. */
+/** Where an event falls, for ordering: its earliest instant, or none for one placed nowhere, as one put off is. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function startOf(event: Event): number | null {
-  if (event.when === null) return null;
-  const span = bounds(event.when);
+  const when = placeOf(event);
+  if (when === null) return null;
+  const span = bounds(when);
   return "refused" in span || span.earliest === null ? null : Date.parse(span.earliest);
 }
 
-/** The events a power has acts on that the call may see, dated within the days, oldest first and those placed nowhere
- *  last, each with the latest act on it. */
+/** The events a power has acts on that the call may see, dated within the days or placed nowhere (one put off with no new
+ *  day known among them), oldest first and those placed nowhere last, each with the latest act on it. */
 function usesOf(
   state: ObligationsState,
   ctx: CallContext,
@@ -109,7 +111,7 @@ function usesOf(
   const out: { readonly event: Event; readonly use: PowerUse; readonly start: number | null }[] = [];
   for (const [id, act] of latestLinks(state, power)) {
     const event = eventOf(state.time, ctx, id);
-    if (!event.ok || !eventIn(event.value.when, from, to)) continue;
+    if (!event.ok || !eventIn(placeOf(event.value), from, to)) continue;
     out.push({
       event: event.value,
       use: { event: id as EventId, linked: act.linked, by: act.by, at: act.at, reason: act.reason },

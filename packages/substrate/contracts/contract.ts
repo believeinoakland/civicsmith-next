@@ -589,7 +589,8 @@ export const contractValue: Op<
 > = contractValueImpl;
 
 /** Takes a debt instrument, and answers its debt-service schedule, read over money facts of kind debt through the
- *  registered reader; it is not held as a record of its own. */
+ *  registered reader; it is not held as a record of its own. An amount with no known date due (its fact concerns no
+ *  dated event, or its event is put off and its new day not known) has no row, and the answer does not say so. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const debtService: Op<
   { readonly contract: string },
