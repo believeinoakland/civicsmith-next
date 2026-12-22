@@ -23,20 +23,24 @@ import type {
   CalculationOutput,
   CalculationStep,
   CaseCalculation,
+  CaseDay,
   CaseDocument,
   CaseFinding,
   CaseLeg,
+  CaseMoment,
   ChainFinding,
   Cite,
   CitedEdition,
   Credit,
-  CustodyHop,
+  CustodyHopByDay,
   DraftablePart,
   EditionSection,
   LevelSearched,
   Material,
   OfficePart,
+  PreviousEdition,
   Recipient,
+  RegisterExtract,
   SearchLevel,
   Sentence,
   StatementKind,
@@ -44,7 +48,9 @@ import type {
   WithheldByOrder,
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
+import { rowQuoted, rowsOf } from "./extracts.ts";
 import { chainFacts } from "./facts.ts";
+import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
 
@@ -101,6 +107,15 @@ export const creditWords = (say: Say, credit: Credit | Recipient): string => {
   if ("recipient" in credit) return say("label.recipient", { recipient: credit.recipient });
   return "name" in credit ? say(`credit.${credit.level}`, { name: credit.name }) : say(`credit.${credit.level}`);
 };
+
+/** When something was: its instant, or that it was some time on a day. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export const momentWords = (say: Say, at: CaseMoment): string =>
+  isDayAlone(at) ? say("label.some_time_on", { day: dayWords(say, at) }) : at;
+
+/** A day as a reader is told it: that it is by UTC, which may be another than the one they would count. */
+// canon:bas156 — Published case
+const dayWords = (say: Say, day: CaseDay): string => say("label.day", { day });
 
 export const strengthWords = (say: Say, strength: FrozenStrength): string =>
   GRADED_AXES.map((axis) => {
@@ -215,6 +230,11 @@ class Teller {
     return title === null ? document : this.say("label.document_titled", { document, title });
   }
 
+  /** The document or observation of a digest, where the case lists it. */
+  material(sha256: Sha256Hex): Material | undefined {
+    return this.doc.materials[(this.#numbers.get(sha256) ?? 0) - 1];
+  }
+
   documents(all: readonly Sha256Hex[]): string {
     return all.length === 0 ? this.say("label.none") : all.map((one) => this.document(one)).join("; ");
   }
@@ -310,13 +330,15 @@ export function headOf(doc: CaseDocument): readonly Block[] {
     paragraph(say("label.published_by", { team: doc.team.slug })),
     list([
       say("label.identity", { case: doc.case, edition: doc.edition, project: doc.project }),
-      say("label.prepared", { credit: creditWords(say, doc.publisher), at: doc.preparedAt }),
+      say("label.prepared", { credit: creditWords(say, doc.publisher), at: momentWords(say, doc.preparedAt) }),
       // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
       say("point_of_contact", { address: doc.team.address }),
       // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
       say("label.versions", { grading: doc.method.grading, checks: doc.method.checks }),
     ]),
     ...(doc.machineDrafts.length > 0 ? [paragraph(say("machine_drafts", { parts }))] : []),
+    // canon:bas156 — Published case
+    ...(statesDay(doc) ? [paragraph(say("day.by_utc"))] : []),
   ];
 }
 
@@ -326,33 +348,41 @@ export function headOf(doc: CaseDocument): readonly Block[] {
 function whatChanged(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
   const before = doc.previous;
+  return [...teller.statement("what_changed"), ...(before === null ? [] : editionBefore(doc, say, before))];
+}
+
+/** What an edition says of the one before it: what that one stated, or that it was deleted and where that is said. */
+function editionBefore({ format, case: of }: CaseDocument, say: Say, before: PreviousEdition): readonly Block[] {
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  if ("deletedBy" in before) return [paragraph(deletedWords(say, of, before))];
   return [
-    ...teller.statement("what_changed"),
-    ...(before === null
-      ? []
-      : [
-          paragraph(
-            say("label.edition_before", {
-              edition: before.edition,
-              title: unlessWithheld(doc.format, before.title, (title) => title),
-              at: before.preparedAt,
-              document: before.document,
-            }),
-          ),
-          ...listed(
-            before.findings.map((finding) =>
-              item(say("label.claim", { claim: unlessWithheld(doc.format, finding.claim, (claim) => claim) }), [
-                list([
-                  finding.inquiry,
-                  unlessWithheld(doc.format, finding.role, (role) => say(`role.${role}`)),
-                  unlessWithheld(doc.format, finding.strength, (strength) => strengthWords(say, strength)),
-                ]),
-              ]),
-            ),
-          ),
+    paragraph(
+      say("label.edition_before", {
+        edition: before.edition,
+        title: unlessWithheld(format, before.title, (title) => title),
+        at: momentWords(say, before.preparedAt),
+        document: before.document,
+      }),
+    ),
+    ...listed(
+      before.findings.map((finding) =>
+        item(say("label.claim", { claim: unlessWithheld(format, finding.claim, (claim) => claim) }), [
+          list([
+            finding.inquiry,
+            unlessWithheld(format, finding.role, (role) => say(`role.${role}`)),
+            unlessWithheld(format, finding.strength, (strength) => strengthWords(say, strength)),
+          ]),
         ]),
+      ),
+    ),
   ];
 }
+
+export const deletedWords = (
+  say: Say,
+  of: CaseDocument["case"],
+  { edition, document, deletedBy: { entry, on, ground } }: Extract<PreviousEdition, { readonly deletedBy: unknown }>,
+): string => say("label.edition_deleted", { edition, document, case: of, entry, on, ground: say(`deleted.${ground}`) });
 
 function claims({ doc, say }: Teller): readonly Block[] {
   const chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
@@ -389,7 +419,11 @@ function about(teller: Teller): readonly Block[] {
 const stakes = ({ doc, say }: Teller): readonly Block[] =>
   (["team", "matter"] as const).map((whose) => {
     const stake = doc.stakes[whose];
-    return paragraph(stake === null ? say(`stake.${whose}_none`) : say(`stake.${whose}`, stake));
+    return paragraph(
+      stake === null
+        ? say(`stake.${whose}_none`)
+        : say(`stake.${whose}`, { says: stake.says, since: momentWords(say, stake.since) }),
+    );
   });
 
 function leftOut(teller: Teller): readonly Block[] {
@@ -413,7 +447,11 @@ function leftOut(teller: Teller): readonly Block[] {
     // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
     // canon:zphd5r — An unknown writer or case is stated as undetermined and counted, never as "nobody"
     ...(read.length > 0
-      ? [list(read.map(({ by, at }) => say("label.read_by", { credit: creditWords(say, by), at })))]
+      ? [
+          list(
+            read.map(({ by, at }) => say("label.read_by", { credit: creditWords(say, by), at: momentWords(say, at) })),
+          ),
+        ]
       : count.undetermined + count.publisher === 0
         ? [paragraph(say("acknowledgments.only_the_writer"))]
         : []),
@@ -424,7 +462,14 @@ function leftOut(teller: Teller): readonly Block[] {
     // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
     ...(draft === null
       ? []
-      : [paragraph(say("acknowledgments.draft_tied", { credit: creditWords(say, draft.tiedBy), at: draft.at }))]),
+      : [
+          paragraph(
+            say("acknowledgments.draft_tied", {
+              credit: creditWords(say, draft.tiedBy),
+              at: momentWords(say, draft.at),
+            }),
+          ),
+        ]),
     heading(say("label.exclusions")),
     ...orEmpty(say, listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why })))),
   ];
@@ -444,7 +489,7 @@ function barBlocks({ doc, say }: Teller): readonly string[] {
     bar[axis] === null ? [] : [say("label.grade", { axis: say(`axis.${axis}`), grade: bar[axis] })],
   );
   return [
-    say("label.bar", { at: bar.declaredAt, bar: set.join("; ") }),
+    say("label.bar", { at: momentWords(say, bar.declaredAt), bar: set.join("; ") }),
     ...axes.filter((axis) => bar[axis] === null).map((axis) => say("bar.none_on_axis", { axis: say(`axis.${axis}`) })),
     say("label.bar_reason", { reason: bar.reason }),
   ];
@@ -542,7 +587,13 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
           ? say("label.passage_no_chain", place)
           : say("label.passage", { ...place, chain: passage.chain });
       // An image cited as itself has no words to quote.
-      return [...(passage.quoted === "" ? [] : [quote(passage.quoted)]), paragraph(where)];
+      const limit = rowQuoted(teller.material(passage.capture), passage)?.useLimit ?? null;
+      return [
+        ...(passage.quoted === "" ? [] : [quote(passage.quoted)]),
+        paragraph(where),
+        // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+        ...(limit === null ? [] : [paragraph(say("register.use_limit", limit))]),
+      ];
     });
     return {
       target: pinned === null ? leg.target.document : teller.titled(pinned),
@@ -772,7 +823,7 @@ function finding(
         ? say("label.falsifier", { falsifier: falsifier.stated })
         : say("falsifier.none_stated", {
             credit: creditWords(say, falsifier.acceptedBy),
-            at: falsifier.acceptedAt,
+            at: momentWords(say, falsifier.acceptedAt),
           }),
       ...(inCase === undefined ? [] : [say("label.finding_text", { edition: inCase.edition, sha256: inCase.sha256 })]),
       // canon:7xjzw9 — A published child names its parent and its siblings
@@ -799,7 +850,7 @@ function finding(
           say("grounds.asserted_enough", {
             ground: ground.label,
             credit: creditWords(say, ground.assertedBy),
-            at: ground.at,
+            at: momentWords(say, ground.at),
           }),
           ground.statement === null ? [] : [list([say("label.ground_statement", { statement: ground.statement })])],
         ),
@@ -865,7 +916,7 @@ function acceptedWork({ doc, say }: Teller): readonly Block[] {
                 ...accepted.missing.map((missing) => say("accepted.missing", { missing })),
                 say("label.accepted_by", {
                   credit: creditWords(say, accepted.accepted.by),
-                  at: accepted.accepted.at,
+                  at: momentWords(say, accepted.accepted.at),
                   reason: accepted.accepted.reason,
                 }),
                 ...accepted.openIssues.map((issue) => say("accepted.open_issues", { issue })),
@@ -879,7 +930,7 @@ function acceptedWork({ doc, say }: Teller): readonly Block[] {
   );
 }
 
-function hopWords(say: Say, who: CustodyHop["who"]): string {
+function hopWords(say: Say, who: CustodyHopByDay["who"]): string {
   if (who === "unrecorded") return say("label.unrecorded");
   if ("named" in who) return who.named;
   if ("member" in who) return creditWords(say, who.member);
@@ -892,34 +943,53 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
       const credit = creditWords(say, one.credit);
       const words =
         "day" in one
-          ? say("label.attested_member_day", { credit, day: one.day })
-          : say("label.attested_member", { credit, at: one.at });
+          ? say("label.attested_member_day", { credit, day: dayWords(say, one.day) })
+          : say("label.attested_member", { credit, at: momentWords(say, one.at) });
       if (one.signed === null) return words;
       const { statement, signature } = one.signed;
       return item(words, [list([say("label.attested_signed", { statement }), say("label.signature", { signature })])]);
     }
     case "timestamp":
       return "day" in one
-        ? say("label.attested_timestamp_day", { authority: one.authority, day: one.day, token: one.token })
-        : say("label.attested_timestamp", { authority: one.authority, at: one.at, token: one.token });
+        ? say("label.attested_timestamp_day", {
+            authority: one.authority,
+            day: dayWords(say, one.day),
+            token: one.token,
+          })
+        : say("label.attested_timestamp", { authority: one.authority, at: momentWords(say, one.at), token: one.token });
     case "archive":
-      return say("label.attested_archive", { locator: one.locator, at: "day" in one ? one.day : one.at });
+      return say("label.attested_archive", { locator: one.locator, at: momentWords(say, one.at) });
     case "project":
-      return say("label.attested_project", { at: "day" in one ? one.day : one.at });
+      return say("label.attested_project", { at: "day" in one ? dayWords(say, one.day) : momentWords(say, one.at) });
     case "team":
       return say("label.attested_team");
   }
 }
 
+/** What is said of the timestamps of an unnamed source's material that the case doesn't carry. */
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+function timestampLines(say: Say, material: Material): readonly string[] {
+  if (!isUnnamed(material)) return [];
+  const hasOne = material.attestations.some(({ by }) => by === "timestamp");
+  return [
+    ...(material.earlierTimestamp === "left_out" ? [say("timestamp.left_out")] : []),
+    ...(hasOne ? [] : [say("timestamp.none_shown")]),
+  ];
+}
+
 function sourceLines(say: Say, material: Material): readonly string[] {
-  if (material.is === "observation") return [];
+  if (material.is === "observation")
+    return material.source === null ? [] : [say("source.relayed", { reason: material.source.reason })];
   const { author, source } = material;
   const written =
     "named" in author
       ? say("label.author", { author: author.named })
       : "undetermined" in author
         ? // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
-          say("author.undetermined", { as_of: "day" in author ? author.day : author.asOf, basis: author.basis })
+          say("author.undetermined", {
+            as_of: "day" in author ? dayWords(say, author.day) : momentWords(say, author.asOf),
+            basis: author.basis,
+          })
         : say("label.author", { author: say("source.withheld", { reason: author.reason }) });
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   // canon:bas156 — Published case
@@ -927,7 +997,7 @@ function sourceLines(say: Say, material: Material): readonly string[] {
     return [
       written,
       say("label.source", { source: say("source.unnamed", { reason: source.reason }) }),
-      ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day, fingerprint })),
+      ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day: dayWords(say, day), fingerprint })),
     ];
   const basis =
     source.basis === "already_public"
@@ -962,10 +1032,45 @@ function travelLines(say: Say, { travels }: Material): readonly string[] {
         say("photo.file_bytes_only", { copy: travels.copy, pixels: travels.pixels }),
       ];
     case "cleaned_copy":
-      return [how, say("label.copy_digest", { copy: travels.copy })];
+      return [
+        travels.nothingToClean ? say("copy.nothing_to_clean") : how,
+        say("label.copy_digest", { copy: travels.copy }),
+      ];
     case "fingerprint":
+    case "register_extract":
       return [how];
   }
+}
+
+/** A row of a public register as an extract: where it stood, its cells, the file it was read from, and the limit on its
+ *  use. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+function extractLines(say: Say, row: RegisterExtract): Item {
+  const { register, cells, leftOut, file, line, standing, laterVersion, useLimit } = row;
+  const { origin } = file;
+  const at = momentWords(say, origin.at);
+  const unknown = say("label.not_stated");
+  return item(say("register.row", { line, ...register }), [
+    list([
+      ...cells.map(({ heading: under, written }) =>
+        written === null
+          ? say("register.cell_emptied", { heading: under })
+          : say("register.cell", { heading: under, written }),
+      ),
+      ...(leftOut.length === 0 ? [] : [say("register.left_out", { headings: leftOut.join("; ") })]),
+      origin.came === "served"
+        ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
+        : say("register.came.given", { at, published: origin.published ?? unknown }),
+      ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
+      say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
+      say(
+        `register.standing.${standing.standing}`,
+        "since" in standing ? { since: momentWords(say, standing.since) } : {},
+      ),
+      ...(laterVersion ? [say("register.later_version")] : []),
+      ...(useLimit === null ? [] : [say("register.use_limit", useLimit)]),
+    ]),
+  ]);
 }
 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -981,6 +1086,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
       ...travelLines(say, material),
+      ...rowsOf(material).map((row) => extractLines(say, row)),
       item(
         say("label.custody"),
         orEmpty(
@@ -991,18 +1097,19 @@ function materials({ doc, say }: Teller): readonly Block[] {
                 ? say("label.hop_day", {
                     who: hopWords(say, hop.who),
                     did: hop.did,
-                    day: hop.day ?? say("label.undetermined"),
+                    day: hop.day === null ? say("label.undetermined") : dayWords(say, hop.day),
                   })
                 : say("label.hop", {
                     who: hopWords(say, hop.who),
                     did: hop.did,
-                    at: hop.at ?? say("label.undetermined"),
+                    at: hop.at === null ? say("label.undetermined") : momentWords(say, hop.at),
                   }),
             ),
           ),
         ),
       ),
       ...material.attestations.map((one) => attestation(say, one)),
+      ...timestampLines(say, material),
     ]),
   ]);
 }
@@ -1098,11 +1205,20 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 function workbookLines(
   say: Say,
-  { copy, original, bindings, results, recompute, checks }: Extract<CaseCalculation, { recipe: null }>["workbook"],
+  {
+    copy,
+    original,
+    nothingToClean,
+    bindings,
+    results,
+    recompute,
+    checks,
+  }: Extract<CaseCalculation, { recipe: null }>["workbook"],
 ): readonly string[] {
   return [
-    say("label.workbook", { copy }),
-    say("label.workbook_original", { original }),
+    ...(nothingToClean
+      ? [say("workbook.nothing_to_clean", { copy })]
+      : [say("label.workbook", { copy }), say("label.workbook_original", { original })]),
     // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
     ...bindings.map(({ sheet, range, input, inputRange, agreed }) =>
       [
@@ -1114,10 +1230,15 @@ function workbookLines(
     ),
     ...results.map((result) => say("label.workbook_result", result)),
     ...("why" in recompute
-      ? [say("recompute.not_recomputed_here", { at: recompute.at, why: say(`recompute.${recompute.why}`) })]
+      ? [
+          say("recompute.not_recomputed_here", {
+            at: momentWords(say, recompute.at),
+            why: say(`recompute.${recompute.why}`),
+          }),
+        ]
       : [
           say(`recompute.${recompute.outcome}`, {
-            at: recompute.at,
+            at: momentWords(say, recompute.at),
             name: recompute.engine.name,
             version: recompute.engine.version,
           }),
@@ -1132,7 +1253,7 @@ function workbookLines(
     say("recompute.open_anywhere"),
     ...(checks.length === 0
       ? [say("second_check.none")]
-      : checks.map(({ outcome, at }) => say(`second_check.${outcome}`, { at }))),
+      : checks.map(({ outcome, at }) => say(`second_check.${outcome}`, { at: momentWords(say, at) }))),
   ];
 }
 
@@ -1224,7 +1345,7 @@ export const countsWords = (say: Say, level: LevelSearched): string =>
     never_looked: level.neverLooked,
     undetermined: level.undetermined,
     unidentified: level.unidentified,
-    last_looked: level.lastLooked ?? say("label.undetermined"),
+    last_looked: level.lastLooked === null ? say("label.undetermined") : momentWords(say, level.lastLooked),
   });
 
 export const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
@@ -1234,7 +1355,7 @@ export const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents"
 function searched({ doc, say }: Teller): readonly Block[] {
   const { at, levels, looks } = doc.searched;
   return [
-    paragraph(say("label.searched_at", { at })),
+    paragraph(say("label.searched_at", { at: momentWords(say, at) })),
     list(
       LEVELS.map((level) =>
         say("label.level", {
@@ -1251,7 +1372,7 @@ function searched({ doc, say }: Teller): readonly Block[] {
         looks.map((look) =>
           say("label.look", {
             level: say(`level.${look.level}`),
-            at: look.at,
+            at: momentWords(say, look.at),
             asked: look.asked,
             outcome: look.outcome,
           }),
@@ -1357,8 +1478,9 @@ function people(teller: Teller): readonly Block[] {
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 function ties({ doc, say }: Teller): readonly Block[] {
   return listed(
-    doc.ties.flatMap(({ by, at, signs, ties: all }) => {
+    doc.ties.flatMap(({ by, at: attested, signs, ties: all }) => {
       const credit = creditWords(say, by);
+      const at = momentWords(say, attested);
       return [
         ...(signs ? [say("ties.none_undeclared", { credit, at })] : []),
         ...all.map((tie) => say("ties.disclosed", { credit, at, tie })),
@@ -1392,7 +1514,11 @@ function thinking({ doc, say }: Teller): readonly Block[] {
 }
 
 const comments = ({ doc, say }: Teller): readonly Block[] =>
-  listed(doc.comments.map(({ by, at, text }) => say("label.comment", { credit: creditWords(say, by), at, text })));
+  listed(
+    doc.comments.map(({ by, at, text }) =>
+      say("label.comment", { credit: creditWords(say, by), at: momentWords(say, at), text }),
+    ),
+  );
 
 const relatedWork = ({ doc, say }: Teller): readonly Block[] =>
   listed(doc.relatedWork.map(({ team, title, address }) => say("label.related", { team, title, address })));

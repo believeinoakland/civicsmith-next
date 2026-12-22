@@ -64,8 +64,8 @@ import type { Kernel } from "./kernel.ts";
 import { teamKeys } from "./keys.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { addressOf } from "./paths.ts";
-import { openingOf, openingOrder, openingsOf, openingWithheldBy } from "./seals.ts";
-import { editionShown, partStatement, pathJudge, Shown, wholeWithheldBy, withheld } from "./shown.ts";
+import { openingDeletedBy, openingOf, openingOrder, openingsOf, openingWithheldBy } from "./seals.ts";
+import { deletedOf, editionShown, partStatement, pathJudge, Shown, wholeWithheldBy, withheld } from "./shown.ts";
 import { fromUtf8, utf8Length } from "./text.ts";
 
 export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
@@ -152,15 +152,10 @@ const newestOf = (kernel: Kernel, of: Id<"CASE">): number | null =>
 const editionAt = (kernel: Kernel, of: Id<"CASE">, edition: number): PublishedEdition =>
   must(publishedEdition(kernel.start.publication, { case: of, edition }), "an edition of a published case");
 
-/** The digest of an edition's signed text, taken from its manifest, which is far shorter than the text. */
-const documentOf = (kernel: Kernel, of: Id<"CASE">, edition: number): Sha256Hex =>
-  must(caseFileOf(kernel.start.publication, { case: of, edition }), "a published edition's case file").manifest
-    .document;
-
 const editionsListed = (kernel: Kernel, of: Id<"CASE">): readonly EditionListed[] =>
-  editionsOf(kernel.start.publication, of).map(({ edition, publishedAt, standing }) => ({
+  editionsOf(kernel.start.publication, of).map(({ edition, sha256: document, publishedAt, standing }) => ({
     edition,
-    document: documentOf(kernel, of, edition),
+    document,
     publishedAt,
     standing,
   }));
@@ -210,6 +205,16 @@ function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatemen
   ];
 }
 
+function caseFileShown(kernel: Kernel, edition: PublishedEdition): CasePage["caseFile"] {
+  const its = must(caseFileOf(kernel.start.publication, edition), "a published edition's case file");
+  return {
+    manifest: its.sha256,
+    completeEdition: its.completeEdition,
+    files: its.manifest.files.length,
+    archives: its.archives,
+  };
+}
+
 // canon:zxpz05 — Public page
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:5ph26k — A case has no strength of its own
@@ -226,22 +231,16 @@ export function casePage(
   const edition = found.value;
   const shown = new Shown(publication, edition);
   const findings = shown.openings();
-  const caseFile = must(caseFileOf(publication, edition), "a published edition's case file");
   return accept({
     ...headOf(kernel, { at: "case", case: of, edition: edition.edition }),
     at: "case",
     asked: asked === null ? "newest" : "this_edition",
     edition: editionShown(edition),
     findings,
-    signatures: "withheld" in findings ? findings : signaturesShown(kernel, shown),
+    signatures: "withheld" in findings || "deleted" in findings ? findings : signaturesShown(kernel, shown),
     matterStake: matterStakeOf(kernel, edition.project),
     editions: editionsListed(kernel, of),
-    caseFile: {
-      manifest: caseFile.sha256,
-      completeEdition: caseFile.completeEdition,
-      files: caseFile.manifest.files.length,
-      archives: caseFile.archives,
-    },
+    caseFile: deletedOf(edition) ?? caseFileShown(kernel, edition),
     docketEntries: docketLength(kernel, of),
   });
 }
@@ -311,10 +310,11 @@ function publishedFinding(
 ): FindingPage["published"][number] | null {
   const shown = new Shown(kernel.start.publication, editionAt(kernel, of, edition));
   const place = shown.placeOf(question);
-  if (place === null) return null;
+  const { title } = shown;
+  if (place === null || (typeof title === "object" && "deleted" in title)) return null;
   return {
     in: { case: of, edition },
-    title: shown.title,
+    title,
     matterStake: matterStakeOf(kernel, shown.edition.project),
     findingEdition: shown.editionAt(place),
     claim: shown.claimAt(place),
@@ -416,7 +416,7 @@ export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, Case
     ...headOf(kernel, { at: "feed", case: of }),
     at: "feed",
     case: of,
-    firstEdition: documentOf(kernel, of, first.edition),
+    firstEdition: first.sha256,
     ...named,
     updated: latest(first.publishedAt, ...entries.map(({ updated }) => updated), ...orderedAt(kernel, named.title)),
     entries,
@@ -461,6 +461,8 @@ export function sealsPage(
     title: shown.title,
     matterStake: matterStakeOf(kernel, found.value.project),
   };
+  const deleted = deletedOf(found.value);
+  if (deleted !== null) return accept({ ...page, openings: deleted, next: null });
   const whole = wholeWithheldBy(found.value);
   if (whole !== null) return accept({ ...page, openings: withheld(whole), next: null });
   // Texts may be long, so one is read at a time and no more than the page takes.
@@ -503,6 +505,8 @@ export function fingerprintPage(kernel: Kernel, digest: Sha256Hex): FingerprintP
     return { ...head, found: "withheld", by: places.order };
   const opened = openingOf(kernel, digest);
   if (opened === null) return { ...head, found: "not_published" };
+  const gone = openingDeletedBy(kernel, opened);
+  if (gone !== null) return { ...head, found: "published", places: [{ at: opened.at, deletedBy: gone }] };
   const by = openingOrder(kernel, opened);
   return by === null
     ? { ...head, found: "published", places: [{ at: opened.at, sealOf: opened.shown.week }] }
