@@ -1,0 +1,202 @@
+// The client: each method is one request over the binding, and an answer is taken only in a form the contract states.
+// The keyholder that answers may be another build, so a code this build does not know is refused as unreadable.
+
+import type {
+  Begun,
+  CallCode,
+  ConnectionEnd,
+  ConnectionMalformed,
+  Disconnected,
+  GiveForm,
+  Held,
+  Keyholder,
+  KeyholderBinding,
+  NotRegistered,
+  OtherProvider,
+  ProviderUnknown,
+  ReceiptUnknown,
+  Refused,
+  SettingName,
+  TokenWay,
+  Unanswered,
+  WayNotOffered,
+} from "../contract.ts";
+import { ANSWERED_BY, type Fields, fieldsOf, isFields, KEYHOLDER, PROVIDER, type RequestName } from "./wire.ts";
+
+/** The members of a type. Each table names every one, so one added to the contract fails to compile here until the
+ *  client knows it. */
+type Table<Code extends string> = Readonly<Record<Code, true>>;
+
+const CONNECTION: Table<ConnectionMalformed> = { "connection-malformed": true };
+const BEGIN: Table<ConnectionMalformed | ProviderUnknown | WayNotOffered | NotRegistered | OtherProvider> = {
+  ...CONNECTION,
+  "provider-unknown": true,
+  "way-not-offered": true,
+  "not-registered": true,
+  "other-provider": true,
+};
+const CONFIRM: Table<ConnectionMalformed | ReceiptUnknown> = { ...CONNECTION, "receipt-unknown": true };
+const ENDS: Table<ConnectionEnd> = { "sign-in-ended": true, "token-lapsed": true };
+const CALL: Table<ConnectionMalformed | CallCode> = {
+  ...CONNECTION,
+  ...ENDS,
+  "not-connected": true,
+  "token-unreadable": true,
+  "route-not-offered": true,
+  "body-mismatch": true,
+  "body-too-large": true,
+  "provider-redirected": true,
+  "registration-refused": true,
+  "provider-unavailable": true,
+};
+const WAYS: Table<TokenWay> = { "sign-in": true, entered: true };
+const WITHDRAWN: Table<Disconnected["withdrawn"]> = {
+  confirmed: true,
+  "not-confirmed": true,
+  "not-offered": true,
+  "nothing-held": true,
+};
+const SETTINGS: Table<SettingName> = {
+  ADDRESS: true,
+  CLIENT_SECRETS: true,
+  CONNECTIONS: true,
+  REGISTRATIONS: true,
+  RETURN_TO: true,
+  SEALING_KEY: true,
+};
+
+const among = <Code extends string>(table: Table<Code>, value: unknown): value is Code =>
+  typeof value === "string" && Object.hasOwn(table, value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
+
+const ABSENT: Unanswered = { ok: false, code: "keyholder-absent" };
+const UNREADABLE: Unanswered = { ok: false, code: "answer-unreadable" };
+const unreachable = (status: number | null): Unanswered => ({ ok: false, code: "keyholder-unreachable", status });
+
+/** Takes an answer's fields and returns the refusal it is: one any request may get, or one of the request's own codes;
+ *  `null` where it is neither. */
+function refusal<Code extends string>(answer: Fields, codes: Table<Code>): Refused<Code> | Unanswered | null {
+  if (answer.ok !== false) return null;
+  if (answer.code === "request-unknown" && isTextOrNull(answer.field) && isTextOrNull(answer.build)) {
+    return { ok: false, code: "request-unknown", field: answer.field, build: answer.build };
+  }
+  if (answer.code === "not-installed" && among(SETTINGS, answer.setting)) {
+    return { ok: false, code: "not-installed", setting: answer.setting };
+  }
+  return among(codes, answer.code) ? { ok: false, code: answer.code } : null;
+}
+
+function heldOf(value: unknown): Held | null {
+  if (!isFields(value)) return null;
+  const { provider, way, connectedAt, renewedAt, endsAt } = value;
+  return isText(provider) && among(WAYS, way) && isText(connectedAt) && isTextOrNull(renewedAt) && isTextOrNull(endsAt)
+    ? { provider, way, connectedAt, renewedAt, endsAt }
+    : null;
+}
+
+function giveOf(value: unknown): GiveForm | null {
+  if (!isFields(value)) return null;
+  const { action, ticket, ticketField, givenField } = value;
+  return isText(action) && isText(ticket) && isText(ticketField) && isText(givenField)
+    ? { action, ticket, ticketField, givenField }
+    : null;
+}
+
+function begunOf(answer: Fields): Begun | null {
+  const { lapsesAt, way, page, ends } = answer;
+  if (answer.ok !== true || !isText(lapsesAt)) return null;
+  const give = giveOf(answer.give);
+  if (way === "entered") return give && { ok: true, lapsesAt, way, give };
+  if (way !== "sign-in" || !isText(page)) return null;
+  if (ends === "returned" && answer.give === null) return { ok: true, lapsesAt, way, page, ends, give: null };
+  return ends === "address-pasted" && give !== null ? { ok: true, lapsesAt, way, page, ends, give } : null;
+}
+
+export function keyholder(binding: KeyholderBinding | null | undefined): Keyholder {
+  /** Asks the keyholder, and returns its response, or why there is none from it. */
+  async function ask(name: RequestName, request: Fields): Promise<Response | Unanswered> {
+    if (binding === null || binding === undefined) return ABSENT;
+    let response: Response;
+    try {
+      response = await binding.fetch(`https://keyholder/${name}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(request),
+      });
+    } catch {
+      return unreachable(null);
+    }
+    if (response.headers.has(ANSWERED_BY)) return response;
+    await response.body?.cancel().catch(() => undefined);
+    return unreachable(response.status);
+  }
+
+  /** Reads the keyholder's own answer by `read`, or as a refusal. */
+  async function own<Answer, Code extends string>(
+    response: Response | Unanswered,
+    codes: Table<Code>,
+    read: (answer: Fields) => Answer | null,
+  ): Promise<Answer | Refused<Code> | Unanswered> {
+    if (!(response instanceof Response)) return response;
+    if (response.headers.get(ANSWERED_BY) !== KEYHOLDER) {
+      await response.body?.cancel().catch(() => undefined);
+      return UNREADABLE;
+    }
+    let text: string;
+    try {
+      text = await response.text();
+    } catch {
+      return unreachable(null);
+    }
+    const answer = fieldsOf(text);
+    return (answer && (refusal(answer, codes) ?? (answer.ok === true ? read(answer) : null))) ?? UNREADABLE;
+  }
+
+  return {
+    version: async () =>
+      own(await ask("version", {}), {}, ({ build, providers }) => {
+        if (!isTextOrNull(build) || !Array.isArray(providers)) return null;
+        const served = [];
+        for (const each of providers as unknown[]) {
+          if (!isFields(each) || !isText(each.id) || !Array.isArray(each.ways)) return null;
+          // A way this build does not know is one it cannot begin, so it is left out and not refused.
+          served.push({ id: each.id, ways: each.ways.filter((way) => among(WAYS, way)) });
+        }
+        return { ok: true as const, build, providers: served };
+      }),
+
+    begin: async ({ connection, provider, way }) =>
+      own(await ask("begin", { connection, provider, way }), BEGIN, begunOf),
+
+    confirm: async ({ connection, receipt }) =>
+      own(await ask("confirm", { connection, receipt }), CONFIRM, (answer) => {
+        const held = heldOf(answer.held);
+        return held && { ok: true as const, held };
+      }),
+
+    state: async (connection) =>
+      own(await ask("state", { connection }), CONNECTION, ({ state, held, provider, why }) => {
+        if (state === "absent" || state === "awaited") return { ok: true as const, state };
+        if (state === "ended") {
+          return isText(provider) && among(ENDS, why) ? { ok: true as const, state, provider, why } : null;
+        }
+        const read = state === "held" ? heldOf(held) : null;
+        return read && { ok: true as const, state: "held" as const, held: read };
+      }),
+
+    call: async ({ connection, route, body }) => {
+      const response = await ask("call", { connection, route, body });
+      if (!(response instanceof Response) || response.headers.get(ANSWERED_BY) !== PROVIDER) {
+        return own<never, ConnectionMalformed | CallCode>(response, CALL, () => null);
+      }
+      const headers = Object.fromEntries([...response.headers].filter(([name]) => name !== ANSWERED_BY));
+      return { ok: true, status: response.status, headers, body: response.body };
+    },
+
+    disconnect: async (connection) =>
+      own(await ask("disconnect", { connection }), CONNECTION, ({ withdrawn }) =>
+        among(WITHDRAWN, withdrawn) ? { ok: true as const, withdrawn } : null,
+      ),
+  };
+}
