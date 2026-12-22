@@ -149,7 +149,7 @@ export function indexed(
     if (typeof b === "string") add(bytesOf(`${n} 0 obj\n${b}\nendobj\n`));
     else {
       const data = bytesOf(b.data ?? "");
-      add(bytesOf(`${n} 0 obj\n<< ${b.dict ?? ""} /Length ${data.length} >>\nstream\n`));
+      add(bytesOf(`${n} 0 obj\n<< ${b.dict ?? ""} /Length ${b.length ?? data.length} >>\nstream\n`));
       add(data);
       add(bytesOf("\nendstream\nendobj\n"));
     }

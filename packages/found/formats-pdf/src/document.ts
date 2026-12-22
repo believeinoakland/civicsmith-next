@@ -47,8 +47,8 @@ export function pdfVersion(bytes: Uint8Array): string | null {
   return m ? m[1]! : null;
 }
 
-// The `N G obj` that opens at `off` of `b`, white space first allowed.
-function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bodyStart: number } | null {
+/** The `N G obj` that opens at `off` of `b`, white space first allowed. */
+export function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bodyStart: number } | null {
   let p = off;
   if (!Number.isInteger(p) || p < 0 || p >= b.length) return null;
   while (p < b.length && isJsSpaceByte(b[p])) p++;
@@ -71,8 +71,8 @@ function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bo
   return { num, gen, bodyStart: p + 3 };
 }
 
-// The header `N G obj` whose keyword's last byte is at `j`: where its number and generation lie, or null.
-function headerEndingAt(
+/** The header `N G obj` whose keyword's last byte is at `j`: where its number and generation lie, or null. */
+export function headerEndingAt(
   b: Uint8Array,
   j: number,
 ): { numStart: number; numEnd: number; genStart: number; genEnd: number } | null {

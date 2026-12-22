@@ -69,6 +69,7 @@ const kind = oneOf<PageKind>({ page: true, picture: true });
 const fault = oneOf<EngineFault>({ "core-not-compiled": true, "model-not-measured": true });
 const stage = oneOf<FailedStage>({ capture: true, image: true, engine: true });
 const cap = oneOf<CapLetter>({ A: true, B: true, C: true });
+const flag: Check = (v) => typeof v === "boolean";
 const notes = listOf(oneOf<ReadingNote>({ "partly-legible": true, "orientation-undetermined": true }));
 const dropped = object<PageReading["dropped"]>({ blank: count, unanchored: count });
 const legibility: Check = (v) =>
@@ -146,6 +147,7 @@ const reading = (page: number): Check =>
   object<Omit<PageReading, "ok" | keyof Answerer>>({
     page: (v) => v === page,
     kind,
+    digestChecked: flag,
     lines: (v) => Array.isArray(v) && v.length > 0 && v.every(lineOf(page)),
     dropped,
     image,
@@ -180,8 +182,8 @@ const REFUSALS: {
   },
   "frame-too-large": { width: size, height: size, size: count, bound: count, key: boundKey },
   "frame-too-long": { width: size, height: size, bound: count },
-  "nothing-read": { kind, dropped, notes },
-  "not-legible": { kind, legibility, notes },
+  "nothing-read": { kind, digestChecked: flag, dropped, notes },
+  "not-legible": { kind, digestChecked: flag, legibility, notes },
   "reading-failed": { stage, error: text, detail: text },
 };
 

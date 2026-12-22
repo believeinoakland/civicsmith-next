@@ -19,8 +19,13 @@ export const pageShowsText = (doc: C.PdfDocument, pageIndex: number): Promise<bo
 export const pageFacts = async (doc: C.PdfDocument, pageIndex: number): Promise<Answer> => C.pageFacts(doc, pageIndex);
 export const readActive = (doc: C.PdfDocument): Answer => C.readActive(doc);
 export const classifyProducer = C.classifyProducer;
-export const pageSource = async (source: C.PdfRangeSource, pageIndex: number): Promise<Answer> =>
-  C.pageSource(source, pageIndex);
+export const pageSource = async (
+  source: C.PdfRangeSource,
+  pageIndex: number,
+  options?: C.PageSourceOptions,
+): Promise<Answer> => C.pageSource(source, pageIndex, options);
+export const pdfWithoutPictures = async (source: C.PdfRangeSource, options: C.PdfCopyOptions): Promise<Answer> =>
+  C.pdfWithoutPictures(source, options);
 
 /** A value of the wrong shape, handed to an item that takes it from outside, to show it is refused or read leniently:
  *  the contract's types say what a caller should pass, and these tests pass what a caller might. */

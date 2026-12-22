@@ -24,6 +24,7 @@ test("an answer of the contract's is given as it came", async () => {
   const refusals = [
     { ok: false, build: null, code: "request-malformed", field: "count" },
     { ok: false, build: "1", code: "over-worker-bound", size: 9, bound: 8, key: "limit.pdf.worker_bytes" },
+    { ok: false, build: "1", code: "over-worker-bound", size: 9, bound: 8, key: "limit.pdf.bytes" },
     { ok: false, build: "1", code: "file-not-found" },
     { ok: false, build: "1", code: "password-required" },
     { ok: false, build: "1", code: "document-unreadable" },
@@ -32,9 +33,16 @@ test("an answer of the contract's is given as it came", async () => {
     { ok: false, build: "1", code: "store-not-bound" },
     { ok: false, build: "1", code: "file-unreadable" },
   ];
-  for (const answer of [read, ...refusals]) {
+  const overBound = { ...read, pages: [{ page: 2, text: "", unread: "page-over-bound", undetermined: null }] };
+  for (const answer of [read, overBound, ...refusals]) {
     assert.deepEqual(await pdfWorker(answering(answer)).readText(request), answer);
   }
+  const lost = { ok: false, build: "1", code: "part-not-found", part: 1 };
+  const parts = [
+    { key: "a", size: 1 },
+    { key: "b", size: 1 },
+  ];
+  assert.deepEqual(await pdfWorker(answering(lost)).readText({ parts, digest: request.digest }), lost);
 });
 
 test("an answer the contract does not describe is never passed on as one", async () => {
@@ -65,6 +73,8 @@ test("an answer the contract does not describe is never passed on as one", async
     { ok: false, build: "1", code: "toString" },
     { ok: false, build: "1", code: "request-malformed" },
     { ok: false, build: "1", code: "over-worker-bound", size: 9 },
+    { ok: false, build: "1", code: "over-worker-bound", size: 9, bound: 8, key: "limit.pdf.need_mb" },
+    { ok: false, build: "1", code: "part-not-found", part: 0 },
     { ok: false, code: "password-required" },
   ]) {
     assert.deepEqual(
