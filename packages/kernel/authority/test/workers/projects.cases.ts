@@ -302,7 +302,7 @@ export const Cases = casesObject({
     },
 
   // canon:86wenk — An AI credential sees no more than the one it acts for
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   // canon:15nf6d — The assistant is a named non-member, and its credential holds no capabilities
   "an assistant sees only its run's own project, while its member has joined it, and nothing for a question or no run":
     async (state) => {

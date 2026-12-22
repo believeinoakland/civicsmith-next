@@ -101,7 +101,7 @@ export const BEARERS = table("bearers", "never", ["credential"], (t) => [
 ]);
 
 /** Runs, one to a credential: the credential that opened each, its principal (a member, or `NULL` for the team), its
- *  context, and when it closed. */
+ *  context, by its kind and item (the empty text for a run over the record, which names none), and when it closed. */
 export const RUNS = table("runs", "administrators_only", ["run"], (t) => [
   sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, credential TEXT NOT NULL UNIQUE, principal TEXT, kind TEXT NOT NULL,
     item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,

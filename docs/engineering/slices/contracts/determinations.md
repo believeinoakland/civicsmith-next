@@ -79,6 +79,8 @@ None found.
 
 ## Technical questions
 
+T1 and T2 are folded (22 December 2026, harvest map §6 item 372 (4)).
+
 - **T1. Links.** The package registers a consumer, so by item 235 it implements `5mwm51` and `d9hd76` too; also `nh6ewp`, `537qee`'s half and `c4q48b`. *Recommend:* link them. Not folded, since this task folds nothing for a package the canon has. The fold is one change to `sevvc7`: add `implements` to `5mwm51` and `d9hd76`, as `w16ang` has them; then `canon package-keys packages/slice/determinations`.
 - **T2. `e2accy`** names held and accepted findings alone. *Recommend:* add "or the team's own edition is withdrawn or deleted" (13).
 - **T3. `gvzb94`,** "from a later act, to the determination it cures". *Read:* the later act's own determination holds the edge (23).

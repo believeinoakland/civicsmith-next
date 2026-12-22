@@ -43,7 +43,7 @@ function activeMember(auth: Authority, member: Actor): Outcome<MemberRow, SightM
 // The sight of an AI credential: at most the project its run is over, and that only while the member it acts for has
 // joined it. Nothing of the member's custody or administration comes with it.
 // canon:86wenk — An AI credential sees no more than the one it acts for
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:15nf6d — The assistant is a named non-member, and its credential holds no capabilities
 // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
 function assistantSight(auth: Authority, { actsFor, run }: ResolvedCaller): Outcome<Sight, SightCode> {

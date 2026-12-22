@@ -3,7 +3,8 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ClassResolver, ResolvedCaller } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import type { ResolveCode, RunContext, RunId, SchedulerCredential, SessionId } from "../contract.ts";
+import type { ResolveCode, RunId, SchedulerCredential, SessionId } from "../contract.ts";
+import { contextOfRow } from "./ai.ts";
 import { awayMember } from "./away.ts";
 import type { Credentials } from "./credentials.ts";
 import { aiCaller, OPERATOR, SCHEDULER, STRANGER } from "./names.ts";
@@ -41,7 +42,7 @@ function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, Re
  *  principal, or for no member where that is the team. A closed run ends its credential. One whose member is
  *  deactivated is revoked, and resolves this once more, so that sight refuses the call for the reason it has; one
  *  minted before its member's latest deactivation is refused once they are active again. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:szpcqh — A member is never deleted
 function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCaller, ResolveCode> {
@@ -63,7 +64,7 @@ function aiCredential(cr: Credentials, presented: string): Outcome<ResolvedCalle
     class: "assistant",
     actsFor: (row.principal ?? null) as Actor | null,
     session: null,
-    run: { id: row.run as RunId, context: { kind: row.kind, item: row.item } as RunContext },
+    run: { id: row.run as RunId, context: contextOfRow(row) },
   });
 }
 
