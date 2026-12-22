@@ -247,6 +247,8 @@ export type ServiceState = Published & {
 export type ListActs = {
   /** Replaces the list's facts, all of them or none. A plan new to the list is listed from now. */
   readonly setFacts: (facts: ListFacts) => Acted<Published, AdmittedAiChanged | PublishedPlanLeftOut | ListTooLong>;
+  /** Answers all that is stated now, of candidates too, as it was last set. */
+  readonly statedFacts: () => Acted<ListFacts>;
   /** Bob's decision: puts an AI the facts state on the list, by its id and the exact version he admits, or brings back
    *  one that was marked. */
   // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
@@ -263,8 +265,9 @@ export type ListActs = {
     readonly standing: Exclude<ListedStanding["standing"], "listed">;
     readonly because: Trigger;
   }) => Acted<Published, EntryUnknown | NotNarrower>;
-  /** Answers the sealed results nobody has recorded or discarded, the oldest first, at most 100. */
-  readonly waitingResults: () => Acted<readonly SealedWaiting[]>;
+  /** Answers the sealed results nobody has recorded or discarded, the oldest first, at most 100; or, after the one
+   *  named, whatever became of it since, those that come next. */
+  readonly waitingResults: (after?: { readonly receipt: Sha256Hex }) => Acted<readonly SealedWaiting[], ReceiptUnknown>;
   /** Answers sealed results exactly as they were received. */
   readonly takeSealed: (taken: { readonly receipt: Sha256Hex }) => Acted<string, ReceiptUnknown | FilesUnavailable>;
   /** Keeps what was found in sealed results opened elsewhere, or in a run of Civicsmith's own. The verdicts are not

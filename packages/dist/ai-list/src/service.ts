@@ -6,7 +6,7 @@ import { fits, isServing, publish, serviceState } from "./issue.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as results from "./results.ts";
 import { AI_LIST_ROUTES, SEALED_MAX } from "./routes.ts";
-import { day, digest, nothing, type Reader, readAs, record, said } from "./shapes.ts";
+import { day, digest, nothing, orNull, type Reader, readAs, record, said } from "./shapes.ts";
 import * as standings from "./standings.ts";
 import type { Maker, ServiceStart } from "./state.ts";
 import { ServiceState } from "./state.ts";
@@ -51,6 +51,7 @@ const ACTS: { readonly [N in keyof ListActs]: Act } = {
   setFacts: changes(standings.listFacts, ({ state, maker }, given) =>
     standings.setFacts(state, maker, given, () => fits(state)),
   ),
+  statedFacts: looks(nothing, ({ state }) => accept(standings.heldFacts(state))),
   // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
   admitAi: changes(
     record<{ ai: AiId; model: string }>({ ai: said, model: said }),
@@ -63,7 +64,7 @@ const ACTS: { readonly [N in keyof ListActs]: Act } = {
     true,
   ),
   mark: changes(standings.marked, ({ state, maker }, given) => standings.mark(state, maker, given)),
-  waitingResults: looks(nothing, ({ state }) => accept(results.waitingResults(state))),
+  waitingResults: looks(orNull(receipt), ({ state }, after) => results.waitingResults(state, after)),
   takeSealed: looks(receipt, ({ state }, given) => results.takeSealed(state, given)),
   recordResult: changes(results.resultGiven, ({ state, maker }, given) =>
     results.recordResult(state, maker, given, (ai) => fits(state, ai)),

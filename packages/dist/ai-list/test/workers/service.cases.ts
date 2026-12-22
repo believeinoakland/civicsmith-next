@@ -106,6 +106,14 @@ export const Cases = casesObject({
     );
   },
 
+  "what is stated is answered as it was set, candidates with it, to those who keep the list alone": async (state) => {
+    const made = await bench(state);
+    assert.deepEqual(value(await made.keeper.statedFacts()), { providers: [], plans: [], ais: [] });
+    value(await made.keeper.setFacts(facts()));
+    assert.deepEqual(value(await made.keeper.statedFacts()), facts());
+    refused(await listActs(made.reach, "guessed").statedFacts(), "not_authorised");
+  },
+
   "with no list key nothing is published, and what was decided stands": async (state) => {
     const made = await bench(state, { hasKey: false });
     value(await made.keeper.setFacts(facts()));
@@ -518,8 +526,17 @@ export const Cases = casesObject({
       assert.equal(await send({ what: "test_results", sealed }), false);
     for (let i = 0; i < 1000; i++) await made.send(`sealed-${i}`);
     assert.equal(await send({ what: "test_results", sealed: "one-more" }), false);
-    assert.equal(value(await made.keeper.waitingResults()).length, 100);
-    const [first] = value(await made.keeper.waitingResults());
+    const waiting = value(await made.keeper.waitingResults());
+    assert.equal(waiting.length, 100);
+    const [first] = waiting;
+    const seen = new Set(waiting.map((held) => held.receipt));
+    for (let last = waiting.at(-1); last !== undefined; ) {
+      const next = value(await made.keeper.waitingResults({ receipt: last.receipt }));
+      for (const { receipt } of next) seen.add(receipt);
+      last = next.at(-1);
+    }
+    assert.equal(seen.size, 1000);
+    refused(await made.keeper.waitingResults({ receipt: NOWHERE }), "receipt_unknown");
     value(await made.keeper.discardSealed({ receipt: first?.receipt ?? NOWHERE }));
     assert.equal(await send({ what: "test_results", sealed: "one-more" }), true);
   },
