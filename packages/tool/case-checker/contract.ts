@@ -340,6 +340,20 @@ export type CalculationParts =
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
   | { readonly on: "binding"; readonly sheet: string; readonly range: string; readonly cell: string };
 
+/** Why a timestamp does not hold: it cannot be read; it is for other bytes; it gives another time than the case states;
+ *  or it is of an unnamed source's material and its own time falls on the first day that came in, or an earlier one,
+ *  whatever day the case states for it, and so could tell the hour, which the case tells no one. That day is the
+ *  earliest of the source's receipts, of the project's record of the material and, of an account, of its author's own
+ *  word; where there is none, the earliest of the hops of custody whose maker is withheld; and where those state no day
+ *  either, this is not judged here. A timestamp not faulted so may still tell an hour: one of a later day may be the
+ *  first that was asked, answered late, or be of a later handing over, and its file does not say. What the case itself
+ *  states that tells the hour is `hour_told`, a publication check. */
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+// canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+export type TimestampFault = "malformed" | "other_bytes" | "other_time" | "tells_hour";
+
 /** Something of the case that is not as it is said to be. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
@@ -374,17 +388,14 @@ export type Difference =
   /** A photo's carried copy is a picture other than the one the case states, or is no picture that can be read. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | { readonly code: "picture_differs"; readonly material: Sha256Hex; readonly why: "other_pixels" | "not_a_picture" }
-  /** A timestamp is not one that can be read, is for other bytes, or gives another time than the case states; or it is of
-   *  an unnamed source's material and its own time falls on or before the first day that came in, whatever day the case
-   *  states for it, so that it tells the hour. What the case itself states that tells the hour is `hour_told`, a
-   *  publication check. */
+  /** A timestamp does not hold, and why. */
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | {
       readonly code: "timestamp_differs";
       readonly material: Sha256Hex;
       readonly attestation: number;
-      readonly why: "malformed" | "other_bytes" | "other_time" | "tells_the_hour";
+      readonly why: TimestampFault;
     }
   /** A calculation does not recompute as the case states it. The case may state (`CaseCalculation.recomputed`) that it
    *  `differs`, which covers its results, the engine's refusal of it, or a binding that is itself stated not to agree;

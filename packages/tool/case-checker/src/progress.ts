@@ -11,6 +11,7 @@ import type {
   EntryUnreadable,
   OpenCaseFile,
   SignatureFault,
+  TimestampFault,
   Unconfirmed,
 } from "../contract.ts";
 import { CHECKER_VERSIONS } from "./versions.ts";
@@ -37,7 +38,7 @@ export type Judged =
       readonly is: "token";
       readonly attestations: readonly {
         readonly at: number;
-        readonly why: "malformed" | "other_bytes" | "other_time" | "tells_the_hour" | null;
+        readonly why: TimestampFault | null;
       }[];
     };
 

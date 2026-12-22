@@ -378,11 +378,14 @@ export const day = (written: string): CaseDay => written as CaseDay;
 /** Material in the order of its digests, as a case with an unnamed source lists it. */
 export const inOrder = (...materials: readonly Material[]): readonly Material[] =>
   [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
-/** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them. They held
- *  nothing to clean. */
+/** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them; or on
+ *  the days given, of the source's receipts and, for each hop of custody, whether the source made it and its day. They
+ *  held nothing to clean. */
 export const unnamedMinutes = (
   attestations: Extract<Material, { readonly source: UnnamedSource }>["attestations"],
   earlierTimestamp: EarlierTimestamp = "none",
+  receipts: readonly string[] = ["2024-03-05"],
+  custody: readonly (readonly [by: "source" | "clerk", day: string | null])[] = [["source", "2024-03-05"]],
 ): Material => {
   const withheld = { withheld: true, reason: "They fear for their job" } as const;
   return {
@@ -391,10 +394,18 @@ export const unnamedMinutes = (
     document: MINUTES_ID as Id<string>,
     title: "Minutes of the Port Board",
     text: null,
-    custody: [{ who: withheld, did: "handed it over", day: day("2024-03-05") }],
+    custody: custody.map(([by, on]) => ({
+      ...(by === "source"
+        ? { who: withheld, did: "handed it over" }
+        : { who: { named: "City Clerk" }, did: "published it" }),
+      day: on === null ? null : day(on),
+    })),
     travels: { as: "cleaned_copy", copy: MINUTES, nothingToClean: true },
     author: { named: "City Clerk" },
-    source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: day("2024-03-05") }] },
+    source: {
+      ...withheld,
+      receipts: receipts.map((on) => ({ fingerprint: digest(`a receipt of ${on}`), day: day(on) })),
+    },
     origin: null,
     archivedCopy: null,
     attestations,

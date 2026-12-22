@@ -15,7 +15,7 @@ import type {
   ProfileGuideRef,
   ProfileGuides,
 } from "../contract.ts";
-import { giveShown, giveTo, type Held, inOrder, type Listed, pageOf, sizeOf, type Viewer, viewerOf } from "./held.ts";
+import { giveShown, giveTo, type Held, inOrder, type Listed, pageOf, type Viewer, viewerOf } from "./held.ts";
 import { actionKey, withheld } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { GuidesState } from "./state.ts";
@@ -210,7 +210,6 @@ function* listed(
     for (const one of inOrder(state, from.part === part ? from.after : 0, batch))
       yield {
         position: positionOf(state, one, kind, part),
-        size: sizeOf(one),
         item: () => giveShown(state, viewer, one),
       };
   };

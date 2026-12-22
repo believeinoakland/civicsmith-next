@@ -93,7 +93,7 @@ The three changed packages, run once, all passing. `slice/public-read` and the o
 - **`substrate/obligations` and `substrate/traverse`:** a connection derived from obligations gives an instant as its as-of date, and `traverse` accepts one. A leg on it can't be published until it is made with a day, which both already accept.
 
 ## Landing, 22 December 2026
-`origin/main` merged with no conflict. The tree typechecks. No test was run again: beside this branch, `main` changed only the wording and one type of `kernel/store`'s contract, and what changed here is a contract with no code.
+`origin/main` merged twice. Pull request 215 had meanwhile given `tool/case-checker` its own fault for a timestamp that could tell the hour. The two are one now: its name and type (`TimestampFault`, `tells_hour`, where this report says `tells_the_hour`) and its rule for a source with no receipt, by their own hops of custody; and this branch's days of the project and of an account's author, judged whatever day the case states. The tests of both are kept. The tree typechecks. Only the checker's tests were run again, since both sides changed its code.
 
 **Changed here.** `slice/import`'s contract takes the deletion its own document foresaw (`import.md`, "Comes with"): `PublisherMove` gains `deleted`, `PublisherStanding` gains `deleted`, and an acceptance is raised as `deleted_by_publisher`. This team's copy stays. A docket item's code, `entry_deletion`, came by itself.
 

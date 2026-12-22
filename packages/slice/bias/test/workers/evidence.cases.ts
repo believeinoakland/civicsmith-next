@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  debtsRaised,
   type EvidenceFeedPosition,
   evidenceFallen,
   keepStatement,
@@ -13,6 +14,7 @@ import {
   reviseBiasSet,
   type SetWritten,
   type StatementEvidence,
+  stampLens,
   statementEvidence,
   withdrawBiasAdoption,
 } from "../../contract.ts";
@@ -22,8 +24,10 @@ import {
   adoptedSet,
   BUDGET,
   content,
+  finished,
   fireOnce,
   inForce,
+  metered,
   nth,
   OVERSIGHT,
   refusedWith,
@@ -70,6 +74,23 @@ const keep = async (w: World, set: SetWritten, over: Record<string, unknown> = {
 };
 
 export const Cases = casesObject({
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  "reading what was raised or fell writes nothing, the first time a position is made included": async (given) => {
+    const { state, rowsWritten } = metered(given);
+    const w = await world(state);
+    const old = stampLens(w.bias, w.ctx.scheduler, null);
+    await inForce(w, [measured()]);
+    finished(w, "r1", old);
+    await fireOnce(w);
+    await computed(w, 1, 41);
+    const before = rowsWritten();
+    assert.ok(before > 0);
+    const [debts, evidence] = [debtsRaised(w.bias, w.ctx.ann, null, 5), fallen(w)];
+    assert.deepEqual([debts.debts.length, evidence.fallen.length], [1, 1]);
+    assert.ok(debts.next !== null && evidence.next !== null);
+    assert.equal(rowsWritten(), before);
+  },
+
   // canon:q38tsa — A measure is reported whichever way it cuts
   // canon:s8eqge — A measure never edits the statement
   "a measure is computed once its set is adopted, and again on its cadence, both standings shown": async (state) => {

@@ -454,8 +454,8 @@ test("a timestamp on an unnamed source's document is held to the day stated, by 
   assert.deepEqual(await under("20240306235959.999Z", "2024-03-06"), []);
   assert.deepEqual(await under("20240307000000Z", "2024-03-06"), ["other_time"]);
   // The token asked at receipt is told by its own time, whether or not the case owns to its day.
-  assert.deepEqual(await under("20240305140503Z", "2024-03-06"), ["tells_the_hour"]);
-  assert.deepEqual(await under("20240305140503Z", "2024-03-05"), ["tells_the_hour", "hour_told"]);
+  assert.deepEqual(await under("20240305140503Z", "2024-03-06"), ["tells_hour"]);
+  assert.deepEqual(await under("20240305140503Z", "2024-03-05"), ["tells_hour", "hour_told"]);
 });
 
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -528,6 +528,48 @@ test("an edition whose predecessor was deleted recreates as any other does", asy
   });
   const check = await checkOf(second);
   assert.deepEqual([check.differs, results(check)["lease"]], [[], "recreated"]);
+});
+
+// canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops", async () => {
+  type Came = [receipts?: Parameters<typeof unnamedMinutes>[2], custody?: Parameters<typeof unnamedMinutes>[3]];
+  const under = async (stamped: string, stated: string, ...[receipts, custody]: Came) => {
+    const token = tokenOver(MINUTES, stamped);
+    const attestation = { by: "timestamp", authority: "An authority", day: day(stated), token: digest(token) } as const;
+    const check = await checkOf(
+      caseOf({
+        materials: [
+          unnamedMinutes([attestation], "none", receipts ?? ["2024-03-04"], custody ?? [["source", "2024-03-04"]]),
+          leaseDocument(),
+        ],
+      }),
+      {
+        bytes: [token],
+      },
+    );
+    return of(check, "lease").differs.flatMap((one) => (one.code === "timestamp_differs" ? [one.why] : []));
+  };
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240305235959.999Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240306000000Z", "2024-03-05"), ["other_time"]);
+  // The source handed it over on the 4th, so a timestamp of that day could tell the hour.
+  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), ["tells_hour"]);
+  assert.deepEqual(await under("20240303120000Z", "2024-03-03"), ["tells_hour"]);
+  // Handed over more than once, it first came in on the earliest day, wherever that is listed.
+  const days = ["2024-03-08", "2024-03-04", "2024-03-06"];
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", days), ["tells_hour"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05", days), []);
+  // A source who left no receipt is judged by the days of their own hops, and of nobody else's.
+  const hops = [
+    ["clerk", "2024-03-01"],
+    ["source", "2024-03-06"],
+    ["source", "2024-03-04"],
+  ] as const;
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", [], hops), ["tells_hour"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05", [], hops), []);
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", [], [["source", null]]), []);
 });
 
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
