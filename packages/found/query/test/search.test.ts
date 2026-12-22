@@ -198,7 +198,7 @@ function walked(held: readonly Held[], ask: Partial<PageAsk<string>>, look: Part
   return assert.fail("the pages never ended");
 }
 
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 test("pages follow each other in either order, equal records by their id and those with no value last both ways", () => {
   const held = [{ id: "a", n: 2 }, { id: "b" }, { id: "c", n: 1 }, { id: "d", n: 2 }, { id: "e", n: null }];
   assert.deepEqual(walked(held, {}), [

@@ -161,6 +161,105 @@ test("the union of a document's ranges equals the whole reading's metadata, page
   assert.equal(r.imagesWhy.code, "xobject-unresolvable");
 });
 
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a document's links come with the pages that make them, the files attached to the whole with the first page, and together are the whole reading's", async () => {
+  const link = (action: string) => `<< /Type /Annot /Subtype /Link /Rect [30 690 200 720] ${action} >>`;
+  const bytes = doc(
+    [
+      { content: T("alpha"), extra: "/Annots [30 0 R 31 0 R]" },
+      { content: T("beta") },
+      { content: T("gamma"), extra: "/Annots [32 0 R 33 0 R]" },
+    ],
+    {
+      objs: {
+        1: "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(kept.txt) 41 0 R] >> >> >>",
+        30: link("/A << /S /URI /URI (https://example.org/) >>"),
+        31: link("/Dest [104 0 R /Fit]"),
+        32: link("/A << /S /Launch >>"),
+        33: "<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 1 1] /Contents (note.txt) /FS 41 0 R >>",
+        40: { dict: "/Type /EmbeddedFile", data: "kept" },
+        41: "<< /Type /Filespec /F (kept.txt) /EF << /F 40 0 R >> >>",
+      },
+    },
+  );
+  const whole = await readPdf(bytes);
+  assert.deepEqual(
+    whole.links.map((l: any) => [l.partition, l.source?.page ?? null]),
+    [
+      ["deferred", 0],
+      ["anchor", 0],
+      ["undetermined", 2],
+      ["intra", 2],
+      ["intra", null],
+    ],
+  );
+  assert.equal(whole.links[0].anchor.text, "alpha");
+  const open = await openPdfRange(bytes);
+  const inOrder = (links: any[]) => [...links.filter((l) => l.source), ...links.filter((l) => !l.source)];
+  for (const n of [1, 2, 3]) {
+    const links: any[] = [];
+    for (let from = 0; from < 3; from += n) links.push(...(await open.range({ from, count: n })).links);
+    assert.deepEqual(inOrder(links), whole.links, `partition ${n}`);
+  }
+  assert.deepEqual((await open.range({ from: 1, count: 1 })).links, []);
+  assert.deepEqual((await open.range({ from: 0, count: 0 })).links, [], "a range of no pages gives none twice");
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("very many links end a range before the page that would pass what one lists, and one page of more is read whole", async () => {
+  const annots = (n: number) => `/Annots [${"30 0 R ".repeat(n)}]`;
+  const objs = {
+    30: "<< /Type /Annot /Subtype /Link /Rect [30 690 200 720] /A << /S /URI /URI (https://example.org/) >> >>",
+  };
+  const bytes = doc(
+    [
+      { content: T("one"), extra: annots(40_000) },
+      { content: T("two"), extra: annots(25_536) },
+      { content: T("three"), extra: annots(1) },
+      { content: T("four"), extra: annots(70_000) },
+      { content: T("five") },
+    ],
+    { objs },
+  );
+  const open = await openPdfRange(bytes);
+  const got: [number, number][] = [];
+  for (let from = 0; from < 5; ) {
+    const r = await open.range({ from });
+    got.push([r.count, r.links.length]);
+    from += r.count;
+  }
+  assert.deepEqual(got, [
+    [2, 65_536],
+    [1, 1],
+    [2, 70_000],
+  ]);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("the files attached to the whole count as links of its first page, so they end its range sooner", async () => {
+  const page = (text: string, n: number) => ({ content: T(text), extra: `/Annots [${"30 0 R ".repeat(n)}]` });
+  const open = await openPdfRange(
+    doc([page("one", 1), page("two", 35_535), page("three", 1)], {
+      objs: {
+        1: `<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [${"(a) 41 0 R ".repeat(30_000)}] >> >> >>`,
+        30: "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (https://example.org/) >> >>",
+        40: { dict: "/Type /EmbeddedFile", data: "kept" },
+        41: "<< /Type /Filespec /F (kept.txt) /EF << /F 40 0 R >> >>",
+      },
+    }),
+  );
+  const got: [number, number][] = [];
+  for (let from = 0; from < 3; ) {
+    const r = await open.range({ from });
+    got.push([r.count, r.links.length]);
+    from += r.count;
+  }
+  assert.deepEqual(got, [
+    [2, 65_536],
+    [1, 1],
+  ]);
+});
+
 test("maxBytes is judged against each page's own decoded size: a heavy page among light ones is a range of its own", async () => {
   const unit = T("w") + "\n";
   const heavy = flate(unit.repeat(2000)); // about 2000 * 33 decoded bytes

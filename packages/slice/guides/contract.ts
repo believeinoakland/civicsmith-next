@@ -813,8 +813,9 @@ export type ProcedureLabel = "legal_information_not_legal_advice";
 
 /** A profile's procedure guide: what names it, by the first profile that gives it; its routes in the profile's order;
  *  whether it was researched or ruled; and each profile that gives it with the basis it states, as the profile writes
- *  it, which says when its source was read or that it has not yet been read again; and why the assistant would not be
- *  given it now, or `null`. */
+ *  it, which says when its source was read or that it has not yet been read again, and the date (`YYYY-MM-DD`) by which
+ *  that profile says the guide is to be confirmed again, or `null` where it names none; and why the assistant would not
+ *  be given it now, or `null`. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
@@ -823,7 +824,11 @@ export type ProfileGuide = {
   readonly items: readonly ProcedureItem[];
   readonly status: "researched" | "ruled";
   readonly withheldFromAssistant: WithheldFromAssistant | null;
-  readonly bases: readonly { readonly profile: ProfileId; readonly basis: string }[];
+  readonly bases: readonly {
+    readonly profile: ProfileId;
+    readonly basis: string;
+    readonly confirmBy: string | null;
+  }[];
 };
 
 /** What one profile says of a kind of action: that it follows a procedure or none, and the basis it states. */

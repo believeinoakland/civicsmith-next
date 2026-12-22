@@ -1250,13 +1250,17 @@ export type PublishedFiles = "published";
  *  file no row of its own names never removes another's, though both made the same bytes. */
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
 export type DerivedFiles = "derived";
-/** Which of a team's three file stores: they are never mixed, even where one bucket holds them all. */
+/** The files another team published and this team brought in, held as that team made them: none is ever taken for a
+ *  capture or for this team's own publication. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export type ImportedFiles = "imported";
+/** Which of a team's four file stores: they are never mixed, even where one bucket holds them all. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
-export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles;
+export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles | ImportedFiles;
 
-/** A team's captured files, its published files or those one package derived from captured ones, held outside the
- *  record by the digest of their bytes: what is read under a digest was put under it as the bytes it is the digest of.
- *  Opened by the composition root alone, which gives each to the package that owns those files. */
+/** A team's captured files, its published files, those it imported or those one package derived from captured ones, held
+ *  outside the record by the digest of their bytes: what is read under a digest was put under it as the bytes it is the
+ *  digest of. Opened by the composition root alone, which gives each to the package that owns those files. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type FileStore = Branded<object, "FileStore">;
 
@@ -1282,12 +1286,12 @@ export const openFiles: {
   (binding: unknown, name: StoreName, kind: DerivedFiles, keeper: PackageName): Outcome<FileStore, BindingUnusable>;
 } = openFilesImpl;
 
-/** Takes a file store and returns which of the team's three it is, so that a package given the wrong one says so at
+/** Takes a file store and returns which of the team's four it is, so that a package given the wrong one says so at
  *  startup and not at the first file. */
 export const fileKindOf: (files: FileStore) => FileKind = fileKindOfImpl;
 
-/** Takes a file store and returns the package whose space of derived files it is, or `null` for the captured and the
- *  published, so that a package given another's says so at startup, before it removes any. */
+/** Takes a file store and returns the package whose space of derived files it is, or `null` for any other, so that a
+ *  package given another's says so at startup, before it removes any. */
 export const fileKeeperOf: (files: FileStore) => PackageName | null = fileKeeperOfImpl;
 
 /** The file was stored. */

@@ -217,12 +217,12 @@ function keptWithTrailing(
   return null;
 }
 
-/** A zlib stream decoded by the platform, each chunk handed to `sink` and none kept: its length; `{ over }` as soon as
+/** A zlib stream decoded by the platform, each chunk handed to `sink`, awaited, and none kept: its length; `{ over }` as soon as
  *  it passes `cap`; null when the decoder refuses it (what `sink` took is then not to be used). */
 export async function streamInflated(
   u8: Uint8Array,
   cap: number,
-  sink: (chunk: Uint8Array) => void,
+  sink: (chunk: Uint8Array) => Promise<void>,
 ): Promise<{ readonly total: number } | { readonly over: number } | null> {
   const reader = inflatingReader(u8, "deflate");
   let total = 0;
@@ -235,7 +235,7 @@ export async function streamInflated(
         await reader.cancel().catch(() => {});
         return { over: total };
       }
-      sink(r.value);
+      await sink(r.value);
     }
   } catch {
     return null;
