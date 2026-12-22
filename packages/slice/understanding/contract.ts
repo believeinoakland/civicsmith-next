@@ -257,8 +257,8 @@ export type ActId = Branded<string, "ActId">;
  *  machine's draft of them, or `null`. The words are the member's either way. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Written = { readonly act: ActId; readonly words: string | null; readonly drafted: DraftMark | null };
-/** A text as an act is given it: the words, and the mark of a machine's draft of them, or `null`. An act of several texts
- *  is given a mark for each. */
+/** A text as an act is given it: the words, and the mark of a machine's draft of them, or `null`. An act of several
+ *  texts is given a mark for each. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
 /** What the act replaces has changed since the member read it (`was`). Nothing is written: they read it again. */
@@ -341,12 +341,12 @@ export type HypothesisSaid = {
   readonly acknowledged: readonly string[];
 };
 
-/** Takes a question; the project the member is working in, or `null`; what they suppose; and the noticed finding they
- *  hold it from, or `null`; and holds it as theirs. It needs no evidence and asks for none. Only those who see
- *  everything it names, or named in any earlier form, see it. While the project named is hidden, only those who see its thinking see the hypothesis,
- *  whoever sees the question; naming one needs the member to have joined it. A supposed cause is a hypothesis like
- *  any other: it writes no relation between events, and reaches a published case only as evidence shows it. Rung:
- *  reversible. */
+/** Takes a question; the project the member is working in, or `null`; what they suppose; and the noticed finding
+ *  they hold it from, or `null`; and holds it as theirs. It needs no evidence and asks for none. Only those who see
+ *  everything it names, or named in any earlier form, see it. While the project named is hidden, only those who see
+ *  its thinking see the hypothesis, whoever sees the question; naming one needs the member to have joined it. A
+ *  supposed cause is a hypothesis like any other: it writes no relation between events, and reaches a published case
+ *  only as evidence shows it. Rung: reversible. */
 // canon:46z4a8 — A hypothesis is held inside an inquiry, labeled as a hypothesis and as the member's, with no grade
 // canon:0d4fj5 — Only a member holds a hypothesis
 // canon:zmem1h — Reasoning is free and the gate is at the act
@@ -440,8 +440,9 @@ export type HypothesisAct = {
     readonly about: readonly Matter[];
   } | null;
 };
-/** Takes a hypothesis, a position (or `null`) and a limit, and answers it with all that was done on it, newest first, to
- *  its first holding. None is ever left out, since whoever sees a hypothesis sees everything any form of it named. */
+/** Takes a hypothesis, a position (or `null`) and a limit, and answers it with all that was done on it, newest
+ *  first, to its first holding. None is ever left out, since whoever sees a hypothesis sees everything any form of
+ *  it named. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
 export declare const readHypothesis: Op<
@@ -480,10 +481,10 @@ export type Bearing = {
 };
 /** The question holds no such leg, or the call may not see it; the items name it. */
 export type LegUnknown = "leg_unknown";
-/** Takes a hypothesis that is held, what bears on it, how, or `null` to take the member's own judgment back, and why,
- *  or `null`; and records it as theirs, in place of what they said of the same pair before, which stays in the
- *  record (`wordsKept`). Each member's stands beside the others'. It is no leg, gives nothing a role and moves no strength. Rung:
- *  reversible. */
+/** Takes a hypothesis that is held, what bears on it, how, or `null` to take the member's own judgment back, and
+ *  why, or `null`; and records it as theirs, in place of what they said of the same pair before, which stays in the
+ *  record (`wordsKept`). Each member's stands beside the others'. It is no leg, gives nothing a role and moves no
+ *  strength. Rung: reversible. */
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 export declare const sayBearing: Op<
@@ -508,8 +509,8 @@ export type SideBySideMiscounted = "side_by_side_miscounted";
  *  evidence.
  *
  *  The legs come first, in the order they were cited, then the rest in the order first weighed; within a row, the
- *  judgments go by the hypotheses as they were named, then the oldest first. Nothing else moves a row or a judgment: not
- *  what a leg does to the question, nor how anything was judged to bear, nor that nobody weighed it. */
+ *  judgments go by the hypotheses as they were named, then the oldest first. Nothing else moves a row or a judgment:
+ *  not what a leg does to the question, nor how anything was judged to bear, nor that nobody weighed it. */
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
@@ -532,8 +533,8 @@ export declare const weighSideBySide: Op<
 // ---- the system's own hypotheses ----
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
- *  `null`; what it supposes; how it was worked out, in the proposer's words; and each thing it was worked out from, with
- *  what that contributes. The assistant names no project, since its run says it, and one it names is refused as
+ *  `null`; what it supposes; how it was worked out, in the proposer's words; and each thing it was worked out from,
+ *  with what that contributes. The assistant names no project, since its run says it, and one it names is refused as
  *  malformed. It has no place for how likely, important or suspicious anything is. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 export type HypothesisProposal = {
@@ -570,9 +571,9 @@ export type Unmeasured = "unmeasured";
 
 /** Takes a proposal and holds it apart, as the system's where the assistant sent it, and as a member's where one did
  *  in their own session. It is nobody's hypothesis, joins nothing and is in no walk, until a member takes it up. One
- *  made in a run over a hidden project, or by a member from one, is kept to that project: while it is hidden, only those
- *  who see its thinking see the proposal, and only `takeUpHypothesisForTeam` opens it. Admitted to a member's session and
- *  to the assistant. */
+ *  made in a run over a hidden project, or by a member from one, is kept to that project: while it is hidden, only
+ *  those who see its thinking see the proposal, and only `takeUpHypothesisForTeam` opens it. Admitted to a member's
+ *  session and to the assistant. */
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -653,8 +654,8 @@ export declare const readHypothesisProposal: Op<
   ArgumentsMalformed | ProposalUnknown,
   "look"
 >;
-/** What a member states in place of a proposal's words, edited or their own: its kind and words; the two things it joins,
- *  or `null`; and what else it is about. The question stays the proposal's, as does how it was worked out. */
+/** What a member states in place of a proposal's words, edited or their own: its kind and words; the two things it
+ *  joins, or `null`; and what else it is about. The question stays the proposal's, as does how it was worked out. */
 export type HypothesisTaken = {
   readonly kind: HypothesisKind;
   readonly statement: string;
@@ -688,8 +689,8 @@ export declare const takeUpHypothesis: Op<
   "authored"
 >;
 /** Takes a proposal kept to a hidden project, how it is taken up, why, and the persons in no public role the member
- *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names, and saying
- *  nothing of the project. Who may see the proposal may. Rung: reasoned; it can never be undone. */
+ *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names, and
+ *  saying nothing of the project. Who may see the proposal may. Rung: reasoned; it can never be undone. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
@@ -795,8 +796,8 @@ export declare const noteToShare: (
 export type CauseId = Branded<string, "CauseId">;
 
 /** Why a finding is to be looked at again: what became of something it rests on, or of itself, a closed list. What a
- *  newer copy of a cited document, or a new reading of it, changes is no cause here: `slice/inquiry` tells whoever cited
- *  it, and says it of the leg. */
+ *  newer copy of a cited document, or a new reading of it, changes is no cause here: `slice/inquiry` tells whoever
+ *  cited it, and says it of the leg. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Cause = {
@@ -889,9 +890,9 @@ export type Cause = {
   | { readonly why: "conflict_found"; readonly edition: EditionRef; readonly candidate: CandidateId }
   | { readonly why: "conflict_found_unseen"; readonly edition: EditionRef; readonly project: Id<string> }
 );
-/** Why a cause stands, as its code alone. The two that end in `_unseen` are told as `slice/contradiction` tells them: to
- *  the session of a member taking part in the project named, and to nobody else, the assistant included. To any other
- *  call such a cause is not there, standing or closed. */
+/** Why a cause stands, as its code alone. The two that end in `_unseen` are told as `slice/contradiction` tells
+ *  them: to the session of a member taking part in the project named, and to nobody else, the assistant included. To
+ *  any other call such a cause is not there, standing or closed. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:m3nb22 — A count is a disclosure
 export type CauseCode = Cause["why"];
@@ -909,10 +910,10 @@ export type CauseClosed = {
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export type Unread = { readonly leg: LegKey; readonly target: AsData<LegTarget> };
 /** What is to be looked at again in one question: the causes that stand, the newest first; and what could not be
- *  read. With both empty, everything the call may see was read, and none of the causes here stands. That says nothing of
- *  a cited passage that a newer copy or a new reading of its document changed or lost: `slice/inquiry` tells of those,
- *  and whoever says from this that a finding is unaffected asks it too. A cause reached only through what the call may
- *  not see, a later norm it may not see among them, is left out, unsaid. */
+ *  read. With both empty, everything the call may see was read, and none of the causes here stands. That says
+ *  nothing of a cited passage that a newer copy or a new reading of its document changed or lost: `slice/inquiry`
+ *  tells of those, and whoever says from this that a finding is unaffected asks it too. A cause reached only through
+ *  what the call may not see, a later norm it may not see among them, is left out, unsaid. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:zj8j2j — The obligation is derived on read from facts about the target
@@ -1192,9 +1193,9 @@ export type GoalState = "open" | "closed";
 /** A goal: what it says; what bounds it, in the member's words, by which it will be known to be over; the aspiration
  *  it is pursued under, or `null` for none and for one the call may not see alike; the projects whose objectives a
  *  member said it breaks into, of those the call may learn of, with who said so, when and why; who declared it and
- *  when; when its own words last changed or it was closed; and, once closed, why, by whom and when. An objective linked or
- *  taken off moves no date of the goal's and has its own, so that one of a hidden project leaves every answer to an
- *  outsider as it was. It has no progress of its own: its objectives do. Every member sees every goal. */
+ *  when; when its own words last changed or it was closed; and, once closed, why, by whom and when. An objective
+ *  linked or taken off moves no date of the goal's and has its own, so that one of a hidden project leaves every
+ *  answer to an outsider as it was. It has no progress of its own: its objectives do. Every member sees every goal. */
 // canon:m3nb22 — A count is a disclosure
 // canon:2ymgp9 — Goal
 // canon:rzh4br — A member declares a goal
@@ -1237,7 +1238,8 @@ export declare const declareGoal: Op<
   "authored"
 >;
 /** Takes a goal, what it is and what bounds it now, why, the persons they mean to name, and the act that wrote the
- *  statement they read; and revises it, the earlier words staying in the record (`wordsKept`). Any contributing member may. Rung: reversible. */
+ *  statement they read; and revises it, the earlier words staying in the record (`wordsKept`). Any contributing
+ *  member may. Rung: reversible. */
 export declare const reviseGoal: Op<
   {
     readonly goal: string;
@@ -1308,9 +1310,9 @@ export declare const recordDeadEnd: Op<
   ActRefused | PositionCode | AspirationUnknown | NotYourAspiration | TextMalformed,
   "authored"
 >;
-/** One thing an aspiration's pursuit left: what; when; by whom, `null` for the system; in which project, `null` for one
- *  done outside any and never for one that is withheld; and the words or the thing it is about. The first kinds are this package's; the rest are told by the packages that
- *  keep them (`registerPursuitSource`). */
+/** One thing an aspiration's pursuit left: what; when; by whom, `null` for the system; in which project, `null` for
+ *  one done outside any and never for one that is withheld; and the words or the thing it is about. The first kinds
+ *  are this package's; the rest are told by the packages that keep them (`registerPursuitSource`). */
 // canon:z0917b — Pursuit record
 export type PursuitEntry = {
   readonly at: Instant;
@@ -1329,9 +1331,9 @@ export type PursuitEntry = {
  *  it where the project's objective serves a goal under the aspiration. It gives no figure of how far anything has
  *  come.
  *
- *  An entry is given whole or left out whole, unsaid. What a project adopted, deferred or set aside, and a dead end it
- *  met, is given only to those who may read that project's thinking, whether it is hidden or not; that its objective was
- *  linked or taken off, to those who may learn of it. */
+ *  An entry is given whole or left out whole, unsaid. What a project adopted, deferred or set aside, and a dead end
+ *  it met, is given only to those who may read that project's thinking, whether it is hidden or not; that its
+ *  objective was linked or taken off, to those who may learn of it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:m3nb22 — A count is a disclosure
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
@@ -1401,12 +1403,12 @@ export type NoticedDecision = {
   readonly question: QuestionId | null;
   readonly foundSince: boolean;
 };
-/** A finding nobody asked for, as a proposal and never an assertion: its key; where it comes from, and which check at
- *  which version, or, for something overdue, which obligation, by its id, with no version, each overdue occurrence of it
- *  being an instance; the project the check ran for, or `null`; what it found alike, at most 200, the newest first, and
- *  whether there is more; how it was derived, and out of what it counts; the share of false alarms its check was
- *  measured at, `null` for one that is a plain derivation; its grade, `null` for a signal, which carries none; the
- *  level it looked at; and the last decision of the project asked for, or `null`. */
+/** A finding nobody asked for, as a proposal and never an assertion: its key; where it comes from, and which check
+ *  at which version, or, for something overdue, which obligation, by its id, with no version, each overdue
+ *  occurrence of it being an instance; the project the check ran for, or `null`; what it found alike, at most 200,
+ *  the newest first, and whether there is more; how it was derived, and out of what it counts; the share of false
+ *  alarms its check was measured at, `null` for one that is a plain derivation; its grade, `null` for a signal,
+ *  which carries none; the level it looked at; and the last decision of the project asked for, or `null`. */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
@@ -1433,12 +1435,12 @@ export type NoticedFinding = {
 export type NoticedUnknown = "noticed_unknown";
 /** Which are asked for: those no member decided on, or on which more was found since; or those last decided so. */
 export type NoticedState = "open" | NoticedDecision["did"];
-/** Takes a project the caller has joined, or `null` for what belongs to none, the states asked for or `null` for any,
- *  a position (or `null`) and a limit, and answers what was noticed, by its newest instance, the newest first: with a
- *  project, what was noticed for it, and of what belongs to none what that project has decided on; and which sources could not be
- *  read, so that an empty answer is never taken for nothing noticed. Nothing says which of them serves a goal or cuts
- *  against one, and none is moved or left out for it. Only what may be shown at its measured false-alarm rate is
- *  here. */
+/** Takes a project the caller has joined, or `null` for what belongs to none, the states asked for or `null` for
+ *  any, a position (or `null`) and a limit, and answers what was noticed, by its newest instance, the newest first:
+ *  with a project, what was noticed for it, and of what belongs to none what that project has decided on; and which
+ *  sources could not be read, so that an empty answer is never taken for nothing noticed. Nothing says which of them
+ *  serves a goal or cuts against one, and none is moved or left out for it. Only what may be shown at its measured
+ *  false-alarm rate is here. */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
 // canon:srb8az — A finding that cuts against a goal takes the same path, with the same prominence, as one that supports it
 // canon:kgchn4 — A goal may direct what is sought, and never filters what is recorded, kept or shown
@@ -1476,10 +1478,10 @@ export declare const readNoticed: Op<
   ArgumentsMalformed | PositionCode | NoticedUnknown | NoticedUnread | PositionMalformed,
   "look"
 >;
-/** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it was
- *  noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was removed, and
- *  while its check may not be shown at its measured false-alarm rate; whether it is noticed now, is no longer, or its
- *  source cannot be read; the decision; and whether that is the project's last on it. */
+/** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project
+ *  it was noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was
+ *  removed, and while its check may not be shown at its measured false-alarm rate; whether it is noticed now, is no
+ *  longer, or its source cannot be read; the decision; and whether that is the project's last on it. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check" | "version" | "project"> & {
@@ -1491,10 +1493,10 @@ export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check"
   readonly decision: NoticedDecision;
   readonly last: boolean;
 };
-/** Takes a project the caller has joined, or `null` for what was decided outside any, a finding's key or `null` for every
- *  finding, a position (or `null`) and a limit, and answers every decision made there, earlier ones too, newest first.
- *  A decision stays here whatever becomes of its check: switched off, run again and finding nothing, or replaced by a new
- *  version. A key nothing was decided on answers none. */
+/** Takes a project the caller has joined, or `null` for what was decided outside any, a finding's key or `null` for
+ *  every finding, a position (or `null`) and a limit, and answers every decision made there, earlier ones too,
+ *  newest first. A decision stays here whatever becomes of its check: switched off, run again and finding nothing,
+ *  or replaced by a new version. A key nothing was decided on answers none. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export declare const noticedDecisions: Op<
@@ -1520,7 +1522,8 @@ export type ReasonMissing = "reason_missing";
 /** Takes a noticed finding, the project deciding, or `null` outside any, what is decided and why, or `null`; and
  *  records it as the member's, for that project alone: what another decided stands, and none is told of it. Adopting
  *  it into the project's objective needs no reason; deferring it and setting it aside do. A later decision may be
- *  another, the earlier staying in the record (`noticedDecisions`), as does what the finding said when it was decided. Nothing noticed becomes evidence by any of them. Rung: reversible. */
+ *  another, the earlier staying in the record (`noticedDecisions`), as does what the finding said when it was
+ *  decided. Nothing noticed becomes evidence by any of them. Rung: reversible. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
@@ -1535,15 +1538,15 @@ export declare const decideNoticed: Op<
   ActRefused | PositionCode | NoticedUnknown | ProjectMissing | ForAnotherProject | ReasonMissing | TextMalformed,
   "authored"
 >;
-/** Takes a noticed finding, the question's words, what it is about, the project deciding, or `null` outside any, and the
- *  persons in no public role they mean to name; and opens the question, asked in that project, as `slice/inquiry`'s
- *  `openQuestion` does, with no leg. The finding is then decided as `asked`, by that project or outside any, as
- *  `decideNoticed` records it.
+/** Takes a noticed finding, the question's words, what it is about, the project deciding, or `null` outside any, and
+ *  the persons in no public role they mean to name; and opens the question, asked in that project, as
+ *  `slice/inquiry`'s `openQuestion` does, with no leg. The finding is then decided as `asked`, by that project or
+ *  outside any, as `decideNoticed` records it.
  *
  *  The question is the team's, and its origin gives an opaque name, by which `readNoticed` finds the instances for
- *  whoever may see them, and which tells of no project: neither the check's nor the one that asked. Where a
- *  question was already made of the finding in the same project, or outside any where none is named, that the member may
- *  see, that one is answered with `already`, and nothing given is written; the member who wants their own words asks by
+ *  whoever may see them, and which tells of no project: neither the check's nor the one that asked. Where a question
+ *  was already made of the finding in the same project, or outside any where none is named, that the member may see,
+ *  that one is answered with `already`, and nothing given is written; the member who wants their own words asks by
  *  `openQuestion`. What any other project asked of the same finding or check is neither answered nor told of, and a
  *  second question stands beside it. Rung: reversible. */
 // canon:19phqh — Discovery loop
@@ -1570,10 +1573,10 @@ export declare const askOfNoticed: Op<
 >;
 /** The assistant calls outside any run. */
 export type OutsideARun = "outside_a_run";
-/** Takes a finding noticed for the project the run is over, or for none, a question in the assistant's words and what it
- *  is about, and surfaces the question in the run, marked as the machine's, one for all the instances, as
- *  `slice/inquiry`'s `surfaceQuestion` does. A finding noticed for any other project is unknown to it. It decides nothing
- *  of the finding. Admitted to the assistant alone, in a run. */
+/** Takes a finding noticed for the project the run is over, or for none, a question in the assistant's words and
+ *  what it is about, and surfaces the question in the run, marked as the machine's, one for all the instances, as
+ *  `slice/inquiry`'s `surfaceQuestion` does. A finding noticed for any other project is unknown to it. It decides
+ *  nothing of the finding. Admitted to the assistant alone, in a run. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
@@ -1648,16 +1651,16 @@ export type HypothesisOfferedCode = HypothesisKind | "worked_out_from";
  *  left. Its door is `recordReevaluation`. No project sets it aside, since only a recorded re-evaluation clears it;
  *  each member may mute it.
  *
- *  *A published finding to be looked at again*, a Noticed item to the owners of the project that published it, and to
- *  nobody else: it now reads weaker, a conflict was found since, or something it rests on moved. The edition stays as
- *  it was signed. The same door.
+ *  *A published finding to be looked at again*, a Noticed item to the owners of the project that published it, and
+ *  to nobody else: it now reads weaker, a conflict was found since, or something it rests on moved. The edition
+ *  stays as it was signed. The same door.
  *
- *  *Something noticed*, a Noticed item, the machine's, one for each check and project with all it found as instances:
- *  to those who have joined the project, and where it is of none, to every member who may see it. Its doors are
- *  `decideNoticed`, `askOfNoticed` and `holdHypothesis`. It is told until that project decides, or, where it is of none,
- *  until a member decides outside any project, and again once more is found. What one project decides of something of
- *  none leaves it with the rest, who are not told; that project's own members no longer have it. It leaves too when its
- *  check no longer finds it, and what was decided stays (`noticedDecisions`).
+ *  *Something noticed*, a Noticed item, the machine's, one for each check and project with all it found as
+ *  instances: to those who have joined the project, and where it is of none, to every member who may see it. Its
+ *  doors are `decideNoticed`, `askOfNoticed` and `holdHypothesis`. It is told until that project decides, or, where
+ *  it is of none, until a member decides outside any project, and again once more is found. What one project decides
+ *  of something of none leaves it with the rest, who are not told; that project's own members no longer have it. It
+ *  leaves too when its check no longer finds it, and what was decided stays (`noticedDecisions`).
  *
  *  *A hypothesis of the system's*, a Noticed item, the machine's: to whoever is told of finds on the question. Its
  *  doors are `takeUpHypothesis`, `takeUpHypothesisForTeam` and `setHypothesisAside`. */
@@ -1710,13 +1713,13 @@ export type WordsKept = {
 /** No question, hypothesis, aspiration or goal has the id, or the call may not see it; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ThingUnknown = "thing_unknown";
-/** Takes the id of a question, a hypothesis, an aspiration or a goal, a position (or `null`) and a limit, and answers
- *  every text members wrote on it here, the replaced and the taken back among them, newest first: on a question, its
- *  re-evaluations; on a hypothesis, its own and what was said to bear on it; on an aspiration, its own, the departures
- *  from it, the judgments of its contacts and its dead ends; on a goal, its own and its links. By it whoever finds words
- *  that may not be held names the act to expunge. A text is given only where the call would see the act it belongs to,
- *  and is left out unsaid otherwise. Those of decisions on something noticed are in `noticedDecisions`, and those of a
- *  proposal in `readHypothesisProposal`. */
+/** Takes the id of a question, a hypothesis, an aspiration or a goal, a position (or `null`) and a limit, and
+ *  answers every text members wrote on it here, the replaced and the taken back among them, newest first: on a
+ *  question, its re-evaluations; on a hypothesis, its own and what was said to bear on it; on an aspiration, its
+ *  own, the departures from it, the judgments of its contacts and its dead ends; on a goal, its own and its links.
+ *  By it whoever finds words that may not be held names the act to expunge. A text is given only where the call
+ *  would see the act it belongs to, and is left out unsaid otherwise. Those of decisions on something noticed are in
+ *  `noticedDecisions`, and those of a proposal in `readHypothesisProposal`. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export declare const wordsKept: Op<
@@ -1732,11 +1735,11 @@ export type NothingThere = "nothing_there";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes the acts whose words are to go, and proposals, open or decided on, the ground and why; and removes those
- *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal loses
- *  with its words the reason it was set aside with, and one still open closes: nobody takes it up or sets it aside. A hypothesis,
- *  an aspiration or a goal whose present words went has none until it is revised. While any litigation hold stands
- *  the confidential ground waits, and the other three go on. A private note is no part of this: its author deletes
- *  it. Rung: terminal; it can never be undone. */
+ *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal
+ *  loses with its words the reason it was set aside with, and one still open closes: nobody takes it up or sets it
+ *  aside. A hypothesis, an aspiration or a goal whose present words went has none until it is revised. While any
+ *  litigation hold stands the confidential ground waits, and the other three go on. A private note is no part of
+ *  this: its author deletes it. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1755,9 +1758,10 @@ export declare const expungeWords: Op<
 >;
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground and the member, and removes the words of every hypothesis, bearing and proposal that names the document or
- *  a passage of it, of every re-evaluation of a cause it was the target of, and of every decision on something noticed
- *  that rests on it, with what the finding said, since any may repeat it; leaving a tombstone for each. A proposal still
- *  open closes, as `expungeWords` has it. It is what this package registers with `intake/capture`, where a refusal is thrown. */
+ *  a passage of it, of every re-evaluation of a cause it was the target of, and of every decision on something
+ *  noticed that rests on it, with what the finding said, since any may repeat it; leaving a tombstone for each. A
+ *  proposal still open closes, as `expungeWords` has it. It is what this package registers with `intake/capture`,
+ *  where a refusal is thrown. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export declare const forgetUnderstood: (
@@ -1793,17 +1797,17 @@ export declare const registerOpenGaps: (
   understanding: Understanding,
   reader: OpenGapReader,
 ) => Outcome<true, OpenGapsRegistered>;
-/** Takes the handle, what work is over and the project it is for, or `null` where the asker names none, and returns what
- *  it serves now: an open gap first; else an aspiration in force, where the work is over an entry it names, a question
- *  about one, or a document placed in a progression it names; else neither. With a project, the gaps are that project's,
- *  and the aspirations the team's, less those it departed from, and its own. With `null`, they are the team's and any
- *  project's, of those that draw on it where the work is over a question. Which one is not said, since none ranks above
- *  another; a member's own never counts.
+/** Takes the handle, what work is over and the project it is for, or `null` where the asker names none, and returns
+ *  what it serves now: an open gap first; else an aspiration in force, where the work is over an entry it names, a
+ *  question about one, or a document placed in a progression it names; else neither. With a project, the gaps are
+ *  that project's, and the aspirations the team's, less those it departed from, and its own. With `null`, they are
+ *  the team's and any project's, of those that draw on it where the work is over a question. Which one is not said,
+ *  since none ranks above another; a member's own never counts.
  *
  *  The composition root gives it, in each one's own shape, to every package that asks for an order of work: over a
- *  question to inquiry and steps, over a document to acquisition, and as asked to bias. Operations and following ask by
- *  the act or follow, whose own id serves no aspiration: until they offer what one is over, theirs is ordered by gaps
- *  alone. Internal: it applies no sight, orders work alone, and is told to nobody. */
+ *  question to inquiry and steps, over a document to acquisition, and as asked to bias. Operations and following ask
+ *  by the act or follow, whose own id serves no aspiration: until they offer what one is over, theirs is ordered by
+ *  gaps alone. Internal: it applies no sight, orders work alone, and is told to nobody. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
@@ -1843,10 +1847,10 @@ export declare const causesOn: (
   question: Id<string>,
   version: string | null,
 ) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>>;
-/** Takes the handle, the call's context, a project from outside, a position (or `null`) and a limit, and returns what was
- *  adopted into its objective and stands adopted, each as `noticedDecisions` answers it, so that one whose source is
- *  silent or cannot be read is here and says so; or refuses, for a caller who has not joined it as that op does. It is
- *  for `slice/projects` to show beside its gaps. */
+/** Takes the handle, the call's context, a project from outside, a position (or `null`) and a limit, and returns
+ *  what was adopted into its objective and stands adopted, each as `noticedDecisions` answers it, so that one whose
+ *  source is silent or cannot be read is here and says so; or refuses, for a caller who has not joined it as that op
+ *  does. It is for `slice/projects` to show beside its gaps. */
 // canon:t2phg0 — From aspiration to finding
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 export declare const adoptedInto: (
