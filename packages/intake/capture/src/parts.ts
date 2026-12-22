@@ -130,17 +130,22 @@ export async function takeParts(
     since = 0;
     return write(state, work, { plan, html, served });
   };
+  /** Leaves the parts as they stand, once they are written down. */
+  const stopped = (wait: number | null): PartsEnd => {
+    const outstanding = note();
+    return { work, outstanding, wait };
+  };
   const failed = (reason: string, status: number | null = null) =>
     settleFetch(plan, { outcome: "failed", status, reason, fetchedAt: state.instant() });
 
   for (;;) {
     const step = nextFetch(plan, { fence, at: state.instant() });
     if (step === null) break;
-    if (state.now() >= until) return { work, outstanding: note(), wait: null };
+    if (state.now() >= until) return stopped(null);
     const loaded = work.loads.find(({ address, held }) => held !== null && keyOf(address) === keyOf(step.url));
     if (loaded?.held) {
       const bytes = await readHeld(state, loaded.held.capture, 0, loaded.held.bytes);
-      if (bytes === null) return { work, outstanding: note(), wait: state.now() + 60_000 };
+      if (bytes === null) return stopped(state.now() + 60_000);
       const { keep: kept } = settleFetch(plan, {
         outcome: "fetched",
         bytes,
@@ -175,9 +180,9 @@ export async function takeParts(
           }
           if (visit.code === "host_held" && work.waited < HOLDS_MAX) {
             work = { ...work, waited: work.waited + 1 };
-            return { work, outstanding: note(), wait: Date.parse(visit.until) };
+            return stopped(Date.parse(visit.until));
           }
-          if (visit.code === "requests_spent") return { work, outstanding: note(), wait: null };
+          if (visit.code === "requests_spent") return stopped(null);
           if (visit.code === "visit_over" || visit.code === "host_held") {
             failed("visit_over");
             break;
@@ -188,14 +193,14 @@ export async function takeParts(
         case "host_held":
           if (work.waited < HOLDS_MAX) {
             work = { ...work, waited: work.waited + 1 };
-            return { work, outstanding: note(), wait: Date.parse(part.until) };
+            return stopped(Date.parse(part.until));
           }
           failed(part.why);
           break;
         case "requests_spent":
           settleFetch(plan, { outcome: "platform_limit" });
           work = { ...work, spent: true };
-          return { work, outstanding: note(), wait: null };
+          return stopped(null);
         case "source_refused":
           settleFetch(plan, { outcome: "failed", status: part.status, fetchedAt: state.instant() });
           break;
@@ -214,7 +219,7 @@ export async function takeParts(
           failed(part.code);
           break;
         case "no_part_left":
-          return { work, outstanding: note(), wait: null };
+          return stopped(null);
         default:
           note();
           return part.code;
@@ -247,7 +252,7 @@ export async function takeParts(
     since += 1;
     if (since >= WRITTEN_EVERY) note();
   }
-  return { work, outstanding: note(), wait: null };
+  return stopped(null);
 }
 
 const servedAs = (
