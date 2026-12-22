@@ -11,6 +11,7 @@ import type {
   Fact,
   ListedAi,
   ListedPlan,
+  Money,
   PriceLine,
 } from "../../contract.ts";
 
@@ -52,7 +53,7 @@ export const NORTH = { provider: from<AiProviderId>("north"), host: from<AiProvi
 export const SOUTHERN = { provider: from<AiProviderId>("south"), host: from<AiProviderId>("west") };
 export const CLOUD = { provider: from<AiProviderId>("cloud"), host: from<AiProviderId>("cloud") };
 
-const stated = <T extends string | boolean | readonly PriceLine[]>(value: T): Fact<T> => ({
+const stated = <T extends string | boolean | Money | readonly PriceLine[]>(value: T): Fact<T> => ({
   known: true,
   value,
   by: "provider",
@@ -100,12 +101,16 @@ export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): Lis
     signIn: null,
     guide: [{ words: { en: "Open the page." }, page: "https://north.example.com/start" }],
     money: "priced",
+    freeEachDay: null,
     trainsOnContent: null,
     terms: [],
     standing: listed,
     ...given,
   };
 }
+
+/** What the built-in AI does for nothing in a day: more than any case uses that does not say so. */
+export const FREE_EACH_DAY = dollars("1000");
 
 type Reached = ListedAi["plans"][number];
 /** A plan that reaches an AI, every check met but what a case says. */
@@ -171,7 +176,13 @@ export function listOf(given: Partial<AiList> = {}): Omit<AiList, "unread"> {
         money: "reported",
         trainsOnContent: { version: "warning-1", warning: { en: "It may read and train on what you send." } },
       }),
-      plan({ plan: BUILT_IN, provider: CLOUD.provider, kind: "built_in", ways: ["built_in"] }),
+      plan({
+        plan: BUILT_IN,
+        provider: CLOUD.provider,
+        kind: "built_in",
+        ways: ["built_in"],
+        freeEachDay: stated(FREE_EACH_DAY),
+      }),
     ],
     ais: [
       ai({ ai: LARGE }),

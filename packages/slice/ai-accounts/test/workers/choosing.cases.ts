@@ -83,12 +83,12 @@ async function two(w: World, session: string, owner: OwnerGiven) {
 }
 
 /** Uses up an account's limit of one call a day. */
-async function atLimit(w: World, session: string, account: AiAccountId, who: string) {
+async function atLimit(w: World, session: string, account: AiAccountId, who: string, ask: Partial<UseAsked> = {}) {
   await w.done(session, setLimits, {
     account,
     limits: [{ covers: "all", counts: "everyone", per: "day", amount: { in: "calls", most: 1 }, does: "stop" }],
   });
-  await w.used(session, who);
+  await w.used(session, who, {}, ask);
 }
 
 export const Cases = casesObject({
@@ -175,19 +175,29 @@ export const Cases = casesObject({
     },
 
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-  "past the first, an account that is off or does not pay for the use is not available, and is passed": async (
+  "a use switched off on the account that would pay is refused, whosever turn it is, and moves on to no other": async (
     state,
   ) => {
+    const { w, ann, project, own, projects } = await levels(state);
+    await w.done(ann, setAccountUses, { account: projects.account, uses: { ...USES, ask: false } });
+    const agreed = [{ kind: "member", member: actor("ann") }] as const;
+    const refusal = refusedWith(await w.choose(ann, w.asked("ann", { project, agreed })), "use_switched_off");
+    assert.deepEqual([refusal.account, refusal.payer], [projects.account, { kind: "project", project }]);
+    await w.done(ann, setAccountUses, { account: projects.account, uses: { ...USES, ask: true } });
+    await atLimit(w, ann, projects.account, "ann", { project });
+    await w.done(ann, setAccountUses, { account: own.account, uses: { ...USES, ask: false } });
+    const next = refusedWith(await w.choose(ann, w.asked("ann", { project, agreed })), "use_switched_off");
+    assert.deepEqual([next.account, next.payer], [own.account, { kind: "member", member: "ann" }]);
+  },
+
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "past the first, an account that is off is not available, and is passed; the first refuses": async (state) => {
     const w = await world(state);
     const { first, second } = await two(w, w.fay, OWN);
     const third = await w.account(w.fay, OWN, { name: "Third" });
-    await w.done(w.fay, setAccountUses, { account: first.account, uses: { ...USES, ask: false } });
-    const next = value(await w.choose(w.fay, w.asked("fay")));
-    assert.deepEqual([next.account, next.movedFrom?.why], [second.account, "use_switched_off"]);
+    await atLimit(w, w.fay, first.account, "fay");
     await w.done(w.fay, switchAccount, { account: second.account, on: false });
     assert.equal(value(await w.choose(w.fay, w.asked("fay"))).account, third.account);
-    await w.done(w.fay, switchAccount, { account: third.account, on: false });
-    assert.equal(refusedWith(await w.choose(w.fay, w.asked("fay")), "use_switched_off").account, first.account);
     await w.done(w.fay, switchAccount, { account: first.account, on: false });
     refusedWith(await w.choose(w.fay, w.asked("fay")), "account_off");
   },

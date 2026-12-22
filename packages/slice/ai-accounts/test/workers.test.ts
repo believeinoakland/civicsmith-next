@@ -7,6 +7,7 @@ for (const cases of [
   "choosing",
   "ranking",
   "limits",
+  "free",
   "catalog",
   "calls",
   "owners",

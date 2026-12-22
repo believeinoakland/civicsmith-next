@@ -14,7 +14,7 @@ import type {
   SessionId,
 } from "../contract.ts";
 import { live } from "./ai.ts";
-import { type Credentials, exec } from "./credentials.ts";
+import { type Credentials, exec, notAway } from "./credentials.ts";
 import { aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Seal } from "./seal.ts";
@@ -240,13 +240,6 @@ const wellFormed = (text: unknown, most: number): text is string =>
   text.length <= most * 2 &&
   [...text].length <= most &&
   !/\p{Surrogate}/u.test(text);
-
-/** Throws for a call made for a member who is away: it only reads, so no secret is kept, opened, replaced or destroyed
- *  under it, and a package that asks has a defect. */
-// canon:xrdpye — A member's standing question that runs without a member's act only reads
-function notAway(ctx: CallContext): void {
-  if (ctx.away) throw new TypeError("credentials: no sealed secret is touched in a call made for a member who is away");
-}
 
 export async function keepSecret(
   secrets: SecretsHold,
