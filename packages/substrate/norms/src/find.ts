@@ -19,7 +19,7 @@ import {
   searchOver,
 } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -31,7 +31,7 @@ import { factSeen } from "./facts.ts";
 import { type HeldOver, heldOver } from "./inforce.ts";
 import { namedEvents, namedPassages, namesOf } from "./named.ts";
 import { textReadable, withdrawalOf } from "./norms.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
 import { ADOPTION, DETAIL_NAMES, FACT, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
@@ -68,7 +68,7 @@ export function findDeclared(state: NormsState): FindDeclaration | null {
       const page = search(() => {
         unplaced = true;
       }).find(ctx, ask);
-      return unplaced ? refuse("position_malformed" as ForeignCode) : page;
+      return unplaced ? refuse(POSITION_MALFORMED) : page;
     },
     recordedAt: (ctx, ask) => accept(recordedAt(state.serve(), ctx, ask)),
   };

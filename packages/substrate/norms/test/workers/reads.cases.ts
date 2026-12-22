@@ -2,10 +2,30 @@
 // whether a newer capture holds it; the reads for the layers; a page of norms by filters and in force on a date; an
 // instrument's versions; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
+import { findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { promote, readFile } from "@civicsmith/kernel-record";
+import { append, read, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { normOf, normsIn, normsOfKinds, portionOf, readNorm, versionsOf } from "../../contract.ts";
+import {
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  type NormId,
+  normOf,
+  normsIn,
+  normsOfKinds,
+  portionOf,
+  readNorm,
+  relationsOf,
+  roleKinds,
+  versionsOf,
+  writeRelation,
+} from "../../contract.ts";
+import { NORM } from "../../src/tables.ts";
 import {
   act,
+  actor,
   captured,
   inUse,
   norm,
@@ -25,6 +45,37 @@ import {
 /** Captures the document's address anew: a later document, its bytes changed. */
 function recapture(w: World, document: string): void {
   w.recaptures.set(document, [captured(w), ...(w.recaptures.get(document) ?? [])]);
+}
+
+/** Replays a norm into the record and the core's rows as a copy of the one given, under the id given. */
+function replayed(w: World, like: string, id: string): NormId {
+  // The record takes a replay only from a caller who sees every project.
+  const everything: CallContext = { ...w.ctx.ann, sight: { projects: "all", skeleton: [], administers: true } };
+  const file = (path: string) => value(readFile(w.start.record, w.ctx.ann, like as Id<string>, path)).text;
+  const [held] = value(read(w.start.store, sql`SELECT * FROM ${NORM} WHERE id = ${like}`));
+  assert.ok(held);
+  const { write_order: _, ...row } = held;
+  value(
+    transact(
+      w.start.store,
+      { producedBy: { component: NORMS_PACKAGE.name, version: "0.0.9" }, actor: actor("ann") },
+      (tx) => {
+        value(
+          promote(w.start.record, tx, everything, {
+            target: { replay: NORM_BUNDLE.name, id: id as Id<string> },
+            writer: { writer: "authored" },
+            files: [
+              { held: "inline", path: "bundle.md", text: file("bundle.md").replaceAll(like, id), sha256: null },
+              { held: "inline", path: "norm.json", text: file("norm.json"), sha256: null },
+            ],
+            resolves: [],
+          }),
+        );
+        return append(tx, NORM, { ...row, id });
+      },
+    ),
+  );
+  return id as NormId;
 }
 
 const period = (doc: string, start: string | null, end: string | null) => ({
@@ -228,6 +279,79 @@ export const Cases = casesObject({
     },
 
   // canon:3nfd2b — Norms that share an instrument key are its versions
+  // canon:a7ncz0 — The id grammar
+  // canon:y3v11t — A canonical id is assigned at creation and never changes
+  "a norm held under an id of the old record's form is read, listed, paged after, searched, related to and superseded":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const first = await norm(w, {}, doc);
+      const old = replayed(w, first.id, "STD-2025-0412-code-of-ordinances");
+      const later = await norm(w, { citation: "P.E.B.L. § 13" }, doc);
+
+      assert.equal(value(await act(w, readNorm, { norm: old })).norm.id, old);
+      assert.equal(value(normOf(w.norms, w.ctx.ann, old)).citation, first.citation);
+      assert.deepEqual(
+        value(await act(w, versionsOf, { instrument: "key" in first.instrument ? first.instrument.key : "" })).map(
+          (one) => one.id,
+        ),
+        [first.id, old],
+      );
+
+      const filters = { kind: null, instrument: null, path: null, citation: null, at: null };
+      const listed = async (after: string | null) =>
+        value(await act(w, normsIn, { ...filters, after, limit: 1 })).items.map((one) => one.id);
+      const ofKind = (after: NormId | null) =>
+        value(normsOfKinds(w.norms, w.ctx.ann, { kinds: ["ordinance"], after, limit: 1 })).items.map((one) => one.id);
+      assert.deepEqual([await listed(first.id), await listed(old)], [[old], [later.id]]);
+      assert.deepEqual([ofKind(first.id), ofKind(old)], [[old], [later.id]]);
+
+      const ask = { types: null, terms: null, entities: null, documents: null, fields: [], on: null, limit: 2 };
+      const found = (after: Parameters<typeof findIn>[3]["after"]) =>
+        value(findIn(w.reader, w.ctx.ann, NORMS_PACKAGE.name, { ...ask, order: null, after }));
+      const looked = found(null);
+      assert.deepEqual(
+        [looked, found(looked.next)].map((one) => one.items.map((item) => item.record)),
+        [[first.id, old], [later.id]],
+      );
+      const at = value(
+        recordedAtIn(w.reader, w.ctx.ann, NORMS_PACKAGE.name, {
+          document: doc as Id<string>,
+          extents: [whole(doc).extent as never],
+          limit: 10,
+        }),
+      );
+      assert.match(JSON.stringify(at), new RegExp(old));
+
+      await portion(w, value(normOf(w.norms, w.ctx.ann, old)), "1");
+      const relation = value(
+        await writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).refers_to as never,
+          from: { norm: later.id, path: null },
+          to: { norm: old, path: "1" as never },
+          cites: whole(doc),
+          effective: null,
+          detail: null,
+          reason: "The text says so.",
+          proposal: null,
+        }),
+      );
+      const related = { norm: old, set: "referential", side: "to", withdrawn: false, after: null, limit: 10 };
+      assert.deepEqual(
+        value(await act(w, relationsOf, related)).items.map((one) => one.id),
+        [relation.id],
+      );
+      const near = { node: old as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+      assert.deepEqual(
+        value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, near)).items.map((one) => [one.id, one.to]),
+        [[relation.id, old]],
+      );
+
+      const next = await norm(w, { supersedes: old }, doc);
+      assert.equal(next.supersedes, old);
+      refusedWith(await act(w, readNorm, { norm: "STD-2025-0412-another-code" }), "norm_unknown");
+    },
+
   "versionsOf answers an instrument's versions the viewer may see, oldest declared first": async (s) => {
     const w = await world(s);
     const doc = captured(w);

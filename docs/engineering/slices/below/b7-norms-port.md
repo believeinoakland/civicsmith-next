@@ -56,3 +56,24 @@ Norms' twelve are those `b6-kernel-port.md` lists as ready to close. `ntyay36en`
 ## Questions
 
 None.
+
+## Fixes
+
+After the blind verification (`b7-norms-verify.md`), 22 December 2026. All eight fixed, none rejected. This supersedes the "seen and left" items under "For others".
+
+| id | outcome | why |
+|---|---|---|
+| V1 | fixed | The position after a page of neighbours is the id of the last relation answered; the write order is looked up from it and never answered. |
+| V2 | fixed | `relationsOf` reads its position through `relationSeen` (`placeAfterRelation`), so a hidden relation's id is refused as one never made. |
+| V3 | fixed | `proposals` reads its position through `proposalSeen`, as `time`, `money`, `obligations` and `organisations` already do. |
+| V4 | fixed | The doc comment limits the refusal to the order of declaring; the case now also holds that, in a field's order, a hidden norm's position and an absent one's answer the same. |
+| V5 | fixed | A case replays a norm under `STD-2025-0412-code-of-ordinances` and reads, lists, pages after, searches, relates and supersedes it. |
+| V6 | fixed | `normsOfKinds` and `normsIn` cite `8vc2p7`; so do `openNorms`, `relationsOf` and `proposals`, which make the same promise. |
+| V7 | fixed | The fixtures in `slice/basis` and `substrate/standards` name norms by opaque ids. |
+| V8 | fixed | `POSITION_MALFORMED` is in `src/outcome.ts` alone, for both reads registered with `kernel/dimension`. |
+
+**Contract changes,** in doc comments and citations only; no signature or code changed: `openNorms` (V4), `relationsOf` and `proposals` (their position and its refusal, V2 and V3), `normsOfKinds` and `normsIn` (citation). Users in contracts: none import `relationsOf`, `proposals` or `normsIn` of norms; `law`, `judgments`, `policies` and `standards` name `openNorms`, and need nothing.
+
+**Tests.** Added: the pages of a norm's relations past hidden ones, by both reads (`sight`); the earlier-form norm (`reads`). Extended: `proposals` and `find`. The cases for V1 to V3 were seen to fail on the code before the fix (V2's by the same case as V1's, which stopped at V1's assertion). `substrate/norms`: type check and 177 tests, all passing. The three fixture files in `slice/basis` and `substrate/standards`: 35 tests, all passing, and both packages type-check. Biome is clean on all three.
+
+**Left as they are:** many cases name an absent norm `STD-2026-9999`, which is not in the id's form either. Each asserts only that nothing is held under it.

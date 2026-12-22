@@ -528,7 +528,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const [doc, secret] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
-    await norm(w, { kind: "policy", citation: "HSO 1/21", restrictedTo: [PROJECT_A] }, secret);
+    const hidden = await norm(w, { kind: "policy", citation: "HSO 1/21", restrictedTo: [PROJECT_A] }, secret);
     const open = await norm(w, { citation: "Notice 1" }, doc);
     const { next } = value(find(w, { limit: 1 }));
     assert.notEqual(next, null);
@@ -539,6 +539,17 @@ export const Cases = casesObject({
     refusedWith(find(w, { after: next }, w.ctx.bo), "position_malformed");
     const never = JSON.stringify(["", "STD-2026-9999"]) as unknown as FindAsk["after"];
     refusedWith(find(w, { after: never }), "position_malformed");
+    // In a field's order no position is looked up: one naming the hidden norm is read as one naming none.
+    const order = { field: "citation", descending: false } as const;
+    const { next: under } = value(find(w, { order, limit: 1 }));
+    assert.match(String(under), new RegExp(hidden.id));
+    const absent = String(under).replace(hidden.id, "STD-2026-aaaaaaaaaaaaaaaa") as unknown as FindAsk["after"];
+    const [atHidden, atAbsent] = [under, absent].map((after) => value(find(w, { order, after }, w.ctx.bo)));
+    assert.deepEqual(
+      atHidden?.items.map((one) => one.record),
+      [open.id],
+    );
+    assert.deepEqual(atHidden, atAbsent);
   },
 
   // canon:13fwm1 — The tally is bounded and publishes its bound

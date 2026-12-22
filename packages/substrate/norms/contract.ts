@@ -448,11 +448,13 @@ export const registerLayer: (
  *  norms the call may see, in the order they were declared. What is recorded at a passage is answered from the norm's
  *  own passages and those of its portions and standing facts, each as the norm, a fact whose detail names anything the
  *  call may not see being left out too, with who recorded that passage first; a portion whose holder was not kept is
- *  not answered. A position is read only under the order it was made under; one of a norm the call may not see is
- *  refused as one never made. */
+ *  not answered. A position is read only under the order it was made under. In the order of declaring, one
+ *  that names a norm the call may not see is refused as one never made; in a field's order, neither is looked up, and
+ *  both are read alike. */
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const openNorms: (
   norms: Norms,
 ) => Outcome<readonly RelationshipKindName[], RegistrationRefused | KindsClosed, { readonly kernelCode?: string }> =
@@ -1031,9 +1033,11 @@ export type SetUnknown = "set_unknown";
 
 /** Takes a norm, one set (a core set or a layer's own; never two in one read), a side (`from`, `to` or `both`),
  *  whether withdrawn relations are included, a position and a limit (at most 200), and answers a page of the
- *  relations of that set the caller may see both ends of; any other is neither answered nor counted. */
+ *  relations of that set the caller may see both ends of; any other is neither answered nor counted. A position is the
+ *  id of a relation the caller may see; any other is `position_malformed`, a hidden relation's as one never made. */
 // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const relationsOf: Op<
   {
     readonly norm: string;
@@ -1673,8 +1677,10 @@ export const readProposal: Op<
 
 /** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position
  *  and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
- *  `readProposal` does; any other is neither listed nor counted. */
+ *  `readProposal` does; any other is neither listed nor counted. A position is the id of a proposal the viewer may
+ *  see; any other is `position_malformed`, a hidden proposal's as one never made. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const proposals: Op<
   { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },
   Page<HeldProposal>,
@@ -1714,6 +1720,7 @@ export const portionOf: (
 /** Takes the handle, the call's context and a layer's kinds, and answers the norms of those kinds the context may
  *  see, in the order they were declared, after a position, at most 500, for a layer's own listings. A position is the
  *  id of a norm the context may see; any other is `position_malformed`, a hidden norm's as one never issued. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const normsOfKinds: (
   norms: Norms,
   ctx: CallContext,
@@ -1723,6 +1730,7 @@ export const normsOfKinds: (
 /** Takes filters (a kind, an instrument's key, a portion's path, a citation's text, each or `null`), a date at which
  *  only the norms in force are kept (or `null`), a position and a limit (at most 200), and answers a page of norms the
  *  viewer may see, in the order they were declared. A position is as `normsOfKinds` states it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const normsIn: Op<
   {
     readonly kind: string | null;
