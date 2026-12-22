@@ -26,3 +26,33 @@
 **Not read.** The old sources but for the heads and parts of `calibration`, `extractrun` and `filemembership`; the old requirements of `extraction` by their opening lines, and the other modules' not at all. Of `kernel/record`, `store`, `provenance` and `authority`, `found/images`, `formats-pdf`, `jurisdictions` and `readers-civic`, `substrate/entities`, `ties` and `time`, the parts used here. `intake/sources`' contract and the sheet worker's were not read. Of the entries cited, some by title alone.
 
 **For the blind check, where a fault is likeliest:** `InterpretedPart` and `openPart` (what tells an opening or a hidden project); `ReadingProposed.by`; the states around a withdrawal in the middle of a reading again; `citedFacts` without sight; `textReader`'s three answers; whether `captureAsked` can disclose when a hidden project captured something.
+
+## Fixes
+
+22 December 2026, from the blind check (`acquisition-verify.md`). 25 findings: 25 fixed, none rejected. The package has no code, so no test could be written and none was run (`RULES.md` 6); each fix is a promise, a type or a code of the contract, type-checked. No contract imports this package, so no other is touched. The limits are now 28 and the choices 18 (`acquisition.md`).
+
+- **V1** fixed: `TextComplete`. A page partly legible or partly undecoded makes the document `partial`; pictures unread beside a page's own text are said apart (`picturesUnread`), and in the item.
+- **V2** fixed: names, dates and files wait until the first reading ends, since no passage can be cited before; cells do not (`InterpretedPart`, `interpretPart`).
+- **V3** fixed by narrowing the promise: `arfq6z` requires a look for each attempt to resolve a name, and `9h9mg8` itself tells what somebody opened from what nobody has. The contract now says that a look tells that the part was interpreted, and when, and never which act, who or for what. Limit 16 says it for Bob.
+- **V4** fixed here, and asked of `substrate/time`: dates are handed over with every request and finding they were drawn for, and time must answer them only to who sees one. It blocks (T8).
+- **V5** fixed: `openPart`, `InterpretedPart`, the package's `CLAUDE.md` and limit 16 say what is told and what is not.
+- **V6** fixed: `waiting` carries `stalled`; `NothingReads` says that the index or the listener is absent.
+- **V7** fixed: the table has the missing rows: refused while waiting, released in the middle of a first reading, a reading again that ends or fails, and a step that fails.
+- **V8** fixed: the canon's order, through `registerWorkOrder`; what a member asked for is a consumer of its own, `text-asked`.
+- **V9** fixed: `ASSISTANT_READS` has cells, items and characters, and holds for every read of one document.
+- **V10** fixed: a document refused whole is compared by its bytes, and one being read again by the reading held.
+- **V11** fixed: `interpretCited` is called until answered, takes a document that is held or not read, and tries again what is `not_done`.
+- **V12** fixed: `releases` in `TextShown`, `textStatesOf` and `readText`; `limit` in `held`.
+- **V13** fixed: a first reading that stops short raises the item however soon, but for an archive.
+- **V14** fixed: interpreted parts are interpreted once more; a stated reading stays, with `still` for each quotation. What the substrates hold of the old reading has no way to be marked, and is asked of them.
+- **V15** fixed: `ReadingAsked` has the reason; `ReadingPast.producers` the engines, a failed attempt's too.
+- **V16** fixed: `transcriptionCost` has `ReadingUnderWay`.
+- **V17** fixed: a proposal is names, a table, a cleaned text or parts to interpret (`ReadingContent`, `PartsToInterpret`); passages and connections are assigned in the notes.
+- **V18** fixed: `askForReading`.
+- **V19** fixed: `ReadingProposal.machine` is `null` for a member's (`program_misstated`), and the label comes from the caller's class.
+- **V20** fixed: `Named.machineRead`, `factsMachineRead`, and `DocumentNaming.complete`.
+- **V21** fixed: a reason is given whole, only to a call that sees all of it.
+- **V22** fixed: a measurement answers only the signals given up to the instant it was made.
+- **V23** fixed: `TextRepair`, `TextLookDetail`, `TextLookStands`, `TextLookBound` and `NothingReads` are declared; codes of other packages are `ForeignCode` or their own type.
+- **V24** fixed: `PlaceMalformed` and `PlaceOutside`, whose detail carries the finding with its figure; `passage_outside` is gone into the second.
+- **V25** fixed: `TextNotRead` is a refusal for good, `TextWaiting` a wait, `NothingCaptured` no capture; `NoText` is the three.

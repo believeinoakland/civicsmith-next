@@ -17,35 +17,37 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 
 **Reading again**
 6. Reading again needs the contribute capability, a reason, and that the member was shown what it takes. If the document changed in between, the cost is shown again.
-7. It is refused with no OCR worker where only that worker could read; where nothing is unread; for a page that is no picture; and while the document is being read.
+7. The reason is read by whoever sees the document. Reading again is refused with no OCR worker where only that worker could read; where nothing is unread; for a page that is no picture; and while the document is being read.
 8. * Nothing is read again by itself when Civicsmith's readers improve. A document read by an older version is listed as one that could be read better.
 9. A whole reading made again is not shown until it is complete. If it fails, the old one stays and the attempt is listed with why. Pages read again replace the old ones one by one.
-10. * Passages already cited are then marked as resting on an earlier reading, which `h9qzv4` states. The member is told before asking.
+10. * Parts already interpreted are interpreted once more from the new reading. What a member stated of the document stays as it was, each quotation marked where its words are no longer there. Passages already cited are then marked as resting on an earlier reading, which `h9qzv4` states. The member is told before asking.
 11. The text of an earlier reading is not kept: only who read it, how, and whether it was the same. A passage cited from it still shows its text, which `slice/content` keeps.
 
 **A page transcribed by an AI**
 12. It is offered only for a page that is a picture nothing has read, so where there is an OCR worker, that goes first. It needs contribute, a reason, an account to pay, and the cost shown.
 13. * The page's picture leaves the team for the AI's provider, and cannot be taken back. Whether an AI may see the document is asked when the member asks and again when it is sent.
-14. The text is labeled as an AI's, with its grade undetermined.
+14. The text is labeled as an AI's, with its grade undetermined. The reason is read by whoever sees the document.
 
 **Interpreting**
-15. Asking for a part to be interpreted needs contribute. Opening one does not.
-16. * A part a member has only opened shows as interpreted, with no reason. So does one interpreted for a question or a project the reader cannot see. Nobody can tell which it was, and nothing says that anyone opened it.
-17. Dates are drawn from a part only when it is cited or asked for, not when it is only opened.
-18. Typed cells are answered only for a part somebody opened, cited or asked for; otherwise the assistant reads the rows as text. One answer holds 20,000 cells.
-19. Parts proposed from a question's own words are found by those words alone, without AI, and are not saved.
+15. Asking for a part to be interpreted needs contribute. Opening one does not. Names, dates and an agenda's files wait until the document's first reading has ended, since none can be tied to a passage before; typed cells do not wait.
+16. * A part a member has only opened shows as interpreted, with no reason. So does one interpreted for a question or a project the reader cannot see. So whoever sees the document learns that somebody opened, cited or asked for that part, and, from the log of looks, when its names were matched. Nobody is told which of the three it was, who did it, or for what. In a team with no hidden project it therefore says that somebody opened the part. `2qbz34` asks for what is interpreted to be shown, and `9h9mg8` tells a document somebody opened for a name from one nobody has.
+17. Dates are drawn from a part only when it is cited or asked for, not when it is only opened. They are shown only to who sees the finding or request they were drawn for.
+18. Typed cells are answered only for a part somebody opened, cited or asked for; otherwise the assistant reads the rows as text. One answer to a member holds 20,000 cells.
+19. Parts proposed from a question's own words are found by those words alone, without AI, and are not saved. The assistant's own proposals of parts, 50 at a time, are held until a member decides, and shown only to who sees the question or project.
 
 **Readings a member or a machine adds**
-20. A name added to a document must be quoted from it, letter for letter; an identifier must be in the quotation; 200 names at a time. A grade offered with it is refused.
+20. A name added to a document must be quoted from it, letter for letter; an identifier must be in the quotation; 200 names at a time. A grade offered with it is refused. A table proposed has at most 2,000 cells, and is refused until the program that proposes it was measured; a cleaned text has at most 20,000 characters.
 21. * What the assistant proposed, and what a member stated, stay in lists of their own. They are not found by a search of what documents name, even once accepted (`hptb16` says so of proposals).
 22. A proposal says that a machine made it, and never which run or for whom.
 23. Only the member who stated a reading withdraws it. Names already matched from it stay, and can be disputed.
 
-**The assistant.** 24. It gets five pages, or 200 paragraphs, an answer. It cannot interpret, read again, transcribe or accept.
+**The assistant.** 24. It gets, in one answer, five pages or 200 paragraphs of text, 2,000 cells, or 50 of any other list about one document, and never more than 30,000 characters of what the document says. It cannot interpret, read again, transcribe or accept.
 
-**How faithful an engine is.** 25. Any member who holds contribute may record a measurement (provisional, `8arjxb`). A measurement must name the decision it was made for. One dated before the live one is refused. 26. An engine found worse raises one task, naming the documents the member may see, addressed to nobody.
+**How faithful an engine is.** 25. Any member who holds contribute may record a measurement (provisional, `8arjxb`). A measurement must name the decision it was made for. One dated before the live one is refused, and one made before a signal does not answer the signal. 26. An engine found worse raises one task, naming the documents the member may see, addressed to nobody.
 
-**Told when done.** 27. A member is told when a reading they asked for ends, and the member who brought a document in when its first reading took more than ten minutes. A document read at once says nothing.
+**Told when done.** 27. A member is told when a reading they asked for ends, and the member who brought a document in when its first reading took more than ten minutes or, however soon, stopped short: refused, or left with pages a later reading may read, as every scan is where there is no OCR worker. A document read at once and to its end says nothing. A first reading of a page partly legible, or with pictures beside its text, says so on the document and sends nothing.
+
+**Two versions of one address.** 28. Where Civicsmith has no reader for them, a difference is told from the bytes alone, as one nobody could read. A version still being read for the first time cannot be compared until that ends.
 
 **Every list:** 200 items a page; a reason, 2,000 characters.
 
@@ -65,26 +67,34 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 12. **Dropped from the old code:** the repairs and migrations of old readings, the byte figures of answers, the verified quote that kept the capture's own grade (`ex1kd2`: never A), listeners in module order, and the test-instance label.
 13. **How text is stored is not said**, since `jaejh5` (bodies outside the database) is provisional and `02qtem` open.
 
+14. **What a member asked for has a consumer of its own**, so that a backlog of first readings does not hold it up, and each consumer keeps `pnt2q9`'s order through a slot, as `slice/bias` does. *Against:* one more consumer to wake.
+15. **A citation's part is handed over until it is answered**, as `slice/looks` takes a look from another scope. A slot by which acquisition would read findings was the other way; it would need the record's edges to name passages, which they do not.
+16. **`whole` means all text.** A page partly legible or partly undecoded makes a document `partial`. Pictures beside a page's own text do not, or nearly every report with a photograph would be; they are said apart.
+17. **One kind of proposal and one accepting act** for names, tables, cleaned text and parts to interpret, rather than four.
+18. **A failed or asked reading's reason is shown to every reader of the document**, as `s4czbj`'s record of who asked is.
+
 ## What other packages must offer or change
 
 **Blocks the implementation**
 - **`intake/capture`**: `registerFilesForgetter` takes one forgetter, file safety's. Acquisition's `forgetText`, and content's and find's after it, must run in the same transaction: make it several, by package, and give each the ground and the member. Until then expunged text would stay here.
 - **`substrate/time`**: `recordDatedFacts` wants a bundle with an edge to the document. A member's request to interpret a part is a row (`PART_ASK_ID`), with none. It must accept such an id, as `f49wsh` says "cites or requests". Until then dates asked for read `not_done` with time's code; those of a citation work.
+- **`substrate/time`** again: `datedFactsFor` answers every dated fact of a document to whoever sees the document. It must keep each request and finding a fact was drawn for and answer the fact only to a call that sees one of them; and every other read of time's that shows a dated fact likewise. Until then a date tells an outsider that a finding or request they cannot see exists, and no date may be handed over.
 - **`slice/find`** fills `registerTextIndex`; **`slice/content`** fills `registerReadingListener`.
 
 **Smaller**
 - **`intake/capture`**: `arrivalsOf` is described as for sources alone; the item of limit 27 needs who brought a document in.
 - **`substrate/ties`**: the feed of its derivations that `looks.md` asks for, so that acquisition can hand them to the log with `carryLook`. No contract offers it yet, so nothing here promises it.
 - **`found/reading`**: `OcrWorkerAnswer` drops the OCR worker's `digestChecked`, which `PageShown` states. Acquisition can keep it from the worker's own answer; no change needed.
+- **`substrate/entities`**, **`time`**, **`ties`**: none lets the package that reads documents say that a name, a date or a membership is no longer in the text after a reading again. Each keeps what it was given, at its old passage. An op that marks those of a document that the new reading does not give would complete `syd3dk`.
 - **`found/runtime-limits`**: rows for the assistant's pages and units, and the ten minutes of limit 27, if it is to hold every figure.
 - **`kernel/store`**: a second reading of a large document needs a transaction that only switches; nothing new asked.
 
 **What the packages above do**
-- `slice/find`: fills the index; words what a hit is with `unitsNamed`; shows `textStatesOf` beside a tally.
+- `slice/find`: fills the index; words what a hit is with `unitsNamed`; shows `textStatesOf` beside a tally, with the releases it carries.
 - `slice/content`: answers the record's passage reader from `citedFacts`; keeps the text of what is cited; a document whose text was refused is cited only whole.
-- `slice/inquiry` and whoever else records a citation: `interpretCited` after its commit. It also fills `registerPurposeWords`, with `slice/projects`.
+- `slice/inquiry` and whoever else records a citation: keeps each citation as owed in its own commit, and calls `interpretCited` until it is answered. It also fills `registerPurposeWords`, with `slice/projects`; whoever keeps objectives and aspirations fills `registerWorkOrder`.
 - `slice/operations`, `slice/following`: `compareCaptures` and `DocumentProfile.kind.watching`; register rows from `contentOf`.
-- `slice/assistant`: the transcriber, judging keep-away at both calls. It hands work of the kind `READING_WORK`.
+- `slice/assistant`: the transcriber, judging keep-away at both calls. It answers by `proposeReading` the work a member asked for with `askForReading` and handed to it, or a run the member started. Passages it proposes go to `slice/content` (`0hxwea`), connections to the packages that hold them.
 - The root: the text reader to `substrate/ties`; `liveCalibration`'s scores as the sheet engine's `agreement`; the view of the active profiles; `PART` and `CAL` to the store.
 
 **Not here.** The digests of a page and its fidelity (capture's); how often an address is checked (operations'); a member's own observation, which has no capture (content's). The canon links those groups to this package through `ewcafk` (T4).
@@ -94,6 +104,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - **`57ccjg`**: a file no scanner can clear reads `held`, for good, and nothing here reads it. If Bob lets members clear one, nothing changes here.
 - **`8arjxb`**: contribute, for the three acts on calibrations.
 - **`3j1kf7`, `s4czbj`, `ex1kd2`, `hptb16`, `322252`, `1q6wfe`, `ka4v3v`**: provisional entries the contract follows.
+- **`f37tfh`**: the releases shown beside a text.
 - **Who takes over a paused sweep, `qbvmsv`, `2rav70`**: not touched.
 
 ## Questions
@@ -108,5 +119,6 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - **T3. `2qbz34` states "for which investigation" on the document page; `2x4bv8` withholds it.** *Recommend, and written:* told only to who may see it; a line in `2qbz34`.
 - **T4. `ptkff5` implements `ewcafk` whole**, but `f40kxj`'s digests and `bva6ac` are capture's, and `3ws79s`, `fbs21p`, `79x0sj` and `j323sj` are operations'. *Recommend:* link the groups that are acquisition's one by one.
 - **T5. The rung of reading again, transcribing and interpreting is in no entry.** *Recommend, and written:* reasoned, reasoned (with an effect outside) and reversible; opening has none, as machinery.
-- **T6. `ekk9ac`'s proposals by the assistant** "wait for the multi-AI assistant", in the canon's own words, so no kind of work is declared for them. The proposals without AI are written (`proposedParts`). They are "built in the beta if they test well": *recommend* that the test be on `proposedParts` as written.
+- **T6. `ekk9ac`'s proposals by the assistant** "wait for the multi-AI assistant", which is being contracted now (§6 item 313), so they are written, with `0z3x76`'s tables and cleaned text. When each is built is Bob's to say. The proposals without AI (`proposedParts`) are "built in the beta if they test well": *recommend* that the test be on `proposedParts` as written.
 - **T7. `hgsrwd` (Workflows, a larger machine).** Nothing in the contract names what carries a reading or which program answers for a page beyond the two workers. A container's client would be one more field of `AcquisitionStart`.
+- **T8. Who sees a date drawn for a hidden finding?** `2x4bv8` keeps what a hidden project produces in the shared record; but a date is drawn only for a citation or a request (`f49wsh`), so its presence tells of one. *Recommend, and written:* only who sees what it was drawn for; anyone else asks for the part and has it drawn again. It changes `substrate/time`.
