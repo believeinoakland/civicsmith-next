@@ -5,6 +5,7 @@
 // in-force answer names, and the clauses a contract's period beside that answer cites. A public document a hidden
 // project captured is held team-wide and seen by all; what rests on confidential material or a project's own thinking
 // is withheld.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
@@ -13,7 +14,7 @@ import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
 import { seenHeld } from "./held.ts";
-import { dayBand, isObject, json, text } from "./shapes.ts";
+import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
@@ -87,10 +88,10 @@ function triggerSeen(
   if (trigger.kind !== "source") return true;
   const source = name === null ? undefined : state.slots.triggers.get(name);
   if (source === undefined) return false;
-  const band = trigger.when === null ? null : dayBand(trigger.when);
-  const from = band?.earliest ?? band?.latest ?? "0001-01-01";
-  const to = band?.latest ?? band?.earliest ?? "9999-12-31";
-  const read = source(ctx, { obligation: obligation as ObligationId, from, to });
+  // Asked for by its reference over every day: a request's date moves with its receipt, and an item sought where it
+  // stood when the change was recorded would then read as one the call may not see.
+  const ask = { obligation: obligation as ObligationId, from: "0001-01-01", to: "9999-12-31" };
+  const read = source(ctx, { ...ask, ref: trigger.ref as Id<string> });
   return read.ok && read.value.some((one) => one.ref === trigger.ref);
 }
 

@@ -55,6 +55,7 @@ import {
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -313,13 +314,18 @@ export type Fakes = {
   readonly hypotheses: Set<string>;
   /** Proceedings the proceeding reader finds, each with the actors who may see it (all where empty). */
   readonly proceedings: Map<string, readonly string[]>;
-  /** What the trigger source `requests` answers, or a refusal code. */
+  /** What the trigger source `requests` holds, answered by the window or by the one reference asked, or a refusal
+   *  code. */
   requests: readonly TriggerItem[] | string;
   /** What the evidence source `analysis` answers, by occurrence key, or a refusal code. */
   evidence: ReadonlyMap<string, readonly MeasuredEvidence[]> | string;
   /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
    *  see. */
   readonly withheldFrom: Set<string>;
+  /** Documents the use reader holds out of use. */
+  readonly notInUse: Set<string>;
+  /** What the passage reader answers of a document's passages; `true` where none is given. */
+  readonly holds: Map<string, boolean | null>;
 };
 
 /** Makes holds for obligations in kernels where it has registered nothing yet. */
@@ -348,7 +354,9 @@ export type World = {
 export type Options = {
   /** Changes the test profile before the world reads it. */
   readonly profile?: (profile: Profile) => Profile;
-  /** Leaves these slots unfilled. */
+  /** Leaves these slots unfilled, the first two the record's. */
+  readonly useReader?: boolean;
+  readonly passageReader?: boolean;
   readonly hypothesisTest?: boolean;
   readonly proceedingReader?: boolean;
   readonly triggerSource?: boolean;
@@ -368,7 +376,21 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
-  value(registerPassageReader(kernel, () => true));
+  const notInUse = new Set<string>();
+  const holds = new Map<string, boolean | null>();
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(kernel, ({ document }) => {
+        const held = holds.get(document);
+        return held === undefined ? true : held;
+      }),
+    );
+  if (options.useReader !== false)
+    value(
+      registerUseReader(kernel, (document) =>
+        notInUse.has(document) ? { use: "held", code: "no_verdict" as ForeignCode } : { use: "released" },
+      ),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -528,6 +550,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     requests: [],
     evidence: new Map(),
     withheldFrom: new Set(),
+    notInUse,
+    holds,
   };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(obligations, (id) => fakes.hypotheses.has(id)));
   if (options.proceedingReader !== false)
@@ -539,11 +563,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     );
   if (options.triggerSource !== false)
     value(
-      registerTriggerSource(obligations, "requests", (ctx) =>
-        typeof fakes.requests === "string"
-          ? { ok: false, code: fakes.requests as ForeignCode }
-          : { ok: true, value: fakes.withheldFrom.has(ctx.caller) ? [] : fakes.requests },
-      ),
+      registerTriggerSource(obligations, "requests", (ctx, ask) => {
+        if (typeof fakes.requests === "string") return { ok: false, code: fakes.requests as ForeignCode };
+        if (fakes.withheldFrom.has(ctx.caller)) return { ok: true, value: [] };
+        const asked = ({ ref, when }: TriggerItem) =>
+          ask.ref === null ? when === null || (when.value >= ask.from && when.value <= ask.to) : ref === ask.ref;
+        return { ok: true, value: fakes.requests.filter(asked) };
+      }),
     );
   if (options.evidence !== false)
     value(

@@ -19,10 +19,11 @@ import {
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
 import { type HeldProposal, type NormId, normOf, type ProposalId, readProposal } from "@civicsmith/substrate-norms";
-import type { ObligationId, ObligationsProposal } from "../contract.ts";
-import { holdObligation, judgeForWrite } from "./acts.ts";
+import type { ObligationFields, ObligationId, ObligationsProposal } from "../contract.ts";
+import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
+import { type CitationCode, judgeCitations } from "./citations.ts";
 import { kindOf } from "./declare.ts";
-import { type FieldCode, judgeProposed } from "./fields.ts";
+import { type FieldCode, judgeProposed, passagesCited } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -131,12 +132,15 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | "passage_unknown" | "norm_unknown" | "clause_unknown" | "entity_unknown"
+  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown"
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  const fields = proposal.fields as ObligationFields;
+  const cited = await judgeCitations(state, ctx, [...passagesCited(fields), proposal.from], matterDocument(fields));
+  if (!cited.ok) return cited;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -194,7 +198,7 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId }, FieldCode | "not_a_member" | "proposal_unknown"> {
+): Answer<{ readonly obligation: ObligationId }, FieldCode | CitationCode | "not_a_member" | "proposal_unknown"> {
   const args = parseAcceptance<ObligationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -214,6 +218,8 @@ export async function acceptRun(
   const at = passage(content.from);
   if (at === null || memberText(content.why) === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+  const read = await judgeCitations(state, ctx, [at]);
+  if (!read.ok) return read;
   const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
   if (!fields.ok) return fields;
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };

@@ -18,6 +18,7 @@ import type { Page } from "@civicsmith/substrate-entities";
 import type { AnalysisProposal, CalculationId, Column, SourceExtent, TableKey } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
+import { heldOutOfUse } from "./citations.ts";
 import { judgeTable, sourceExtent, tableRow } from "./datasets.ts";
 import { ANALYSIS_WORK_KINDS, parseSwitchSuggestions } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
@@ -113,7 +114,12 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | "suggestions_off" | "table_unknown" | "capture_unknown" | "workbook_unknown"
+  | "arguments_malformed"
+  | "suggestions_off"
+  | "table_unknown"
+  | "capture_unknown"
+  | "document_not_in_use"
+  | "workbook_unknown"
 > {
   const args = parseProposed<AnalysisProposal>(given);
   if (!args.ok) return args;
@@ -124,6 +130,11 @@ export async function proposeRun(
   if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
   const proposal = await judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
+  if ("structure" in proposal) {
+    const captured = await state.captures(ctx, proposal.structure.capture, 1);
+    const waiting = captured.ok ? heldOutOfUse(state, ctx, [captured.value.document]) : null;
+    if (waiting !== null) return waiting;
+  }
   const id = newProposalId(state.work);
   state.write(ctx, (tx) =>
     runIn(

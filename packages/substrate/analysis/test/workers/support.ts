@@ -7,7 +7,14 @@
 import assert from "node:assert/strict";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
-import { bindDimensionPackage, createDimensions, dimensionsReader, type Grade } from "@civicsmith/kernel-dimension";
+import type { Position } from "@civicsmith/kernel-authority";
+import {
+  bindDimensionPackage,
+  createDimensions,
+  type DimensionsReader,
+  dimensionsReader,
+  type Grade,
+} from "@civicsmith/kernel-dimension";
 import {
   declareIdKind,
   type Heading,
@@ -311,6 +318,14 @@ export type Fakes = {
   readonly contributors: Set<string>;
   /** Extents (as JSON) the passage reader says their document does not hold. */
   readonly missingPassages: Set<string>;
+  /** Extents (as JSON) of which the passage reader cannot tell. */
+  readonly untoldPassages: Set<string>;
+  /** Documents the use reader holds out of use. */
+  readonly notInUse: Set<string>;
+  /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined it. */
+  readonly positions: Map<string, Position>;
+  /** Projects that are discoverable, so open to a caller who does not see them in full. */
+  readonly discoverable: Set<string>;
 };
 
 /** Everything a case starts from. */
@@ -325,6 +340,7 @@ export type World = {
   readonly time: Time;
   readonly entities: Entities;
   readonly caller: PackageOps;
+  readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
@@ -334,6 +350,9 @@ export type World = {
 export type Options = {
   /** Changes the test profile before the world reads it. */
   readonly profile?: (profile: Profile) => Profile;
+  /** Leaves the record's use reader or passage reader unfilled. */
+  readonly useReader?: boolean;
+  readonly passageReader?: boolean;
   /** Leaves the hypothesis test unfilled. */
   readonly hypothesisTest?: boolean;
   /** The spreadsheet worker given, or none. */
@@ -353,8 +372,21 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const missingPassages = new Set<string>();
-  value(registerPassageReader(kernel, (passage) => !missingPassages.has(JSON.stringify(passage.extent))));
-  value(registerUseReader(kernel, () => ({ use: "released" })));
+  const untoldPassages = new Set<string>();
+  const notInUse = new Set<string>();
+  if (options.passageReader !== false)
+    value(
+      registerPassageReader(kernel, (passage) => {
+        const extent = JSON.stringify(passage.extent);
+        return untoldPassages.has(extent) ? null : !missingPassages.has(extent);
+      }),
+    );
+  if (options.useReader !== false)
+    value(
+      registerUseReader(kernel, (document) =>
+        notInUse.has(document) ? { use: "held", code: "no_verdict" as ForeignCode } : { use: "released" },
+      ),
+    );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -398,7 +430,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), dimensionsReader(dimensions)));
+  const reader = dimensionsReader(dimensions);
+  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
   const scheduler = value(
     createScheduler(
       value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -515,7 +548,18 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerObligationsHypothesisTest(obligations, () => false));
   value(registerProceedingReader(obligations, () => false));
-  const fakes: Fakes = { hypotheses: new Set(), captures: new Map(), contributors: new Set(), missingPassages };
+  const fakes: Fakes = {
+    hypotheses: new Set(),
+    captures: new Map(),
+    contributors: new Set(),
+    missingPassages,
+    untoldPassages,
+    notInUse,
+    positions: new Map(),
+    discoverable: new Set(),
+  };
+  const sees = (ctx: CallContext, project: string) =>
+    ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
   const captures: CaptureReader = async (ctx, capture) => {
     const held = fakes.captures.get(capture);
     if (held === undefined || !sight(ctx, held.document as Id<string>))
@@ -538,6 +582,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     policies,
     jurisdiction: () => current,
     contribute: (ctx) => fakes.contributors.has(ctx.caller),
+    position: (ctx, project) =>
+      fakes.positions.get(`${ctx.caller} ${project}`) ?? (sees(ctx, project) ? "joined" : null),
+    fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
     sheets: options.sheets ?? null,
     clock,
@@ -588,6 +635,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     time,
     entities,
     caller,
+    reader,
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
     ctx,

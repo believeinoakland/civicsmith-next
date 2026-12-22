@@ -57,6 +57,7 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-authority"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),

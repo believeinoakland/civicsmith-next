@@ -39,15 +39,16 @@ export const OBLIGATION = table(
   ]),
 );
 
-/** Every version of every obligation, kept whole: its fields (as JSON), the reason for a revision, who made it and
- *  when. Version 1 is its adoption. */
+/** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
+ *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
+ *  adoption. */
 export const VERSION = table(
   "version",
   "exported",
   "append-only",
   ["obligation", "version"],
   created((t) => [
-    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, version INTEGER NOT NULL, fields TEXT NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, version INTEGER NOT NULL, fields TEXT NOT NULL, undetermined TEXT NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
   ]),
 );
 

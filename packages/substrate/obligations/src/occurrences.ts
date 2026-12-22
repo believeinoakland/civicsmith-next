@@ -198,7 +198,7 @@ export async function triggersOf(
     const source = state.slots.triggers.get(t.source);
     if (source === undefined) unread.push({ source: t.source, why: "unregistered", code: null });
     else {
-      const read = source(ctx, { obligation: obligation as ObligationId, from, to });
+      const read = source(ctx, { obligation: obligation as ObligationId, from, to, ref: null });
       if (!read.ok) unread.push({ source: t.source, why: "refused", code: read.code });
       else
         for (const one of read.value)

@@ -177,6 +177,7 @@ export const Cases = casesObject({
       { row: 4, cells: ["Bolt", "false"] },
     ]);
     assert.equal(held.focus, PROJECT_A);
+    w.fakes.discoverable.add(PROJECT_A);
     assert.equal((await looked(w, readTable, { table: held.key, after: null, limit: 1 }, w.ctx.bo)).table.focus, null);
   },
 

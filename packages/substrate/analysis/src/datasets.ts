@@ -25,6 +25,7 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
+import { heldOutOfUse } from "./citations.ts";
 import { COLUMN_ROLES, oneOf, parseDeclareTable, parseReadTable, parseValidOn, RESOLVED_ROLES } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
@@ -313,15 +314,18 @@ export function repeated(state: AnalysisState, ctx: CallContext, key: string, sa
   );
 }
 
-/** Whether the call may see a held table. */
+/** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export function tableSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
+  if (!state.open(ctx, row.focus)) return false;
   if (row.document !== null) return state.sees(ctx, text(row.document));
   const events = row.uses === null ? [] : json<{ readonly events: readonly string[] }>(row.uses).events;
   return events.every((event) => eventOf(state.time, ctx, event).ok);
 }
 
-/** A held table as the call reads it. */
-export function tableOf(ctx: CallContext, row: Row): Table {
+/** A held table as the call reads it: a table that superseded it is named only where the call may see that one. */
+export function tableOf(state: AnalysisState, ctx: CallContext, row: Row): Table {
+  const later = textOrNull(row.superseded_by) as TableKey | null;
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   return {
     key: text(row.key) as TableKey,
@@ -336,7 +340,7 @@ export function tableOf(ctx: CallContext, row: Row): Table {
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
     vintage,
-    supersededBy: textOrNull(row.superseded_by) as TableKey | null,
+    supersededBy: later !== null && tableRow(state, ctx, later) !== null ? later : null,
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
@@ -387,6 +391,7 @@ export async function declareTableRun(
   | "arguments_malformed"
   | "not_a_member"
   | "capture_unknown"
+  | "document_not_in_use"
   | "vocabulary_unknown"
   | "schema_refused"
   | "date_malformed"
@@ -417,11 +422,11 @@ async function declareFrom(state: AnalysisState, ctx: CallContext, given: TableG
   const judged = await judgeTable(state, ctx, given);
   if (!judged.ok) return judged;
   const { key, held, write } = judged.value;
-  if (held !== null) return accept(tableOf(ctx, held));
+  if (held !== null) return accept(tableOf(state, ctx, held));
   state.write(ctx, write);
   const made = declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a declared table was not held");
-  return accept(tableOf(ctx, made));
+  return accept(tableOf(state, ctx, made));
 }
 
 /** What a table is declared from, already parsed. */
@@ -443,11 +448,13 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
   if ("refused" in cols) return refuse(cols.refused, { detail: cols.detail });
   const vintage = vintageOf(given.vintage);
   if (vintage === undefined) return refuse("date_malformed");
-  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(ctx, given.focus)))
+  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
     return refuse("focus_refused");
   const bound = "whole" in given.extent ? boundOf("table", "bytes") : boundOf("workbook", "bytes");
   const captured = await state.captures(ctx, given.capture as never, bound);
   if (!captured.ok) return refuse("capture_unknown");
+  const waiting = heldOutOfUse(state, ctx, [captured.value.document]);
+  if (waiting !== null) return waiting;
   const read = await readCells(captured.value.bytes, cellsExtent(given.extent));
   if (!read.ok) {
     if (read.code === "over-limit") return refuse("table_over", { size: read.size, bound: read.limit });
@@ -576,7 +583,7 @@ export async function readTableRun(
     cells: json<readonly (string | null)[]>(one.cells),
   }));
   const next = page.length > limit ? String(after + limit) : null;
-  return accept({ table: tableOf(ctx, row), rows: { items, next } });
+  return accept({ table: tableOf(state, ctx, row), rows: { items, next } });
 }
 
 /** Answers which version of a dataset is valid on a date, among those the call may see. */

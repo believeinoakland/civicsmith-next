@@ -17,7 +17,12 @@ import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kerne
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
-import { type MeasuredEvidence, type OccurrenceEvidence, obligationOf } from "@civicsmith/substrate-obligations";
+import {
+  type MeasuredEvidence,
+  type OccurrenceEvidence,
+  obligationOf,
+  type PassageUndetermined,
+} from "@civicsmith/substrate-obligations";
 import type {
   Calculation,
   CalculationId,
@@ -58,7 +63,10 @@ const PAGE_MAX = 500;
 
 /** A refusal of the computation, as an op answers it. */
 const refused = (one: ComputeRefusal) =>
-  one.detail === undefined ? refuse(one.code) : refuse(one.code, { detail: one.detail });
+  refuse(one.code, {
+    ...(one.detail === undefined ? {} : { detail: one.detail }),
+    ...(one.items === undefined ? {} : { items: one.items }),
+  });
 
 /** A calculation held, as the call reads it: its focus only to who may see that project. */
 export function calculationOf(ctx: CallContext, row: Row): Calculation {
@@ -81,6 +89,7 @@ export function calculationOf(ctx: CallContext, row: Row): Calculation {
     computedAt: text(row.computed_at) as Instant,
     target: row.target === null ? null : json<TargetReading>(row.target),
     grade: json<GradeFacts>(row.grade),
+    passagesUndetermined: json<readonly PassageUndetermined[]>(row.passages_undetermined),
     status: text(row.status) as RecomputeStatus,
     accepted:
       row.accepted_by === null
@@ -153,10 +162,10 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
   const note = given.methodNote === null ? null : given.methodNote.trim();
   if (note !== null && (note.length === 0 || note.length > 2000))
     return refuse("text_malformed", { detail: "methodNote" });
-  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(ctx, given.focus)))
+  if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
     return refuse("focus_refused");
-  const unheld = await passagesOf(state, ctx, asked);
-  if (unheld !== null) return refused(unheld);
+  const cited = await passagesOf(state, ctx, asked);
+  if ("ok" in cited) return refused(cited);
   const computed = compute(state, ctx, asked);
   if ("ok" in computed) return refused(computed);
   const evidence = evidenceOf(state, ctx, given.evidenceOf, asked.period);
@@ -166,7 +175,7 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
     );
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
     for (const one of evidence)
@@ -187,11 +196,16 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   if (fence !== null) return fence;
   const asked = askedOf(args.value);
   if ("ok" in asked) return refused(asked);
-  const unheld = await passagesOf(state, ctx, asked);
-  if (unheld !== null) return refused(unheld);
+  const cited = await passagesOf(state, ctx, asked);
+  if ("ok" in cited) return refused(cited);
   const computed = compute(state, ctx, asked);
   if ("ok" in computed) return refused(computed);
-  const trial: Trial = { results: computed.results, target: computed.target, grade: computed.grade };
+  const trial: Trial = {
+    results: computed.results,
+    target: computed.target,
+    grade: computed.grade,
+    passagesUndetermined: cited.undetermined,
+  };
   return accept(trial);
 }
 
