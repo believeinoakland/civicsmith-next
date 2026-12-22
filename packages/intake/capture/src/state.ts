@@ -23,11 +23,13 @@ import type {
   DocumentForgetter,
   NamedRequestReaders,
   PaidReader,
+  RestingReader,
   RunReader,
   WatchedReader,
 } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
+import { CHANGED } from "./tables.ts";
 
 /** What capture registered with the record at startup: the edge a member's match writes, and the mechanical operations
  *  that file a capture and link two held documents. */
@@ -40,6 +42,7 @@ export type Registered = {
 export class CaptureState {
   readonly given: CaptureStart;
   readonly forgetters = new Map<PackageName, DocumentForgetter>();
+  readonly resting = new Map<PackageName, RestingReader>();
   readonly slots: {
     registered: Registered | null;
     named: NamedRequestReaders | null;
@@ -127,6 +130,12 @@ export function add(tx: Transaction, table: TableDeclaration, row: Row): void {
 export function nextTurn(tx: Transaction, table: TableDeclaration, document: string): number {
   const [last] = runIn(tx, sql`SELECT max(turn) AS turn FROM ${table} WHERE document = ${document}`);
   return Number(last?.turn ?? 0) + 1;
+}
+
+/** Tells the packages above that a document has changed in what a search tells of it, by no write to its bundle. */
+export function noteChanged(tx: Transaction, document: string): void {
+  runIn(tx, sql`DELETE FROM ${CHANGED} WHERE document = ${document}`);
+  runIn(tx, sql`INSERT INTO ${CHANGED} (document) VALUES (${document})`);
 }
 
 function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?: string }>): readonly Row[] {

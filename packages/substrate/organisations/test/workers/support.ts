@@ -178,6 +178,17 @@ export const HARBOR = {
     { role: "Town Clerk", body: "Town of Harbor", level: "city", elected: false, basis: T },
     { role: "Mayor", body: "Town of Harbor", level: "city", elected: true, basis: T },
   ],
+  lawful_demands: [
+    {
+      kind: "records_subpoena",
+      label: "a subpoena for a person's details",
+      covers: ["home_address"],
+      within: { amount: 5, units: "days" },
+      citation: "Test Stat. § 1.2",
+      status: "researched",
+      basis: T,
+    },
+  ],
   spaces: {
     person: {
       label: "a person's id in the legislative system",

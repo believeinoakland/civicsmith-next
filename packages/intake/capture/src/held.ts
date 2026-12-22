@@ -9,8 +9,10 @@ import type {
   ArchiveRefused,
   ArchiveWaits,
   Arrived,
+  CaptureFeedPosition,
   CapturePage,
   Capturing,
+  DocumentFacts,
   DocumentUnknown,
   EntryState,
   HeldCapture,
@@ -37,6 +39,7 @@ import { accept, refuse } from "./outcome.ts";
 import { completenessOf } from "./parts.ts";
 import {
   documentRow,
+  limitedTo,
   purposeTold,
   seenByAllWhoSee,
   seenId,
@@ -47,7 +50,20 @@ import {
   useOf,
 } from "./sight.ts";
 import { CaptureState, idOf } from "./state.ts";
-import { ARCHIVE, ARRIVAL, ASIDE, ASKED_FOR, DIGEST, DOCUMENT, ENTRY, PART, WEIGHING } from "./tables.ts";
+import {
+  ARCHIVE,
+  ARRIVAL,
+  ASIDE,
+  ASKED_FOR,
+  CHANGED,
+  DIGEST,
+  DOCUMENT,
+  ENTRY,
+  JUDGED,
+  PART,
+  REQUEST,
+  WEIGHING,
+} from "./tables.ts";
 import { flagOf, json, jsonOrNull, numberOrNull, pageOf, textOrNull } from "./values.ts";
 
 type Read<T, C extends string> = Outcome<T, C>;
@@ -159,6 +175,101 @@ export function heldOf(state: CaptureState, ctx: CallContext, row: Row): HeldDoc
     repeats: earlier === null ? null : seenId(state, ctx, earlier),
     repeatedBy: repeating(state, document).filter((other) => sees(state, ctx, other)).length,
   };
+}
+
+/** The most documents one internal read is asked of. */
+const DOCUMENTS_MAX = 200;
+
+function mustFit(documents: readonly unknown[]): void {
+  if (documents.length > DOCUMENTS_MAX) throw new TypeError(`capture: a read is of ${DOCUMENTS_MAX} documents at most`);
+}
+
+export function heldDocuments(
+  capturing: Capturing,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+): readonly (HeldDocument | null)[] {
+  mustFit(documents);
+  const state = CaptureState.of(capturing);
+  return documents.map((document) => {
+    const row = seenRow(state, ctx, document);
+    return row === null ? null : heldOf(state, ctx, row);
+  });
+}
+
+/** The state a document stands in, by the acts that moved it, which are here whoever asks and while it is removed. */
+// canon:p8n46s — Verifying a captured item is a named member's act
+function standingOf(state: CaptureState, document: string): InformationState {
+  const acts = state.rows(sql`SELECT act FROM ${JUDGED} WHERE document = ${document}`).map(({ act }) => String(act));
+  return acts.includes("retired") ? "retired" : acts.includes("released") ? "verified" : "collected";
+}
+
+export function documentFacts(
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+): readonly (DocumentFacts | null)[] {
+  mustFit(documents);
+  const state = CaptureState.of(capturing);
+  return documents.map((document) => {
+    const row = documentRow(state, document);
+    return row === null
+      ? null
+      : {
+          document: idOf<"INFO">(document),
+          name: textOrNull(row.name),
+          address: textOrNull(row.address),
+          addressCut: Number(row.address_cut) === 1,
+          state: standingOf(state, document),
+          setAside: asideOf(state, document) !== null,
+          entered: String(row.entered) as Instant,
+          limitedTo: limitedTo(state, document),
+        };
+  });
+}
+
+export function factsChanged(capturing: Capturing, after: CaptureFeedPosition | null, limit: number) {
+  const most = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 1;
+  const changed = CaptureState.of(capturing)
+    .rows(sql`SELECT * FROM ${CHANGED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${most}`)
+    .map((row) => ({
+      position: Number(row.position) as CaptureFeedPosition,
+      document: idOf<"INFO">(row.document),
+    }));
+  return { changed, next: changed.at(-1)?.position ?? after };
+}
+
+// canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
+export function stillWaiting(capturing: Capturing, documents: readonly Id<string>[]): number | null {
+  mustFit(documents);
+  const state = CaptureState.of(capturing);
+  try {
+    return [...new Set(documents)].filter(
+      (document) =>
+        documentRow(state, document) !== null &&
+        standingOf(state, document) === "collected" &&
+        asideOf(state, document) === null &&
+        repeated(state, document) === null,
+    ).length;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a document held at an address came by a member's own act made since an instant. An act is dated by its asking,
+ *  so a capture asked for before then and made since is none. */
+export function broughtByMember(capturing: Capturing, address: string, since: Instant): boolean {
+  const state = CaptureState.of(capturing);
+  const key = keyOf(address);
+  // Every instant kept here is written to the millisecond.
+  const from = new Date(since).toISOString();
+  const [asked] = state.rows(
+    sql`SELECT r.request FROM ${REQUEST} r JOIN ${DOCUMENT} d ON d.document = r.document WHERE r.address_key = ${key} AND r.asker = 'member' AND r.asked >= ${from} LIMIT 1`,
+  );
+  if (asked !== undefined) return true;
+  const [brought] = state.rows(
+    sql`SELECT arrival FROM ${ARRIVAL} WHERE address_key = ${key} AND came IN ('given', 'own_browser') AND at >= ${from} LIMIT 1`,
+  );
+  return brought !== undefined;
 }
 
 /** Where a page of documents goes on from: after the one last told, which is one the call may see. */

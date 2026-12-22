@@ -24,6 +24,7 @@ import type {
   FrontierChannel,
   FrontierSource,
   JoinedReader,
+  KnownDemand,
   Looks,
   LooksStart,
   RepairReader,
@@ -36,6 +37,7 @@ export class LooksState {
   readonly record: RecordHold;
   readonly provenance: Provenance;
   readonly joined: JoinedReader;
+  readonly demandKnown: KnownDemand;
   readonly #clock: Clock;
   readonly #randomness: Randomness;
   readonly acts = new Map<ActAuthorityKind, ActReader>();
@@ -48,6 +50,7 @@ export class LooksState {
     this.record = given.record;
     this.provenance = given.provenance;
     this.joined = given.joined;
+    this.demandKnown = given.demandKnown;
     this.#clock = given.clock;
     this.#randomness = given.randomness;
   }

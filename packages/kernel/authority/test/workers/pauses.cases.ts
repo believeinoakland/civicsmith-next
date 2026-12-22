@@ -7,19 +7,19 @@ import {
   endorseAdministrator,
   memberFacts,
   memberPauses,
-  type PauseKind,
   type PausesSeen,
+  registerConfidentialReader,
   registerPauseReader,
 } from "../../contract.ts";
-import { actor, PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const WATCH = "WTCH-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 const SWEEP = "SWEP-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 const FENCED = "SWEP-2026-cccccccccccccccc" as Id<string>;
 const member = actor("bea");
 
-async function team(state: DurableObjectState, pauses?: readonly PauseKind[]) {
-  const w = pauses === undefined ? world(state) : world(state, { pauses });
+async function team(state: DurableObjectState, options: Parameters<typeof world>[1] = {}) {
+  const w = world(state, options);
   await w.founded();
   await w.member("ann", ["contribute", "create_projects"]);
   await w.member("bea");
@@ -48,6 +48,7 @@ export const Cases = casesObject({
       ],
       withheld: false,
       unread: [],
+      confidential: 0,
       seen: shown.seen,
     });
     assert.ok(w.asked.every((one) => one === member));
@@ -94,7 +95,7 @@ export const Cases = casesObject({
   },
 
   "until each kind has its reader nobody is deactivated, and a kind has one reader": async (state) => {
-    const { w, deactivate, active } = await team(state, ["watch"]);
+    const { w, deactivate, active } = await team(state, { pauses: ["watch"] });
     refusedWith(await w.act("session:fay", memberPauses, { member }), "pauses_unready");
     refusedWith(await deactivate(), "pauses_unready");
     refusedWith(await deactivate(null, "operator"), "pauses_unready");
@@ -105,6 +106,40 @@ export const Cases = casesObject({
     );
     assert.ok(registerPauseReader(w.root, "sweep", async () => []).ok);
     assert.ok((await deactivate()).ok, "nothing pauses, so nothing need be shown");
+  },
+
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  // canon:m3nb22 — A count is a disclosure
+  "whoever deactivates a member is first shown how much they hold in confidence, as a count, which keeps nobody in":
+    async (state) => {
+      const { w, deactivate, active } = await team(state);
+      w.holds.confidential = async () => 2;
+      refusedWith(await deactivate(), "pauses_unseen");
+      const shown = await w.look("session:fay", memberPauses, { member });
+      assert.deepEqual([shown.items, shown.withheld, shown.unread, shown.confidential], [[], false, [], 2]);
+      w.holds.confidential = async () => 3;
+      refusedWith(await deactivate(shown.seen), "pauses_unseen", "it holds more now");
+      for (const unreadable of [async () => null, async () => -1, () => Promise.reject(new Error("out of reach"))]) {
+        w.holds.confidential = unreadable;
+        assert.equal((await w.look("session:fay", memberPauses, { member })).confidential, null);
+        refusedWith(await deactivate(), "pauses_unseen", "that it cannot be told is shown first too");
+      }
+      const { seen } = await w.look("session:fay", memberPauses, { member });
+      assert.equal(await active(), true);
+      assert.ok((await deactivate(seen)).ok);
+    },
+
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  "until what members hold in confidence has its reader nobody is deactivated, and there is one": async (state) => {
+    const { w, deactivate } = await team(state, { confidential: false });
+    refusedWith(await w.act("session:fay", memberPauses, { member }), "pauses_unready");
+    refusedWith(await deactivate(), "pauses_unready");
+    value(registerConfidentialReader(w.root, async () => 0));
+    refusedWith(
+      registerConfidentialReader(w.root, async () => 0),
+      "confidential_reader_registered",
+    );
+    assert.ok((await deactivate()).ok);
   },
 
   "what cannot be read is said to be unread, and does not keep the member in once that is shown": async (state) => {

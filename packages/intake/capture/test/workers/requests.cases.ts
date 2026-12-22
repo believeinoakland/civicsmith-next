@@ -59,6 +59,8 @@ const order = (given: Partial<StandingOrder> = {}): StandingOrder => ({
   weighing: null,
   purpose: NOTHING,
   archiveSave: "team_setting",
+  formats: null,
+  archives: "not_yet",
   ...given,
 });
 const LOGIN_WANTED = { status: 401, headers: { "www-authenticate": "Basic" } };

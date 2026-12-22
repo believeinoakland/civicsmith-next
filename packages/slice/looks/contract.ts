@@ -143,9 +143,15 @@ export type Looks = Branded<object, "Looks">;
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 export type JoinedReader = (ctx: CallContext, project: Id<string>) => boolean;
 
+/** Takes the kind of a lawful demand, and answers whether an active jurisdiction profile lists it, one that others
+ *  describe otherwise included. Given by the composition root, from the team's active jurisdiction profiles. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:sqnf2v — No jurisdiction in the product's code
+export type KnownDemand = (kind: string) => boolean;
+
 /** What looks is given at startup: its store handle; its holds on ops and the record; provenance's handle, which says
- *  where a capture is held; the reader of who has joined a project; the clock; and the randomness its looks' ids are
- *  drawn from. */
+ *  where a capture is held; the reader of who has joined a project; whether a kind of lawful demand is one the profiles
+ *  list; the clock; and the randomness its looks' ids are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type LooksStart = {
   readonly store: PackageStore;
@@ -153,6 +159,7 @@ export type LooksStart = {
   readonly record: RecordHold;
   readonly provenance: Provenance;
   readonly joined: JoinedReader;
+  readonly demandKnown: KnownDemand;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -489,7 +496,7 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
  *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
  *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
- *  defect and throws. */
+ *  defect and throws, as is passing the context of a call made for a member who is away, which only reads. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
@@ -553,7 +560,7 @@ export type LookCut = { readonly address: string; readonly kept: string; readonl
  *  ground names each row by its key, beside the one that took its place. An answer asked of one bundle is a defect and
  *  throws, and so is a shorter address that is not the longer one cut back (`kernel/provenance`'s `isCutBack`). Internal: it applies no sight, and answers nothing of what it reached; whether somebody's public look at the
  *  address keeps it whole is the caller's to weigh first. It works only when the caller's transaction is open in the
- *  corpus scope: passing any other is a defect and throws. */
+ *  corpus scope: passing any other is a defect and throws, as is passing the context of a member who is away. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -964,6 +971,10 @@ export type WordsNotSaid = { readonly expunged: "not_said" };
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NothingToExpunge = "nothing_to_expunge";
 
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+
 /** Takes a lead or a look the caller may read, or the id or digest of something purged, and a ground, and expunges the
  *  words then kept through `kernel/store`, leaving a tombstone and never the words, as the act of a named member in
  *  their own session. The rows that say who looked, when, why and what the look found stay, since the log loses a row
@@ -986,7 +997,14 @@ export type NothingToExpunge = "nothing_to_expunge";
 export const expungeWords: Op<
   { readonly item: WordsItem; readonly ground: ExpungeGround },
   WordsExpunged | WordsNotSaid,
-  ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | HoldInPlace | HoldUnknown,
+  | ArgumentsMalformed
+  | LeadUnknown
+  | LookUnknown
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
   "authored"
 > = expungeWordsImpl;
 

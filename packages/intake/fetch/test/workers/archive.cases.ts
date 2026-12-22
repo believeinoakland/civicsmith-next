@@ -170,6 +170,21 @@ export const Cases = casesObject({
     assert.deepEqual(new Set(w.net.asked()), new Set([PAGE]));
   },
 
+  // canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+  "an act that counts its own failures says whether an archive may be asked, whatever the count of everybody's": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on(PAGE, { status: 500 });
+    w.net.on(INDEX, indexed([]));
+    const asked = async (archive: "may" | "not_yet") =>
+      outcomes(await fetchAddress(w.fetching, await w.as("ann"), named(), { ...bounds(), routes: "any", archive }));
+    assert.deepEqual(await asked("may"), ["publisher source_failed", "archive nothing_held"], "after one failure");
+    for (let n = 0; n < 3; n++) await asked("not_yet");
+    assert.equal(reachabilityOf(w.fetching, web(PAGE))?.fallbackDue, true);
+    assert.deepEqual(await asked("not_yet"), ["publisher source_failed"]);
+  },
+
   // canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
   "a copy the archive leads to in place of the one asked for is not given the other's digest": async (state) => {
     assert.deepEqual(await ledAway(state, []), ["2025-01-01T00:00:00Z", null]);

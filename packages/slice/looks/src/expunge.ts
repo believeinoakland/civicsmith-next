@@ -16,6 +16,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type {
+  DemandKindUnlisted,
   LeadUnknown,
   LookUnknown,
   NothingToExpunge,
@@ -34,26 +35,31 @@ import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON,
 /** Words held in one row, by its key. */
 type Held = { readonly table: TableDeclaration; readonly key: Row };
 
-type Refused = LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | HoldInPlace | HoldUnknown;
+type Refused =
+  LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown;
 
 /** How many looks with words are weighed at a time. */
 const BATCH = 200;
 
-/** Whether the ground names the order or the demand it rests on, asked before anything is looked for, so that the
- *  answer to a purged thing's id turns on the ground alone. */
-const groundNamed = (ground: ExpungeGround): boolean =>
-  Object.entries(ground).every(([key, value]) => key === "ground" || said(value));
+/** What is wrong with the ground by itself: it doesn't name the order or the demand it rests on, or no active profile
+ *  lists a demand of its kind. Of a purged thing it is asked before anything is looked for, so that the answer to its
+ *  id turns on the ground alone. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function groundRefused(state: LooksState, ground: ExpungeGround): GroundIncomplete | DemandKindUnlisted | null {
+  if (!Object.entries(ground).every(([key, value]) => key === "ground" || said(value))) return "ground_incomplete";
+  return ground.ground === "lawful_demand" && !state.demandKnown(ground.demandKind) ? "demand_kind_unlisted" : null;
+}
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const expungeWordsRun = (
   state: LooksState,
   ctx: CallContext,
   { item, ground }: { readonly item: WordsItem; readonly ground: ExpungeGround },
 ): Promise<Outcome<WordsExpunged | WordsNotSaid, Refused>> =>
   askHold(state.store, { form: "whole" }, (hold) => {
+    const wrong = groundRefused(state, ground);
     if ("purged" in item) {
-      if (!groundNamed(ground)) return refuse("ground_incomplete");
+      if (wrong !== null) return refuse(wrong);
       removed(state, ctx, wordsNaming(state, item.purged), ground, hold);
       // Whatever was done or kept back, the answer is one.
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -62,7 +68,7 @@ export const expungeWordsRun = (
     const held = "lead" in item ? leadWords(state, ctx, item.lead) : lookWords(state, ctx, item.look);
     if (!held.ok) return held;
     if (held.value.length === 0) return refuse("nothing_to_expunge");
-    return removed(state, ctx, held.value, ground, hold);
+    return wrong === null ? removed(state, ctx, held.value, ground, hold) : refuse(wrong);
   });
 
 function leadWords(state: LooksState, ctx: CallContext, lead: string): Outcome<readonly Held[], LeadUnknown> {

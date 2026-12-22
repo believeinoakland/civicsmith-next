@@ -67,7 +67,7 @@ None found. 17 and 26 are the nearest: both follow later words of his, and eithe
 ## What other packages must offer or change
 
 **Blocks part of the implementation**
-- **`slice/case-preparation`** (not written): fills `registerDraftComposer`. Until then a copy holds words alone. It says for each check who may be told, runs every check and not the first alone, and calls `draftFor`, `nameDraft` in the owner's act, and `statementFacts`. It keeps no exclusions of its own.
+- **`slice/case-preparation`** (its contract is written): fills `registerDraftComposer`. Until then a copy holds words alone. It says for each check who may be told, runs every check and not the first alone, and calls `draftFor`, `nameDraft` in the transaction that records the prepared case, and `statementFacts`. It keeps no exclusions of its own.
 
 - **`intake/sources`**, for one promise only: an `InboxKindSpec` counts by network source and once for the whole team. So one holder of a link who changes address can fill the bound and keep every other project's readers out for up to an hour. It should let the owner of a kind name what an item is counted by (`receiveItem` given the grant as the sender and the draft as the whole), after which the bounds here are 20 for each link and 100 for each draft. Until then `READING_BOUNDS` says what is true today, and an owner's remedy is to end the link.
 
