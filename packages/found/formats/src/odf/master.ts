@@ -34,8 +34,8 @@ export class Masters extends Walk {
   readonly pieces: MasterPiece[] = [];
   readonly changes: Changes;
   readonly links: Made[] = [];
-  /** What was not read, and the piece it stands in. */
-  readonly missed: { readonly code: UnreadCode; readonly in: MasterPiece }[] = [];
+  /** What was not read, and the piece it stands in; null for what is behind a whole page. */
+  readonly missed: { readonly code: UnreadCode; readonly in: MasterPiece | null }[] = [];
   /** The piece each embedded object is drawn in, by its member's name as the part writes it. */
   readonly objects = new Map<string, MasterPiece>();
   /** The piece each bookmark stands in. */
@@ -91,6 +91,8 @@ export class Masters extends Walk {
     }
     if (this.changes.declaring) {
       this.changes.enter(name, attrs);
+      this.frames.enter(name);
+      this.backed(name, attrs);
       return;
     }
     if (name === "text:tracked-changes") {
@@ -98,6 +100,7 @@ export class Masters extends Walk {
       return;
     }
     this.frames.enter(name);
+    this.backed(name, attrs);
     const { here } = this;
     const href = attrs.get("href");
     if (LINKS.has(name) && href !== null && here !== null) {
@@ -117,6 +120,12 @@ export class Masters extends Walk {
       this.page = attrs.get("name") ?? (name === "style:master-page" ? "master" : "handout");
       this.keeps(this.page);
       if (this.deck) this.owns(name, "master-text", "master");
+      if (!this.behind(name, attrs)) return;
+      if (this.own !== null) this.own.picture = true;
+      else {
+        this.gathered.object();
+        this.missed.push({ code: "picture-unread", in: null });
+      }
       return;
     }
     const running = this.deck || this.page === null ? null : RUNNING.exec(name);
@@ -141,8 +150,17 @@ export class Masters extends Walk {
     if (name === "office:annotation") {
       this.pictured(this.holders.pop());
       this.changes.remarks--;
-    } else if (this.changes.declaring) this.changes.leave(name);
-    else if (this.frames.leave(name) && this.here !== null) this.here.picture = true;
+      return;
+    }
+    if (this.frames.leave(name) && this.here !== null) this.here.picture = true;
+    if (!this.changes.declaring) return;
+    if (name === "text:deletion") this.pictured(this.holder ?? undefined);
+    this.changes.leave(name);
+  }
+
+  /** An element whose style puts a picture behind it is shown where the walk stands. */
+  private backed(name: string, attrs: Attributes): void {
+    if (this.here !== null && this.behind(name, attrs)) this.here.picture = true;
   }
 
   // ---- pieces ----
@@ -178,9 +196,9 @@ export class Masters extends Walk {
     else if (!this.objects.has(href)) this.objects.set(href, here);
   }
 
-  /** A piece whose only content is a picture is stated. */
+  /** A piece that shows a picture is stated. */
   private pictured(piece: Holder | undefined): void {
-    if (!(piece instanceof MasterPiece) || !piece.picture || piece.lines.some(isVisible)) return;
+    if (!(piece instanceof MasterPiece) || !piece.picture) return;
     this.gathered.object();
     this.missed.push({ code: "picture-unread", in: piece });
   }

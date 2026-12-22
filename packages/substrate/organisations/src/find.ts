@@ -135,9 +135,7 @@ function factRead(fact: PersonFact): Read {
     passages: [fact.cites],
     texts: [fact.value],
     shown: findParts({ fact_kind: fact.kind, from: fact.person, value: fact.value }),
-    // A person fact is held with no grade of its own, which is undetermined and never the lowest.
-    // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
-    grade: { scale: "capture", letter: null },
+    grade: fact.grade,
     valid: fact.valid as unknown as Validity,
   };
 }

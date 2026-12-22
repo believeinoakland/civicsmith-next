@@ -71,6 +71,7 @@ export const Cases = casesObject({
         term: unstated,
         extended: unstated,
       } as unknown as ContractRecord["period"],
+      grade: { scale: "capture", letter: null },
     };
     assert.deepEqual(answer.written, expected);
     assert.deepEqual([answer.by, answer.at], ["ann", "2026-12-21T09:30:00.250Z"]);
@@ -228,6 +229,21 @@ export const Cases = casesObject({
         "not_a_contract",
       );
       refusedWith(await act(w, setKind, { contract: await entity(w), kind: "grant" }), "record_absent");
+      // canon:p80hn5 — A fact from a public document follows that document's visibility
+      const terms = { contract: made, citation: "Port Ellery Contract No. 2026-001", amendedBy: null, follows: null };
+      value(await act(w, holdTerms, { ...terms, text: [whole(captured(w, true))] }));
+      const told = async (ctx = w.ctx.ann) => {
+        const { written } = value(await act(w, setKind, { contract: made, kind: "franchise" }, ctx));
+        return [written.terms?.versions[0]?.text.length, written.grade.letter];
+      };
+      assert.deepEqual(
+        [await told(), await told(w.ctx.bo)],
+        [
+          [1, "C"],
+          [0, null],
+        ],
+        "Bo is told of no part of the text he may not see",
+      );
     },
 
   "reads are refused an entity that is no contract, or a contract with no record": async (s) => {

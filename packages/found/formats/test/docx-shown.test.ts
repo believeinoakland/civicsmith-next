@@ -531,7 +531,10 @@ test("what a file says of its pictures is a unit of its own kind, once for a pic
   assert.equal(C.unitKinds["picture-text"].says, "envelope");
   assert.deepEqual(units.find((u) => u.place.kind === "doc-para")?.text, "See ");
   // The pictures themselves are unread all the same.
-  assert.equal(unread.filter((u) => u.code === "picture-unread").length, 2);
+  assert.deepEqual(
+    unread.filter((u) => u.code === "picture-unread").map((u) => u.at?.ref),
+    ["¶1", "¶2", "¶3", "word/header1.xml"],
+  );
 });
 
 test("the words of charts and diagrams are units, each by its part and at the paragraph that draws it", async () => {

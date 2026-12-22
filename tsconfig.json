@@ -204,6 +204,21 @@
     },
     {
       "path": "packages/slice/public-read/test"
+    },
+    {
+      "path": "packages/slice/content/test"
+    },
+    {
+      "path": "packages/slice/operations/test"
+    },
+    {
+      "path": "packages/slice/find/test"
+    },
+    {
+      "path": "packages/slice/following/test"
+    },
+    {
+      "path": "packages/slice/inquiry/test"
     }
   ]
 }

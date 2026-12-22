@@ -86,6 +86,7 @@ import {
   founderReader as founderReaderImpl,
   hiddenReader as hiddenReaderImpl,
   joinedReader as joinedReaderImpl,
+  materialForAi as materialForAiImpl,
   memberContributesReader as memberContributesReaderImpl,
   positionReader as positionReaderImpl,
   projectFence as projectFenceImpl,
@@ -225,9 +226,9 @@ export type HandleTaken = "handle_taken";
 /** The password given to confirm the act is not the caller's. */
 // canon:0ww3af — Changing administrators always asks for the member's password again
 export type PasswordUnconfirmed = "password_unconfirmed";
-/** Too many attempts on the member's account, or from the same caller, were refused lately, wrong passwords given to
- *  confirm an act among them, so the password given was not judged and nothing was written. */
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+/** Too many attempts on the member's account, or on the founder's claim, or from the same caller, were refused lately,
+ *  wrong passwords given to confirm an act among them, so the password given was not judged and nothing was written. */
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 export type SignInPaused = "sign_in_paused";
 /** An argument is missing or not of its type. */
@@ -285,14 +286,15 @@ export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnread
  *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
  *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential sees at
  *  most one project, the one its run is over, and that only while the member it acts for has joined it and it is not
- *  kept from AI; one whose run is over a question, one that has no run, and one minted for the team (acting for no
- *  member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project fences; none
- *  carries a skeleton or administers, whatever its member does; a caller with no credential sees no project; the
- *  scheduler's class sees every project, hidden ones included, with no skeleton, and does not administer; the
- *  operator's class sees every project, with no skeleton, and does not administer, its custodial acts being admitted
- *  by class. The skeleton list holds the projects the member is invited to and has not joined, and none already in the
- *  projects list. Every assistant is refused while the team is kept from AI, and while what is kept away has no
- *  reader or cannot be read. Sight is read from the record as it stands when the call starts. */
+ *  kept from AI, and nothing limited to that project and to another that is; one whose run is over a question, one that
+ *  has no run, and one minted for the team (acting for no member, its `actsFor` `null`) see no project, and so reach
+ *  only the team-wide record that no project fences; none carries a skeleton or administers, whatever its member does;
+ *  a caller with no credential sees no project; the scheduler's class sees every project, hidden ones included, with no
+ *  skeleton, and does not administer; the operator's class sees every project, with no skeleton, and does not
+ *  administer, its custodial acts being admitted by class. The skeleton list holds the projects the member is invited
+ *  to and has not joined, and none already in the projects list. Every assistant is refused while the team is kept from
+ *  AI, and while what is kept away has no reader or cannot be read. Sight is read from the record as it stands when the
+ *  call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -316,7 +318,8 @@ export const startAuthority: (
   randomness: Randomness,
 ) => Outcome<AuthorityStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startAuthorityImpl;
 
-/** What is kept from AI now: whether the whole team's material is, and the projects whose own material is. */
+/** What is kept from AI now: whether the whole team's material is, and the projects whose own material is, which covers
+ *  what is limited to any of them and not opened to the team. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export type KeepAway = { readonly team: boolean; readonly projects: readonly ProjectId[] };
 
@@ -332,6 +335,28 @@ export type KeepAwayRegistered = "keep_away_registered";
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 export const registerKeepAway: (root: AuthorityRoot, reader: KeepAwayReader) => Outcome<true, KeepAwayRegistered> =
   registerKeepAwayImpl;
+
+/** The material is limited to projects, one of which keeps its material from AI. */
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export type MaterialKeptAway = "material_kept_away";
+
+/** Answers whether material may be given to an AI as things stand now, or refuses: it takes the projects the material
+ *  belongs to, the one it is recorded under or every one its sight is limited to, and none for material the whole team
+ *  sees. For whoever gives an AI something it read in another call than the assistant's, which carries no limit of its
+ *  own. The projects must be every one: a member's or an assistant's call is shown only those of a restriction it sees
+ *  (`kernel/record`'s `BundleView.restrictedTo`), and with one left out this answers `true` for material that project
+ *  keeps from AI. They are read in a call that sees every project, the scheduler's. Read at every use, never kept. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:50n2r8 — Keep-away binds every account
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export type MaterialForAi = (
+  projects: readonly Id<string>[],
+) => Outcome<true, KeepAwayUnready | KeepAwayUnreadable | TeamKeptAway | MaterialKeptAway>;
+
+/** Takes authority's hold, and returns the reader of whether material may be given to an AI, for the composition root
+ *  to give the packages that send any. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export const materialForAi: (root: AuthorityRoot) => MaterialForAi = materialForAiImpl;
 
 /** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
@@ -584,20 +609,30 @@ export type MemberPauses = {
 /** The password given is shorter than the least length kept. */
 export type PasswordWeak = "password_weak";
 
+/** A claim of the copy under way, counted already as a refused attempt. `accepted` is called once the claim is made and
+ *  committed, and `unjudged` where the one-time password was right and something else refused the claim: each takes the
+ *  count back. Neither is called for a wrong one-time password, which stays counted. Not for use inside a
+ *  transaction. */
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
+export type ClaimAttempt = { readonly accepted: () => void; readonly unjudged: () => void };
+
 /** What enrollment, the claim and the acts that confirm a password ask of the package that holds passwords: `keep`
  *  takes a handle about to become a member's and the password as presented, and keeps it for that handle, replacing
  *  any kept for a handle no member holds, or refuses a weak password; `confirm` takes the context of the call that asks
  *  and a password as presented, and accepts it where it is the password of the member whose session makes the call. It
  *  refuses a wrong one, which counts as a refused attempt to sign in to that member's account; any at all while those
- *  attempts are paused; and a call whose session has ended since it was admitted. Neither is called inside a
- *  transaction. Authority never holds a password. */
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+ *  attempts are paused; and a call whose session has ended since it was admitted; `claiming` takes the context of a
+ *  founder's claim before its one-time password is judged, and counts it with the refused attempts to sign in, from the
+ *  same caller and on the claim, which counts as an account of its own; or refuses it while those are paused. None is
+ *  called inside a transaction. Authority never holds a password. */
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export type MemberSecrets = {
   readonly keep: (member: Actor, presented: unknown) => Promise<Outcome<true, PasswordWeak>>;
   readonly confirm: (
     ctx: CallContext,
     presented: unknown,
   ) => Promise<Outcome<true, NotASession | PasswordUnconfirmed | SignInPaused>>;
+  readonly claiming: (ctx: CallContext) => Outcome<ClaimAttempt, SignInPaused>;
 };
 
 /** A seam of member secrets is already registered. */
@@ -754,14 +789,16 @@ export type ClaimUnusable = "claim_unusable";
 
 /** Takes the one-time password, the founder's handle and password; makes the founder the first member and its first
  *  administrator, has the password kept, and spends the claim. The founder may choose `admin`, the handle reserved
- *  for them. Admitted to a caller with no credential. */
+ *  for them. A wrong one-time password counts among the refused attempts to sign in, and too many pause the claim.
+ *  Admitted to a caller with no credential. */
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
 // canon:hd52ne — One administrator is enough
 // canon:7xvwe8 — The id admin is reserved for the founder
 export const claim: Op<
   { readonly oneTime: unknown; readonly handle: unknown; readonly password: unknown },
   { readonly member: Actor },
-  ClaimUnusable | HandleMalformed | HandleTaken | SecretsUnready | PasswordWeak,
+  ClaimUnusable | HandleMalformed | HandleTaken | SecretsUnready | PasswordWeak | SignInPaused,
   "authored"
 > = claimImpl;
 

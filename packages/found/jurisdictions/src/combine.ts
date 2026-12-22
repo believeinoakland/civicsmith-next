@@ -5,6 +5,7 @@ import type {
   CombineMemo,
   Conflict,
   ConflictCode,
+  GuideState,
   Profile,
   ProfileId,
   View,
@@ -844,6 +845,41 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       if (agree(given)) view[sec].push(keep(given));
       else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
+  }
+  if (has("action_kinds")) {
+    const kindsIn = (entries: Raw) => new Set((entries || []).map((g: Raw) => g.kind));
+    const held = kindsIn(view.procedure_guides);
+    const given = kindsIn(profiles.flatMap((p: Raw) => p.procedure_guides || []));
+    // A profile that holds a kind and does not say that it follows no procedure says that it follows one.
+    const parted = new Set<Raw>();
+    const without = new Set<Raw>();
+    for (const { kind } of view.action_kinds) {
+      const says = profiles.flatMap((p: Raw) =>
+        (p.action_kinds || [])
+          .filter((k: Raw) => k.kind === kind)
+          .map((k: Raw) => ({ profile: p.id, value: own(k, "procedure") ? k.procedure : null, basis: k.basis })),
+      );
+      if (says.every((s: Raw) => s.value === "none")) without.add(kind);
+      else if (!agree(says)) {
+        parted.add(kind);
+        conflict(`action_kinds[${kind}].procedure`, says);
+      }
+    }
+    // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+    if (view.procedure_guides) view.procedure_guides = view.procedure_guides.filter((g: Raw) => !parted.has(g.kind));
+    // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+    for (const k of view.action_kinds)
+      k.guide = (
+        parted.has(k.kind)
+          ? "withheld"
+          : held.has(k.kind)
+            ? "held"
+            : given.has(k.kind)
+              ? "withheld"
+              : without.has(k.kind)
+                ? "none"
+                : "missing"
+      ) satisfies GuideState;
   }
   for (const sec of ["proceeding_kinds", "identifier_schemes", "classification_schemes", "recurrences"])
     if (has(sec)) {

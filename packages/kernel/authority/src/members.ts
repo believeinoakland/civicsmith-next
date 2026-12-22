@@ -365,19 +365,26 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
         return answer ?? refuse("handle_taken");
       },
     ) ??
+    // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
     // canon:mxzd2f — Claim it with the one-time password, choosing your handle and your own password
     // canon:hd52ne — One administrator is enough
-    provide(pkg, H.claim, args.unknownArgs("oneTime", "handle", "password"), async (_ctx, input) => {
+    provide(pkg, H.claim, args.unknownArgs("oneTime", "handle", "password"), async (ctx, input) => {
+      const secrets = auth.secrets;
+      if (secrets === null) return refuse("secrets_unready");
+      const attempt = secrets.claiming(ctx);
+      if (!attempt.ok) return attempt;
       const open = (): boolean =>
         typeof input.oneTime === "string" &&
         input.oneTime !== "" &&
         auth.one(sql`SELECT slot FROM ${CLAIM} WHERE digest = ${digestOf(input.oneTime)} AND spent = 0`) !== null;
+      // A wrong one-time password stays counted as the refusal it was counted as before it was judged.
       if (!open()) return refuse("claim_unusable");
       const parsed = parseFounderHandle(input.handle);
-      if (!parsed.ok) return parsed;
+      if (!parsed.ok) {
+        attempt.value.unjudged();
+        return parsed;
+      }
       const member = parsed.value;
-      const secrets = auth.secrets;
-      if (secrets === null) return refuse("secrets_unready");
       const answer = await auth.holding(member, async () => {
         const kept = await secrets.keep(member, input.password);
         if (!kept.ok) return kept;
@@ -397,6 +404,9 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
           return accept({ member });
         });
       });
+      if (answer?.ok) attempt.value.accepted();
+      // One spent meanwhile stays counted, as it would be had it come after.
+      else if (answer?.code !== "claim_unusable") attempt.value.unjudged();
       return answer ?? refuse("handle_taken");
     }) ??
     // canon:ghzhnq — An administrator holds every working capability, and nobody edits it

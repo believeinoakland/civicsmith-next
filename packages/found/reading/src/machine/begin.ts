@@ -12,7 +12,7 @@ import type {
   ReadingState,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
-import { picturePages } from "../rules/tiers.ts";
+import { picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, layerPartsOf, placed } from "./account.ts";
 import { inAskOrder, openPicture, pictureMark, roomFor } from "./pictures.ts";
 import { digestIn, noFacts } from "./settle.ts";
@@ -73,6 +73,7 @@ function linesOf(held: HeldReading): Pick<Reading, "producers" | "ways"> & { rea
       words: page.words,
       discarded: 0,
       pictures: page.unreadPictures,
+      unlisted: picturesUnlisted({ undetermined: page.marks }),
       // The words a floor discarded from a page read earlier are in no record of it.
       gap: isTranscribed(page) || page.marks.some(isUndecoded),
       noPdfWorker: page.noPdfWorker === true,

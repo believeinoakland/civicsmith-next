@@ -29,7 +29,7 @@ import {
   withdrawWebsiteKey,
 } from "../../contract.ts";
 import { MEMBER_EVENTS, REMOVAL_VOTES } from "../../src/tables.ts";
-import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, UNCOUNTED, world } from "./support.ts";
 
 const reason = (text: string) => text as Remark;
 
@@ -248,7 +248,7 @@ export const Cases = casesObject({
   },
 
   // canon:0ww3af — Changing administrators always asks for the member's password again
-  // canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
   "a change of administrators the seam pauses, or whose voter was removed while it confirmed, writes nothing": async (
     state,
   ) => {
@@ -257,6 +257,7 @@ export const Cases = casesObject({
     registerMemberSecrets(w.root, {
       keep: async () => ({ ok: true, value: true }),
       confirm: (ctx, presented) => confirm(ctx, presented),
+      claiming: UNCOUNTED,
     });
     installClaim(w.root, ONE_TIME);
     await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });

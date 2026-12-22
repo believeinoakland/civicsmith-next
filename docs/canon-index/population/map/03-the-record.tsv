@@ -132,7 +132,7 @@ docs/specs/03-the-record.md	How it works	state machine: action plan	entered	wv4a
 docs/specs/03-the-record.md	How it works	state machine: escalation	entered	fqqb1f	Into The work › Action.
 docs/specs/03-the-record.md	How it works	state machine: annotation	entered	td726h	
 docs/specs/03-the-record.md	How it works	state machine: edge status	same-as	axwz0e	Statuses stated in the Edge convention.
-docs/specs/03-the-record.md	How it works	two machines carry a retired state	entered	gysf4f	
+docs/specs/03-the-record.md	How it works	two machines carry a retired state	superseded	8tt2jx	retired: both machines are written out, in 8tt2jx and 8ja166 (harvest map §6 item 340)
 docs/specs/03-the-record.md	How it works	only a concluded finding may be a member of a case	entered	enk06k	
 docs/specs/03-the-record.md	How it works	The relationship vocabulary	entered	x3ec1n	
 docs/specs/03-the-record.md	How it works	The invariant set	entered	4emk46,9gqj2n	Invariant 16 (queue integrity) is history of the retired queue: left out. Standing notes on invariants 15, 17, 18 and 20 are build state: left out; invariant 18's tightening is the open entry under Attribution. Invariant 19's standing (drafted with no check) is kept, since under rule 61 it decides whether the invariant binds (fix cgsj8hvhe).
@@ -155,7 +155,7 @@ docs/specs/03-the-record.md	Settled and open	open: cross-instance addressing	ent
 docs/specs/03-the-record.md	Settled and open	open: wrong-team documents	entered	eq3v1d	
 docs/specs/03-the-record.md	Settled and open	open: re-evaluation automatic and depth	entered	pvmedw	
 docs/specs/03-the-record.md	Settled and open	open: release-authority tightening	entered	08pw87	
-docs/specs/03-the-record.md	Settled and open	open: inquiry and bias machines	entered	gysf4f	
+docs/specs/03-the-record.md	Settled and open	open: inquiry and bias machines	superseded	8tt2jx	retired: both machines are written out, in 8tt2jx and 8ja166 (harvest map §6 item 340)
 docs/specs/03-the-record.md	Settled and open	open: who may purge or make a gated deletion	entered	a7m7wx	
 docs/specs/03-the-record.md	Settled and open	open: hunch in two senses	entered	hztfsv	
 docs/specs/03-the-record.md	Settled and open	disagreement: closed vocabulary and registration	entered	8cyw13	Raised as challenge Q3pr9kqns; answered by Bob as recommended (item 102) and folded (cessh9819).

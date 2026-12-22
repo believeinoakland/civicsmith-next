@@ -80,6 +80,11 @@ function within(document: DocumentSight, container: DocumentSight): boolean {
   return seers?.every((project) => allowed.includes(project)) ?? false;
 }
 
+// The document of the page whose fetch a container's receipt states, which the receipt of a file cut from it states
+// too.
+const pageOf = (parent: Parent): Id<string> | null =>
+  parent !== null && "container" in parent ? parent.container.page : null;
+
 // Whether a part served with either of two fetches made for one member would be recorded alike.
 const madeAlike = (one: Fetch, other: Fetch): boolean =>
   one.signedInAs === other.signedInAs && canonicalJson(one.directedBy) === canonicalJson(other.directedBy);
@@ -109,7 +114,8 @@ function parentOf(
     if (!within(seen, outer)) return refuse("container_restricted");
     const { hops, fetched, source } = held.receipt;
     const documents = [document, ...held.cutFrom];
-    return accept({ container: { hops, fetched, fetch: held.fetch, source, depth: held.depth, documents } });
+    const { fetch, depth, page } = held;
+    return accept({ container: { hops, fetched, fetch, source, depth, documents, page } });
   }
   if (observed.route === "with_page") {
     const document = observed.pageDocument;
@@ -226,6 +232,7 @@ export function recordReceipt(
       address: built.address,
       depth: built.depth,
       cut_from: built.cutFrom.length === 0 ? null : canonicalJson(built.cutFrom),
+      page_document: observed.route === "with_page" ? observed.pageDocument : pageOf(parent.value),
     }),
     "a receipt's row",
   );

@@ -6,6 +6,8 @@ Written 22 December 2026 (harvest map §6 items 248, 285-291, 309-311, 313; surv
 
 *Fitted on 22 December 2026 by `claude/s-b5-kernel` (`../below/b5-kernel-port.md`): the kernel's rows under "What other packages must offer or change" are made. `registerHoldCheck`, `requestsPaused` and `expungedStillHeld` are gone: the store's `askHold` asks the hold, and `CAPTURE_ITEMS` tells members what the two feeds were for. `CaptureStart` gains `items`.*
 
+*Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): a paid result's address is cut back (`cutPaidAddress`); `adjacentFrontier`; a file put in parts is read back and held to its digest; a run may capture with a login its member directed; who is told of bytes removed elsewhere depends on the ground. T1, T2, T4, T6, T8, T9 and T10 are folded; Q1 and limit 37 are with Bob (`qgzrajqmx`, `qjay4vwee`).*
+
 ## What is here, and what is not
 
 | Asked for | Where the canon puts it |
@@ -32,7 +34,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 7. No capture waits for its files to be judged, but until they are, a document has no links, no picture of the page as it looked, and no say on whether it repeats an earlier copy.
 
 8. * A capture made with a login goes on only while its member's call lasts: the login is never used unattended (`drdgpk`). What is left waits until the member signs in for it again. A file too large to fetch in one call is reached through the member's own browser.
-9. A login cannot be given for a capture asked for later, nor for one the assistant asked for.
+9. A login cannot be given for a capture asked for later. One the assistant asked for goes on signed in only with a login its member directed it to use, in that run, while their session lasts, and never where the source charges.
 10. A capture for a question in the member's own private matter is refused as naming an unknown question; the member names the project instead, or neither (choice 4).
 11. A page is held to a number of parts and a volume of them (`found/runtime-limits`, `capture.part_count` and `part_budget_bytes`); what is over either is stated as not held.
 
@@ -72,10 +74,15 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 38. * Civicsmith redacts only the kinds its redactor can prove clean by reading its own copy back. For any other the member brings a copy they redacted themselves and states what it removes. Civicsmith cannot check such a copy, and says who made it.
 39. The same member may redact and approve, so a team of one can.
 40. A redacted copy cannot be made while the document is held for its safety check, nor approved while the copy itself is. A copy no scanner can clear can never be approved; the original can still be expunged.
-41. Any contributing member who can see a document can expunge it, on one of the four grounds (Q3). Where its bytes stay in another document, the member is told of those they may see, and whoever may act on each other one is told that its bytes were expunged elsewhere.
+41. Any contributing member who can see a document can expunge it, on one of the four grounds (Q3). Where its bytes stay in another document, the member is told of those they may see, and whoever may act on each other one is told that its bytes were expunged elsewhere, on what ground and when; but where the ground was that they are confidential, only if they could see the document that was removed.
 
 **Suggestions**
 42. A suggestion one member dismisses is gone for everyone on that question, until something new connects the two.
+
+**A paid result**
+43. * Marking a result as paid cuts its address to the end of its path, or to where the member cuts it, for good: taking the mark back does not restore it. It is cut for every capture of that very address that is theirs or came signed in, not for this one alone; it stays whole only where somebody else captured it as a public page, and the member is told so. The document then stands as a version of no address: the record says that it cannot tell whether a newer one is held, and it is compared with no other. Parts still to be fetched are given up. What was observed of the fetch goes too, so no web archive file can be written of it. Words that stand in the page itself stay. * While any litigation hold stands in the team, no result can be marked as paid: marking destroys what the hold keeps, and the words kept with a look belong to no document it could be asked of (`5qbxm3`). One captured signed in stays lowered meanwhile.
+44. A file sent in parts that the store can no longer put together is held as altered, and says so, until the same file is sent again.
+45. An archive that needs more memory than the main program has waits, held whole, and says that and since when (`k2b07q`).
 
 ## Choices, with tradeoffs
 
@@ -100,18 +107,31 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 19. **`over_limit` names the kind** (`over_limit_pdf`), since an op's refusal carries a code and items alone; the figure is `CAPTURE_LIMITS`' for that kind.
 20. **Dropped:** the question-by-parameter store service, compute measurements, site navigation comparisons, member-facing sentences. The co-archive setting is fetch's (`archiveSaving`), and each capture takes `ArchiveSaveChoice`.
 
+21. **A cut address is no address to compare by.** Two searches on one service share what is left, and would read as versions of each other. *Against:* a paid page that did change is not told as newer.
+22. **A cut reaches every arrival of that very address that is the member's own or came signed in; one public capture by another keeps it whole, in fetch and the log too.** *For:* `pv4be6` says "every place", and nobody's mark can take a public capture's address from another. *Against:* another member's signed-in capture loses its address by a mark they did not make; and where a public capture stands, the words do too, as an address anyone could have asked for.
+23. **A file put in parts is read back once, as it is stored,** rather than at each reading of a page. *Against:* each large file is read once more, and bytes altered later are found only by the weekly scan.
+24. **The folder of an address is asked of an archive's index once, and only for what was fetched unsigned.** *Against:* the archive learns that somebody asked for the folder; what appears there later is not listed.
+
+25. **A cut is refused under any litigation hold,** as an expunging on the confidential ground is, and is made through the store's own `expunge`, the one way a row that is only added to can go. *Against:* a team under a hold for years marks no paid result meanwhile.
+26. **What is kept to tell who could see a removed document goes once nothing holds its bytes.** *Against:* a second thing to clear.
+
 ## What other packages must offer or change
 
 **Blocks the implementation**
+- **For `cutPaidAddress`** (`pv4be6`), an item each, in the caller's transaction, taking the hold's answer (`HoldAnswer`), an address and the shorter one. **`kernel/provenance`**: receipts' locators, `retrievedFrom` and hops, by document, so that a public capture's receipt keeps its own. **`slice/looks`**: every look, lead and frontier row whose subject is the address; the log's rows are only added to, so the old one is expunged and one with the shorter address takes its place, its other words as they were. **`intake/fetch`**: done on `claude/s-fetch` (`cutAddress`), to be merged. Until all three are there no service can be named for a paid result: a mark whose cut reached only some places would say what is not so.
 - **`kernel/provenance`**, (a) further homes for bytes whose home is limited to projects, open to the team or limited to other projects or by another member, telling none of another, and standing side by side once opened (T1); (b) routes for a page's part, a member's own browser and a redacted copy (`derived`: the original's digest, who made it, the removals by class and reason, and nothing else of an original the reader may not see). Capture answers the removals itself (`HeldDocument.redacted`), and the sender's note.
 - **`kernel/record`**: `releaseRestriction` lets only an owner of one of the projects release. `72kdx3` gives it to the member who brought the material in, and to an owner only once that member has left. The owner of a type must be able to say which. Also used, on `claude/below3`: `expungeHistory`, `registerNewerDocumentsReader` (filled by `newerDocuments`).
 - **`kernel/authority`**: the reader of active members fetch asks for, too.
 - **`kernel/store`**: a third kind of file store, for files the system derives (the page as it looked; file safety's safe views), so none is ever taken for a capture. And, as `BELOW.md` says, the hold on an expunging's act and tombstone, and the hold check outside a purge.
 - **`intake/fetch`**: an additive `judgeOrder`, which judges an order as `fetchAddress` does and sends nothing, so that a request is refused when it is made and not a minute later. And `takeHandOver`'s comment: its transaction is that of the commit that begins the upload, not the one that captures the bytes, so nobody sends 500 MB to be refused.
 
+**For the implementation, as `kernel/record` and `kernel/grammar` now stand** (`../below/b6-kernel-port.md`)
+- `INFORMATION_ID` is `declareIdKind("INFO", "opaque", "sequential", false, true)`: an id once written with a sequence and a slug still reads (`y3v11t`).
+- A document made from another held document (a file cut from an archive, a page's part) is created with the record's `capturedFrom` naming it. It is then limited to every project the other is limited to, those its maker can't see included. Without it, a run could read a file whose archive a project keeps from AI (`c93069`), and a hold on that project would miss it (`zvg7vw`). A redacted copy names none: it may be seen more widely than its original.
+
 **Blocks a part**
-- **`found/formats-container`**: listing and cutting TAR, GZ and 7z. **Done** (`claude/below5`: `listPacked`, `cutPacked`), and this contract fitted to it. Still without a home: the archive that needs a window over 32 MiB, which waits (`../below/integration-below5.md`).
-- **A foundation that redacts** (`Redactor`): PDF, office and text files, each proved by reading the copy back. **Done** (`found/redaction`), and this contract fitted to it: a passage within a paragraph, what the copy leaves out, what a person must look at, and whether a passage may still show elsewhere. Left for this package's code: where a member reads what a refusal rests on and where the passage still shows, since an op's refusal carries a code and items alone.
+- **`found/formats-container`**: listing and cutting TAR, GZ and 7z. **Done** (`claude/below5`: `listPacked`, `cutPacked`), and this contract fitted to it. The archive that needs a window over 32 MiB waits and says so (`ArchiveWaits`) until **`fleet/archive-worker`**'s contract merges; `CaptureStart` then gains its client, `null` where the team has none, as the redactor's is.
+- **A foundation that redacts** (`Redactor`): PDF, office and text files, each proved by reading the copy back. **Done** (`found/redaction`), and this contract fitted to it: a passage within a paragraph, what the copy leaves out, what a person must look at, and whether a passage may still show elsewhere. Where a member reads what a refusal rests on and where the passage still shows: `redactionsOf` (`CopyRefused`).
 - **`found/runtime-limits`**: a row for the upload part and for a file of no known kind.
 - **`kernel/notice`** (on `claude/below3`): kinds for a capture completed while its member was away, with its grade note (`j59hcx`), a request paused because its member left (from `requestsPaused`), an expunging made under a hold (`expungedUnderHold`), and one whose bytes stay elsewhere (`expungedStillHeld`).
 - **The package that removes a member**: shows `requestsToPause` first.

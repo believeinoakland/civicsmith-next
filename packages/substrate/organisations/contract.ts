@@ -985,8 +985,7 @@ export const ORGANISATIONS_LOOK_MAX: 2000 = ORGANISATIONS_LOOK_MAXImpl;
  *  Their texts are a line's title and stated testimony, a claim's note and a member's word for it, and a person fact's
  *  value. The days asked are set against each one's validity, a bound not stated leaving it undetermined; a line whose
  *  events have since moved its end before its start is answered with neither bound. A claim is answered only where the
- *  call sees the lines corroborating it too. A person fact
- *  carries no grade of its own, so a search reads it undetermined. */
+ *  call sees the lines corroborating it too. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1319,7 +1318,11 @@ export const samePersonCandidates: Op<
 export type PersonFactKind = "name" | "birth" | "death" | "locality" | "address" | "contact";
 
 /** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it
- *  cites, who recorded it and when, and its withdrawal, or `null`. Seen as the cited document is seen. */
+ *  cites, its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading,
+ *  it earns C on the capture scale: the grade says how it was established, never that it is true. Seen as the cited
+ *  document is seen. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 // canon:b9k6ym — Person fact
 // canon:282yp2 — People are held fully: the record holds what cited documents state
 export type PersonFact = {
@@ -1329,6 +1332,7 @@ export type PersonFact = {
   readonly value: string;
   readonly valid: AsJson<Validity>;
   readonly cites: HeldPassage;
+  readonly grade: Grade;
   readonly by: Actor;
   readonly at: Instant;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;

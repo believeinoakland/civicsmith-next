@@ -457,6 +457,11 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           .map((k: Raw) => k.kind)
       : [],
   );
+  const withoutProcedure = new Set(
+    own(p, "action_kinds") && Array.isArray(p.action_kinds)
+      ? p.action_kinds.filter((k: Raw) => isObj(k) && k.procedure === "none").map((k: Raw) => k.kind)
+      : [],
+  );
   if (own(p, "vocabulary")) {
     if (!isObj(p.vocabulary)) err("vocabulary", "value_invalid");
     else
@@ -992,8 +997,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "advisory",
         "evidence",
         "shape",
+        "procedure",
         "basis",
       ]);
+      if (own(k, "procedure") && k.procedure !== "none") err(`${at}.procedure`, "value_invalid");
       if (typeof k.kind !== "string" || !kindRe.test(k.kind)) err(`${at}.kind`, "kind_invalid");
       else if (kinds.has(k.kind)) err(`${at}.kind`, "duplicate_kind");
       else {
@@ -1563,7 +1570,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       const at = `procedure_guides[${i}]`;
       if (!entry(at, g)) return;
       fields(at, g, ["kind", "items", "status", "basis"]);
-      if (!profileKinds.has(g.kind)) err(`${at}.kind`, "kind_invalid");
+      if (!profileKinds.has(g.kind) || withoutProcedure.has(g.kind)) err(`${at}.kind`, "kind_invalid");
       else if (guided.has(g.kind)) err(`${at}.kind`, "value_invalid");
       else guided.add(g.kind);
       if (!Array.isArray(g.items) || !g.items.length) err(`${at}.items`, "value_invalid");

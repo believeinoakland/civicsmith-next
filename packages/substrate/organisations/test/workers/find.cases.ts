@@ -142,7 +142,7 @@ export const Cases = casesObject({
       });
       assert.deepEqual(items[1]?.cites, [onPage(doc), onPage(doc, 2)]);
       assert.deepEqual(items[1]?.concerns, [h.pat, h.kim]);
-      assert.deepEqual(items[2]?.grounds, { basis: { cites: [doc] }, grade: { scale: "capture", letter: null } });
+      assert.deepEqual(items[2]?.grounds, { basis: { cites: [doc] }, grade: { scale: "capture", letter: "C" } });
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -163,8 +163,8 @@ export const Cases = casesObject({
         ["a kind of fact", { fields: [is("fact_kind", "locality")] }, [h.fact], []],
         ["whom it is from", { fields: [is("from", h.pat)] }, [h.post, h.claim, h.fact], []],
         ["whom it is to", { fields: [is("to", h.kim)] }, [h.claim], []],
-        ["a grade", { fields: [is("grade", "C")] }, [h.post, h.claim], [h.fact]],
-        ["testimony's grade", { fields: [is("grade", "D")] }, [said], [h.fact]],
+        ["a grade", { fields: [is("grade", "C")] }, [h.post, h.claim, h.fact], []],
+        ["testimony's grade", { fields: [is("grade", "D")] }, [said], []],
         ["one type", { types: [PERSON_FACT_TYPE] }, [h.fact], []],
         ["a word in a title, a note and a statement", { terms: term("clerk") }, [h.post, said, h.claim], []],
         ["words of a title", { fields: [{ field: "title", is: "matching", match: term("acting") }] }, [h.post], []],
@@ -283,7 +283,7 @@ export const Cases = casesObject({
     assert.deepEqual(at(hidden, [whole], 10, w.ctx.bo), { items: [], bounded: false });
   },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   "an order by a field runs across the three kinds and pages without a repeat": async (s) => {
     const w = await world(s);
     const h = await held(w, document(w));
@@ -295,7 +295,7 @@ export const Cases = casesObject({
     };
     assert.deepEqual(walk("recorded", true), [h.fact, h.claim, h.post]);
     assert.deepEqual(walk("fact_kind", false), [h.fact, ...[h.claim, h.post].sort()]);
-    assert.deepEqual(walk("grade", true), [...[h.claim, h.post].sort(), h.fact], "a grade undetermined comes last");
+    assert.deepEqual(walk("grade", true), [h.claim, h.post, h.fact].sort(), "one grade, so in the order of their ids");
   },
 
   // canon:13fwm1 — The tally is bounded and publishes its bound

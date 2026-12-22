@@ -42,9 +42,9 @@ const unsigned = { author: null, date: null, initials: null } as const;
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 const deck: Kind<Deck> = {
   deck: true,
-  walk: (part, gathered, placeOf, { window, lists }) =>
-    new Deck(part, gathered, placeOf, lists, (slide) => {
-      for (const element of slideText(part, slide)) window.take(element);
+  walk: (part, gathered, placeOf, into) =>
+    new Deck(part, gathered, placeOf, into, (slide) => {
+      for (const element of slideText(part, slide)) into.window.take(element);
     }),
   read(walked, masters, places) {
     walked.finish();

@@ -15,7 +15,8 @@ import type {
 } from "../contract.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
- *  came from when received, and how many containers it lies inside itself, with the document of each, its own first. */
+ *  came from when received, how many containers it lies inside itself, with the document of each, its own first, and
+ *  the document of the page whose fetch it states, if any. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
@@ -23,6 +24,7 @@ export type ContainerChain = {
   readonly source: ReceivedSource | null;
   readonly depth: number;
   readonly documents: readonly Id<string>[];
+  readonly page: Id<string> | null;
 };
 
 /** How the page a part was served with was fetched: from its source or from an archive. */

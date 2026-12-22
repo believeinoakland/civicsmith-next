@@ -835,7 +835,7 @@ function prepare(
   // Refused alike while judging: neither is something only a landing write is refused for.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   if (kind === "replay" && ctx.sight.projects !== "all") return refuse("replay_unsighted");
-  const restriction = restrictionAsked(kernel, target, reach, ctx);
+  const restriction = restrictionOfCreation(kernel, target, reach, ctx);
   if (!restriction.ok) return restriction;
   const restrictedTo = restriction.value;
 
@@ -1063,12 +1063,57 @@ function prepare(
   });
 }
 
-/** The projects a creation asks its bundle's sight restricted to, or `null` when it asks none: only a team-wide
- *  bundle's, at its creation, each a project's id, named once, at least one, and each a project its creator sees, so
- *  that it can read what it made. A sight narrower than every project holds only projects; for one that is every
- *  project, the project reader says which ids are projects. */
+/** The projects a creation's bundle has its sight restricted to, or `null` when there is none: those it asks for, and
+ *  every one the bundles it was captured from are limited to. It asks only for a team-wide bundle, at its creation,
+ *  each a project's id, named once, at least one, and each a project its creator sees, so that it can read what it
+ *  made. A sight narrower than every project holds only projects; for one that is every project, the project reader
+ *  says which ids are projects. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function restrictionOfCreation(
+  kernel: Kernel,
+  target: Promotion["target"],
+  reach: Reach,
+  ctx: CallContext,
+): Outcome<
+  readonly string[] | null,
+  RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
+> {
+  const asked = restrictionAsked(kernel, target, reach, ctx);
+  if (!asked.ok) return asked;
+  const sources = sourcesLimits(kernel, target, reach, ctx);
+  if (!sources.ok) return sources;
+  const all = [...new Set([...(asked.value ?? []), ...sources.value])];
+  return accept(all.length === 0 ? null : Object.freeze(all));
+}
+
+// Every project the bundles a creation names as captured from are limited to, those the caller does not see among them,
+// which nothing it is answered tells it.
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+function sourcesLimits(
+  kernel: Kernel,
+  target: Promotion["target"],
+  reach: Reach,
+  ctx: CallContext,
+): Outcome<readonly string[], RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen> {
+  const given: unknown = "create" in target ? target.capturedFrom : undefined;
+  if (given === undefined) return accept([]);
+  if (reach.project !== null) return refuse("restriction_misplaced");
+  if (!Array.isArray(given)) return refuse("restriction_malformed");
+  const elsewhere = TEAM_WIDE.filter((scope) => scope !== reach.scope).flatMap(
+    (scope) => teamWideReach(kernel, scope) ?? [],
+  );
+  const limits: string[] = [];
+  for (const source of given as readonly unknown[]) {
+    if (typeof source !== "string") return refuse("restriction_malformed");
+    const held = [reach, ...elsewhere].find((one) => bundleRow(one, source) !== null);
+    const limit = held === undefined ? null : restrictionOf(held, source);
+    if (held === undefined || !visible(ctx.sight, null, limit)) return refuse("restriction_unseen");
+    limits.push(...(limit ?? []));
+  }
+  return accept(limits);
+}
+
 function restrictionAsked(
   kernel: Kernel,
   target: Promotion["target"],

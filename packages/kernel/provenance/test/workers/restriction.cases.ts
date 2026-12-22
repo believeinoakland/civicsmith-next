@@ -2,6 +2,7 @@
 // only by a caller who may see the document, a second home refused alike at the gate and the audit, and every row seen
 // by the team once the restriction is released.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { Edge, EdgeKind } from "@civicsmith/kernel-record";
 import { registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -14,6 +15,7 @@ import {
   receiptsOf,
   recordReceipt,
   registerBytes,
+  registeredHomes,
   weightOf,
 } from "../../contract.ts";
 import {
@@ -26,6 +28,7 @@ import {
   homed,
   id,
   inTx,
+  receive,
   refusedWith,
   uploaded,
   value,
@@ -34,6 +37,8 @@ import {
 } from "./support.ts";
 
 const ADDRESS = "https://clerk.example.gov/closed-session.pdf";
+
+const SWEEP = { directed: "act", kind: "sweep", act: id("SWP-2026-0001") } as const;
 
 const edge = (record: string): CorroboratingEdge => ({
   record: id(record),
@@ -59,6 +64,7 @@ export const Cases = casesObject({
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), homed(held.document));
     assert.deepEqual(homesOf(w.provenance, w.ctx.scheduler, bytes), homed(held.document));
     assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), { home: "unregistered" });
+    assert.deepEqual(registeredHomes(w.provenance, bytes), homed(held.document));
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -132,6 +138,100 @@ export const Cases = casesObject({
         ),
       );
       assert.equal(cut("a second letter").ok, true, "a container the team may see limits nothing");
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a document limited to a project whose material is kept from the caller is absent to it, though it sees another of its projects":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+      const own = secret(w, "of Ann's project alone");
+      const both = capture(w, digest("of both projects"), uploaded(), {
+        ctx: w.ctx.scheduler,
+        broughtBy: "ann",
+        restrictedTo: [ANNS, id("PRJ-2026-0002")],
+      });
+      const asked = (bytes: string, ctx = w.ctx.run) => [
+        homesOf(w.provenance, ctx, digest(bytes)),
+        receiptsOf(w.provenance, ctx, digest(bytes)).length,
+        weightOf(w.provenance, ctx, digest(bytes), []).ok,
+      ];
+      assert.deepEqual(asked("of both projects", w.ctx.ann), [homed(both.document), 1, true]);
+      assert.deepEqual(asked("of both projects"), [{ home: "unregistered" }, 0, false]);
+      assert.deepEqual(asked("of Ann's project alone"), [homed(own.document), 1, true]);
+      // Ann adds a receipt, whose row names only the project of the two that she sees.
+      value(receive(w, digest("of both projects"), both.document, uploaded("the same giver")));
+      assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("of both projects")).length, 2);
+      assert.deepEqual(asked("of both projects"), [{ home: "unregistered" }, 0, false]);
+      value(
+        inTx(w.intakeStore, (tx) =>
+          releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: both.document, reason: "Read into the minutes." }),
+        ),
+      );
+      assert.deepEqual(
+        asked("of both projects"),
+        [homed(both.document), 2, true],
+        "what the team sees is no project's",
+      );
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a receipt that states the facts of a container or a page kept from the caller is absent to it, until its document is open":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+      const shared = (text: string, observed: Observation, restrictedTo = [ANNS, id("PRJ-2026-0002")]) =>
+        capture(w, digest(text), observed, { ctx: w.ctx.scheduler, broughtBy: "ann", restrictedTo });
+      const made = (text: string, observed: Observation) =>
+        value(
+          inTx(w.intakeStore, (tx) => {
+            const { bundle } = createDocument(w, tx, [], w.ctx.ann, [ANNS]);
+            value(registerBytes(w.provenance, tx, w.ctx.ann, digest(text), bundle, []));
+            return recordReceipt(w.provenance, tx, w.ctx.ann, digest(text), bundle, "document", observed);
+          }),
+        );
+      const cut = (text: string, container: string, containerDocument: Id<string>) =>
+        made(text, { route: "unpacked", container: digest(container), containerDocument, innerPath: `${text}.pdf` });
+      const zip = shared("zip", uploaded("the source of B"));
+      const page = shared("page", direct(ADDRESS, undefined, { onBehalfOf: actor("ann"), directedBy: SWEEP }));
+      const inner = cut("inner zip", "zip", zip.document);
+      const part = made("part", {
+        route: "with_page",
+        page: digest("page"),
+        pageDocument: page.document,
+        pageArrival: { by: actor("ann"), at: page.receipt.at },
+        locator: { locator: "address", address: ADDRESS },
+        retrievedFrom: ADDRESS,
+        servedBy: "clerk.example.gov",
+        servedAt: page.receipt.at,
+        archivedAt: null,
+      });
+      const kept = [inner, cut("letter", "inner zip", inner.document), part, cut("in part", "part", part.document)];
+      const own = secret(w, "own zip", uploaded("a source of Ann's"));
+      const seen = cut("own letter", "own zip", own.document);
+      for (const { capture: bytes, document } of kept) {
+        assert.equal(receiptsOf(w.provenance, w.ctx.ann, bytes).length, 1);
+        assert.deepEqual(
+          homesOf(w.provenance, w.ctx.run, bytes),
+          homed(document),
+          "the file itself is Ann's project's",
+        );
+        assert.deepEqual(receiptsOf(w.provenance, w.ctx.run, bytes), []);
+        refusedWith(weightOf(w.provenance, w.ctx.run, bytes, []), "capture_unseen");
+      }
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.run, seen.capture), [seen]);
+      assert.deepEqual(
+        awaitingDetermination(w.provenance, w.ctx.run, 0, 50).receipts.map((one) => one.document),
+        [own.document, seen.document],
+      );
+      value(
+        inTx(w.intakeStore, (tx) =>
+          releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: inner.document, reason: "Read into the minutes." }),
+        ),
+      );
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.run, inner.capture), [inner], "its facts are the team's now");
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

@@ -1,6 +1,7 @@
 // The people the record is about: person facts as cited documents state them, and the protected link from a source
 // to a person, read only by the members it names.
 import type { Validity } from "@civicsmith/found-civil-time";
+import type { Grade } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
@@ -36,6 +37,11 @@ import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
+/** What a person fact earns: it is read from one passage, a single reading, and nothing here confirms it. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+const SINGLE_READING: Grade = { scale: "capture", letter: "C" };
+
 /** A person fact as the call reads it, or `null` where the call may not see its cited document. */
 // canon:b9k6ym — Person fact
 export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFact | null {
@@ -49,6 +55,7 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
     value: text(row.value),
     valid: valid as AsJson<Validity>,
     cites: json<HeldPassage>(row.cites),
+    grade: SINGLE_READING,
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
     withdrawn:
