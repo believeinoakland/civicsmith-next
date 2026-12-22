@@ -41,6 +41,16 @@ export function served(bytes: Uint8Array): {
   };
 }
 
+/** `bytes` served by ranges until `lost` is set, and then not at all. */
+export const losable = (bytes: Uint8Array) => ({
+  size: bytes.length,
+  lost: false,
+  async read(offset: number, length: number): Promise<Uint8Array> {
+    if (this.lost) throw new Error("lost");
+    return bytes.slice(offset, offset + length);
+  },
+});
+
 /** An OPC package declaring `main` for the part `part`, with extra members after it. */
 export const opc = (main: string, part: string, extra: readonly Member[] = [], content = "<x/>"): Uint8Array =>
   zip([
