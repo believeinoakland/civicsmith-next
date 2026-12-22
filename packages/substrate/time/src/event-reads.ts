@@ -245,6 +245,21 @@ export function eventsConcerningRun(
   });
 }
 
+/** The ids of every event of the kind concerning an entity as the call may see them, none cut: only the links to it are
+ *  read, and no event's place in time. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function eventIdsConcerningRun(
+  state: TimeState,
+  ctx: CallContext,
+  entity: unknown,
+  kind: EventKind,
+): Outcome<readonly EventId[], "entity_unknown" | "vocabulary_unknown"> {
+  if (!isEventKind(kind)) return refuse("vocabulary_unknown");
+  const held = entityHeld(state, ctx, entity);
+  return held === null ? refuse("entity_unknown") : accept(linkedEvents(state, ctx, held, [kind], null));
+}
+
 /** The event an old act's identifier is an alias of, or `null`, as for an event the call may not see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function eventForActRun(

@@ -34,6 +34,7 @@ import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } 
 import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
+import { recurrenceSeen } from "./recurrences.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import {
@@ -396,7 +397,7 @@ class Look {
       sql`SELECT *, id AS key FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR body IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR json_extract(origin, '$.observed.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       const origin = json<Recurrence["from"]>(row.origin);
-      if ("observed" in origin && !this.#state.sees(this.#ctx, origin.observed.document)) continue;
+      if (!recurrenceSeen(this.#state, this.#ctx, origin)) continue;
       const body = this.#labelsOf([text(row.body)]);
       yield this.#searched("recurrence", text(row.id), {
         fields: { by: { words: [text(row.author)] }, recorded: { date: text(row.made_at) } },

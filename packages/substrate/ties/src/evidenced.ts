@@ -56,10 +56,10 @@ const MEMBERSHIPS_MAX = 500;
 const VALUE_MAX = 200;
 
 /** A held connection read back by id in the transaction that wrote it. */
-function readBack(state: TiesState, tx: Parameters<typeof runIn>[0], id: string): Connection {
+function readBack(state: TiesState, ctx: CallContext, tx: Parameters<typeof runIn>[0], id: string): Connection {
   const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);
   if (row === undefined) throw new TypeError("ties: a connection written was not read back");
-  return connectionOf(state, row);
+  return connectionOf(state, ctx, row);
 }
 
 /** One end of a shared-identifier pair from outside, or `null`. */
@@ -180,7 +180,7 @@ export async function judgeSharedRun(
               at: state.now(),
             })
           : text(held.id);
-      connection = readBack(state, tx, id);
+      connection = readBack(state, ctx, tx, id);
     }
     runIn(
       tx,
@@ -218,7 +218,7 @@ export async function attachRun(
       tx,
       sql`SELECT id FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
     );
-    if (held !== undefined) return accept(readBack(state, tx, text(held.id)));
+    if (held !== undefined) return accept(readBack(state, ctx, tx, text(held.id)));
     const id = writeConnection(tx, {
       kind: "step_source",
       from: relation.from,
@@ -232,7 +232,7 @@ export async function attachRun(
       recordedBy: ctx.caller,
       at: state.now(),
     });
-    return accept(readBack(state, tx, id));
+    return accept(readBack(state, ctx, tx, id));
   });
 }
 
@@ -243,7 +243,7 @@ export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: str
     .rows(
       sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND relation = ${relation} AND withdrawn_at IS NULL ORDER BY seq`,
     )
-    .map((row) => connectionOf(state, row))
+    .map((row) => connectionOf(state, ctx, row))
     .filter((connection) => seen(state, ctx, connection, memo));
 }
 
@@ -266,7 +266,7 @@ export async function markStaleRun(
     ),
   );
   const ids = new Set(
-    rows.filter((row) => seen(state, ctx, connectionOf(state, row), memo)).map((row) => text(row.id)),
+    rows.filter((row) => seen(state, ctx, connectionOf(state, ctx, row), memo)).map((row) => text(row.id)),
   );
   return transact(state.store, state.attribution(ctx), (tx) => {
     for (const id of ids) runIn(tx, sql`UPDATE ${CONNECTION} SET stale = ${state.now()} WHERE id = ${id}`);
@@ -342,7 +342,7 @@ export async function recordFilesRun(
           tx,
           sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${heldBound(unchecked)}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at}, stale = NULL WHERE id = ${text(standing.id)}`,
         );
-        out.push(readBack(state, tx, text(standing.id)));
+        out.push(readBack(state, ctx, tx, text(standing.id)));
         continue;
       }
       const id = writeConnection(tx, {
@@ -358,7 +358,7 @@ export async function recordFilesRun(
         recordedBy: ctx.caller,
         at,
       });
-      out.push(readBack(state, tx, id));
+      out.push(readBack(state, ctx, tx, id));
     }
     return accept(out);
   });
