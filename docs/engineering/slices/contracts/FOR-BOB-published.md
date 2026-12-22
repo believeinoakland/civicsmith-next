@@ -1,5 +1,7 @@
 # For Bob: what publishing, reading in public, checking and the weekly seal will refuse, limit or ask
 
+*Replaced the same day by `FOR-BOB-published-sorted.md`: one question is Bob's, and the rest are answered there. This page is kept for its numbering.*
+
 22 December 2026. The contracts of four more parts of Civicsmith are written: the published record (cases, their editions, the docket and court orders); the open checker, the program anyone can run on a published case; the public pages, which anyone reads without an account; and the weekly seal, which lets a team prove later that it was working on a matter by a certain week. No code is written yet, so everything here is easy to change.
 
 **What you need to do.** Answer the eight questions; Q6 to Q8 are new. Until you do, Q1 to Q4 and Q7 are built as recommended, and Q5, Q6 and Q8 wait for you. Then skim the 70 refusals and limits after them, which you have not ruled on, and object to any that is wrong; 38 to 70 are new. The ones in bold are those a member or reader is least likely to expect.

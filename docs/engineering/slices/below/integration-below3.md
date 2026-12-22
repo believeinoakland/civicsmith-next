@@ -14,13 +14,13 @@ The whole tree type-checks and Biome is clean on what changed. Two branches chan
 
 ## The finished substrate, and `main`
 
-`origin/main` was merged without a conflict. Then `claude/below2` as it stands with its last four units (`82ec0cf`): one conflict, a blank line in `kernel/dimension`'s `src/grounds.ts`. The tree type-checks. `substrate/organisations` is the one package both sides changed; its tests were run once and pass (108). `../BELOW.md` marks the hold on expunging done.
+`origin/main` was merged; its one conflict, two comments of `slice/looks` on what a purge leaves, takes `main`'s fuller words. Then `claude/below2` as it stands with its last four units (`82ec0cf`): one conflict, a blank line in `kernel/dimension`'s `src/grounds.ts`. The tree type-checks. `substrate/organisations` is the one package both sides changed; its tests were run once and pass (108). `../BELOW.md` marks the hold on expunging done.
 
 ## Left open
 
 **Small**
 - `kernel/store`: tombstones read by table and key (`../BELOW.md`).
-- `kernel/record`: nothing needs `PurgedBundle.openToTeam` any more. Drop it, with the marks the purge triggers keep for it, before `slice/looks` is built. Not made here: it changes the record's tables.
+- `kernel/record`: nothing needs `PurgedBundle.openToTeam` any more (Q5 in `../contracts/FOR-BOB-level0-sorted.md` says the same). Drop it, with the marks the purge triggers keep for it, before `slice/looks` is built. Not made here: it changes the record's tables.
 - Notices to close with the pull request: on `kernel/authority` nc78gwx87, nqt6y0q30, n52rm1mm2, n6tb7mb4y; on `kernel/store` n0fe3qqwr, n767em0vf, njt3rhq0a, nt3r6qpta.
 
 **For the packages to come**

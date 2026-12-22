@@ -61,6 +61,8 @@ What they ask of slices not yet written, of `edge/words`, `dist/bundler` and the
 
 ## Technical questions, for the coordinator
 
+*Decided and folded the same day: harvest map §6 item 316, and `FOR-BOB-published-sorted.md`, whose last section lists the contract changes that follow.*
+
 The contracts follow each recommendation meanwhile.
 
 | Unit | Question | Recommended |

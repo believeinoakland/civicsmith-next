@@ -200,7 +200,7 @@ export type ApplicationShell = "application_shell";
 export type TextUndetermined = "text_undetermined";
 /** No reader is held for this kind of document, so nothing read it: never "the reader found nobody", which is
  *  `looked_absent` with no condition. */
-// canon:6wqsfr — "No reader exists" and "the reader found nobody" cannot yet be told apart
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type NoReader = "no_reader";
 /** The machine judged the thing present and could name nothing it found. Set by the log, never given to it. */
 // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
@@ -234,7 +234,7 @@ export type LookDetail = {
  *  may be `null` for a partial look, which then says that what was got is not named. */
 // canon:5hfczm — What a row of the log carries
 // canon:am74t8 — Governed
-// canon:qfja78 — Whether a partial look owes a reference to what was obtained
+// canon:qfja78 — A partial look names what was obtained where it can, and says so where nothing can be named
 export type LookGiven = {
   readonly at: Instant;
   readonly level: SearchLevel;
@@ -255,9 +255,10 @@ export type LookId = Branded<string, "LookId">;
 
 /** A recorded look as a caller may see it. `by` and `class` are who looked. `endsRun` marks the row that sums up a run
  *  at one level (`endRunLooks`). `revisits` counts the routine revisits that repeated the row and wrote none of their
- *  own, and `lastSeen` is when the latest of them was made, `null` when there were none. `purged` lists each capture
- *  and each document the row names that has been purged since, for a read with no member behind it: such a row is
- *  withheld from every member, and is never rewritten. */
+ *  own, and `lastSeen` is when the latest of them was made, `null` when there were none. `purged` lists, by its id or
+ *  digest, each thing the row names that has been purged since: the row is never rewritten for it. It is answered only
+ *  to a call with no member behind it, the scheduler's or the operator's class; to every other caller such a row is
+ *  withheld (`registerAuthority`), so what they are answered has none. */
 // canon:5hfczm — What a row of the log carries
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
@@ -297,10 +298,14 @@ export type AuthorityRegistered = "authority_registered";
  *  look names: the documents of its authority, its subject and its result, a capture's being the document that is its
  *  home when the look was recorded. A row that sums up a run is seen when the call may see the run and one of its looks
  *  at that level, and is read from those of them it may see. A document removed by a gated deletion counts as seen by a
- *  call that may see its history. A purged one withholds the look from every member, open to the whole team before or
- *  not; only a read with no member behind it sees the look, marked (`Look.purged`). A stranger sees no look. A look a
- *  caller may not see is answered everywhere below as though it had not been recorded: every list, latest look, date,
- *  count and cause is computed from the looks the caller may see, and no read says that anything was left out. */
+ *  call that may see its history. A look naming anything purged since, a document, a capture whose home then was
+ *  purged, or any other record, is withheld from every member and from every assistant, whoever could see it before and
+ *  whatever their part in it: only a call of the scheduler's or the operator's class sees it, with what was purged
+ *  marked (`Look.purged`). A stranger sees no look.
+ *
+ *  A look a caller may not see is answered everywhere below as though it had not been recorded: every list, latest
+ *  look, date, count and cause is computed from the looks the caller may see, and no read says that anything was left
+ *  out. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 // canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -342,7 +347,7 @@ export type LookRefused =
   /** The condition says the look could not tell and the look claims that it could: `source_unreachable` or `no_reader`
    *  on any state but indeterminate, or `text_undetermined` on present or absent. */
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
-  // canon:6wqsfr — "No reader exists" and "the reader found nobody" cannot yet be told apart
+  // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   | "condition_misread"
   /** The state and the change disagree: `gone` on any state but absent, or another change on absent. */
   | "change_misread"
@@ -364,11 +369,12 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  look, and records it, by the context's caller; or refuses, writing nothing. This and `carryLook` are the one place
  *  a look is recorded, by the same rules. A look given as present and `unchanged`, where the last look at that subject
  *  and level under the same authority also found it present, is counted and writes no row; every other look writes
- *  one, so a first look, a change, a disappearance, an indeterminate result and a governed hold always do. A look
- *  never taken is not given. Whether what it names is held is not asked: a look naming a document the record does not
- *  hold is recorded and seen by no one. A look under a run is taken after the run was summed up too, since what a run
- *  asked for may be done after it ends. It works only when the caller's transaction is open in the corpus scope:
- *  passing any other is a defect and throws. */
+ *  one, so a first look, a change, a disappearance, an indeterminate result and a governed hold always do. Where that
+ *  last look names anything purged since, the new one writes a row, or it would be counted on a row withheld from
+ *  every member. A look never taken is not given. Whether what it names is held is not asked: a look naming a document
+ *  the record does not hold is recorded and seen by no one. A look under a run is taken after the run was summed up
+ *  too, since what a run asked for may be done after it ends. It works only when the caller's transaction is open in
+ *  the corpus scope: passing any other is a defect and throws. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
@@ -951,7 +957,7 @@ export type PartUnknown = "part_unknown";
 // canon:9bva5m — Frontier
 // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
 // canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
-// canon:dwbk5b — At the internet level only looks made on a lead can be read as a frontier
+// canon:dwbk5b — At the internet level the frontier reads looks on a lead, a run's searches and capture attempts, each only to a viewer who may see why it was made
 // canon:x2ecqv — A member's own search, view or read is not an observation
 export declare const readFrontier: Op<
   {

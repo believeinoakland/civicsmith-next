@@ -1,0 +1,1151 @@
+// What a published case says, section by section, as the signed page and the complete edition both show it. It is
+// composed once, as plain blocks, and each form writes the blocks its own way, so the page an owner signs and the
+// edition a stranger opens cannot say different things. Everything said here is the document's own text or a fixed word
+// of its format. A paragraph and a heading open with a fixed word, except the title: a text of the case that opened one
+// could pass for the format's own voice.
+
+import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent, Rect } from "@civicsmith/found-passages";
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  type AppliedStatement,
+  type Axis,
+  type FrozenStrength,
+  gradeChain,
+  type LegReading,
+  type Strength,
+} from "@civicsmith/slice-basis";
+import type {
+  Attestation,
+  CaseDocument,
+  CaseFinding,
+  CaseLeg,
+  ChainFinding,
+  Cite,
+  CitedEdition,
+  Credit,
+  CustodyHop,
+  DraftablePart,
+  EditionSection,
+  LevelSearched,
+  Material,
+  Recipient,
+  SearchLevel,
+  Sentence,
+  StatementKind,
+  TimelineItem,
+} from "../contract.ts";
+import { chainFacts } from "./facts.ts";
+import { gradingMethodText } from "./method-text.ts";
+import { type Say, sayIn } from "./words.ts";
+
+/** One piece of a section. An item of a list may hold further pieces beneath it. */
+export type Block =
+  | { readonly is: "heading"; readonly text: string }
+  | { readonly is: "paragraph"; readonly text: string }
+  | { readonly is: "quote"; readonly text: string }
+  | { readonly is: "list"; readonly items: readonly Item[] };
+export type Item = { readonly text: string; readonly under: readonly Block[] };
+
+export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
+
+const heading = (text: string): Block => ({ is: "heading", text });
+const paragraph = (text: string): Block => ({ is: "paragraph", text });
+const quote = (text: string): Block => ({ is: "quote", text });
+const item = (text: string, under: readonly Block[] = []): Item => ({ text, under });
+const list = (items: readonly (string | Item)[]): Block => ({
+  is: "list",
+  items: items.map((one) => (typeof one === "string" ? item(one) : one)),
+});
+/** A list, or nothing where it would be empty. */
+const listed = (items: readonly (string | Item)[]): readonly Block[] => (items.length > 0 ? [list(items)] : []);
+
+const GRADED_AXES: readonly Axis[] = ["capture", "connection", "testimony"];
+
+export const EDITION_SECTIONS: readonly EditionSection[] = Object.freeze([
+  "what_changed",
+  "claims",
+  "account",
+  "about",
+  "left_out",
+  "findings",
+  "accepted_work",
+  "materials",
+  "calculations",
+  "timeline",
+  "searched",
+  "lens",
+  "contradictions",
+  "people",
+  "ties",
+  "strength",
+  "thinking",
+  "comments",
+  "related_work",
+  "method",
+  "how_to_check",
+] as const satisfies readonly EditionSection[]);
+
+export const creditWords = (say: Say, credit: Credit | Recipient): string => {
+  if ("recipient" in credit) return say("label.recipient", { recipient: credit.recipient });
+  return "name" in credit ? say(`credit.${credit.level}`, { name: credit.name }) : say(`credit.${credit.level}`);
+};
+
+export const strengthWords = (say: Say, strength: FrozenStrength): string =>
+  GRADED_AXES.map((axis) => {
+    const on = strength[axis];
+    const grade = on.state === "graded" ? on.letter : say(`strength.${on.state}`);
+    return say("label.grade", { axis: say(`axis.${axis}`), grade });
+  }).join("; ");
+
+export const appliedWords = (say: Say, { statement, effect }: AppliedStatement): string =>
+  effect.did === "lowered"
+    ? say("effect.lowered", { statement, axis: say(`axis.${effect.axis}`), letter: effect.to })
+    : say(`effect.${effect.did}`, { statement });
+
+export const whenWords = (say: Say, when: DateTime | null): string =>
+  when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
+
+/** A stored value as it is printed: a text as it stands, and anything else as its canonical JSON. */
+const valueWords = (value: JsonValue): string => (typeof value === "string" ? value : canonicalJson(value));
+
+/** What the pieces of one document say of its own parts: where each stands in the page's numbering, counted from one. */
+class Teller {
+  readonly doc: CaseDocument;
+  readonly say: Say;
+  readonly #numbers: ReadonlyMap<Sha256Hex, number>;
+  readonly #byQuestion: ReadonlyMap<string, ChainFinding>;
+
+  constructor(doc: CaseDocument) {
+    this.doc = doc;
+    this.say = sayIn(doc.format);
+    this.#numbers = new Map(doc.materials.map((material, place) => [material.sha256, place + 1]));
+    this.#byQuestion = new Map(doc.chain.map((finding) => [finding.inquiry, finding]));
+  }
+
+  document(sha256: Sha256Hex): string {
+    const number = this.#numbers.get(sha256);
+    return number === undefined
+      ? this.say("label.document_unlisted", { sha256 })
+      : this.say("label.document_ref", { number });
+  }
+
+  titled(sha256: Sha256Hex): string {
+    const title = this.doc.materials[(this.#numbers.get(sha256) ?? 0) - 1]?.title ?? null;
+    const document = this.document(sha256);
+    return title === null ? document : this.say("label.document_titled", { document, title });
+  }
+
+  documents(all: readonly Sha256Hex[]): string {
+    return all.length === 0 ? this.say("label.none") : all.map((one) => this.document(one)).join("; ");
+  }
+
+  answering(inquiry: string): ChainFinding | undefined {
+    return this.#byQuestion.get(inquiry);
+  }
+
+  cite(cite: Cite): string {
+    const { say } = this;
+    switch (cite.to) {
+      case "finding":
+        return say("part.finding", { finding: cite.finding });
+      case "leg":
+        return say("label.leg_of", { leg: cite.leg + 1, finding: cite.finding });
+      case "material":
+        return this.document(cite.material);
+      case "calculation":
+        return say("label.on_calculation", { calculation: cite.calculation });
+      case "timeline":
+        return say("label.cite_timeline", { item: cite.item + 1, lane: say(`timeline.${cite.lane}`) });
+      case "level":
+        return say("label.cite_level", { level: say(`level.${cite.level}`) });
+      case "look":
+        return say("label.cite_look", { item: cite.item + 1 });
+      case "exclusion":
+        return say("label.cite_exclusion", { item: cite.item + 1 });
+      case "lens":
+        return say("label.cite_lens", { statement: cite.statement });
+      case "contradiction":
+        return say("label.cite_contradiction", { item: cite.item + 1 });
+      case "previous_edition":
+        return say("label.cite_previous_edition");
+    }
+  }
+
+  cites(cites: readonly Cite[]): string {
+    return this.say("label.rests_on", { cites: cites.map((cite) => this.cite(cite)).join("; ") });
+  }
+
+  /** A sentence, with how its author states it where that is not as fact, and what it cites. */
+  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  sentence(sentence: Sentence): string {
+    const beside = [
+      ...(sentence.as === "fact" ? [] : [this.say(`sentence.${sentence.as}`)]),
+      ...(sentence.cites.length === 0 ? [] : [this.cites(sentence.cites)]),
+    ];
+    return beside.length === 0 ? sentence.text : `${sentence.text} [${beside.join("; ")}]`;
+  }
+
+  sentences(sentences: readonly Sentence[]): readonly Block[] {
+    return sentences.length === 0
+      ? [paragraph(this.say("section.empty"))]
+      : [list(sentences.map((sentence) => this.sentence(sentence)))];
+  }
+
+  statement(kind: StatementKind): readonly Block[] {
+    return this.sentences(this.doc.statements[kind]);
+  }
+
+  part(part: DraftablePart): string {
+    if (typeof part === "object") return this.say("part.finding", { finding: part.finding });
+    switch (part) {
+      case "title":
+      case "addressed":
+      case "area":
+      case "exclusions":
+        return this.say(`part.${part}`);
+      case "says":
+      case "why_this_subject":
+      case "scope":
+      case "left_out":
+      case "acknowledgment":
+      case "what_changed":
+        return this.say(`statement.${part}`);
+      default:
+        return this.say(`section.${part}`);
+    }
+  }
+}
+
+/** What stands at the head of a case: who publishes it, which case and edition it is, and what it was judged by. */
+// canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
+// canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
+export function headOf(doc: CaseDocument): readonly Block[] {
+  const teller = new Teller(doc);
+  const { say } = teller;
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  const parts = doc.machineDrafts.map(({ part }) => teller.part(part)).join("; ");
+  return [
+    paragraph(say("label.published_by", { team: doc.team.name })),
+    list([
+      say("label.identity", { case: doc.case, edition: doc.edition, project: doc.project }),
+      say("label.prepared", { credit: creditWords(say, doc.publisher), at: doc.preparedAt }),
+      // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
+      say("point_of_contact", { address: doc.team.address }),
+      // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+      say("label.versions", { grading: doc.method.grading, checks: doc.method.checks }),
+    ]),
+    ...(doc.machineDrafts.length > 0 ? [paragraph(say("machine_drafts", { parts }))] : []),
+  ];
+}
+
+// ---- the sections ----
+
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+function whatChanged(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const before = doc.previous;
+  return [
+    ...teller.statement("what_changed"),
+    ...(before === null
+      ? []
+      : [
+          paragraph(
+            say("label.edition_before", {
+              edition: before.edition,
+              title: before.title,
+              at: before.preparedAt,
+              document: before.document,
+            }),
+          ),
+          ...listed(
+            before.findings.map((finding) =>
+              item(say("label.claim", { claim: finding.claim }), [
+                list([finding.inquiry, say(`role.${finding.role}`), strengthWords(say, finding.strength)]),
+              ]),
+            ),
+          ),
+        ]),
+  ];
+}
+
+function claims({ doc, say }: Teller): readonly Block[] {
+  const chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
+  return listed(
+    doc.findings.map(({ key, role }) =>
+      item(chain.get(key)?.claim ?? say("label.not_stated"), [
+        list([say("label.finding", { finding: key }), say(`role.${role}`)]),
+      ]),
+    ),
+  );
+}
+
+function about(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  return [
+    heading(say("statement.says")),
+    ...teller.statement("says"),
+    list([
+      say("label.addressed_to", { to: doc.addressed.to }),
+      say("label.addressed_for", { for: doc.addressed.for }),
+      say("label.area", { area: doc.area }),
+    ]),
+    heading(say("statement.why_this_subject")),
+    ...teller.statement("why_this_subject"),
+    heading(say("statement.scope")),
+    ...teller.statement("scope"),
+  ];
+}
+
+function leftOut(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const { read, leftOut: count, draft } = doc.acknowledgments;
+  const writer = doc.statementWriter;
+  return [
+    ...teller.statement("left_out"),
+    // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
+    // canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer
+    heading(say("label.writer")),
+    paragraph(
+      "by" in writer
+        ? say(`writer.from_${writer.from}`, { credit: creditWords(say, writer.by) })
+        : say("writer.undetermined"),
+    ),
+    // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
+    heading(say("label.readers")),
+    // A reading the record cannot place may be somebody else's, and the publisher may be another than the writer, so
+    // with one of either it is not said that nobody did.
+    // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
+    // canon:zphd5r — An unknown writer or case is stated as undetermined and counted, never as "nobody"
+    ...(read.length > 0
+      ? [list(read.map(({ by, at }) => say("label.read_by", { credit: creditWords(say, by), at })))]
+      : count.undetermined + count.publisher === 0
+        ? [paragraph(say("acknowledgments.only_the_writer"))]
+        : []),
+    // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
+    ...(["writer", "publisher", "undetermined"] as const)
+      .filter((why) => count[why] > 0)
+      .map((why) => paragraph(say(`acknowledgments.left_out_${why}`, { count: count[why] }))),
+    // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
+    ...(draft === null
+      ? []
+      : [paragraph(say("acknowledgments.draft_tied", { credit: creditWords(say, draft.tiedBy), at: draft.at }))]),
+    heading(say("label.exclusions")),
+    ...orEmpty(say, listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why })))),
+  ];
+}
+
+const orEmpty = (say: Say, blocks: readonly Block[]): readonly Block[] =>
+  blocks.length > 0 ? blocks : [paragraph(say("section.empty"))];
+
+/** The project's bar, on each axis it may be set on, and never as a bare "meets". */
+// canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
+// canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
+function barBlocks({ doc, say }: Teller): readonly string[] {
+  const { bar } = doc;
+  if (bar === null) return [say("bar.none")];
+  const axes = ["capture", "connection"] as const;
+  const set = axes.flatMap((axis) =>
+    bar[axis] === null ? [] : [say("label.grade", { axis: say(`axis.${axis}`), grade: bar[axis] })],
+  );
+  return [
+    say("label.bar", { at: bar.declaredAt, bar: set.join("; ") }),
+    ...axes.filter((axis) => bar[axis] === null).map((axis) => say("bar.none_on_axis", { axis: say(`axis.${axis}`) })),
+    say("label.bar_reason", { reason: bar.reason }),
+  ];
+}
+
+function gradesAgainstBar({ doc, say }: Teller, strength: FrozenStrength): readonly string[] {
+  return GRADED_AXES.map((axis) => {
+    const on = strength[axis];
+    const grade = on.state === "graded" ? on.letter : say(`strength.${on.state}`);
+    const asked = axis === "testimony" ? null : (doc.bar?.[axis] ?? null);
+    const name = say(`axis.${axis}`);
+    return asked === null
+      ? say("label.grade", { axis: name, grade })
+      : say("label.grade_against_bar", { axis: name, grade, bar: asked });
+  });
+}
+
+const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
+  say("label.read_at", { address: edition.address, manifest: edition.manifest }),
+  say("label.its_strength", { strength: strengthWords(say, edition.strength) }),
+];
+
+/** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
+ *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+function placeWords(say: Say, extent: Extent): string {
+  const page = (index: number): string => say("label.place_page", { number: index + 1 });
+  const area = (rect: Rect | undefined): readonly string[] =>
+    rect === undefined ? [] : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
+  const run = (number: number | undefined): readonly string[] =>
+    number === undefined ? [] : [say("label.place_run", { number })];
+  const parts = (): readonly string[] => {
+    switch (extent.kind) {
+      case "document":
+        return [say("label.place_document")];
+      case "pdf-page":
+        return [page(extent.page), ...area(extent.rect), ...run(extent.run)];
+      case "sheet-cell":
+        return [say("label.place_cell", { cell: extent.cell, sheet: extent.sheet })];
+      case "sheet-range":
+        return [say("label.place_range", { range: extent.range, sheet: extent.sheet }), ...run(extent.run)];
+      case "slide-shape":
+        return [
+          say("label.place_slide", { number: extent.slide }),
+          ...(extent.shape === undefined ? [] : [say("label.place_shape", { number: extent.shape })]),
+          ...run(extent.run),
+        ];
+      case "doc-para":
+        return [say("label.place_paragraph", { number: extent.para + 1 }), ...run(extent.run)];
+      case "doc-table":
+        return [
+          say("label.place_table", { number: extent.table + 1 }),
+          ...(extent.cell === undefined ? [] : [say("label.place_table_cell", { cell: extent.cell })]),
+        ];
+      case "image":
+        return [
+          ...(extent.part === undefined
+            ? [page(extent.page), ...area(extent.rect), say("label.place_painted")]
+            : [say("label.place_image", { part: extent.part })]),
+          ...(extent.citedAs === "text" ? [say("label.place_image_text")] : []),
+        ];
+      case "doc-part":
+        return [say("label.place_element", { element: extent.element, part: extent.part })];
+      case "envelope":
+        return [
+          say(`label.place_${extent.item}`),
+          ...(extent.name === null ? [] : [say("label.place_named", { name: extent.name })]),
+          say("label.place_ordinal", { number: extent.n + 1, part: extent.part }),
+          ...(extent.at === null ? [] : [placeWords(say, extent.at)]),
+        ];
+    }
+  };
+  return parts().join(", ");
+}
+
+/** What a leg rests on, in one phrase and what is stated beneath it. */
+// canon:sxt8qr — What a leg may rest on, and nothing else
+function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; readonly under: readonly Block[] } {
+  const { say } = teller;
+  const heldIn = (documents: readonly Sha256Hex[]): string =>
+    say("label.held_in", { documents: teller.documents(documents) });
+  // The union is told apart by the target's kind, which stands one level down, so each arm names its own field.
+  if ("version" in leg) {
+    // canon:gmvnb7 — Each citation states the document version it was made against, or "undetermined"
+    const pinned = leg.version === "undetermined" ? null : leg.version.capture;
+    const passages = leg.passages.flatMap((passage) => {
+      const place = {
+        document: teller.document(passage.capture),
+        place: placeWords(say, passage.extent),
+        label: passage.extent.ref,
+        address: passage.address,
+      };
+      const where =
+        passage.chain === null
+          ? say("label.passage_no_chain", place)
+          : say("label.passage", { ...place, chain: passage.chain });
+      // An image cited as itself has no words to quote.
+      return [...(passage.quoted === "" ? [] : [quote(passage.quoted)]), paragraph(where)];
+    });
+    return {
+      target: pinned === null ? leg.target.document : teller.titled(pinned),
+      under: [...(pinned === null ? [paragraph(say("version.undetermined"))] : []), ...passages],
+    };
+  }
+  if ("published" in leg) {
+    const { finding, case: published, edition } = leg.target;
+    return {
+      target: say("label.on_published", { finding, case: published, edition }),
+      under: [list(editionLines(say, leg.published))],
+    };
+  }
+  if ("accepted" in leg) {
+    const { accepted, target } = leg;
+    return {
+      target: say("label.on_imported", {
+        finding: target.finding,
+        case: accepted.case,
+        edition: accepted.edition,
+        team: accepted.team,
+        imported: target.imported,
+      }),
+      under: [],
+    };
+  }
+  if ("standard" in leg) {
+    const { standard, target } = leg;
+    return {
+      target: say("label.on_standard", {
+        norm: target.norm,
+        title: standard.title,
+        made_by: standard.madeBy,
+        cited_as: standard.citedAs,
+      }),
+      under: [
+        ...(target.portion === null ? [] : [paragraph(say("label.portion", { portion: target.portion }))]),
+        ...(standard.text === null ? [] : [paragraph(say("label.standard_text")), quote(standard.text)]),
+        paragraph(heldIn(standard.heldIn)),
+      ],
+    };
+  }
+  if ("occurrence" in leg) {
+    const { occurrence, target } = leg;
+    return {
+      target: say("label.on_occurrence", {
+        occurrence: target.occurrence,
+        obligation: target.obligation,
+        duty: occurrence.duty,
+      }),
+      under: [
+        list([
+          say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
+          say("label.due", { due: whenWords(say, occurrence.due) }),
+          heldIn(occurrence.heldIn),
+        ]),
+      ],
+    };
+  }
+  if ("connection" in leg) {
+    const { connection, target } = leg;
+    return {
+      target: say("label.on_connection", {
+        id: target.id,
+        from: connection.from,
+        relationship: connection.relationship,
+        to: connection.to,
+      }),
+      under: [
+        list([
+          say("label.connection_ids", { from: target.from, to: target.to, as_of: target.asOf, method: target.method }),
+          say("label.asserted", { by: connection.asserted.by, says: connection.asserted.says }),
+          heldIn(connection.heldIn),
+        ]),
+      ],
+    };
+  }
+  if (leg.target.kind === "calculation")
+    return { target: say("label.on_calculation", { calculation: leg.target.calculation }), under: [] };
+  const { inquiry } = leg.target;
+  const answering = teller.answering(inquiry);
+  return {
+    target:
+      answering === undefined
+        ? say("label.on_question_unlisted", { inquiry })
+        : say("label.on_question", { inquiry, finding: answering.key }),
+    under: [],
+  };
+}
+
+/** A finding's legs, each with what it rests on, the facts of its grade and how it was read on each axis, so that a
+ *  grade is worked out again by hand from the page alone. */
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+// canon:bxd3z6 — Every ungraded leg is named
+function legs(teller: Teller, finding: ChainFinding, strength: Strength | null): readonly Block[] {
+  const { say } = teller;
+  if (finding.legs.length === 0) return [paragraph(say("label.no_legs"))];
+  return [
+    list(
+      finding.legs.map((leg, place) => {
+        const { target, under } = restsOn(teller, leg);
+        const { own, hunch, independentOf, applied } = leg.facts;
+        const facts = [
+          ...(hunch ? [say("label.hunch")] : []),
+          ...(["capture", "connection"] as const).flatMap((axis) =>
+            own[axis].length === 0
+              ? []
+              : [
+                  say("label.bounds", {
+                    axis: say(`axis.${axis}`),
+                    bounds: own[axis]
+                      .map(({ kind, letter }) =>
+                        say("label.bound", {
+                          bound: say(`label.bound_${kind}`),
+                          letter: letter ?? say("label.undetermined"),
+                        }),
+                      )
+                      .join("; "),
+                  }),
+                ],
+          ),
+          ...(independentOf.length === 0
+            ? []
+            : [
+                say("label.independent_of", {
+                  legs: independentOf.map((other) => say("label.leg_number", { leg: other + 1 })).join("; "),
+                }),
+              ]),
+          // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+          ...applied.map((one) => appliedWords(say, one)),
+          ...(strength === null ? [] : GRADED_AXES.map((axis) => reading(say, axis, strength.axes[axis].legs[place]))),
+        ];
+        return item(
+          say("label.leg", {
+            leg: place + 1,
+            // A leg that cuts against is part of no set and is not needed, so of it neither is said.
+            role: [
+              say(`leg.${leg.role}`),
+              ...(leg.ground !== null
+                ? [say("label.in_ground", { ground: leg.ground })]
+                : leg.role === "supports"
+                  ? [say("leg.needed")]
+                  : []),
+            ].join(", "),
+            target,
+          }),
+          [...under, ...listed(facts)],
+        );
+      }),
+    ),
+  ];
+}
+
+function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
+  const name = say(`axis.${axis}`);
+  if (leg === undefined) return say("label.grade", { axis: name, grade: say("label.undetermined") });
+  if (leg.state === "inert") return say("label.not_counted", { axis: name, why: say(`inert.${leg.why}`) });
+  if (leg.state === "undetermined")
+    return say("label.not_counted", { axis: name, why: say(`undetermined.${leg.why}`) });
+  const beside = [
+    ...leg.loweredBy.map((by) => say(by === "source_withheld" ? "source.lowered" : "label.lowered_by_statement")),
+    ...(leg.beneath.length === 0
+      ? []
+      : [
+          say("label.sets_beneath", {
+            path: leg.beneath
+              .map((step) => say("label.leg_of", { leg: step.leg + 1, finding: step.finding }))
+              .join(", "),
+          }),
+        ]),
+  ];
+  return [say("label.counted", { axis: name, letter: leg.letter }), ...beside].join("; ");
+}
+
+function finding(
+  teller: Teller,
+  key: string,
+  found: ChainFinding | undefined,
+  inCase: CaseFinding | undefined,
+  strength: Strength | null,
+): readonly Block[] {
+  const { say } = teller;
+  // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
+  const opening: readonly Block[] =
+    inCase === undefined
+      ? []
+      : [
+          paragraph([`${say(`role.${inCase.role}`)}.`, ...barBlocks(teller)].join(" ")),
+          list(gradesAgainstBar(teller, inCase.strength)),
+        ];
+  if (found === undefined) return [heading(say("label.finding", { finding: key })), ...opening];
+  const { falsifier, dividedFrom, independence } = found;
+  return [
+    heading(say("label.finding", { finding: key })),
+    ...opening,
+    list([
+      say("label.claim", { claim: found.claim }),
+      say("label.question", { inquiry: found.inquiry, question: found.question }),
+      say("label.version_name", { version: found.version }),
+      // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+      "stated" in falsifier
+        ? say("label.falsifier", { falsifier: falsifier.stated })
+        : say("falsifier.none_stated", {
+            credit: creditWords(say, falsifier.acceptedBy),
+            at: falsifier.acceptedAt,
+          }),
+      ...(inCase === undefined ? [] : [say("label.finding_text", { edition: inCase.edition, sha256: inCase.sha256 })]),
+      // canon:7xjzw9 — A published child names its parent and its siblings
+      // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
+      ...(dividedFrom === null
+        ? []
+        : [
+            say("divided.from", {
+              parent: dividedFrom.parent === "not_published" ? say("divided.not_published") : dividedFrom.parent,
+              siblings:
+                [
+                  ...dividedFrom.siblings,
+                  ...(dividedFrom.othersNotPublished ? [say("divided.not_published")] : []),
+                ].join("; ") || say("label.none"),
+            }),
+          ]),
+      ...found.appliedToClaim.map((statement) => say("label.applied_to_claim", { statement })),
+    ]),
+    // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
+    ...listed(
+      found.grounds.map((ground) =>
+        item(
+          say("grounds.asserted_enough", {
+            ground: ground.label,
+            credit: creditWords(say, ground.assertedBy),
+            at: ground.at,
+          }),
+          ground.statement === null ? [] : [list([say("label.ground_statement", { statement: ground.statement })])],
+        ),
+      ),
+    ),
+    // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+    paragraph(say(`grounds.${independence.state}`)),
+    ...listed(
+      independence.shared.map(({ first, second, through }) =>
+        say("label.shared_origin", {
+          first,
+          second,
+          through: through.map((kind) => say(`origin.${kind}`)).join("; "),
+        }),
+      ),
+    ),
+    ...legs(teller, found, strength),
+  ];
+}
+
+/** Every finding of the case, then every other its chain reaches, each once and each with its chain: a leg on another
+ *  finding names it, so the page grows with the case and not with the ways through it. */
+function findings(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const facts = chainFacts(doc);
+  const strengths = gradeChain(doc.method.grading, facts);
+  const read = (key: string): Strength | null => (strengths.ok ? (strengths.value.get(key) ?? null) : null);
+  const chain = new Map(doc.chain.map((one) => [one.key, one]));
+  const own = new Set(doc.findings.map((one) => one.key));
+  const further = doc.chain.filter((one) => !own.has(one.key));
+  return [
+    ...doc.findings.flatMap((one) => finding(teller, one.key, chain.get(one.key), one, read(one.key))),
+    ...(further.length === 0
+      ? []
+      : [
+          paragraph(say("label.further_findings")),
+          ...further.flatMap((one) => finding(teller, one.key, one, undefined, read(one.key))),
+        ]),
+  ];
+}
+
+// canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
+// canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+function acceptedWork({ doc, say }: Teller): readonly Block[] {
+  return listed(
+    doc.chain.flatMap(({ key, legs: all }) =>
+      all.flatMap((leg, place) => {
+        if (!("accepted" in leg)) return [];
+        const { accepted, target } = leg;
+        return [
+          item(
+            say("label.on_imported", {
+              finding: target.finding,
+              case: accepted.case,
+              edition: accepted.edition,
+              team: accepted.team,
+              imported: target.imported,
+            }),
+            [
+              list([
+                say("label.leg_of", { leg: place + 1, finding: key }),
+                say(`accepted.${accepted.recreated}`),
+                ...accepted.missing.map((missing) => say("accepted.missing", { missing })),
+                say("label.accepted_by", {
+                  credit: creditWords(say, accepted.accepted.by),
+                  at: accepted.accepted.at,
+                  reason: accepted.accepted.reason,
+                }),
+                ...accepted.openIssues.map((issue) => say("accepted.open_issues", { issue })),
+                ...editionLines(say, accepted),
+              ]),
+            ],
+          ),
+        ];
+      }),
+    ),
+  );
+}
+
+function hopWords(say: Say, who: CustodyHop["who"]): string {
+  if (who === "unrecorded") return say("label.unrecorded");
+  if ("named" in who) return who.named;
+  if ("member" in who) return creditWords(say, who.member);
+  return say("source.withheld", { reason: who.reason });
+}
+
+function attestation(say: Say, one: Attestation): string | Item {
+  switch (one.by) {
+    case "member": {
+      const words = say("label.attested_member", { credit: creditWords(say, one.credit), at: one.at });
+      if (one.signed === null) return words;
+      const { statement, signature } = one.signed;
+      return item(words, [list([say("label.attested_signed", { statement }), say("label.signature", { signature })])]);
+    }
+    case "timestamp":
+      return say("label.attested_timestamp", { authority: one.authority, at: one.at, token: one.token });
+    case "archive":
+      return say("label.attested_archive", { locator: one.locator, at: one.at });
+    case "project":
+      return say("label.attested_project", { at: one.at });
+    case "team":
+      return say("label.attested_team");
+  }
+}
+
+function sourceLines(say: Say, material: Material): readonly string[] {
+  if (material.is === "observation") return [];
+  const { author, source } = material;
+  const written =
+    "named" in author
+      ? say("label.author", { author: author.named })
+      : "undetermined" in author
+        ? // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
+          say("author.undetermined", { as_of: author.asOf, basis: author.basis })
+        : say("label.author", { author: say("source.withheld", { reason: author.reason }) });
+  // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+  if ("withheld" in source)
+    return [written, say("label.source", { source: say("source.withheld", { reason: source.reason }) })];
+  const basis =
+    source.basis === "already_public"
+      ? say("source.already_public", { citation: source.citation })
+      : say(`source.${source.basis}`);
+  return [
+    written,
+    say("label.source", { source: say("label.named_source", { name: source.named, basis }) }),
+    say("label.origin", { origin: material.origin ?? say("label.not_stated") }),
+    say("label.archived_copy", { archived: material.archivedCopy ?? say("label.none") }),
+  ];
+}
+
+function travelLines(say: Say, { travels }: Material): readonly string[] {
+  const how = say(`travels.${travels.as}`);
+  switch (travels.as) {
+    case "whole":
+      return travels.container === null ? [how] : [how, say("label.container", { container: travels.container })];
+    case "photo_copy":
+      return [
+        how,
+        say(travels.covered ? "label.covered" : "label.not_covered"),
+        // canon:fdjans — A published rendering that is an image is verified by its pixels
+        say("photo.file_bytes_only", { copy: travels.copy, pixels: travels.pixels }),
+      ];
+    case "cleaned_copy":
+      return [how, say("label.copy_digest", { copy: travels.copy })];
+    case "fingerprint":
+      return [how];
+  }
+}
+
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+// canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+function materials({ doc, say }: Teller): readonly Block[] {
+  return doc.materials.flatMap((material, place) => [
+    heading(say("label.document", { number: place + 1 })),
+    list([
+      say(`label.is_${material.is}`),
+      say("label.title", { title: material.title ?? say("label.not_stated") }),
+      say("label.record_id", { document: material.document }),
+      say("label.fingerprint", { sha256: material.sha256 }),
+      ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
+      ...sourceLines(say, material),
+      ...travelLines(say, material),
+      item(
+        say("label.custody"),
+        orEmpty(
+          say,
+          listed(
+            material.custody.map((hop) =>
+              say("label.hop", {
+                who: hopWords(say, hop.who),
+                did: hop.did,
+                at: hop.at ?? say("label.undetermined"),
+              }),
+            ),
+          ),
+        ),
+      ),
+      ...material.attestations.map((one) => attestation(say, one)),
+    ]),
+  ]);
+}
+
+function calculations(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  return doc.calculations.flatMap((one) => [
+    heading(say("label.calculation", { calculation: one.calculation })),
+    list([
+      say("label.calculation_question", { question: one.question }),
+      one.recipe === null
+        ? say("label.workbook")
+        : say("label.recipe", { recipe: canonicalJson(one.recipe as unknown as JsonValue) }),
+      ...one.inputs.map(({ name, sha256, carried }) =>
+        item(
+          say("label.input", { name, sha256 }),
+          carried === true
+            ? []
+            : [paragraph(say("input.not_carried", { document: teller.document(carried.notCarried) }))],
+        ),
+      ),
+      say("label.results", { results: valueWords(one.results) }),
+      say("label.result_key", { key: one.resultKey, method: one.method }),
+      // canon:s6dgdk — Checks other parts assign to publication run with these
+      say(`recomputed.${one.recomputed}`),
+      ...(one.disclosed === null ? [] : [say("label.disclosed", { disclosure: one.disclosed })]),
+    ]),
+  ]);
+}
+
+/** Each lane under its own heading, one after the other. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+function timeline(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const lane = (items: readonly TimelineItem[]): readonly Block[] =>
+    orEmpty(
+      say,
+      listed(
+        items.map(({ when, what, source }) =>
+          item(say("label.when", { when: whenWords(say, when), what }), [
+            list([
+              say("label.item_source", {
+                source: source === "team_record" ? say("label.team_record") : teller.document(source.material),
+              }),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  if (doc.timeline.theyDid.length + doc.timeline.weDid.length === 0) return [];
+  return [
+    heading(say("timeline.they_did")),
+    ...lane(doc.timeline.theyDid),
+    heading(say("timeline.we_did")),
+    ...lane(doc.timeline.weDid),
+  ];
+}
+
+export const countsWords = (say: Say, level: LevelSearched): string =>
+  say("searched.counts", {
+    subjects: level.subjects,
+    looked: level.looked,
+    never_looked: level.neverLooked,
+    undetermined: level.undetermined,
+    unidentified: level.unidentified,
+    last_looked: level.lastLooked ?? say("label.undetermined"),
+  });
+
+export const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
+
+// canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
+// canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
+function searched({ doc, say }: Teller): readonly Block[] {
+  const { at, levels, looks } = doc.searched;
+  return [
+    paragraph(say("label.searched_at", { at })),
+    list(
+      LEVELS.map((level) =>
+        say("label.level", {
+          level: say(`level.${level}`),
+          outcome: say(`searched.${levels[level].outcome}`),
+          counts: countsWords(say, levels[level]),
+        }),
+      ),
+    ),
+    heading(say("label.looks")),
+    ...orEmpty(
+      say,
+      listed(
+        looks.map((look) =>
+          say("label.look", {
+            level: say(`level.${look.level}`),
+            at: look.at,
+            asked: look.asked,
+            outcome: look.outcome,
+          }),
+        ),
+      ),
+    ),
+  ];
+}
+
+/** The acknowledgment, then each statement in force with its reasons, then why teams declare bias. */
+// canon:4vszy2 — The published page shows "The lens this case was produced under"
+// canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
+function lens(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const { sets, statements, fingerprint, pinsNotAdopted } = doc.lens;
+  return [
+    heading(say("statement.acknowledgment")),
+    ...teller.statement("acknowledgment"),
+    heading(say("label.sets")),
+    // canon:wha162 — A case published with nothing adopted says "no manifest was in force"
+    ...(sets.length === 0
+      ? [paragraph(say("lens.none_in_force"))]
+      : [
+          list(
+            sets.map(({ set, revision, scope }) =>
+              say("label.set", { set, revision, scope: say(`label.scope_${scope}`) }),
+            ),
+          ),
+          ...(statements.length === 0 ? [paragraph(say("lens.no_statement"))] : []),
+        ]),
+    ...listed(
+      statements.map((one) =>
+        item(say("label.statement", { statement: one.id, kind: say(`lens.${one.kind}`) }), [
+          list([
+            say("label.statement_subject", { subject: one.subject }),
+            say("label.statement_text", { text: one.text }),
+            say("label.justification", { justification: one.justification }),
+            ...one.citations.map((citation) => say("label.citation", { citation })),
+            // canon:6n229v — The printed evidence cites only public material and counts what is withheld
+            say("lens.citations_withheld", { count: one.withheld }),
+          ]),
+        ]),
+      ),
+    ),
+    ...(sets.length === 0 ? [] : [paragraph(say("label.lens_fingerprint", { sha256: fingerprint }))]),
+    // canon:3fwfd1 — A case published while an adoption pins a proposed revision says so
+    ...pinsNotAdopted.map(({ set, revision, scope, state }) =>
+      paragraph(
+        say("lens.pins_not_adopted", {
+          set,
+          revision,
+          scope: say(`label.scope_${scope}`),
+          state: say(`label.state_${state}`),
+        }),
+      ),
+    ),
+    // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
+    paragraph(say("lens.why_teams_declare")),
+    paragraph(say("lens.this_team_declares")),
+  ];
+}
+
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
+function contradictions(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  return listed(
+    doc.contradictions.map(({ findings: bearing, sides: [one, other], publisherSays }, place) =>
+      item(
+        say("label.contradiction", {
+          number: place + 1,
+          findings: bearing.map((key) => say("part.finding", { finding: key })).join("; ") || say("label.none"),
+        }),
+        [
+          list([
+            say("label.side", { at: teller.cite(one.at), says: one.says }),
+            "notCarried" in other
+              ? say("contradiction.not_carried")
+              : say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+            ...(publisherSays === null ? [] : [say("label.publisher_says", { words: publisherSays })]),
+          ]),
+        ],
+      ),
+    ),
+  );
+}
+
+// canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+function people(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  return listed(
+    doc.people.map(({ name, basis, cites }) =>
+      item(
+        say("label.person", { name, basis: say(`person.${basis}`) }),
+        cites.length === 0 ? [] : [list([teller.cites(cites)])],
+      ),
+    ),
+  );
+}
+
+/** One who signs attests to having no undeclared tie, and the ties disclosed stand beside; a contributor who does not
+ *  sign is listed for the ties alone, and one listed for none is said to be. */
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+function ties({ doc, say }: Teller): readonly Block[] {
+  return listed(
+    doc.ties.flatMap(({ by, at, signs, ties: all }) => {
+      const credit = creditWords(say, by);
+      return [
+        ...(signs ? [say("ties.none_undeclared", { credit, at })] : []),
+        ...all.map((tie) => say("ties.disclosed", { credit, at, tie })),
+        ...(!signs && all.length === 0 ? [say("ties.none_listed", { credit, at })] : []),
+      ];
+    }),
+  );
+}
+
+// canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
+function strengths({ doc, say }: Teller): readonly Block[] {
+  return [
+    paragraph(say("strength.two_never_one")),
+    list([say("label.meaning_capture"), say("label.meaning_connection"), say("label.meaning_testimony")]),
+    paragraph(say("label.not_combined")),
+    ...listed(
+      doc.findings.map(({ key, strength }) =>
+        item(say("label.finding", { finding: key }), [list([strengthWords(say, strength)])]),
+      ),
+    ),
+  ];
+}
+
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+function thinking({ doc, say }: Teller): readonly Block[] {
+  if (doc.thinking.length === 0) return [];
+  return [
+    paragraph(say("thinking.never_relied_on")),
+    list(doc.thinking.map(({ is, text }) => say(`label.${is}`, { text }))),
+  ];
+}
+
+const comments = ({ doc, say }: Teller): readonly Block[] =>
+  listed(doc.comments.map(({ by, at, text }) => say("label.comment", { credit: creditWords(say, by), at, text })));
+
+const relatedWork = ({ doc, say }: Teller): readonly Block[] =>
+  listed(doc.relatedWork.map(({ team, title, address }) => say("label.related", { team, title, address })));
+
+const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly SshPublicKey[]) => readonly Block[]>> =
+  {
+    what_changed: whatChanged,
+    claims,
+    account: (teller) => teller.sentences(teller.doc.account),
+    about,
+    left_out: leftOut,
+    findings,
+    accepted_work: acceptedWork,
+    materials,
+    calculations,
+    timeline,
+    searched,
+    lens,
+    contradictions,
+    people,
+    ties,
+    strength: strengths,
+    thinking,
+    comments,
+    related_work: relatedWork,
+    // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+    method: ({ doc }) => gradingMethodText(doc.method.grading).split("\n").map(paragraph),
+    how_to_check: ({ doc, say }, keys) => [
+      list([
+        say("label.check_fingerprints"),
+        say("label.check_signatures"),
+        say("label.check_passages"),
+        say("label.check_grades"),
+        say("label.check_program", { address: doc.team.address }),
+      ]),
+      ...listed(keys.map((key) => say("label.key", { key }))),
+      paragraph(say("check.what_it_shows")),
+    ],
+  };
+
+/** The sections of a case in their order, all but those left out, each saying so where it holds nothing. */
+export function sectionsOf(
+  doc: CaseDocument,
+  without: readonly EditionSection[],
+  keys: readonly SshPublicKey[] = [],
+): readonly Section[] {
+  const teller = new Teller(doc);
+  // A first edition has nothing before it, but what its facts state all the same is shown and not dropped.
+  const changed = doc.edition > 1 || doc.previous !== null || doc.statements.what_changed.length > 0;
+  return EDITION_SECTIONS.filter(
+    (section) => !without.includes(section) && (section !== "what_changed" || changed),
+  ).map((section) => ({
+    section,
+    heading: teller.say(`section.${section}`),
+    blocks: orEmpty(teller.say, SECTIONS[section](teller, keys)),
+  }));
+}

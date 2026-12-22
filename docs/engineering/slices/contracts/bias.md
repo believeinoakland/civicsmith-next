@@ -95,6 +95,8 @@ None of the matters Bob has not ruled on (`57ccjg`, a paused sweep, `qbvmsv`, `2
 
 ## Questions, each followed here as recommended
 
+*All settled as recommended on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`) and folded; the contract did not change. `31gaf3` and `63bwdx` stay open, narrowed (T3).*
+
 **For Bob**
 
 - **Q1 (`y830vm`, `7rne9a`). Who may change the words of an adopted set?** Refusal 1. *Recommend:* those who may adopt it.
