@@ -535,7 +535,7 @@ export type OwnerUnknown = "owner_unknown";
  *  id, or a hunch kind is asked by name outside an inquiry; for `rederive`, the
  *  kind is not one of the owner's derived kinds, an end is not a string, or the derivation is not as `Derivation`
  *  states (its method blank or past 512 characters, its as-of neither a calendar date nor an instant);
- *  for a search, a type is not the owner's, a condition is not on a declared field or does not fit it, the order is not
+ *  for a search, the types are none or one is not the owner's, a condition is not on a declared field or does not fit it, the order is not
  *  by a sortable field, a list of entities or documents is empty, too long or holds what is not an id, the days are not
  *  calendar days in order, or the limit is not a whole number from 1 to `FIND_PAGE_MAX`; for `recordedAtIn`, the
  *  document is not an id, the extents are none, too many or not extents, or the limit is as for a search. */

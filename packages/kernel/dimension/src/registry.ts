@@ -1,5 +1,6 @@
 // The registry of dimensions, each package's hold on it, and the reader traversal is given. Everything it holds lives
 // as long as the composition root holds the registry; nothing is kept at module level.
+import { createVocabulary } from "@civicsmith/found-query";
 import type { ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import type { PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import type {
@@ -11,6 +12,8 @@ import type {
   DimensionRegistered,
   Dimensions,
   DimensionsReader,
+  FindDeclaration,
+  FindFieldMalformed,
   HubBoundMalformed,
   KindClass,
   KindClassMalformed,
@@ -41,15 +44,28 @@ type RegisterCode =
   | KindClassMalformed
   | KindTaken
   | ReadMismatch
-  | HubBoundMalformed;
+  | HubBoundMalformed
+  | FindFieldMalformed;
 
-/** One registered dimension: its entry as listed, its kinds by name, its read, and its re-derivation. */
+/** What a refused declaration names: the dimension holding what it asked for, and the type, kind or field at fault. */
+type RegisterDetail = { readonly heldBy?: PackageName; readonly kind?: string; readonly field?: string };
+
+/** One registered dimension: its entry as listed, its kinds by name, its read, its re-derivation, and
+ *  what it answers to a search. */
 export type Registered = {
   readonly entry: DimensionEntry;
   readonly kinds: ReadonlyMap<string, RegisteredKind>;
   readonly read: NeighboursRead | null;
   readonly rederive: RederiveRead | null;
+  readonly find: FindDeclaration | null;
 };
+
+/** The fields a dimension declares to a search as the query language takes them, copied, or the name it does not take.
+ *  A point is kept for whoever puts an owner's name before a field's. */
+function searchable({ fields }: FindDeclaration): ReturnType<typeof createVocabulary> | { ok: false; name: string } {
+  const pointed = fields.find((field) => field.name.includes("."));
+  return pointed === undefined ? createVocabulary({ fields, arms: [] }) : { ok: false, name: pointed.name };
+}
 
 /** The registry at run time. */
 export class Registry {
@@ -87,14 +103,16 @@ export class Registry {
   register(
     hold: Hold,
     declaration: DimensionDeclaration,
-  ): Outcome<readonly RelationshipKindName[], RegisterCode, { readonly heldBy?: PackageName; readonly kind?: string }> {
+  ): Outcome<readonly RelationshipKindName[], RegisterCode, RegisterDetail> {
     this.#open();
     const owner = hold.owner;
     if (this.dimensions.has(owner)) return refuse("dimension_registered");
     const { recordTypes, relationshipKinds, neighbours } = declaration;
     const rederive = declaration.rederive ?? null;
+    const find = declaration.find ?? null;
     if (recordTypes.length === 0 && relationshipKinds.length === 0) return refuse("dimension_empty");
     if ((relationshipKinds.length === 0) !== (neighbours === null)) return refuse("read_mismatch");
+    if (find !== null && recordTypes.length === 0) return refuse("read_mismatch");
 
     // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
     const types = new Set<string>();
@@ -136,13 +154,21 @@ export class Registry {
     const derives = [...kinds.values()].some((kind) => kind.class === "derived");
     if (derives !== (rederive !== null)) return refuse("read_mismatch");
 
+    // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+    const fields = find === null ? null : searchable(find);
+    if (fields !== null && !fields.ok) return refuse("find_field_malformed", { field: fields.name });
+
     // Nothing is kept until every check has passed, so a refusal registers nothing.
     const entry: DimensionEntry = Object.freeze({
       owner,
       recordTypes: Object.freeze([...recordTypes]) as readonly ObjectTypeName[],
       relationshipKinds: Object.freeze([...kinds.values()]),
+      find:
+        find === null || fields === null
+          ? null
+          : Object.freeze({ fields: fields.vocabulary.fields, recordedAt: find.recordedAt !== null }),
     });
-    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive });
+    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive, find });
     for (const type of types) this.#typeOwners.set(type, owner);
     for (const name of kinds.keys()) this.kindOwners.set(name, owner);
     return accept(Object.freeze(entry.relationshipKinds.map((kind) => kind.name)));
@@ -199,7 +225,7 @@ export function dimensionsReader(dimensions: Dimensions): DimensionsReader {
 export function registerDimension(
   hold: DimensionHold,
   declaration: DimensionDeclaration,
-): Outcome<readonly RelationshipKindName[], RegisterCode, { readonly heldBy?: PackageName; readonly kind?: string }> {
+): Outcome<readonly RelationshipKindName[], RegisterCode, RegisterDetail> {
   const own = Hold.of(hold);
   return own.registry.register(own, declaration);
 }

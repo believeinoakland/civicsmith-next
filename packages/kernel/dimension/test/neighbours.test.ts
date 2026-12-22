@@ -21,6 +21,7 @@ import {
   context,
   declaration,
   GRADED,
+  INQUIRY,
   id,
   NODE,
   OTHER,
@@ -58,7 +59,11 @@ test("the owner is given the call's context and the ask unchanged, and its confo
     return { ok: true, value: answer };
   });
   const ctx = await context();
-  const asked = ask({ after: "cursor-1" as never, kinds: kinds("holds_seat", "attended", "suspected_tie") });
+  const asked = ask({
+    after: "cursor-1" as never,
+    inquiry: INQUIRY,
+    kinds: kinds("holds_seat", "attended", "suspected_tie"),
+  });
   const got = neighbours(reader, ctx, SAMPLE, asked);
   assert.ok(got.ok);
   assert.equal(got.value, answer, "the owner's page itself, neither copied nor trimmed");
@@ -186,7 +191,11 @@ test("every way an answer breaks the read's promise is refused whole, never trim
       "a graded kind's item with no grade",
       page([relationship("r-1", "holds_seat", { grounds: { basis: { cites: [] }, grade: null } })]),
     ],
-    ["a hunch's item with a grade", page([relationship("r-1", "suspected_tie", { grounds: GRADED })])],
+    [
+      "a hunch's item with a grade",
+      page([relationship("r-1", "suspected_tie", { grounds: GRADED })]),
+      { inquiry: INQUIRY },
+    ],
     ...["A", "B", "C", null].map((letter): [string, NeighboursPage] => [
       `a relationship graded on the capture scale, ${letter}`,
       page([
@@ -320,7 +329,45 @@ test("each relationship scale's letters and undetermined pass where its kind is 
     relationship(`r-${n}`, "holds_seat", { grounds: { basis: { cites: n % 2 ? [] : [id("CAP-2026-0001")] }, grade } }),
   );
   const answer = page([...items, relationship("r-hunch", "suspected_tie")]);
-  assert.deepEqual(await judged(answer), { ok: true, value: answer });
+  assert.deepEqual(await judged(answer, { inquiry: INQUIRY }), { ok: true, value: answer });
+});
+
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+test("a hunch is answered only in the inquiry asked and names it; outside one a hunch kind asked by name is refused", async () => {
+  const hunch = page([relationship("r-1", "suspected_tie")]);
+  for (const asked of [null, kinds("suspected_tie")])
+    assert.deepEqual(await judged(hunch, { inquiry: INQUIRY, kinds: asked }), { ok: true, value: hunch });
+  const broken: [string, NeighboursPage, Partial<NeighboursAsk>][] = [
+    ["a hunch outside an inquiry", hunch, {}],
+    ["a hunch where the inquiry is null", hunch, { inquiry: null }],
+    ["a hunch of another inquiry", hunch, { inquiry: id("INQ-2026-0002") }],
+    [
+      "a hunch naming no inquiry",
+      page([relationship("r-1", "suspected_tie", { inquiry: undefined })]),
+      { inquiry: INQUIRY },
+    ],
+    [
+      "an evidenced hop naming the inquiry",
+      page([relationship("r-1", "holds_seat", { inquiry: INQUIRY })]),
+      { inquiry: INQUIRY },
+    ],
+  ];
+  for (const [label, answer, asked] of broken)
+    refusedWith(await judged(answer, asked), { code: "answer_nonconforming" }, label);
+  let called = 0;
+  const { reader } = registryWith(() => {
+    called++;
+    return { ok: true, value: page([]) };
+  });
+  const ctx = await context();
+  for (const asked of [
+    { kinds: kinds("suspected_tie") },
+    { kinds: kinds("holds_seat", "suspected_tie"), inquiry: null },
+    { inquiry: id(" ") },
+    { inquiry: 7 as never },
+  ])
+    refusedWith(neighbours(reader, ctx, SAMPLE, ask(asked)), { code: "ask_malformed" }, JSON.stringify(asked));
+  assert.equal(called, 0);
 });
 
 test("with no moment asked an item stands unmarked, whatever its validity", async () => {
@@ -392,7 +439,8 @@ test("a timeless item holds unmarked at any moment asked, or with none asked; an
     relationship("r-1", "holds_seat", { valid: OPEN, timeless: true, ...extra });
   for (const moment of [AT_FAR_PAST, "2026-06-01T12:00:00.250Z", AT_FAR_FUTURE, null]) {
     const answer = page([timeless(), relationship("r-hunch", "suspected_tie", { valid: OPEN, timeless: true })]);
-    assert.deepEqual(await judged(answer, { at: moment === null ? null : at(moment) }), { ok: true, value: answer });
+    const asked = { at: moment === null ? null : at(moment), inquiry: INQUIRY };
+    assert.deepEqual(await judged(answer, asked), { ok: true, value: answer });
   }
   // Without the mark, a validity that states no bound is never "always": it is undetermined and must be marked so.
   const open = page([relationship("r-1", "holds_seat", { valid: OPEN, undeterminedAt: true })]);

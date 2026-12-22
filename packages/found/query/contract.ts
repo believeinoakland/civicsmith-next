@@ -197,7 +197,7 @@ export type QueryWarning = { readonly typed: string; readonly dropped: boolean }
 /** A query as read: its tree, or `null` when nothing in it selects; the order it asks for, or `null` when it asks for
  *  none; whether a wider reading exists, which `parseQuery` gives when asked to join by any (two parts or more, besides
  *  what is excluded, stand side by side with no operator between them, and nothing else is joined to them); and the
- *  warnings, in the order met. */
+ *  warnings. */
 // canon:pbn3q9 — A bare string of several words means all of them
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
 export type ParsedQuery = {
