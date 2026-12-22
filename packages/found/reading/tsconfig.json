@@ -22,6 +22,9 @@
       "path": "../recognisers"
     },
     {
+      "path": "../runtime-limits"
+    },
+    {
       "path": "../text-chain"
     }
   ]

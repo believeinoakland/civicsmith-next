@@ -40,6 +40,22 @@ import type {
   StepMisplaced,
   StepRefused,
 } from "@civicsmith/found-text-chain";
+import { localReader as localReaderImpl } from "./src/local.ts";
+import { answerStep as answerStepImpl } from "./src/machine/answer.ts";
+import { beginReading as beginReadingImpl } from "./src/machine/begin.ts";
+import { readState as readStateImpl, stateJson as stateJsonImpl } from "./src/machine/state.ts";
+import { nextStep as nextStepImpl } from "./src/machine/step.ts";
+import { composeChain as composeChainImpl } from "./src/rules/chain.ts";
+import { completenessOf as completenessOfImpl, unreadStands as unreadStandsImpl } from "./src/rules/completeness.ts";
+import { ocrText as ocrTextImpl } from "./src/rules/ocr.ts";
+import { compareProvenance as compareProvenanceImpl } from "./src/rules/provenance.ts";
+import {
+  mergePdfWorker as mergePdfWorkerImpl,
+  mergePictures as mergePicturesImpl,
+  needsPdfWorker as needsPdfWorkerImpl,
+  picturePages as picturePagesImpl,
+} from "./src/rules/tiers.ts";
+import { pageUnits as pageUnitsImpl } from "./src/rules/units.ts";
 
 // ---- the tiers ----
 
@@ -61,16 +77,18 @@ export interface PageProducer {
   readonly version: string | null;
 }
 
-/** Why a page, or part of it, has no text. */
+/** Why a page has no text, or, where all its text is a page number beside a picture, why the picture is unread. */
 export type PageUnread =
   /** It is a picture, no OCR worker is installed, and nothing is claimed of its text. */
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
   | "no-ocr-worker"
-  /** It is a picture the OCR worker has not been asked for yet. */
+  /** It is a picture, or holds one and no text, that the OCR worker has not been asked for. */
   | "not-reached"
   /** The OCR worker could not be reached or failed; a later try may read it. */
   | "worker-failed"
-  /** The OCR worker read it and refused it, finally: `refusal` on the page names why. */
+  /** The OCR worker refused it: `refusal` on the page names why. The same worker would refuse it again, and a later one
+   *  may read it, so it stays owed. */
+  // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
   | "refused"
   /** The OCR worker answered with another engine or version than the reading's first page was read with. */
   // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
@@ -94,13 +112,13 @@ export type PageUnread =
 
 /** Whether an unread page is owed to a later reading, which may read it, or settled, which would find the same. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
-export declare const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" };
+export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = unreadStandsImpl;
 
 /**
  * One page as the reading holds it, without its text: who produced the text, each producer in chain order where a page
  * number kept beside its transcription has two; its characters and glyphs; a digest of its text (`null` for a page of
- * no text); what tier 1 or tier 2 could not decode on it; why it has no text (`null` for a page with text); the
- * worker's refusal code; the regions of it that are pictures (`null` where they could not be listed), and how many
+ * no text); what tier 1 or tier 2 could not decode on it; why it, or the picture beside its page number, is
+ * unread (`null` for a page read, and for one with nothing on it); the code its worker refused or failed with; the regions of it that are pictures (`null` where they could not be listed), and how many
  * stand unread beside its text; and the share of its words the OCR engine rated as read, where it rated any. A page
  * under four-fifths is partly legible, and says so.
  */
@@ -123,11 +141,20 @@ export interface PageRecord {
 
 // ---- what a reading begins with ----
 
-/** The earlier reading of the same capture a reading starts from: its pages, its chain, and, for each page asked for
- *  again whose own text layer holds only its page number, that text, which the page's reading is added to. */
+/** A page of an earlier reading: its record, and the units stored for it with the words they add, which a page's record
+ *  does not count. */
+export interface HeldPage extends PageRecord {
+  readonly units: number;
+  readonly words: number;
+}
+
+/** The earlier reading of the same capture a reading starts from: its pages, its chain (`null` where it read no text),
+ *  and, for each page asked for again whose own text layer holds only its page number, that text, which the page's
+ *  reading is added to. */
+// canon:33jd38 — A document that never reached a text surface carries no chain
 export interface HeldReading {
-  readonly pages: readonly PageRecord[];
-  readonly chain: Chain;
+  readonly pages: readonly HeldPage[];
+  readonly chain: Chain | null;
   readonly texts: readonly { readonly page: number; readonly text: string }[];
 }
 
@@ -136,8 +163,8 @@ export type ReadingPurpose =
   /** The document whole, from its bytes. Of `held`, the pages an OCR engine or a model transcribed are kept under the
    *  chain they were read by, and not asked for again; `null` for a first reading, or one that keeps nothing. */
   | { readonly read: "whole"; readonly held: HeldReading | null }
-  /** Only these pages, by the OCR worker, at a member's request; everything else stands as held. A page the OCR worker
-   *  read before is read again and its text replaced. */
+  /** Only these pages, by the OCR worker, at a member's request; everything else stands as held. A page an engine or a
+   *  model read before is read again and its text replaced, or stands as held where it is not read now. */
   // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
   // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
   | { readonly read: "ocr-pages"; readonly pages: readonly number[]; readonly held: HeldReading }
@@ -167,7 +194,8 @@ export interface ReadingInput {
 
 declare const stateBrand: unique symbol;
 /** A reading in progress. It holds where the reading stands, the running counts, a digest and the producers of each
- *  page read, and the parts of the chain; of text only what the pending step still needs. Changed by no one but
+ *  page read, and the parts of the chain; of text only what the pending step still needs, and the page number beside
+ *  each picture still to be read. Changed by no one but
  *  `answerStep`, which gives a new one. */
 export interface ReadingState {
   readonly [stateBrand]: true;
@@ -175,24 +203,35 @@ export interface ReadingState {
 
 /** Why a reading cannot begin. */
 export type BeginRefusal =
-  /** The conversion is not a step a chain begins with. */
-  | { readonly ok: false; readonly code: "conversion-refused"; readonly why: StepRefused }
+  /** The conversion is not a step a chain begins with, or the held chain cannot stand behind it. */
+  | {
+      readonly ok: false;
+      readonly code: "conversion-refused";
+      readonly why: StepRefused | StepMisplaced | ChainStrengthens;
+    }
+  /** A reading of some pages alone names none. */
+  | { readonly ok: false; readonly code: "no-page-asked" }
   /** A page asked for is not one the held reading has. */
   | { readonly ok: false; readonly code: "no-such-page"; readonly page: number }
+  /** A page asked for is no picture to be read: its text is its own, or is there and undecoded; or, asked of a model,
+   *  it has been read already. */
+  // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+  | { readonly ok: false; readonly code: "page-not-a-picture"; readonly page: number }
+  /** A page asked for holds a page number of its own, and the held reading does not give its text, which would be lost. */
+  | { readonly ok: false; readonly code: "page-number-not-given"; readonly page: number }
   /** Pages were asked of the OCR worker and none is installed. */
   // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
   | { readonly ok: false; readonly code: "no-ocr-worker" };
 
 /** Begins a reading. */
 // canon:dr9exe — From capture to reading
-export declare const beginReading: (
-  input: ReadingInput,
-) => { readonly ok: true; readonly state: ReadingState } | BeginRefusal;
+export const beginReading: (input: ReadingInput) => { readonly ok: true; readonly state: ReadingState } | BeginRefusal =
+  beginReadingImpl;
 
 /** The state as plain data, to be stored between steps and read back with `readState`. It grows with
  *  the pages read, by a digest and a few numbers each, and never with their text: the text in it is at most one
- *  piece's, and none once a piece is landed. */
-export declare const stateJson: (state: ReadingState) => unknown;
+ *  piece's, and, once a piece is landed, only the page numbers beside pictures still to be read. */
+export const stateJson: (state: ReadingState) => unknown = stateJsonImpl;
 
 /** Why stored data is not a state to go on from; each means the reading begins again. */
 export type StateRefused =
@@ -202,10 +241,11 @@ export type StateRefused =
   | "state-of-another-capture";
 
 /** Reads a state back, checked as data from outside, for the capture it is about. */
-export declare const readState: (
+export const readState: (
   value: unknown,
   capture: Sha256Hex,
-) => { readonly ok: true; readonly state: ReadingState } | { readonly ok: false; readonly code: StateRefused };
+) => { readonly ok: true; readonly state: ReadingState } | { readonly ok: false; readonly code: StateRefused } =
+  readStateImpl;
 
 // ---- the steps ----
 
@@ -257,7 +297,8 @@ export interface OcrWorkerStep {
   readonly page: number;
 }
 
-/** Ask a model for the text of these pages' pictures, on the account and within the limits the caller holds. */
+/** Ask a model for the text of these pages' pictures, on the account and within the limits the caller holds: at most
+ *  `limit.reading.ocr_pages` at once, so that what it read is landed as it goes. */
 export interface TranscriberStep {
   readonly ask: "transcriber";
   readonly pages: readonly number[];
@@ -297,9 +338,9 @@ export type ReadingStep =
 /** The step a reading needs next. Asked again before it is answered, it is the same step. The order: the format; the
  *  document's pieces, or a PDF's pages with the PDF worker's reading of those that need it, each landed before the next
  *  is read, so a document is searchable as it is read; then the pages that are pictures, one at a time, those asked for
- *  first before the rest, each landed. */
+ *  first before the rest, each landed. A reading of some pages alone begins with those pages. */
 // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
-export declare const nextStep: (state: ReadingState) => ReadingStep;
+export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
 
 // ---- the answers ----
 
@@ -321,12 +362,10 @@ export interface PieceAnswer {
   readonly piece: UnitsPiece;
 }
 
-/** A range of a PDF's pages as `readPdfRange` or an opened PDF's `range` gives it, with who made the text layer, `null`
- *  where the caller cannot say. */
+/** A range of a PDF's pages as `readPdfRange` or an opened PDF's `range` gives it. */
 export interface PagesAnswer {
   readonly ok: true;
   readonly range: PdfRangeReading;
-  readonly producer: Producer | null;
 }
 
 /** The PDF worker's answer, in the shape its contract gives: its build, and each page's text or why it has none. */
@@ -360,7 +399,7 @@ export interface OcrWorkerAnswer {
   readonly measuredBy: string;
 }
 
-/** The OCR worker read a page and gave no text, finally. */
+/** The OCR worker answered for a page and gave no text: asked again, it would answer the same. */
 export interface OcrWorkerRefused {
   readonly ok: false;
   readonly refused: "not-legible" | "nothing-read" | "page-refused";
@@ -369,10 +408,11 @@ export interface OcrWorkerRefused {
 }
 
 /** A model's transcription: its name and version, and the text of each page it read. */
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 export interface TranscriberAnswer {
   readonly ok: true;
   readonly model: string;
-  readonly version: string | null;
+  readonly version: string;
   readonly pages: readonly { readonly page: number; readonly text: string }[];
 }
 
@@ -396,7 +436,8 @@ export type ReadingAnswer =
   /** The piece of this number is stored, whole. */
   | { readonly to: "land"; readonly n: number };
 
-/** The answer is not to the step the reading is at. */
+/** The answer is not to the step the reading is at: to another kind of step, of a piece of another number, or a range of
+ *  pages that begins elsewhere. */
 export type AnswerMismatch = "answer-mismatch";
 
 /**
@@ -405,17 +446,19 @@ export type AnswerMismatch = "answer-mismatch";
  * A failure that may pass leaves the same step pending, and the caller tries again when it chooses. One that will not,
  * or a program the platform ended and the caller gave up on, costs what it was about and no more: a range of pages is
  * asked for again in halves until one page alone is stated unread; a page the OCR worker cannot read is stated; the PDF
- * worker's failure leaves tier 1's text standing; a calibration not read is none. Only a document that cannot be opened
- * ends its reading. A page is never read into another's place: an answer about pages not asked for is dropped and its
+ * worker's failure leaves tier 1's text standing; a calibration not read is none; a document's piece after the first
+ * leaves what follows it unread, since only a piece says where the next begins. Only a document that cannot be opened,
+ * or whose reader refuses it, ends its reading. An engine or a model that does not name itself and its version is not
+ * believed: its answer is a failure. A page is never read into another's place: an answer about pages not asked for is dropped and its
  * pages stay owed.
  */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-export declare const answerStep: (
+export const answerStep: (
   state: ReadingState,
   answer: ReadingAnswer,
 ) => Promise<
   { readonly ok: true; readonly state: ReadingState } | { readonly ok: false; readonly code: AnswerMismatch }
->;
+> = answerStepImpl;
 
 /** The steps answered from the file alone. */
 export type LocalStep = FormatStep | PieceStep | PagesStep;
@@ -430,12 +473,15 @@ export interface LocalReader {
 
 /** Makes the reader of a file's local steps over its source, which it reads through and never beyond what a step needs.
  *  `yieldNow` is awaited between slices of long work; no answer depends on it. */
-export declare const localReader: (source: Source, options?: { readonly yieldNow?: () => unknown }) => LocalReader;
+export const localReader: (source: Source, options?: { readonly yieldNow?: () => unknown }) => LocalReader =
+  localReaderImpl;
 
 // ---- what is read ----
 
-/** The counts completeness rests on: units given; pieces and pages stated unread for good (`skipped`); pages and
- *  pictures a later reading may read (`owed`); and parts whose reading failed (`failed`). */
+/** The counts completeness rests on: units given, those of pages kept or standing as held included; what a document's
+ *  reader stated unread and pages unread for good (`skipped`); pages and pictures a later reading may read (`owed`);
+ *  and the rest of a document whose reading failed part way (`failed`). A page read in part is in none of them: its
+ *  marks and the words say so. */
 export interface Counters {
   readonly written: number;
   readonly skipped: number;
@@ -443,8 +489,9 @@ export interface Counters {
   readonly failed: number;
 }
 
-/** What a recognizer is given to say what the document is, and what of the document it is: `null` for all of it, else
- *  the pages (from, and up to but not including) or the units a long document's first piece held. */
+/** What a recognizer is given to say what the document is, the document's own words and not its envelope's, and what of
+ *  the document it is: `null` for all of it, else the pages (from, and up to but not including) or the units, counted
+ *  from zero, that the first piece with text held. */
 export interface Classifiable {
   readonly text: SuppliedText;
   readonly scope: { readonly of: "pages" | "units"; readonly from: number; readonly to: number } | null;
@@ -452,23 +499,25 @@ export interface Classifiable {
 
 /** What the first piece says of the document whole: its format and variant, how it was told, its title, how it opened
  *  (`null` for a PDF or a picture), what it holds beside its text (`null` where it could not be read), its pages where
- *  it has them, what of it a recognizer reads, and the recoveries a PDF's reader made. */
+ *  it has them, and the recoveries a PDF's reader made. */
 export interface FirstFacts {
   readonly detection: Extract<Detection, { readonly ok: true }>;
   readonly title: string | null;
   readonly head: DocumentHead | null;
   readonly structure: DocumentStructure | null;
   readonly pageCount: number | null;
-  readonly classify: Classifiable;
   readonly notes: readonly Note[];
 }
 
 /**
  * One piece to store: its number, from zero, which makes storing it twice one storing; its units; the pages it speaks
  * for (none for a document without pages), whose earlier units it takes the place of; `kept`, the pages of the held
- * reading whose stored units stand; the lines an OCR engine read on those pages, each with the rectangle of the image
+ * reading whose stored units stand, a reading of some pages alone naming the pages it leaves with its first piece; the
+ * lines an OCR engine read on those pages, each with the rectangle of the image
  * it came from; the document's chain through this piece; what its readers could not read; the counts and progress so
- * far, `read` of `total` in pages or bytes; and, with the first piece, the document's facts.
+ * far, `read` of `total` in pages or bytes; with the first piece, the document's facts, save in a reading of some pages
+ * alone, whose document's facts stand; and, with the first piece that holds text, what a recognizer reads, since a
+ * scan's first text comes only with its first page read.
  *
  * The chain grows as pages are read, and is the document's own only with the last piece.
  */
@@ -484,6 +533,7 @@ export interface ReadingPiece {
   readonly counters: Counters;
   readonly progress: { readonly of: "pages" | "bytes"; readonly read: number; readonly total: number };
   readonly first: FirstFacts | null;
+  readonly classify: Classifiable | null;
 }
 
 /** How complete a reading is: `whole`, nothing left out, owed or failed; `partial`, some of it; `stated`, a document
@@ -493,10 +543,10 @@ export type Completeness = "whole" | "partial" | "stated" | "none";
 
 /** Takes a reading's counts, whether more of it is to come and whether it was refused whole, and returns how complete
  *  it is: from these and nothing else, so no rule reads completeness from a tier, a chain or a length. */
-export declare const completenessOf: (
+export const completenessOf: (
   counters: Counters,
   at: { readonly more: boolean; readonly refused: boolean },
-) => Completeness;
+) => Completeness = completenessOfImpl;
 
 /** Why a document's reading was refused whole. */
 export type StatedWhy =
@@ -513,12 +563,16 @@ export type StatedWhy =
   // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
   | { readonly why: "refused"; readonly refusal: DocumentRefusal | NotAPdf | PdfUnreadable }
   /** Its reader was ended by the platform each time it was tried, before anything was read. */
-  | { readonly why: "reader-ended" };
+  | { readonly why: "reader-ended" }
+  /** Its reader failed, before anything was read, with this code, and trying again would not help. */
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  | { readonly why: "reader-failed"; readonly code: string };
 
 /**
  * A finished reading: how complete it is and, where it was refused whole, why; its chain, `null` where no text was
  * read; the highest tier that contributed, a floor that says nothing of any one page; its provenance; the document's
- * facts a citation's place is judged against, the pictures on a PDF's pages being on their page records; its counts;
+ * facts a citation's place is judged against, the pictures on a PDF's pages being on their page records (`null` for a
+ * reading of some pages alone, whose document's facts stand); its counts;
  * its words, `read` of `total` (`null` where unread text cannot be counted); the document's totals where its format
  * counts them; and the pages owed to a later reading.
  */
@@ -530,7 +584,7 @@ export interface FinishedReading {
   readonly chain: Chain | null;
   readonly tier: Tier | null;
   readonly provenance: ReadingProvenance;
-  readonly facts: Omit<DocumentFacts, "pageImages">;
+  readonly facts: Omit<DocumentFacts, "pageImages"> | null;
   readonly counters: Counters;
   readonly words: { readonly read: number; readonly total: number | null };
   readonly totals: DocumentTotals | null;
@@ -549,13 +603,13 @@ export interface LadderPage {
 /** Whether tier 2 is asked for these pages: their undecoded markers outnumber the glyphs of their text, an unread
  *  picture being no undecoded character, and not every marker is a picture's, since tier 2 reads no picture. */
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-export declare const needsPdfWorker: (pages: readonly LadderPage[]) => boolean;
+export const needsPdfWorker: (pages: readonly LadderPage[]) => boolean = needsPdfWorkerImpl;
 
 /** The pages tier 3 is asked for, ascending: those with no text layer, and those a picture fills whose text is at most
  *  a page number. None of an encrypted document. A page with a picture among its text is not one of them: nothing
  *  measured tells a chart from a photographed page, so its picture is counted unread and the page's text stands. */
 // canon:vv43kp — A page has a text layer when something on it shows text
-export declare const picturePages: (pages: readonly LadderPage[]) => readonly number[];
+export const picturePages: (pages: readonly LadderPage[]) => readonly number[] = picturePagesImpl;
 
 /** Tier 2's text set beside tier 1's: every page once, and the pages each tier gave text on, a page of no glyph being
  *  neither's. */
@@ -576,10 +630,10 @@ export interface MergedPages {
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:0mw9ck — A character count never promotes a page; it may only prevent a worse reading replacing it
 // canon:e9yzxn — Why a character count never promotes a page
-export declare const mergePdfWorker: (
+export const mergePdfWorker: (
   pages: readonly LadderPage[],
   answer: readonly { readonly page: number; readonly text: string }[],
-) => MergedPages;
+) => MergedPages = mergePdfWorkerImpl;
 
 /** Why a page read from its picture was not merged. */
 export type PictureNotMerged =
@@ -603,11 +657,11 @@ export interface MergedPictures {
  *  glyph, and is added after a page number, once. It never replaces text a page holds. A page filled is no longer
  *  marked as a picture. */
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
-export declare const mergePictures: (
+export const mergePictures: (
   pages: readonly LadderPage[],
   read: readonly { readonly page: number; readonly text: string }[],
   asked: readonly number[],
-) => MergedPictures;
+) => MergedPictures = mergePicturesImpl;
 
 /** An OCR page as text: its lines at or above the floor, and their text, each on a line; the words of those discarded,
  *  which are counted and not kept; the lines with no usable rectangle, which are dropped and counted; and whether any
@@ -623,7 +677,7 @@ export interface OcrText {
 }
 
 /** Takes the OCR worker's lines and the confidence floor and returns the page's text. */
-export declare const ocrText: (lines: readonly OcrLine[], floor: number | null) => OcrText;
+export const ocrText: (lines: readonly OcrLine[], floor: number | null) => OcrText = ocrTextImpl;
 
 /** The pages one way of reading produced: the text layer as a tier decoded it, with who made the layer; an engine's
  *  reading of pictures, with its letter and calibration; a model's; or a held reading's pages under the chain they were
@@ -645,12 +699,12 @@ export type ReadPart =
       readonly calibration: string | null;
       readonly pages: readonly number[];
     }
-  | { readonly by: "model"; readonly model: string; readonly version: string | null; readonly pages: readonly number[] }
+  | { readonly by: "model"; readonly model: string; readonly version: string; readonly pages: readonly number[] }
   | { readonly by: "held"; readonly chain: Chain; readonly pages: readonly number[] };
 
 /**
  * Composes a document's chain from the parts of its reading, in the order given: each part's own steps, stamped with
- * its pages where there is more than one part, the conversion before them all. A text layer's letter is undetermined,
+ * its pages where there is more than one part, the conversion before them all. Parts read by the same steps are one part. A text layer's letter is undetermined,
  * since a layer is itself a transcription nobody measured; one whose maker names an OCR product adds that engine's
  * step, unmeasured. A picture's reading is its pixels and then its engine; a model's carries no letter. A part of no
  * page is left out; a document with no text has no chain, `null`. A document without pages is one `layer` part with no
@@ -660,15 +714,15 @@ export type ReadPart =
 // canon:1dsype — A document read by more than one method has a chain in parts, and its cap as a whole is undetermined while any part is unmeasured
 // canon:322252 — Each later merge composes from the per-page statement the earlier merge made
 // canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
-export declare const composeChain: (
+export const composeChain: (
   parts: readonly ReadPart[],
   conversion: Step | null,
 ) =>
   | { readonly ok: true; readonly chain: Chain | null }
-  | { readonly ok: false; readonly why: StepRefused | StepMisplaced | ChainStrengthens };
+  | { readonly ok: false; readonly why: StepRefused | StepMisplaced | ChainStrengthens } = composeChainImpl;
 
 /** The units of pages read, one a page, a long page in runs, a page of no glyph none. Their `seq` is the page. */
-export declare const pageUnits: (pages: readonly LadderPage[]) => readonly Unit[];
+export const pageUnits: (pages: readonly LadderPage[]) => readonly Unit[] = pageUnitsImpl;
 
 // ---- the provenance of a reading ----
 
@@ -722,7 +776,7 @@ export type ProvenanceCompared =
 /** Compares a reading's provenance with the earlier one's, each `null` where it was never recorded. */
 // canon:7kjcr1 — Reading provenance
 // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
-export declare const compareProvenance: (
+export const compareProvenance: (
   earlier: ReadingProvenance | null,
   now: ReadingProvenance | null,
-) => ProvenanceCompared;
+) => ProvenanceCompared = compareProvenanceImpl;

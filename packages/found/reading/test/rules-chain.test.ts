@@ -22,7 +22,7 @@ const ocr = (pages: readonly number[], more: object = {}): ReadPart => ({
   pages,
   ...more,
 });
-const model = (pages: readonly number[], version: string | null = "3"): ReadPart => ({
+const model = (pages: readonly number[], version = "3"): ReadPart => ({
   by: "model",
   model: "vision",
   version,
@@ -116,9 +116,9 @@ test("a model's reading is its pixels and then the model, with no letter; one na
   const made = chain([model([0])]);
   assert.deepEqual(steps(made), ["pixels", "ai_transcription vision"]);
   assert.equal(derivationCap(made).letter, null);
-  const refused = composeChain([layer(1, [0]), model([1], null)], null);
+  const refused = composeChain([layer(1, [0]), model([1], "")], null);
   assert.deepEqual(refused, { ok: false, why: { ok: false, code: "step_unnamed", index: 2, field: "version" } });
-  const headed = composeChain([layer(1, [0]), model([1], null)], conversion);
+  const headed = composeChain([layer(1, [0]), model([1], "")], conversion);
   assert.ok(!headed.ok && "index" in headed.why && headed.why.index === 3, "the conversion stands before it");
 });
 

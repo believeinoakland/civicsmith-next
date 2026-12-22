@@ -213,6 +213,9 @@ importers:
       '@civicsmith/found-recognisers':
         specifier: workspace:*
         version: link:../recognisers
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../runtime-limits
       '@civicsmith/found-text-chain':
         specifier: workspace:*
         version: link:../text-chain
