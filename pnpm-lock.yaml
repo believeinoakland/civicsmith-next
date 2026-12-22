@@ -88,6 +88,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/found/formats-pdf:
+    dependencies:
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../runtime-limits
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/found/id-spaces:
     dependencies:
       '@civicsmith/found-jurisdictions':

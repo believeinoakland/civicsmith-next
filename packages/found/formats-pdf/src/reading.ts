@@ -1,0 +1,370 @@
+// The readings: a whole document, refused first when it would not fit a reader's memory, and a document opened once
+// and read by ranges of pages whose union is the whole reading's pages.
+
+import type {
+  ImagesUnread,
+  LinkCounts,
+  Marker,
+  NotAPdf,
+  OpenedPdf,
+  OpenOptions,
+  PageBoxes,
+  PageRange,
+  PageText,
+  PdfImage,
+  PdfLink,
+  PdfMetadata,
+  PdfRangeReading,
+  PdfReading,
+  TooLargeToRead,
+} from "../contract.ts";
+import { activeOf } from "./active.ts";
+import { getBound } from "./bounds.ts";
+import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
+import { FontCache } from "./fonts.ts";
+import { documentImages, type MarkablePage, markImages, placementsOf } from "./images.ts";
+import { anchorOf, readLinks } from "./links.ts";
+import { readMetadata } from "./metadata.ts";
+import { toNotes } from "./notes.ts";
+import { type PageContent, pageBoxes, pageBoxSteps, pageContent, showsText } from "./pages.ts";
+import {
+  encryptedMarker,
+  extractPageText,
+  extractText,
+  failedPage,
+  glyphCount,
+  type PageReading,
+  type Placed,
+  type Slicer,
+  slicerOf,
+  unreadablePage,
+} from "./text.ts";
+
+/** Bytes that are not a PDF, refused; null for a PDF. */
+function refusalOf(bytes: unknown): NotAPdf | null {
+  if (!(bytes instanceof Uint8Array)) return { ok: false, code: "not-bytes" };
+  if (pdfVersion(bytes) === null) return { ok: false, code: "not-a-pdf" };
+  return null;
+}
+
+// The memory a whole reading needs, in MB, measured under workerd as the smallest old space a reading completes in,
+// plus the file's bytes: an idle isolate, and a share of the answer and the tables for each page, more for one that
+// shows text. Text pages of 120 lines, 1,000 / 2,000 / 3,500 of them: 66 / 98 / 152 MB measured, the rule 61 / 97 / 150.
+const READ_BASE_MB = 25;
+const READ_PAGE_MB = 0.031;
+const READ_BARE_PAGE_MB = 0.006;
+const READ_SAMPLE_PAGES = 16;
+const readingNeedMb = (pages: number, bytes: number, textShare: number): number =>
+  READ_BASE_MB + bytes / 1048576 + pages * (READ_BARE_PAGE_MB + (READ_PAGE_MB - READ_BARE_PAGE_MB) * textShare);
+// A second term for pages of more text than the first was measured on, by the characters a sample shows: 1,000 and
+// 2,000 pages of 120 lines, 1,500 of 200, 3,500 of 40 and 3,000 of 80 measured 63 / 96 / 112 / 72 / 98, the term
+// 63 / 97 / 113 / 68 / 98. Asked only of a document of more pages than a file under the byte ceiling could fill.
+const READ_BASE_DENSE_MB = 29;
+const READ_PAGE_DENSE_MB = 0.001;
+const READ_MCHAR_MB = 1.8;
+const READ_SAMPLE_FROM = 64;
+const denseNeedMb = (pages: number, bytes: number, mchars: number): number =>
+  READ_BASE_DENSE_MB + bytes / 1048576 + pages * READ_PAGE_DENSE_MB + mchars * READ_MCHAR_MB;
+
+/** The pages a sample of up to READ_SAMPLE_PAGES reads, evenly spaced. */
+const sampled = (n: number): number[] => {
+  const k = Math.min(READ_SAMPLE_PAGES, n);
+  return Array.from({ length: k }, (_, i) => (k === 1 ? 0 : Math.round((i * (n - 1)) / (k - 1))));
+};
+
+/** Runs `fn` and leaves the document's notes as they were: a sample must not change the reading that follows. */
+async function quietly<T>(doc: PdfDoc, fn: () => Promise<T>): Promise<T> {
+  const notes = doc.notes.length;
+  const noted = new Set(doc.trailingNoted);
+  try {
+    return await fn();
+  } finally {
+    doc.notes.length = notes;
+    doc.trailingNoted = noted;
+  }
+}
+
+// The share of pages that show text, from a sample; a page that cannot be told counts as text.
+async function sampledTextShare(doc: PdfDoc): Promise<number> {
+  const pages = sampled(doc.pageCount);
+  if (!pages.length) return 0;
+  return quietly(doc, async () => {
+    let showing = 0;
+    for (const idx of pages) {
+      let shows: boolean | null;
+      try {
+        shows = await showsText(doc, doc.pageDict(idx));
+      } catch {
+        shows = null;
+      }
+      if (shows !== false) showing++;
+    }
+    return showing / pages.length;
+  });
+}
+
+// The million characters the document's pages show, from a sample read as the reading reads them; a page the sample
+// cannot read counts as the largest it did.
+async function sampledMChars(doc: PdfDoc): Promise<number> {
+  const pages = sampled(doc.pageCount);
+  if (!pages.length) return 0;
+  return quietly(doc, async () => {
+    const fontCache = new FontCache();
+    let total = 0;
+    let most = 0;
+    let unread = 0;
+    for (let i = 0; i < pages.length; i++) {
+      const pageMap = doc.pageDict(pages[i]!);
+      let chars: number | null = null;
+      if (pageMap) {
+        try {
+          const got = await extractPageText(doc, i, pageMap, fontCache, false);
+          chars = got.text.length + got.undetermined.reduce((c, m) => c + (Number.isFinite(m.count) ? m.count : 0), 0);
+        } catch {
+          chars = null;
+        }
+      }
+      if (chars === null) {
+        unread++;
+        continue;
+      }
+      total += chars;
+      most = Math.max(most, chars);
+    }
+    return (((total + unread * most) / pages.length) * doc.pageCount) / 1e6;
+  });
+}
+
+/** The document's list of markers after page markers were added: every page's in page order, then the document's. */
+function restated(pages: readonly MarkablePage[], undetermined: readonly Marker[]): Marker[] {
+  return [...pages.flatMap((p) => p.undetermined), ...undetermined.filter((m) => m.page === null)];
+}
+
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | TooLargeToRead> {
+  const refused = refusalOf(bytes);
+  if (refused) return refused;
+  const b = bytes as Uint8Array;
+  const version = pdfVersion(b) ?? "";
+  const doc = await loadPdf(b);
+  const limit = getBound("need_mb");
+  let textShare = 1;
+  let need = readingNeedMb(doc.pageCount, b.length, textShare);
+  if (need > limit) {
+    textShare = doc.isEncrypted() ? 0 : await sampledTextShare(doc);
+    need = readingNeedMb(doc.pageCount, b.length, textShare);
+  }
+  if (need <= limit && doc.pageCount > READ_SAMPLE_FROM && !doc.isEncrypted()) {
+    need = Math.max(need, denseNeedMb(doc.pageCount, b.length, await sampledMChars(doc)));
+  }
+  if (need > limit) {
+    return {
+      ok: false,
+      code: "too-large-to-read",
+      final: true,
+      key: "limit.pdf.need_mb",
+      version,
+      pages: doc.pageCount,
+      bytes: b.length,
+      needMb: Math.round(need),
+      limitMb: limit,
+      textShare,
+    };
+  }
+
+  const raw = await readLinks(doc);
+  const counts = { anchor: 0, intra: 0, deferred: 0, refused: 0, undetermined: 0 } satisfies Record<
+    keyof LinkCounts,
+    number
+  >;
+  for (const l of raw) counts[l.partition]++;
+  const placedOf = new Map<number, Placed>();
+  const linkPages = new Set(raw.flatMap((l) => (l.source ? [l.source.page] : [])));
+  const text = await extractText(doc, (idx, placed) => placedOf.set(idx, placed), linkPages);
+  const links = raw.map(
+    (l) => ({ ...l, anchor: anchorOf(l.source ? (placedOf.get(l.source.page) ?? null) : null, l.source) }) as PdfLink,
+  );
+  placedOf.clear();
+
+  const imgs = await documentImages(doc);
+  const pages: MarkablePage[] = text.pages.map((p) => ({
+    page: p.page,
+    text: p.text,
+    undetermined: [...p.undetermined],
+  }));
+  let undetermined = text.undetermined;
+  if (imgs.images && markImages(doc, pages, imgs.images)) undetermined = restated(pages, undetermined);
+  const metadata = readMetadata(doc);
+  return {
+    ok: true,
+    version,
+    pages: doc.pageCount,
+    links,
+    counts,
+    text: { ...text, pages, undetermined, counts: { chars: text.counts.chars, undetermined: undetermined.length } },
+    images: imgs.images,
+    ...(imgs.images ? {} : { imagesWhy: imgs.why }),
+    pageBoxes: pageBoxes(doc),
+    active: activeOf(doc),
+    metadata,
+    notes: toNotes(doc.notes),
+  };
+}
+
+/** What an opened document keeps between ranges: the notes its open made, the document-level members a range
+ *  carries, and a page's content decoded ahead when `maxBytes` stopped before it. */
+interface OpenState {
+  readonly doc: PdfDoc;
+  readonly openNotes: readonly string[];
+  readonly openNoted: ReadonlySet<number>;
+  level: { metadata: PdfMetadata; pageBoxes: PageBoxes | null; notes: string[] } | null;
+  peek: { idx: number; content: PageContent } | null;
+}
+
+const stateOf = (doc: PdfDoc): OpenState => ({
+  doc,
+  openNotes: doc.notes.slice(),
+  openNoted: new Set(doc.trailingNoted),
+  level: null,
+  peek: null,
+});
+
+const wholeNumber = (v: unknown, fallback: number): number => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? n : fallback;
+};
+
+// One range of an opened document's pages. The notes are the open's again at each range's start, then the range's own.
+async function readRange(state: OpenState, range: PageRange, sl: Slicer | null): Promise<PdfRangeReading> {
+  const doc = state.doc;
+  doc.notes = state.openNotes.slice();
+  doc.trailingNoted = new Set(state.openNoted);
+  const total = doc.pageCount;
+  const from = Math.max(0, wholeNumber(range?.from, 0));
+  const asked = range?.count !== undefined ? wholeNumber(range.count, total) : total;
+  const maxBytes = range?.maxBytes;
+  const limited = typeof maxBytes === "number" && Number.isFinite(maxBytes) && maxBytes > 0 && total > 0;
+  const count = Math.max(0, Math.min(asked, total - from));
+  const encrypted = doc.isEncrypted();
+  const pages: PageText[] = [];
+  const undetermined: Marker[] = [];
+  let chars = 0;
+  if (encrypted && count > 0) {
+    doc.note("encrypted");
+    undetermined.push(encryptedMarker());
+  } else if (count > 0) {
+    const fontCache = new FontCache();
+    let spent = 0;
+    for (let idx = from; idx < from + count; idx++) {
+      const pageMap = doc.pageDict(idx);
+      let res: PageReading;
+      if (!pageMap) res = unreadablePage(idx);
+      else {
+        try {
+          // With `maxBytes` the page's decoded size is known before it is built, so the range stops before the page that
+          // would pass it (after at least one) and a heavy page among light ones is a range of its own.
+          let given: PageContent | null = null;
+          if (limited) {
+            given = state.peek?.idx === idx ? state.peek.content : await pageContent(doc, pageMap);
+            state.peek = null;
+            const size = given.over ? given.over.size : given.data.length;
+            if (pages.length > 0 && spent + size > maxBytes) {
+              state.peek = { idx, content: given };
+              break;
+            }
+            spent += size;
+          }
+          res = await extractPageText(doc, idx, pageMap, fontCache, false, given, sl);
+        } catch {
+          res = failedPage(doc, idx);
+        }
+      }
+      pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
+      undetermined.push(...res.undetermined);
+      if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
+    }
+  }
+  // The images of the range's own pages give their markers as the whole reading gives them.
+  let images: PdfImage[] | null = [];
+  let imagesWhy: ImagesUnread | null = null;
+  if (encrypted) {
+    images = null;
+    imagesWhy = { code: "encrypted" };
+  } else {
+    for (let idx = from; idx < from + pages.length && images; idx++) {
+      const got = await placementsOf(doc, idx, sl);
+      if (got.placements) for (const p of got.placements) images.push(p.image);
+      else {
+        images = null;
+        imagesWhy = got.why;
+      }
+    }
+  }
+  const markable: MarkablePage[] = pages.map((p) => ({
+    page: p.page,
+    text: p.text,
+    undetermined: [...p.undetermined],
+  }));
+  let marks = undetermined;
+  if (images && markImages(doc, markable, images)) marks = restated(markable, undetermined);
+  // What a reading stores of the document and not of its text, so the union of the ranges loses none of it.
+  if (!state.level) {
+    const from0 = doc.notes.length;
+    let boxes: PageBoxes | null;
+    if (sl) {
+      const steps = pageBoxSteps(doc);
+      for (;;) {
+        const r = steps.next();
+        if (r.done) {
+          boxes = r.value;
+          break;
+        }
+        await sl.go();
+      }
+    } else boxes = pageBoxes(doc);
+    const metadata = readMetadata(doc);
+    state.level = { metadata, pageBoxes: boxes, notes: doc.notes.slice(from0) };
+  } else for (const n of state.level.notes) doc.note(n);
+  let glyphs = 0;
+  let words = 0;
+  for (const pg of pages) {
+    glyphs += glyphCount(pg.text);
+    words += (pg.text.match(/\S+/gu) ?? []).length;
+    if (sl) await sl.add(Math.ceil(pg.text.length / 64));
+  }
+  return {
+    ok: true,
+    pages: total,
+    from,
+    count: encrypted ? 0 : pages.length,
+    text: { pages: markable, undetermined: marks, counts: { chars, undetermined: marks.length } },
+    notes: toNotes(doc.notes),
+    metadata: state.level.metadata,
+    pageBoxes: state.level.pageBoxes,
+    images,
+    ...(imagesWhy ? { imagesWhy } : {}),
+    textGlyphs: glyphs,
+    wordsTotal: words,
+    ...(encrypted && count > 0 ? { final: true as const } : {}),
+  };
+}
+
+export async function readPdfRange(bytes: unknown, range: PageRange): Promise<PdfRangeReading | NotAPdf> {
+  const refused = refusalOf(bytes);
+  if (refused) return refused;
+  return readRange(stateOf(await loadPdf(bytes as Uint8Array)), range, null);
+}
+
+export async function openPdfRange(bytes: unknown, options?: OpenOptions): Promise<OpenedPdf | NotAPdf> {
+  const refused = refusalOf(bytes);
+  if (refused) return refused;
+  const yieldNow = typeof options?.yieldNow === "function" ? options.yieldNow : null;
+  const doc = yieldNow ? await loadPdfYielding(bytes as Uint8Array, yieldNow) : await loadPdf(bytes as Uint8Array);
+  const state = stateOf(doc);
+  return {
+    ok: true,
+    pages: doc.pageCount,
+    notes: toNotes(state.openNotes),
+    range: (range) => readRange(state, range, yieldNow ? slicerOf(tickOf(yieldNow)) : null),
+  };
+}
