@@ -43,6 +43,7 @@ import {
 import {
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
+  reachedFrom as reachedFromImpl,
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
@@ -525,6 +526,21 @@ export const entityOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
+
+/** Takes the handle, the call's context and an id from outside, and answers what `declaredReach` answers, within the
+ *  act that asks; or refuses. */
+// canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares
+export const reachedFrom: (
+  entities: Entities,
+  ctx: CallContext,
+  id: unknown,
+) => Outcome<
+  {
+    readonly entity: EntityId;
+    readonly reaches: readonly { readonly entity: EntityId; readonly through: RelationId }[];
+  },
+  ArgumentsMalformed | EntityUnknown
+> = reachedFromImpl;
 
 /** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
  *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether

@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../intake/fetch"
+    },
+    {
       "path": "../../kernel/grammar"
     },
     {

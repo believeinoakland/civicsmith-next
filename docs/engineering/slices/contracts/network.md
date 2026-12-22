@@ -20,7 +20,7 @@ Written 22 December 2026 (harvest map §6 items 82, 200-202, 309, 311, 313; surv
 12. **A closed project's weeks are sealed too.** The old one skipped them, and with them the last week worked before closing. Sealing tells nobody anything.
 13. **The names of the format are new** (`civicsmith-weekly-seal/1`). The old `civicos-` tags were kept only for weeks sealed under them, and no copy carries any here.
 14. **Anyone can check an opening without us,** by `openingSpecification`, published wherever openings are, with a SHA-256 tool and `openssl`. Our own check is here too (`readOpening`, `checkOpening`), in a package with a store, which the open checker cannot import: question 3.
-15. **The timestamp is asked for through a function the composition root gives,** only because the contract of `intake/fetch` is not on this branch. When it is merged, `NetworkStart` takes fetch's handle and network calls `timestampMade` by it, as `rzqj80` asks. *Cost until then:* the index of uses does not show it.
+15. **The timestamp is asked for by `intake/fetch`'s `timestampMade`,** through fetch's own handle, as `rzqj80` asks. (Until fetch's contract was merged this was a function the composition root gave.)
 16. **A seal looks the same however much is in it.** Every tree has 24 levels, and an empty branch is one random digest. *Cost:* some thousands of digests more to make in a week with work, and a longer opening, so an opening holds 100 lines.
 17. **A line holds no digest of a record's contents.** With the salt opened, anyone could have tested guesses at files never published, and no reader could have used it. *Cost:* a seal never shows what a record said in a week.
 18. **A late week holds nothing of a later one.** Lines come from the changes of the week and the versions they wrote. *Cost:* a team-wide record changed again before a late sealing is left out, since its focus then cannot be told.
@@ -62,13 +62,13 @@ No act of a member's is refused by this package. The limits, in plain words:
 | `kernel/record` | `focusOf` is promised "for the litigation hold's check"; the seal is a second internal use |
 | `kernel/authority` | A reader of every project's id that takes no context. The lister on `claude/below2` refuses all but a scheduler's call, and a consumer's `wake` is given none |
 | `found/signatures` | A timestamp token read by itself, with its digest and time, already asked for by `tool/case-checker` and `intake/fetch`. The consumer needs it before it keeps a token, and `checkOpening` too |
-| `intake/fetch` | Nothing: once its contract is merged, network takes its handle (choice 15). Its notes say network uses `signStatement`, which waits for the notices |
+| `intake/fetch` | Nothing: network takes its handle (choice 15). Its notes say network uses `signStatement`, which waits for the notices |
 | `slice/publication` | Nothing. `editionsNaming`, `movesAfter` and `publishedEdition` are enough |
 | `slice/public-read` | Copies `openingsAfter` into the published scope and serves each beside its edition, the only place the public door reads (`3a0xv6`, `gpxv9c`). It withholds one that names what an order withholds, by `editionsNaming`, says beside each what an opening does not prove (limit 6), and serves `openingSpecification`. It takes the feed through a slot, so neither imports the other |
 | `slice/case-signing` | Shows `weeksToOpen` before the signature, with the warning that every week after `through`, the present one included, may be opened too |
 | `slice/projects`, `slice/inquiry`, `slice/steps`, `slice/case-preparation` and the rest of a project's packages | What a member does on a project must be a write of a record, not of a row alone, or its week is not counted; and that record's edges must name the question or document worked on |
 | Every owner of team-wide records that a project can own work on | Registers a focus reader (`registerFocusReader`), and changes a focus only by a write of the record, so that one unchanged since a week ended had the same focus then. `slice/inquiry`: see question 1 |
-| composition root | Gives a projector over every scope but the published, a record hold with no bundle types, the reader of the team's slug, and `timestampMade` bound to fetch's handle, its codes as `ForeignCode`. Calls `armWeeklySeal` after every committed change and edition, and logs `sealHealth` when the watchdog runs |
+| composition root | Gives a projector over every scope but the published, a record hold with no bundle types, the reader of the team's slug, and fetch's handle. Calls `armWeeklySeal` after every committed change and edition, and logs `sealHealth` when the watchdog runs |
 
 ## Canon
 

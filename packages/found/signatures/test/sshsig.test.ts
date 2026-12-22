@@ -13,6 +13,7 @@ import {
   NS_RATIFY,
   NS_RELEASE,
   NS_RELEASE_NOTICE,
+  NS_TEAM,
   normalizeKey,
   ratifyStatement,
   verifySshsig,
@@ -46,25 +47,34 @@ function flipSignatureBit(armored: string, bit: number): string {
   return armor(blob);
 }
 
-const NAMESPACE_EXPORTS = ["NS_DOCKET", "NS_FLEET", "NS_NOTICE", "NS_RATIFY", "NS_RELEASE", "NS_RELEASE_NOTICE"];
-const ALL: readonly Namespace[] = [NS_RELEASE, NS_RATIFY, NS_FLEET, NS_NOTICE, NS_DOCKET, NS_RELEASE_NOTICE];
+const NAMESPACE_EXPORTS = [
+  "NS_DOCKET",
+  "NS_FLEET",
+  "NS_NOTICE",
+  "NS_RATIFY",
+  "NS_RELEASE",
+  "NS_RELEASE_NOTICE",
+  "NS_TEAM",
+];
+const ALL: readonly Namespace[] = [NS_RELEASE, NS_RATIFY, NS_FLEET, NS_NOTICE, NS_DOCKET, NS_RELEASE_NOTICE, NS_TEAM];
 const CODES = ["malformed", "wrong-namespace", "unknown-key", "bad-signature", "crypto-unavailable"];
 
 // canon:6va04r — Namespaces keep the meanings of signatures apart: a member's signature ratifying a case can never install software
-test("the six namespaces are fixed distinct strings, and a signature made in one never verifies in another", async () => {
+test("the seven namespaces are fixed distinct strings, and a signature made in one never verifies in another", async () => {
   assert.equal(NS_RELEASE, "bio-release");
   assert.equal(NS_RATIFY, "bio-ratify");
   assert.equal(NS_FLEET, "bio-release-fleet");
   assert.equal(NS_NOTICE, "bio-working-on");
   assert.equal(NS_DOCKET, "bio-docket");
   assert.equal(NS_RELEASE_NOTICE, "bio-release-notice");
+  assert.equal(NS_TEAM, "civicsmith-team");
   assert.deepEqual(
     Object.keys(contract)
       .filter((k) => k.startsWith("NS_"))
       .sort(),
     NAMESPACE_EXPORTS,
   );
-  assert.equal(new Set(ALL).size, 6);
+  assert.equal(new Set(ALL).size, 7);
   for (const k of NAMESPACE_EXPORTS) assert.equal(Reflect.set(contract, k, "x"), false);
   const msg = enc("one message\n");
   for (const signedIn of ALL) {

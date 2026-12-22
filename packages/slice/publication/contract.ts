@@ -1000,7 +1000,8 @@ export type PartSignature = {
 
 /** Takes the handle and an edition, and returns the signature of every finding of its chain and of every document and
  *  observation, in the document's order, so that a reader can check any one by itself. They hold no words, and are
- *  given whatever an order withholds. */
+ *  given whatever an order withholds; but a finding's key and an id can tell what an order withholds, so whoever shows
+ *  them to the public leaves out each that would. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 export declare function signaturesOf(

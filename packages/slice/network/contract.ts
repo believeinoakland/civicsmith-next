@@ -6,8 +6,9 @@
 // what was opened, which is public; to a member of a project, which of its weeks a case would open; and, for operating
 // the copy, whether a week waits.
 
+import type { AttestFailure, Fetching, HostHeld } from "@civicsmith/intake-fetch";
 import type { Branded, Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Projector, RecordHold, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Clock, HeadScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
@@ -21,23 +22,10 @@ import type { EditionRef, Publication } from "@civicsmith/slice-publication";
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export type ProjectsReader = () => readonly Id<string>[] | null;
 
-/** A timestamp as the asker brings it: the authority's name, and the token. The instant is read from the token itself,
- *  never taken from the asker. */
-export type TimestampGiven = { readonly service: string; readonly token: Uint8Array };
-
-/** Takes bytes the team itself made and asks an independent authority for a timestamp over their SHA-256 digest, or says
- *  by its owner's code why none was given, and until when not to ask again where it knows. It sends the digest and
- *  nothing else, and paces its own requests. Given by the composition root from the one package that asks outside hosts. */
-// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-// canon:9xhdps — Every outbound fetch to another party's server is paced per host
-export type TimestampAsker = (
-  made: Uint8Array,
-) => Promise<Outcome<TimestampGiven, ForeignCode, { readonly until?: Instant }>>;
-
 /** What network is given at startup: its own handles; a projector of its own, opened on every scope but the published;
  *  the published record; the reader of the projects; the reader of the producing team recorded, the one `kernel/record`
- *  is given; the asker of timestamps; the clock; and the randomness every salt, every place and every empty branch of a
- *  seal is drawn from. */
+ *  is given; the handle of `intake/fetch`, by which it calls `timestampMade` and nothing else; the clock; and the
+ *  randomness every salt, every place and every empty branch of a seal is drawn from. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NetworkStart = {
@@ -48,7 +36,7 @@ export type NetworkStart = {
   readonly publication: Publication;
   readonly projects: ProjectsReader;
   readonly team: TeamReader;
-  readonly timestamp: TimestampAsker;
+  readonly fetching: Fetching;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -83,19 +71,19 @@ export type ConsumerUnregistered = "consumer_unregistered";
  *  - It seals every week that has ended in which a member worked on any project, once, as `SealedWork` says. A week
  *    ended while the copy was not running is sealed when it runs again, with no line it could not have had then. While
  *    the projects or the team's slug cannot be read no week is sealed, so that none is left out. A record whose owner
- *    cannot say its focus is asked for again for three days from the first asking, and the week waits; what the others answered
- *    is kept meanwhile. After three days the week is sealed without that record, and `sealHealth` says so. The week's
+ *    cannot say its focus is asked for again for three days from the first asking, and the week waits; what the others
+ *    answered is kept meanwhile. After three days the week is sealed without that record, and `sealHealth` says so. The week's
  *    digest is stored last, and after it nothing is added to that week.
- *  - It asks for each sealed week's timestamp until one is given. What it is brought counts as one only if the token,
- *    of 64 KiB at most, can be read, is over the week's statement and states an instant; anything else is as if none
- *    was given. Each week has one timestamp, so a seal made or timestamped late shows it.
+ *  - It asks for each sealed week's timestamp, by `timestampMade`, until one is given. What it is brought counts as one
+ *    only if the token, of 64 KiB at most, can be read, is over the week's statement and states an instant; anything
+ *    else is as if none was given. Each week has one timestamp, so a seal made or timestamped late shows it.
  *  - It opens, for each edition the published record says was published, the weeks that `Opening` says.
  *
  *  **When it wants the alarm.** At the end of a week in which anything changed; and at once for work that can be done
  *  now: an ended week with nothing in its way, or an edition with a timestamped week not yet opened for it. Work that a
  *  run found in the way of something waits for an instant it keeps, later at each failure and at most a day off, so its
  *  wake is never left in the past: the projects, the slug or a focus not read, and a timestamp not given. Only a
- *  timestamp is put off longer, where the asker says until when not to ask, which always holds. An edition that waits
+ *  timestamp is put off longer, where `host_held` says until when not to ask, which always holds. An edition that waits
  *  for its week to end, to be sealed or to be timestamped wants nothing of its own: the run that ends the wait opens
  *  for it. A run that stops with work left reports that it ended rows. Otherwise it wants none. The first change of a
  *  week moves the alarm only through `armWeeklySeal`.
@@ -134,12 +122,13 @@ export type ProjectsUnread = "projects_unread";
 export type TeamUnrecorded = "team_unrecorded";
 /** A team-wide record's owner has not said what project it names as its focus. */
 export type FocusUnsaid = "focus_unsaid";
-/** What the asker brought is not a token, is over other bytes, states no instant that can be read, or is too large. */
+/** What was brought as a timestamp is not a token, is over other bytes, states no instant that can be read, or is too
+ *  large. */
 export type TimestampUnusable = "timestamp_unusable";
 
 /** Whether the seals keep up: the oldest ended week not sealed and what is in its way, or `null` where a run has not
- *  tried it yet; the oldest week sealed and not timestamped, with the asker's last code or `timestamp_unusable`; and the
- *  newest week sealed without a record whose focus was never said; each `null` where there is none. It tells of no
+ *  tried it yet; the oldest week sealed and not timestamped, with the last code `timestampMade` refused by or
+ *  `timestamp_unusable`; and the newest week sealed without a record whose focus was never said; each `null` where there is none. It tells of no
  *  project and no record. A signal for operating the copy, logged and never shown to anyone, since a week missed cannot
  *  be proved afterwards. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
@@ -149,7 +138,10 @@ export type SealHealth = {
     readonly week: SealWeek;
     readonly why: ProjectsUnread | TeamUnrecorded | FocusUnsaid | null;
   } | null;
-  readonly untimestamped: { readonly week: SealWeek; readonly why: ForeignCode | TimestampUnusable | null } | null;
+  readonly untimestamped: {
+    readonly week: SealWeek;
+    readonly why: AttestFailure | HostHeld | TimestampUnusable | null;
+  } | null;
   readonly leftOut: SealWeek | null;
 };
 

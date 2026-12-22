@@ -25,4 +25,4 @@ No line of a seal is answered before it is opened. `openingsAfter` is the feed o
 
 ## Dependencies
 
-`slice/publication`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. The timestamps are asked for through a function the composition root gives (`TimestampAsker`), which `intake/fetch` fills until its contract is merged; network then takes its handle. No third-party dependency.
+`slice/publication`, `intake/fetch` (its `timestampMade` alone), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. No third-party dependency.
