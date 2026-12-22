@@ -3,11 +3,12 @@
 // content. A link that cannot be resolved is undetermined with the step that failed, never dropped or invented.
 
 import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, Rect, Sha256Hex } from "../contract.ts";
+import { DEST_HOPS_MAX, getBound } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { sha256Hex } from "./sha256.ts";
 import type { Placed } from "./text.ts";
-import { isArr, isStr, isStream, type Obj } from "./values.ts";
+import { isArr, isRef, isStr, isStream, type Obj } from "./values.ts";
 
 type Unanchored<L> = L extends PdfLink ? Omit<L, "anchor"> : never;
 /** A link before its anchor text is read. */
@@ -17,10 +18,13 @@ export type RawLink = Unanchored<PdfLink>;
  *  scheme (`mailto`, `javascript`, `tel`, `file`) is not carried. */
 // canon:2c79mb — Every link is put in one of four partitions
 function classifyUri(uri: string): "deferred" | "refused" {
-  const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(uri);
+  // The scheme is read as a browser reads it (the URL standard's basic parser): leading and trailing C0 controls and
+  // spaces stripped and every tab and line break removed first, so `java\tscript:` is the scheme it opens as.
+  const seen = uri.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "").replace(/[\t\n\r]/g, "");
+  const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(seen);
   const scheme = m ? m[1]!.toLowerCase() : null;
   if (scheme === "http" || scheme === "https") return "deferred";
-  if (!scheme && uri) return "deferred";
+  if (!scheme && seen) return "deferred";
   return "refused";
 }
 
@@ -48,7 +52,7 @@ function resolveDestination(doc: PdfDoc, destIn: Obj | undefined, depth = 0): De
   if (dest === null || dest === undefined) return { ok: false, why: "dest-absent" };
   if (typeof dest === "object" && (dest.t === "name" || dest.t === "str")) {
     const found = lookupNamedDest(doc, dest.v);
-    if (found === null || depth > 8) return { ok: false, why: "named-dest-unresolved", dest: dest.v };
+    if (found === null || depth > DEST_HOPS_MAX) return { ok: false, why: "named-dest-unresolved", dest: dest.v };
     return resolveDestination(doc, found, depth + 1);
   }
   if (isArr(dest)) {
@@ -79,16 +83,27 @@ function lookupNamedDest(doc: PdfDoc, name: string): Obj | null {
   if (dests && name in dests) return unwrap(dests[name]);
   const names = doc.dictOf(root.Names);
   if (names) {
-    const hit = searchNameTree(doc, doc.resolve(names.Dests), name, 0);
+    const hit = searchNameTree(doc, names.Dests, name, 0, new Set());
     if (hit !== null) return unwrap(hit);
   }
   return null;
 }
 
-function searchNameTree(doc: PdfDoc, nodeIn: Obj | undefined, name: string, depth: number): Obj | null {
+// A node is entered once: a kid named twice, or a node that names itself, is not walked again.
+function searchNameTree(
+  doc: PdfDoc,
+  nodeIn: Obj | undefined,
+  name: string,
+  depth: number,
+  seen: Set<number>,
+): Obj | null {
+  if (isRef(nodeIn)) {
+    if (seen.has(nodeIn.n)) return null;
+    seen.add(nodeIn.n);
+  }
   const node = doc.resolve(nodeIn);
   const map = node !== null && typeof node === "object" && node.t === "dict" ? node.map : null;
-  if (!map || depth > 64) return null;
+  if (!map || depth > getBound("tree_depth")) return null;
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
     for (let i = 0; i + 1 < names.items.length; i += 2) {
@@ -99,7 +114,7 @@ function searchNameTree(doc: PdfDoc, nodeIn: Obj | undefined, name: string, dept
   const kids = doc.resolve(map.Kids);
   if (isArr(kids)) {
     for (const kid of kids.items) {
-      const hit = searchNameTree(doc, kid, name, depth + 1);
+      const hit = searchNameTree(doc, kid, name, depth + 1, seen);
       if (hit !== null) return hit;
     }
   }
@@ -159,16 +174,21 @@ const destNameOf = (doc: PdfDoc, dest: Obj | undefined): string | null => {
   return d !== null && typeof d === "object" && (d.t === "name" || d.t === "str") ? d.v : null;
 };
 
-// Every pair of a name tree, in order.
+// Every pair of a name tree, in order, each node entered once.
 function nameTreePairs(
   doc: PdfDoc,
   nodeIn: Obj | undefined,
   depth = 0,
   acc: [string | null, Obj][] = [],
+  seen: Set<number> = new Set(),
 ): [string | null, Obj][] {
+  if (isRef(nodeIn)) {
+    if (seen.has(nodeIn.n)) return acc;
+    seen.add(nodeIn.n);
+  }
   const node = doc.resolve(nodeIn);
   const map = node !== null && typeof node === "object" && node.t === "dict" ? node.map : null;
-  if (!map || depth > 64) return acc;
+  if (!map || depth > getBound("tree_depth")) return acc;
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
     for (let i = 0; i + 1 < names.items.length; i += 2) {
@@ -177,7 +197,7 @@ function nameTreePairs(
     }
   }
   const kids = doc.resolve(map.Kids);
-  if (isArr(kids)) for (const kid of kids.items) nameTreePairs(doc, kid, depth + 1, acc);
+  if (isArr(kids)) for (const kid of kids.items) nameTreePairs(doc, kid, depth + 1, acc, seen);
   return acc;
 }
 
@@ -233,7 +253,7 @@ export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   }
   const names = doc.root ? doc.dictOf(doc.root.Names) : null;
   if (names) {
-    for (const [name, filespec] of nameTreePairs(doc, doc.resolve(names.EmbeddedFiles))) {
+    for (const [name, filespec] of nameTreePairs(doc, names.EmbeddedFiles)) {
       links.push(await embeddedFileRecord(doc, filespec, null, name));
     }
   }

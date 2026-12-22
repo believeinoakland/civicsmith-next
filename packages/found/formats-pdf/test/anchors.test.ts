@@ -1,9 +1,7 @@
 // The text a link sits over, read from tier 1's placed glyphs, and why a reading of it is incomplete.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { doc } from "./support/pdf.ts";
 
@@ -20,6 +18,7 @@ async function anchors(content: any, rects: any, { resources, objs = {}, extraOb
 }
 const a = (text: any, why: any = null) => ({ text, why, tier: 1 });
 
+// canon:2c79mb — Every link is put in one of four partitions
 test("an anchor is the text whose ink point lies in the link's rect, in showing order, one space between runs", async () => {
   const content = "BT /F1 10 Tf 100 700 Td (Read the) Tj 0 -20 Td (full report) Tj 0 -20 Td (elsewhere) Tj ET";
   // "Read the" spans x 100-140 at y 700; "full report" x 100-155 at y 680
@@ -40,6 +39,7 @@ test("an anchor is the text whose ink point lies in the link's rect, in showing 
   assert.deepEqual(order[0], a("B A"));
 });
 
+// canon:2c79mb — Every link is put in one of four partitions
 test("text in a Form XObject and under a cm is placed in default user space", async () => {
   const objs = {
     20: {
@@ -58,6 +58,7 @@ test("text in a Form XObject and under a cm is placed in default user space", as
   assert.deepEqual(got, [a("form"), a("big")]);
 });
 
+// canon:2c79mb — Every link is put in one of four partitions
 test("no rect, or no text read on the page, is stated: no-rect, text-not-read", async () => {
   const got = await anchors("BT /F1 10 Tf 0 0 Td (x) Tj ET", [null, [0, 0, 1]]);
   assert.deepEqual(got, [a(null, "no-rect"), a(null, "no-rect")]);
@@ -80,6 +81,7 @@ test("no rect, or no text read on the page, is stated: no-rect, text-not-read", 
   assert.deepEqual(enc, [a(null, "text-not-read")]);
 });
 
+// canon:2c79mb — Every link is put in one of four partitions
 test("glyphs the page could not place make the reading incomplete: positions-unknown, partly-unplaced", async () => {
   // F2 has no widths: after its run the pen is unknown until a positioning operator states it
   const content = "BT /F1 10 Tf 100 700 Td (seen) Tj /F2 10 Tf (lost) Tj /F1 10 Tf (gone) Tj ET";
@@ -93,6 +95,7 @@ test("glyphs the page could not place make the reading incomplete: positions-unk
   assert.deepEqual(nofont, [a(null, "positions-unknown")]);
 });
 
+// canon:2c79mb — Every link is put in one of four partitions
 test("a code under the rect that decodes to nothing makes it undecodable or partly-undecodable", async () => {
   // F1 maps 0x20-0x7E only: <01> is placed (outside /Widths it advances 0, so its ink point is x 110) and unmapped
   const content = "BT /F1 10 Tf 100 700 Td (ok) Tj <01> Tj 0 -100 Td <0101> Tj ET";

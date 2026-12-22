@@ -97,13 +97,18 @@ export interface Predictor {
   readonly bpc: number;
 }
 
-/** `data` with a PNG predictor (10 and above) undone, row by row; any lower predictor leaves it as it is. */
-export function unpredict(data: Uint8Array, { predictor, colors, columns, bpc }: Predictor): Uint8Array {
+/** `data` with a PNG predictor (10 and above) undone, row by row; any lower predictor leaves it as it is. Null for data
+ *  that holds no whole row of the declared size: such a stream does not decode. */
+export function unpredict(data: Uint8Array, { predictor, colors, columns, bpc }: Predictor): Uint8Array | null {
   if (predictor < 10) return data;
   const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
   const rowLen = Math.ceil((colors * bpc * columns) / 8);
   if (rowLen <= 0) return data;
   const rows = Math.floor(data.length / (rowLen + 1));
+  // The row is the file's word and the data is what is there: nothing is allocated for a row the data does not hold,
+  // so what is allocated never passes the data's own length.
+  if (!Number.isSafeInteger(rowLen)) return null;
+  if (!(rows > 0)) return data.length ? null : data;
   const out = new Uint8Array(rows * rowLen);
   let prev = new Uint8Array(rowLen);
   for (let r = 0; r < rows; r++) {

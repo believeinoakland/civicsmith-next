@@ -4,7 +4,7 @@
 // not used at all and the scan stands, noted. Streams are held to their kind's ceiling before they are held.
 
 import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
-import { getBound, imagePixelsMax, imageRowStrideMax, keyOf, type StreamKind } from "./bounds.ts";
+import { getBound, imagePixelsMax, imageRowStrideMax, keyOf, REF_HOPS_MAX, type StreamKind } from "./bounds.ts";
 import { binaryString, firstAscii, isJsSpaceByte, isWordByte, skipWsBytes, startsAscii } from "./bytes.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
@@ -71,6 +71,37 @@ function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bo
   return { num, gen, bodyStart: p + 3 };
 }
 
+// The header `N G obj` whose keyword's last byte is at `j`: where its number and generation lie, or null.
+function headerEndingAt(
+  b: Uint8Array,
+  j: number,
+): { numStart: number; numEnd: number; genStart: number; genEnd: number } | null {
+  if (j < 2 || b[j] !== 0x6a || b[j - 1] !== 0x62 || b[j - 2] !== 0x6f || isWordByte(b[j + 1])) return null;
+  let p = j - 3;
+  if (!(p >= 0 && isJsSpaceByte(b[p]))) return null;
+  while (p >= 0 && isJsSpaceByte(b[p])) p--;
+  const genEnd = p + 1;
+  while (p >= 0 && b[p]! >= 0x30 && b[p]! <= 0x39) p--;
+  const genStart = p + 1;
+  if (genStart === genEnd || !(p >= 0 && isJsSpaceByte(b[p]))) return null;
+  while (p >= 0 && isJsSpaceByte(b[p])) p--;
+  const numEnd = p + 1;
+  while (p >= 0 && b[p]! >= 0x30 && b[p]! <= 0x39) p--;
+  const numStart = p + 1;
+  if (numStart === numEnd) return null;
+  return { numStart, numEnd, genStart, genEnd };
+}
+
+/** Where the first object header after `from` begins (its number's first digit), or the file's length: the fence an
+ *  object's parse stops at. */
+export function nextHeaderStart(b: Uint8Array, from: number): number {
+  for (let k = b.indexOf(0x6a, from); k !== -1; k = b.indexOf(0x6a, k + 1)) {
+    const h = headerEndingAt(b, k);
+    if (h && h.numStart >= from) return h.numStart;
+  }
+  return b.length;
+}
+
 // A 64-bit fingerprint (two FNV-1a runs) a second decode of an object stream is compared with, so the first need not
 // be held while it is made.
 function fingerprint(a: Uint8Array): string {
@@ -127,38 +158,31 @@ export class PdfDoc implements PdfDocument {
     return this.dictOf({ t: "ref", n: this.pageOrder[pageIndex]!, g: 0 });
   }
 
-  /** Every top-level `N G obj` placed, then the chain: as steps, each about SLICE_OBJECTS objects or SLICE_BYTES bytes. */
+  /** Every top-level `N G obj` placed, then the chain: as steps, each about SLICE_OBJECTS objects or SLICE_BYTES bytes.
+   *  Each object is parsed no further than the next object's header, and the scan resumes after what it parsed, so no
+   *  byte is parsed twice however many headers a file repeats. */
   *scanSteps(): Generator<void> {
     const b = this.b;
     let sliceAt = 0;
     let objects = 0;
     const objectsMax = getBound("objects");
+    let fence = -1;
     for (let j = b.indexOf(0x6a); j !== -1; j = b.indexOf(0x6a, j + 1)) {
       if (j - sliceAt >= SLICE_BYTES || objects >= SLICE_OBJECTS) {
         sliceAt = j;
         objects = 0;
         yield;
       }
-      if (j < 2 || b[j - 1] !== 0x62 || b[j - 2] !== 0x6f || isWordByte(b[j + 1])) continue;
-      let p = j - 3;
-      if (!(p >= 0 && isJsSpaceByte(b[p]))) continue;
-      while (p >= 0 && isJsSpaceByte(b[p])) p--;
-      const genEnd = p + 1;
-      while (p >= 0 && b[p]! >= 0x30 && b[p]! <= 0x39) p--;
-      const genStart = p + 1;
-      if (genStart === genEnd || !(p >= 0 && isJsSpaceByte(b[p]))) continue;
-      while (p >= 0 && isJsSpaceByte(b[p])) p--;
-      const numEnd = p + 1;
-      while (p >= 0 && b[p]! >= 0x30 && b[p]! <= 0x39) p--;
-      const numStart = p + 1;
-      if (numStart === numEnd) continue;
-      const num = Number.parseInt(binaryString(b.subarray(numStart, numEnd)), 10);
+      const h = headerEndingAt(b, j);
+      if (!h) continue;
+      const num = Number.parseInt(binaryString(b.subarray(h.numStart, h.numEnd)), 10);
       const bodyStart = j + 1;
       if (this.objs.size >= objectsMax && !this.objs.has(num)) {
         this.note(`over-bound:objects:${objectsMax + 1}:${objectsMax}`);
         break;
       }
-      const r = parseWindow(b, bodyStart);
+      if (fence <= j) fence = nextHeaderStart(b, bodyStart);
+      const r = parseWindow(b, bodyStart, 512, fence);
       if (r && "over" in r) {
         const max = getBound("direct_object");
         this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, "over-bound:direct_object");
@@ -168,14 +192,12 @@ export class PdfDoc implements PdfDocument {
           bodyStart,
           r.len + 64,
           -1,
-          Number.parseInt(binaryString(b.subarray(genStart, genEnd)), 10),
+          Number.parseInt(binaryString(b.subarray(h.genStart, h.genEnd)), 10),
           r.value,
         );
-        // What a stream holds is its data, not objects: the scan resumes after it.
-        if (isStream(r.value)) {
-          const end = this.streamBodyEnd(r.value);
-          if (end > j) j = end - 1;
-        }
+        // What a stream holds is its data, not objects: the scan resumes after it, and after any other value.
+        const end = isStream(r.value) ? this.streamBodyEnd(r.value) : bodyStart + r.len;
+        if (end > j) j = end - 1;
       }
       objects++;
     }
@@ -228,7 +250,7 @@ export class PdfDoc implements PdfDocument {
       });
       for (const [n, h] of entries) {
         if (++count % SLICE_OBJECTS === 0) yield;
-        const r = parseWindow(b, h.bodyStart);
+        const r = parseWindow(b, h.bodyStart, 512, nextHeaderStart(b, h.bodyStart));
         if (!r || "over" in r) {
           bad = true;
           break;
@@ -261,8 +283,8 @@ export class PdfDoc implements PdfDocument {
 
   resolve(v: unknown): Obj {
     let x = v as Obj | undefined;
-    for (let seen = 0; isRef(x) && seen < 64; seen++) x = this.objs.get(x.n);
-    // A chain still a reference after 64 hops is a cycle: unresolvable.
+    for (let seen = 0; isRef(x) && seen < REF_HOPS_MAX; seen++) x = this.objs.get(x.n);
+    // A chain still a reference after REF_HOPS_MAX hops is a cycle: unresolvable.
     if (isRef(x)) return null;
     return x ?? null;
   }
@@ -339,8 +361,17 @@ export class PdfDoc implements PdfDocument {
     }
   }
 
-  /** `streamDecoded` that says why it has no bytes; `cap` replaces the kind's ceiling (a page's streams share one). */
+  /** `streamDecoded` that says why it has no bytes; `cap` replaces the kind's ceiling (a page's streams share one).
+   *  Never throws: a failure the reader did not foresee is a stream with no bytes. */
   async decode(streamObj: PdfStream, kind?: StreamKind, cap?: number): Promise<Decode> {
+    try {
+      return await this.decodeOrThrow(streamObj, kind, cap);
+    } catch {
+      return { data: null };
+    }
+  }
+
+  private async decodeOrThrow(streamObj: PdfStream, kind?: StreamKind, cap?: number): Promise<Decode> {
     let raw = this.streamRawBytes(streamObj);
     if (!raw) return { data: null };
     const k = this.kindOf(streamObj, kind);
@@ -359,11 +390,12 @@ export class PdfDoc implements PdfDocument {
       return { data: null, over: { kind: sk, size: Math.max(size, bound + 1), bound } };
     };
     const names = filterNames((v) => this.resolve(v), streamObj.dict);
-    if (names.length === 0) return { data: raw };
+    // Bytes held as they stand are held to the same ceiling as bytes inflated.
+    if (names.length === 0) return raw.length > bound ? over(raw.length) : { data: raw };
     const un = undoAscii(names, raw);
     if (!un || !un.rest.every(isFlate)) return { data: null };
     raw = un.data;
-    if (!un.rest.length) return this.unpredictedGot(streamObj, raw);
+    if (!un.rest.length) return raw.length > bound ? over(raw.length) : this.unpredictedGot(streamObj, raw);
     if (raw.length >= LARGE_RAW_BYTES) {
       const proved = inflateProved(raw, bound);
       if (proved && "over" in proved) return over(proved.over);
@@ -392,6 +424,7 @@ export class PdfDoc implements PdfDocument {
     const type = nameIn(this.resolve(d.Type));
     if (type === "ObjStm" || type === "XRef") return "object_stream";
     if (type === "EmbeddedFile") return "embedded_file";
+    if (type === "CMap") return "cmap";
     return kind && STREAM_KINDS.includes(kind) ? kind : "page_content";
   }
 
@@ -448,11 +481,14 @@ export class PdfDoc implements PdfDocument {
       const raw = this.streamRawBytes(streamObj);
       if (!raw) return null;
       const names = filterNames((v) => this.resolve(v), streamObj.dict);
-      if (names.length === 0) return raw;
+      const bound = getBound("object_stream");
+      // An object stream held as it stands is held to its ceiling, as an inflated one is; past it, it is not read here
+      // and the asynchronous decode states it.
+      if (names.length === 0) return raw.length > bound ? null : raw;
       const un = undoAscii(names, raw);
       if (!un || !un.rest.every(isFlate)) return null;
-      if (!un.rest.length) return this.unpredicted(streamObj, un.data);
-      const data = inflateChecked(un.data, getBound("object_stream"), expect);
+      if (!un.rest.length) return un.data.length > bound ? null : this.unpredicted(streamObj, un.data);
+      const data = inflateChecked(un.data, bound, expect);
       return data ? this.unpredicted(streamObj, data) : null;
     } catch {
       return null;
@@ -530,10 +566,12 @@ export class PdfDoc implements PdfDocument {
           this.undecodedStreams.add(stm);
           continue;
         }
-        const n = this.resolve(st.dict.N);
+        const declared = this.resolve(st.dict.N);
         const first = this.resolve(st.dict.First);
-        if (typeof n !== "number" || typeof first !== "number") continue;
+        if (typeof declared !== "number" || typeof first !== "number") continue;
         const header = binaryString(data.subarray(0, first)).trim().split(/\s+/).map(Number);
+        // `/N` is the file's word; the pairs its header holds are what can be read, so a count past them costs nothing.
+        const n = Math.max(0, Math.min(Math.floor(declared), Math.floor(header.length / 2)));
         const offs: number[] = [];
         for (let i = 0; i < n; i++) {
           const o = header[i * 2 + 1];
@@ -553,6 +591,7 @@ export class PdfDoc implements PdfDocument {
           return lo < offs.length ? offs[lo]! : bytes.length;
         };
         let added = 0;
+        const objectsMax = getBound("objects");
         for (let i = 0; i < n; i++) {
           if (tick && i && i % SLICE_OBJECTS === 0) await tick();
           const objNum = header[i * 2];
@@ -564,6 +603,11 @@ export class PdfDoc implements PdfDocument {
           // The chain places the object, or the file's own order decides: a top-level definition stands, and of two
           // object streams' the later one's.
           if (ent ? !(ent.type === 2 && ent.stm === stm) : row >= 0 && this.objs.stm[row]! < 0) continue;
+          // Objects in streams are held to the same ceiling as top-level ones.
+          if (row < 0 && this.objs.size >= objectsMax) {
+            this.noteOnce(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, "over-bound:objects");
+            break;
+          }
           const p = first + off;
           const r = parseWindow(bytes, p, nextAbove(p) - p + 16);
           if (r && "value" in r) {
@@ -711,11 +755,17 @@ export class PdfDoc implements PdfDocument {
   trailers(): PdfDictMap[] {
     const cands: [number, PdfDictMap][] = [];
     const b = this.b;
-    for (let t = firstAscii(b, "trailer", 0); t !== -1; t = firstAscii(b, "trailer", t + 1)) {
-      if (isWordByte(b[t - 1]) || isWordByte(b[t + 7])) continue;
-      const r = parseWindow(b, t + 7);
+    // Each is parsed no further than the next `trailer`, so a file of unclosed ones costs its length once.
+    for (let t = firstAscii(b, "trailer", 0); t !== -1; ) {
+      const next = firstAscii(b, "trailer", t + 1);
+      if (isWordByte(b[t - 1]) || isWordByte(b[t + 7])) {
+        t = next;
+        continue;
+      }
+      const r = parseWindow(b, t + 7, 512, next === -1 ? b.length : next);
       if (r && "value" in r && r.value !== null && typeof r.value === "object" && r.value.t === "dict")
         cands.push([t, r.value.map]);
+      t = next;
     }
     for (const num of this.objs.nums(2, "XRef")) {
       const v = this.objs.peek(num);

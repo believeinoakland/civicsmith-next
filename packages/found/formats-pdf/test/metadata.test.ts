@@ -1,9 +1,7 @@
 // The document's /Info title, decoded exactly or stated undecodable, and none where there is none.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { doc, hex, notesOf } from "./support/pdf.ts";
 

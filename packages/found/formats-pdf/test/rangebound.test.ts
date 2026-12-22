@@ -1,9 +1,7 @@
 // A range carries what the whole reading stores of the document, and the union of ranges equals the whole.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf, readPdfRange, openPdfRange }: any = C;
+import { openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
 
 import { doc, flate } from "./support/pdf.ts";
 

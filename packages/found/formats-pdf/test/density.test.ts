@@ -1,9 +1,7 @@
 // The second term of the too-large refusal, for pages of more text than the page rule was measured on.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { densePdf, notesOf } from "./support/pdf.ts";
 

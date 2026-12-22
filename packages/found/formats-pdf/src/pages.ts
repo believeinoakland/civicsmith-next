@@ -2,20 +2,19 @@
 // and the one predicate of whether it shows text, which the text walk and the page facts both ask.
 
 import type { PageBox, PageBoxes, PdfDictMap, PdfDocument, Rect } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { FORM_DEPTH_LIMIT, getBound, REF_HOPS_MAX } from "./bounds.ts";
 import { concat } from "./bytes.ts";
 import { TEXT_SHOWING, tokenize } from "./content.ts";
 import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { isArr, isRef, isStream, type Obj } from "./values.ts";
 
-/** How deep Form XObjects are entered. */
-export const FORM_DEPTH_LIMIT = 8;
+export { FORM_DEPTH_LIMIT } from "./bounds.ts";
 
 /** A page's resources, inherited up the page tree. */
 export function pageResources(doc: PdfDoc, pageMap: PdfDictMap): PdfDictMap | null {
   let map: PdfDictMap | null = pageMap;
-  for (let seen = 0; map && seen < 64; seen++) {
+  for (let seen = 0; map && seen < REF_HOPS_MAX; seen++) {
     const res = doc.dictOf(map.Resources);
     if (res) return res;
     const parent = doc.resolve(map.Parent);
@@ -196,6 +195,12 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
   const top = await decodeContentStreams(doc, pageMap.Contents);
   if (top.data === null) return null;
   let unread = false;
+  // What the page expands to, each form counted every time it is entered, is held to the page ceiling; past it, the
+  // rest is unread.
+  const bound = getBound("page_content");
+  let expanded = top.data.length;
+  const formData = new Map<number, Uint8Array | null>();
+  let held = 0;
   const walk = async (
     content: Uint8Array,
     resources: PdfDictMap | null,
@@ -224,10 +229,22 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
         unread = true;
         continue;
       }
-      const data = await doc.streamDecoded(st);
+      let data = key !== null ? formData.get(key) : undefined;
+      if (data === undefined) {
+        data = await doc.streamDecoded(st);
+        if (key !== null && data && held + data.length <= bound) {
+          formData.set(key, data);
+          held += data.length;
+        }
+      }
       if (!data) {
         unread = true;
         continue;
+      }
+      expanded += data.length;
+      if (expanded > bound) {
+        unread = true;
+        return false;
       }
       const formRes = doc.dictOf(st.dict.Resources) ?? resources;
       if (await walk(data, formRes, depth + 1, key !== null ? [...chain, key] : chain)) return true;
@@ -246,16 +263,4 @@ export async function pageShowsText(doc: PdfDocument, pageIndex: number): Promis
   } catch {
     return null;
   }
-}
-
-/** Whether a page's resources declare an image XObject: the second half of the image-only test, asked of the
- *  declared resources rather than by a second walk for one boolean. */
-export function declaresImage(doc: PdfDoc, resources: PdfDictMap | null): boolean {
-  const xo = resources ? doc.dictOf(resources.XObject) : null;
-  if (!xo) return false;
-  for (const name of Object.keys(xo)) {
-    const map = doc.dictOf(xo[name]);
-    if (map && nameOfIn(doc, map.Subtype) === "Image") return true;
-  }
-  return false;
 }

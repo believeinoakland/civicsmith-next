@@ -186,8 +186,9 @@ export function pdfTitle(bytes: unknown): string | null {
     const root = f.dict(f.trailerValue("Root"));
     const meta = root ? f.deref(root.Metadata) : null;
     if (!isStream(meta)) return null;
+    // A packet past its ceiling is not read at all: a title from its first part would be read from a cut packet.
     const got = f.streamData(meta, getBound("xmp"));
-    return got ? xmpTitle(got.data) : null;
+    return got?.full ? xmpTitle(got.data) : null;
   } catch {
     return null;
   }

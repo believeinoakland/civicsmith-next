@@ -4,7 +4,7 @@
 // wrongly, is a fallback with the reason and the caller reads the whole file.
 
 import type { PageSourceWhy, PdfDictMap, PdfRangeSource, PdfStream, PdfValue } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
 import { binaryString, bytesOfBinary, concat, isDelimiter, toHex } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
@@ -20,7 +20,7 @@ import {
   type Obj,
   parseValueSafe,
 } from "./values.ts";
-import { OBJ_WINDOW, type StreamData, XREF_CHAIN_MAX, type XrefEntry } from "./xref.ts";
+import { OBJ_WINDOW, type StreamData, type XrefEntry } from "./xref.ts";
 
 class PageFallback {
   readonly why: PageSourceWhy;
@@ -60,6 +60,10 @@ class RangeXref {
   private readonly objs = new Map<number, Obj | undefined>();
   private readonly inner = new Map<number, { text: string; first: number; pairs: number[] }>();
   private secs: RangeSection[] | null = null;
+  // The decoded bytes the chain's stream sections and the object streams hold together, each total held to the
+  // object-stream ceiling.
+  private sectionBytes = 0;
+  private innerBytes = 0;
   readonly size: number;
 
   private readonly source: PdfRangeSource;
@@ -148,7 +152,7 @@ class RangeXref {
       const start = Number(m[1]);
       const count = Number(m[2]);
       const at = p + lead + m[0].length;
-      need(at + count * 20 <= this.size && subs.length < 100000, "xref-table");
+      need(at + count * 20 <= this.size && subs.length < getBound("objects"), "xref-table");
       subs.push({ start, count, at });
       p = at + count * 20;
     }
@@ -207,9 +211,12 @@ class RangeXref {
       need(size !== null && Number.isInteger(size), "xref-stream");
       ranges.push([0, size]);
     }
-    const got = await this.streamData(o.value, getBound("object_stream"));
+    const room = getBound("object_stream") - this.sectionBytes;
+    need(room > 0, "stream-over-bound");
+    const got = await this.streamData(o.value, room);
     need(got.full, "xref-stream-undecodable");
     const data = got.data;
+    this.sectionBytes += data.length;
     const field = (at: number, n: number): number => {
       let v = 0;
       for (let k = 0; k < n; k++) v = v * 256 + data[at + k]!;
@@ -278,14 +285,21 @@ class RangeXref {
           Number.isInteger(count) &&
           first >= 0 &&
           count >= 0 &&
-          count <= 1e6,
+          count <= getBound("objects"),
         "object-stream-header",
       );
       const got = await this.streamData(so, getBound("object_stream"));
       need(got.full, "object-stream-undecodable");
       const text = binaryString(got.data);
       pack = { text, first, pairs: text.slice(0, first).trim().split(/\s+/).map(Number) };
+      // The oldest held are let go to make room; an object already read stays read.
+      for (const [k, old] of this.inner) {
+        if (this.innerBytes + text.length <= getBound("object_stream")) break;
+        this.inner.delete(k);
+        this.innerBytes -= old.text.length;
+      }
       this.inner.set(stm, pack);
+      this.innerBytes += text.length;
     }
     let at = -1;
     if (pack.pairs[idx * 2] === n) at = idx * 2;
@@ -305,7 +319,7 @@ class RangeXref {
   async deref(v: Obj | undefined): Promise<Obj> {
     let x = v;
     for (let hops = 0; isRef(x); hops++) {
-      need(hops < 64, "reference-chain");
+      need(hops < REF_HOPS_MAX, "reference-chain");
       x = await this.get(x.n);
     }
     return x ?? null;
@@ -323,7 +337,7 @@ class RangeXref {
       len !== null && Number.isInteger(len) && len >= 0 && st.start >= 0 && st.start + len <= this.size,
       "stream-length",
     );
-    need(len <= getBound("embedded_file"), "stream-over-bound");
+    need(len <= getBound("worker_bytes"), "stream-over-bound");
     const raw = len ? await this.read(st.start, len) : new Uint8Array(0);
     need(raw.length === len, "stream-length");
     const rest = this.size - st.start - len;
@@ -348,8 +362,8 @@ class RangeXref {
     need(un !== null && un.rest.every(isFlate), "stream-filter");
     let data = un.data;
     let full = true;
-    if (!names.length && raw.length > max) {
-      data = raw.subarray(0, max);
+    if (!un.rest.length && data.length > max) {
+      data = data.subarray(0, max);
       full = false;
     }
     for (let i = 0; i < un.rest.length; i++) {
@@ -365,12 +379,14 @@ class RangeXref {
       const predictor = await this.num(pm.Predictor);
       need(predictor !== 2, "stream-predictor");
       if (predictor && predictor >= 2) {
-        data = unpredict(data, {
+        const un = unpredict(data, {
           predictor,
           colors: (await this.num(pm.Colors)) ?? 1,
           columns: (await this.num(pm.Columns)) ?? 1,
           bpc: (await this.num(pm.BitsPerComponent)) ?? 8,
         });
+        need(un, "stream-predictor");
+        data = un;
       }
     }
     return { data, full };
@@ -546,7 +562,7 @@ async function pageOf(
     if (isStream(v)) {
       const raw = await x.rawStream(v);
       kept += raw.length;
-      need(kept <= getBound("embedded_file"), "page-over-bound");
+      need(kept <= getBound("worker_bytes"), "page-over-bound");
       offsets[num] = pos;
       add(
         bytesOfBinary(

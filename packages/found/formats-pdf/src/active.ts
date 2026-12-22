@@ -5,12 +5,13 @@
 // is one item per file. A part that could not be examined is stated, so a short list is never read as a clean one.
 
 import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
+import { getBound, REF_HOPS_MAX } from "./bounds.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { embeddedName } from "./links.ts";
 import { isArr, isRef, isStr, mapOf, type Obj } from "./values.ts";
 
-const ACTIVE_WALK_DEPTH = 64;
+const ACTIVE_WALK_DEPTH = getBound("tree_depth");
 
 // The catalog's `/Names /EmbeddedFiles` tree's nodes, by the identity of their dictionaries; the objects on it are
 // pinned so every parse of one is the same value the walk meets.
@@ -18,7 +19,7 @@ function embeddedTreeNodes(doc: PdfDoc): Set<PdfDictMap> {
   const nodes = new Set<PdfDictMap>();
   const pinned = (v: Obj | undefined): Obj => {
     let x = v;
-    for (let hops = 0; isRef(x) && hops < 64; hops++) {
+    for (let hops = 0; isRef(x) && hops < REF_HOPS_MAX; hops++) {
       doc.objs.pin(x.n);
       x = doc.objs.get(x.n);
     }
@@ -27,7 +28,14 @@ function embeddedTreeNodes(doc: PdfDoc): Set<PdfDictMap> {
   const names = doc.root ? mapOf(pinned(doc.root.Names)) : null;
   const visit = (v: Obj | undefined, depth: number): void => {
     const node = pinned(v);
-    if (node === null || typeof node !== "object" || node.t !== "dict" || depth > 64 || nodes.has(node.map)) return;
+    if (
+      node === null ||
+      typeof node !== "object" ||
+      node.t !== "dict" ||
+      depth > ACTIVE_WALK_DEPTH ||
+      nodes.has(node.map)
+    )
+      return;
     nodes.add(node.map);
     const kids = doc.resolve(node.map.Kids);
     if (isArr(kids)) for (const kid of kids.items) visit(kid, depth + 1);
@@ -168,16 +176,24 @@ export function activeOf(doc: PdfDoc): ActiveItem[] {
   }
   if (doc.notes.includes("objstm-undecodable"))
     items.push({ kind: "unread", where: null, detail: "objstm-undecodable" });
+  // An object past the direct-object or object ceiling was never placed, so never examined: said, never read as clean.
+  if (doc.notes.some((n) => n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects")))
+    items.push({ kind: "unread", where: null, detail: "over-bound" });
   if (doc.isEncrypted()) items.push({ kind: "unread", where: null, detail: "encrypted" });
   return items;
 }
 
+/** `activeOf` that never throws: an examination that fails is stated as unread, never an empty list. */
+export function activeChecked(doc: PdfDoc): ActiveItem[] {
+  try {
+    return activeOf(doc);
+  } catch {
+    return [{ kind: "unread", where: null, detail: "examination-failed" }];
+  }
+}
+
 export function readActive(doc: PdfDocument): readonly ActiveItem[] {
   const d = own(doc);
-  if (!d) return [];
-  try {
-    return activeOf(d);
-  } catch {
-    return [];
-  }
+  if (!d) return [{ kind: "unread", where: null, detail: "examination-failed" }];
+  return activeChecked(d);
 }

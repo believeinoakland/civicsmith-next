@@ -3,11 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import * as C from "../contract.ts";
-
-const { readPdf, readPdfRange, openPdf }: any = C;
-
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { openPdf, readPdf, readPdfRange } from "./support/contract.ts";
 import { build, doc, FONT_OBJS, FONTS, flate, notesOf } from "./support/pdf.ts";
 
 const T = (s: any) => `BT /F1 12 Tf 40 700 Td (${s}) Tj ET`;

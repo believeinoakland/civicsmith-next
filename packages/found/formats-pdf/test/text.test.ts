@@ -1,9 +1,7 @@
 // Tier-1 text: decoding through each font's map, line and word breaks, forms, the producer, and the no-text-layer mark.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf, pageShowsText, openPdf }: any = C;
+import { openPdf, pageShowsText, readPdf } from "./support/contract.ts";
 
 import { doc, flate, hex, notesOf } from "./support/pdf.ts";
 
@@ -127,6 +125,7 @@ test("an xref stream's /Info; the last candidate wins; a dangling one falls back
   assert.equal(none.producer.why, "no-producer-metadata");
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("Tj, TJ, ' and \" are read from every content stream, concatenated", async () => {
   const bytes = doc([{ content: null, contents: "[101 0 R 102 0 R]" }], {
     objs: {
@@ -139,6 +138,7 @@ test("Tj, TJ, ' and \" are read from every content stream, concatenated", async 
   assert.deepEqual(t.pages[0].undetermined, []);
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("a Form XObject's text is read with its own /Resources; text state is restored after it", async () => {
   const bytes = doc(
     [
@@ -154,6 +154,7 @@ test("a Form XObject's text is read with its own /Resources; text state is resto
   assert.deepEqual(t.pages[0].undetermined, []);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("a form nested past depth 8 or in a cycle is counted form-text-unread; an undecodable form is form-stream-undecodable", async () => {
   const chain = (n: any) => {
     const objs: any = {};
@@ -195,6 +196,7 @@ test("a form nested past depth 8 or in a cycle is counted form-text-unread; an u
   assert.ok(notesOf(bad).includes("form-stream-undecodable"));
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("/ToUnicode bfchar, incrementing bfrange and array bfrange decode, at the codespace's width", async () => {
   const cmap =
     "1 begincodespacerange <0000> <FFFF> endcodespacerange " +
@@ -215,6 +217,7 @@ test("/ToUnicode bfchar, incrementing bfrange and array bfrange decode, at the c
   assert.deepEqual(t.undetermined, []);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("every undecodable run is a named marker; no character is guessed", async () => {
   const objs: any = {
     20: "<< /Type /Font /Subtype /Type0 /BaseFont /CidNoMap /Encoding /Identity-H /DescendantFonts [21 0 R] >>",
@@ -242,6 +245,7 @@ test("every undecodable run is a named marker; no character is guessed", async (
   assert.equal(long.undetermined[0].codes, "78".repeat(64) + "…");
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("a line breaks only when the device baseline moves", async () => {
   const t = await page1(
     "BT /F1 10 Tf 12 TL 100 700 Td (a) Tj 5 0 Td (b) Tj 0 -12 Td (c) Tj T* (d) Tj 1 0 0 1 111 676 Tm (e) Tj 1 0 0 1 0 600 Tm (f) Tj ET q 1 0 0 1 0 -50 cm BT /F1 10 Tf 0 600 Td (g) Tj ET Q",
@@ -249,6 +253,7 @@ test("a line breaks only when the device baseline moves", async () => {
   assert.equal(t.text, "ab\nc\nde\nf\ng");
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("a same-baseline jump beyond 0.25 em inserts one space, judged from the pen's tracked advance", async () => {
   // (ab) at 10 pt with 0.5 em glyphs leaves the pen at x=10; the gap is (x-10)/10 em.
   const at = async (x: any, font = "F1") => (await page1(`BT /${font} 10 Tf 0 0 Td (ab) Tj ${x} 0 Td (cd) Tj ET`)).text;
@@ -264,6 +269,7 @@ test("a same-baseline jump beyond 0.25 em inserts one space, judged from the pen
   assert.equal((await page1("BT /F1 10 Tf 200 Tz 0 0 Td (ab) Tj 22.4 0 Td (cd) Tj ET")).text, "abcd");
 });
 
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 test("inside TJ, a forward displacement beyond 0.1 em inserts a space; a backward one never does", async () => {
   const tj = async (n: any) => (await page1(`BT /F1 10 Tf [(ab) ${n} (cd)] TJ ET`)).text;
   assert.equal(await tj(-100), "abcd");
@@ -273,7 +279,8 @@ test("inside TJ, a forward displacement beyond 0.1 em inserts a space; a backwar
   assert.equal(await tj(30), "abcd");
 });
 
-test("a page that shows no text and declares an image carries exactly one no-text-layer marker", async () => {
+// canon:vv43kp — A page has a text layer when something on it shows text
+test("a page that shows no text and paints an image carries exactly one no-text-layer marker", async () => {
   const noFont = await page1("q 600 0 0 800 0 0 cm /Im Do Q", {
     resources: "/XObject << /Im 20 0 R >>",
     objs: { 20: IMG },
@@ -286,7 +293,8 @@ test("a page that shows no text and declares an image carries exactly one no-tex
   assert.deepEqual(r14(unusedFonts), [{ page: 0, reason: "no-text-layer", font: null, codes: "", count: 0 }]);
 });
 
-test("no no-text-layer when the page shows text, declares no image, or its showing is undetermined", async () => {
+// canon:vv43kp — A page has a text layer when something on it shows text
+test("no no-text-layer when the page shows text, paints no image, or its showing is undetermined", async () => {
   const shows = await page1("BT /F1 10 Tf ( ) Tj ET /Im Do", {
     resources: `/Font << /F1 10 0 R >> /XObject << /Im 20 0 R >>`,
     objs: { 20: IMG },
@@ -306,6 +314,7 @@ test("no no-text-layer when the page shows text, declares no image, or its showi
   );
 });
 
+// canon:vv43kp — A page has a text layer when something on it shows text
 test("pageShowsText is true, false, or null (undetermined) — never false for what it could not read", async () => {
   const ask = async (content: any, resources: any, objs: any = {}) => {
     const d = await openPdf(doc([{ content, resources }], { objs }));

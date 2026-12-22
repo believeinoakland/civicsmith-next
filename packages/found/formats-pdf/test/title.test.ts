@@ -3,10 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { constants, deflateSync } from "node:zlib";
-import * as C from "../contract.ts";
+import { pdfTitle, readPdf } from "./support/contract.ts";
 import { bytesOf, doc, hex, indexed, notesOf, utf16hex } from "./support/pdf.ts";
-
-const { pdfTitle, readPdf }: any = C;
 
 const IRS = new Uint8Array(readFileSync(new URL("./fixtures/f1040es.pdf", import.meta.url)));
 const CATALOG = "<< /Type /Catalog /Pages 2 0 R >>";

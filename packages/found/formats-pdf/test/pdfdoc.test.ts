@@ -2,9 +2,7 @@
 // strings as their bytes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { openPdf, readPdf, pageImages, pageShowsText }: any = C;
+import { openPdf, pageImages, pageShowsText, readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, doc, flate, flateRaw, notesOf } from "./support/pdf.ts";
 
@@ -159,6 +157,7 @@ test("a Flate stream with bytes after its end still decodes; the trailing-byte c
   assert.equal(Buffer.from(await d.streamDecoded(d.resolve(ref(101)))).toString("latin1"), "BT /F1 10 Tf (kept) Tj ET");
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("a page whose content cannot be read carries a page-level marker, never reads as blank", async () => {
   const whole = flate("BT /F1 10 Tf (lost) Tj ET");
   const truncated = whole.subarray(0, whole.length - 5);
@@ -194,6 +193,7 @@ test("a page whose content cannot be read carries a page-level marker, never rea
   assert.ok(notesOf(r).includes("content-stream-undecodable"));
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("every undetermined, why and reason names its kind — never a bare false or empty standing for every cause", async () => {
   const objs: any = { 20: IMG, 21: "<< /Type /Font /Subtype /Type1 >>" };
   const fixtures = [

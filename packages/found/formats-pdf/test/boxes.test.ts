@@ -1,9 +1,7 @@
 // Each page's media box, inherited and never a default, and the per-image unread marker.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { build, doc } from "./support/pdf.ts";
 

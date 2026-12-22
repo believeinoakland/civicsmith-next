@@ -1,11 +1,8 @@
 // The /ToUnicode map: every codespace range honoured, codes unsigned, a large bfrange looked up and never expanded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
-
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { readPdf } from "./support/contract.ts";
 import { build } from "./support/pdf.ts";
 
 const TYPE0 =

@@ -1,9 +1,7 @@
 // A range's compute gives the thread back on a bounded slice when asked, counted and never timed, and answers the same.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { openPdfRange, readPdfRange }: any = C;
+import { openPdfRange, readPdfRange } from "./support/contract.ts";
 
 import { densePdf } from "./support/pdf.ts";
 

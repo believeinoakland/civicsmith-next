@@ -4,6 +4,7 @@
 // absent with the reason: a list missing a page would read as that page having no images.
 
 import type { ImagesUnread, Marker, PdfDictMap, PdfDocument, PdfImage, PdfStream, Rect } from "../contract.ts";
+import { getBound, IMAGES_MAX } from "./bounds.ts";
 import { type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
@@ -65,10 +66,77 @@ class Unwalkable {
 const numberOr = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
 /** Every placement the page at `pageIdx` paints, in painting order, or the reason it cannot be walked. */
+/** A budget of placements shared by the pages of one reading. */
+export interface PlacementBudget {
+  left: number;
+}
+
+/** A fresh budget: IMAGES_MAX placements. */
+export const placementBudget = (): PlacementBudget => ({ left: IMAGES_MAX });
+
+/** Every placement the page at `pageIdx` paints, in painting order, or the reason it cannot be walked; `budget` is
+ *  shared by the pages of one reading. Never throws: a failure not foreseen is `images-unreadable`. */
 export async function placementsOf(
   doc: PdfDoc,
   pageIdx: number,
   sl: Slicer | null = null,
+  budget: PlacementBudget = placementBudget(),
+): Promise<
+  { readonly placements: Placement[]; readonly why: null } | { readonly placements: null; readonly why: ImagesUnread }
+> {
+  try {
+    return await placementsOrThrow(doc, pageIdx, sl, budget);
+  } catch {
+    return { placements: null, why: { code: "images-unreadable", page: pageIdx } };
+  }
+}
+
+// The names an inline image's dictionary abbreviates its filters to (ISO 32000-1 Table 94), as the full names.
+const INLINE_FILTERS: Readonly<Record<string, string>> = {
+  AHx: "ASCIIHexDecode",
+  A85: "ASCII85Decode",
+  LZW: "LZWDecode",
+  Fl: "FlateDecode",
+  RL: "RunLengthDecode",
+  CCF: "CCITTFaxDecode",
+  DCT: "DCTDecode",
+};
+
+// An inline image's declared `/W` (`/Width`), `/H` (`/Height`) and `/F` (`/Filter`), from the operands before `ID`.
+function inlineDeclared(operands: readonly Token[]): {
+  width: number | null;
+  height: number | null;
+  filters: string[];
+} {
+  let width: number | null = null;
+  let height: number | null = null;
+  let filters: string[] = [];
+  for (let i = 0; i + 1 < operands.length; i++) {
+    const k = operands[i]!;
+    if (k.t !== "name") continue;
+    const v = operands[i + 1]!;
+    if ((k.v === "W" || k.v === "Width") && v.t === "num") width = v.v;
+    else if ((k.v === "H" || k.v === "Height") && v.t === "num") height = v.v;
+    else if (k.v === "F" || k.v === "Filter") {
+      if (v.t === "name") filters = [INLINE_FILTERS[v.v] ?? v.v];
+      else if (v.t === "arr_open") {
+        filters = [];
+        for (let j = i + 2; j < operands.length; j++) {
+          const f = operands[j]!;
+          if (f.t !== "name") break;
+          filters.push(INLINE_FILTERS[f.v] ?? f.v);
+        }
+      }
+    }
+  }
+  return { width, height, filters };
+}
+
+async function placementsOrThrow(
+  doc: PdfDoc,
+  pageIdx: number,
+  sl: Slicer | null,
+  budget: PlacementBudget,
 ): Promise<
   { readonly placements: Placement[]; readonly why: null } | { readonly placements: null; readonly why: ImagesUnread }
 > {
@@ -82,6 +150,17 @@ export async function placementsOf(
     };
   const placements: Placement[] = [];
   const axis = (ctm: readonly number[]): boolean => ctm[1] === 0 && ctm[2] === 0;
+  // Each placement is held as an answer, so a reading lists IMAGES_MAX at most; what the page expands to, each form
+  // counted every time it is entered, is held to the page ceiling. A form is decoded once while those held fit it.
+  const place = (p: Placement): void => {
+    if (--budget.left < 0) throw new Unwalkable({ code: "images-over-bound", page: pageIdx });
+    placements.push(p);
+  };
+  const pageBound = getBound("page_content");
+  let expanded = top.data.length;
+  const formData = new Map<number, Uint8Array | null>();
+  let held = 0;
+  let inline: { width: number | null; height: number | null; filters: string[] } | null = null;
   const walk = async (
     content: Uint8Array,
     resources: PdfDictMap | null,
@@ -128,7 +207,7 @@ export async function placementsOf(
           if (sub === "Image") {
             const filters = imageFilters(doc, st.dict);
             const last = filters[filters.length - 1];
-            placements.push({
+            place({
               image: {
                 kind: "image",
                 page: pageIdx,
@@ -148,33 +227,50 @@ export async function placementsOf(
             const key = isRef(ref) ? ref.n : null;
             if (depth >= FORM_DEPTH_LIMIT || (key !== null && chain.includes(key)))
               throw new Unwalkable({ code: "form-nesting-unwalkable", page: pageIdx });
-            const data = await doc.streamDecoded(st);
+            let data = key !== null ? formData.get(key) : undefined;
+            if (data === undefined) {
+              data = await doc.streamDecoded(st);
+              if (key !== null && data && held + data.length <= pageBound) {
+                formData.set(key, data);
+                held += data.length;
+              }
+            }
             if (!data) throw new Unwalkable({ code: "form-stream-undecodable", page: pageIdx });
+            expanded += data.length;
+            if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
             const m = matrixOf(doc, st.dict.Matrix) ?? [1, 0, 0, 1, 0, 0];
             const formRes = doc.dictOf(st.dict.Resources) ?? resources;
             await walk(data, formRes, matMul(m, ctm), depth + 1, key !== null ? [...chain, key] : chain);
           }
           break;
         }
-        case "EI":
-          // An inline image paints the unit square as an XObject does; it is on the page, so it is listed.
-          placements.push({
+        case "ID":
+          inline = inlineDeclared(operands);
+          break;
+        case "EI": {
+          // An inline image paints the unit square as an XObject does; it is on the page, so it is listed, with what
+          // its dictionary declares.
+          const declared = inline ?? { width: null, height: null, filters: [] };
+          inline = null;
+          const last = declared.filters[declared.filters.length - 1];
+          place({
             image: {
               kind: "image",
               page: pageIdx,
               rect: unitSquareRect(ctm),
-              mime: null,
+              mime: (last !== undefined ? IMAGE_FILE_MIME[last] : undefined) ?? null,
               name: null,
               inline: true,
-              width: null,
-              height: null,
-              filters: [],
+              width: declared.width,
+              height: declared.height,
+              filters: declared.filters,
               axisAligned: axis(ctm),
             },
             stream: null,
             ctm,
           });
           break;
+        }
         default:
           break;
       }
@@ -185,7 +281,7 @@ export async function placementsOf(
     await walk(top.data, pageResources(doc, pageMap), [1, 0, 0, 1, 0, 0], 0, []);
   } catch (e) {
     if (e instanceof Unwalkable) return { placements: null, why: e.why };
-    return { placements: null, why: { code: "content-stream-undecodable", page: pageIdx } };
+    throw e;
   }
   return { placements, why: null };
 }
@@ -210,38 +306,49 @@ export async function documentImages(
 > {
   if (doc.isEncrypted()) return { images: null, why: { code: "encrypted" } };
   const all: PdfImage[] = [];
+  const budget = placementBudget();
   for (let idx = 0; idx < doc.pageCount; idx++) {
-    const got = await placementsOf(doc, idx);
+    const got = await placementsOf(doc, idx, null, budget);
     if (!got.placements) return { images: null, why: got.why };
     for (const p of got.placements) all.push(p.image);
   }
   return { images: all, why: null };
 }
 
-/** The area the union of rectangles covers, each point once. */
-function unionArea(rects: readonly Rect[]): number {
-  const rs = rects.filter((r) => rectArea(r) > 0);
-  const xs = [...new Set(rs.flatMap((r) => [r[0], r[2]]))].sort((a, b) => a - b);
-  let total = 0;
-  for (let i = 0; i + 1 < xs.length; i++) {
-    const x0 = xs[i]!;
-    const x1 = xs[i + 1]!;
-    const spans = rs
-      .filter((r) => r[0] <= x0 && r[2] >= x1)
-      .map((r) => [r[1], r[3]] as const)
-      .sort((a, b) => a[0] - b[0]);
-    let covered = 0;
-    let lo: number | null = null;
-    let hi = 0;
-    for (const [a, b] of spans) {
-      if (lo === null || a > hi) {
-        if (lo !== null) covered += hi - lo;
-        lo = a;
-        hi = b;
-      } else hi = Math.max(hi, b);
+/** The area the union of rectangles covers, each point once: a sweep across x over a tree of the y edges, so the work
+ *  grows as n log n in the rectangles and a page of many placements costs no more than its list. */
+export function unionArea(rects: readonly Rect[]): number {
+  const distinct = new Map<string, Rect>();
+  for (const r of rects) if (rectArea(r) > 0) distinct.set(r.join(","), r);
+  const rs = [...distinct.values()];
+  if (!rs.length) return 0;
+  const ys = [...new Set(rs.flatMap((r) => [r[1], r[3]]))].sort((a, b) => a - b);
+  const yAt = new Map(ys.map((y, k) => [y, k] as const));
+  const segs = ys.length - 1;
+  const cover = new Int32Array(4 * Math.max(1, segs));
+  const len = new Float64Array(4 * Math.max(1, segs));
+  // Adds `d` to the cover of the y edges [lo, hi) under node `node` spanning [a, b), and keeps the covered length.
+  const update = (node: number, a: number, b: number, lo: number, hi: number, d: number): void => {
+    if (hi <= a || b <= lo) return;
+    if (lo <= a && b <= hi) cover[node]! += d;
+    else {
+      const m = (a + b) >> 1;
+      update(node * 2, a, m, lo, hi, d);
+      update(node * 2 + 1, m, b, lo, hi, d);
     }
-    if (lo !== null) covered += hi - lo;
-    total += covered * (x1 - x0);
+    if (cover[node]! > 0) len[node] = ys[b]! - ys[a]!;
+    else len[node] = b - a === 1 ? 0 : len[node * 2]! + len[node * 2 + 1]!;
+  };
+  const events = rs.flatMap((r) => [
+    { x: r[0], d: 1, lo: yAt.get(r[1])!, hi: yAt.get(r[3])! },
+    { x: r[2], d: -1, lo: yAt.get(r[1])!, hi: yAt.get(r[3])! },
+  ]);
+  events.sort((a, b) => a.x - b.x);
+  let total = 0;
+  for (let k = 0; k < events.length; k++) {
+    const e = events[k]!;
+    if (k > 0) total += len[1]! * (e.x - events[k - 1]!.x);
+    if (segs > 0) update(1, 0, segs, e.lo, e.hi, e.d);
   }
   return total;
 }
@@ -270,8 +377,14 @@ const IMAGE_UNREAD_MIN_SHARE = 0.001;
  */
 export function markImages(doc: PdfDoc, pages: readonly MarkablePage[], images: readonly PdfImage[]): boolean {
   let added = false;
+  const byPage = new Map<number, PdfImage[]>();
+  for (const im of images) {
+    const list = byPage.get(im.page);
+    if (list) list.push(im);
+    else byPage.set(im.page, [im]);
+  }
   for (const pg of pages) {
-    const painted = images.filter((im) => im.page === pg.page);
+    const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
     const marks = pg.undetermined;
     if (marks.some((m) => m.reason === "no-text-layer")) continue;
@@ -299,7 +412,7 @@ export function markImages(doc: PdfDoc, pages: readonly MarkablePage[], images: 
     added = true;
   }
   for (const pg of pages) {
-    const painted = images.filter((im) => im.page === pg.page);
+    const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
     const pageMap = doc.pageDict(pg.page);
     const box = pageMap ? visibleBox(doc, pageMap) : null;

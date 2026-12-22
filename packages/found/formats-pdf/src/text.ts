@@ -10,15 +10,7 @@ import { bytesToHex } from "./bytes.ts";
 import { type Token, textShowBytes, tokenize } from "./content.ts";
 import type { PdfDoc } from "./document.ts";
 import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.ts";
-import {
-  declaresImage,
-  FORM_DEPTH_LIMIT,
-  matrixOf,
-  type PageContent,
-  pageContent,
-  pageResources,
-  showsText,
-} from "./pages.ts";
+import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
 import { readProducer } from "./producer.ts";
 import { isRef, isStream } from "./values.ts";
 
@@ -76,6 +68,16 @@ const WORD_GAP_EM = 0.25;
 /** The word gap inside one shown run, as a forward `TJ` displacement in ems: the midpoint of an empty measured valley
  *  (0.020 to 0.180 em). A backward displacement inside one run is tightening, never a new word. */
 const TJ_WORD_GAP_EM = 0.1;
+
+/** A page whose content, its forms counted each time they are painted, passes the page ceiling. */
+export class PageOverBound {
+  readonly size: number;
+  readonly bound: number;
+  constructor(size: number, bound: number) {
+    this.size = size;
+    this.bound = bound;
+  }
+}
 
 /** Pieces of a page's text. Only the last can be taken back, so older pieces are joined into flat chunks as they go:
  *  an array of a pointer a character would be 40 MB for an 8 MB page of text. A page with a link keeps the array. */
@@ -290,8 +292,15 @@ export async function extractPageText(
     pushBox(null);
     softAt = pieces.length;
   };
+  // A jump along the baseline after decoded text whose end is unknown (its font states no widths): whether a word gap
+  // lies there is undetermined, and is counted so the page says so rather than read the join as one word.
+  let joinsUnjudged = 0;
   const judgeGap = (toX: number): void => {
-    if (!inkValid) return;
+    if (!inkValid) {
+      const last = pieces.last();
+      if (last !== undefined && !/\s$/.test(last)) joinsUnjudged++;
+      return;
+    }
     const em = inkEm ?? emDevice();
     if (!(em > 0) || !Number.isFinite(em)) return;
     if (Math.abs((toX - inkX) / em) > WORD_GAP_EM) softSpace();
@@ -409,6 +418,14 @@ export async function extractPageText(
   };
   const operandsMax = getBound("operands");
 
+  // What the page's content expands to as it is run, each form counted every time it is painted, is held to the page
+  // ceiling; a form is decoded once a page while the decoded forms held stay within it.
+  const pageBound = getBound("page_content");
+  let expanded = content.data.length;
+  let formBytesHeld = 0;
+  const formData = new Map<number, Uint8Array | null>();
+  let paintsImage = false;
+
   const run = async (toks: Iterable<Token>, depth: number, chain: readonly number[]): Promise<void> => {
     for (const tk of toks) {
       if (slice && ++slice.n >= SLICE_UNITS) await slice.go();
@@ -436,6 +453,9 @@ export async function extractPageText(
           if (sz) tfs = sz[0]!;
           break;
         }
+        case "BI":
+          paintsImage = true;
+          break;
         case "Tj": {
           const st = lastOfType("str");
           if (st) show(st.bytes);
@@ -517,10 +537,13 @@ export async function extractPageText(
           const [tx, ty] = a as [number, number];
           if (tk.v === "TD") leading = -ty;
           tlm = matMul([1, 0, 0, 1, tx, ty], tlm);
-          if (ty !== 0) breakLine();
-          else if (lineY === null) lineY = baselineOf(tlm, ctm);
-          // Along the baseline only if the CTM did not move it: a form entered through its matrix starts `0 0 Td`.
-          else if (Math.abs(baselineOf(tlm, ctm) - lineY) > BASELINE_EPS) breakLine();
+          // The baseline decides, not the operand: after `BT` resets the matrices, `72 700 Td` and a later `300 700 Td`
+          // lie on one line. Along the baseline only if the CTM did not move it either: a form entered through its
+          // matrix starts `0 0 Td`.
+          if (lineY === null) {
+            if (ty !== 0) breakLine();
+            else lineY = baselineOf(tlm, ctm);
+          } else if (Math.abs(baselineOf(tlm, ctm) - lineY) > BASELINE_EPS) breakLine();
           else judgeGap(deviceX(tlm));
           penToLine();
           break;
@@ -555,9 +578,23 @@ export async function extractPageText(
     const xobjects = curResources ? doc.dictOf(curResources.XObject) : null;
     const ref = name !== null && xobjects ? xobjects[name] : undefined;
     const st = ref !== undefined ? doc.resolve(ref) : null;
-    if (!isStream(st) || nameOfIn(doc, st.dict.Subtype) !== "Form") return;
+    if (!isStream(st)) return;
+    const sub = nameOfIn(doc, st.dict.Subtype);
+    if (sub === "Image") paintsImage = true;
+    if (sub !== "Form") return;
     const key = isRef(ref) ? ref.n : null;
-    const data = await doc.streamDecoded(st);
+    let data = key !== null ? formData.get(key) : undefined;
+    if (data === undefined) {
+      data = await doc.streamDecoded(st);
+      if (key !== null && data && formBytesHeld + data.length <= pageBound) {
+        formData.set(key, data);
+        formBytesHeld += data.length;
+      }
+    }
+    if (data) {
+      expanded += data.length;
+      if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
+    }
     if (!data) {
       doc.note("form-stream-undecodable");
       undetermined.push(marker(pageIdx, "form-stream-undecodable"));
@@ -613,7 +650,19 @@ export async function extractPageText(
     }
   };
 
-  await run(tokenize(content.data), 0, []);
+  try {
+    await run(tokenize(content.data), 0, []);
+  } catch (e) {
+    if (!(e instanceof PageOverBound)) throw e;
+    return {
+      text: "",
+      undetermined: [
+        { ...marker(pageIdx, "page-over-bound"), size: e.size, bound: e.bound, key: "limit.pdf.page_content" },
+      ],
+      placed: null,
+    };
+  }
+  if (joinsUnjudged > 0) undetermined.push(marker(pageIdx, "word-gap-undetermined", null, "", joinsUnjudged));
 
   const text = pieces
     .join()
@@ -621,13 +670,9 @@ export async function extractPageText(
     .replace(/^\n+|\n+$/g, "");
 
   // A page that bears no text and paints an image is named: a page with no font resource cannot show a glyph, and one
-  // whose fonts are never used shows none (`false`, never an undetermined `null`). A blank page says nothing.
-  if (
-    !text.length &&
-    !undetermined.length &&
-    declaresImage(doc, resources) &&
-    (!fontDict || (await showsText(doc, pageMap)) === false)
-  ) {
+  // whose fonts are never used shows none (`false`, never an undetermined `null`). A blank page says nothing, and so
+  // does one whose resources declare an image it never paints.
+  if (!text.length && !undetermined.length && paintsImage && (!fontDict || (await showsText(doc, pageMap)) === false)) {
     undetermined.push(marker(pageIdx, "no-text-layer"));
   }
   return {

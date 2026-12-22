@@ -3,7 +3,7 @@
 // reads the few objects it asks for and not the file.
 
 import type { PdfDictMap, PdfStream } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
 import { binaryString, firstAscii, lastAscii, skipWsBytes, startsAscii } from "./bytes.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
@@ -11,8 +11,7 @@ import { isArr, isRef, isStream, mapOf, type Obj, parseValueSafe } from "./value
 
 /** The first look at an object; grown only while its dictionary is unfinished. */
 export const OBJ_WINDOW = 4096;
-/** The most links a chain is followed through. */
-export const XREF_CHAIN_MAX = 64;
+export { XREF_CHAIN_MAX } from "./bounds.ts";
 
 /** One cross-reference entry: free, at an offset, or the `idx`th object of object stream `stm`. */
 export type XrefEntry =
@@ -103,8 +102,8 @@ export function decodeSync(
   if (!un || !un.rest.every(isFlate)) return null;
   let data = un.data;
   let full = true;
-  if (!names.length && raw.length > max) {
-    data = raw.subarray(0, max);
+  if (!un.rest.length && data.length > max) {
+    data = data.subarray(0, max);
     full = false;
   }
   for (let i = 0; i < un.rest.length; i++) {
@@ -114,7 +113,11 @@ export function decodeSync(
     full = full && r.full;
   }
   if (pred === "tiff") return null;
-  if (pred) data = unpredict(data, pred);
+  if (pred) {
+    const un = unpredict(data, pred);
+    if (!un) return null;
+    data = un;
+  }
   return { data, full };
 }
 
@@ -124,6 +127,11 @@ export class XrefReader {
   private readonly packs = new Map<number, { inner: string | null; first: number; pairs: number[] }>();
   private readonly busy = new Set<number>();
   private secs: Section[] | null = null;
+  // The decoded bytes the chain's stream sections hold together, and the object streams' held for title reads: each
+  // total is held to the object-stream ceiling, so a chain of many large sections cannot hold one ceiling apiece.
+  private sectionBytes = 0;
+  private packBytes = 0;
+  private readonly packSize = new Map<number, number>();
   /** The chain from `startxref` ended at a section with no `/Prev`, every link read. */
   complete = false;
 
@@ -225,7 +233,7 @@ export class XrefReader {
     const b = this.b;
     const subs: { start: number; count: number; at: number }[] = [];
     p = skipWsBytes(b, p + 4);
-    for (let guard = 0; guard < 100000; guard++) {
+    for (let guard = 0, subsMax = getBound("objects"); guard < subsMax; guard++) {
       const m = /^(\d+)\s+(\d+)[ \t]*(?:\r\n|\r|\n)?/.exec(binaryString(b.subarray(p, p + 48)));
       if (!m) break;
       const start = Number(m[1]);
@@ -293,9 +301,11 @@ export class XrefReader {
       }
     } else if (size !== null && Number.isInteger(size)) ranges.push([0, size]);
     else return null;
-    const got = this.streamData(o.value, getBound("object_stream"));
+    const room = getBound("object_stream") - this.sectionBytes;
+    const got = room > 0 ? this.streamData(o.value, room) : null;
     if (!got?.full) return null;
     const data = got.data;
+    this.sectionBytes += data.length;
     const field = (at: number, n: number): number => {
       let v = 0;
       for (let k = 0; k < n; k++) v = v * 256 + data[at + k]!;
@@ -403,9 +413,10 @@ export class XrefReader {
         const first = this.num(so.dict.First);
         const count = this.num(so.dict.N);
         if (got && first !== null && count !== null && Number.isInteger(first) && Number.isInteger(count)) {
-          if (first >= 0 && count >= 0 && count <= 1e6) {
+          if (got.full && first >= 0 && count >= 0 && count <= getBound("objects")) {
             const inner = binaryString(got.data);
             pack = { inner, first, pairs: inner.slice(0, first).trim().split(/\s+/).map(Number) };
+            this.holdPack(stm, inner.length);
           }
         }
       }
@@ -425,10 +436,23 @@ export class XrefReader {
     return parseValueSafe(pack.inner, pack.first + off)?.value ?? null;
   }
 
-  /** `v` with references followed (64 hops), or null. */
+  // Room made for a new object stream's text: the oldest held are let go (an object already read stays read).
+  private holdPack(stm: number, size: number): void {
+    const bound = getBound("object_stream");
+    for (const [k, n] of this.packSize) {
+      if (this.packBytes + size <= bound) break;
+      this.packSize.delete(k);
+      this.packs.delete(k);
+      this.packBytes -= n;
+    }
+    this.packSize.set(stm, size);
+    this.packBytes += size;
+  }
+
+  /** `v` with references followed (REF_HOPS_MAX hops), or null. */
   deref(v: Obj | undefined): Obj {
     for (let hops = 0; isRef(v); hops++) {
-      if (hops >= 64) return null;
+      if (hops >= REF_HOPS_MAX) return null;
       v = this.get(v.n);
     }
     return v ?? null;

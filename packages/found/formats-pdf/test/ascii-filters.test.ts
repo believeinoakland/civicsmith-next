@@ -2,9 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import * as C from "../contract.ts";
-
-const { readPdf, openPdf, pdfTitle }: any = C;
+import { openPdf, pdfTitle, readPdf } from "./support/contract.ts";
 
 import { bytesOf, doc, indexed, notesOf } from "./support/pdf.ts";
 

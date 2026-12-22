@@ -2,10 +2,8 @@
 // damaged file read as far as it goes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
+import { openPdf, openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
 import { build, doc, FONT_OBJS, FONTS, indexed, notesOf } from "./support/pdf.ts";
-
-const { readPdf, readPdfRange, openPdf, openPdfRange }: any = C;
 
 const T = (s: any) => `BT /F1 12 Tf 40 700 Td (${s}) Tj ET`;
 const PAGE = (parent: any, c: any) =>

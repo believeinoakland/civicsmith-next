@@ -3,10 +3,9 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
+import type { PdfRangeSource } from "../contract.ts";
+import { hostile, pageSource, readPdf } from "./support/contract.ts";
 import { bytesOf, indexed } from "./support/pdf.ts";
-
-const { pageSource, readPdf }: any = C;
 
 /** A file of `pages` pages written as `structure` says (a classic table, a cross-reference stream, or the page
  *  dictionaries packed in object streams): text pages in two fonts (one composite, with its own map) and, every third
@@ -211,14 +210,14 @@ test("MediaBox, Rotate and Resources are inherited into the page's own dictionar
 
 test("an index outside the document, a source that is not one and a file that is not a PDF answer fallback with a reason and never throw", async () => {
   const file = treeFile();
-  const fb = (got: any, label: any) => {
+  const fb = (got: any, label: any, why: string) => {
     assert.equal(got.ok, false, label);
     assert.equal(got.fallback, true, label);
-    assert.ok(typeof got.why === "string" && got.why.length > 0, label);
+    assert.equal(got.why, why, label);
     assert.equal(got.bytes, undefined, label);
   };
   for (const i of [-1, 5, 6, 1e9, 1.5, NaN, Infinity, "0", null, undefined, {}])
-    fb(await pageSource(sourceOf(file), i), `index ${String(i)}`);
+    fb(await pageSource(sourceOf(file), hostile<number>(i)), `index ${String(i)}`, "page-out-of-range");
   for (const s of [
     null,
     undefined,
@@ -230,13 +229,14 @@ test("an index outside the document, a source that is not one and a file that is
     { size: 0, readRange: async () => new Uint8Array(0) },
     { size: -4, readRange: async () => new Uint8Array(0) },
   ])
-    fb(await pageSource(s, 0), `source ${JSON.stringify(s)}`);
+    fb(await pageSource(hostile<PdfRangeSource>(s), 0), `source ${JSON.stringify(s)}`, "no-source");
   fb(
     await pageSource(
       sourceOf(bytesOf("hello, not a pdf at all, but long enough to be read in one range ".repeat(80))),
       0,
     ),
     "not a PDF",
+    "not-a-pdf",
   );
 });
 
@@ -262,18 +262,18 @@ test("a source whose reads fail or answer something else is a fallback, never a 
     { size: file.length, readRange: async (o: any, l: any) => file.slice(o, o + l).fill(0x20) },
   ];
   for (const s of bad) {
-    const got = await pageSource(s, 0);
+    const got = await pageSource(hostile<PdfRangeSource>(s), 0);
     assert.equal(got.ok, false);
     assert.equal(got.fallback, true);
   }
 });
 
 test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a lying length, a lying count and a tree in a loop each answer fallback", async () => {
-  const fb = async (file: any, why: any) => {
+  const fb = async (file: any, label: any, why: string) => {
     const got = await pageSource(sourceOf(file), 0);
-    assert.equal(got.ok, false, why);
-    assert.equal(got.fallback, true, why);
-    assert.ok(typeof got.why === "string" && got.why.length, why);
+    assert.equal(got.ok, false, label);
+    assert.equal(got.fallback, true, label);
+    assert.equal(got.why, why, label);
     return got;
   };
   const text = (f: any): any => Buffer.from(f).toString("latin1");
@@ -284,10 +284,18 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
   };
   const file = treeFile();
   /* no startxref, a startxref that points nowhere, one that points into an object, a cut file */
-  await fb(replace(file, "startxref", "startxrff"), "no startxref");
-  await fb(replace(file, /startxref\n\d+/.exec(text(file))![0], "startxref\n99999999"), "startxref past the end");
-  await fb(replace(file, /startxref\n\d+/.exec(text(file))![0], "startxref\n20"), "startxref into an object");
-  await fb(file.slice(0, Math.floor(file.length * 0.6)), "a file cut at 60 percent");
+  await fb(replace(file, "startxref", "startxrff"), "no startxref", "no-startxref");
+  await fb(
+    replace(file, /startxref\n\d+/.exec(text(file))![0], "startxref\n99999999"),
+    "startxref past the end",
+    "no-startxref",
+  );
+  await fb(
+    replace(file, /startxref\n\d+/.exec(text(file))![0], "startxref\n20"),
+    "startxref into an object",
+    "object-not-at-offset",
+  );
+  await fb(file.slice(0, Math.floor(file.length * 0.6)), "a file cut at 60 percent", "no-startxref");
   await fb(
     bytesOf(
       "%PDF-1.7\n" +
@@ -296,11 +304,13 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
           .replace(/xref\n/g, "xrof\n"),
     ),
     "no table",
+    "no-startxref",
   );
   /* /Encrypt in the trailer, direct and by reference, in a table and in a cross-reference stream */
   await fb(
     indexed(TREE, { trailer: "/Root 1 0 R /Encrypt << /Filter /Standard /R 3 /V 2 /O (x) /U (y) /P -4 >>" }),
     "direct /Encrypt, table",
+    "encrypted",
   );
   await fb(
     indexed(
@@ -308,12 +318,13 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
       { trailer: "/Root 1 0 R /Encrypt 50 0 R", xref: "stream" },
     ),
     "indirect /Encrypt, stream",
+    "encrypted",
   );
   /* the page's object does not open where the table says it does (its header names another number) */
-  await fb(replace(file, "3 0 obj", "7 0 obj"), "an object whose header is not its number");
+  await fb(replace(file, "3 0 obj", "7 0 obj"), "an object whose header is not its number", "object-not-at-offset");
   /* a content stream whose /Length is not where endstream follows */
   const len = TREE[30].data.length;
-  await fb(replace(file, `/Length ${len}`, `/Length ${len - 9}`), "a lying /Length");
+  await fb(replace(file, `/Length ${len}`, `/Length ${len - 9}`), "a lying /Length", "stream-length");
   /* a count that does not reach the page; a tree that points back at its parent */
   await fb(
     indexed({
@@ -321,8 +332,13 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
       2: TREE[2].replace("/Kids [3 0 R 4 0 R 8 0 R] /Count 5", "/Kids [3 0 R 4 0 R 8 0 R] /Count 0"),
     }),
     "/Count 0",
+    "page-out-of-range",
   );
-  await fb(indexed({ ...TREE, 3: "<< /Type /Pages /Parent 2 0 R /Kids [2 0 R] /Count 1 >>" }), "a tree in a loop");
+  await fb(
+    indexed({ ...TREE, 3: "<< /Type /Pages /Parent 2 0 R /Kids [2 0 R] /Count 1 >>" }),
+    "a tree in a loop",
+    "page-tree-count",
+  );
   await fb(
     indexed({
       ...TREE,
@@ -330,7 +346,33 @@ test("no usable cross-reference, a trailer with /Encrypt, a damaged object, a ly
       3: "<< /Type /Page /Parent 2 0 R /Contents 30 0 R >>",
     }),
     "no MediaBox anywhere",
+    "no-media-box",
   );
+  /* a chain whose /Prev names itself; a table with no trailer after it */
+  const xrefAt = /startxref\n(\d+)/.exec(text(file))![1]!;
+  await fb(replace(file, "/Root 1 0 R", `/Root 1 0 R /Prev ${xrefAt}`), "a chain that loops", "xref-chain");
+  await fb(replace(file, "trailer", "trailor"), "no trailer", "xref-trailer");
+  /* a page with neither contents nor resources; a node with no kids; a tree past the depth ceiling */
+  await fb(
+    indexed({
+      ...TREE,
+      2: TREE[2].replace(" /Resources << /Font << /F1 20 0 R >> >>", ""),
+      3: "<< /Type /Page /Parent 2 0 R >>",
+    }),
+    "a page with nothing on it",
+    "page-without-content",
+  );
+  await fb(indexed({ ...TREE, 2: "<< /Type /Pages /Count 5 >>" }), "a root with no kids", "page-tree-damaged");
+  const deep: Record<number, any> = {
+    1: "<< /Type /Catalog /Pages 1000 0 R >>",
+    30: TREE[30],
+    20: TREE[20],
+    22: TREE[22],
+  };
+  for (let i = 0; i < 300; i++)
+    deep[1000 + i] = `<< /Type /Pages /Kids [${1001 + i} 0 R 1300 0 R] /Count 1 /MediaBox [0 0 10 10] >>`;
+  deep[1300] = "<< /Type /Page /Contents 30 0 R >>";
+  await fb(indexed(deep), "a tree 300 deep", "tree-depth-over-bound");
 });
 
 test("the module reads through readRange alone and takes the same answer from a source that returns slices of one buffer or copies", async () => {

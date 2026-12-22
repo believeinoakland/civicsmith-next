@@ -299,17 +299,20 @@ export type WindowParse = { readonly value: Obj; readonly len: number } | { read
 /**
  * One value parsed at `pos` of `bytes`, from a window that grows eightfold while the parse ends within 16 bytes of its
  * end, so a value, a stream keyword or a reference the window cuts is never taken for what is left of it. A value still
- * unfinished at the direct-object bound is absent and says so.
+ * unfinished at the direct-object bound is absent and says so. `end`, where given, is a fence the window never passes
+ * (the next object's header): a value unfinished there is read as far as it goes, so an unclosed dictionary costs the
+ * bytes up to the next object and not the rest of the file.
  */
-export function parseWindow(bytes: Uint8Array, pos: number, first = 512): WindowParse {
+export function parseWindow(bytes: Uint8Array, pos: number, first = 512, end = bytes.length): WindowParse {
   if (!Number.isFinite(pos) || pos < 0 || pos >= bytes.length) return null;
   pos = Math.trunc(pos);
+  const limit = Math.max(pos + 1, Math.min(bytes.length, Number.isFinite(end) ? Math.trunc(end) : bytes.length));
   const max = getBound("direct_object");
   for (let size = Math.min(Math.max(32, first), max); ; size = Math.min(size * 8, max)) {
-    const hi = Math.min(bytes.length, pos + size);
+    const hi = Math.min(limit, pos + size);
     const s = binaryString(bytes.subarray(pos, hi));
     const r = parseValueSafe(s, 0, pos);
-    const more = hi < bytes.length;
+    const more = hi < limit;
     const unfinished = more && (r ? skipWs(s, r.pos) + 16 > s.length : skipWs(s, 0) + 16 > s.length);
     if (unfinished && size >= max) return { over: true };
     if (unfinished) continue;

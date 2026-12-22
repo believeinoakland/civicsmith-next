@@ -2,9 +2,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf, readPdfRange }: any = C;
+import type { PageRange } from "../contract.ts";
+import { hostile, readPdf, readPdfRange } from "./support/contract.ts";
 
 import { doc } from "./support/pdf.ts";
 
@@ -72,7 +71,11 @@ test("maxBytes shrinks a range to the pages whose own decoded size fits it, neve
   assert.equal(none.count, 7);
   /* absent, or not a finite number above 0: the call equals the call without it, byte for byte */
   for (const maxBytes of [undefined, null, 0, -5, NaN, Infinity, "1200"]) {
-    assert.deepEqual(await readPdfRange(bytes, { from: 0, count: 7, maxBytes }), none, `maxBytes ${String(maxBytes)}`);
+    assert.deepEqual(
+      await readPdfRange(bytes, hostile<PageRange>({ from: 0, count: 7, maxBytes })),
+      none,
+      `maxBytes ${String(maxBytes)}`,
+    );
   }
   /* the bound shrinks: 3.5 pages of bytes build 3 pages, which are the first 3 of the unbounded answer */
   const three = await readPdfRange(bytes, { from: 0, count: 7, maxBytes: perPage * 3.5 });

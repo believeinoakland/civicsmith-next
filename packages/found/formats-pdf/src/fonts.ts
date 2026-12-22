@@ -4,7 +4,7 @@
 // filled in from a default, an average or the font size.
 
 import type { PdfDictMap } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { CMAP_RANGES_MAX, getBound } from "./bounds.ts";
 import { binaryString } from "./bytes.ts";
 import type { PdfDoc } from "./document.ts";
 import { isArr, isStream, nameIn, type Obj } from "./values.ts";
@@ -62,7 +62,13 @@ export interface Spaces {
 
 /** Parses a `/ToUnicode` CMap's text: its map, its code width, and its codespace ranges when they are of several
  *  widths (every range honoured, so codes of different widths in one map are each read at their own). */
-export function parseToUnicodeCMap(text: string): { map: ToUnicodeMap; width: number; spaces: Spaces | null } {
+export function parseToUnicodeCMap(text: string): {
+  map: ToUnicodeMap;
+  width: number;
+  spaces: Spaces | null;
+  over: boolean;
+} {
+  let over = false;
   const map = new ToUnicodeMap();
   let width: number | null = null;
   const spaces: { n: number; lo: number; hi: number }[] = [];
@@ -88,19 +94,32 @@ export function parseToUnicodeCMap(text: string): { map: ToUnicodeMap; width: nu
       if (width === null) width = Math.max(1, Math.round(src.length / 2));
     }
   }
+  // One budget for the whole map, so many ranges each under the ceiling cannot expand without end.
+  const budget = { codes: getBound("bfrange_codes"), ranges: CMAP_RANGES_MAX };
   for (const m of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
-    parseBfrange(m[1]!, map, (w) => {
+    const whole = parseBfrange(m[1]!, map, budget, (w) => {
       if (width === null) width = w;
     });
+    if (!whole) {
+      over = true;
+      break;
+    }
   }
   const widths = [...new Set(spaces.map((s) => s.n))].sort((a, b) => a - b);
-  return { map, width: width ?? 1, spaces: widths.length > 1 ? { list: spaces, widths } : null };
+  return { map, width: width ?? 1, spaces: widths.length > 1 ? { list: spaces, widths } : null, over };
 }
 
 type RangeToken = { readonly t: "hex"; readonly v: string } | { readonly t: "arr"; readonly v: readonly string[] };
 
-// A `bfrange` block: triples of a low code, a high code, and an incrementing target or an array of targets.
-function parseBfrange(blk: string, cmap: ToUnicodeMap, seenWidth: (w: number) => void): void {
+// A `bfrange` block: triples of a low code, a high code, and an incrementing target or an array of targets. Ranges are
+// expanded while the map's budget of codes lasts, then kept as their arithmetic while its budget of ranges lasts; past
+// both, the block is read no further (false), and the codes it would have mapped are unmapped, never guessed.
+function parseBfrange(
+  blk: string,
+  cmap: ToUnicodeMap,
+  budget: { codes: number; ranges: number },
+  seenWidth: (w: number) => void,
+): boolean {
   const tokens: RangeToken[] = [];
   let i = 0;
   while (i < blk.length) {
@@ -118,7 +137,6 @@ function parseBfrange(blk: string, cmap: ToUnicodeMap, seenWidth: (w: number) =>
       i = j + 1;
     } else i++;
   }
-  const max = getBound("bfrange_codes");
   for (let k = 0; k + 2 < tokens.length; k += 3) {
     const lo = tokens[k]!;
     const hi = tokens[k + 1]!;
@@ -130,20 +148,28 @@ function parseBfrange(blk: string, cmap: ToUnicodeMap, seenWidth: (w: number) =>
     const loN = Number.parseInt(lo.v, 16);
     const hiN = Number.parseInt(hi.v, 16);
     seenWidth(Math.max(1, Math.round(lo.v.length / 2)));
+    if (!(hiN >= loN)) continue;
+    const span = hiN - loN + 1;
     if (dst.t === "arr") {
-      for (let code = loN, idx = 0; code <= hiN && idx < dst.v.length; code++, idx++)
-        cmap.map.set(code, hexToUnicode(dst.v[idx]!));
-    } else if (hiN - loN >= max) {
-      cmap.addRange(loN, hiN, dst.v);
+      const n = Math.min(span, dst.v.length);
+      if (n > budget.codes) return false;
+      budget.codes -= n;
+      for (let idx = 0; idx < n; idx++) cmap.map.set(loN + idx, hexToUnicode(dst.v[idx]!));
+    } else if (span <= budget.codes) {
+      budget.codes -= span;
+      for (let off = 0; off < span; off++) cmap.map.set(loN + off, unicodeIncr(dst.v, off));
     } else {
-      for (let code = loN, off = 0; code <= hiN && off <= hiN - loN; code++, off++)
-        cmap.map.set(code, unicodeIncr(dst.v, off));
+      if (budget.ranges <= 0) return false;
+      budget.ranges--;
+      cmap.addRange(loN, hiN, dst.v);
     }
   }
+  return true;
 }
 
 /** Why a font's widths are not read. */
-export type WidthsWhy = "type3-no-font-matrix" | "no-widths-array" | "cid-encoding-not-identity" | "no-descendant-font";
+export type WidthsWhy =
+  "type3-no-font-matrix" | "no-widths-array" | "cid-encoding-not-identity" | "no-descendant-font" | "widths-over-bound";
 
 /** A loaded font. */
 export interface Font {
@@ -161,6 +187,12 @@ const numOf = (doc: PdfDoc, v: Obj | undefined): number | null => {
   const x = doc.resolve(v);
   return typeof x === "number" ? x : null;
 };
+
+// A code map or width table passed the code ceiling and was read no further.
+function overCodes(doc: PdfDoc): void {
+  const max = getBound("bfrange_codes");
+  doc.noteOnce(`over-bound:bfrange_codes:${max + 1}:${max}`, "over-bound:bfrange_codes");
+}
 
 /** A name value's name, references followed. */
 export const nameOfIn = (doc: PdfDoc, v: Obj | undefined): string | null => nameIn(doc.resolve(v));
@@ -184,6 +216,7 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     const data = await doc.streamDecoded(tu, "cmap");
     if (data) {
       const parsed = parseToUnicodeCMap(binaryString(data));
+      if (parsed.over) overCodes(doc);
       if (parsed.map.size) {
         toUni = parsed.map;
         width = parsed.width;
@@ -192,6 +225,7 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     }
   }
   const w = fontWidths(doc, map, subtype, isType0);
+  if (w.why === "widths-over-bound") overCodes(doc);
   return {
     subtype,
     isType0,
@@ -246,6 +280,9 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
   if (!cid) return { widths: null, why: "no-descendant-font" };
   const dw = numOf(doc, cid.DW) ?? 1000;
   const table = new Map<number, number>();
+  // The entries written, over the whole array, are held to the code-map ceiling: a width table past it is not read,
+  // and the pen goes unknown rather than take a default for the codes it would have given.
+  let budget = getBound("bfrange_codes");
   const wArr = doc.resolve(cid.W);
   if (isArr(wArr)) {
     const items = wArr.items.map((x) => doc.resolve(x));
@@ -259,6 +296,8 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
       const next = items[i + 1];
       if (isArr(next)) {
         const list = next.items.map((x) => numOf(doc, x));
+        budget -= list.length;
+        if (budget < 0) return { widths: null, why: "widths-over-bound" };
         for (let k = 0; k < list.length; k++) {
           const w = list[k];
           if (w !== null && w !== undefined) table.set(c + k, w);
@@ -269,8 +308,9 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
       const last = typeof next === "number" ? next : null;
       const third = items[i + 2];
       const w = typeof third === "number" ? third : null;
-      // A malformed pair could ask for millions of entries, so a range is bounded.
-      if (last !== null && w !== null && last >= c && last - c <= 65535) {
+      if (last !== null && w !== null && last >= c) {
+        budget -= last - c + 1;
+        if (budget < 0) return { widths: null, why: "widths-over-bound" };
         for (let code = c; code <= last; code++) table.set(code, w);
         i += 3;
         continue;

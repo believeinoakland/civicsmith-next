@@ -10,6 +10,7 @@ import type {
   PaintedImage,
   PdfDictMap,
   PdfDocument,
+  Rect,
 } from "../contract.ts";
 import { tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
@@ -120,18 +121,19 @@ export async function pageFacts(doc: PdfDocument, pageIndex: number): Promise<Pa
   const d = own(doc);
   if (!d || !Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= d.pageCount) return null;
   const pageMap = d.pageDict(pageIndex);
-  if (!pageMap) return null;
+  // A page of the document is stated whatever fails inside it: each part answers on its own, undetermined when it
+  // cannot be read, and the page is never answered as not the document's.
+  const painted = await placementsOf(d, pageIndex);
+  let textShown: boolean | null;
   try {
-    const painted = await placementsOf(d, pageIndex);
-    let textShown: boolean | null;
-    try {
-      textShown = await showsText(d, pageMap);
-    } catch {
-      textShown = null;
-    }
-    let vectorMarks = false;
-    let inlineImage = false;
-    const content = await decodeContentStreams(d, pageMap.Contents);
+    textShown = await showsText(d, pageMap);
+  } catch {
+    textShown = null;
+  }
+  let vectorMarks = false;
+  let inlineImage = false;
+  try {
+    const content = pageMap ? await decodeContentStreams(d, pageMap.Contents) : { data: null };
     if (content.data) {
       for (const tk of tokenize(content.data, true)) {
         if (tk.t !== "op") continue;
@@ -139,19 +141,32 @@ export async function pageFacts(doc: PdfDocument, pageIndex: number): Promise<Pa
         else if (tk.v === "BI") inlineImage = true;
       }
     }
-    const box = inheritedBox(d, pageMap, "MediaBox");
-    const base = {
-      page: pageIndex,
-      rotate: pageRotate(d, pageMap),
-      mediaBox: box ? { w: box[2] - box[0], h: box[3] - box[1] } : null,
-      textShown,
-      vectorMarks,
-      inlineImage,
-    };
-    return painted.placements
-      ? { ...base, images: painted.placements.map((pl) => paintedOf(d, pl)) }
-      : { ...base, images: null, imagesUnread: painted.why.code };
   } catch {
-    return null;
+    // The marks stay as far as they were read.
   }
+  let box: Rect | null = null;
+  let rotate: number | null = null;
+  try {
+    box = pageMap ? inheritedBox(d, pageMap, "MediaBox") : null;
+    rotate = pageMap ? pageRotate(d, pageMap) : null;
+  } catch {
+    box = null;
+    rotate = null;
+  }
+  const base = {
+    page: pageIndex,
+    rotate,
+    mediaBox: box ? { w: box[2] - box[0], h: box[3] - box[1] } : null,
+    textShown,
+    vectorMarks,
+    inlineImage,
+  };
+  if (!painted.placements) return { ...base, images: null, imagesUnread: painted.why.code };
+  const images: PaintedImage[] = [];
+  try {
+    for (const pl of painted.placements) images.push(paintedOf(d, pl));
+  } catch {
+    return { ...base, images: null, imagesUnread: "images-unreadable" };
+  }
+  return { ...base, images };
 }

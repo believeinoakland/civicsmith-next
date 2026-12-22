@@ -4,21 +4,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import * as C from "../contract.ts";
-import { build, bytesOf, doc, flate, indexed } from "./support/pdf.ts";
-
-const {
+import type { PdfDocument } from "../contract.ts";
+import {
+  classifyProducer,
+  hostile,
   openPdf,
+  openPdfRange,
   pageFacts,
   pageImages,
   pageShowsText,
+  pageSource,
   readActive,
   readPdf,
   readPdfRange,
-  openPdfRange,
-  classifyProducer,
-  pageSource,
-}: any = C;
+} from "./support/contract.ts";
+import { build, bytesOf, doc, flate, indexed } from "./support/pdf.ts";
 
 const image = (dict: string, data: string | Uint8Array = "\x00") => ({
   dict: `/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 ${dict}`,
@@ -106,7 +106,7 @@ test("a page's facts state its rotation, box, text, marks and images, none infer
 });
 
 test("an object not opened by the reader is no document: its page, images and facts are unread", async () => {
-  const foreign = { pageCount: 1, pageDict: () => ({}) };
+  const foreign = hostile<PdfDocument>({ pageCount: 1, pageDict: () => ({}) });
   assert.equal(await pageFacts(foreign, 0), null);
   assert.equal(await pageShowsText(foreign, 0), null);
   assert.deepEqual(await pageImages(foreign, 0), { images: null, why: { code: "page-unreadable", page: 0 } });
@@ -125,7 +125,7 @@ test("an opened document's active content is the whole reading's", async () => {
 });
 
 test("the producer classifier names an unreadable cause and classifies nothing", () => {
-  for (const why of ["encrypted", "info-unreadable"]) {
+  for (const why of ["encrypted", "info-unreadable"] as const) {
     assert.deepEqual(classifyProducer({ producer: "Tesseract", unreadable: why }), {
       producer: null,
       creator: null,

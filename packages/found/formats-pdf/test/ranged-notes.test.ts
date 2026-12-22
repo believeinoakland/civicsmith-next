@@ -1,9 +1,8 @@
 // A ranged read carries the open's recovery notes, kept and never cleared, then its own.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf, readPdfRange, openPdfRange }: any = C;
+import type { PageRange } from "../contract.ts";
+import { hostile, openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
 
 import { doc, notesOf, rangedNotesFiles } from "./support/pdf.ts";
 
@@ -25,7 +24,7 @@ test("a 30-page PDF with startxref damaged: the open and two range calls each ca
     assert.deepEqual(notesOf(r), notesOf(whole), `range ${from}+${count}`);
     assert.deepEqual(
       notesOf(r),
-      notesOf(await readPdfRange(damaged, { from, count })),
+      notesOf(await readPdfRange(damaged, hostile<PageRange>({ from, count }))),
       `readPdfRange ${from}+${count}`,
     );
   }

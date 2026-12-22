@@ -1,9 +1,7 @@
 // The images a page paints at their rectangles, never a partial list, and the image-content markers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf, pageImages, pageFacts, pageShowsText, openPdf }: any = C;
+import { openPdf, pageFacts, pageImages, pageShowsText, readPdf } from "./support/contract.ts";
 
 import { bytesOf, doc, flate } from "./support/pdf.ts";
 
@@ -22,6 +20,7 @@ async function imagesOf(content: any, resources: any, objs: any = {}, pageIdx: a
   return { d, got: await pageImages(d, pageIdx) };
 }
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("every painted image, in painting order, at its composed rectangle, with exactly the placement's fields", async () => {
   const objs = {
     20: img("/Filter /DCTDecode"),
@@ -82,8 +81,9 @@ test("every painted image, in painting order, at its composed rectangle, with ex
       mime: null,
       name: null,
       inline: true,
-      width: null,
-      height: null,
+      // what its dictionary declares: `/W 1 /H 1`, no filter
+      width: 1,
+      height: 1,
       filters: [],
       axisAligned: true,
     },
@@ -95,6 +95,7 @@ test("every painted image, in painting order, at its composed rectangle, with ex
   });
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("readPdf carries every page's images, concatenated in page order, at the top level", async () => {
   const bytes = doc(
     [
@@ -117,6 +118,7 @@ test("readPdf carries every page's images, concatenated in page order, at the to
   assert.ok(!JSON.stringify(r.images).includes("stream"));
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("an unwalkable page gives images null with a named why — never a partial list", async () => {
   const why = async (content: any, resources: any, objs: any = {}, idx: any = 0) =>
     (await imagesOf(content, resources, objs, idx)).got;
@@ -167,6 +169,7 @@ test("an unwalkable page gives images null with a named why — never a partial 
   assert.deepEqual(r.imagesWhy, { code: "xobject-unresolvable", page: 1, name: "X" });
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("a page an image fills while it shows at most a folio carries image-content-unread, naming both figures", async () => {
   const page = (text: any, cm: any, extra: any = {}) => ({
     content: `q ${cm} cm /I Do Q BT /F1 10 Tf ${text} Tj ET`,
@@ -219,6 +222,7 @@ test("a page an image fills while it shows at most a folio carries image-content
   assert.equal(r.text.counts.undetermined, r.text.undetermined.length);
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("overlapping images count once; a no-text-layer page carries neither image-content marker; no images, no marker", async () => {
   const r = await readPdf(
     doc(
@@ -261,6 +265,7 @@ test("overlapping images count once; a no-text-layer page carries neither image-
   assert.ok(!n.text.undetermined.some((x: any) => x.reason.startsWith("image-content")));
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("openPdf returns a fully read document, or null for what is not PDF bytes; never throws", async () => {
   for (const v of [undefined, null, "x", [1], new ArrayBuffer(4)]) assert.equal(await openPdf(v), null);
   assert.equal(await openPdf(bytesOf("no signature here")), null);
@@ -274,6 +279,7 @@ test("openPdf returns a fully read document, or null for what is not PDF bytes; 
   for (let n = 0; n < bytes.length; n += 11) await openPdf(bytes.subarray(0, n)); // never throws
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("pageDict is the page's resolved dict in page order, null outside [0, pageCount) or for a non-integer", async () => {
   const d = await openPdf(doc([{ content: "BT (a) Tj ET" }, { content: "", extra: "/Marker /Second" }]));
   assert.equal(d.pageDict(1).Marker.v, "Second");
@@ -282,6 +288,7 @@ test("pageDict is the page's resolved dict in page order, null outside [0, pageC
   assert.equal(await pageShowsText(d, 0), true);
 });
 
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 test("a painted image's facts give its stream, read through the document, and its composed matrix", async () => {
   const { d } = await imagesOf(
     "q 200 0 0 100 50 600 cm /I Do Q q 10 0 0 10 0 0 cm BI /W 1 /H 1 /BPC 8 /CS /G ID \x80 EI Q",

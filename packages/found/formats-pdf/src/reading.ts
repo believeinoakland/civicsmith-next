@@ -16,13 +16,14 @@ import type {
   PdfMetadata,
   PdfRangeReading,
   PdfReading,
+  PdfUnreadable,
   TooLargeToRead,
 } from "../contract.ts";
-import { activeOf } from "./active.ts";
+import { activeChecked } from "./active.ts";
 import { getBound } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
-import { documentImages, type MarkablePage, markImages, placementsOf } from "./images.ts";
+import { documentImages, type MarkablePage, markImages, placementBudget, placementsOf } from "./images.ts";
 import { anchorOf, readLinks } from "./links.ts";
 import { readMetadata } from "./metadata.ts";
 import { toNotes } from "./notes.ts";
@@ -140,11 +141,20 @@ function restated(pages: readonly MarkablePage[], undetermined: readonly Marker[
   return [...pages.flatMap((p) => p.undetermined), ...undetermined.filter((m) => m.page === null)];
 }
 
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | TooLargeToRead> {
+const UNREADABLE: PdfUnreadable = Object.freeze({ ok: false, code: "pdf-unreadable" });
+
+export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | TooLargeToRead | PdfUnreadable> {
   const refused = refusalOf(bytes);
   if (refused) return refused;
-  const b = bytes as Uint8Array;
+  try {
+    return await wholeReading(bytes as Uint8Array);
+  } catch {
+    return UNREADABLE;
+  }
+}
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead> {
   const version = pdfVersion(b) ?? "";
   const doc = await loadPdf(b);
   const limit = getBound("need_mb");
@@ -166,7 +176,8 @@ export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | To
       version,
       pages: doc.pageCount,
       bytes: b.length,
-      needMb: Math.round(need),
+      // Rounded up, so a need over the limit never reads as within it.
+      needMb: Math.ceil(need),
       limitMb: limit,
       textShare,
     };
@@ -205,7 +216,7 @@ export async function readPdf(bytes: unknown): Promise<PdfReading | NotAPdf | To
     images: imgs.images,
     ...(imgs.images ? {} : { imagesWhy: imgs.why }),
     pageBoxes: pageBoxes(doc),
-    active: activeOf(doc),
+    active: activeChecked(doc),
     metadata,
     notes: toNotes(doc.notes),
   };
@@ -291,8 +302,9 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     images = null;
     imagesWhy = { code: "encrypted" };
   } else {
+    const budget = placementBudget();
     for (let idx = from; idx < from + pages.length && images; idx++) {
-      const got = await placementsOf(doc, idx, sl);
+      const got = await placementsOf(doc, idx, sl, budget);
       if (got.placements) for (const p of got.placements) images.push(p.image);
       else {
         images = null;
@@ -349,22 +361,50 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   };
 }
 
-export async function readPdfRange(bytes: unknown, range: PageRange): Promise<PdfRangeReading | NotAPdf> {
+export async function readPdfRange(
+  bytes: unknown,
+  range: PageRange,
+): Promise<PdfRangeReading | NotAPdf | PdfUnreadable> {
   const refused = refusalOf(bytes);
   if (refused) return refused;
-  return readRange(stateOf(await loadPdf(bytes as Uint8Array)), range, null);
+  try {
+    return await readRange(stateOf(await loadPdf(bytes as Uint8Array)), range, null);
+  } catch {
+    return UNREADABLE;
+  }
 }
 
-export async function openPdfRange(bytes: unknown, options?: OpenOptions): Promise<OpenedPdf | NotAPdf> {
+export async function openPdfRange(
+  bytes: unknown,
+  options?: OpenOptions,
+): Promise<OpenedPdf | NotAPdf | PdfUnreadable> {
   const refused = refusalOf(bytes);
   if (refused) return refused;
   const yieldNow = typeof options?.yieldNow === "function" ? options.yieldNow : null;
-  const doc = yieldNow ? await loadPdfYielding(bytes as Uint8Array, yieldNow) : await loadPdf(bytes as Uint8Array);
+  let doc: PdfDoc;
+  try {
+    doc = yieldNow ? await loadPdfYielding(bytes as Uint8Array, yieldNow) : await loadPdf(bytes as Uint8Array);
+  } catch {
+    return UNREADABLE;
+  }
   const state = stateOf(doc);
+  // The opened document's notes and the page decoded ahead belong to one range at a time: ranges asked for at once
+  // wait their turn, so each answer is the one it would be alone.
+  let turn: Promise<unknown> = Promise.resolve();
   return {
     ok: true,
     pages: doc.pageCount,
     notes: toNotes(state.openNotes),
-    range: (range) => readRange(state, range, yieldNow ? slicerOf(tickOf(yieldNow)) : null),
+    range: (range) => {
+      const mine = turn.then(async () => {
+        try {
+          return await readRange(state, range, yieldNow ? slicerOf(tickOf(yieldNow)) : null);
+        } catch {
+          return UNREADABLE;
+        }
+      });
+      turn = mine;
+      return mine;
+    },
   };
 }

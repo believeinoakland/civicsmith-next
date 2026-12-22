@@ -3,10 +3,9 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
+import type { OpenOptions, PageRange } from "../contract.ts";
+import { hostile, openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
 import { bytesOf, densePdf, indexed } from "./support/pdf.ts";
-
-const { readPdf, readPdfRange, openPdfRange }: any = C;
 
 /* A document of 13 pages the way a modern producer writes one: a cross-reference stream, the catalog, the page tree, the
  * fonts and the page dictionaries packed into TWO object streams (pages 0-5 in the first, 6-12 in the second, so a range of
@@ -69,7 +68,7 @@ test("every range of every size answers what readPdfRange answers for the same a
   for (const maxBytes of [undefined, perPage * 2.5, 1]) {
     for (const from of FROMS) {
       for (const count of COUNTS) {
-        const args = { from, count, maxBytes };
+        const args = hostile<PageRange>({ from, count, maxBytes });
         const want = await readPdfRange(bytes, args);
         const got = await opened.range(args);
         assert.equal(JSON.stringify(got), JSON.stringify(want), `range ${JSON.stringify(args)}`);
@@ -95,12 +94,12 @@ test("every range of every size answers what readPdfRange answers for the same a
   for (const [from, count] of order) {
     assert.deepEqual(
       await opened.range({ from, count }),
-      await readPdfRange(bytes, { from, count }),
+      await readPdfRange(bytes, hostile<PageRange>({ from, count })),
       `${from}+${count} after the others`,
     );
   }
   /* a call with no argument, and with none of the keys, is the call readPdfRange makes */
-  assert.deepEqual(await opened.range(), await readPdfRange(bytes));
+  assert.deepEqual(await opened.range(), await readPdfRange(bytes, hostile<PageRange>(undefined)));
   assert.deepEqual(await opened.range({}), await readPdfRange(bytes, {}));
   /* the union of the pieces is the whole reading's pages, each once */
   const seen = [];
@@ -184,7 +183,7 @@ test("the opening awaits yieldNow between its phases, and within them while the 
   assert.ok(n > small.calls, `${n} calls for 2,500 pages, ${small.calls} for 13`);
   /* without a function: no call, the same opened document */
   for (const none of [undefined, null, 5, "yes", {}]) {
-    const w = await openPdfRange(bytes, none === undefined ? undefined : { yieldNow: none });
+    const w = await openPdfRange(bytes, none === undefined ? undefined : hostile<OpenOptions>({ yieldNow: none }));
     assert.equal(
       JSON.stringify(await w.range({ from: 0, count: 13 })),
       JSON.stringify(await readPdfRange(bytes, { from: 0, count: 13 })),
@@ -209,7 +208,7 @@ test("every range of an opened document answers the same with yieldNow as withou
     for (const maxBytes of [undefined, (bytes.length / 13) * 2.5]) {
       for (const from of FROMS)
         for (const count of COUNTS) {
-          const args = { from, count, maxBytes };
+          const args = hostile<PageRange>({ from, count, maxBytes });
           assert.equal(
             JSON.stringify(await y.range(args)),
             JSON.stringify(await plain.range(args)),

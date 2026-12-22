@@ -4,9 +4,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, doc, flate, notesOf } from "./support/pdf.ts";
 

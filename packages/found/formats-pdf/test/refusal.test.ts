@@ -2,12 +2,13 @@
 // rule must still read: scanned pages, an encrypted document, a large file of ordinary pages.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
+import { readPdf } from "./support/contract.ts";
 import { densePdf } from "./support/pdf.ts";
 
-const { readPdf }: any = C;
 const MIB = 1048576;
 
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("the rule is pages × 0.031 + 25 + bytes MB over 100: 2,300 text pages are read and 2,450 are refused", {
   timeout: 600_000,
 }, async () => {
@@ -22,13 +23,16 @@ test("the rule is pages × 0.031 + 25 + bytes MB over 100: 2,300 text pages are 
   assert.equal(over.key, "limit.pdf.need_mb");
   assert.equal(over.pages, 2450);
   const mb = over.bytes / MIB;
+  // The rule's figure rounded up: never below it, so a need over the limit never reads as within it.
+  const rule = 2450 * 0.031 + 25 + mb;
   assert.ok(
-    Math.abs(over.needMb - (2450 * 0.031 + 25 + mb)) <= 0.5,
-    `need ${over.needMb} MB is the rule's ${(2450 * 0.031 + 25 + mb).toFixed(1)}`,
+    over.needMb >= rule && over.needMb - rule < 1,
+    `need ${over.needMb} MB is the rule's ${rule.toFixed(1)} rounded up`,
   );
   assert.equal(over.textShare, 1);
 });
 
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("control: 3,500 scanned pages (an image a page, no text) under 24 MiB are read: the rule counts the pages that show text", {
   timeout: 600_000,
 }, async () => {
@@ -40,6 +44,7 @@ test("control: 3,500 scanned pages (an image a page, no text) under 24 MiB are r
   assert.equal(got.images.length, 3500);
 });
 
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("control: 3,500 pages of an encrypted document, which builds no text, are read and stated encrypted", {
   timeout: 600_000,
 }, async () => {
@@ -52,6 +57,7 @@ test("control: 3,500 pages of an encrypted document, which builds no text, are r
   );
 });
 
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("control: a 20 MB, 1,300-page synthetic PDF is read whole", { timeout: 600_000 }, async () => {
   const bytes = densePdf({ pages: 1300, linesPerPage: 120, padTo: 20_000_000 });
   assert.ok(bytes.length > 19_000_000);

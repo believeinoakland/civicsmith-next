@@ -105,8 +105,9 @@ export interface PdfDocument {
    *  `endstream`; null when it has none. */
   streamRawBytes(stream: PdfStream): Uint8Array | null;
   /** A stream's bytes through its filter chain (ASCII85, ASCIIHex, then Flate, PNG predictors undone), held to its
-   *  kind's ceiling before it is held; null for any other filter, a TIFF predictor, a failure or a stream over its
-   *  ceiling, never empty bytes in their place. Never rejects. */
+   *  kind's ceiling before it is held, filtered or not; null for any other filter, a TIFF predictor, a failure or a
+   *  stream over its ceiling, never empty bytes in their place. Its kind is what its dictionary states (an image, an
+   *  object or cross-reference stream, an embedded file, a `/Type /CMap`), else a page's content. Never rejects. */
   streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
   /** Whether the file carries the standard security handler, or its newest trailer an `/Encrypt` entry. */
   isEncrypted(): boolean;
@@ -114,8 +115,8 @@ export interface PdfDocument {
   objects(): PdfObjects | null;
 }
 
-/** Opens a PDF: a document over `bytes`, or null when they are not a `Uint8Array` carrying `%PDF-` in their first
- *  1,024 bytes. Never rejects. */
+/** Opens a PDF: a document over `bytes`, or null when they are not a `Uint8Array` carrying the signature and its
+ *  version (`%PDF-1.7`) in their first 1,024 bytes. Never rejects. */
 export const openPdf: (bytes: unknown) => Promise<PdfDocument | null> = openPdfImpl;
 
 // ---- refusals and notes ----
@@ -124,7 +125,7 @@ export const openPdf: (bytes: unknown) => Promise<PdfDocument | null> = openPdfI
 export type NotAPdfCode =
   /** The input is not a `Uint8Array`. */
   | "not-bytes"
-  /** No `%PDF-` signature in the first 1,024 bytes. */
+  /** No `%PDF-` signature with its version (`%PDF-1.7`) in the first 1,024 bytes. */
   | "not-a-pdf";
 
 /** Bytes not read as a PDF. */
@@ -133,10 +134,11 @@ export interface NotAPdf {
   readonly code: NotAPdfCode;
 }
 
-/** A whole reading refused before its text because it would not fit a reader's memory: the version and pages it has,
- *  the file's bytes, the memory the reading needs and the limit, both in MB, and the share of pages that show text it
- *  was estimated with. Final: the same bytes are refused again; a large document is read by ranges. */
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+/** A whole reading declined before its text because it would not fit a reader's memory: the version and pages it has,
+ *  the file's bytes, the memory the reading needs (rounded up) and the limit, both in MB, and the share of pages that
+ *  show text it was estimated with. A routing answer, not a refusal of the file: such a document, within its kind's
+ *  published limit, is read by ranges (`openPdfRange`). Final: the same bytes are declined again for a whole reading. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
 export interface TooLargeToRead {
   readonly ok: false;
   readonly code: "too-large-to-read";
@@ -148,6 +150,12 @@ export interface TooLargeToRead {
   readonly needMb: number;
   readonly limitMb: number;
   readonly textShare: number;
+}
+
+/** A reading that failed for a reason the reader did not foresee: nothing of it is given, and nothing is guessed. */
+export interface PdfUnreadable {
+  readonly ok: false;
+  readonly code: "pdf-unreadable";
 }
 
 /** A recovery the reader made, informational only. */
@@ -312,6 +320,9 @@ export type MarkerReason =
   | "no-tounicode"
   /** A code the font's map does not cover; one marker a code. */
   | "unmapped-code"
+  /** Text placed along the baseline after decoded text whose end is unknown (its font states no widths), so whether
+   *  a word gap lies between is undetermined; `count` is how many such joins the page has. */
+  | "word-gap-undetermined"
   /** A run's last bytes are shorter than a code. */
   | "code-width-misaligned"
   /** The page's content stream could not be decoded. */
@@ -329,7 +340,8 @@ export type MarkerReason =
   | "page-unreadable"
   /** The page could not be read for a reason the reader did not foresee. */
   | "text-extraction-error"
-  /** The page's decoded content passes the page ceiling and was not held; `size` and `bound` state it. */
+  /** The page's decoded content, each Form XObject counted every time it is painted, passes the page ceiling and was
+   *  not read; `size` and `bound` state it. */
   | "page-over-bound"
   /** An image fills the page while its text is at most a folio. */
   | "image-content-unread"
@@ -440,8 +452,12 @@ export type ImagesUnread =
   | { readonly code: "page-unreadable"; readonly page: number }
   /** The page's content stream could not be decoded. */
   | { readonly code: "content-stream-undecodable"; readonly page: number }
-  /** The page's content passes the page ceiling. */
+  /** The page's content, each Form XObject counted every time it is painted, passes the page ceiling. */
   | { readonly code: "page-over-bound"; readonly page: number }
+  /** The reading's pages paint more images than one reading lists (65,536). */
+  | { readonly code: "images-over-bound"; readonly page: number }
+  /** The page's images could not be listed for a reason the reader did not foresee. */
+  | { readonly code: "images-unreadable"; readonly page: number }
   /** A `Do` names an object the page's resources do not resolve; `name` is the name it gives. */
   | { readonly code: "xobject-unresolvable"; readonly page: number; readonly name: string | null }
   /** A Form XObject nested past the limit or in a cycle. */
@@ -494,8 +510,9 @@ export interface ImageStream {
   jbig2Globals(): Promise<Uint8Array | null>;
 }
 
-/** One painted image as plain data: its name, placement (rectangle and composed matrix), declared size, filters,
- *  sample layout, masks, and stream (null for an inline image). */
+/** One painted image as plain data: its name, placement (rectangle and composed matrix), declared size (0 for an edge
+ *  not declared: no image has an edge of 0, so 0 is never a size), filters, sample layout, masks, and stream (null for
+ *  an inline image). */
 export interface PaintedImage {
   readonly name: string | null;
   readonly inline: boolean;
@@ -579,8 +596,19 @@ export type ActiveItem =
   | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
   /** The standard security handler: its revision. */
   | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number }
-  /** A part not examined, so the list may lack items: an undecodable object stream, or an encrypted file's. */
-  | { readonly kind: "unread"; readonly where: null; readonly detail: "objstm-undecodable" | "encrypted" };
+  /** A part not examined, so the list may lack items: its detail names which. */
+  | { readonly kind: "unread"; readonly where: null; readonly detail: UnreadPart };
+
+/** A part of a file the active-content scan could not examine. */
+export type UnreadPart =
+  /** An object stream that could not be decoded: the objects in it. */
+  | "objstm-undecodable"
+  /** The file is encrypted: its strings and streams. */
+  | "encrypted"
+  /** Objects past the direct-object or object ceiling, never placed. */
+  | "over-bound"
+  /** The scan failed for a reason the reader did not foresee, or the document is not one this reader opened. */
+  | "examination-failed";
 
 /** Every place the opened file can act when opened, in object-number order and key order within an object, every
  *  object examined whether in the page tree or not; `[]` only when nothing was found and nothing went unread. */
@@ -619,7 +647,7 @@ export interface PdfReading {
  * figures; any other bytes that open are read, damage stated in the notes and markers. Never rejects.
  */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLargeToRead> = readPdfImpl;
+export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLargeToRead | PdfUnreadable> = readPdfImpl;
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it (at least one page). */
@@ -654,15 +682,17 @@ export interface PdfRangeReading {
 }
 
 /** Opens `bytes` and reads one range of their pages, as an opened document's `range` does. Never rejects. */
-export const readPdfRange: (bytes: unknown, range: PageRange) => Promise<PdfRangeReading | NotAPdf> = readPdfRangeImpl;
+export const readPdfRange: (bytes: unknown, range: PageRange) => Promise<PdfRangeReading | NotAPdf | PdfUnreadable> =
+  readPdfRangeImpl;
 
 /** A document opened once and read by ranges: its page count, the notes its open made, and each range's reading,
- *  which scans and decodes nothing the open already did. */
+ *  which scans and decodes nothing the open already did. Ranges asked for at once are read one after another, so each
+ *  answer is the one it would be alone. */
 export interface OpenedPdf {
   readonly ok: true;
   readonly pages: number;
   readonly notes: readonly Note[];
-  range(range: PageRange): Promise<PdfRangeReading>;
+  range(range: PageRange): Promise<PdfRangeReading | PdfUnreadable>;
 }
 
 /** What an open is given: `yieldNow`, awaited between the open's phases and bounded slices of each, and of each
@@ -672,7 +702,8 @@ export interface OpenOptions {
 }
 
 /** Opens a PDF once for reading by ranges; the union of its ranges is the whole reading's pages, each once. */
-export const openPdfRange: (bytes: unknown, options?: OpenOptions) => Promise<OpenedPdf | NotAPdf> = openPdfRangeImpl;
+export const openPdfRange: (bytes: unknown, options?: OpenOptions) => Promise<OpenedPdf | NotAPdf | PdfUnreadable> =
+  openPdfRangeImpl;
 
 // ---- one page from a range source ----
 
@@ -684,42 +715,80 @@ export interface PdfRangeSource {
 
 /** Why one page could not be cut from a range source; the caller then reads the whole file. */
 export type PageSourceWhy =
+  /** The source is not a range source: no `readRange`, or a size that is not a whole number above 0. */
   | "no-source"
+  /** The page index is not a whole number in `[0, pages)`. */
   | "page-out-of-range"
+  /** The file's first bytes carry no `%PDF-` signature with its version. */
   | "not-a-pdf"
+  /** The newest trailer names an `/Encrypt` dictionary. */
   | "encrypted"
+  /** The trailer's `/Root` does not resolve to a dictionary. */
   | "no-catalog"
+  /** The catalog's `/Pages` does not resolve to a dictionary. */
   | "no-page-tree"
+  /** The page tree's root states no whole `/Count`. */
   | "no-page-count"
+  /** A read the chain asks for lies outside the source. */
   | "range-outside-source"
+  /** The source's `readRange` threw, rejected or answered something other than bytes. */
   | "range-unreadable"
+  /** The chain names an offset where no header of that object's number opens. */
   | "object-not-at-offset"
+  /** An object's value does not parse. */
   | "object-unparseable"
+  /** An object's value is unfinished at the direct-object ceiling. */
   | "object-over-bound"
+  /** No `startxref` with an offset inside the file is in its last 2,048 bytes. */
   | "no-startxref"
+  /** The chain loops back to a section already read, or passes the most links followed. */
   | "xref-chain"
+  /** A classic table's subsection runs past the file's end, or it has more subsections than objects allowed. */
   | "xref-table"
+  /** A classic table is not followed by a `trailer` dictionary. */
   | "xref-trailer"
+  /** A section at its offset is neither a table nor a well-formed `/Type /XRef` stream. */
   | "xref-stream"
+  /** A cross-reference stream could not be decoded whole within the object-stream ceiling. */
   | "xref-stream-undecodable"
+  /** The entry for an object the page needs is malformed or past its section's data. */
   | "xref-entry"
+  /** The page needs more objects than the object ceiling allows. */
   | "objects-over-bound"
+  /** The chain places an object in an object stream that does not resolve to a stream. */
   | "object-stream-missing"
+  /** An object stream's `/N` or `/First` is not a whole number within bounds. */
   | "object-stream-header"
+  /** An object stream could not be decoded whole within its ceiling. */
   | "object-stream-undecodable"
+  /** An object stream holds no entry, or no value, for the object the chain places in it. */
   | "object-stream-entry"
+  /** A chain of references does not end within the most hops followed. */
   | "reference-chain"
+  /** A stream's `/Length` is not a whole number in the file, or `endstream` does not follow it. */
   | "stream-length"
+  /** A stream's raw bytes, or the chain's decoded streams together, pass their ceiling. */
   | "stream-over-bound"
+  /** A stream's filter is one the reader does not decode. */
   | "stream-filter"
+  /** A stream's Flate data does not inflate. */
   | "stream-undecodable"
+  /** A stream's predictor is a TIFF one, or its rows do not fit its data. */
   | "stream-predictor"
+  /** The page tree has a node with no `/Kids`, a kid that is not a reference to a dictionary, a loop, or no kid
+   *  that reaches the page. */
   | "page-tree-damaged"
+  /** A node whose `/Count` equals its number of kids has, at the page's place, a kid that is a node, not a page. */
   | "page-tree-count"
+  /** The page tree is deeper than the tree-depth ceiling. */
   | "tree-depth-over-bound"
+  /** Neither the page nor any node above it states a `/MediaBox`. */
   | "no-media-box"
+  /** The page has neither `/Contents` nor `/Resources`, here or inherited. */
   | "page-without-content"
+  /** The page's streams together pass the bytes a worker reads of a PDF. */
   | "page-over-bound"
+  /** The cut failed for a reason the reader did not foresee. */
   | "unreadable";
 
 /**

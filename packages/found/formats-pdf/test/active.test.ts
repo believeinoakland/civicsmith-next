@@ -1,9 +1,7 @@
 // Every place a file can act when opened, found by its keys and never run, with where it sits.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { build, doc, flate } from "./support/pdf.ts";
 
@@ -16,6 +14,8 @@ const unread = (detail: any) => ({ kind: "unread", where: null, detail });
 const activeOf = async (bytes: any) => (await readPdf(bytes)).active;
 const ENC = "<< /Filter /Standard /V 1 /R 2 /O (o) /U (u) /P -4 >>";
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("every kind is found where it sits, with its object, page and key, in object-number then key order", async () => {
   const r = await readPdf(
     doc([{ content: "", extra: "/AA << /O 49 0 R >> /Annots [50 0 R 51 0 R 52 0 R]" }], {
@@ -58,6 +58,8 @@ test("every kind is found where it sits, with its object, page and key, in objec
   assert.ok(!("active" in r.text));
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("names are compared after their #xx escapes are decoded", async () => {
   const active = await activeOf(
     doc([{ content: "" }], {
@@ -88,6 +90,8 @@ test("names are compared after their #xx escapes are decoded", async () => {
   ]);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("every object the open reaches is examined: off the page tree, in an object stream, defined late in the file", async () => {
   const annot = "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /JavaScript /JS (x) >> >>";
   const action = "<< /S /Launch /F << /Type /Filespec /UF (run.cmd) >> >>";
@@ -110,6 +114,8 @@ test("every object the open reaches is examined: off the page tree, in an object
   ]);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("one item per dictionary per kind; nested direct dictionaries are their own; an embedded file is one item per file", async () => {
   const active = await activeOf(
     doc([{ content: "" }], {
@@ -130,6 +136,8 @@ test("one item per dictionary per kind; nested direct dictionaries are their own
   ]);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("embedded-file is each embedded file's link, intra or undetermined, its detail the link's name", async () => {
   const r = await readPdf(
     doc([{ content: "", extra: "/Annots [50 0 R 51 0 R 52 0 R]" }], {
@@ -164,6 +172,8 @@ test("embedded-file is each embedded file's link, intra or undetermined, its det
   assert.equal(r.active.length, files.length);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("open-action's detail is the action's /S, \"destination\" for a bare destination, else null", async () => {
   const detail = async (v: any) =>
     (await activeOf(doc([{ content: "" }], { catalog: `/OpenAction ${v}`, objs: { 40: "[100 0 R /Fit]" } })))[0];
@@ -180,6 +190,8 @@ test("open-action's detail is the action's /S, \"destination\" for a bare destin
   ]);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("what could not be read is stated: an undecodable object stream, an encrypted document; its unencrypted dictionaries are still examined", async () => {
   const bad = { dict: "/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", data: "junk" };
   assert.deepEqual(await activeOf(doc([{ content: "" }], { objs: { 70: bad, 71: { ...bad } } })), [
@@ -202,6 +214,8 @@ test("what could not be read is stated: an undecodable object stream, an encrypt
   assert.deepEqual(await activeOf(doc([{ content: "" }], { objs: { 90: "<< /Filter /Standard /R (2) >>" } })), []);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("[] only when nothing was found and nothing went unread; a link, a form, an image or text acts on nothing", async () => {
   assert.deepEqual(await activeOf(doc([{ content: "" }])), []);
   assert.deepEqual(
@@ -236,11 +250,13 @@ test("[] only when nothing was found and nothing went unread; a link, a form, an
   assert.deepEqual(quiet.active, []);
 });
 
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("read, never executed: a script's text is neither run nor carried, and nothing is fetched or timed", async () => {
   const bytes = doc([{ content: "" }], {
     catalog: "/OpenAction 40 0 R",
     objs: {
-      40: "<< /S /JavaScript /JS (globalThis.__pdfR36Ran = true; app.launchURL\\('https://example.org/'\\)) /Next 41 0 R >>",
+      40: "<< /S /JavaScript /JS (globalThis.__pdfScriptRan = true; app.launchURL\\('https://example.org/'\\)) /Next 41 0 R >>",
       41: "<< /S /Launch /F (calc.exe) /NewWindow true >>",
     },
   });
@@ -259,11 +275,11 @@ test("read, never executed: a script's text is neither run nor carried, and noth
     Date.now = saved.now;
     performance.now = saved.perf;
   }
-  assert.equal((globalThis as any).__pdfR36Ran, undefined);
+  assert.equal((globalThis as any).__pdfScriptRan, undefined);
   assert.deepEqual(active, [
     at("open-action", 1, null, "OpenAction", "JavaScript"),
     at("javascript", 40, null, "S"),
     at("launch", 41, null, "S", "calc.exe"),
   ]);
-  assert.ok(!JSON.stringify(active).includes("__pdfR36Ran"));
+  assert.ok(!JSON.stringify(active).includes("__pdfScriptRan"));
 });

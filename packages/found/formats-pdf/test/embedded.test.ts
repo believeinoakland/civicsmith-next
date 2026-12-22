@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import * as C from "../contract.ts";
-
-const { readPdf }: any = C;
+import { readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, FONT_OBJS, FONTS } from "./support/pdf.ts";
 
@@ -43,6 +41,7 @@ const intra = (r: any) =>
 
 const SIZES = [0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 129, 1000, 4096, 100_003];
 
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 test("an embedded file's sha256 and length are exact at every block boundary, unfiltered or Flate, whichever way the filter is written", async () => {
   for (const n of SIZES) {
     const data = noise(n, n + 7);
@@ -67,6 +66,7 @@ test("an embedded file's sha256 and length are exact at every block boundary, un
   }
 });
 
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 test("the streams the streaming hash does not take are decoded whole as before and hash the same (ASCII stages, a Flate stream with bytes after its end, a predictor), and a stream that is not valid is stated undecodable", async () => {
   const data = noise(5000, 3);
   const want = sha256(data);
