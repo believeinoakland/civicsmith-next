@@ -44,6 +44,7 @@ import {
   MINUTES_ID,
   member,
   passage,
+  processorTime,
   RENTS,
   resultsOf,
   SUPPLIED_SHEET,
@@ -884,10 +885,10 @@ test("a long line of findings that each claim a violation is judged in time that
     }),
   );
   const doc = caseOf({ chain, findings: [] });
-  const from = performance.now();
+  const spent = processorTime();
   assert.equal(faultsOf(doc, "benchmark_called_violation").length, count);
   // Walked again from each finding, the line takes half a minute.
-  assert.ok(performance.now() - from < 15_000);
+  assert.ok(spent() < 15_000);
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding

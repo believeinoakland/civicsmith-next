@@ -97,7 +97,7 @@ That the readers offered fit the slots they are for (marks, observations, what i
 
 ## Checked
 
-The whole tree type-checks, with `main` merged, and Biome is clean on what changed. No test was run: no package was changed by two branches, and the five packages have none.
+The whole tree type-checks, with `main` merged, and Biome is clean on what changed. No test was run: no package was changed by two branches, and the five packages have none. The first `ci` run failed on one test of `slice/case-document`, whose code nothing here changes: "a long line of findings" took 18.5 seconds by the clock against a limit of 15, on a runner testing every package at once, and takes 1 second alone. The three limits of that kind in the package now count processor time, as `found/formats` does, at the same figures. The package's 144 tests were then run, and pass.
 
 ## Folds owed
 
