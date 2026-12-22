@@ -625,8 +625,8 @@ export const acceptThemeProposal: Op<
   "authored"
 > = acceptThemeProposalImpl;
 
-/** Takes a theme, a target and a reason, and withdraws a membership (its placer, or an administrator) or rejects a
- *  hunch (any member), the act kept. */
+/** Takes a theme, a target and a reason, and withdraws a membership (its placer alone; an administrator may not) or
+ *  rejects a hunch (any member), the act kept. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const withdrawFromTheme: Op<

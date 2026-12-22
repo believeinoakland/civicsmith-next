@@ -247,7 +247,7 @@ export async function withdrawPlacementRun(
     const standing = standingAt(tx, args.theme, keyOf(target));
     if (standing === null || !state.sees(ctx, target.document)) return refuse("placement_absent");
     const member = standing.standing === "member";
-    if (member && standing.placed_by !== ctx.caller && !ctx.sight.administers) return refuse("not_the_placer");
+    if (member && standing.placed_by !== ctx.caller) return refuse("not_the_placer");
     if (reason === null) return refuse("text_malformed");
     runIn(
       tx,
