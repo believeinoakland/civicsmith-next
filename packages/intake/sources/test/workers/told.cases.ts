@@ -1,3 +1,413 @@
+// What is told of who gave a document: what a member states, what a case may say, and what holds one.
+import assert from "node:assert/strict";
+import { arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  attributionOf,
+  attributionsChanged,
+  type EntryId,
+  giversStated,
+  mayBeShown,
+  recordAnswer,
+  recordConsent,
+  recordGiver,
+  recordWithdrawal,
+  restsOf,
+  sameGiver,
+  source,
+  withdrawalsWaiting,
+} from "../../contract.ts";
+import {
+  at,
+  type CallerName,
+  DAY,
+  DUES,
+  HOUR,
+  id,
+  MINUTE,
+  refusedWith,
+  SECRET,
+  TIPS,
+  value,
+  WORDS,
+  type World,
+  world,
+} from "./support.ts";
 
-export const Cases = casesObject({});
+const PAGE = "https://records.example.gov/budget";
+const NAMED_AT = { address: "https://news.example.com/who-spoke-up" } as const;
+const agree = (w: World, one: string, entry: EntryId, audience: "team" | "public" = "public") =>
+  w.done("ann", recordConsent, {
+    source: one,
+    to: { detail: { entry }, audience },
+    given: at(w.clock.now()),
+    evidence: WORDS,
+  });
+/** What a document stands on for the public, how many sources are told of, and which timestamps may be shown. */
+const stands = async (w: World, document: string): Promise<readonly unknown[]> => {
+  const { rests, sources, timestamps } = await w.attribution(document);
+  return [rests, sources.length, timestamps];
+};
+const withdraw = (w: World) =>
+  w.atDoor("answer_as_source", { secret: SECRET, ask: null, answer: "withdraw" }, "192.0.2.77").then(value);
+const waiting = (w: World, ...documents: readonly string[]) => withdrawalsWaiting(w.sources, documents.map(id));
+/** Records the withdrawal that waits. */
+async function recorded(w: World): Promise<void> {
+  const [item] = await w.items("ann", { kind: "answer", status: "new" });
+  await w.done("ann", recordAnswer, { item: item?.item ?? "", reason: "their secret" });
+}
+const changed = (w: World, after: Parameters<typeof attributionsChanged>[1] = null) =>
+  attributionsChanged(w.sources, after, 500);
+
+export const Cases = casesObject({
+  // canon:d5fzkw — Source and disclosure
+  // canon:zaczyy — A source may be named or unnamed; a capture's stated source never changes
+  // canon:hpw9ba — The capturing member is never recorded as the source
+  "who gave a document is unstated until its bringer says, and the latest thing said governs": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring("bo", "a letter");
+    const arrived = at(w.clock.now());
+    const seen = async (who: CallerName) => (await w.sourcesOf(who, document)).arrivals;
+    assert.deepEqual(await seen("bo"), [{ arrived, own: true, gave: "unstated", source: null }]);
+    const one = await w.given("bo", document, "someone_new");
+    assert.deepEqual(await seen("cy"), [{ arrived, own: false, gave: "person", source: one }]);
+    assert.equal((await w.done("cy", source, { source: one ?? "" })).rung, "unknown");
+    w.clock.advance(MINUTE);
+    assert.equal(await w.given("bo", document, "no_one"), null);
+    assert.deepEqual(await seen("cy"), [{ arrived, own: false, gave: "no_one", source: null }]);
+    const stated = await w.done("cy", giversStated, { document, after: null, limit: 1 });
+    assert.deepEqual(stated.items, [{ arrived, source: null, by: "bo", at: at(w.clock.now()), reason: "I was there" }]);
+    // Nobody but bo, who recorded them, sees a source whom nothing here came from any more, nor that one is left out.
+    assert.equal(stated.next, null);
+    const own = await w.done("bo", giversStated, { document, after: null, limit: 9 });
+    assert.deepEqual(
+      own.items.map((each) => each.source),
+      [null, one],
+    );
+  },
+
+  // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+  // canon:d5fzkw — Source and disclosure
+  "each arrival of the same bytes has its own giver, stated by who brought it, or once they left by anyone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "a letter");
+    w.clock.advance(MINUTE);
+    assert.equal(await w.bring("bo", "a letter"), document);
+    w.clock.advance(MINUTE);
+    assert.equal(await w.fetched("cy", PAGE, "a letter"), document);
+    const [first, second, third] = arrivalsOf(w.capturing, id(document));
+    const state_ = (who: CallerName, arrived: string | undefined) =>
+      w.ask(who, recordGiver, { document, arrived: arrived ?? "", giver: "someone_new", reason: "I asked them" });
+    refusedWith(await state_("bo", first?.at), "not_the_bringer");
+    refusedWith(await state_("cy", third?.at), "not_given");
+    refusedWith(await state_("bo", at(w.clock.now() + 1)), "arrival_unknown");
+    refusedWith(await state_("bo", "then"), "arrival_unknown");
+    value(await state_("ann", first?.at));
+    assert.deepEqual(
+      (await w.sourcesOf("cy", document)).arrivals.map(({ gave }) => gave),
+      ["person", "unstated", "no_one"],
+    );
+    w.here.gone.add("bo");
+    value(await state_("cy", second?.at));
+    assert.deepEqual(
+      (await w.sourcesOf("cy", document)).arrivals.map(({ gave }) => gave),
+      ["person", "person", "no_one"],
+    );
+  },
+
+  // canon:d5fzkw — Source and disclosure
+  "nobody can state a giver of what was fetched, pulled, or made from another document": async (state, env) => {
+    const w = await world(state, env);
+    const page = await w.fetched("ann", PAGE, "a budget");
+    const browsed = await w.browsed("ann", `${PAGE}/2`, "a table", null);
+    const pulled = await w.pulled("ann", (await w.knocked("a memo")).receipt);
+    const limited = await w.bring("ann", "a letter", { limitedTo: [TIPS] });
+    const copy = await w.redacted("ann", limited, "a let");
+    for (const document of [page, browsed, pulled, copy]) {
+      const [arrival] = arrivalsOf(w.capturing, id(document));
+      const giver = { document, arrived: arrival?.at ?? "", giver: "someone_new", reason: "x" } as const;
+      refusedWith(await w.ask("ann", recordGiver, giver), "not_given");
+    }
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a copy made from what the caller may not see says so, and never that nobody gave it": async (state, env) => {
+    const w = await world(state, env);
+    const limited = await w.bring("ann", "a letter", { limitedTo: [TIPS] });
+    const one = await w.given("ann", limited, "someone_new");
+    const copy = await w.redacted("ann", limited, "a let");
+    assert.deepEqual(await w.sourcesOf("cy", copy), { arrivals: [], originUnseen: true });
+    const { arrivals, originUnseen } = await w.sourcesOf("bo", copy);
+    assert.deepEqual([arrivals.map((each) => each.source), originUnseen], [[one], false]);
+    assert.deepEqual(await stands(w, copy), ["withheld", 1, "day_end"]);
+    // It is judged on everything held, whoever asks.
+    assert.equal((await w.attribution(copy, "public", "cy")).rests, "withheld");
+    assert.equal(value(restsOf(w.sources, await w.as("cy"), id(copy), "public")), "withheld");
+  },
+
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+  // canon:bas156 — Published case
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "a knock's document stands on its sender, withheld with a fingerprint and a day until they may be named": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { receipt, fingerprint } = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(receipt);
+    await w.wait(2 * DAY);
+    const document = await w.pulled("bo", receipt);
+    const told = {
+      source: one,
+      receipts: [{ fingerprint, day: "2026-12-22" }],
+      shown: [],
+      withheld: "nothing_allows_naming",
+    };
+    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end" };
+    assert.deepEqual(await w.attribution(document), withheld);
+    assert.equal(JSON.stringify(withheld).includes(receipt), false);
+    const { entry } = await w.disclosed("ann", one);
+    assert.deepEqual(await w.attribution(document), withheld);
+    await agree(w, one, entry, "team");
+    assert.equal((await w.attribution(document)).rests, "withheld");
+    assert.equal((await w.attribution(document, "team")).rests, "named");
+    await agree(w, one, entry);
+    assert.deepEqual(await w.attribution(document), {
+      rests: "named",
+      sources: [
+        {
+          ...told,
+          shown: [{ detail: { entry }, is: "name", value: "Rosa Diaz", basis: "consent" }],
+          withheld: null,
+        },
+      ],
+      timestamps: "any",
+    });
+  },
+
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
+  "what a document stands on is judged by all its arrivals, and so are the timestamps that would tell the hour": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const page = await w.fetched("ann", PAGE, "a budget");
+    assert.deepEqual(await stands(w, page), ["no_source", 0, "any"]);
+    const letter = await w.bring("ann", "a letter");
+    assert.deepEqual(await stands(w, letter), ["undetermined", 0, "day_end"]);
+    const one = (await w.given("ann", letter, "someone_new")) ?? "";
+    assert.deepEqual(await stands(w, letter), ["withheld", 1, "day_end"]);
+    // A second giver of the same bytes, still to be said, and then one who may be named.
+    w.clock.advance(MINUTE);
+    await w.bring("bo", "a letter");
+    assert.deepEqual(await stands(w, letter), ["undetermined", 1, "day_end"]);
+    const { entry } = await w.disclosed("ann", one);
+    await agree(w, one, entry);
+    assert.deepEqual(await stands(w, letter), ["named", 1, "day_end"]);
+    // The public copy tells nothing of anyone who gave it as well.
+    w.clock.advance(HOUR);
+    await w.fetched("cy", `${PAGE}/letter`, "a letter");
+    assert.deepEqual(await stands(w, letter), ["no_source", 0, { since: at(w.clock.now()) }]);
+    const made = await w.bring("ann", "a photo", {
+      evidence: "recording",
+      arrival: {
+        came: "in_person",
+        madeAt: at(w.clock.now()),
+        deviceOrSetting: "my camera",
+        custody: "mine",
+        attestation: "I took it",
+      },
+    });
+    assert.deepEqual(await stands(w, made), ["no_source", 0, "any"]);
+    const counter = await w.bring("ann", "a leaflet");
+    await w.given("ann", counter, "no_one");
+    assert.deepEqual(await stands(w, counter), ["no_source", 0, "any"]);
+  },
+
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+  "a detail already public is shown with where, unless a hostile party ever claimed one of its kind": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(receipt);
+    const document = await w.pulled("ann", receipt);
+    const { entry } = await w.disclosed("ann", one, { knownTo: "public", publicAt: NAMED_AT });
+    const name = { detail: { entry }, is: "name", value: "Rosa Diaz", basis: "already_public", where: NAMED_AT };
+    assert.deepEqual(await w.done("cy", mayBeShown, { source: one, audience: "public" }), [name]);
+    assert.deepEqual((await w.attribution(document)).sources[0]?.shown, [name]);
+    const job = { kind: "attribute", attribute: "occupation", value: "an accountant" } as const;
+    const page = await w.fetched("cy", PAGE, "staff list");
+    await w.disclosed("ann", one, { revealed: job, knownTo: "public", publicAt: { document: page } });
+    const kinds = async () => (await w.done("cy", mayBeShown, { source: one, audience: "public" })).map(({ is }) => is);
+    assert.deepEqual(await kinds(), ["name", "occupation"]);
+    // Known to the public with no citation, it is not shown.
+    await w.disclosed("ann", one, { revealed: { ...job, attribute: "role" }, knownTo: "public" });
+    assert.deepEqual(await kinds(), ["name", "occupation"]);
+    const hostile = { how: "hostile", claimedBy: "a rival paper", claimedOn: "2026-12-01" };
+    const claim = await w.disclosed("ann", one, { revealing: hostile, knownTo: "public" });
+    assert.deepEqual(await kinds(), ["occupation"]);
+    await w.disclosed("ann", one, { revealed: { kind: "mistaken" }, supersedes: claim.entry });
+    assert.deepEqual(await kinds(), ["occupation"], "one ever recorded, standing or not");
+    await agree(w, one, entry);
+    assert.deepEqual(await kinds(), ["name", "occupation"]);
+  },
+
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what only some members were told is public is not told to a case's other readers": async (state, env) => {
+    const w = await world(state, env);
+    const first = await w.knocked("one", { secret: { own: SECRET } });
+    const second = await w.knocked("two", { secret: { own: SECRET } });
+    const one = await w.sourceBy(first.receipt);
+    const limited = await w.pulled("ann", first.receipt, [TIPS]);
+    await w.pulled("ann", second.receipt, [TIPS]);
+    await w.disclosed("bo", one, { knownTo: "public", publicAt: NAMED_AT });
+    const third = await w.knocked("three", { secret: { own: SECRET } });
+    const open = await w.pulled("ann", third.receipt);
+    assert.equal((await w.attribution(limited)).rests, "named");
+    assert.equal((await w.attribution(open)).rests, "withheld");
+  },
+
+  // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
+  "what a document stands on is told to every class that may see it, and who gave it to a session alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.pulled("ann", (await w.knocked("a memo")).receipt, [DUES]);
+    for (const who of ["run", "scheduler", "operator", "away"] as const) {
+      const ctx = await w.as(who);
+      refusedWith(attributionOf(w.sources, ctx, id(document), "public"), "document_unknown");
+      const rests = restsOf(w.sources, ctx, id(document), "public");
+      if (who === "run" || who === "away" || rests.ok) assert.equal(value(rests), "withheld", who);
+    }
+    refusedWith(attributionOf(w.sources, await w.as("bo"), id(document), "public"), "document_unknown");
+    refusedWith(restsOf(w.sources, await w.as("bo"), id(document), "public"), "document_unknown");
+  },
+
+  // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+  // canon:54kb1a — A claim that two sources are one person does not merge them
+  "two documents of one source, or of two said to be one person, are not independent": async (state, env) => {
+    const w = await world(state, env);
+    const pull = async (text: string, given: object = {}) => w.pulled("ann", (await w.knocked(text, given)).receipt);
+    const [a, b] = [await pull("one", { secret: { own: SECRET } }), await pull("two", { secret: { own: SECRET } })];
+    const [c, d] = [await pull("three"), await pull("four")];
+    const page = await w.fetched("ann", PAGE, "a budget");
+    const all = [a, b, c, d, page, a].map(id);
+    assert.deepEqual(sameGiver(w.sources, all), [[a, b]]);
+    const who = async (document: string) => (await w.sourcesOf("ann", document)).arrivals[0]?.source ?? "";
+    const claim = { how: "hostile", claimedBy: "a rival paper", claimedOn: "2026-12-01" };
+    await w.disclosed("ann", await who(d), { revealed: { kind: "link", to: await who(a) }, revealing: claim });
+    assert.deepEqual(sameGiver(w.sources, all), [[a, b]]);
+    const link = await w.disclosed("ann", await who(c), { revealed: { kind: "link", to: await who(a) } });
+    await w.disclosed("ann", await who(c), { revealed: { kind: "link", to: await who(d) } });
+    assert.equal(sameGiver(w.sources, all).length, 6, "each two of the four, through others too");
+    await w.disclosed("ann", await who(c), { revealed: { kind: "mistaken" }, supersedes: link.entry });
+    assert.deepEqual(sameGiver(w.sources, all), [
+      [a, b],
+      [c, d],
+    ]);
+    // One that also came from no person rests on nobody.
+    await w.fetched("cy", `${PAGE}/two`, "two");
+    assert.deepEqual(sameGiver(w.sources, all), [[c, d]]);
+  },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "a waiting withdrawal holds what its source gave, whatever is stated of the giver meanwhile, until it is recorded":
+    async (state, env) => {
+      const w = await world(state, env);
+      const knocked = await w.knocked("a memo", { secret: { own: SECRET } });
+      const one = await w.sourceBy(knocked.receipt);
+      const memo = await w.pulled("ann", knocked.receipt);
+      const letter = await w.bring("ann", "a letter");
+      await w.given("ann", letter, { source: one });
+      const before = await w.bring("ann", "an old letter");
+      await w.given("ann", before, { source: one });
+      w.clock.advance(MINUTE);
+      await w.given("ann", before, "someone_new");
+      const other = await w.bring("ann", "another");
+      await w.given("ann", other, "someone_new");
+      assert.deepEqual(waiting(w, memo, letter, before, other), []);
+      w.clock.advance(MINUTE);
+      await withdraw(w);
+      assert.deepEqual(waiting(w, memo, letter, before, other, memo), [memo, letter]);
+      // Said meanwhile to be from somebody else, or from nobody, it is held still.
+      w.clock.advance(MINUTE);
+      await w.given("ann", letter, "no_one");
+      assert.equal((await w.attribution(letter)).rests, "no_source");
+      assert.deepEqual(waiting(w, letter), [letter]);
+      await w.given("ann", other, { source: one });
+      await w.given("ann", other, "someone_new");
+      assert.deepEqual(waiting(w, other), [other]);
+      // A public copy names nobody, and is not held.
+      await w.fetched("cy", PAGE, "a memo");
+      assert.deepEqual(waiting(w, memo, letter), [letter]);
+      await recorded(w);
+      assert.deepEqual(waiting(w, memo, letter, before, other), []);
+    },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "a withdrawal holds a publisher who may not see it, and one whose documents are gone can still be recorded": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+    const limited = await w.pulled("ann", receipt, [TIPS]);
+    const copy = await w.redacted("ann", limited, "a me");
+    await withdraw(w);
+    assert.deepEqual(await w.items("cy", { kind: "answer" }), []);
+    assert.deepEqual(waiting(w, copy), [copy]);
+    await w.done("ann", expungeDocument, {
+      document: limited,
+      ground: { ground: "unlawful_to_hold" },
+      reason: "found out",
+    });
+    await w.settle();
+    assert.deepEqual(waiting(w, copy), [copy]);
+    assert.deepEqual(await w.items("cy", { kind: "answer" }), []);
+    // Who could see the document last sees the item and the withdrawal still.
+    assert.equal((await w.itemOf("bo", receipt)).status, "expunged");
+    await recorded(w);
+    assert.deepEqual(waiting(w, copy), []);
+    assert.equal((await w.attribution(copy)).rests, "withheld", "the copy still stands on who gave its original");
+  },
+
+  // canon:f5684r — A consent covers one entry for one audience
+  "the feed names each document of which something may have changed, and what was made from it": async (state, env) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(receipt);
+    const limited = await w.pulled("ann", receipt, [TIPS]);
+    const copy = await w.redacted("ann", limited, "a me");
+    await w.settle();
+    let { next } = changed(w);
+    const since = async (act: () => Promise<unknown>): Promise<readonly string[]> => {
+      await act();
+      await w.settle();
+      const read = changed(w, next);
+      next = read.next;
+      assert.deepEqual(changed(w, next), { changed: [], next });
+      return [...new Set(read.changed.map(({ document }) => document))].sort();
+    };
+    const both = [limited, copy].sort();
+    let entry = "" as EntryId;
+    assert.deepEqual(await since(async () => ({ entry } = await w.disclosed("ann", one))), both);
+    assert.deepEqual(await since(() => agree(w, one, entry)), both);
+    assert.deepEqual(await since(() => withdraw(w)), both);
+    assert.deepEqual(await since(() => recorded(w)), both);
+    const taken = { source: one, of: "everything", given: at(w.clock.now()), evidence: WORDS } as const;
+    assert.deepEqual(await since(() => w.done("ann", recordWithdrawal, taken)), both);
+    const letter = await w.bring("ann", "a letter");
+    assert.deepEqual(await since(() => w.given("ann", letter, "no_one")), [letter]);
+    assert.equal(attributionsChanged(w.sources, null, 1).changed.length, 1);
+  },
+});

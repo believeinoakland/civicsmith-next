@@ -11,6 +11,7 @@ import type {
   Pseudonym,
   Removed,
   Source,
+  SourceAttribute,
   SourceEntry,
   SourceRung,
 } from "../contract.ts";
@@ -176,7 +177,7 @@ export class History {
       by: String(row.by_member) as Actor,
       revealed:
         kind === "attribute"
-          ? { kind, attribute: String(row.attribute) as "occupation" }
+          ? { kind, attribute: String(row.attribute) as SourceAttribute }
           : { kind: kind as "name" | "link" | "mistaken" },
       how: String(row.how) as SourceEntry["how"],
       knownTo: String(row.known_to) as SourceEntry["knownTo"],

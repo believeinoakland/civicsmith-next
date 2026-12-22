@@ -425,9 +425,9 @@ export const boundOfKind: (hold: InboxHold, ctx: CallContext, counted: Counted |
 
 /** Takes the owner's hold, the context of the call that brought the item, what it is about, its words, contact and
  *  file (`null` for what there is none of, but not all three), and what it is counted by (`null` for the network source
- *  and the whole kind), and keeps it in the inbox, answering its id and when it
- *  came; or refuses, keeping nothing. The owner has judged that its sender may send it. Nothing the sender gave becomes
- *  part of the record by it. A call made for a member who is away brings nothing, so one is a defect and throws. */
+ *  and the whole kind), and keeps it in the inbox, answering its id and when it came; or refuses, keeping nothing. The
+ *  owner has judged that its sender may send it. Nothing the sender gave becomes part of the record by it. A call made
+ *  for a member who is away brings nothing, so one is a defect and throws. */
 // canon:y34vs4 — Only an authenticated member's act writes record state
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it

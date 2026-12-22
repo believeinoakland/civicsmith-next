@@ -388,7 +388,10 @@ export const Cases = casesObject({
     assert.deepEqual([arrival?.gave, arrival?.own], ["unstated", true]);
     const giver = { document, arrived: arrival?.arrived ?? "", giver: "someone_new", reason: "they said so" } as const;
     refusedWith(await w.ask("ann", recordGiver, giver), "not_the_bringer");
-    assert.match(String((await w.done("bo", recordGiver, giver)).source), /^SRC-/);
+    const { source: one } = await w.done("bo", recordGiver, giver);
+    // It is no knock, so no receipt of one is told to who publishes.
+    const { rests, sources } = await w.attribution(document);
+    assert.deepEqual([rests, sources.map((each) => [each.source, each.receipts])], ["withheld", [[one, []]]]);
   },
 
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it

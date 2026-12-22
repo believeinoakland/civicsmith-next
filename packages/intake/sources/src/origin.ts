@@ -51,7 +51,7 @@ function behindOf(state: SourcesState, document: string, arrival: Arrived): Behi
   // What another package's kind of item brought names no source of its own, so its giver is stated as an upload's is.
   const statable = came === "given" || (came === "pulled" && knocker === null);
   const gave = knocker !== null ? { by: knocker } : statable ? statedOf(state, document, at, by) : "no_one";
-  return { document, at, broughtBy: by, gave, statable, item };
+  return { document, at, broughtBy: by, gave, statable, item: knocker === null ? null : item };
 }
 
 /** What is still known here of who gave a document that is gone, when capture no longer says how it arrived. Where
