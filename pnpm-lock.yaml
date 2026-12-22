@@ -27,7 +27,17 @@ importers:
         version: 7.1.2
 
   packages/fleet/file-scanner:
+    dependencies:
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
+      '@cloudflare/containers':
+        specifier: 0.3.7
+        version: 0.3.7
     devDependencies:
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -1495,6 +1505,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@cloudflare/containers@0.3.7':
+    resolution: {integrity: sha512-DM9dm3FnIBSyiSJ1FLavKwl/lk3oAmTaynCzZQ9pZR0ncRPquSxkxd8Nu2MFILxmDDsPkxKsSNEh9mHHMty4Fw==}
+
   '@cloudflare/workerd-darwin-64@1.20261216.1':
     resolution: {integrity: sha512-XFP9KgirC6CxlvQ/DJKrXcBhj7CnJiqXvsVD+QAN+A/4n0nq8APbczNO+THaGnWOVkNOY+f4CrM2JLdaFYqynQ==}
     engines: {node: '>=16'}
@@ -2176,6 +2189,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
+
+  '@cloudflare/containers@0.3.7': {}
 
   '@cloudflare/workerd-darwin-64@1.20261216.1':
     optional: true
