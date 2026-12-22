@@ -32,17 +32,7 @@ import {
   weighDocument,
 } from "../../contract.ts";
 import { signer } from "./signing.ts";
-import {
-  type CallerName,
-  CRUCIAL,
-  id,
-  PAGE,
-  refusedWith,
-  TIPS,
-  value,
-  type World,
-  world,
-} from "./support.ts";
+import { type CallerName, CRUCIAL, id, PAGE, refusedWith, TIPS, value, type World, world } from "./support.ts";
 
 const brought = async (w: World, body: string, given = {}): Promise<string> =>
   value(await w.bring("ann", body, given)).document;
@@ -92,7 +82,10 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const contested = new Set<string>();
     value(registerContested(w.capturing, (_ctx, document) => contested.has(document)));
-    refusedWith(registerContested(w.capturing, () => true), "contested_reader_registered");
+    refusedWith(
+      registerContested(w.capturing, () => true),
+      "contested_reader_registered",
+    );
     const [a, b, c, d] = [
       await brought(w, "a"),
       await brought(w, "b"),
@@ -111,7 +104,10 @@ export const Cases = casesObject({
       "never_in_a_batch",
     ]);
     const { items } = await w.done("bo", heldCaptures, HELD);
-    assert.deepEqual(items.map(({ notInABatch }) => notInABatch), [["crucial"], ["contested"]]);
+    assert.deepEqual(
+      items.map(({ notInABatch }) => notInABatch),
+      [["crucial"], ["contested"]],
+    );
   },
 
   // canon:dv0gxq — Release requires Grade B or better on every attesting document
@@ -129,11 +125,10 @@ export const Cases = casesObject({
     assert.deepEqual(await refusals(low), ["grade_too_low"]);
     assert.deepEqual(await refusals(held), ["document_not_in_use"]);
     assert.deepEqual(await refusals(aside), ["aside_already"]);
-    assert.deepEqual(await release(w, "ann", [{ document: low }, { document: held }, { document: "INFO-x" }], "alike"), [
-      "grade_too_low",
-      "document_not_in_use",
-      "document_unknown",
-    ]);
+    assert.deepEqual(
+      await release(w, "ann", [{ document: low }, { document: held }, { document: "INFO-x" }], "alike"),
+      ["grade_too_low", "document_not_in_use", "document_unknown"],
+    );
     // The record itself refuses what this package would not write.
     const ctx = await w.as("ann");
     const view = value(readBundle(w.start.record, ctx, id(low)));
@@ -144,7 +139,10 @@ export const Cases = casesObject({
     );
     const needs = await w.needs("ann", "document", held);
     const act = needs.find(({ op }) => String(op.name) === "release_documents");
-    assert.deepEqual(act?.refusals.map(({ code }) => String(code)), ["document_not_in_use"]);
+    assert.deepEqual(
+      act?.refusals.map(({ code }) => String(code)),
+      ["document_not_in_use"],
+    );
   },
 
   // canon:y9eaj0 — Set aside
@@ -170,9 +168,15 @@ export const Cases = casesObject({
     value(await w.ask("ann", restoreDocuments, { documents: [one], reason: "it is" }));
     refusedWith(await w.ask("ann", restoreDocuments, { documents: [one], reason: "it is" }), "not_aside");
     const acts = value(asideActsOf(w.capturing, await w.as("ann"), question, null, 1));
-    assert.deepEqual(acts.items.map(({ act, by }) => [act, by]), [["set_aside", "bo"]]);
+    assert.deepEqual(
+      acts.items.map(({ act, by }) => [act, by]),
+      [["set_aside", "bo"]],
+    );
     const rest = value(asideActsOf(w.capturing, await w.as("ann"), question, acts.next, 5));
-    assert.deepEqual(rest.items.map(({ act, by }) => [act, by]), [["restored", "ann"]]);
+    assert.deepEqual(
+      rest.items.map(({ act, by }) => [act, by]),
+      [["restored", "ann"]],
+    );
     refusedWith(asideActsOf(w.capturing, await w.as("ann"), id("INQ-none"), null, 1), "purpose_unknown");
     refusedWith(asideActsOf(w.capturing, await w.as("ann"), question, "x", 1), "position_malformed");
     await w.vouch("ann", one);
@@ -234,9 +238,10 @@ export const Cases = casesObject({
     const review = await w.done("ann", reviewForRelease, { document: held });
     assert.deepEqual([review.cautions, review.matched], [[], [posted]]);
     const edges = value(corroborationOf(w.capturing, await w.as("ann"), id(posted)));
-    assert.deepEqual(edges.map(({ record, edge }) => [record, String(edge.kind), edge.status]), [
-      [held, "corroborates", "confirmed"],
-    ]);
+    assert.deepEqual(
+      edges.map(({ record, edge }) => [record, String(edge.kind), edge.status]),
+      [[held, "corroborates", "confirmed"]],
+    );
     refusedWith(corroborationOf(w.capturing, await w.as("ann"), id("INFO-x")), "document_unknown");
   },
 
@@ -251,7 +256,10 @@ export const Cases = casesObject({
     const weigh = (reason: string) => w.ask("bo", weighDocument, { document, weighing, reason });
     refusedWith(await weigh(""), "words_malformed");
     assert.deepEqual(value(await weigh("it is an opinion")).weighing, { ...weighing, by: "bo" });
-    assert.equal(await w.atDoor("ann", "weigh_document", { document, weighing: {}, reason: "x" }), "arguments_malformed");
+    assert.equal(
+      await w.atDoor("ann", "weigh_document", { document, weighing: {}, reason: "x" }),
+      "arguments_malformed",
+    );
     w.here.gone.add("bo");
     refusedWith(await weigh("x"), "not_a_session");
   },
@@ -267,8 +275,7 @@ export const Cases = casesObject({
     const ctx = await w.as("bo");
     const origin = () => originReader(w.capturing)(ctx, id(document)).origin;
     assert.equal(origin(), "granicus");
-    const declare = (system: string, reason = "its footer") =>
-      w.ask("bo", declareOrigin, { document, system, reason });
+    const declare = (system: string, reason = "its footer") => w.ask("bo", declareOrigin, { document, system, reason });
     refusedWith(await declare("unheard-of"), "system_unknown");
     refusedWith(await declare("legistar", " "), "words_malformed");
     value(await declare("legistar"));
@@ -309,7 +316,13 @@ export const Cases = casesObject({
     const question = w.question();
     const document = await brought(w, "a letter");
     const suggest = (given = {}) =>
-      w.ask("run", suggestHeldCapture, { document, question, reason: "it names the same vote", connects: ["vote 7"], ...given });
+      w.ask("run", suggestHeldCapture, {
+        document,
+        question,
+        reason: "it names the same vote",
+        connects: ["vote 7"],
+        ...given,
+      });
     refusedWith(await suggest({ document: "INFO-x" }), "document_unknown");
     refusedWith(await suggest({ question: "INQ-x" }), "purpose_unknown");
     refusedWith(await suggest({ reason: "" }), "words_malformed");
@@ -323,7 +336,10 @@ export const Cases = casesObject({
     refusedWith(await w.ask("bo", heldSuggestions, { question: "INQ-x" }), "purpose_unknown");
     await w.done("bo", answerSuggestion, { suggestion: made.suggestion, taken: false });
     assert.deepEqual(await standing("ann"), []);
-    refusedWith(await w.ask("bo", answerSuggestion, { suggestion: made.suggestion, taken: true }), "suggestion_unknown");
+    refusedWith(
+      await w.ask("bo", answerSuggestion, { suggestion: made.suggestion, taken: true }),
+      "suggestion_unknown",
+    );
     refusedWith(await suggest(), "suggestion_dismissed");
     const second = value(await suggest({ connects: ["vote 7", "vote 9"] }));
     await w.done("ann", answerSuggestion, { suggestion: second.suggestion, taken: true });

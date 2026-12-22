@@ -3,6 +3,15 @@
 // questions, files' verdicts and other acts; and capture started over them.
 import assert from "node:assert/strict";
 import {
+  FETCH_PACKAGE,
+  type HandOverMeans,
+  type Mandate,
+  registerMandateReader,
+  registerUnattendedGate,
+  SOURCE_LOGIN,
+  startFetch,
+} from "@civicsmith/intake-fetch";
+import {
   AUTHORITY_PACKAGE,
   activeMemberReader,
   claim,
@@ -37,7 +46,7 @@ import {
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
-import { bindItemPackage, createItemCatalog, itemReader, readItems, type ReadItem } from "@civicsmith/kernel-notice";
+import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -62,18 +71,12 @@ import {
   serve,
   type TargetKind,
 } from "@civicsmith/kernel-ops";
-import {
-  PROVENANCE_PACKAGE,
-  receiptsOf,
-  registerActReader,
-  startProvenance,
-} from "@civicsmith/kernel-provenance";
+import { PROVENANCE_PACKAGE, receiptsOf, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
   type EdgeKind,
-  type Promoted,
   promote,
   RECORD_PACKAGE,
   registerEdgeKind,
@@ -104,15 +107,6 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import {
-  FETCH_PACKAGE,
-  type Mandate,
-  registerMandateReader,
-  registerUnattendedGate,
-  SOURCE_LOGIN,
-  startFetch,
-  type HandOverMeans,
-} from "@civicsmith/intake-fetch";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   type Arrival,
@@ -120,8 +114,8 @@ import {
   beginUpload,
   CAPTURE_ITEMS,
   CAPTURE_PACKAGE,
-  type CaptureOutcome,
   type Captured,
+  type CaptureOutcome,
   type CaptureStart,
   captureAddress,
   type FileStated,
@@ -176,7 +170,13 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   scope: "corpus",
   tables: [],
   idKinds: [],
-  dependsOn: [CAPTURE_PACKAGE.name, FETCH_PACKAGE.name, AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name],
+  dependsOn: [
+    CAPTURE_PACKAGE.name,
+    FETCH_PACKAGE.name,
+    LOOKS_PACKAGE.name,
+    AUTHORITY_PACKAGE.name,
+    CREDENTIALS_PACKAGE.name,
+  ],
 };
 /** The package that keeps questions, in the scope the team shares them in. */
 const QUESTIONS: PackageDeclaration<"meaning"> = {
@@ -372,7 +372,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const useOf = (files: readonly Sha256Hex[]) => {
-    const why = files.map((file) => here.held.get(file) ?? (here.unscanned && !here.clear.has(file) ? "awaiting_scan" : null));
+    const why = files.map(
+      (file) => here.held.get(file) ?? (here.unscanned && !here.clear.has(file) ? "awaiting_scan" : null),
+    );
     const code = why.find((one) => one !== null);
     return code === undefined || code === null
       ? ({ use: "released" } as const)
@@ -501,7 +503,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     );
     for (const owner of options.forgetters ?? [])
       value(
-        registerDocumentForgetter(capturing, pkg(owner), (_tx, document) => void here.forgotten.push(`${owner} ${document}`)),
+        registerDocumentForgetter(
+          capturing,
+          pkg(owner),
+          (_tx, document) => void here.forgotten.push(`${owner} ${document}`),
+        ),
       );
   }
 
@@ -611,13 +617,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       "",
     );
     return value(
-      transact(stores.questions, { producedBy: { component: QUESTIONS.name, version: "1.0.0" }, actor: actor("ann") }, (tx) =>
-        promote(questionsHold, tx, asked.ann as CallContext, {
-          target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null },
-          writer: { writer: "authored" },
-          files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
-          resolves: [],
-        }),
+      transact(
+        stores.questions,
+        { producedBy: { component: QUESTIONS.name, version: "1.0.0" }, actor: actor("ann") },
+        (tx) =>
+          promote(questionsHold, tx, asked.ann as CallContext, {
+            target: { create: "inquiry" as ObjectTypeName, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
+            resolves: [],
+          }),
       ),
     ).landed === "promoted"
       ? lastQuestion()
@@ -628,7 +637,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const row = state.storage.sql
       .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%bundles%' AND name LIKE '%meaning%'")
       .toArray()[0];
-    const [held] = state.storage.sql.exec(`SELECT id FROM "${String(row?.name)}" ORDER BY rowid DESC LIMIT 1`).toArray();
+    const [held] = state.storage.sql
+      .exec(`SELECT id FROM "${String(row?.name)}" ORDER BY rowid DESC LIMIT 1`)
+      .toArray();
     return id(String(held?.id));
   };
 
@@ -664,13 +675,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       upload: await uploaded(who, typeof bytes === "string" ? bytesOf(bytes) : bytes, given),
     });
 
-  const heldBy = (who: CallerName, document: string): Promise<HeldDocument> =>
-    done(who, heldDocument, { document });
+  const heldBy = (who: CallerName, document: string): Promise<HeldDocument> => done(who, heldDocument, { document });
 
   /** Vouches for a document by itself, as its reviewer. */
   async function vouch(who: CallerName, document: string): Promise<void> {
     const { seen } = await done(who, reviewForRelease, { document });
-    const [one] = await done(who, releaseDocuments, { documents: [{ document, seen }], reason: "I read it", alike: null });
+    const [one] = await done(who, releaseDocuments, {
+      documents: [{ document, seen }],
+      reason: "I read it",
+      alike: null,
+    });
     value(one?.outcome as Outcome<unknown, string>);
   }
 
@@ -737,7 +751,12 @@ export const PAGE = "https://records.example.gov/minutes/2026-03";
 
 const captureArgs = (
   address: string,
-  given: Partial<Omit<Parameters<typeof captureAddress extends Op<infer A, infer _T, infer _C, infer _N> ? (a: A) => void : never>[0], "address">>,
+  given: Partial<
+    Omit<
+      Parameters<typeof captureAddress extends Op<infer A, infer _T, infer _C, infer _N> ? (a: A) => void : never>[0],
+      "address"
+    >
+  >,
 ) => ({
   address,
   page: "as_served" as const,
@@ -766,10 +785,17 @@ export const stated = (bytes: Uint8Array, given: Partial<FileStated> = {}): File
 });
 
 /** A page's markup around a body. */
-export const html = (body: string): string => `<!doctype html><html><head><title>t</title></head><body>${body}</body></html>`;
+export const html = (body: string): string =>
+  `<!doctype html><html><head><title>t</title></head><body>${body}</body></html>`;
 
 /** Has an act of another package's stand for a member, naming the addresses that begin so. */
-export function stand(w: World, kind: "sweep" | "follow" | "run", act: string, member: string, given: Partial<Mandate> = {}) {
+export function stand(
+  w: World,
+  kind: "sweep" | "follow" | "run",
+  act: string,
+  member: string,
+  given: Partial<Mandate> = {},
+) {
   w.here.acts.set(`${kind} ${act}`, {
     member: actor(member),
     covers: (address) => address.startsWith("https://"),
@@ -779,5 +805,5 @@ export function stand(w: World, kind: "sweep" | "follow" | "run", act: string, m
   });
 }
 
-export { abandonUpload };
 export type { HandOverMeans };
+export { abandonUpload };

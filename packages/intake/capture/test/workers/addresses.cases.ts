@@ -1,7 +1,7 @@
 // An address captured: what is filed, what is only seen again, what brings nothing in, and what goes on by itself.
 import assert from "node:assert/strict";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { captureAddress, captureRequests, filesArrived, heldAt, partsOf, transportOf } from "../../contract.ts";
 import { FACT, html, id, NOTHING, PAGE, refusedWith, TIPS, value, world } from "./support.ts";
 
@@ -45,7 +45,10 @@ export const Cases = casesObject({
   },
 
   // canon:047g5p — Re-capturing a held document creates an observation, not a new document
-  "the same address asked again is a second sighting, by the same bytes or the source's own word": async (state, env) => {
+  "the same address asked again is a second sighting, by the same bytes or the source's own word": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     w.net.on(PAGE, ({ headers }) =>
       headers.some(({ name }) => name === "if-none-match")

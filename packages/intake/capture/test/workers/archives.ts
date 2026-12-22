@@ -95,7 +95,13 @@ export function tar(...files: readonly Put[]): Uint8Array {
     write(link === undefined ? "0" : "2", 156);
     write(link ?? "", 157);
     write("ustar\x0000", 257);
-    write(`${header.reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, "0")}\0 `, 148);
+    write(
+      `${header
+        .reduce((sum, byte) => sum + byte, 0)
+        .toString(8)
+        .padStart(6, "0")}\0 `,
+      148,
+    );
     blocks.push(header, bytes, new Uint8Array((512 - (bytes.length % 512)) % 512));
   }
   return joined([...blocks, new Uint8Array(1024)]);
@@ -103,5 +109,7 @@ export function tar(...files: readonly Put[]): Uint8Array {
 
 export const gzip = async (bytes: Uint8Array): Promise<Uint8Array> =>
   new Uint8Array(
-    await new Response(new Blob([bytes as unknown as ArrayBuffer]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer(),
+    await new Response(
+      new Blob([bytes as unknown as ArrayBuffer]).stream().pipeThrough(new CompressionStream("gzip")),
+    ).arrayBuffer(),
   );

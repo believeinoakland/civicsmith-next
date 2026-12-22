@@ -58,7 +58,7 @@ import * as suggestions from "./suggestions.ts";
 import * as uploads from "./uploads.ts";
 import { said } from "./values.ts";
 
-type Detail = { readonly package?: string; readonly code?: string };
+type Detail = { readonly package?: string; readonly packageCode?: string };
 type StartCode = RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch;
 
 /** The slots of a passage of text a member wrote here: none is blank or too long. */
@@ -78,7 +78,7 @@ export function startCapture(start: CaptureStart): Outcome<Capturing, StartCode,
 /** Registers what capture gives the packages below, and answers the first refusal, naming whose it is. */
 function register(state: CaptureState, capturing: Capturing): Detail | null {
   const { record, provenance, fetching, looks, scheduler, items } = state.given;
-  const from = (name: string, code: string): Detail => ({ package: `@civicsmith/${name}`, code });
+  const from = (name: string, code: string): Detail => ({ package: `@civicsmith/${name}`, packageCode: code });
   // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
   const corroborates = registerEdgeKind(
     record,

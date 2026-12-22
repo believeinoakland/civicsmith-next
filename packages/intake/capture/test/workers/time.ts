@@ -52,15 +52,17 @@ export function keepTime(from: number): TestClock {
   const waited: number[] = [];
   const pump = () => {
     if (waiting > 0) return void later(pump, 0);
-    const [id, next] = [...timers].filter(([, { asked }]) => asked < NEVER).reduce<[number, Timer] | []>(
-      (first, one) =>
-        first[1] === undefined ||
-        one[1].at < first[1].at ||
-        (one[1].at === first[1].at && one[1].order < first[1].order)
-          ? one
-          : first,
-      [],
-    );
+    const [id, next] = [...timers]
+      .filter(([, { asked }]) => asked < NEVER)
+      .reduce<[number, Timer] | []>(
+        (first, one) =>
+          first[1] === undefined ||
+          one[1].at < first[1].at ||
+          (one[1].at === first[1].at && one[1].order < first[1].order)
+            ? one
+            : first,
+        [],
+      );
     pumping = false;
     if (id === undefined || next === undefined) return;
     timers.delete(id);

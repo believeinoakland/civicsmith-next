@@ -38,7 +38,10 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    w.net.on(PAGE, { headers: { "content-type": "application/zip" }, body: zip({ name: "a.txt", body: "one" }, { name: "b.txt", body: "two" }) });
+    w.net.on(PAGE, {
+      headers: { "content-type": "application/zip" },
+      body: zip({ name: "a.txt", body: "one" }, { name: "b.txt", body: "two" }),
+    });
     const { document } = await w.captured("ann", PAGE);
     const before = await entries(w, "ann", document);
     assert.equal(before.waits?.why, "not_opened");
@@ -54,7 +57,14 @@ export const Cases = casesObject({
     const [receipt] = await w.receipts("bo", sha256("one"));
     assert.equal(receipt?.route, "unpacked");
     const { files } = filesArrived(w.capturing, null, 9);
-    assert.deepEqual(files.map(({ document: of, fetched }) => [of === document, fetched]), [[true, true], [false, true], [false, true]]);
+    assert.deepEqual(
+      files.map(({ document: of, fetched }) => [of === document, fetched]),
+      [
+        [true, true],
+        [false, true],
+        [false, true],
+      ],
+    );
   },
 
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
@@ -91,7 +101,9 @@ export const Cases = casesObject({
   // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
   "a TAR, one compressed, and one compressed file are opened as a ZIP is": async (state, env) => {
     const w = await world(state, env);
-    const plain = await brought(w, tar({ name: "a.txt", body: "one" }, { name: "to", link: "a.txt" }), { name: "a.tar" });
+    const plain = await brought(w, tar({ name: "a.txt", body: "one" }, { name: "to", link: "a.txt" }), {
+      name: "a.tar",
+    });
     const packed = await brought(w, await gzip(tar({ name: "b.txt", body: "two" })), { name: "b.tar.gz" });
     const single = await brought(w, await gzip(new TextEncoder().encode("three")), { name: "roll.csv.gz" });
     await w.settle();
@@ -119,8 +131,14 @@ export const Cases = casesObject({
     assert.equal(refused?.why, "archive-ambiguous");
     assert.equal(counts.filed, 0);
     const text = value(await w.bring("ann", "plain")).document;
-    refusedWith(await w.ask("ann", archiveEntries, { document: text, state: null, after: null, limit: 5 }), "not_an_archive");
-    refusedWith(await w.ask("ann", archiveEntries, { document: "INFO-x", state: null, after: null, limit: 5 }), "document_unknown");
+    refusedWith(
+      await w.ask("ann", archiveEntries, { document: text, state: null, after: null, limit: 5 }),
+      "not_an_archive",
+    );
+    refusedWith(
+      await w.ask("ann", archiveEntries, { document: "INFO-x", state: null, after: null, limit: 5 }),
+      "document_unknown",
+    );
   },
 
   "archives in archives are opened to the published depth and no deeper": async (state, env) => {
@@ -143,15 +161,22 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const open = value(await w.bring("bo", "public already")).document;
-    const archive = await brought(w, zip({ name: "a.txt", body: "private" }, { name: "b.txt", body: "public already" }), {
-      limitedTo: [TIPS],
-    });
+    const archive = await brought(
+      w,
+      zip({ name: "a.txt", body: "private" }, { name: "b.txt", body: "public already" }),
+      {
+        limitedTo: [TIPS],
+      },
+    );
     await w.settle();
     const inner = await within(w, archive, "a.txt");
     assert.deepEqual((await w.heldBy("bo", inner)).limitedTo, [TIPS]);
     assert.equal(await within(w, archive, "b.txt"), open);
     assert.equal((await w.receipts("operator", sha256("public already"))).length, 1);
-    refusedWith(await w.ask("cy", archiveEntries, { document: archive, state: null, after: null, limit: 5 }), "document_unknown");
+    refusedWith(
+      await w.ask("cy", archiveEntries, { document: archive, state: null, after: null, limit: 5 }),
+      "document_unknown",
+    );
     const { items } = await w.done("bo", limitedDocuments, { after: null, limit: 5 });
     assert.deepEqual(items.find(({ document }) => document === archive)?.tells.includes("files"), true);
     const [one] = await w.done("ann", openToTeam, { documents: [archive], reason: "it may be read" });
@@ -169,9 +194,15 @@ export const Cases = casesObject({
     await w.settle();
     const listed = async () =>
       (await w.done("bo", heldCaptures, { of: { project: TIPS }, which: "held", after: null, limit: 9 })).items;
-    assert.deepEqual((await listed()).map(({ held, filesHeld }) => [held.document, filesHeld]), [[archive, 2]]);
+    assert.deepEqual(
+      (await listed()).map(({ held, filesHeld }) => [held.document, filesHeld]),
+      [[archive, 2]],
+    );
     await w.vouch("ann", archive);
-    assert.deepEqual((await listed()).map(({ held }) => held.cutFrom), [archive, archive]);
+    assert.deepEqual(
+      (await listed()).map(({ held }) => held.cutFrom),
+      [archive, archive],
+    );
   },
 
   "an archive is taken up again where a run was stopped, and no file is filed twice": async (state, env) => {

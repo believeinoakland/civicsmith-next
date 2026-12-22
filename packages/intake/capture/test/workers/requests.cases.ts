@@ -18,8 +18,8 @@ import {
   requestsToPause,
   requestsUnder,
   retryCaptureRequest,
-  takeOverCaptureRequest,
   type StandingOrder,
+  takeOverCaptureRequest,
   withdrawCaptureRequest,
 } from "../../contract.ts";
 import {
@@ -33,8 +33,8 @@ import {
   MINUTE,
   NOTHING,
   PAGE,
-  refusedWith,
   RUN,
+  refusedWith,
   stand,
   TIPS,
   value,
@@ -74,7 +74,10 @@ const signsIn = (w: World, address: string, page: { readonly headers: object; re
 
 export const Cases = casesObject({
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-  "a request for later is fetched on the alarm, as its member, and tells them alone how it ended": async (state, env) => {
+  "a request for later is fetched on the alarm, as its member, and tells them alone how it ended": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     w.net.on(PAGE, text("the minutes"));
     const asked = await ask(w, "ann", PAGE);
@@ -128,37 +131,44 @@ export const Cases = casesObject({
   },
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
-  "a request refused for a login goes on with one, in its member's own call, and what is left waits for it again": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const fay = await w.founder();
-    signsIn(w, PAGE, { headers: { "content-type": "text/html" }, body: html('<img src="/a.png"><img src="/b.png">') });
-    signsIn(w, "https://records.example.gov/a.png", { headers: { "content-type": "image/png" }, body: "a" });
-    w.net.on("https://records.example.gov/b.png", { status: 429, headers: { "retry-after": "60" } });
-    const refused = await w.capture(fay, PAGE);
-    assert.equal(refused.outcome === "not_captured" && refused.reason, "login");
-    const { id: given } = await login(w, fay);
-    const [request] = await mine(w, fay);
-    const signIn = { login: given, chargeShown: null };
-    refusedWith(await w.ask("bo", retryCaptureRequest, { request: request?.request ?? "", signIn }), "request_unknown");
-    const went = await w.done(fay, retryCaptureRequest, { request: request?.request ?? "", signIn });
-    assert.ok(went.document);
-    const held = await w.heldBy("ann", went.document);
-    // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
-    assert.equal(held.grade.letter, "C");
-    assert.equal(held.grade.lowered, true);
-    const [receipt] = await w.receipts("ann", held.capture ?? sha256(""));
-    assert.equal(receipt?.fetch?.signedInAs, "member");
-    const before = w.net.asked().length;
-    w.clock.advance(DAY);
-    await w.settle();
-    assert.deepEqual(
-      w.net.asked().slice(before).filter((address) => address.startsWith("https://records")),
-      [],
-    );
-  },
+  "a request refused for a login goes on with one, in its member's own call, and what is left waits for it again":
+    async (state, env) => {
+      const w = await world(state, env);
+      const fay = await w.founder();
+      signsIn(w, PAGE, {
+        headers: { "content-type": "text/html" },
+        body: html('<img src="/a.png"><img src="/b.png">'),
+      });
+      signsIn(w, "https://records.example.gov/a.png", { headers: { "content-type": "image/png" }, body: "a" });
+      w.net.on("https://records.example.gov/b.png", { status: 429, headers: { "retry-after": "60" } });
+      const refused = await w.capture(fay, PAGE);
+      assert.equal(refused.outcome === "not_captured" && refused.reason, "login");
+      const { id: given } = await login(w, fay);
+      const [request] = await mine(w, fay);
+      const signIn = { login: given, chargeShown: null };
+      refusedWith(
+        await w.ask("bo", retryCaptureRequest, { request: request?.request ?? "", signIn }),
+        "request_unknown",
+      );
+      const went = await w.done(fay, retryCaptureRequest, { request: request?.request ?? "", signIn });
+      assert.ok(went.document);
+      const held = await w.heldBy("ann", went.document);
+      // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
+      assert.equal(held.grade.letter, "C");
+      assert.equal(held.grade.lowered, true);
+      const [receipt] = await w.receipts("ann", held.capture ?? sha256(""));
+      assert.equal(receipt?.fetch?.signedInAs, "member");
+      const before = w.net.asked().length;
+      w.clock.advance(DAY);
+      await w.settle();
+      assert.deepEqual(
+        w.net
+          .asked()
+          .slice(before)
+          .filter((address) => address.startsWith("https://records")),
+        [],
+      );
+    },
 
   // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
   // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
@@ -195,7 +205,10 @@ export const Cases = casesObject({
     assert.equal(document.state, "collected");
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     w.here.seesRun = false;
-    assert.equal((await mine(w, "ann")).some(({ askedBy }) => askedBy.by === "run"), false);
+    assert.equal(
+      (await mine(w, "ann")).some(({ askedBy }) => askedBy.by === "run"),
+      false,
+    );
   },
 
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
@@ -242,7 +255,10 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal((await mine(w, "run"))[0]?.state, "expired");
     const { ended, next } = requestsEnded(w.capturing, null, 10);
-    assert.deepEqual(ended.map(({ state: stands }) => stands), ["expired"]);
+    assert.deepEqual(
+      ended.map(({ state: stands }) => stands),
+      ["expired"],
+    );
     assert.deepEqual(requestsEnded(w.capturing, next, 10).ended, []);
   },
 
@@ -262,9 +278,15 @@ export const Cases = casesObject({
     const outcome = value(await captureUnder(w.capturing, scheduler, order()));
     assert.equal(outcome.outcome, "captured");
     const under = value(requestsUnder(w.capturing, order().directedBy, null, 10)).items;
-    assert.deepEqual(under.map(({ state: stands }) => stands), ["captured"]);
+    assert.deepEqual(
+      under.map(({ state: stands }) => stands),
+      ["captured"],
+    );
     assert.deepEqual((await mine(w, "bo")).length, 1);
-    assert.deepEqual(requestsEnded(w.capturing, null, 10).ended.map(({ askedBy }) => askedBy.by), ["act"]);
+    assert.deepEqual(
+      requestsEnded(w.capturing, null, 10).ended.map(({ askedBy }) => askedBy.by),
+      ["act"],
+    );
     refusedWith(requestsUnder(w.capturing, order().directedBy, "CREQ-none", 10), "position_malformed");
     const held = await w.heldBy("ann", outcome.outcome === "captured" ? outcome.document : "");
     assert.equal(held.weighing.by, null);
@@ -285,8 +307,14 @@ export const Cases = casesObject({
     w.here.gone.add("ann");
     await w.settle();
     const paused = await mine(w, "bo", "open");
-    assert.deepEqual(paused.map(({ state: stands }) => stands), ["paused", "paused"]);
-    assert.deepEqual((await mine(w, "cy", "open")).map(({ address }) => address), ["https://records.example.gov/loose"]);
+    assert.deepEqual(
+      paused.map(({ state: stands }) => stands),
+      ["paused", "paused"],
+    );
+    assert.deepEqual(
+      (await mine(w, "cy", "open")).map(({ address }) => address),
+      ["https://records.example.gov/loose"],
+    );
     const [, item] = await w.items("bo");
     assert.equal(item?.summary.code, "asker_left");
     assert.equal(item?.addressed, "nobody_yet");
@@ -321,12 +349,10 @@ export const Cases = casesObject({
     assert.equal(open?.outstanding, 3);
     await w.done("ann", withdrawCaptureRequest, { request: open?.request ?? "" });
     const { items } = await w.done("ann", partsOf, { document: outcome.document, after: null, limit: 10 });
-    assert.deepEqual(items.map(({ held, why }) => (held === null ? why : "held")), [
-      "held",
-      "fetch_failed",
-      "fetch_failed",
-      "fetch_failed",
-    ]);
+    assert.deepEqual(
+      items.map(({ held, why }) => (held === null ? why : "held")),
+      ["held", "fetch_failed", "fetch_failed", "fetch_failed"],
+    );
     assert.equal((await w.heldBy("ann", outcome.document)).page?.outstanding, 0);
   },
 
@@ -357,9 +383,15 @@ export const Cases = casesObject({
     const w = await world(state, env);
     for (const path of ["a", "b", "c"]) await ask(w, "ann", `https://records.example.gov/${path}`);
     const first = await w.done("ann", captureRequests, { which: "all", after: null, limit: 2 });
-    assert.deepEqual(first.items.map(({ address }) => address.at(-1)), ["c", "b"]);
+    assert.deepEqual(
+      first.items.map(({ address }) => address.at(-1)),
+      ["c", "b"],
+    );
     const second = await w.done("ann", captureRequests, { which: "all", after: first.next, limit: 2 });
-    assert.deepEqual(second.items.map(({ address }) => address.at(-1)), ["a"]);
+    assert.deepEqual(
+      second.items.map(({ address }) => address.at(-1)),
+      ["a"],
+    );
     assert.equal(second.next, null);
     refusedWith(await w.ask("ann", captureRequests, { which: "all", after: "7", limit: 2 }), "position_malformed");
     void captureAddress;

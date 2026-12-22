@@ -116,7 +116,10 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const begun = await w.done("ann", beginOwnBrowserFetch, { address: PAGE as never, costsShown: [...OWN_BROWSER_COSTS] });
+    const begun = await w.done("ann", beginOwnBrowserFetch, {
+      address: PAGE as never,
+      costsShown: [...OWN_BROWSER_COSTS],
+    });
     const arrival = {
       came: "own_browser",
       ticket: begun.ticket,
@@ -131,9 +134,15 @@ export const Cases = casesObject({
     w.net.on(PAGE, { headers: { "content-type": "text/plain" }, body: LETTER });
     const fetched = await w.capture("bo", PAGE);
     assert.equal(fetched.outcome === "already_held" && fetched.document, document);
-    assert.deepEqual(fetched.outcome === "already_held" && [fetched.grade.letter, fetched.grade.rests], ["B", "fetched"]);
+    assert.deepEqual(fetched.outcome === "already_held" && [fetched.grade.letter, fetched.grade.rests], [
+      "B",
+      "fetched",
+    ]);
     const { items } = await w.done("bo", observationsOf, { document, after: null, limit: 10 });
-    assert.deepEqual(items.map(({ route, confirmed }) => [route, confirmed]), [["publisher", "same_bytes"]]);
+    assert.deepEqual(
+      items.map(({ route, confirmed }) => [route, confirmed]),
+      [["publisher", "same_bytes"]],
+    );
   },
 
   "a large file comes in parts, each once, and is held whole under its own digest": async (state, env) => {
@@ -198,7 +207,10 @@ export const Cases = casesObject({
       await begin({ limitedTo: [TIPS], arrival: { ...GIVEN, where: { address: PAGE } } }),
       "public_not_limited",
     );
-    assert.equal(await w.atDoor("ann", "begin_upload", { ...stated(bytesOf("x")), sha256: "no" }), "arguments_malformed");
+    assert.equal(
+      await w.atDoor("ann", "begin_upload", { ...stated(bytesOf("x")), sha256: "no" }),
+      "arguments_malformed",
+    );
     // canon:tyq3dm — Only a signed-in member uploads
     assert.equal(await w.atDoor("run", "begin_upload", stated(bytesOf("x"))), "assistant_fenced");
     assert.equal(await w.atDoor("operator", "begin_upload", stated(bytesOf("x"))), "class_refused");
@@ -252,7 +264,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const arrival = { ...GIVEN, where: { custody: "from the clerk's own hand" } };
     const document = await documentOf(w.bring("bo", LETTER, { limitedTo: [TIPS], arrival }));
-    const open = (who: CallerName, one: string) => w.done(who, openToTeam, { documents: [one], reason: "it may be read" });
+    const open = (who: CallerName, one: string) =>
+      w.done(who, openToTeam, { documents: [one], reason: "it may be read" });
     const codes = async (who: CallerName, one = document) =>
       (await open(who, one)).map(({ outcome }) => (outcome.ok ? "opened" : outcome.code));
     assert.deepEqual(await codes("ann"), ["not_the_receiver"]);
@@ -337,7 +350,10 @@ export const Cases = casesObject({
     refusedWith(await cite({ words: "" }), "words_malformed");
     refusedWith(await cite({ words: "x" }, { why: " " }), "words_malformed");
     refusedWith(await cite({ address: "nowhere" }), "address_malformed");
-    refusedWith(await cite({ words: "x" }, { purpose: { question: id("INQ-none"), project: null } }), "purpose_unknown");
+    refusedWith(
+      await cite({ words: "x" }, { purpose: { question: id("INQ-none"), project: null } }),
+      "purpose_unknown",
+    );
     assert.equal((await w.ask("ann", recordUncaptured, { source: { address: PAGE }, ...given })).ok, true);
   },
 

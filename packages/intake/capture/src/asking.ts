@@ -39,7 +39,7 @@ import {
 } from "./requests.ts";
 import { runMember, seesPurpose } from "./sight.ts";
 import { CaptureState, runIn } from "./state.ts";
-import { REQUEST } from "./tables.ts";
+import { REQUEST, REQUEST_ENDED } from "./tables.ts";
 import { jsonOrNull, written } from "./values.ts";
 
 /** How long an answer waits for a capture before it goes on by itself. */
@@ -203,7 +203,7 @@ async function goOnSigned(
     state.write(null, (tx) =>
       runIn(
         tx,
-        sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${before.work ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, ended_at = ${before.ended_at ?? null}, ended = ${before.ended ?? null}, stood_at = ${before.stood_at ?? null} WHERE request = ${request}`,
+        sql`UPDATE ${REQUEST} SET state = ${before.state ?? null}, work = ${before.work ?? null}, signed = ${before.signed ?? null}, refusal = ${before.refusal ?? null}, tries = ${before.tries ?? null}, due = ${before.due ?? null}, mark = ${before.mark ?? null}, answered = ${before.answered ?? null}, ended = ${before.ended ?? null}, stood_at = ${before.stood_at ?? null} WHERE request = ${request}`,
       ),
     );
   return refused;
@@ -217,9 +217,14 @@ function reopen(
   how: { readonly signed: boolean; readonly mark: string | null },
 ): void {
   const due = how.mark === null ? state.now() : state.now() + TERM_MS;
+  // One that brought nothing ends again, later than whatever ended since.
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, ended_at = CASE WHEN document IS NULL THEN NULL ELSE ended_at END, ended = CASE WHEN document IS NULL THEN NULL ELSE ended END WHERE request = ${request}`,
+    sql`DELETE FROM ${REQUEST_ENDED} WHERE request IN (SELECT request FROM ${REQUEST} WHERE request = ${request} AND document IS NULL)`,
+  );
+  runIn(
+    tx,
+    sql`UPDATE ${REQUEST} SET state = CASE WHEN document IS NULL THEN 'waiting' ELSE 'captured' END, work = coalesce(work, ${written({ stage: "fetch" })}), signed = ${how.signed ? 1 : 0}, refusal = NULL, until_ms = NULL, tries = 0, due = ${due}, mark = ${how.mark}, answered = 0, stood_at = NULL, ended = CASE WHEN document IS NULL THEN NULL ELSE ended END WHERE request = ${request}`,
   );
 }
 
@@ -266,7 +271,8 @@ export function withdraw(
   const row = seen.value;
   const theirs =
     isMembersOwn(state, ctx, row) || (row.asker === "run" && runMember(state, ctx, String(row.run)) === ctx.caller);
-  if (!theirs || !isOpen(row)) return refuse("request_standing");
+  if (!theirs || !isOpen(state, row) || (row.state === "captured" && row.work === null))
+    return refuse("request_standing");
   const work = jsonOrNull<Work>(row.work);
   state.write(ctx.caller, (tx) => {
     if (work?.stage === "parts") giveUpParts(state, tx, work, "withdrawn");

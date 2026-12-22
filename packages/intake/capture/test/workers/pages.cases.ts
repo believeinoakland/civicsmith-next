@@ -15,19 +15,7 @@ import {
   rawFiles,
 } from "../../contract.ts";
 import { type BrowserMode, type BrowserPage, fakeBrowser } from "./browser.ts";
-import {
-  FACT,
-  HOUR,
-  html,
-  MINUTE,
-  NOTHING,
-  PAGE,
-  refusedWith,
-  SECOND,
-  START,
-  value,
-  world,
-} from "./support.ts";
+import { FACT, HOUR, html, MINUTE, NOTHING, PAGE, refusedWith, SECOND, START, value, world } from "./support.ts";
 
 const HTML = { "content-type": "text/html" };
 /** What a page built in the browser sends before its code runs. */
@@ -197,7 +185,9 @@ export const Cases = casesObject({
   "a file over its kind's largest is not kept, by the kind its bytes show": async (state, env) => {
     const w = await world(state, env);
     const png = new Uint8Array(MIB);
-    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1]);
+    png.set([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1,
+    ]);
     const rest = new Uint8Array(MIB);
     w.net.on(PAGE, {
       headers: { "content-type": "application/pdf" },
@@ -210,7 +200,10 @@ export const Cases = casesObject({
     w.clock.advance(2 * HOUR);
     await w.settle();
     const kept = await env.FILES.list({ prefix: "" });
-    assert.equal(kept.objects.some(({ key, size }) => key.includes(state.id.toString()) && size > MIB), false);
+    assert.equal(
+      kept.objects.some(({ key, size }) => key.includes(state.id.toString()) && size > MIB),
+      false,
+    );
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -227,13 +220,19 @@ export const Cases = casesObject({
     await env.FILES.put(part?.key ?? "", new Uint8Array(4 * MIB).fill(7));
     await w.settle();
     const { files, next } = filesArrived(w.capturing, null, 10);
-    assert.deepEqual(files.map((file) => ({ document: file.document, sound: file.sound })), [{ document, sound: false }]);
+    assert.deepEqual(
+      files.map((file) => ({ document: file.document, sound: file.sound })),
+      [{ document, sound: false }],
+    );
     await env.FILES.delete(part?.key ?? "");
     const again = await w.capture("bo", PAGE);
     assert.equal(again.outcome, "already_held");
     await w.settle();
     const later = filesArrived(w.capturing, next, 10).files;
-    assert.deepEqual(later.map((file) => ({ capture: file.capture, sound: file.sound })), [{ capture, sound: true }]);
+    assert.deepEqual(
+      later.map((file) => ({ capture: file.capture, sound: file.sound })),
+      [{ capture, sound: true }],
+    );
   },
 
   "a call stopped before its commit leaves its work to the alarm, and doubles nothing": async (state, env) => {
@@ -250,7 +249,10 @@ export const Cases = casesObject({
     assert.equal((await list(w))[0]?.state, "working");
     w.clock.advance(HOUR);
     await w.settle();
-    assert.deepEqual((await list(w)).map(({ state: stands }) => stands), ["captured"]);
+    assert.deepEqual(
+      (await list(w)).map(({ state: stands }) => stands),
+      ["captured"],
+    );
     const [receipts] = [await w.receipts("ann", sha256("the minutes"))];
     assert.equal(receipts.length, 1);
   },

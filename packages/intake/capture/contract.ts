@@ -322,7 +322,7 @@ export const startCapture: (
 ) => Outcome<
   Capturing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
-  { readonly package?: string; readonly code?: string }
+  { readonly package?: string; readonly packageCode?: string }
 > = startCaptureImpl;
 
 // ---- the information document ----

@@ -305,6 +305,7 @@ function filingOf(ctx: CallContext, { stated, handOver, file }: WholeUpload, tak
     rendered: null,
     redacted: null,
   } as const;
+  // canon:w3w457 — What a member's own browser brings in never earns the grade of the system's own capture
   const letter = { letter: stated.letter, by: ctx.caller, rests: "member" } as const;
   if (arrival.came === "own_browser") {
     const { address, began, means, signedInAs } = handOver as HandOver;

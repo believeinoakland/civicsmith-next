@@ -36,7 +36,7 @@ import { TERM_MS } from "./keep.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ownSession, purposeTold, runMember, seenId, seesPurpose } from "./sight.ts";
 import { CaptureState, idOf, runIn } from "./state.ts";
-import { REQUEST } from "./tables.ts";
+import { ARCHIVE, ENTRY, REQUEST, REQUEST_ENDED } from "./tables.ts";
 import { jsonOrNull, numberOrNull, pageOf, textOrNull, written } from "./values.ts";
 
 const DAY = 86_400_000;
@@ -169,14 +169,30 @@ export function registerRunReader(capturing: Capturing, reader: RunReader): Outc
 
 const OPEN: readonly string[] = ["waiting", "working", "needs_login", "paused"];
 
+/** How many parts and files of what a request brought are still to come: those of its page, and those of an archive
+ *  still being opened. */
+function outstandingOf(state: CaptureState, row: Row): number {
+  const parts = Number(row.outstanding);
+  if (row.document === null) return parts;
+  const document = String(row.document);
+  const archive = state.row(sql`SELECT state FROM ${ARCHIVE} WHERE document = ${document}`);
+  if (archive?.state === "waiting") return parts + 1;
+  if (archive?.state !== "cutting") return parts;
+  const files = state.row(
+    sql`SELECT count(*) AS files FROM ${ENTRY} WHERE document = ${document} AND state = 'waiting'`,
+  );
+  return parts + Number(files?.files);
+}
+
 /** Whether anything of a request is still to come. */
-export const isOpen = (row: Row): boolean =>
-  OPEN.includes(String(row.state)) || (row.state === "captured" && row.work !== null);
+export const isOpen = (state: CaptureState, row: Row): boolean =>
+  OPEN.includes(String(row.state)) ||
+  (row.state === "captured" && (row.work !== null || outstandingOf(state, row) > 0));
 
 /** Whether a member's request stands still because they left the team. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const isPaused = (state: CaptureState, row: Row): boolean =>
-  isOpen(row) &&
+  (OPEN.includes(String(row.state)) || row.work !== null) &&
   (row.state === "paused" ||
     (row.asker === "member" && state.given.activeMember(String(row.member) as Actor) === false));
 
@@ -237,7 +253,7 @@ export function requestTold(state: CaptureState, ctx: CallContext | null, row: R
     state: stands,
     until: until === null || until <= state.now() ? null : instantAt(until, "millisecond"),
     document: document === null || ctx === null ? textOrNull(document) : seenId(state, ctx, document),
-    outstanding: Number(row.outstanding),
+    outstanding: outstandingOf(state, row),
     refusal: jsonOrNull<Refusal>(row.refusal),
     expires: row.expires === null ? null : instantAt(Number(row.expires), "millisecond"),
   } as CaptureRequest;
@@ -286,7 +302,7 @@ export function listRequests(
       : sql`SELECT * FROM ${REQUEST} WHERE asker <> 'act' AND seq < ${from} ORDER BY seq DESC`,
   );
   const wanted = (row: Row): boolean =>
-    which === "all" || (which === "open" ? isOpen(row) : row.state === "refused" || row.state === "expired");
+    which === "all" || (which === "open" ? isOpen(state, row) : row.state === "refused" || row.state === "expired");
   return accept(told(state, ctx, rows, limit, (row) => wanted(row) && seesRequest(state, ctx, row)));
 }
 
@@ -318,7 +334,7 @@ export function requestsToPause(
   const rows = state.rows(
     sql`SELECT * FROM ${REQUEST} WHERE asker = 'member' AND member = ${member} AND seq < ${from} ORDER BY seq DESC`,
   );
-  return accept(told(state, ctx, rows, limit, (row) => isOpen(row) && seesEither(state, ctx, row)));
+  return accept(told(state, ctx, rows, limit, (row) => isOpen(state, row) && seesEither(state, ctx, row)));
 }
 
 /** The feed of ended requests of runs and of other packages' acts. */
@@ -327,10 +343,10 @@ export function requestsEnded(capturing: Capturing, after: CaptureFeedPosition |
   const state = CaptureState.of(capturing);
   const most = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 1;
   const rows = state.rows(
-    sql`SELECT * FROM ${REQUEST} WHERE asker <> 'member' AND ended_at > ${after ?? 0} ORDER BY ended_at LIMIT ${most}`,
+    sql`SELECT e.position, r.* FROM ${REQUEST_ENDED} e JOIN ${REQUEST} r ON r.request = e.request WHERE r.asker <> 'member' AND e.position > ${after ?? 0} ORDER BY e.position LIMIT ${most}`,
   );
   const ended = rows.map((row) => ({
-    position: Number(row.ended_at) as CaptureFeedPosition,
+    position: Number(row.position) as CaptureFeedPosition,
     askedBy: askedBy(row) as Exclude<AskedBy, { readonly by: "member" }>,
     request: idOf<"CREQ">(row.request),
     state: String(row.ended) as RequestState,
@@ -356,10 +372,10 @@ export function endRequest(
   },
 ): void {
   const { document = null, outcome = null, refusal = null, inCall } = how;
-  const [last] = runIn(tx, sql`SELECT max(ended_at) AS last FROM ${REQUEST}`);
+  runIn(tx, sql`INSERT INTO ${REQUEST_ENDED} (request) VALUES (${request}) ON CONFLICT DO NOTHING`);
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, expires = NULL, ended_at = coalesce(ended_at, ${Number(last?.last ?? 0) + 1}), ended = coalesce(ended, ${ends}), stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, expires = NULL, ended = coalesce(ended, ${ends}), stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
   );
   if (ends !== "captured") {
     runIn(

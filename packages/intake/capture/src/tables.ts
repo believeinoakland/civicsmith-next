@@ -325,12 +325,12 @@ export const UPLOAD = table("upload", { key: ["upload"], exportClass: "never", o
 // ---- requests ----
 
 /** Each request to capture an address: who asked, what for, where it stands, what is left to do (`work`), when that is
- *  next due and whose claim it is; and how it ended, `ended_at` counting ends in their order. `stood_at` is when it last came to a stand: its end, or
+ *  next due and whose claim it is; and how it ended first. `stood_at` is when it last came to a stand: its end, or
  *  the login it waits for. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:amzw46 — A claim carries its time and expires by itself
 export const REQUEST = table("request", { key: ["request"], exportClass: "never", ofDocument: false }, (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, request TEXT NOT NULL UNIQUE, address TEXT NOT NULL, address_key TEXT NOT NULL, address_cut INTEGER NOT NULL DEFAULT 0, asker TEXT NOT NULL, member TEXT, first_member TEXT, run TEXT, act_kind TEXT, act TEXT, look TEXT, page TEXT NOT NULL, weighing TEXT, question TEXT, project TEXT, archive_save TEXT NOT NULL, asked TEXT NOT NULL, begun INTEGER NOT NULL, signed INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, work TEXT, outstanding INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, document TEXT, outcome TEXT, refusal TEXT, until_ms INTEGER, expires INTEGER, due INTEGER, mark TEXT, answered INTEGER NOT NULL DEFAULT 0, ended_at INTEGER UNIQUE, ended TEXT, stood_at TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, request TEXT NOT NULL UNIQUE, address TEXT NOT NULL, address_key TEXT NOT NULL, address_cut INTEGER NOT NULL DEFAULT 0, asker TEXT NOT NULL, member TEXT, first_member TEXT, run TEXT, act_kind TEXT, act TEXT, look TEXT, page TEXT NOT NULL, weighing TEXT, question TEXT, project TEXT, archive_save TEXT NOT NULL, asked TEXT NOT NULL, begun INTEGER NOT NULL, signed INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, work TEXT, outstanding INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, document TEXT, outcome TEXT, refusal TEXT, until_ms INTEGER, expires INTEGER, due INTEGER, mark TEXT, answered INTEGER NOT NULL DEFAULT 0, ended TEXT, stood_at TEXT)`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
   sql`CREATE INDEX ${t}_by_run ON ${t} (run, seq)`,
@@ -339,6 +339,13 @@ export const REQUEST = table("request", { key: ["request"], exportClass: "never"
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_expiry ON ${t} (expires) WHERE expires IS NOT NULL`,
 ]);
+
+/** The feed of requests that ended, in the order they did. */
+export const REQUEST_ENDED = table(
+  "request_ended",
+  { key: ["position"], exportClass: "never", ofDocument: false },
+  (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, request TEXT NOT NULL UNIQUE)`],
+);
 
 // ---- suggestions ----
 
@@ -416,6 +423,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NAMED_FILE,
   UPLOAD,
   REQUEST,
+  REQUEST_ENDED,
   SUGGESTION,
   UNSUGGESTED,
   SUGGESTION_COUNT,
