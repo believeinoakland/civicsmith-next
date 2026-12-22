@@ -24,6 +24,7 @@ import {
   digest,
   document,
   everyForm,
+  extent,
   facts,
   faultsOf,
   finding,
@@ -87,9 +88,10 @@ test("a sound case has no fault, and the faults of an unsound one come in the or
     findings: [],
     machineDrafts: [{ part: { finding: "x" }, then: "adopted" }],
   });
-  const found = checkCaseDocument(doc).map(({ check }) => check);
+  const found = [...new Set(checkCaseDocument(doc).map(({ check }) => check))];
   assert.deepEqual(found, [
     "no_relied_on_finding",
+    "evidence_unreached",
     "machine_drafts_inconsistent",
     "metadata_missing",
     "tie_unattested",
@@ -109,7 +111,7 @@ test("the version names one set of checks, each once and in one of the two lists
   assert.deepEqual(all, LISTED.trim().split(/\s+/));
 });
 const LISTED = `
-  no_relied_on_finding finding_below_bar strength_differs chain_incomplete grounds_malformed finding_text_differs
+  no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried custody_incomplete calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
@@ -183,6 +185,43 @@ test("a finding, a question or a calculation that is not in the document leaves 
     calculations: [calculation()],
   });
   has("chain_incomplete", { chain: [finding(), finding({ key: "again" })] }, { finding: "again" });
+});
+
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:md8pv8 — Nothing crosses to the public outside a signed case
+test("what no finding of the case comes to rest on is not in the document, whatever else names it", () => {
+  const check = "evidence_unreached";
+  const memo = { materials: withMemo() };
+  has(check, { chain: [finding(), dredging()] }, { finding: "dredging" });
+  has(check, memo, { material: MEMO });
+  has(check, { calculations: [calculation()] }, {});
+  // Reached at any depth, by any leg, whatever the role of the finding or of the leg.
+  const beneath = {
+    ...memo,
+    chain: [finding({ legs: [minutesLeg, leaseLeg, onDredging] }), dredging({ legs: [memoLeg()] })],
+  };
+  clean(check, beneath);
+  clean(check, { ...beneath, findings: [member(caseOf(beneath), "lease", "supporting")] });
+  clean(check, { ...memo, ...legs(minutesLeg, leaseLeg, memoLeg({ role: "cuts_against" })) });
+  // A finding that nothing reaches carries nothing in with it.
+  has(
+    check,
+    { ...memo, chain: [finding(), dredging({ legs: [memoLeg()] })] },
+    { finding: "dredging" },
+    { material: MEMO },
+  );
+  // A leg that can name no capture names its document, and a calculation the documents it was read from.
+  const undated = contentLeg(MEMO, MEMO_ID, "", { version: "undetermined", passages: [] });
+  clean(check, { ...memo, ...legs(minutesLeg, leaseLeg, undated) });
+  const input = { name: "a", sha256: MEMO, carried: true } as const;
+  clean(check, {
+    ...memo,
+    ...legs(minutesLeg, leaseLeg, onCalculation),
+    calculations: [calculation({ inputs: [input] })],
+  });
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  const item = { when: null, what: "It was written", source: { material: MEMO } };
+  has(check, { ...memo, timeline: { theyDid: [item], weDid: [] } }, { material: MEMO });
 });
 
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
@@ -277,7 +316,7 @@ test("legs that share a document, a capture, an address, a calculation or one pe
     document(MEMO, MEMO_ID, { author: { named: "bo  chen" } }),
   ];
   clean(check, beside(both, minutesLeg, memoLeg()));
-  has(check, beside(both, minutesLeg, memoLeg(), [{ name: "Bo Chen", basis: "act", cites: [] }]), fault);
+  has(check, beside(both, minutesLeg, memoLeg(), [{ name: "Bo Chen", basis: "consent", cites: [] }]), fault);
   const one = [attested(ANA)];
   has(
     check,
@@ -307,6 +346,16 @@ test("a leg's document, and one that holds its standard, occurrence or connectio
     leg: 1,
     material: MEMO,
   });
+  // One that names no document rests on nothing the case holds.
+  const [, , , , , , , , , onStandard, onOccurrence, onConnection] = everyForm().chain[0]?.legs ?? [];
+  assert.ok(onStandard && "standard" in onStandard && onOccurrence && "occurrence" in onOccurrence);
+  assert.ok(onConnection && "connection" in onConnection);
+  for (const leg of [
+    { ...onStandard, standard: { ...onStandard.standard, heldIn: [] } },
+    { ...onOccurrence, occurrence: { ...onOccurrence.occurrence, heldIn: [] } },
+    { ...onConnection, connection: { ...onConnection.connection, heldIn: [] } },
+  ])
+    has("material_unlisted", legs(minutesLeg, leg), { finding: "lease", leg: 1 });
   const undated = contentLeg(MEMO, MEMO_ID, "", { version: "undetermined", passages: [] });
   has("material_unlisted", legs(minutesLeg, undated), { finding: "lease", leg: 1 });
   clean("material_unlisted", { ...legs(minutesLeg, undated), materials: withMemo() });
@@ -347,6 +396,38 @@ test("what a relied-on finding rests on is presentable at any depth, and what on
   clean("material_not_presentable", { materials, chain: [finding(), dredging({ legs: [memoLeg()] })] });
 });
 
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a document this team fetched and a member's account travel as themselves, and what is quoted with its text", () => {
+  const check = "material_not_presentable";
+  const copy = digest("copy");
+  const [minutes, lease] = base as [Material, Material];
+  const account = everyForm().materials[5] as Material;
+  for (const travels of [
+    { as: "cleaned_copy", copy },
+    { as: "photo_copy", copy, pixels: digest("p"), covered: false },
+  ] as const) {
+    has(check, { materials: [{ ...minutes, travels }, lease] }, { material: MINUTES });
+    has(check, { materials: [...base, { ...account, travels }] }, { material: account.sha256 });
+  }
+  const bare = { materials: [minutes, { ...lease, text: null }] };
+  has(check, bare, { finding: "lease", leg: 1, material: LEASE });
+  has(
+    check,
+    { ...bare, findings: [member(caseOf(bare), "lease", "supporting")] },
+    { finding: "lease", leg: 1, material: LEASE },
+  );
+  // Nothing is quoted of a picture cited as itself, and a cleaned copy says that its text is not carried.
+  const image = passage(LEASE, "", { extent: extent({ kind: "image", ref: "the seal", part: "seal.png" }) });
+  clean(check, { ...bare, ...legs(minutesLeg, contentLeg(LEASE, LEASE_ID, "", { passages: [image] })) });
+  clean(check, {
+    materials: [
+      minutes,
+      { ...lease, is: "member_document", text: null, travels: { as: "cleaned_copy", copy } } as Material,
+    ],
+  });
+});
+
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a photo travels as its covered copy and a member's document as its cleaned one, never as they came", () => {
   const copy = { copy: digest("copy") };
@@ -365,6 +446,35 @@ test("a photo travels as its covered copy and a member's document as its cleaned
     has("original_carried", { materials: withMemo({ is, travels }) }, ...(sound ? [] : [{ material: MEMO }]));
 });
 
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+test("a calculation's input is carried unless it is the original or the text of something not carried whole, and then named by it", () => {
+  const text = digest("memo text");
+  const on = (travels: Material["travels"], input: ReturnType<typeof calculation>["inputs"][number]) => ({
+    materials: withMemo({ is: "member_document", text, travels }),
+    calculations: [calculation({ inputs: [input] })],
+  });
+  const whole = { as: "whole", container: null } as const;
+  const print = { as: "fingerprint" } as const;
+  const cleaned = { as: "cleaned_copy", copy: digest("copy") } as const;
+  for (const travels of [print, cleaned])
+    for (const sha256 of [MEMO, text]) {
+      const named = on(travels, { name: "a", sha256, carried: { notCarried: MEMO } });
+      clean("original_carried", named);
+      clean("reference_unlisted", named);
+      has("original_carried", on(travels, { name: "a", sha256, carried: true }), { material: MEMO });
+    }
+  clean("original_carried", on(print, { name: "a", sha256: digest("rents"), carried: true }));
+  // One the case does not list, one carried whole, and one the input is not taken from give no reason.
+  const gone = digest("gone");
+  for (const [travels, sha256, notCarried] of [
+    [print, gone, gone],
+    [whole, MEMO, MEMO],
+    [print, gone, MEMO],
+  ] as const)
+    has("reference_unlisted", on(travels, { name: "a", sha256, carried: { notCarried } }), { material: notCarried });
+});
+
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
 test("every document states a custody whose every hop says who, a name withheld with its reason among them", () => {
   const hop = (who: Material["custody"][number]["who"]) => ({
@@ -375,6 +485,28 @@ test("every document states a custody whose every hop says who, a name withheld 
   for (const who of ["unrecorded", { named: " " }, { withheld: true, reason: "" }] as const)
     has("custody_incomplete", hop(who), { material: MEMO });
   has("custody_incomplete", { materials: withMemo({ custody: [] }) }, { material: MEMO });
+});
+
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
+  const check = "custody_incomplete";
+  const on = (say: string): Parameters<typeof document>[2][] => [
+    { ...fromWithheld, source: { withheld: true, reason: say } } as never,
+    { author: { withheld: true, reason: say } },
+    { author: { undetermined: true, asOf: instant(), basis: say } },
+    { author: { named: say } },
+    { source: { named: say, basis: "consent" } },
+    { source: { named: "Bo Chen", basis: "already_public", citation: say } },
+    { custody: [{ who: { named: "The clerk" }, did: say, at: null }] },
+    { attestations: [attested({ level: "cover", name: say })] },
+  ];
+  for (const over of on("so stated")) clean(check, { materials: withMemo(over) });
+  // A mark that is not seen states no more than a space does.
+  for (const nothing of ["", " \n", "\u200b", "\u3164"])
+    for (const over of on(nothing)) has(check, { materials: withMemo(over) }, { material: MEMO });
 });
 
 // canon:s6dgdk — Checks other parts assign to publication run with these
@@ -465,6 +597,17 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
   has("reference_unlisted", contradiction(["other"], [side, side]), { finding: "other" });
   has("reference_unlisted", contradiction(["lease"], [gone, side]), {});
   has("reference_unlisted", { people: [{ name: "Bo Chen", basis: "act", cites: [gone.at] }] }, {});
+  // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
+  const person = (basis: CaseDocument["people"][number]["basis"], cites = [side.at], name = "Bo Chen") => ({
+    people: [{ name, basis, cites }],
+  });
+  for (const basis of ["act", "position", "tie", "interest"] as const) {
+    clean("reference_unlisted", person(basis));
+    has("reference_unlisted", person(basis, []), {});
+  }
+  for (const basis of ["consent", "already_public", "private_party"] as const)
+    clean("reference_unlisted", person(basis, []));
+  has("reference_unlisted", person("consent", [], " "), {});
   const item = { when: null, what: "It was signed", source: { material: MEMO } };
   has("reference_unlisted", { timeline: { theyDid: [], weDid: [item] } }, { material: MEMO });
   clean("reference_unlisted", {
@@ -586,6 +729,21 @@ test("what the method reads of a leg on a document is what the document's own en
   // A document the case does not list earns nothing.
   const unlisted = factsOf(legs(minutesLeg, memoLeg()));
   assert.deepEqual([unlisted.own, unlisted.testimony], [{ capture: [], connection: [] }, false]);
+  const [, , , , , , , , , standard, occurrence, connection] = everyForm().chain[0]?.legs ?? [];
+  assert.ok(standard && "standard" in standard && occurrence && "occurrence" in occurrence);
+  assert.ok(connection && "connection" in connection);
+  for (const heldIn of [[MEMO], [MINUTES, MEMO], []]) {
+    const held: CaseLeg[] = [
+      { ...standard, standard: { ...standard.standard, heldIn } },
+      { ...occurrence, occurrence: { ...occurrence.occurrence, heldIn } },
+      { ...connection, connection: { ...connection.connection, heldIn } },
+    ];
+    for (const leg of held) {
+      assert.deepEqual(factsOf(legs(minutesLeg, leg)).own, { capture: [], connection: [] }, leg.target.kind);
+      if (heldIn.length > 0)
+        assert.deepEqual(factsOf({ ...legs(minutesLeg, leg), materials: withMemo() }).own, leg.facts.own);
+    }
+  }
   // Where the version is undetermined the passages say which document it is.
   assert.equal(
     factsOf({ ...legs(minutesLeg, memoLeg({ version: "undetermined" })), materials: withMemo(fromWithheld) })

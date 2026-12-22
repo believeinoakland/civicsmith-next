@@ -111,10 +111,10 @@ const reaches = (leg: LegFacts): string | null =>
   onFinding(leg.kind) && leg.inherits?.from === "finding" && !leg.hunch && !setAside(leg) ? leg.inherits.finding : null;
 
 /** Which findings rest on each other in a circle, each under the number of its circle; one in none has none. All that
- *  the one read comes to rest on is asked, however deep, since a circle may close past the depth a reading follows. It
+ *  those read come to rest on is asked, however deep, since a circle may close past the depth a reading follows. It
  *  keeps its own stack, since a chain given from outside may be long. */
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
-function circles(facts: ChainFacts, start: string): ReadonlyMap<string, number> {
+function circles(facts: ChainFacts, starts: readonly string[]): ReadonlyMap<string, number> {
   // Tarjan's strongly connected components.
   const order = new Map<string, number>();
   const low = new Map<string, number>();
@@ -131,9 +131,16 @@ function circles(facts: ChainFacts, start: string): ReadonlyMap<string, number> 
   const lower = (finding: string, to: number): void => {
     low.set(finding, Math.min(low.get(finding) as number, to));
   };
-  const path = [enter(start)];
-  while (path.length > 0) {
-    const at = path[path.length - 1] as ReturnType<typeof enter>;
+  const path: ReturnType<typeof enter>[] = [];
+  const left = [...starts];
+  for (;;) {
+    const at = path[path.length - 1];
+    if (at === undefined) {
+      const start = left.pop();
+      if (start === undefined) break;
+      if (!order.has(start)) path.push(enter(start));
+      continue;
+    }
     const below = at.below[at.next++];
     if (below !== undefined) {
       if (!order.has(below)) path.push(enter(below));
@@ -223,9 +230,13 @@ const onEachAxis = <T>(read: (axis: Axis) => T): Readonly<Record<Axis, T>> => ({
   testimony: read("testimony"),
 });
 
-export function readStrength(facts: ChainFacts, start: string, legsOf: readonly LegFacts[]): Omit<Strength, "version"> {
-  const circle = circles(facts, start);
-  // One finding may lie beneath many, so each is read once at each depth.
+/** Takes a chain and the findings of it that will be read, and returns the reader of one of them with its legs. */
+export function strengthReader(
+  facts: ChainFacts,
+  starts: readonly string[],
+): (start: string, legsOf: readonly LegFacts[]) => Omit<Strength, "version"> {
+  const circle = circles(facts, starts);
+  // One finding may lie beneath many, so each is read once at each depth, whichever finding is asked for.
   const read = new Map<string, Axes>();
 
   const beneath = (leg: LegFacts, axis: Axis, from: string, depth: number): Letter => {
@@ -311,16 +322,18 @@ export function readStrength(facts: ChainFacts, start: string, legsOf: readonly 
     return axes;
   };
 
-  const axes = readFinding(start, legsOf, 1);
-  return {
-    axes,
-    hunches: legsOf.filter((leg) => leg.hunch).length,
-    // canon:bxd3z6 — Every ungraded leg is named
-    ungraded: [...legsOf.keys()].filter((place) => AXES.every((axis) => axes[axis].legs[place]?.state !== "counted")),
-    // canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
-    withoutReferent: legsOf.flatMap((leg, place) => [
-      ...(onFinding(leg.kind) && leg.own.capture.length > 0 ? [{ leg: place, axis: "capture" as const }] : []),
-      ...(onFinding(leg.kind) && leg.testimony ? [{ leg: place, axis: "testimony" as const }] : []),
-    ]),
+  return (start, legsOf) => {
+    const axes = readFinding(start, legsOf, 1);
+    return {
+      axes,
+      hunches: legsOf.filter((leg) => leg.hunch).length,
+      // canon:bxd3z6 — Every ungraded leg is named
+      ungraded: [...legsOf.keys()].filter((place) => AXES.every((axis) => axes[axis].legs[place]?.state !== "counted")),
+      // canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
+      withoutReferent: legsOf.flatMap((leg, place) => [
+        ...(onFinding(leg.kind) && leg.own.capture.length > 0 ? [{ leg: place, axis: "capture" as const }] : []),
+        ...(onFinding(leg.kind) && leg.testimony ? [{ leg: place, axis: "testimony" as const }] : []),
+      ]),
+    };
   };
 }

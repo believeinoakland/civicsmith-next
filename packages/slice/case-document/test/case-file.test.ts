@@ -19,7 +19,18 @@ import {
   writeCaseDocument,
   writeManifest,
 } from "../contract.ts";
-import { calculation, caseOf, digest, document, everyForm, KEY, LEASE, MINUTES, MINUTES_TEXT } from "./support.ts";
+import {
+  calculation,
+  caseOf,
+  digest,
+  document,
+  everyForm,
+  KEY,
+  LEASE,
+  LEASE_TEXT,
+  MINUTES,
+  MINUTES_TEXT,
+} from "./support.ts";
 
 const X = digest("x");
 const ENTRIES: readonly CaseFileEntry[] = [
@@ -131,6 +142,7 @@ function filesOf(doc: CaseDocument, ...more: ManifestFile[]): readonly ManifestF
     at({ is: "original", material: MINUTES }, MINUTES),
     at({ is: "extracted_text", material: MINUTES }, MINUTES_TEXT),
     at({ is: "original", material: LEASE }, LEASE),
+    at({ is: "extracted_text", material: LEASE }, LEASE_TEXT),
     ...more,
   ]);
 }
@@ -258,6 +270,8 @@ test("a part whose digest or size is not its files', and a file in a part not li
     { code: "part_differs", path: null },
   ]);
   assert.deepEqual(faults(doc, files, { parts: [{ ...part, sha256: X }] }), [{ code: "part_differs", path: null }]);
+  // A part that holds nothing is no part of the file, whether or not its digest is that of nothing.
+  assert.deepEqual(faults(doc, files, { parts: [part, partDigest([])] }), [{ code: "part_differs", path: null }]);
   const last = files.at(-1) as ManifestFile;
   const moved = [...files.slice(0, -1), { ...last, part: 2 }];
   assert.deepEqual(faults(doc, moved, { parts: [partDigest(files.slice(0, -1))] }), [
@@ -286,21 +300,51 @@ test("a file with another digest than the case states, and one the case gives no
     { is: "finding", finding: "other" },
     { is: "original", material: X },
     { is: "copy", material: MINUTES },
-    { is: "extracted_text", material: LEASE },
+    { is: "extracted_text", material: X },
     { is: "calculation_input", sha256: X },
   ] as const)
     assert.deepEqual(faults(doc, filesOf(doc, at(entry, X))), [
       { code: "file_unexplained", path: caseFilePath(entry) },
     ]);
-  // What is said not to be carried is not needed, and is unexplained where it is listed.
-  const uncarried = caseOf({
-    calculations: [calculation({ inputs: [{ name: "a", sha256: X, carried: { notCarried: MINUTES } }] })],
+});
+
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+test("the original of what travels as its fingerprint, or its text, is found under whatever path it is listed", () => {
+  const text = digest("its text");
+  const kept = document(X, "INFO-2026-0009-letter", { text, travels: { as: "fingerprint" } });
+  const materials = [...caseOf().materials, kept];
+  // What is said not to be carried is not needed, and may not be listed.
+  const named = caseOf({
+    materials,
+    calculations: [calculation({ inputs: [{ name: "a", sha256: X, carried: { notCarried: X } }] })],
   });
-  assert.deepEqual(faults(uncarried, filesOf(uncarried)), []);
-  assert.deepEqual(
-    faults(uncarried, filesOf(uncarried, at({ is: "calculation_input", sha256: X }, X)))[0]?.code,
-    "file_unexplained",
-  );
+  assert.deepEqual(faults(named, filesOf(named)), []);
+  const carried = caseOf({
+    materials,
+    calculations: [
+      calculation({
+        inputs: [
+          { name: "a", sha256: X, carried: true },
+          { name: "b", sha256: text, carried: true },
+        ],
+      }),
+    ],
+  });
+  const inputs = [X, text].map((one) => at({ is: "calculation_input", sha256: one }, one));
+  const listed = inPathOrder(inputs).map(({ path }) => ({ code: "original_listed", path }));
+  for (const doc of [named, carried]) assert.deepEqual(faults(doc, filesOf(doc, ...inputs)), listed);
+  for (const entry of [
+    { is: "original", material: X },
+    { is: "extracted_text", material: X },
+  ] as const)
+    assert.deepEqual(faults(named, filesOf(named, at(entry))), [
+      { code: "original_listed", path: caseFilePath(entry) },
+    ]);
+  // A text that something carried whole has too, or is, is that thing's own.
+  for (const own of [MINUTES, MINUTES_TEXT]) {
+    const shared = { ...named, calculations: [], materials: [...caseOf().materials, { ...kept, text: own }] };
+    assert.deepEqual(faults(shared, filesOf(shared)), []);
+  }
 });
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

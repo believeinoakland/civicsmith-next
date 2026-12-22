@@ -9,10 +9,13 @@ import {
   type ChainFacts,
   type FrozenStrength,
   freezeStrength,
+  gradeChain,
   gradeFinding,
+  type Strength,
 } from "@civicsmith/slice-basis";
 import type {
   CaseDocument,
+  CaseFinding,
   CaseLeg,
   ChainFinding,
   CheckFault,
@@ -20,6 +23,7 @@ import type {
   DocumentCheck,
   LevelSearched,
   Material,
+  NamedPerson,
   RecordCheck,
   SearchOutcome,
   Sentence,
@@ -30,10 +34,11 @@ import { LEVELS } from "./content.ts";
 import { lensFingerprint } from "./digests.ts";
 import { caseEvidence } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
-import { capturesOf, chainFacts, type Lists, listsOf, materialsOf } from "./facts.ts";
+import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { checkSentences } from "./sentences.ts";
 import { plain } from "./stated.ts";
+import { onlySeen } from "./visible.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
 type Part = "account" | StatementKind;
@@ -47,7 +52,7 @@ const STATEMENTS: readonly StatementKind[] = [
   "acknowledgment",
   "what_changed",
 ];
-const blank = (text: string): boolean => plain(text) === "";
+const blank = (text: string): boolean => plain(onlySeen(text)) === "";
 
 type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly place: number };
 
@@ -61,8 +66,11 @@ class Reading {
   /** The legs of every finding a relied-on one comes to rest on, itself among them, to the chain's whole depth. */
   // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
   readonly reliedOn: readonly LegAt[];
+  /** Every finding that one of the case is, or comes to rest on. */
+  readonly reached: ReadonlySet<ChainFinding>;
   readonly sentences: readonly { readonly part: Part; readonly faults: readonly SentenceFault[] }[];
   readonly #resolves: (cite: Cite) => boolean;
+  readonly #strengths: ReadonlyMap<string, Strength>;
 
   constructor(doc: CaseDocument) {
     this.doc = doc;
@@ -71,16 +79,11 @@ class Reading {
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
     this.legs = doc.chain.flatMap((finding) => finding.legs.map((leg, place) => ({ finding, leg, place })));
 
-    const reached = new Set<ChainFinding>();
-    const open = doc.findings.filter(({ role }) => role === "relied_on").map(({ key }) => this.chain.get(key));
-    while (open.length > 0) {
-      const finding = open.pop();
-      if (finding === undefined || reached.has(finding)) continue;
-      reached.add(finding);
-      for (const { target } of finding.legs)
-        if (target.kind === "inquiry") open.push(this.lists.answering.get(target.inquiry));
-    }
-    this.reliedOn = this.legs.filter(({ finding }) => reached.has(finding));
+    const relied = this.#beneath(doc.findings.filter(({ role }) => role === "relied_on"));
+    this.reliedOn = this.legs.filter(({ finding }) => relied.has(finding));
+    this.reached = this.#beneath(doc.findings);
+    const graded = gradeChain(doc.method.grading, this.facts);
+    this.#strengths = graded.ok ? graded.value : new Map();
 
     const evidence = caseEvidence(doc);
     this.#resolves = (cite) => evidence.of(cite) !== null;
@@ -92,13 +95,27 @@ class Reading {
     ];
   }
 
+  /** The findings of the chain that these are and come to rest on. */
+  #beneath(findings: readonly CaseFinding[]): ReadonlySet<ChainFinding> {
+    const reached = new Set<ChainFinding>();
+    const open = findings.map(({ key }) => this.chain.get(key));
+    while (open.length > 0) {
+      const finding = open.pop();
+      if (finding === undefined || reached.has(finding)) continue;
+      reached.add(finding);
+      for (const { target } of finding.legs)
+        if (target.kind === "inquiry") open.push(this.lists.answering.get(target.inquiry));
+    }
+    return reached;
+  }
+
   resolves(cite: Cite): boolean {
     return this.#resolves(cite);
   }
 
   strengthOf(key: string): FrozenStrength | null {
-    const read = gradeFinding(this.doc.method.grading, this.facts, key);
-    return read.ok ? freezeStrength(read.value) : null;
+    const read = this.#strengths.get(key);
+    return read === undefined ? null : freezeStrength(read);
   }
 }
 
@@ -164,6 +181,36 @@ function outcomeOf({ subjects, looked, neverLooked, unidentified }: LevelSearche
   return neverLooked === subjects && unidentified === 0 ? "never_looked" : "undetermined";
 }
 
+/** Whether a document says all it must of where it came from: each hop and who made it, who wrote it, its source, and
+ *  who vouches for it. A name withheld is said by its reason. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+function saysWhence({ custody, author, source, attestations }: Material): boolean {
+  const said: string[] = [];
+  for (const { who, did } of custody) {
+    if (who === "unrecorded") return false;
+    said.push(did);
+    if ("named" in who) said.push(who.named);
+    else if ("withheld" in who) said.push(who.reason);
+    else if ("name" in who.member) said.push(who.member.name);
+  }
+  if (author !== null)
+    said.push("named" in author ? author.named : "withheld" in author ? author.reason : author.basis);
+  if (source !== null) said.push("named" in source ? source.named : source.reason);
+  if (source !== null && "citation" in source) said.push(source.citation);
+  for (const one of attestations) {
+    if (one.by === "member" && "name" in one.credit) said.push(one.credit.name);
+    if (one.by === "timestamp") said.push(one.authority);
+    if (one.by === "archive") said.push(one.locator);
+  }
+  return custody.length > 0 && !said.some(blank);
+}
+
+// What a person may be named for that the case itself has to show.
+const SHOWN: readonly NamedPerson["basis"][] = ["act", "position", "tie", "interest"];
+
 const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Place[]>> = {
   no_relied_on_finding: ({ doc }) => (doc.findings.some(({ role }) => role === "relied_on") ? [] : [{}]),
 
@@ -197,16 +244,40 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map((one) => at(one)),
   ],
 
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  // canon:md8pv8 — Nothing crosses to the public outside a signed case
+  evidence_unreached: ({ doc, lists, legs, reached }) => {
+    const calculations = new Set<string>();
+    const materials = new Set<Material>();
+    const documents = new Set<string>();
+    for (const { finding, leg } of legs) {
+      if (!reached.has(finding)) continue;
+      if (leg.target.kind === "calculation") {
+        if (calculations.has(leg.target.calculation)) continue;
+        calculations.add(leg.target.calculation);
+      }
+      for (const material of materialsOf(lists, leg)) materials.add(material);
+      // A leg that can name no capture still names its document.
+      if ("version" in leg && capturesOf(leg).length === 0) documents.add(leg.target.document);
+    }
+    return [
+      ...doc.chain.filter((one) => !reached.has(one)).map(({ key }) => ({ finding: key })),
+      ...doc.materials
+        .filter((one) => !materials.has(one) && !documents.has(one.document))
+        .map(({ sha256: material }) => ({ material })),
+      ...doc.calculations.filter(({ calculation }) => !calculations.has(calculation)).map(() => ({})),
+    ];
+  },
+
   grounds_malformed: ({ doc }) =>
     doc.chain.flatMap(({ key, legs, grounds }) => {
-      const labels = grounds.map(({ label }) => label);
-      const unsound =
-        new Set(labels).size !== labels.length ||
-        labels.some((label) => !legs.some(({ role, ground }) => role === "supports" && ground === label));
+      const labels = new Set(grounds.map(({ label }) => label));
+      const supported = new Set(legs.filter(({ role }) => role === "supports").map(({ ground }) => ground));
+      const unsound = labels.size !== grounds.length || [...labels].some((label) => !supported.has(label));
       return [
         ...(unsound ? [{ finding: key }] : []),
         ...legs.flatMap(({ role, ground }, leg) =>
-          ground !== null && (role === "cuts_against" || !labels.includes(ground)) ? [{ finding: key, leg }] : [],
+          ground !== null && (role === "cuts_against" || !labels.has(ground)) ? [{ finding: key, leg }] : [],
         ),
       ];
     }),
@@ -215,7 +286,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     doc.findings
       .filter(({ key, sha256: stated }) => {
         const finding = chain.get(key);
-        return finding !== undefined && sha256(writeFinding(finding)) !== stated;
+        return finding !== undefined && sha256(writeFinding(finding, doc.format)) !== stated;
       })
       .map(({ key }) => ({ finding: key })),
 
@@ -264,6 +335,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       const captures = capturesOf(leg);
       // A leg that can name no capture still names its document.
       if ("version" in leg && captures.length === 0) return documents.has(leg.target.document) ? [] : [at(one)];
+      if (("standard" in leg || "occurrence" in leg || "connection" in leg) && captures.length === 0) return [at(one)];
       return captures
         .filter((capture) => {
           const material = lists.materials.get(capture);
@@ -292,36 +364,47 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map((one) => at(one));
   },
 
-  material_not_presentable: ({ lists, reliedOn }) =>
-    reliedOn.flatMap((one) =>
+  material_not_presentable: ({ doc, lists, legs, reliedOn }) => [
+    ...reliedOn.flatMap((one) =>
       materialsOf(lists, one.leg)
         .filter(({ travels }) => travels.as === "fingerprint")
         .map(({ sha256: material }) => at(one, material)),
     ),
-
-  original_carried: ({ doc }) =>
-    doc.materials
-      .filter(
-        ({ is, travels }) =>
-          (is === "photo" && travels.as !== "photo_copy" && travels.as !== "fingerprint") ||
-          (is === "member_document" && travels.as !== "cleaned_copy" && travels.as !== "fingerprint"),
-      )
+    // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+    ...doc.materials
+      .filter(({ is, travels: { as } }) => (is === "document" || is === "observation") && as.endsWith("_copy"))
       .map(({ sha256: material }) => ({ material })),
+    // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+    ...legs.flatMap((one) => {
+      const quoted = "passages" in one.leg ? one.leg.passages.filter((passage) => !blank(passage.quoted)) : [];
+      return [...new Set(quoted.map(({ capture }) => capture))]
+        .filter((capture) => {
+          const material = lists.materials.get(capture);
+          return material !== undefined && material.travels.as === "whole" && material.text === null;
+        })
+        .map((capture) => at(one, capture));
+    }),
+  ],
+
+  original_carried: ({ doc }) => {
+    const withheld = withheldDigests(doc);
+    const carried = doc.calculations.flatMap(({ inputs }) =>
+      inputs.flatMap((input) => (input.carried === true ? (withheld.get(input.sha256) ?? []) : [])),
+    );
+    return [
+      ...doc.materials
+        .filter(
+          ({ is, travels }) =>
+            (is === "photo" && travels.as !== "photo_copy" && travels.as !== "fingerprint") ||
+            (is === "member_document" && travels.as !== "cleaned_copy" && travels.as !== "fingerprint"),
+        )
+        .map(({ sha256: material }) => ({ material })),
+      ...[...new Set(carried)].map(({ sha256: material }) => ({ material })),
+    ];
+  },
 
   custody_incomplete: ({ doc }) =>
-    doc.materials
-      .filter(
-        ({ custody }) =>
-          custody.length === 0 ||
-          custody.some(
-            ({ who }) =>
-              who === "unrecorded" ||
-              ("named" in who && blank(who.named)) ||
-              ("withheld" in who && blank(who.reason)) ||
-              ("member" in who && "name" in who.member && blank(who.member.name)),
-          ),
-      )
-      .map(({ sha256: material }) => ({ material })),
+    doc.materials.filter((one) => !saysWhence(one)).map(({ sha256: material }) => ({ material })),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
     reliedOn
@@ -381,7 +464,22 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...items.flatMap(({ source }) =>
         source === "team_record" || lists.materials.has(source.material) ? [] : [{ material: source.material }],
       ),
-      ...doc.people.filter(({ cites }) => !cites.every((cite) => reading.resolves(cite))).map(() => ({})),
+      ...doc.people
+        .filter(
+          ({ name, basis, cites }) =>
+            blank(name) ||
+            (cites.length === 0 && SHOWN.includes(basis)) ||
+            !cites.every((cite) => reading.resolves(cite)),
+        )
+        .map(() => ({})),
+      ...doc.calculations.flatMap(({ inputs }) =>
+        inputs.flatMap(({ sha256: input, carried }) => {
+          if (carried === true) return [];
+          const material = lists.materials.get(carried.notCarried);
+          const isOf = material !== undefined && (material.sha256 === input || material.text === input);
+          return isOf && material.travels.as !== "whole" ? [] : [{ material: carried.notCarried }];
+        }),
+      ),
     ];
   },
 

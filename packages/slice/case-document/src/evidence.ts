@@ -28,6 +28,9 @@ function printed(value: JsonValue): readonly string[] {
   return (Array.isArray(value) ? value : Object.values(value)).flatMap((one) => printed(one as JsonValue));
 }
 
+/** An edition's number with what it numbers, so that it bears out no amount. */
+const editionNumber = (edition: number): string => `edition ${edition}`;
+
 const editionTexts = (say: Say, edition: CitedEdition): readonly string[] => [
   edition.address,
   strengthWords(say, edition.strength),
@@ -48,25 +51,46 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
           else held.push(passage.quoted);
         }
 
+  // Any number of legs may rest on one finding or one calculation. Each is given the same list, which whoever checks
+  // sentences then reads once.
+  const ofFindings = new Map<ChainFinding, readonly string[]>();
   const findingTexts = (finding: ChainFinding): readonly string[] => {
+    const known = ofFindings.get(finding);
+    if (known !== undefined) return known;
     const strength = strengths.get(finding.key);
-    return [finding.question, finding.claim, ...(strength === undefined ? [] : [strengthWords(say, strength)])];
+    const made = [finding.question, finding.claim, ...(strength === undefined ? [] : [strengthWords(say, strength)])];
+    ofFindings.set(finding, made);
+    return made;
   };
+  const ofCalculations = new Map<string, readonly string[]>();
   const calculationTexts = (id: string): readonly string[] | null => {
+    const known = ofCalculations.get(id);
+    if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);
-    return calculation === undefined ? null : [calculation.question, ...printed(calculation.results)];
+    if (calculation === undefined) return null;
+    const made = [calculation.question, ...printed(calculation.results)];
+    ofCalculations.set(id, made);
+    return made;
   };
+  // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
+  // canon:enk06k — Only a concluded finding may be a member of a case
+  const claimOf = (finding: ChainFinding): Evidence["claim"] => ({ text: finding.claim, adopted: true });
   /** What a leg states of the thing it rests on; for a finding or a calculation of the case, what stands there. */
   const legTexts = (leg: CaseLeg): readonly string[] => {
     if ("passages" in leg) return leg.passages.map((passage) => passage.quoted);
     if ("published" in leg)
-      return [leg.target.case, String(leg.target.edition), leg.target.finding, ...editionTexts(say, leg.published)];
+      return [
+        leg.target.case,
+        editionNumber(leg.target.edition),
+        leg.target.finding,
+        ...editionTexts(say, leg.published),
+      ];
     if ("accepted" in leg) {
       const { accepted } = leg;
       return [
         accepted.team,
         accepted.case,
-        String(accepted.edition),
+        editionNumber(accepted.edition),
         leg.target.finding,
         say(`accepted.${accepted.recreated}`),
         ...accepted.missing,
@@ -114,13 +138,15 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "finding": {
         const finding = chain.get(cite.finding);
         if (finding === undefined) return null;
-        // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
-        // canon:enk06k — Only a concluded finding may be a member of a case
-        return { texts: findingTexts(finding), claim: { text: finding.claim, adopted: true }, role: null };
+        return { texts: findingTexts(finding), claim: claimOf(finding), role: null };
       }
       case "leg": {
         const leg = chain.get(cite.finding)?.legs[cite.leg];
-        return leg === undefined ? null : { texts: legTexts(leg), claim: null, role: leg.role };
+        if (leg === undefined) return null;
+        // A leg on a finding holds what that finding claims, so a sentence may no more deny it here than there.
+        // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+        const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
+        return { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
       }
       case "material": {
         const material = lists.materials.get(cite.material);
@@ -174,7 +200,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         const { previous } = document;
         if (previous === null) return null;
         return texts(
-          String(previous.edition),
+          editionNumber(previous.edition),
           previous.title,
           previous.preparedAt,
           ...previous.findings.flatMap(({ claim, role, strength }) => [

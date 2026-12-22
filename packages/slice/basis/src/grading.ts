@@ -13,7 +13,7 @@ import type {
   LegFacts,
   Strength,
 } from "../contract.ts";
-import { readStrength } from "./method-1.ts";
+import { strengthReader } from "./method-1.ts";
 import { accept, refuse } from "./values.ts";
 
 export { DEPTH_BOUND } from "./method-1.ts";
@@ -21,11 +21,19 @@ export { DEPTH_BOUND } from "./method-1.ts";
 // Every version ever published, oldest first, each with its own arithmetic. None is ever taken out.
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 const METHODS: Readonly<
-  Record<GradingVersion, (facts: ChainFacts, finding: string, legs: readonly LegFacts[]) => Omit<Strength, "version">>
-> = { "civicsmith-grading/1": readStrength };
+  Record<
+    GradingVersion,
+    (
+      facts: ChainFacts,
+      findings: readonly string[],
+    ) => (finding: string, legs: readonly LegFacts[]) => Omit<Strength, "version">
+  >
+> = { "civicsmith-grading/1": strengthReader };
 
 export const GRADING_VERSION: GradingVersion = "civicsmith-grading/1";
 export const GRADING_VERSIONS: readonly GradingVersion[] = Object.freeze(Object.keys(METHODS) as GradingVersion[]);
+
+const versionOf = (version: string): GradingVersion | undefined => GRADING_VERSIONS.find((one) => one === version);
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export function gradeFinding(
@@ -33,11 +41,22 @@ export function gradeFinding(
   facts: ChainFacts,
   finding: string,
 ): Outcome<Strength, GradingVersionUnknown | FindingNotGiven> {
-  const named = GRADING_VERSIONS.find((one) => one === version);
+  const named = versionOf(version);
   if (named === undefined) return refuse("grading_version_unknown");
   const legs = facts.get(finding);
   if (legs === undefined) return refuse("finding_not_given");
-  return accept({ version: named, ...METHODS[named](facts, finding, legs) });
+  return accept({ version: named, ...METHODS[named](facts, [finding])(finding, legs) });
+}
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+export function gradeChain(
+  version: string,
+  facts: ChainFacts,
+): Outcome<ReadonlyMap<string, Strength>, GradingVersionUnknown> {
+  const named = versionOf(version);
+  if (named === undefined) return refuse("grading_version_unknown");
+  const read = METHODS[named](facts, [...facts.keys()]);
+  return accept(new Map([...facts].map(([finding, legs]) => [finding, { version: named, ...read(finding, legs) }])));
 }
 
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger

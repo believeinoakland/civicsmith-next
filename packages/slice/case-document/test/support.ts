@@ -66,6 +66,7 @@ export const KEY = normalizeKey("AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8
 export const MINUTES = digest("the minutes");
 export const LEASE = digest("the lease");
 export const MINUTES_TEXT = digest("the minutes, as text");
+export const LEASE_TEXT = digest("the lease, as text");
 export const PAGE_3 = extent({ kind: "pdf-page", ref: "page 4", page: 3 });
 
 export const passage = (capture: Sha256Hex, quoted: string, over: Partial<CitedPassage> = {}): CitedPassage => {
@@ -199,7 +200,7 @@ export function caseOf(over: Partial<CaseDocument> = {}): CaseDocument {
     chain: [finding()],
     materials: [
       document(MINUTES, MINUTES_ID, { text: MINUTES_TEXT }),
-      document(LEASE, LEASE_ID, { title: "Lease 12", author: { named: "Port Counsel" } }),
+      document(LEASE, LEASE_ID, { title: "Lease 12", text: LEASE_TEXT, author: { named: "Port Counsel" } }),
     ],
     calculations: [],
     searched: {
@@ -226,7 +227,13 @@ export function member(doc: CaseDocument, key: string, role: "relied_on" | "supp
   assert.ok(found);
   const read = gradeFinding(doc.method.grading, chainFacts(doc), key);
   assert.ok(read.ok);
-  return { key, role, edition: 1, sha256: sha256(writeFinding(found)), strength: freezeStrength(read.value) };
+  return {
+    key,
+    role,
+    edition: 1,
+    sha256: sha256(writeFinding(found, doc.format)),
+    strength: freezeStrength(read.value),
+  };
 }
 
 /** Whether a check found a fault, and each fault's place without what it leaves `null`. */

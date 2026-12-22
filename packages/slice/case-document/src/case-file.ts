@@ -22,6 +22,7 @@ import type {
   ManifestMalformed,
 } from "../contract.ts";
 import { caseFormat, caseId, isFindingKey, teamSlug } from "./document-shape.ts";
+import { withheldDigests } from "./facts.ts";
 import { CASE_LIMITS, formatOf, parseJson, pastBound } from "./format.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digest, isRow, list, matching, object, ordinal, type Shape, text } from "./shape.ts";
@@ -175,18 +176,6 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
   return needed;
 }
 
-/** The digests that may stand under no path: the original of each thing that travels as a copy, and its text. A text
- *  that something carried whole has too is that thing's own. */
-// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function withheldBy({ materials }: CaseDocument): ReadonlySet<Sha256Hex> {
-  const copied = materials.filter(({ travels }) => travels.as === "photo_copy" || travels.as === "cleaned_copy");
-  const withheld = new Set(
-    copied.flatMap(({ sha256: original, text: read }) => (read === null ? [original] : [original, read])),
-  );
-  for (const { travels, text: read } of materials) if (travels.as === "whole" && read !== null) withheld.delete(read);
-  return withheld;
-}
-
 export function checkManifest(manifest: Manifest, document: CaseDocument, sha: Sha256Hex): readonly ManifestFault[] {
   const faults: ManifestFault[] = [];
   const fault = (code: ManifestFaultCode, path: string | null): void => {
@@ -217,15 +206,14 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
   for (const [place, files] of parts.entries()) {
     const read = partDigest(files);
     const stated = manifest.parts[place];
-    if (read.sha256 !== stated?.sha256 || read.bytes !== stated.bytes) fault("part_differs", null);
+    if (files.length === 0 || read.sha256 !== stated?.sha256 || read.bytes !== stated.bytes)
+      fault("part_differs", null);
   }
 
   const needed = neededBy(document, sha);
-  const withheld = withheldBy(document);
-  const copied = new Set(
-    document.materials
-      .filter(({ travels }) => travels.as === "photo_copy" || travels.as === "cleaned_copy")
-      .map(({ sha256: material }) => material),
+  const withheld = withheldDigests(document);
+  const notWhole = new Set(
+    document.materials.filter(({ travels }) => travels.as !== "whole").map(({ sha256: material }) => material),
   );
   for (const path of needed.keys()) if (!listed.has(path)) fault("file_missing", path);
   for (const { path, sha256: digestOf } of manifest.files) {
@@ -236,7 +224,7 @@ export function checkManifest(manifest: Manifest, document: CaseDocument, sha: S
     }
     const ofOriginal =
       (entry.is === "original" || entry.is === "extracted_text" || entry.is === "container") &&
-      copied.has(entry.material);
+      notWhole.has(entry.material);
     if (withheld.has(digestOf) || ofOriginal) fault("original_listed", path);
     else if (!needed.has(path)) fault("file_unexplained", path);
     else {

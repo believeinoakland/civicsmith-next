@@ -65,6 +65,20 @@ export function materialsOf(lists: Lists, leg: CaseLeg): readonly Material[] {
   return capturesOf(leg).flatMap((capture) => lists.materials.get(capture) ?? []);
 }
 
+/** The digests that no file may be carried under: the original of each thing that travels as a copy or as its
+ *  fingerprint, and its text. What something carried whole is, or has as its text, is that thing's own. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+export function withheldDigests({ materials }: CaseDocument): ReadonlyMap<Sha256Hex, Material> {
+  const digestsOf = ({ sha256, text }: Material): readonly Sha256Hex[] => (text === null ? [sha256] : [sha256, text]);
+  const withheld = new Map<Sha256Hex, Material>();
+  for (const one of materials)
+    if (one.travels.as !== "whole") for (const digest of digestsOf(one)) withheld.set(digest, one);
+  for (const one of materials)
+    if (one.travels.as === "whole") for (const digest of digestsOf(one)) withheld.delete(digest);
+  return withheld;
+}
+
 /** The level of the member who vouches for a document or observation: of several, the one that says most. */
 const creditOf = (material: Material): CreditLevel | null =>
   material.attestations
@@ -97,7 +111,8 @@ export function chainFacts(document: CaseDocument): ChainFacts {
         (least, level) => (least === null || LEVELS.indexOf(level) < LEVELS.indexOf(least) ? level : least),
         null,
       );
-    const unlisted = "version" in leg && materials.length < Math.max(1, capturesOf(leg).length);
+    const held = "version" in leg || "standard" in leg || "occurrence" in leg || "connection" in leg;
+    const unlisted = held && materials.length < Math.max(1, capturesOf(leg).length);
     return {
       kind: leg.target.kind,
       role: leg.role,

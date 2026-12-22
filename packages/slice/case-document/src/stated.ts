@@ -19,20 +19,75 @@ export const plain = (text: string): string =>
     .trim();
 
 const WORD = /[\p{Lu}\p{Ll}\p{Nd}]/u;
+/** A word, or one mark or letter that is part of none. */
+const TOKEN = /[\p{Lu}\p{Ll}\p{Nd}]+|\S/gu;
 
-/** Whether a text holds another whole: what stands against either end of it is not more of the same word. */
+/** An instant with its time set apart from its date, as a sentence would write it. */
+const timeApart = (text: string): string => text.replace(/(\d)T(?=\d{2}:\d{2})/g, "$1 ");
+
+/** Whether a part of a text, found at a place, is whole there: neither end of it is met by more of the same word. */
+function wholeAt(text: string, part: string, at: number): boolean {
+  const before = text[at - 1];
+  const after = text[at + part.length];
+  return (
+    !(before !== undefined && WORD.test(part[0] as string) && WORD.test(before)) &&
+    !(after !== undefined && WORD.test(part[part.length - 1] as string) && WORD.test(after))
+  );
+}
+
+/** Whether a text holds another whole. */
 export function holds(text: string, part: string): boolean {
   if (part === "") return false;
-  const first = WORD.test(part[0] as string);
-  const last = WORD.test(part[part.length - 1] as string);
-  for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + 1)) {
-    const before = text[at - 1];
-    const after = text[at + part.length];
-    if (first && before !== undefined && WORD.test(before)) continue;
-    if (last && after !== undefined && WORD.test(after)) continue;
-    return true;
-  }
+  for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + 1))
+    if (wholeAt(text, part, at)) return true;
   return false;
+}
+
+/** Texts asked for many parts, each as `holds` answers. A part is looked for only where the rarest of its words stands,
+ *  so that many sentences over a long text do not each read it through. */
+export class Phrases {
+  readonly #text: string;
+  readonly #asked = new Map<string, boolean>();
+  #places: ReadonlyMap<string, readonly number[]> | null = null;
+
+  /** Takes texts that `plain` made ready, which hold no line break, so no part is found across two of them. */
+  constructor(texts: readonly string[]) {
+    this.#text = texts.join("\n");
+  }
+
+  holds(part: string): boolean {
+    const known = this.#asked.get(part);
+    if (known !== undefined) return known;
+    const answer = this.#find(part);
+    this.#asked.set(part, answer);
+    return answer;
+  }
+
+  #find(part: string): boolean {
+    this.#places ??= Phrases.#placesIn(this.#text);
+    let rarest: { readonly places: readonly number[]; readonly from: number } | null = null;
+    for (const { 0: token, index } of part.matchAll(TOKEN)) {
+      const places = this.#places.get(token);
+      if (places === undefined) return false;
+      if (rarest === null || places.length < rarest.places.length) rarest = { places, from: index };
+    }
+    if (rarest === null) return false;
+    const { places, from } = rarest;
+    return places.some((place) => {
+      const at = place - from;
+      return at >= 0 && this.#text.startsWith(part, at) && wholeAt(this.#text, part, at);
+    });
+  }
+
+  static #placesIn(text: string): ReadonlyMap<string, readonly number[]> {
+    const places = new Map<string, number[]>();
+    for (const { 0: token, index } of text.matchAll(TOKEN)) {
+      const held = places.get(token);
+      if (held === undefined) places.set(token, [index]);
+      else held.push(index);
+    }
+    return places;
+  }
 }
 
 // ---- quotations ----
@@ -45,7 +100,7 @@ const QUOTATION =
 /** The quotations a text makes, each without the stop a sentence puts inside the closing mark. */
 function quotationsIn(text: string): readonly string[] {
   return [...text.matchAll(QUOTATION)]
-    .map((found) => plain(found.slice(1).find((one) => one !== undefined) ?? "").replace(/[.,]$/, ""))
+    .map((found) => timeApart(plain(found.slice(1).find((one) => one !== undefined) ?? "")).replace(/[.,]$/, ""))
     .filter((words) => words !== "");
 }
 
@@ -64,8 +119,17 @@ type Named = Readonly<Record<string, string | undefined>>;
 const two = (digits: string): string => digits.padStart(2, "0");
 const monthOf = (word: string): string => two(String(MONTHS.indexOf(word.slice(0, 3).toLowerCase()) + 1));
 
-/** Each way a date is written, and the days, months or years it may name: `2024-03-05`, `2024-03`, `2024`, `--03-05`
- *  for a day with no year and `--03` for a month with none. The first that fits is taken. */
+/** The times a clock's reading may name: `T14:30`; and, where neither half of the day is said, `t02:30` for either. */
+function clock(hour: string, rest: string, half: string | undefined): readonly string[] {
+  const at = Number(hour);
+  if (half === undefined) return [`T${two(hour)}${rest}`, ...(at >= 1 && at <= 12 ? [`t${two(hour)}${rest}`] : [])];
+  if (at < 1 || at > 12) return [`T${two(hour)}${rest}`];
+  return [`T${two(String((at % 12) + (half.toLowerCase() === "p" ? 12 : 0)))}${rest}`];
+}
+
+/** Each way a date or a time of day is written, and the days, months, years or times it may name: `2024-03-05`,
+ *  `2024-03`, `2024`, `--03-05` for a day with no year, `--03` for a month with none, and a time as `clock` gives it.
+ *  The first that fits is taken. */
 const DATES: readonly {
   readonly group: string;
   readonly form: string;
@@ -122,6 +186,17 @@ const DATES: readonly {
     form: `(?<y9>${YEAR})-(?<z9>\\d{2})(?![\\p{Nd}-])`,
     read: ({ y9, z9 }) => [`${y9}/${(y9 as string).slice(0, 2)}${z9}`],
   },
+  // A time of day is no count: `10:30` bears out neither ten nor thirty of anything.
+  {
+    group: "h10",
+    form: `(?<h10>[01]?\\d|2[0-3]):(?<i10>[0-5]\\d)(?::(?<s10>[0-5]\\d)(?:\\.\\d+)?)?(?:Z(?!\\p{L})| ?(?<p10>[apAP])\\.?[mM](?!\\p{L})\\.?)?(?![\\p{Nd}:])`,
+    read: ({ h10, i10, s10, p10 }) => clock(h10 as string, `:${i10}${s10 === undefined ? "" : `:${s10}`}`, p10),
+  },
+  {
+    group: "h11",
+    form: `(?<h11>0?[1-9]|1[0-2]) ?(?<p11>[apAP])\\.?[mM](?!\\p{L})\\.?`,
+    read: ({ h11, p11 }) => clock(h11 as string, ":00", p11),
+  },
   { group: "y0", form: `(?<y0>${YEAR})(?![\\p{L}\\p{Nd}%])(?![.,]\\p{Nd})`, read: ({ y0 }) => [y0 as string] },
 ];
 const DATE = new RegExp(`${EDGE}(?:${DATES.map(({ form }) => form).join("|")})`, "gu");
@@ -148,8 +223,17 @@ function datesIn(text: string): readonly Dated[] {
   return found;
 }
 
-/** Every way a date in the evidence may be spoken of: itself, its month, its year, and its day or month alone. */
+/** Every way a date in the evidence may be spoken of: itself, its month, its year, and its day or month alone; and a
+ *  time, itself, without its seconds, and without the half of the day it is in. */
 function spokenOf(day: string): readonly string[] {
+  const time = /^T(\d{2})(:\d{2})(:\d{2})?$/.exec(day);
+  if (time !== null) {
+    const [, hour = "", minute = "", second] = time;
+    const either = `t${two(String(Number(hour) % 12 || 12))}`;
+    const ends = second === undefined ? [minute] : [minute, `${minute}${second}`];
+    return ends.flatMap((end) => [`T${hour}${end}`, `${either}${end}`]);
+  }
+  if (day.startsWith("t")) return [];
   const [, year, month, date] = /^(\d{4})?(?:-)?(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(day) ?? [];
   if (day.includes("/")) return [day, ...day.split("/")];
   return [
@@ -163,7 +247,8 @@ function spokenOf(day: string): readonly string[] {
 
 // ---- figures ----
 
-/** One reading of a figure: its value in one spelling, and its unit, `percent` or a currency's code. */
+/** One reading of a figure: its value in one spelling, and its unit: `percent`, a currency's code, or `edition` for the
+ *  number of one, which is a name and no amount. */
 type Reading = { readonly value: string; readonly unit: string | null };
 type Figure = { readonly said: string; readonly readings: readonly Reading[] };
 
@@ -186,6 +271,10 @@ const MONEY_WORD = "(?:dollars?|euros?|pounds?|cents?)";
 const IN_DIGITS = `(?:(?<sign>[$€£¥]|(?:USD|EUR|GBP|CAD|AUD) )\\s?)?(?<digits>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)(?:(?<short>k|mn?|bn?)(?![\\p{L}\\p{Nd}])|[ -]?(?<scale>${SCALE})\\b)?(?<unit>\\s?%|[ -](?:percent|per cent|${MONEY_WORD})\\b)?`;
 const IN_WORDS = `(?<words>\\b${NUMBER_WORD}(?:(?:(?<=hundred|thousand|million|billion) and |[ -])${NUMBER_WORD})*\\b)(?<unitWord>[ -](?:percent|per cent|${MONEY_WORD})\\b)?`;
 const FIGURE = new RegExp(`${IN_DIGITS}|${IN_WORDS}`, "giu");
+
+const EDITION = "edition";
+const ofEdition = (text: string, from: number): boolean =>
+  /(?<!\p{L})edition (?:no\. |number )?$/iu.test(text.slice(Math.max(0, from - 17), from));
 
 const value = (text: string): string | null => {
   const read = parseDecimal(text);
@@ -248,7 +337,9 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
       if (all || amounts)
         found.push({
           said: match[0],
-          readings: [{ value: String(wordsValue(words)), unit: unitOf(unitWord) }],
+          readings: [
+            { value: String(wordsValue(words)), unit: unitOf(unitWord) ?? (ofEdition(text, from) ? EDITION : null) },
+          ],
         });
       continue;
     }
@@ -259,8 +350,9 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     // A letter that stands for a scale does so only of money: `5m` may be five metres.
     const scaled = scale ?? (short !== undefined && sign !== undefined ? short : "");
     const core = (digits as string).startsWith(".") ? `0${digits}` : (digits as string);
-    const read = inDigits(core, scaled, unitOf(unit), sign ?? "");
-    if (read === null) continue;
+    const amount = inDigits(core, scaled, unitOf(unit), sign ?? "");
+    if (amount === null) continue;
+    const read = amount.unit === null && scaled === "" && ofEdition(text, from) ? { ...amount, unit: EDITION } : amount;
     written.push({ said: match[0].trim(), from, to, core, scale: scaled, unit: read.unit });
     found.push({ said: match[0].trim(), readings: [read] });
   }
@@ -389,16 +481,25 @@ export type Stated = {
   readonly own: string;
 };
 
+/** A text without the half of the day its times are in, which is written in capitals and names nobody. */
+const withoutHalves = (text: string): string => text.replace(/(\d) ?[ap]\.?m(?!\p{L})(\.?)/giu, "$1$2");
+
 export function statedIn(text: string): Stated {
-  const own = plain(text.replace(QUOTATION, " , "));
+  const own = timeApart(plain(text.replace(QUOTATION, " , ")));
   const dates = [...datesIn(own)].sort((a, b) => a.from - b.from);
-  return { quotations: quotationsIn(text), dates, figures: figuresIn(own, dates, false), names: namesIn(own), own };
+  return {
+    quotations: quotationsIn(text),
+    dates,
+    figures: figuresIn(own, dates, false),
+    names: namesIn(withoutHalves(own)),
+    own,
+  };
 }
 
 /** What evidence holds, ready to be asked. */
 export type Held = {
-  readonly texts: readonly string[];
-  readonly lower: readonly string[];
+  readonly texts: Phrases;
+  readonly names: Phrases;
   readonly days: ReadonlySet<string>;
   readonly figures: ReadonlyMap<string, ReadonlySet<string | null>>;
   /** Values that stand alone as a whole text, as a calculation's result is printed: such a number carries no unit and
@@ -408,11 +509,10 @@ export type Held = {
 
 const nameForm = (text: string): string => forNames(plain(text)).toLowerCase();
 
-export const namesHeld = (names: readonly string[]): readonly string[] => names.map(nameForm);
+export const namesHeld = (names: readonly string[]): Phrases => new Phrases(names.map(nameForm));
 
 export function heldIn(all: readonly string[]): Held {
-  // An instant's time stands apart from its date, as a sentence would write it.
-  const texts = all.map((text) => plain(text).replace(/(\d)T(?=\d{2}:\d{2})/g, "$1 "));
+  const texts = all.map((text) => timeApart(plain(text)));
   const days = new Set<string>();
   const figures = new Map<string, Set<string | null>>();
   const bare = new Set<string>();
@@ -429,7 +529,13 @@ export function heldIn(all: readonly string[]): Held {
     const amount = alone === undefined ? null : value(alone);
     if (amount !== null) bare.add(amount);
   }
-  return { texts, lower: texts.map((text) => forNames(text).toLowerCase()), days, figures, bare };
+  return {
+    texts: new Phrases(texts),
+    names: new Phrases(texts.map((text) => forNames(text).toLowerCase())),
+    days,
+    figures,
+    bare,
+  };
 }
 
 /** A percentage as the share it is of one: 25 as 0.25. */
@@ -446,21 +552,20 @@ function moved(written: string): string {
 const figureHeld = ({ readings }: Figure, held: readonly Held[]): boolean =>
   readings.some(({ value: amount, unit }) =>
     held.some(({ figures, bare }) => {
-      if (bare.has(amount)) return true;
+      if (unit !== EDITION && bare.has(amount)) return true;
       if (unit === "percent" && bare.has(shareOf(amount) ?? "")) return true;
       const units = figures.get(amount);
       if (units === undefined) return false;
       // An amount whose unit one side leaves out is not at odds with the other, but a percentage is no plain number.
-      return unit === null || units.has(unit) || (unit !== "percent" && units.has(null));
+      if (unit === null) return [...units].some((one) => one !== EDITION);
+      return units.has(unit) || (unit !== "percent" && units.has(null));
     }),
   );
 
 /** The first quotation, date, figure or name of a sentence that nothing it cites holds, or `null`. A name may also be
  *  among `names`. */
-export function notHeld(stated: Stated, held: readonly Held[], names: readonly string[]): string | null {
-  const quotation = stated.quotations.find(
-    (words) => !held.some(({ texts }) => texts.some((one) => holds(one, words))),
-  );
+export function notHeld(stated: Stated, held: readonly Held[], names: Phrases): string | null {
+  const quotation = stated.quotations.find((words) => !held.some(({ texts }) => texts.holds(words)));
   if (quotation !== undefined) return quotation;
   const date = stated.dates.find(
     ({ days }) =>
@@ -471,7 +576,7 @@ export function notHeld(stated: Stated, held: readonly Held[], names: readonly s
   if (figure !== undefined) return figure.said;
   const known = (part: string): boolean => {
     const words = part.toLowerCase();
-    return names.some((one) => holds(one, words)) || held.some(({ lower }) => lower.some((one) => holds(one, words)));
+    return names.holds(words) || held.some((one) => one.names.holds(words));
   };
   return stated.names.find(({ ways }) => !ways.some((parts) => parts.every(known)))?.said ?? null;
 }

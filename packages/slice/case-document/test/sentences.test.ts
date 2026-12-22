@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Cite, caseEvidence, checkSentences, type Evidence, type Sentence } from "../contract.ts";
-import { calculation, caseOf, everyForm, said } from "./support.ts";
+import { calculation, caseOf, everyForm, finding, said } from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
 const at = (finding: string): Cite => ({ to: "finding", finding });
@@ -138,6 +138,59 @@ test("a figure is the same amount however either side writes it, and an amount o
   for (const [text, held, what] of other) assert.equal(missing(text, [held]), what, `${text} ${held}`);
 });
 
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("a time of day is the same time however either side writes it, and is no count or amount", () => {
+  const night = "2024-03-03T22:30:15Z";
+  for (const [text, held] of [
+    ["It ended at 10:30.", "2024-03-03T10:30:00Z"],
+    ["It ended at 22:30:15.", night],
+    ["It ended at 10:30 p.m.", night],
+    ["It ended at 10:30.", night],
+    ["It ended at 10 AM.", "2024-03-03T10:00:00Z"],
+    ["It ended at 10 A.M. The clerk left.", "2024-03-03T10:00:00Z"],
+    ["It ended at 12:05 am.", "2024-03-03T00:05:00Z"],
+    ["It ended at 2024-03-03T22:30.", night],
+    ["It says “2024-03-03T22:30:15Z”.", night],
+    ["It ended at 10:30.", "It ended at 10:30 p.m."],
+  ] as const)
+    assert.equal(missing(text, [held]), null, `${text} ${held}`);
+  for (const [text, held, what] of [
+    ["They cast 10 votes.", "2024-03-03T10:00:00Z", "10"],
+    ["They cast 30 votes.", night, "30"],
+    ["It cost $10.", "2024-03-03T10:00:00Z", "$10"],
+    ["It ended at 10:30 a.m.", night, "10:30 a.m."],
+    ["It ended at 10:30 p.m.", "It ended at 10:30", "10:30 p.m."],
+    ["It ended at 10:31.", night, "10:31"],
+  ] as const)
+    assert.equal(missing(text, [held]), what, `${text} ${held}`);
+});
+
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("the number of an edition answers for that edition and for no amount, share or count", () => {
+  const every = everyForm();
+  const on = (cite: Cite, text: string) =>
+    checkSentences([said(text, { cites: [cite] })], caseEvidence(every)).map((fault) => fault.said);
+  const before: Cite = { to: "previous_edition" };
+  const published: Cite = { to: "leg", finding: "lease", leg: 7 };
+  const accepted: Cite = { to: "leg", finding: "lease", leg: 8 };
+  for (const [cite, text] of [
+    [before, "Edition 1 said that the lease was rushed."],
+    [published, "It rests on edition 2 of that case."],
+    [accepted, "We accepted edition number 1."],
+  ] as const)
+    assert.deepEqual(on(cite, text), [], text);
+  for (const [cite, text, what] of [
+    [before, "In all, 100% of the leases were illegal.", "100%"],
+    [before, "It cost $1.", "$1"],
+    [before, "It rose 1%.", "1%"],
+    [before, "There was 1 vote.", "1"],
+    [before, "Edition 2 said that the lease was rushed.", "2"],
+    [published, "It took 200% more.", "200%"],
+    [published, "It cost 2 dollars.", "2 dollars"],
+  ] as const)
+    assert.deepEqual(on(cite, text), [what], text);
+});
+
 test("a name is found where it stands, in its parts where a sentence joins two, and never inside another word", () => {
   const found: [string, string][] = [
     ["The clerk told Jane Doe and John Roe.", "John Roe met Jane Doe"],
@@ -212,6 +265,19 @@ test("a claim said not to be so is contradicted, in any tense and however the de
     ["Fraud", "It was not fraud."],
   ];
   for (const [claim, text] of kept) assert.deepEqual(on(claim, text), [], text);
+});
+
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+test("a finding's claim is no more denied by citing a leg that rests on the finding than by citing the finding", () => {
+  const evidence = caseEvidence(everyForm());
+  for (const cite of [
+    { to: "finding", finding: "dredging" },
+    { to: "leg", finding: "lease", leg: 5 },
+  ] as const) {
+    const on = (text: string) => checkSentences([said(text, { cites: [cite] })], evidence).map(({ code }) => code);
+    assert.deepEqual(on("The dredging did not cost nine million dollars."), ["sentence_contradicted"], cite.to);
+    assert.deepEqual(on("The dredging cost nine million dollars."), [], cite.to);
+  }
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
@@ -300,4 +366,25 @@ test("a sentence made to be slow to read is read", () => {
     one.repeat(long),
   ))
     checkSentences([said(text, { cites: [at("f1")] })], evidence());
+});
+
+test("many sentences that cite one long text are read as fast as the text and they are long", () => {
+  const words = Array.from({ length: 60_000 }, (_, place) => `Harbor${place % 5000} lease${place}`);
+  const claim = words.join(" ");
+  const doc = caseOf({ chain: [finding({ claim })] });
+  const sentences = Array.from({ length: 5_000 }, (_, place) =>
+    said(`They told Harbor${place} and “lease${place}” of it.`, { cites: [{ to: "leg", finding: "lease", leg: 0 }] }),
+  );
+  const cites: Cite[] = [{ to: "finding", finding: "lease" }];
+  const from = performance.now();
+  const faults = checkSentences(
+    sentences.map((one) => ({ ...one, cites })),
+    caseEvidence(doc),
+  );
+  assert.deepEqual(faults, []);
+  // A claim whose words repeat, looked for in a sentence that all but says it.
+  const repeated = held(["x"], { claim: { text: `${"harbor ".repeat(50_000)}lease`, adopted: true } });
+  checkSentences([said(`Not ${"harbor ".repeat(200_000)}.`, { cites })], { of: () => repeated, names: [] });
+  // Read again for each sentence, either would take minutes.
+  assert.ok(performance.now() - from < 20_000);
 });

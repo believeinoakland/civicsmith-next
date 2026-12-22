@@ -1,16 +1,33 @@
 // The complete edition, the fixed words and the method's words.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
+import { type Axis, GRADING_VERSIONS, gradeFinding, type LegFacts } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
   type CaseDocument,
+  chainFacts,
   EDITION_SECTIONS,
   fixedWords,
   gradingMethodText,
   writeCompleteEdition,
 } from "../contract.ts";
-import { caseOf, digest, document, everyForm, instant, KEY, said } from "./support.ts";
+import {
+  ANA,
+  caseOf,
+  contentLeg,
+  digest,
+  document,
+  everyForm,
+  extent,
+  finding,
+  instant,
+  KEY,
+  MINUTES,
+  MINUTES_ID,
+  member,
+  passage,
+  said,
+} from "./support.ts";
 
 const SHA = digest("the signed text");
 const words = fixedWords(CASE_FORMAT);
@@ -76,7 +93,18 @@ test("the sections stand in their order under their headings, what changed only 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
 test("nothing the document states is left out of the edition, however long", () => {
-  const doc = everyForm();
+  // Each time of the case is made another, so that one left out is missed.
+  let minute = 0;
+  const apart = (value: unknown): unknown =>
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(value)
+      ? `2026-10-01T${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute++ % 60).padStart(2, "0")}:00Z`
+      : Array.isArray(value)
+        ? value.map(apart)
+        : typeof value === "object" && value !== null
+          ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, apart(one)]))
+          : value;
+  const doc = apart(everyForm()) as CaseDocument;
+  assert.ok(minute > 20);
   const text = read(editionOf(doc));
   // What a reader is told in other words, or by the place a thing has in the page.
   const codes = new Set([
@@ -111,7 +139,6 @@ test("nothing the document states is left out of the edition, however long", () 
     "axis",
     "letter",
     "precision",
-    "portion",
   ]);
   const missing: string[] = [];
   const walk = (value: unknown, name: string, path: string): void => {
@@ -139,6 +166,49 @@ test("nothing the document states is left out of the edition, however long", () 
   assert.deepEqual(missing, []);
   const long = "word ".repeat(50_000).trim();
   assert.ok(read(editionOf(caseOf({ account: [said(long)] }))).includes(long));
+});
+
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+test("a passage is shown at the place its address names and a checker looks in, with its label beside it", () => {
+  const shown = (place: object): string => {
+    const at = extent({ ref: "page 900", ...place });
+    const leg = contentLeg(MINUTES, MINUTES_ID, "x", { passages: [passage(MINUTES, "x", { extent: at })] });
+    const text = section(editionOf(caseOf({ chain: [finding({ legs: [leg] })] })), "findings");
+    const line = text.split("\n").find((one) => one.startsWith("In document 1, at "));
+    assert.ok(line?.includes(", labeled page 900 (content address "), line);
+    return (line as string).slice("In document 1, at ".length).split(", labeled ")[0] as string;
+  };
+  const para = { kind: "doc-para", ref: "x", para: 4 };
+  const places: [object, string[]][] = [
+    [{ kind: "document" }, ["the whole document"]],
+    [{ kind: "pdf-page", page: 3 }, ["page 4"]],
+    [
+      { kind: "pdf-page", page: 3, rect: [30.5, 40, 10, 20], space: "user", run: 7 },
+      ["page 4", "10, 20 to 30.5, 40", "run 7"],
+    ],
+    [{ kind: "sheet-cell", sheet: "Rents", cell: "C7" }, ["cell C7", "sheet Rents"]],
+    [{ kind: "sheet-range", sheet: "Rents", range: "A1:B2", run: 2 }, ["cells A1:B2", "sheet Rents", "run 2"]],
+    [{ kind: "slide-shape", slide: 5, shape: 2, run: 1 }, ["slide 5", "shape 2", "run 1"]],
+    [{ ...para, ref: "page 900", run: 6 }, ["paragraph 5", "run 6"]],
+    [{ kind: "doc-table", table: 0, cell: "B3" }, ["table 1", "cell B3"]],
+    [{ kind: "image", part: "seal.png" }, ["the image seal.png"]],
+    [
+      { kind: "image", page: 1, rect: [1, 2, 3, 4], citedAs: "text" },
+      ["page 2", "1, 2 to 3, 4", "text read from the image"],
+    ],
+    [{ kind: "doc-part", part: "footnotes.xml", element: "note 9" }, ["element note 9", "footnotes.xml"]],
+    [
+      { kind: "envelope", item: "comment", part: "comments.xml", at: para, name: "Ana", n: 2 },
+      ["a comment", "named Ana", "number 3", "comments.xml", "paragraph 5"],
+    ],
+    [
+      { kind: "envelope", item: "core-property", part: "core.xml", at: null, name: "creator", n: 0 },
+      ["a property of the file", "named creator", "number 1", "core.xml"],
+    ],
+  ];
+  for (const [place, said] of places)
+    for (const one of said) assert.ok(shown(place).includes(one), `${shown(place)}: ${one}`);
+  assert.equal(new Set(places.map(([place]) => shown(place))).size, places.length);
 });
 
 // canon:58m2k2 — Every page of the complete edition carries the notice that identifies it
@@ -200,16 +270,31 @@ test("the lens opens with the acknowledgment, then the statements with their rea
 // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
 // canon:zphd5r — An unknown writer or case is stated as undetermined and counted, never as "nobody"
 test("nobody but the writer is said to have read what was left out only where no reading is in doubt", () => {
-  const on = (undetermined: number) =>
+  const on = (undetermined: number, publisher = 0) =>
     section(
       editionOf(
-        caseOf({ acknowledgments: { read: [], leftOut: { writer: 1, publisher: 0, undetermined }, draft: null } }),
+        caseOf({
+          statementWriter: { by: { level: "name", name: "Wen Tran" }, from: "draft" },
+          acknowledgments: { read: [], leftOut: { writer: 1, publisher, undetermined }, draft: null },
+        }),
       ),
       "left_out",
     );
+  // The publisher is another than the writer, and read it.
+  assert.ok(!on(0, 2).includes(words["acknowledgments.only_the_writer"]));
+  assert.ok(on(0, 2).includes(opening("acknowledgments.left_out_publisher")));
   assert.ok(on(0).includes(words["acknowledgments.only_the_writer"]));
   assert.ok(!on(1).includes(words["acknowledgments.only_the_writer"]));
   assert.ok(on(1).includes(opening("acknowledgments.left_out_undetermined")));
+});
+
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+test("everyone listed for their ties is shown, one who neither signs nor discloses any among them", () => {
+  const listed = { by: { level: "name", name: "Wen Tran" }, at: instant(), signs: false } as const;
+  const on = (ties: string[]) => section(editionOf(caseOf({ ties: [...caseOf().ties, { ...listed, ties }] })), "ties");
+  const none = words["ties.none_listed"].slice("{credit}".length).split("{")[0] as string;
+  assert.ok(on([]).includes(`Wen Tran${none}`));
+  assert.ok(!on(["A berth"]).includes(none) && on(["A berth"]).includes("A berth"));
 });
 
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
@@ -275,6 +360,198 @@ test("every version of the method has its words, which name it, and the edition 
     assert.ok(text.includes(version));
     assert.ok(section(editionOf(caseOf()), "method").includes(text.split("\n").at(-1) as string));
   }
+});
+
+const legOf = (over: Partial<LegFacts> = {}): LegFacts => ({
+  kind: "content",
+  role: "supports",
+  ground: null,
+  hunch: false,
+  own: { capture: [], connection: [{ kind: "edge", letter: "B" }] },
+  testimony: false,
+  inherits: null,
+  credit: null,
+  sourceWithheld: false,
+  independentOf: [],
+  applied: [],
+  ...over,
+});
+const connected = (letter: "A" | "B" | "C" | "D" | null, over: Partial<LegFacts> = {}): LegFacts =>
+  legOf({ own: { capture: [], connection: [{ kind: "edge", letter }] }, ...over });
+
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+test("each rule the method's words give is the one its version grades by", () => {
+  const rules = gradingMethodText("civicsmith-grading/1").split("\n");
+  /** A finding's answer on an axis, its letter or its state. */
+  const answer = (legs: LegFacts[], axis: Axis = "connection", beneath: Record<string, LegFacts[]> = {}): string => {
+    const read = gradeFinding("civicsmith-grading/1", new Map(Object.entries({ top: legs, ...beneath })), "top");
+    assert.ok(read.ok);
+    return read.value.axes[axis].letter ?? read.value.axes[axis].state;
+  };
+  const on = (finding: string, over: Partial<LegFacts> = {}) =>
+    legOf({ kind: "inquiry", inherits: { from: "finding", finding }, own: { capture: [], connection: [] }, ...over });
+  const line = (length: number) =>
+    Object.fromEntries(
+      Array.from({ length }, (_, place) => [
+        `f${place + 1}`,
+        [place + 1 === length ? connected("B") : on(`f${place + 2}`)],
+      ]),
+    );
+  const lowered = { statement: "s", effect: { did: "lowered", axis: "connection", to: "C" } } as const;
+  const aside = { statement: "s", effect: { did: "excluded" } } as const;
+  const team = { credit: "team" } as const;
+  const holds: [number, string, string, string][] = [
+    [
+      2,
+      "the weakest of them",
+      answer([
+        legOf({
+          own: {
+            capture: [],
+            connection: [
+              { kind: "edge", letter: "A" },
+              { kind: "stated", letter: "C" },
+            ],
+          },
+        }),
+      ]),
+      "C",
+    ],
+    [2, "With no bound stated it has no grade", answer([legOf()], "capture"), "unrated"],
+    [2, "has testimony at D", answer([legOf({ testimony: true })], "testimony"), "D"],
+    [2, "nothing else has testimony", answer([legOf()], "testimony"), "unrated"],
+    [2, "a leg on a document counts for nothing on that axis", answer([connected(null)]), "unrated"],
+    [
+      2,
+      "a leg on anything else is undetermined there",
+      answer([connected(null, { kind: "calculation" })]),
+      "undetermined",
+    ],
+    [2, "a hunch counts for nothing", answer([legOf({ hunch: true })]), "unrated"],
+    [3, "A as B", answer([connected("A", { sourceWithheld: true })]), "B"],
+    [3, "B as C", answer([connected("B", { sourceWithheld: true })]), "C"],
+    [3, "C as D", answer([connected("C", { sourceWithheld: true })]), "D"],
+    [4, "the grade of the finding it rests on", answer([on("f1")], "connection", line(1)), "B"],
+    [4, "unrated on an axis, the leg counts for nothing", answer([on("f1")], "capture", line(1)), "unrated"],
+    [4, "the weaker of the two counts", answer([on("f1", { own: connected("C").own })], "connection", line(1)), "C"],
+    [
+      4,
+      "an undetermined bound of its own leaves it undetermined",
+      answer([on("f1", { own: connected(null).own })], "connection", line(1)),
+      "undetermined",
+    ],
+    [4, "followed to six deep, counting the one being graded", answer([on("f1")], "connection", line(5)), "B"],
+    [4, "past that", answer([on("f1")], "connection", line(6)), "undetermined"],
+    [4, "rest on each other in a circle", answer([on("f1")], "connection", { f1: [on("top")] }), "undetermined"],
+    [5, "to the letter it names", answer([connected("A", { applied: [lowered] })]), "C"],
+    [5, "never raises it", answer([connected("D", { applied: [lowered] })]), "D"],
+    [5, "sets the leg aside", answer([connected("A", { applied: [aside] })]), "unrated"],
+    [6, "credited only to the team or the project", answer([connected("B", team)]), "unrated"],
+    [6, "already D before rule 3", answer([connected("D", { sourceWithheld: true })]), "unrated"],
+    [
+      6,
+      "another leg of the same finding bears the leg out",
+      answer([connected("C", { ...team, independentOf: [1] }), connected("A")]),
+      "C",
+    ],
+    [
+      6,
+      "rests on a document or observation",
+      answer([connected("C", { ...team, independentOf: [1] }), connected("A", { kind: "standard" })]),
+      "A",
+    ],
+    [
+      6,
+      "without having to be borne out there",
+      answer([connected("C", { ...team, independentOf: [1] }), connected("A", { ...team, independentOf: [0] })]),
+      "unrated",
+    ],
+    [
+      7,
+      "as strong as the weakest of them that counts",
+      answer([connected("A"), connected("C"), connected("D", { hunch: true })]),
+      "C",
+    ],
+    [
+      7,
+      "the weaker of the needed legs and the strongest set",
+      answer([connected("B"), connected("A", { ground: "x" }), connected("D", { ground: "y" })]),
+      "B",
+    ],
+    [
+      8,
+      "undetermined where the needed legs are",
+      answer([connected(null, { kind: "standard" }), connected("A", { ground: "x" })]),
+      "undetermined",
+    ],
+    [
+      8,
+      "no set is graded and one is undetermined",
+      answer([connected("A"), connected(null, { kind: "standard", ground: "x" })]),
+      "undetermined",
+    ],
+    [
+      8,
+      "leaves the answer as it is",
+      answer([connected("B", { ground: "x" }), connected(null, { kind: "standard", ground: "y" })]),
+      "B",
+    ],
+    [9, "no part of any answer", answer([connected("B"), connected("D", { role: "cuts_against" })]), "B"],
+  ];
+  for (const [rule, words, given, expected] of holds) {
+    const text = rules[rule] as string;
+    assert.ok(text.startsWith(`${rule}. `) && text.includes(words), `${rule}: ${words}`);
+    assert.equal(given, expected, `${rule}: ${words}`);
+  }
+
+  // What the words say of several who vouch, and of several documents, is how the case's own facts are read.
+  const vouched = (...levels: ("team" | "name")[]) =>
+    levels.map(
+      (level) => ({ by: "member", at: instant(), credit: level === "name" ? ANA : { level }, signed: null }) as const,
+    );
+  const [other, third] = [digest("another"), digest("a third")];
+  const strength = (first: ("team" | "name")[], second: ("team" | "name")[] | null) => {
+    const connection = everyForm().chain[0]?.legs[11];
+    assert.ok(connection && "connection" in connection);
+    const heldIn = second === null ? [other] : [other, third];
+    const doc = caseOf({
+      findings: [],
+      chain: [finding({ legs: [{ ...connection, connection: { ...connection.connection, heldIn } }] })],
+      materials: [
+        document(other, "INFO-2026-0011-another", { attestations: vouched(...first) }),
+        document(third, "INFO-2026-0012-third", { attestations: vouched(...(second ?? [])) }),
+      ],
+    });
+    assert.ok(chainFacts(doc).has("lease"));
+    return member(doc, "lease").strength.connection.letter;
+  };
+  assert.ok(rules[6]?.includes("it is enough that one of them is credited by a name of their own or one they chose"));
+  assert.deepEqual([strength(["team"], null), strength(["team", "name"], null)], [null, "B"]);
+  assert.ok(rules[6]?.includes("must be borne out if any that a member vouches for has none so credited"));
+  assert.deepEqual(
+    [strength(["name"], ["team"]), strength(["name"], ["name"]), strength(["name"], [])],
+    [null, "B", "B"],
+  );
+});
+
+// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
+test("the plain meaning of a capture grade allows for each the page may show", () => {
+  const withheld = { withheld: true, reason: "They fear for their job" } as const;
+  const leg = contentLeg(MINUTES, MINUTES_ID, "x", {
+    facts: {
+      ...finding().legs[0]?.facts,
+      own: { capture: [{ kind: "document_capture", letter: "C" }], connection: [] },
+    } as never,
+  });
+  const doc = caseOf({
+    chain: [finding({ legs: [leg] })],
+    materials: [document(MINUTES, MINUTES_ID, { source: withheld, origin: null, archivedCopy: null } as never)],
+  });
+  assert.equal(doc.findings[0]?.strength.capture.letter, "D");
+  const text = section(editionOf(doc), "strength");
+  assert.ok(text.includes("capture: D"));
+  assert.ok(text.includes("C the weakest a capture can earn by itself. D is a grade lowered"));
 });
 
 // canon:5mnk11 — The two sentences on why teams declare bias, verbatim

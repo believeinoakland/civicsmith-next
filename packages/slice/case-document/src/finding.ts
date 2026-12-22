@@ -1,16 +1,16 @@
 // The text a finding's own signature is over: canonical JSON of what the finding is, whichever case it stands in.
 
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { ChainFinding } from "../contract.ts";
-import { CASE_FORMAT } from "./format.ts";
+import type { CaseFormat, ChainFinding } from "../contract.ts";
 
 // Each field is named here and none copied whole: one added to a finding later says nothing under a signature until
 // it is given a place, which is a new format.
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
-export function writeFinding(finding: ChainFinding): string {
+// canon:pmnrez — An older case document is read in the form it was signed in
+export function writeFinding(finding: ChainFinding, format: CaseFormat): string {
   const { falsifier } = finding;
   const text = {
-    format: CASE_FORMAT,
+    format,
     inquiry: finding.inquiry,
     question: finding.question,
     version: finding.version,

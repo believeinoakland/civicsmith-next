@@ -6,12 +6,14 @@ import {
   CASE_FORMAT,
   CASE_LIMITS,
   type CaseDocument,
+  checkCaseDocument,
   fixedWords,
   readCaseDocument,
   writeCaseDocument,
+  writeCompleteEdition,
   writeFinding,
 } from "../contract.ts";
-import { ANA, caseOf, everyForm, facts, finding, instant, said, target, withFacts } from "./support.ts";
+import { ANA, caseOf, digest, everyForm, facts, finding, instant, said, target, withFacts } from "./support.ts";
 
 const refusal = (text: string): [string, string | null] => {
   const read = readCaseDocument(text);
@@ -257,6 +259,46 @@ test("no text of a case can pass for the page's own lines, and nothing in one is
   assert.equal(readCaseDocument(hidden).ok, true);
 });
 
+// canon:4qwpn4 — Case document
+test("every character that is not seen, or that turns what follows it, is written out by its number in both forms", () => {
+  const hidden = [
+    ..."\u0000\u007f\u00ad\u034f\u061c\u115f\u180e\u200b\u200c\u200d\u200e\u200f\u202a\u202e\u2060\u2064\u2066\u206f\u2800\u3164",
+    ..."\ufe00\ufe0f\ufeff\uffa0\ufff9\u{1d173}\u{e0001}\u{e0041}\u{e007f}\u{e0100}\u{e01ef}",
+  ];
+  for (const one of hidden) {
+    const doc = caseOf({ title: `A${one}B` });
+    const shown = `A\\u{${one.codePointAt(0)?.toString(16).padStart(4, "0")}}B`;
+    const text = writeCaseDocument(doc);
+    // The facts beneath the page hold the character itself.
+    assert.ok(text.includes(`# ${shown}\n`), shown);
+    const html = writeCompleteEdition(doc, digest("x"), []);
+    assert.ok(html.includes(`<h1>${shown}</h1>`), shown);
+    assert.ok(!html.includes(one), shown);
+    assert.equal(readCaseDocument(text).ok, true);
+  }
+  // What is seen is left as it is, whatever its script.
+  for (const title of ["Zoë Łuk", "中文", "עברית", "नमस्ते", "\u{1f600}", "a\u00a0b"])
+    assert.ok(writeCaseDocument(caseOf({ title })).includes(`# ${title}\n`), title);
+});
+
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+test("what a first edition states of a change is on its page, and one that states none has no such section", () => {
+  const heading = `## ${fixedWords(CASE_FORMAT)["section.what_changed"]}`;
+  assert.ok(!writeCaseDocument(caseOf()).includes(heading));
+  const { statements } = caseOf();
+  const changed = caseOf({ statements: { ...statements, what_changed: [said("We added a memo.", { cites: [] })] } });
+  const { previous } = everyForm();
+  assert.ok(previous);
+  for (const [doc, words] of [
+    [changed, "- We added a memo."],
+    [caseOf({ previous }), `- Claim: ${previous.findings[0]?.claim}`],
+  ] as const) {
+    const page = writeCaseDocument(doc);
+    assert.ok(page.includes(heading) && page.includes(`\n${words}`), words);
+    assert.ok(writeCompleteEdition(doc, digest("x"), []).includes('<section id="what_changed">'));
+  }
+});
+
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 test("a case that lists parts drafted by the assistant carries one line that names each, and one that lists none carries no such line", () => {
   const words = fixedWords(CASE_FORMAT);
@@ -285,11 +327,11 @@ test("a case that would fail its checks is written, so an owner sees what is not
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 test("a finding's signed text is the same whatever a case says of it, and another when the finding is another", () => {
-  const plain = writeFinding(finding());
+  const plain = writeFinding(finding(), CASE_FORMAT);
   const every = everyForm().chain[0];
   assert.ok(every);
   const { legs } = every;
-  const said = writeFinding(every);
+  const said = writeFinding(every, CASE_FORMAT);
   const elsewhere = {
     ...every,
     key: "other",
@@ -300,7 +342,10 @@ test("a finding's signed text is the same whatever a case says of it, and anothe
     dividedFrom: null,
     legs: legs.map((leg) => ({ ...leg, facts: { ...leg.facts, hunch: true, independentOf: [1] } })),
   };
-  assert.equal(writeFinding(elsewhere), said);
+  assert.equal(writeFinding(elsewhere, CASE_FORMAT), said);
+  // canon:pmnrez — An older case document is read in the form it was signed in
+  assert.ok(said.includes(`"format":"${CASE_FORMAT}"`));
+  assert.ok(writeFinding(every, "civicsmith-case/2" as never).includes('"format":"civicsmith-case/2"'));
   for (const hidden of ["Heron", "Ana Ruiz", "Pier Watch", "sole owner"]) assert.ok(!said.includes(hidden), hidden);
 
   const [first] = finding().legs;
@@ -315,7 +360,7 @@ test("a finding's signed text is the same whatever a case says of it, and anothe
     finding({ legs: [{ ...first, version: "undetermined" }, ...finding().legs.slice(1)] }),
     finding({ grounds: [{ label: "g", assertedBy: ANA, at: instant(), statement: null }] }),
   ])
-    assert.notEqual(writeFinding(other), plain);
+    assert.notEqual(writeFinding(other, CASE_FORMAT), plain);
 });
 
 test("findings that rest on each other in a long circle are written and read", () => {
@@ -336,4 +381,29 @@ test("findings that rest on each other in a long circle are written and read", (
     }),
   );
   assert.equal(readCaseDocument(writeCaseDocument(caseOf({ chain, findings: [] }))).ok, true);
+});
+
+test("a long line of findings is written, read and checked in time that grows with the line", () => {
+  const question = (place: number) => `INQ-2026-${String(place + 1).padStart(4, "0")}-link` as never;
+  const chain = Array.from({ length: 4_500 }, (_, place) =>
+    finding({
+      key: `f${place}`,
+      inquiry: question(place),
+      legs: [
+        {
+          target: target({ kind: "inquiry", inquiry: question(place + 1) }),
+          role: "supports",
+          ground: null,
+          facts: facts(),
+        },
+      ],
+    }),
+  );
+  const from = performance.now();
+  const text = writeCaseDocument(caseOf({ chain, findings: [] }));
+  const read = readCaseDocument(text);
+  assert.ok(read.ok);
+  assert.ok(checkCaseDocument(read.value).length > 0);
+  // Graded finding by finding, each down the whole line, it takes about a minute.
+  assert.ok(performance.now() - from < 15_000);
 });

@@ -5,13 +5,14 @@
 // could pass for the format's own voice.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent, Rect } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type AppliedStatement,
   type Axis,
   type FrozenStrength,
-  gradeFinding,
+  gradeChain,
   type LegReading,
   type Strength,
 } from "@civicsmith/slice-basis";
@@ -313,11 +314,13 @@ function leftOut(teller: Teller): readonly Block[] {
     ),
     // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
     heading(say("label.readers")),
-    // A reading the record cannot place may be somebody else's, so with one of those it is not said that nobody did.
+    // A reading the record cannot place may be somebody else's, and the publisher may be another than the writer, so
+    // with one of either it is not said that nobody did.
+    // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
     // canon:zphd5r — An unknown writer or case is stated as undetermined and counted, never as "nobody"
     ...(read.length > 0
       ? [list(read.map(({ by, at }) => say("label.read_by", { credit: creditWords(say, by), at })))]
-      : count.undetermined === 0
+      : count.undetermined + count.publisher === 0
         ? [paragraph(say("acknowledgments.only_the_writer"))]
         : []),
     // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
@@ -370,6 +373,59 @@ const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
   say("label.its_strength", { strength: strengthWords(say, edition.strength) }),
 ];
 
+/** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
+ *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+function placeWords(say: Say, extent: Extent): string {
+  const page = (index: number): string => say("label.place_page", { number: index + 1 });
+  const area = (rect: Rect | undefined): readonly string[] =>
+    rect === undefined ? [] : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
+  const run = (number: number | undefined): readonly string[] =>
+    number === undefined ? [] : [say("label.place_run", { number })];
+  const parts = (): readonly string[] => {
+    switch (extent.kind) {
+      case "document":
+        return [say("label.place_document")];
+      case "pdf-page":
+        return [page(extent.page), ...area(extent.rect), ...run(extent.run)];
+      case "sheet-cell":
+        return [say("label.place_cell", { cell: extent.cell, sheet: extent.sheet })];
+      case "sheet-range":
+        return [say("label.place_range", { range: extent.range, sheet: extent.sheet }), ...run(extent.run)];
+      case "slide-shape":
+        return [
+          say("label.place_slide", { number: extent.slide }),
+          ...(extent.shape === undefined ? [] : [say("label.place_shape", { number: extent.shape })]),
+          ...run(extent.run),
+        ];
+      case "doc-para":
+        return [say("label.place_paragraph", { number: extent.para + 1 }), ...run(extent.run)];
+      case "doc-table":
+        return [
+          say("label.place_table", { number: extent.table + 1 }),
+          ...(extent.cell === undefined ? [] : [say("label.place_table_cell", { cell: extent.cell })]),
+        ];
+      case "image":
+        return [
+          ...(extent.part === undefined
+            ? [page(extent.page), ...area(extent.rect), say("label.place_painted")]
+            : [say("label.place_image", { part: extent.part })]),
+          ...(extent.citedAs === "text" ? [say("label.place_image_text")] : []),
+        ];
+      case "doc-part":
+        return [say("label.place_element", { element: extent.element, part: extent.part })];
+      case "envelope":
+        return [
+          say(`label.place_${extent.item}`),
+          ...(extent.name === null ? [] : [say("label.place_named", { name: extent.name })]),
+          say("label.place_ordinal", { number: extent.n + 1, part: extent.part }),
+          ...(extent.at === null ? [] : [placeWords(say, extent.at)]),
+        ];
+    }
+  };
+  return parts().join(", ");
+}
+
 /** What a leg rests on, in one phrase and what is stated beneath it. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; readonly under: readonly Block[] } {
@@ -383,7 +439,8 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
     const passages = leg.passages.flatMap((passage) => {
       const place = {
         document: teller.document(passage.capture),
-        place: passage.extent.ref,
+        place: placeWords(say, passage.extent),
+        label: passage.extent.ref,
         address: passage.address,
       };
       const where =
@@ -428,6 +485,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
         cited_as: standard.citedAs,
       }),
       under: [
+        ...(target.portion === null ? [] : [paragraph(say("label.portion", { portion: target.portion }))]),
         ...(standard.text === null ? [] : [paragraph(say("label.standard_text")), quote(standard.text)]),
         paragraph(heldIn(standard.heldIn)),
       ],
@@ -647,10 +705,8 @@ function finding(
 function findings(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
   const facts = chainFacts(doc);
-  const read = (key: string): Strength | null => {
-    const strength = gradeFinding(doc.method.grading, facts, key);
-    return strength.ok ? strength.value : null;
-  };
+  const strengths = gradeChain(doc.method.grading, facts);
+  const read = (key: string): Strength | null => (strengths.ok ? (strengths.value.get(key) ?? null) : null);
   const chain = new Map(doc.chain.map((one) => [one.key, one]));
   const own = new Set(doc.findings.map((one) => one.key));
   const further = doc.chain.filter((one) => !own.has(one.key));
@@ -996,7 +1052,7 @@ function people(teller: Teller): readonly Block[] {
 }
 
 /** One who signs attests to having no undeclared tie, and the ties disclosed stand beside; a contributor who does not
- *  sign is listed for the ties alone. */
+ *  sign is listed for the ties alone, and one listed for none is said to be. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 function ties({ doc, say }: Teller): readonly Block[] {
   return listed(
@@ -1004,7 +1060,8 @@ function ties({ doc, say }: Teller): readonly Block[] {
       const credit = creditWords(say, by);
       return [
         ...(signs ? [say("ties.none_undeclared", { credit, at })] : []),
-        ...all.map((tie) => say("ties.disclosed", { credit, tie })),
+        ...all.map((tie) => say("ties.disclosed", { credit, at, tie })),
+        ...(!signs && all.length === 0 ? [say("ties.none_listed", { credit, at })] : []),
       ];
     }),
   );
@@ -1082,8 +1139,10 @@ export function sectionsOf(
   keys: readonly SshPublicKey[] = [],
 ): readonly Section[] {
   const teller = new Teller(doc);
+  // A first edition has nothing before it, but what its facts state all the same is shown and not dropped.
+  const changed = doc.edition > 1 || doc.previous !== null || doc.statements.what_changed.length > 0;
   return EDITION_SECTIONS.filter(
-    (section) => !without.includes(section) && (section !== "what_changed" || doc.edition > 1),
+    (section) => !without.includes(section) && (section !== "what_changed" || changed),
   ).map((section) => ({
     section,
     heading: teller.say(`section.${section}`),
