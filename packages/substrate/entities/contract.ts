@@ -428,7 +428,8 @@ export type IdentifierFound =
 /** Takes a space, a value and a date (a calendar date, read in the jurisdiction's zone, or an instant), and answers
  *  what holds that identifier on that date. A space is unpublished at source only where the active profiles mark it
  *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
- *  `unpublished_at_source`, never `none` or `undetermined`. */
+ *  `unpublished_at_source`, never `none` or `undetermined`. Admitted to members, the assistant and the scheduler, whose
+ *  background writes of a table's rows resolve their parties here. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },

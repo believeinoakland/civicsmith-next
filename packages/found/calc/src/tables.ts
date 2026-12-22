@@ -4,7 +4,7 @@
 // A table derived from row objects is held as row objects, as the caller already holds them. A table derived from a
 // streamed one is a view over its source (the indices it keeps, the order it puts them in, or the pairs it joins, with
 // computed cells computed again on each pass), so a step holds only what it keeps and never the source's cells.
-import type { EvaluationRefusalCode, TableField } from "../contract.ts";
+import type { EvaluationRefusalCode, TableField, UnitAndCurrency } from "../contract.ts";
 
 export type Row = unknown;
 export type Cells = readonly unknown[];
@@ -22,17 +22,28 @@ export interface Table {
   asArray(row: Row): Cells;
 }
 
-/** A step's stop: a refusal by code, thrown inside an evaluation and caught by it, never let out. */
+/** A step's stop: a refusal by code (with the two operands' units, for one that names them), thrown inside an
+ *  evaluation and caught by it, never let out. */
 export class Refused {
   readonly code: EvaluationRefusalCode;
   step: string | null;
-  constructor(code: EvaluationRefusalCode, step: string | null) {
+  readonly operands: readonly [UnitAndCurrency, UnitAndCurrency] | undefined;
+  constructor(
+    code: EvaluationRefusalCode,
+    step: string | null,
+    operands?: readonly [UnitAndCurrency, UnitAndCurrency],
+  ) {
     this.code = code;
     this.step = step;
+    this.operands = operands;
   }
 }
-export const stop = (code: EvaluationRefusalCode, step: string | null = null): never => {
-  throw new Refused(code, step);
+export const stop = (
+  code: EvaluationRefusalCode,
+  step: string | null = null,
+  operands?: readonly [UnitAndCurrency, UnitAndCurrency],
+): never => {
+  throw new Refused(code, step, operands);
 };
 
 // The rows a pass reads ahead when a view asks a streamed table for rows out of order: a pass reads the source once
@@ -282,10 +293,14 @@ export function joinView(
 /** A table as an evaluation answers it: row objects as the caller bound them, or a streamed table read again. A later
  *  pass over a streamed source that reads another table, or misbehaves, throws an error whose message is the code
  *  `input_invalid`: the answer was already given, and the caller's source, not the recipe, is at fault. */
-export function answerOf(t: Table): { fields: readonly TableField[]; rows: unknown } {
-  if (!t.streamed) return { fields: t.fields, rows: t.list };
+export function answerOf(
+  t: Table,
+  declared: (f: TableField) => TableField,
+): { fields: readonly TableField[]; rows: unknown } {
+  const fields = t.fields.some((f) => declared(f) !== f) ? t.fields.map(declared) : t.fields;
+  if (!t.streamed) return { fields, rows: t.list };
   return {
-    fields: t.fields,
+    fields,
     rows: function* rows() {
       try {
         yield* t.scan();

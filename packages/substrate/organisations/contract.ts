@@ -254,14 +254,19 @@ export type RosterEntry = {
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
+/** Why a source did not read a roster table it holds for the units: its vintage does not settle whether it is valid
+ *  on the date. */
+export type RosterNotReadCode = "vintage_undetermined";
+
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
- *  searched. */
+ *  searched; or, for a table the source holds for the units and did not read, `notRead` with why, and no entries. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
   readonly entries: readonly RosterEntry[];
   readonly more: boolean;
   readonly level: SearchLevel;
+  readonly notRead?: RosterNotReadCode;
 };
 
 /** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,

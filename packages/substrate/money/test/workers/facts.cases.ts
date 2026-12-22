@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { addIdentifier } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attestFigure,
@@ -577,6 +578,51 @@ export const Cases = casesObject({
       });
       const named = await fact(w, doc, { payee: party(vendor, { identifier: { space: "vendor", value: "V-7" } }) });
       assert.equal((await looked(w, readFact, { fact: named })).fact.grade.parties?.to.letter, "D");
+    },
+
+  // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
+  "a bound row's funds resolve through their own identifiers onto each side, and a fund named but unresolved refuses the row":
+    async (s) => {
+      const w = await world(s);
+      const table = hex("d");
+      const binding = hex("e");
+      w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all" });
+      const town = await entity(w, "body", "Town of Harbor");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const sewer = await entity(w, "fund", "Sewer Fund");
+      await supplier(w, town, "V-999");
+      await supplier(w, vendor, "V-100");
+      const valid = { valid: { from: "2000-01-01", to: "2099-12-31", precision: "day" } };
+      value(await act(w, addIdentifier, { entity: sewer, space: "vendor", value: "V-2310", valid, basis: null }));
+      const row = (n: string, fund: string) => ({
+        row: n,
+        fields: {
+          amount: "10.00",
+          currency: "USD",
+          kind: "payment",
+          phase: "actual",
+          stage: "paid",
+          basis: "cash",
+          period: "2026-03-15",
+          payer: "V-999",
+          payerSpace: "vendor",
+          payerFund: fund,
+          payerFundSpace: "vendor",
+          payee: "V-100",
+          payeeSpace: "vendor",
+        },
+      });
+      const [kept, refused] = await wrote(w, writeFactsFromTable, {
+        table,
+        binding,
+        rows: [row("2", "V-2310"), row("3", "V-9999")],
+      });
+      assert.deepEqual(refused, { row: "3", refused: "binding_refused", detail: "payerFund" });
+      assert.deepEqual(kept !== undefined && Object.keys(kept), ["row", "written"], JSON.stringify(kept));
+      const fact = kept !== undefined && "written" in kept ? kept.written : "";
+      const read = await looked(w, readFact, { fact });
+      assert.deepEqual(read.fact.payer.stated ? [read.fact.payer.entity, read.fact.payer.fund] : [], [town, sewer]);
+      assert.deepEqual(read.fact.payee.stated ? read.fact.payee.fund : "unstated", null);
     },
 
   // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends

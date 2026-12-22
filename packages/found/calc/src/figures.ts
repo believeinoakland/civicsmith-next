@@ -11,6 +11,7 @@ import type {
   RoundingUnstated,
   Undetermined,
   UndeterminedCode,
+  UnitAndCurrency,
   UnitMismatch,
 } from "../contract.ts";
 import {
@@ -28,6 +29,7 @@ import {
   roundDecimal,
   subDecimals,
 } from "./decimal.ts";
+import { printedUnits } from "./parse.ts";
 
 const UNSIGNED = /^\d+(?:\.\d+)?$/;
 const SIGNED = /^-?\d+(?:\.\d+)?$/;
@@ -39,7 +41,20 @@ export const ratioDefault = { places: 12, mode: "half_even" } as const;
 
 export const undetermined = (why: UndeterminedCode): Undetermined => ({ undetermined: true, why });
 export const figureInvalid = (fault: FigureFault): FigureInvalid => ({ ok: false, code: "figure_invalid", fault });
-const unitMismatch: UnitMismatch = { ok: false, code: "unit_mismatch" };
+// A figure's or reading's unit and currency, each only when it has one.
+export const unitAndCurrency = (r: {
+  readonly unit?: string | undefined;
+  readonly currency?: string | undefined;
+}): UnitAndCurrency => ({
+  ...(r.unit !== undefined && { unit: r.unit }),
+  ...(r.currency !== undefined && { currency: r.currency }),
+});
+// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
+const unitMismatch = (a: Read, b: Read): UnitMismatch => ({
+  ok: false,
+  code: "unit_mismatch",
+  operands: [unitAndCurrency(a), unitAndCurrency(b)],
+});
 const roundingUnstated: RoundingUnstated = { ok: false, code: "rounding_unstated" };
 
 export const isObject = (v: unknown): v is { readonly [k: string]: unknown } =>
@@ -59,6 +74,8 @@ export function figureFault(f: unknown): FigureFault | null {
     if (typeof f.low !== "string" || !SIGNED.test(f.low) || typeof f.high !== "string" || !SIGNED.test(f.high))
       return "fields_invalid";
     if (f.approximate !== undefined && typeof f.approximate !== "boolean") return "fields_invalid";
+    for (const k of ["lowPrecision", "highPrecision"])
+      if (f[k] !== undefined && f[k] !== "exact" && f[k] !== "rounded") return "fields_invalid";
     const lo = parseDecimal(f.low) as Decimal;
     const hi = parseDecimal(f.high) as Decimal;
     if (compareDecimals(lo, hi) > 0) return "range_inverted";
@@ -80,44 +97,54 @@ export interface Read {
   readonly value?: Decimal;
 }
 
-const dims = (f: Figure): { unit?: string; currency?: string } => ({
-  ...(f.unit !== undefined && { unit: f.unit }),
-  ...(f.currency !== undefined && { currency: f.currency }),
-});
-
 /** A valid figure as its interval, unwidened. */
 export function readFigure(f: Figure): Read {
   const approximate = f.precision === "approximate" || (f.precision === "range" && f.approximate === true);
   if (f.precision === "range") {
     const lo = parseDecimal(f.low) as Decimal;
     const hi = parseDecimal(f.high) as Decimal;
-    return { lo, hi, precision: f.precision, approximate, ...dims(f) };
+    return { lo, hi, precision: f.precision, approximate, ...unitAndCurrency(f) };
   }
   const v0 = parseDecimal(f.value) as Decimal;
   const v = f.sign === "-" ? negDecimal(v0) : v0;
-  return { lo: v, hi: v, value: v, precision: f.precision, approximate, ...dims(f) };
+  return { lo: v, hi: v, value: v, precision: f.precision, approximate, ...unitAndCurrency(f) };
 }
 
-// A rounded figure's half unit: half its last printed place, or for a whole number half the power of ten its trailing
-// zeros show (4200000 from "4.2 million" is 10^5). It can only overstate the unit, which leaves a comparison more often
-// undetermined, never wrongly settled.
+// Half of ten to `e`: 50000 for 10^5, 0.5 for 10^0, 0.005 for 10^-2.
+const halfOfPower = (e: number): Decimal => (e > 0 ? mk(5n * pow10(e - 1), 0) : mk(5n, 1 - e));
+
+// A rounded figure's half unit when the text it was read from is not at hand: half its last place, or for a whole
+// number half the power of ten its trailing zeros show. It can only overstate the printed unit (except at zero, which
+// shows none), which leaves a comparison more often undetermined, never wrongly settled.
 function halfUnit(d: Decimal): Decimal {
-  if (d.s > 0) return mk(5n, d.s + 1);
+  if (d.s > 0) return halfOfPower(-d.s);
   let k = 0;
   let m = d.n < 0n ? -d.n : d.n;
   while (m !== 0n && m % 10n === 0n) {
     m /= 10n;
     k += 1;
   }
-  // Written to no more places than it needs: half of 10^5 is 50000, half of 1 is 0.5.
-  return k > 0 ? mk(5n * pow10(k - 1), 0) : mk(5n, 1);
+  return halfOfPower(k);
 }
 
-/** The interval a valid figure may stand for: a rounded one widened by half its unit. */
+/** The interval a valid figure may stand for: a rounded one, or a range's rounded bound, widened by half its printed
+ *  unit ("$20-30 million" by half a million each side), read from the text it was read from when it carries it. */
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
 export function readingOf(f: Figure): Read {
   const r = readFigure(f);
+  const units = printedUnits(f);
+  const half = (i: number, d: Decimal) => {
+    const e = units?.[i];
+    return e === undefined ? halfUnit(d) : halfOfPower(e);
+  };
+  if (f.precision === "range") {
+    // Each bound read as it was printed: a bound rounded in print stands for half its unit outward.
+    const lo = f.lowPrecision === "rounded" ? subDecimals(r.lo, half(0, r.lo)) : r.lo;
+    const hi = f.highPrecision === "rounded" ? addDecimals(r.hi, half(1, r.hi)) : r.hi;
+    return { ...r, lo, hi };
+  }
   if (f.precision !== "rounded" || r.value === undefined) return r;
-  const h = halfUnit(r.value);
+  const h = half(0, r.value);
   return { ...r, lo: subDecimals(r.value, h), hi: addDecimals(r.value, h) };
 }
 
@@ -225,8 +252,7 @@ function additive(a: Figure, b: Figure, sign: 1 | -1): Figure | FigureInvalid | 
   if (!("stated" in rs)) return rs;
   const [x, y] = rs.stated as [Read, Read];
   const [wx, wy] = rs.wide as [Read, Read];
-  // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
-  if (!sameDims(x, y)) return unitMismatch;
+  if (!sameDims(x, y)) return unitMismatch(x, y);
   const lo = sign > 0 ? addDecimals(wx.lo, wy.lo) : subDecimals(wx.lo, wy.hi);
   const hi = sign > 0 ? addDecimals(wx.hi, wy.hi) : subDecimals(wx.hi, wy.lo);
   const stated = sign > 0 ? addDecimals(x.lo, y.lo) : subDecimals(x.lo, y.lo);
@@ -250,7 +276,7 @@ export function multiply(a: Figure, b: Figure): Figure | FigureInvalid | UnitMis
   if (!("stated" in rs)) return rs;
   const [x, y] = rs.stated as [Read, Read];
   const [wx, wy] = rs.wide as [Read, Read];
-  if (dimensioned(x) && dimensioned(y)) return unitMismatch;
+  if (dimensioned(x) && dimensioned(y)) return unitMismatch(x, y);
   const ps = products(wx, wy);
   const lo = minDecimal(ps);
   const hi = maxDecimal(ps);
@@ -289,7 +315,7 @@ export function divide(
   if (!r) return roundingUnstated;
   const [x, y] = rs.stated as [Read, Read];
   const [wx, wy] = rs.wide as [Read, Read];
-  if (dimensioned(y) && !sameDims(x, y)) return unitMismatch;
+  if (dimensioned(y) && !sameDims(x, y)) return unitMismatch(x, y);
   if (wy.lo.n <= 0n && wy.hi.n >= 0n)
     return undetermined(wy.lo.n === 0n && wy.hi.n === 0n ? "division_by_zero" : "divisor_spans_zero");
   // A quotient of like dimensions is a bare number; otherwise it keeps the dividend's.
@@ -339,7 +365,7 @@ export function relate(
   }
   const x = readingOf(a);
   const y = readingOf(b);
-  if (!sameDims(x, y)) return unitMismatch;
+  if (!sameDims(x, y)) return unitMismatch(x, y);
   if (x.approximate || y.approximate) return undetermined("approximate_unsettled");
   if (compareDecimals(x.hi, y.lo) < 0) return "lower";
   if (compareDecimals(x.lo, y.hi) > 0) return "higher";

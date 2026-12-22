@@ -173,8 +173,9 @@ async function byIdentifier(
 /** One row read into a fact's arguments under the binding: its figure in the row's currency, its axes, its period (a
  *  day or a band in the jurisdiction's zone, else a fiscal year's label, which names no body and so is placed by the
  *  team's own statement or its jurisdiction's, never by the payer's year), and its payer and payee each resolved
- *  through the identifier its column gives, in the space the column resolves through. A row whose payer or payee
- *  resolves through no identifier is refused `binding_refused`. */
+ *  through the identifier its column gives, in the space the column resolves through, with the fund each side names
+ *  where the binding gives one, resolved the same way. A row whose payer, payee or named fund resolves through no
+ *  identifier is refused `binding_refused`. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 async function rowFact(
   state: MoneyState,
@@ -199,9 +200,17 @@ async function rowFact(
   if (payer === null) return { refused: "binding_refused", detail: "payer" };
   const payee = await byIdentifier(state, ctx, f.payeeSpace, f.payee, start);
   if (payee === null) return { refused: "binding_refused", detail: "payee" };
-  const party = (entity: EntityId, space: string | undefined, written: string | undefined) => ({
+  // A side's fund, where the binding names one, resolves through its own identifier, or the row is refused.
+  const payerFund =
+    f.payerFund === undefined ? null : await byIdentifier(state, ctx, f.payerFundSpace, f.payerFund, start);
+  if (f.payerFund !== undefined && payerFund === null) return { refused: "binding_refused", detail: "payerFund" };
+  const payeeFund =
+    f.payeeFund === undefined ? null : await byIdentifier(state, ctx, f.payeeFundSpace, f.payeeFund, start);
+  if (f.payeeFund !== undefined && payeeFund === null) return { refused: "binding_refused", detail: "payeeFund" };
+  const party = (entity: EntityId, space: string | undefined, written: string | undefined, fund: EntityId | null) => ({
     stated: true,
     entity,
+    ...(fund === null ? {} : { fund }),
     asWritten: written?.trim() ?? null,
     identifier: { space: space ?? "", value: written?.trim() ?? "" },
   });
@@ -217,8 +226,8 @@ async function rowFact(
         ? { period: { value, precision: asDate, zone }, fiscal: null }
         : { period: null, fiscal: { label: value, body: null } },
       debtPart: null,
-      payer: party(payer, f.payerSpace, f.payer),
-      payee: party(payee, f.payeeSpace, f.payee),
+      payer: party(payer, f.payerSpace, f.payer, payerFund),
+      payee: party(payee, f.payeeSpace, f.payee, payeeFund),
       balanceClass: null,
       buys: null,
       concerns: [],

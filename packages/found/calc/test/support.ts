@@ -54,7 +54,7 @@ export const evaluate = (recipe: unknown, bindings: unknown, options: unknown = 
 export const draw = loose(c.draw);
 export const interval = loose(c.interval);
 export const resultKey = loose(c.resultKey);
-export const { methodVersion, sumRule, fieldTypes, ratioDefault } = c;
+export const { methodVersion, sumRule, fieldTypes, ratioDefault, decimalText } = c;
 
 /** An exact figure of a signed decimal string. */
 export const fig = (s: string, extra: object = {}): Loose =>

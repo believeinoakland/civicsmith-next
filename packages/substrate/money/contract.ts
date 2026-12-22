@@ -600,7 +600,8 @@ export const attestFigure: Op<
  *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as written in
  *  the row: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
  *  year's label), and `payer` and `payee` (each the identifier as written) with `payerSpace` and `payeeSpace` (the
- *  identifier space its column resolves through). */
+ *  identifier space its column resolves through); and, where the binding names a side's fund, `payerFund` or
+ *  `payeeFund` (the fund's identifier as written) with `payerFundSpace` or `payeeFundSpace`, resolved as a party is. */
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give

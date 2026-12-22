@@ -308,4 +308,26 @@ export const Cases = casesObject({
       );
       assert.equal(read.undetermined, 2);
     },
+
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  "a held amount such as 12.345 is bound as the figure held, read exactly, never as text two locales read apart":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const big = await entity(w, "institution", "Acme Paving");
+      const small = await entity(w, "institution", "Beta Supply");
+      const a = await fact(w, doc, { figure: "$12.345", payee: party(big) });
+      const b = await fact(w, doc, { figure: "$1.5", payee: party(small) });
+      const { detector } = await wrote(w, defineDetector, definition());
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      await fireOnce(w);
+      const read = await results(w);
+      assert.equal(read.undetermined, 0);
+      assert.deepEqual(
+        read.items.map((one) => [one.subject, one.facts]),
+        [[big, [a, b].sort()]],
+      );
+      assert.match(read.items[0]?.derivation ?? "", /numerator=\{[^}]*"value":"12\.345"/);
+      assert.match(read.items[0]?.derivation ?? "", /denominator=\{[^}]*"value":"13\.845"/);
+    },
 });

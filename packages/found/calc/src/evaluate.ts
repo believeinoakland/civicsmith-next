@@ -28,6 +28,8 @@ import type {
   TraceStep,
   Undetermined,
   UndeterminedCode,
+  UnitAndCurrency,
+  UnitMismatch,
 } from "../contract.ts";
 import { checkRecipe, isFieldName, type Kind, methodVersion, PRODUCES, plain } from "./check.ts";
 import { compareDecimals, subDecimals } from "./decimal.ts";
@@ -43,7 +45,9 @@ import {
   round,
   subtract,
   undetermined,
+  unitAndCurrency,
 } from "./figures.ts";
+import { type Marks, marksOf, numberText } from "./locale.ts";
 import { parseFigure } from "./parse.ts";
 import {
   answerOf,
@@ -83,16 +87,45 @@ export const sumRule: readonly (readonly [
 
 type Relation = "lower" | "equal" | "higher";
 
+type Operands = readonly [UnitAndCurrency, UnitAndCurrency];
+
+// The two operands' units a refusal of arithmetic names, when it is a unit mismatch.
+const operandsOf = (r: { readonly code: string }): Operands | undefined =>
+  r.code === "unit_mismatch" ? (r as UnitMismatch).operands : undefined;
+
 // ---- reading cells ----
 
 type Cell = { readonly v: unknown } | Undetermined;
+
+// A bound field's locale marks, worked out once when its table is bound and carried by the field (a symbol, so a
+// renamed copy keeps them and nothing the caller reads shows them).
+const MARKS: unique symbol = Symbol("marks");
+type Field = TableField & { readonly [MARKS]?: Marks };
+
+// A field as the caller declared it, without the marks it was bound with.
+function declared(f: Field): TableField {
+  if (!(MARKS in f)) return f;
+  const { [MARKS]: _marks, ...rest } = f;
+  return rest;
+}
 
 const empty = (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
 
 // A figure as data: only its own fields, so what a cell or a parse carried besides (`ok`, `asRead`) is not kept.
 function cleanFigure(f: { readonly [k: string]: unknown }): Figure {
   const out: { [k: string]: unknown } = {};
-  for (const k of ["value", "low", "high", "sign", "precision", "approximate", "unit", "currency"])
+  for (const k of [
+    "value",
+    "low",
+    "high",
+    "sign",
+    "precision",
+    "lowPrecision",
+    "highPrecision",
+    "approximate",
+    "unit",
+    "currency",
+  ])
     if (f[k] !== undefined) out[k] = f[k];
   return out as unknown as Figure;
 }
@@ -117,8 +150,9 @@ function dateTime(s: string, zone: string): DateTime {
   return { value: s, precision: "edtf", zone };
 }
 
-/** A cell read as its field's type, or undetermined; never coerced. */
-function readCell(field: TableField, raw: unknown): Cell {
+/** A cell read as its field's type, or undetermined; never coerced. A literal of a recipe is read in the grammar's
+ *  own convention, never the field's locale. */
+function readCell(field: Field, raw: unknown, literal = false): Cell {
   if (empty(raw)) return undetermined("cell_empty");
   switch (field.type) {
     case "string":
@@ -131,7 +165,12 @@ function readCell(field: TableField, raw: unknown): Cell {
     case "integer": {
       let f: unknown;
       if (plain(raw)) f = raw;
-      else if (typeof raw === "string") f = parseFigure(raw);
+      else if (typeof raw === "string") {
+        const text = literal ? raw : numberText(raw, field[MARKS] ?? null);
+        if (text === "locale_ambiguous") return undetermined("locale_ambiguous");
+        if (text === null) return undetermined("cell_mistyped");
+        f = parseFigure(text);
+      }
       // A number that is not a safe whole number may already have lost digits: only text keeps a decimal exact.
       else if (typeof raw === "number" && Number.isSafeInteger(raw)) f = parseFigure(String(raw));
       else return undetermined("cell_mistyped");
@@ -174,7 +213,7 @@ function readCell(field: TableField, raw: unknown): Cell {
 function readLiteral(field: TableField, lit: unknown): { readonly v: unknown } | null {
   let c: Cell;
   if (field.type === "number" || field.type === "integer")
-    c = readCell({ ...field, type: "number" }, typeof lit === "number" ? String(lit) : lit);
+    c = readCell({ ...field, type: "number" }, typeof lit === "number" ? String(lit) : lit, true);
   else if (field.type === "date" || field.type === "datetime")
     c = typeof lit === "string" ? readCell(field, lit) : undetermined("cell_mistyped");
   else if (field.type === "string") return typeof lit === "string" ? { v: lit } : null;
@@ -189,7 +228,7 @@ const sameDateTime = (a: DateTime, b: DateTime) =>
 function order(type: FieldType, a: unknown, b: unknown, step: string): -1 | 0 | 1 | Undetermined {
   if (type === "number" || type === "integer") {
     const r = relate(a as Figure, b as Figure);
-    if (isRefusal(r)) return stop("unit_mismatch", step);
+    if (isRefusal(r)) return stop("unit_mismatch", step, operandsOf(r));
     if (isUndetermined(r)) return r;
     return r === "lower" ? -1 : r === "higher" ? 1 : 0;
   }
@@ -348,7 +387,7 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
   };
   const acc: (Figure | undefined)[] = [];
   const set: SetAside[][] = [];
-  const refused: (EvaluationRefusalCode | undefined)[] = [];
+  const refused: ({ readonly code: EvaluationRefusalCode; readonly operands?: Operands } | undefined)[] = [];
   if (out.includes(undefined)) {
     const read = t.reader(fieldName);
     let i = 0;
@@ -367,7 +406,11 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
             const p = prev as Figure;
             const n = c.v as Figure;
             const mixed = p.currency !== undefined && n.currency !== undefined && p.unit === n.unit;
-            refused[g] = mixed && p.currency !== n.currency ? "sum_mixed_currency" : "unit_mismatch";
+            const operands = operandsOf(next);
+            refused[g] = {
+              code: mixed && p.currency !== n.currency ? "sum_mixed_currency" : "unit_mismatch",
+              ...(operands && { operands }),
+            };
           } else acc[g] = next;
         }
       }
@@ -379,7 +422,7 @@ function totals(t: Table, fieldName: string, step: string, gid: readonly number[
     const o = out[g];
     if (o && "stop" in o) return stop(o.stop, step);
     const r = refused[g];
-    if (r) return stop(r, step);
+    if (r) return stop(r.code, step, r.operands);
     if (o) {
       done.push(o);
       continue;
@@ -395,7 +438,8 @@ const total = (t: Table, fieldName: string, step: string) => totals(t, fieldName
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 function ratioOf(num: Figure, den: Figure, places: number, mode: Rounding["mode"], step: string): Ratio {
   const value = divide(num, den, { places, mode });
-  if (isRefusal(value)) return stop(value.code === "unit_mismatch" ? "unit_mismatch" : "recipe_invalid", step);
+  if (isRefusal(value))
+    return stop(value.code === "unit_mismatch" ? "unit_mismatch" : "recipe_invalid", step, operandsOf(value));
   return { numerator: num, denominator: den, value };
 }
 
@@ -548,7 +592,7 @@ const RUN: Ops = {
   },
   difference(st, env) {
     const r = subtract(env.value(st.a), env.value(st.b));
-    if (isRefusal(r)) return stop("unit_mismatch", st.as);
+    if (isRefusal(r)) return stop("unit_mismatch", st.as, operandsOf(r));
     return { kind: "figure", value: r, inputRows: null, setAside: [] };
   },
   // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -727,7 +771,7 @@ const RUN: Ops = {
   // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
   compare(st, env) {
     const r = relate(env.value(st.a), env.value(st.b));
-    if (isRefusal(r)) return stop("unit_mismatch", st.as);
+    if (isRefusal(r)) return stop("unit_mismatch", st.as, operandsOf(r));
     return { kind: "comparison", value: r, inputRows: null, setAside: [] };
   },
   round(st, env) {
@@ -875,8 +919,8 @@ const RUN: Ops = {
     }
     // Rows of one sort are of one unit and currency, or the sort is refused.
     const first = units[0];
-    if (first && units.some((g) => g.unit !== first.unit || g.currency !== first.currency))
-      stop("unit_mismatch", st.as);
+    const other = first && units.find((g) => g.unit !== first.unit || g.currency !== first.currency);
+    if (first && other) stop("unit_mismatch", st.as, [unitAndCurrency(first), unitAndCurrency(other)]);
     // A row whose value may stand on either side of another's is set aside, so the rows ordered are ordered by a
     // relation every pair of them settles: two rows of one value are a tie, kept in input order.
     type B = Decimal | number;
@@ -918,8 +962,9 @@ function fieldsValid(fields: unknown): fields is readonly TableField[] {
   for (const f of fields) {
     if (!plain(f) || !isFieldName(f.name) || !fieldTypes.includes(f.type as FieldType)) return false;
     if (f.composed !== undefined && !COMPOSED.includes(f.composed as string)) return false;
-    for (const k of ["unit", "currency", "zone"])
+    for (const k of ["unit", "currency", "locale", "zone"])
       if (f[k] !== undefined && (typeof f[k] !== "string" || f[k] === "")) return false;
+    if (typeof f.locale === "string" && marksOf(f.locale) === null) return false;
     // A zone the runtime does not know reads no date-time.
     if (typeof f.zone === "string" && typeof localDay("2000-01-01T00:00:00Z", f.zone) !== "string") return false;
     if (names.has(f.name)) return false;
@@ -930,7 +975,9 @@ function fieldsValid(fields: unknown): fields is readonly TableField[] {
 
 function bindTable(v: unknown): Table | null {
   if (!plain(v) || !fieldsValid(v.fields)) return null;
-  const fields = v.fields;
+  const fields = v.fields.map(
+    (f): Field => (f.locale === undefined ? f : { ...f, [MARKS]: marksOf(f.locale) as Marks }),
+  );
   if (Array.isArray(v.rows)) return v.rows.every(plain) ? objectTable(fields, v.rows as ObjectRow[]) : null;
   if (typeof v.rows !== "function") return null;
   const rows = v.rows as () => unknown;
@@ -943,8 +990,9 @@ function refused(
   step: string | null,
   trace: readonly TraceStep[],
   errors?: EvaluationRefused["errors"],
+  operands?: Operands,
 ): EvaluationRefused {
-  return { ok: false, code, step, ...(errors && { errors }), trace };
+  return { ok: false, code, step, ...(errors && { errors }), ...(operands && { operands }), trace };
 }
 
 // canon:2gfktb — The same recipe over the same inputs gives the same result
@@ -1009,7 +1057,7 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
     try {
       r = (RUN[st.op] as Run<Step>)(st, access, runOpts);
     } catch (e) {
-      if (e instanceof Refused) return refused(e.code, e.step ?? st.as, trace);
+      if (e instanceof Refused) return refused(e.code, e.step ?? st.as, trace, undefined, e.operands);
       if (e instanceof InputUndetermined)
         r = { kind: PRODUCES[st.op], value: undetermined("input_undetermined"), inputRows: null, setAside: [] };
       else throw e;
@@ -1032,7 +1080,7 @@ export function evaluate(recipe: Recipe, bindings: Bindings, options: EvaluateOp
   const out = env.get(checked.recipe.output) as Entry;
   const result =
     out.kind === "table" && !isUndetermined(out.value)
-      ? (answerOf(out.value as Table) as unknown as TableInput)
+      ? (answerOf(out.value as Table, declared) as unknown as TableInput)
       : (out.value as Figure | Ratio | Undetermined | Relation);
   return { ok: true, result, undeterminedRows, trace };
 }
