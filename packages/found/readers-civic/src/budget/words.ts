@@ -3,6 +3,7 @@
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { BudgetCode, BudgetColumn } from "../../contract.ts";
 import { compile, isObj, type Obj, vocabulary } from "../shared.ts";
+import { type FigureWords, figureWords } from "./figures.ts";
 
 export const KEYS = Object.freeze({
   REPORT_TITLES: "financial_report_titles",
@@ -45,8 +46,11 @@ export class Words {
   private readonly j: Jurisdiction;
   private readonly keys = new Map<string, { re: RegExp; squeezed: RegExp | null }[]>();
   private readonly forms = new Map<BudgetColumn, Forms>();
+  /** The language's and the jurisdiction's words a financial page's figures and lines are read by. */
+  readonly figures: FigureWords;
   constructor(j: Jurisdiction) {
     this.j = j;
+    this.figures = figureWords(j);
   }
 
   private patternsOf(key: string): { re: RegExp; squeezed: RegExp | null }[] {

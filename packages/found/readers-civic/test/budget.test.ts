@@ -48,7 +48,7 @@ const csvDoc = (csv: string, o?: { cells?: boolean }) => docFor(csvSupplied(csv,
 
 const COVER = "Harbour Authority of Port Ellery\nStatement of Accounts\nYear 2025/26";
 const STATEMENT = [
-  "Exhibit A",
+  "Annex A",
   "Harbour Revenue Account",
   "Year 2025/26",
   "(in thousands)",
@@ -64,7 +64,7 @@ const STATEMENT = [
   "These statements are part of the statement of accounts of the authority for the year.",
 ].join("\n");
 const ROUGH = [
-  "Exhibit B",
+  "Annex B",
   "General Harbour Total",
   "Item one 1 2 3",
   "Item two 4 5",
@@ -218,8 +218,7 @@ test("wrapped labels merge, a dash is a cell, a spanning total is kept unplaced,
   );
   const rough = tables("financial_report", docFor(testPdf([COVER, ROUGH])), TESTJ).tables[0];
   assert.deepEqual([rough?.usable, rough?.modalShare, rough?.why], [false, 0.4, "cells_irregular"]);
-  const bare = tables("financial_report", docFor(testPdf([COVER, "Exhibit C\nCash 1 2 3\nLand 4 5 6"])), TESTJ)
-    .tables[0];
+  const bare = tables("financial_report", docFor(testPdf([COVER, "Annex C\nCash 1 2 3\nLand 4 5 6"])), TESTJ).tables[0];
   assert.deepEqual([bare?.usable, bare?.why], [false, "no_headers"]);
 });
 
@@ -437,10 +436,10 @@ test("two table readings compare by table and row: a figure printed otherwise, a
     ],
   );
   assert.ok(m.changes.some((c) => c.change === "delisted" && c.key === "Harbour Revenue Account@2/Land"));
-  const plus = read([COVER, STATEMENT, "Exhibit D\nGeneral Total\nBonds 1 2 3\nNotes 4 5 6"]);
+  const plus = read([COVER, STATEMENT, "Annex D\nGeneral Total\nBonds 1 2 3\nNotes 4 5 6"]);
   assert.deepEqual(
     ok(compareFinancialTables(before, plus)).changes.map((c) => [c.change, c.key]),
-    [["item_added", "Exhibit D@3"]],
+    [["item_added", "Annex D@3"]],
   );
   assert.deepEqual(
     ok(compareFinancialTables(plus, before)).changes.map((c) => c.change),
@@ -469,9 +468,9 @@ test("a reading in which no table was read is refused, never a document emptied"
 // canon:k96jgc — Following watches and captures, and never says what a change means
 test("a table or row gone is possibly delisted, never delisted, where either reading left a page unread", () => {
   const read = (pages: string[]) => tables("financial_report", docFor(testPdf(pages)), TESTJ);
-  const exhibit = "Exhibit D\nGeneral Total\nBonds 1 2 3\nNotes 4 5 6";
-  const whole = read([COVER, STATEMENT, exhibit]);
-  // The exhibit's page is now unread: its table may still be there.
+  const annex = "Annex D\nGeneral Total\nBonds 1 2 3\nNotes 4 5 6";
+  const whole = read([COVER, STATEMENT, annex]);
+  // The annex's page is now unread: its table may still be there.
   const unread = read([COVER, STATEMENT.replace("Land 600 — 600\n", ""), ""]);
   assert.deepEqual(unread.pagesUnread, [2]);
   const gone = ok(compareFinancialTables(whole, unread))
@@ -479,7 +478,7 @@ test("a table or row gone is possibly delisted, never delisted, where either rea
     .map((c) => [c.change, c.key]);
   assert.deepEqual(gone, [
     ["possibly_delisted", "Harbour Revenue Account@2/Land"],
-    ["possibly_delisted", "Exhibit D@3"],
+    ["possibly_delisted", "Annex D@3"],
   ]);
   assert.ok(ok(compareFinancialTables(unread, whole)).changes.every((c) => c.change !== "delisted"));
   // An image table left unread is a part not read, as a page is.
@@ -488,7 +487,7 @@ test("a table or row gone is possibly delisted, never delisted, where either rea
   // Both whole: delisted.
   assert.ok(
     ok(compareFinancialTables(whole, read([COVER, STATEMENT]))).changes.some(
-      (c) => c.change === "delisted" && c.key === "Exhibit D@3",
+      (c) => c.change === "delisted" && c.key === "Annex D@3",
     ),
   );
 });
@@ -617,7 +616,7 @@ test("pure, and every title, heading, header word and code form is the jurisdict
   assert.equal(detectFinancialDocument("financial_report", t, TESTJ).match, true);
   assert.equal(detectFinancialDocument("financial_report", t, FIRST).match, false);
   assert.equal(detectFinancialDocument("financial_report", docFor(pdfFixture("a24").supplied), TESTJ).match, false);
-  const u = docFor(testPdf([COVER, STATEMENT.replace("Exhibit A\n", "")]));
+  const u = docFor(testPdf([COVER, STATEMENT.replace("Annex A\n", "")]));
   assert.equal(tables("financial_report", u, TESTJ).tables[0]?.title, "Harbour Revenue Account");
   const noHeadings = less(TESTJ, (v) => {
     (v.vocabulary as Record<string, unknown>).financial_headings = [];
@@ -745,7 +744,7 @@ test("every part a text reader supplies is bounded, and each over its limit is r
   const base = docFor(testPdf([COVER, STATEMENT]));
   const refused = (d: FinancialDocument) => {
     const r = readFinancialTables("financial_report", d, TESTJ);
-    assert.ok("ok" in r && r.ok === false);
+    assert.ok("ok" in r && r.ok === false && r.code === "over_limit");
     return [r.key, r.size > r.limit];
   };
   const supplied = base.supplied as NonNullable<FinancialDocument["supplied"]>;

@@ -13,9 +13,10 @@ import type {
   RosterTable,
   RosterTableCode,
   RosterTableRow,
+  WordsLacking,
 } from "../../contract.ts";
-import { compile, hits, isObj, overLimit, vocabulary } from "../shared.ts";
-import { nameSpans, removeSpans, titlePatterns, titleSpans, withoutContacts } from "./lines.ts";
+import { compile, hasLanguage, hits, isObj, overLimit, vocabulary, wordsLacking } from "../shared.ts";
+import { nameSpans, removeSpans, rosterWords, titlePatterns, titleSpans, withoutContacts } from "./lines.ts";
 
 export const MAX_COLUMNS: number = readBounds.sheet.columns.standard;
 export const MAX_TABLE_CELLS: number = readBounds.table.cells.standard;
@@ -74,7 +75,8 @@ export function readRosterTable(
 ):
   | { ok: true; columns: readonly RosterColumn[]; rows: RosterTableRow[]; asOf: string | null }
   | { ok: false; code: RosterTableCode }
-  | OverLimit {
+  | OverLimit
+  | WordsLacking {
   if (!isObj(table) || !Array.isArray(table.header)) return { ok: false, code: "no_header" };
   const cols = rosterColumns(table.header, j);
   if (!cols.ok) return cols.code === "no_header" ? { ok: false, code: "no_header" } : cols;
@@ -89,14 +91,16 @@ export function readRosterTable(
     for (const v of Array.isArray(row) ? row : isObj(row) ? Object.values(row) : [])
       if (typeof v === "string" && v.length > MAX_CELL_CHARS)
         return overLimit("limit.sheet.cell_chars", MAX_CELL_CHARS, v.length);
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const named = cols.columns.filter(
     (c): c is Extract<RosterColumn, { role: RosterRole }> => c.role !== null && c.role !== "contact",
   );
   // A cell's value as written, with any contact point inside it left unread.
+  const rw = rosterWords(j);
   const cell = (row: unknown, c: Extract<RosterColumn, { role: RosterRole }>): string | null => {
     const v = Array.isArray(row) ? row[c.index] : isObj(row) ? row[c.header] : undefined;
     if (v === null || v === undefined || typeof v === "object") return null;
-    const t = withoutContacts(String(v)).text;
+    const t = withoutContacts(rw, String(v)).text;
     return t || null;
   };
   const rows: RosterTableRow[] = [];
@@ -132,13 +136,15 @@ export function readRosterTable(
 export function directoryPersonRefs(
   entries: readonly DirectoryEntry[],
   j: Jurisdiction,
-): DirectoryReference[] | OverLimit {
+): DirectoryReference[] | OverLimit | WordsLacking {
   const list = Array.isArray(entries) ? entries : [];
   if (list.length > MAX_DIRECTORY_ENTRIES) return overLimit("limit.text.rows", MAX_DIRECTORY_ENTRIES, list.length);
   let chars = 0;
   for (const e of list) chars += isObj(e) && typeof e.line === "string" ? e.line.length : 0;
   if (chars > MAX_TEXT_CHARS) return overLimit("limit.content.held_text_chars", MAX_TEXT_CHARS, chars);
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const titles = titlePatterns(j);
+  const rw = rosterWords(j);
   const out: DirectoryReference[] = [];
   for (const e of list) {
     // One reference for each entry given, in order: an entry with no key the directory assigns says so.
@@ -151,7 +157,9 @@ export function directoryPersonRefs(
       out.push({ contactKey: e.key, matchGrade: null, why: "no_line" });
       continue;
     }
-    const spans = withoutContacts(line).parts.flatMap((part) => nameSpans(removeSpans(part, titleSpans(titles, part))));
+    const spans = withoutContacts(rw, line).parts.flatMap((part) =>
+      nameSpans(rw, removeSpans(part, titleSpans(titles, part))),
+    );
     const only = spans[0];
     if (spans.length === 1 && only) out.push({ contactKey: e.key, name: only.text, matchGrade: "C" });
     else out.push({ contactKey: e.key, matchGrade: null, why: spans.length ? "spans_several" : "no_name_span" });

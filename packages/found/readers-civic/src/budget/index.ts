@@ -16,9 +16,10 @@ import type {
   FinancialReading,
   OverLimit,
   SuppliedText,
+  WordsLacking,
 } from "../../contract.ts";
-import { canonical, change, isObj, ordered, overLimit } from "../shared.ts";
-import { classify } from "./figures.ts";
+import { canonical, change, givesUses, hasLanguage, isObj, ordered, overLimit, wordsLacking } from "../shared.ts";
+import { classify, type FigureWords, figureWords } from "./figures.ts";
 import { findHeader, headerLineMatches, readLines, sheetRows } from "./lines.ts";
 import { readTables } from "./tables.ts";
 import { KEYS, patterns } from "./words.ts";
@@ -84,16 +85,25 @@ const isSheet = (d: FinancialDocument): boolean =>
   /\.(?:csv|xlsx|xlsm|xls|ods)(?:[?#]|$)/i.test(d.locator ?? "") ||
   Array.isArray(d.supplied?.sheets);
 
-function figureLines(text: string): number {
+function figureLines(fw: FigureWords, text: string): number {
   let n = 0;
   for (const l of text.split("\n")) {
-    const k = classify(l).kind;
+    const k = classify(fw, l).kind;
     if (k === "row" || k === "figures") n++;
   }
   return n;
 }
 
 const no = (code: FinancialNoMatchCode): FinancialDetection => ({ match: false, code });
+
+// The words a financial document's figures, scales, totals and captions are read by: its language's and its
+// `financial_words`. Lacking either, nothing is read, never fewer words than the reader reads by.
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+const FINANCIAL_USES = ["caption"] as const;
+function lacking(j: Jurisdiction): "no_language" | "no_financial_words" | null {
+  if (!hasLanguage(j)) return "no_language";
+  return givesUses(j, "financial_words", FINANCIAL_USES) ? null : "no_financial_words";
+}
 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 export function detectFinancialDocument(
@@ -107,12 +117,14 @@ export function detectFinancialDocument(
   if (!isPdf(doc)) return no("not_pdf");
   const ps = patterns(j, kind === "financial_report" ? KEYS.REPORT_TITLES : KEYS.BOOK_TITLES);
   if (!ps.length) return no("no_title_words");
+  const words = lacking(j);
+  if (words) return no(words);
   const opening = String(doc.text ?? "")
     .slice(0, OPENING_CHARS)
     .replace(/\s+/g, " ");
   const title = ps.map((p) => p.re.exec(opening)?.[0].trim()).find((t) => t) ?? null;
   if (!title) return no("not_titled");
-  const lines = figureLines(String(doc.text ?? ""));
+  const lines = figureLines(figureWords(j), String(doc.text ?? ""));
   if (lines < FIGURE_LINE_FLOOR) return no("below_floor");
   return { match: true, confidence: "certain", title, figureLines: lines, columns: [] };
 }
@@ -151,9 +163,10 @@ export function readFinancialTables(
   kind: FinancialKind,
   given: FinancialDocument,
   j: Jurisdiction,
-): FinancialReading | OverLimit {
+): FinancialReading | OverLimit | WordsLacking {
   const doc = docOf(given);
-  return over(doc) ?? readTables(doc, j, kind === "budget_book");
+  const words = lacking(j);
+  return over(doc) ?? (words ? wordsLacking(words) : readTables(doc, j, kind === "budget_book"));
 }
 
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record

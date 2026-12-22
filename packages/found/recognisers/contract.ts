@@ -1,7 +1,10 @@
 // The contract of `found/recognisers`: the recognizers of how a page was built (its host stack), of what kind of
 // document a text is (its content type), and the layered judgment of change between two captures of one address that
 // rests on both. Every axis has one recognizer shape and one registry shape; a registry is made by the caller and
-// holds what the caller registers. Pure: no storage, no clock, no words; a refusal is a returned code.
+// holds what the caller registers. A content type reads a document by the words of the view it is given: the words a
+// jurisdiction's clerks, staff and systems write are its profiles' document-word keys, and the words of its language
+// are the shared list for the view's language; a type whose words the view lacks answers no with its stated code.
+// Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
 import type { JsonValue, View } from "@civicsmith/found-jurisdictions";
@@ -196,7 +199,26 @@ export type DetectWhy =
   /** No line opens with a policy series the view names, beside its header labels. */
   | "no_series_line"
   /** The header names a series but carries no number that series reads. */
-  | "no_series_number";
+  | "no_series_number"
+  /** The view gives no `agenda_words` for a use an agenda is read by: masthead, furniture, blocks. */
+  | "no_agenda_words"
+  /** The view gives no `minutes_words` for a use minutes are read by: masthead, outcome language, frame, roster. */
+  | "no_minutes_words"
+  /** The view gives no `report_words` for a use a report is read by: memorandum header, recommendation, sign-off. */
+  | "no_report_words"
+  /** The view gives no `calendar_words` for a use a calendar is read by: range label, document column, status, address
+   *  word. */
+  | "no_calendar_words"
+  /** The view gives no `law_words` for a use an instrument, a policy's definitions or a report's citations are read
+   *  by. */
+  | "no_law_words"
+  /** The view gives no `policy_words` for a use a policy is read by. */
+  | "no_policy_words"
+  /** The view gives no `directory_words` for a use a staff directory is read by. */
+  | "no_directory_words"
+  /** The view names no language, its profiles disagree on it, or it names one with no shared list: no date, number
+   *  or unit in words can be read. */
+  | "no_language";
 
 /**
  * A recognizer: one question about a capture, answered with how sure it is. `key` is its machine name and the code a
@@ -595,9 +617,11 @@ export interface Entity {
   readonly occurrences?: readonly (SourceRef | null)[];
 }
 
-/** A content type's reading of a text: its entities, and the document's own facts beside them. */
+/** A content type's reading of a text: its entities, and the document's own facts beside them; with `why`, nothing
+ *  was read, because the view lacks words the type reads by. */
 export interface Reading {
   readonly entities: readonly Entity[];
+  readonly why?: DetectWhy;
   readonly [fact: string]: unknown;
 }
 
@@ -970,7 +994,8 @@ export const enactmentPatterns: (
 export const enactmentNumber: (forms: readonly EnactmentForm[], text: string | undefined | null) => string | null =
   enactmentNumberImpl;
 
-/** The view's codes of law, each a recognizer for a citation of one of its parts (the part in group `sec`). */
+/** The view's codes of law, each a recognizer for a citation of one of its parts (the part in group `sec`) by the word
+ *  the view's `law_words` give a part (`code_part`); none where the view gives no such word. */
 export const codePatterns: (view: View) => TaggedPattern<{ readonly key: string; readonly label: string }>[] =
   codePatternsImpl;
 
