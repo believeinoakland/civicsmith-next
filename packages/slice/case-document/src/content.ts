@@ -4,6 +4,7 @@
 // of its format. A paragraph and a heading open with a fixed word, except the title: a text of the case that opened one
 // could pass for the format's own voice.
 
+import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent, Rect } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
@@ -18,6 +19,9 @@ import {
 } from "@civicsmith/slice-basis";
 import type {
   Attestation,
+  CalculationOutput,
+  CalculationStep,
+  CaseCalculation,
   CaseDocument,
   CaseFinding,
   CaseLeg,
@@ -30,15 +34,18 @@ import type {
   EditionSection,
   LevelSearched,
   Material,
+  OfficePart,
   Recipient,
   SearchLevel,
   Sentence,
   StatementKind,
   TimelineItem,
+  WithheldByOrder,
 } from "../contract.ts";
+import { figure as figureShape } from "./calculation-shape.ts";
 import { chainFacts } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
-import { type Say, sayIn } from "./words.ts";
+import { orderedWords, type Say, sayIn } from "./words.ts";
 
 /** One piece of a section. An item of a list may hold further pieces beneath it. */
 export type Block =
@@ -68,12 +75,14 @@ export const EDITION_SECTIONS: readonly EditionSection[] = Object.freeze([
   "claims",
   "account",
   "about",
+  "stakes",
   "left_out",
   "findings",
   "accepted_work",
   "materials",
   "calculations",
   "timeline",
+  "actions",
   "searched",
   "lens",
   "contradictions",
@@ -107,8 +116,76 @@ export const appliedWords = (say: Say, { statement, effect }: AppliedStatement):
 export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
-/** A stored value as it is printed: a text as it stands, and anything else as its canonical JSON. */
-const valueWords = (value: JsonValue): string => (typeof value === "string" ? value : canonicalJson(value));
+const withheldByOrder = (value: unknown): value is WithheldByOrder =>
+  typeof value === "object" && value !== null && "withheldBy" in value;
+/** What a reader is told of something an earlier edition stated: it, or that a court order withholds it. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const unlessWithheld = <T>(
+  format: CaseDocument["format"],
+  value: T | WithheldByOrder,
+  words: (value: T) => string,
+): string => (withheldByOrder(value) ? orderedWords(value.withheldBy, format) : words(value));
+
+/** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
+function amountWords(signed: string, { unit, currency }: Figure): string {
+  const [sign, amount] = signed.startsWith("-") ? ["-", signed.slice(1)] : ["", signed];
+  if (unit === "percent") return `${sign}${amount}%`;
+  return `${sign}${currency === undefined ? "" : `${currency} `}${amount}${unit === undefined ? "" : ` ${unit}`}`;
+}
+
+/** A figure's amount, or a range's two, without how exactly it is known. */
+export const amountsOf = (figure: Figure): readonly string[] =>
+  figure.precision === "range"
+    ? [amountWords(figure.low, figure), amountWords(figure.high, figure)]
+    : [amountWords(`${figure.sign === "-" ? "-" : ""}${figure.value}`, figure)];
+
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+export function figureWords(say: Say, figure: Figure | Undetermined): string {
+  if ("undetermined" in figure) return `${say("label.undetermined")}: ${say(`uncounted.${figure.why}`)}`;
+  const [amount = "", high = ""] = amountsOf(figure);
+  if (figure.precision === "range") {
+    const range = say("label.figure_range", { low: amount, high });
+    return figure.approximate === true ? say("label.figure_approximate", { figure: range }) : range;
+  }
+  if (figure.precision === "exact") return amount;
+  return say(`label.figure_${figure.precision}`, { figure: amount });
+}
+
+/** The figure a cell of a table holds, which a step that totals its rows puts there, or `null` for any other cell. */
+export const figureIn = (cell: JsonValue): Figure | null =>
+  figureShape(cell, "") === null ? (cell as unknown as Figure) : null;
+
+/** A cell of a table as it is printed: a text as it stands, a figure as one, nothing for an empty one, and anything else
+ *  as data. */
+export function cellWords(say: Say, cell: JsonValue): string {
+  if (cell === null || typeof cell === "string") return cell ?? "";
+  const figure = figureIn(cell);
+  return figure === null ? canonicalJson(cell) : figureWords(say, figure);
+}
+
+function outputWords(say: Say, output: CalculationOutput | CalculationStep["output"]): string {
+  switch (output.is) {
+    case "figure":
+      return figureWords(say, output.figure);
+    case "ratio":
+      return say("label.result_ratio", {
+        value: figureWords(say, output.value),
+        numerator: figureWords(say, output.numerator),
+        denominator: figureWords(say, output.denominator),
+      });
+    case "comparison":
+      return say(`comparison.${output.stands}`);
+    case "undetermined":
+      return figureWords(say, { undetermined: true, why: output.why });
+    case "rows":
+      return say("label.step_rows", { count: output.rows });
+    case "table":
+      return say("label.result_table", {
+        count: output.rows.length,
+        fields: canonicalJson(output.fields as unknown as JsonValue),
+      });
+  }
+}
 
 /** What the pieces of one document say of its own parts: where each stands in the page's numbering, counted from one. */
 class Teller {
@@ -158,6 +235,8 @@ class Teller {
         return say("label.on_calculation", { calculation: cite.calculation });
       case "timeline":
         return say("label.cite_timeline", { item: cite.item + 1, lane: say(`timeline.${cite.lane}`) });
+      case "action":
+        return say("label.cite_action", { item: cite.item + 1 });
       case "level":
         return say("label.cite_level", { level: say(`level.${cite.level}`) });
       case "look":
@@ -227,7 +306,7 @@ export function headOf(doc: CaseDocument): readonly Block[] {
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   const parts = doc.machineDrafts.map(({ part }) => teller.part(part)).join("; ");
   return [
-    paragraph(say("label.published_by", { team: doc.team.name })),
+    paragraph(say("label.published_by", { team: doc.team.slug })),
     list([
       say("label.identity", { case: doc.case, edition: doc.edition, project: doc.project }),
       say("label.prepared", { credit: creditWords(say, doc.publisher), at: doc.preparedAt }),
@@ -254,15 +333,19 @@ function whatChanged(teller: Teller): readonly Block[] {
           paragraph(
             say("label.edition_before", {
               edition: before.edition,
-              title: before.title,
+              title: unlessWithheld(doc.format, before.title, (title) => title),
               at: before.preparedAt,
               document: before.document,
             }),
           ),
           ...listed(
             before.findings.map((finding) =>
-              item(say("label.claim", { claim: finding.claim }), [
-                list([finding.inquiry, say(`role.${finding.role}`), strengthWords(say, finding.strength)]),
+              item(say("label.claim", { claim: unlessWithheld(doc.format, finding.claim, (claim) => claim) }), [
+                list([
+                  finding.inquiry,
+                  unlessWithheld(doc.format, finding.role, (role) => say(`role.${role}`)),
+                  unlessWithheld(doc.format, finding.strength, (strength) => strengthWords(say, strength)),
+                ]),
               ]),
             ),
           ),
@@ -290,6 +373,8 @@ function about(teller: Teller): readonly Block[] {
       say("label.addressed_to", { to: doc.addressed.to }),
       say("label.addressed_for", { for: doc.addressed.for }),
       say("label.area", { area: doc.area }),
+      // canon:11j3g7 — The risk classification is included in the evidence package's metadata
+      say(`risk.${doc.risk}`),
     ]),
     heading(say("statement.why_this_subject")),
     ...teller.statement("why_this_subject"),
@@ -297,6 +382,14 @@ function about(teller: Teller): readonly Block[] {
     ...teller.statement("scope"),
   ];
 }
+
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+const stakes = ({ doc, say }: Teller): readonly Block[] =>
+  (["team", "matter"] as const).map((whose) => {
+    const stake = doc.stakes[whose];
+    return paragraph(stake === null ? say(`stake.${whose}_none`) : say(`stake.${whose}`, stake));
+  });
 
 function leftOut(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
@@ -485,6 +578,12 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
         cited_as: standard.citedAs,
       }),
       under: [
+        list([
+          say(`access.${standard.access}`),
+          // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+          // canon:1ghqrf — Benchmark
+          say(`binding.${standard.binding.answer}`, { body: standard.binding.body, because: standard.binding.because }),
+        ]),
         ...(target.portion === null ? [] : [paragraph(say("label.portion", { portion: target.portion }))]),
         ...(standard.text === null ? [] : [paragraph(say("label.standard_text")), quote(standard.text)]),
         paragraph(heldIn(standard.heldIn)),
@@ -623,6 +722,25 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   return [say("label.counted", { axis: name, letter: leg.letter }), ...beside].join("; ");
 }
 
+/** A finding against an office, in the parts its published form has. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): readonly Block[] {
+  if (against === null) return [];
+  const taken = (is: "criteria" | "condition" | "cause" | "effect", { says, legs }: OfficePart): Item =>
+    item(say(`office.${is}`, { says }), [list(legs.map((leg) => say("label.leg_number", { leg: leg + 1 })))]);
+  const { office, criteria, condition, cause, effect, recommendation } = against;
+  return [
+    paragraph(say("office.office", { office })),
+    list([
+      taken("criteria", criteria),
+      taken("condition", condition),
+      cause === "not_established" ? say("office.cause_not_established") : taken("cause", cause),
+      effect === null ? say("office.effect", { says: say("label.not_stated") }) : taken("effect", effect),
+      say("office.recommendation", { says: recommendation ?? say("label.none") }),
+    ]),
+  ];
+}
+
 function finding(
   teller: Teller,
   key: string,
@@ -672,6 +790,7 @@ function finding(
           ]),
       ...found.appliedToClaim.map((statement) => say("label.applied_to_claim", { statement })),
     ]),
+    ...officeForm(teller, found),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
     ...listed(
       found.grounds.map((ground) =>
@@ -811,6 +930,14 @@ function sourceLines(say: Say, material: Material): readonly string[] {
 }
 
 function travelLines(say: Say, { travels }: Material): readonly string[] {
+  if (travels.as === "passages_only")
+    return [
+      say("travels.passages_only", {
+        access: say(`access.${travels.access}`),
+        cited_as: travels.citedAs,
+        how_to_read: travels.howToRead,
+      }),
+    ];
   const how = say(`travels.${travels.as}`);
   switch (travels.as) {
     case "whole":
@@ -862,27 +989,115 @@ function materials({ doc, say }: Teller): readonly Block[] {
   ]);
 }
 
+/** What a recipe was worked out by and came to, step by step. */
+// canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
+function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>): readonly (string | Item)[] {
+  const { recipe, settings, results, resultKey, method } = one;
+  const { calendar, identifiers } = settings;
+  const { output } = results;
+  const office = calendar?.office ?? null;
+  return [
+    say("label.recipe", { recipe: canonicalJson(recipe as unknown as JsonValue) }),
+    ...(calendar === null
+      ? []
+      : [
+          item(
+            say("label.calendar", {
+              office: office === null ? say("label.not_stated") : typeof office === "string" ? office : office.venue,
+            }),
+            listed(
+              calendar.years.map(({ year, closed }) => say("label.calendar_year", { year, days: closed.join(", ") })),
+            ),
+          ),
+        ]),
+    ...identifiers.map((read) => say("label.identifiers", read)),
+    item(
+      say("label.results", { results: outputWords(say, output) }),
+      output.is === "table"
+        ? listed(
+            output.rows.map((row, place) =>
+              say("label.table_row", { number: place + 1, cells: row.map((cell) => cellWords(say, cell)).join("; ") }),
+            ),
+          )
+        : [],
+    ),
+    say("label.undetermined_rows", { count: results.undeterminedRows }),
+    ...results.steps.map(({ step, op, output: made, apart }) =>
+      item(
+        say("label.step", { step, op, output: outputWords(say, made) }),
+        listed(
+          apart.map(({ why, side, rows }) =>
+            say(side === null ? "label.step_apart" : "label.step_apart_side", {
+              count: rows,
+              why: say(`uncounted.${why}`),
+              ...(side === null ? {} : { side }),
+            }),
+          ),
+        ),
+      ),
+    ),
+    say("label.result_key", { key: resultKey, method }),
+  ];
+}
+
+/** A workbook as it is disclosed: its file, what its cells are tied to, what it holds, and what recomputing it found. */
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+// canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+function workbookLines(
+  say: Say,
+  { copy, original, bindings, results, recompute }: Extract<CaseCalculation, { recipe: null }>["workbook"],
+): readonly string[] {
+  return [
+    say("label.workbook", { copy }),
+    say("label.workbook_original", { original }),
+    // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+    ...bindings.map(({ sheet, range, input, inputRange, agreed }) =>
+      [
+        inputRange === null
+          ? say("binding.figure", { sheet, range, input })
+          : say("binding.table", { sheet, range, input, input_range: inputRange }),
+        say(agreed ? "binding.agreed" : "binding.differed"),
+      ].join(" "),
+    ),
+    ...results.map((result) => say("label.workbook_result", result)),
+    ...("why" in recompute
+      ? [say("recompute.not_recomputed_here", { at: recompute.at, why: say(`recompute.${recompute.why}`) })]
+      : [
+          say(`recompute.${recompute.outcome}`, {
+            at: recompute.at,
+            name: recompute.engine.name,
+            version: recompute.engine.version,
+          }),
+          recompute.engine.agreement === null
+            ? say("recompute.not_measured")
+            : say("recompute.agreement", {
+                cells: recompute.engine.agreement.cells,
+                workbooks: recompute.engine.agreement.workbooks,
+                measured_on: recompute.engine.agreement.measuredOn,
+              }),
+        ]),
+    say("recompute.open_anywhere"),
+  ];
+}
+
 function calculations(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
   return doc.calculations.flatMap((one) => [
     heading(say("label.calculation", { calculation: one.calculation })),
     list([
       say("label.calculation_question", { question: one.question }),
-      one.recipe === null
-        ? say("label.workbook")
-        : say("label.recipe", { recipe: canonicalJson(one.recipe as unknown as JsonValue) }),
-      ...one.inputs.map(({ name, sha256, carried }) =>
-        item(
-          say("label.input", { name, sha256 }),
-          carried === true
-            ? []
-            : [paragraph(say("input.not_carried", { document: teller.document(carried.notCarried) }))],
-        ),
+      ...one.inputs.map(({ name, sha256, readFrom, people, carried }) =>
+        item(say("label.input", { name, sha256 }), [
+          list([
+            say("label.input_read_from", { documents: teller.documents(readFrom) }),
+            ...(people ? [say("label.input_people")] : []),
+            ...(carried === true ? [] : [say("input.not_carried", { document: teller.document(carried.notCarried) })]),
+          ]),
+        ]),
       ),
-      say("label.results", { results: valueWords(one.results) }),
-      say("label.result_key", { key: one.resultKey, method: one.method }),
+      ...(one.recipe === null ? workbookLines(say, one.workbook) : recipeLines(say, one)),
       // canon:s6dgdk — Checks other parts assign to publication run with these
-      say(`recomputed.${one.recomputed}`),
+      one.recipe === null ? say(`workbook.${one.recomputed}`) : say(`recomputed.${one.recomputed}`),
       ...(one.disclosed === null ? [] : [say("label.disclosed", { disclosure: one.disclosed })]),
     ]),
   ]);
@@ -915,6 +1130,17 @@ function timeline(teller: Teller): readonly Block[] {
     ...lane(doc.timeline.weDid),
   ];
 }
+
+// canon:mdzrps — A published case's record of actions holds the team's outward acts only
+const actions = ({ doc, say }: Teller): readonly Block[] =>
+  listed(
+    doc.actions.map((act) =>
+      item(
+        say("label.when", { when: whenWords(say, act.when), what: say(`action.${act.is}`, { what: act.what }) }),
+        "reason" in act && act.reason !== null ? [list([say("action.reason", { reason: act.reason })])] : [],
+      ),
+    ),
+  );
 
 export const countsWords = (say: Say, level: LevelSearched): string =>
   say("searched.counts", {
@@ -1102,12 +1328,14 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
     claims,
     account: (teller) => teller.sentences(teller.doc.account),
     about,
+    stakes,
     left_out: leftOut,
     findings,
     accepted_work: acceptedWork,
     materials,
     calculations,
     timeline,
+    actions,
     searched,
     lens,
     contradictions,
@@ -1124,6 +1352,7 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
         say("label.check_fingerprints"),
         say("label.check_signatures"),
         say("label.check_passages"),
+        say("label.check_calculations"),
         say("label.check_grades"),
         say("label.check_program", { address: doc.team.address }),
       ]),

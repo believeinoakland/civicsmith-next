@@ -14,33 +14,24 @@ const byKey = <K, T>(all: readonly T[], keyOf: (one: T) => K): ReadonlyMap<K, T>
   return map;
 };
 
-/** What a document lists, found by key. `byDigest` finds a document or observation by its own digest or its text's. */
+/** What a document lists, found by key. */
 export type Lists = {
   readonly materials: ReadonlyMap<Sha256Hex, Material>;
-  readonly byDigest: ReadonlyMap<Sha256Hex, readonly Material[]>;
   readonly calculations: ReadonlyMap<string, CaseCalculation>;
   readonly answering: ReadonlyMap<string, ChainFinding>;
 };
 
 export function listsOf(document: CaseDocument): Lists {
-  const byDigest = new Map<Sha256Hex, Material[]>();
-  for (const material of document.materials)
-    for (const digest of new Set([material.sha256, material.text ?? material.sha256])) {
-      const held = byDigest.get(digest);
-      if (held === undefined) byDigest.set(digest, [material]);
-      else held.push(material);
-    }
   return {
     materials: byKey(document.materials, (one) => one.sha256),
-    byDigest,
     calculations: byKey(document.calculations, (one) => one.calculation),
     answering: byKey(document.chain, (one) => one.inquiry),
   };
 }
 
 /** The captures a leg says it rests on, whether the case lists them or not. For content that is the version cited or,
- *  where that is undetermined, its passages'. */
-export function capturesOf(leg: CaseLeg): readonly Sha256Hex[] {
+ *  where that is undetermined, its passages'; for a calculation, those its inputs say they were read from. */
+export function capturesOf(lists: Lists, leg: CaseLeg): readonly Sha256Hex[] {
   if ("version" in leg)
     return leg.version === "undetermined"
       ? [...new Set(leg.passages.map((passage) => passage.capture))]
@@ -48,30 +39,26 @@ export function capturesOf(leg: CaseLeg): readonly Sha256Hex[] {
   if ("standard" in leg) return leg.standard.heldIn;
   if ("occurrence" in leg) return leg.occurrence.heldIn;
   if ("connection" in leg) return leg.connection.heldIn;
+  if (leg.target.kind === "calculation") {
+    const inputs = lists.calculations.get(leg.target.calculation)?.inputs ?? [];
+    return [...new Set(inputs.flatMap(({ readFrom }) => readFrom))];
+  }
   return [];
 }
 
-/** The documents and observations of the case that a leg's evidence is taken from. A calculation's are those one of
- *  its inputs was read from, known by the document's digest or its text's, or named as what keeps the input back. */
-export function materialsOf(lists: Lists, leg: CaseLeg): readonly Material[] {
-  if (leg.target.kind === "calculation") {
-    const inputs = lists.calculations.get(leg.target.calculation)?.inputs ?? [];
-    const read = inputs.flatMap(({ sha256, carried }) => [
-      ...(lists.byDigest.get(sha256) ?? []),
-      ...(carried === true ? [] : (lists.byDigest.get(carried.notCarried) ?? [])),
-    ]);
-    return [...new Set(read)];
-  }
-  return capturesOf(leg).flatMap((capture) => lists.materials.get(capture) ?? []);
-}
+/** The documents and observations of the case that a leg's evidence is taken from. */
+export const materialsOf = (lists: Lists, leg: CaseLeg): readonly Material[] =>
+  capturesOf(lists, leg).flatMap((capture) => lists.materials.get(capture) ?? []);
 
-/** The digests that no file may be carried under: the original of each thing that travels as a copy or as its
- *  fingerprint, and its text. What something carried whole is, or has as its text, is that thing's own. */
+/** The digests that no file may be carried under, each with the document or observation it is of, `null` for a
+ *  workbook's: the original of each thing that does not travel whole, and its text; and each workbook as it was
+ *  supplied. What something carried whole is, or has as its text, is that thing's own. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-export function withheldDigests({ materials }: CaseDocument): ReadonlyMap<Sha256Hex, Material> {
+export function withheldDigests({ materials, calculations }: CaseDocument): ReadonlyMap<Sha256Hex, Material | null> {
   const digestsOf = ({ sha256, text }: Material): readonly Sha256Hex[] => (text === null ? [sha256] : [sha256, text]);
-  const withheld = new Map<Sha256Hex, Material>();
+  const withheld = new Map<Sha256Hex, Material | null>();
+  for (const { workbook } of calculations) if (workbook !== null) withheld.set(workbook.original, null);
   for (const one of materials)
     if (one.travels.as !== "whole") for (const digest of digestsOf(one)) withheld.set(digest, one);
   for (const one of materials)
@@ -111,8 +98,9 @@ export function chainFacts(document: CaseDocument): ChainFacts {
         (least, level) => (least === null || LEVELS.indexOf(level) < LEVELS.indexOf(least) ? level : least),
         null,
       );
-    const held = "version" in leg || "standard" in leg || "occurrence" in leg || "connection" in leg;
-    const unlisted = held && materials.length < Math.max(1, capturesOf(leg).length);
+    // A calculation may be read from no document at all, and every other leg on evidence names one.
+    const least = "version" in leg || "standard" in leg || "occurrence" in leg || "connection" in leg ? 1 : 0;
+    const unlisted = materials.length < Math.max(least, capturesOf(lists, leg).length);
     return {
       kind: leg.target.kind,
       role: leg.role,

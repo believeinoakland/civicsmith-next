@@ -1,20 +1,31 @@
 // The text a finding's own signature is over: canonical JSON of what the finding is, whichever case it stands in.
 
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CaseFormat, ChainFinding } from "../contract.ts";
+import type { AgainstOffice, CaseFormat, ChainFinding, OfficePart } from "../contract.ts";
+
+const part = ({ says, legs }: OfficePart): OfficePart => ({ says, legs });
+const officeText = ({ office, criteria, condition, cause, effect, recommendation }: AgainstOffice): AgainstOffice => ({
+  office,
+  criteria: part(criteria),
+  condition: part(condition),
+  cause: cause === "not_established" ? cause : part(cause),
+  effect: effect === null ? null : part(effect),
+  recommendation,
+});
 
 // Each field is named here and none copied whole: one added to a finding later says nothing under a signature until
 // it is given a place, which is a new format.
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:pmnrez — An older case document is read in the form it was signed in
 export function writeFinding(finding: ChainFinding, format: CaseFormat): string {
-  const { falsifier } = finding;
+  const { falsifier, againstOffice: against } = finding;
   const text = {
     format,
     inquiry: finding.inquiry,
     question: finding.question,
     version: finding.version,
     claim: finding.claim,
+    againstOffice: against === null ? null : officeText(against),
     falsifier: "stated" in falsifier ? { stated: falsifier.stated } : { none: true, acceptedAt: falsifier.acceptedAt },
     legs: finding.legs.map((leg) => ({
       target: leg.target,

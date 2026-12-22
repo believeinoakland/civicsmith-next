@@ -7,6 +7,7 @@ import {
   CHECKS,
   CHECKS_VERSION,
   type ChainFinding,
+  type CitedStandard,
   chainFacts,
   checkCaseDocument,
   type DocumentCheck,
@@ -16,6 +17,7 @@ import {
 } from "../contract.ts";
 import {
   ANA,
+  CALCULATION,
   CLAIM,
   calculation,
   caseOf,
@@ -29,6 +31,7 @@ import {
   faultsOf,
   finding,
   graded,
+  input,
   instant,
   LEASE,
   LEASE_ID,
@@ -37,9 +40,12 @@ import {
   MINUTES_ID,
   member,
   passage,
+  SUPPLIED_SHEET,
   said,
+  standard,
   statement,
   target,
+  workbook,
 } from "./support.ts";
 
 const legs = (...all: CaseLeg[]): Partial<CaseDocument> => ({ chain: [finding({ legs: all })] });
@@ -69,6 +75,13 @@ const onCalculation: CaseLeg = {
   ground: null,
   facts: facts(),
 };
+const onStandard = (over: Partial<CitedStandard> = {}): CaseLeg => ({
+  target: target({ kind: "standard", norm: "STD-2026-0001-port-rules", portion: null }),
+  role: "supports",
+  ground: null,
+  facts: facts(),
+  standard: standard(over),
+});
 const attested = (credit: MemberAttestation["credit"]): MemberAttestation =>
   ({ by: "member", at: instant(), credit, signed: null }) as MemberAttestation;
 const withheld = { withheld: true, reason: "They fear for their job" } as const;
@@ -113,12 +126,14 @@ test("the version names one set of checks, each once and in one of the two lists
 const LISTED = `
   no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
-  material_not_presentable original_carried custody_incomplete calculation_undisclosed searched_inconsistent
+  material_not_presentable original_carried standard_text_carried standard_passage_unrelied benchmark_called_violation
+  office_finding_unsupported calculation_incomplete custody_incomplete calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed lens_misstated searched_misstated machine_drafts_misstated framing_carried`;
+  edition_misstated tie_undisclosed standard_misstated stake_misstated actions_misstated lens_misstated searched_misstated
+  machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
 // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
@@ -194,7 +209,7 @@ test("what no finding of the case comes to rest on is not in the document, whate
   const memo = { materials: withMemo() };
   has(check, { chain: [finding(), dredging()] }, { finding: "dredging" });
   has(check, memo, { material: MEMO });
-  has(check, { calculations: [calculation()] }, {});
+  has(check, { calculations: [calculation()] }, { calculation: CALCULATION });
   // Reached at any depth, by any leg, whatever the role of the finding or of the leg.
   const beneath = {
     ...memo,
@@ -213,11 +228,10 @@ test("what no finding of the case comes to rest on is not in the document, whate
   // A leg that can name no capture names its document, and a calculation the documents it was read from.
   const undated = contentLeg(MEMO, MEMO_ID, "", { version: "undetermined", passages: [] });
   clean(check, { ...memo, ...legs(minutesLeg, leaseLeg, undated) });
-  const input = { name: "a", sha256: MEMO, carried: true } as const;
   clean(check, {
     ...memo,
     ...legs(minutesLeg, leaseLeg, onCalculation),
-    calculations: [calculation({ inputs: [input] })],
+    calculations: [calculation({ inputs: [input({ readFrom: [MEMO] })] })],
   });
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   const item = { when: null, what: "It was written", source: { material: MEMO } };
@@ -448,31 +462,244 @@ test("a photo travels as its covered copy and a member's document as its cleaned
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-test("a calculation's input is carried unless it is the original or the text of something not carried whole, and then named by it", () => {
+test("a calculation's input is carried unless it would publish what the case does not, and then named by what it was read from", () => {
   const text = digest("memo text");
-  const on = (travels: Material["travels"], input: ReturnType<typeof calculation>["inputs"][number]) => ({
-    materials: withMemo({ is: "member_document", text, travels }),
-    calculations: [calculation({ inputs: [input] })],
+  const copy = digest("copy");
+  const on = (
+    travels: Material["travels"],
+    over: Parameters<typeof input>[0],
+    is: "photo" | "member_document" = "member_document",
+  ) => ({
+    materials: withMemo({ is, text, travels }),
+    calculations: [calculation({ inputs: [input({ readFrom: [MEMO], ...over })] })],
   });
   const whole = { as: "whole", container: null } as const;
   const print = { as: "fingerprint" } as const;
-  const cleaned = { as: "cleaned_copy", copy: digest("copy") } as const;
-  for (const travels of [print, cleaned])
-    for (const sha256 of [MEMO, text]) {
-      const named = on(travels, { name: "a", sha256, carried: { notCarried: MEMO } });
-      clean("original_carried", named);
-      clean("reference_unlisted", named);
-      has("original_carried", on(travels, { name: "a", sha256, carried: true }), { material: MEMO });
-    }
-  clean("original_carried", on(print, { name: "a", sha256: digest("rents"), carried: true }));
-  // One the case does not list, one carried whole, and one the input is not taken from give no reason.
+  const cleaned = { as: "cleaned_copy", copy } as const;
+  const photo = (covered: boolean) => ({ as: "photo_copy", copy, pixels: digest("pixels"), covered }) as const;
+  const passages = { as: "passages_only", citedAs: "Code 1", access: "paywalled", howToRead: "Buy it" } as const;
+  for (const travels of [print, cleaned, passages]) {
+    const named = on(travels, { carried: { notCarried: MEMO } });
+    clean("original_carried", named);
+    clean("reference_unlisted", named);
+    // Under any name it is the original, or its text.
+    for (const sha256 of [MEMO, text]) has("original_carried", on(travels, { sha256 }), { material: MEMO });
+  }
+  // The rows of a table tell what the thing they were read from holds; a figure is one passage of it, as a leg quotes.
+  for (const [travels, is, sound] of [
+    [print, "member_document", false],
+    [passages, "member_document", false],
+    [photo(true), "photo", false],
+    [photo(false), "photo", true],
+    [cleaned, "member_document", true],
+  ] as const) {
+    has("original_carried", on(travels, {}, is), ...(sound ? [] : [{ material: MEMO }]));
+    clean("original_carried", on(travels, { is: "figure" }, is));
+  }
+  // One the case does not list, one carried whole, and one the input was not read from give no reason.
   const gone = digest("gone");
-  for (const [travels, sha256, notCarried] of [
+  for (const [travels, readFrom, notCarried] of [
     [print, gone, gone],
     [whole, MEMO, MEMO],
-    [print, gone, MEMO],
+    [print, LEASE, MEMO],
   ] as const)
-    has("reference_unlisted", on(travels, { name: "a", sha256, carried: { notCarried } }), { material: notCarried });
+    has("reference_unlisted", on(travels, { readFrom: [readFrom], carried: { notCarried } }), { material: notCarried });
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a workbook's copy is another file than the one supplied, which no input is either", () => {
+  const { calculation: id } = workbook();
+  const has1 = (book: Parameters<typeof workbook>[1], inputs = workbook().inputs) =>
+    has("original_carried", { calculations: [workbook({ inputs }, book)] }, { calculation: id });
+  clean("original_carried", { calculations: [workbook()] });
+  has1({ copy: SUPPLIED_SHEET });
+  has1({}, [input({ sha256: SUPPLIED_SHEET })]);
+});
+
+// canon:fp4kz9 — What the case file holds
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("a calculation states all it needs to be made again: its recipe's inputs, their key, and what a workbook's cells are tied to", () => {
+  const check = "calculation_incomplete";
+  const recipe = calculation();
+  clean(check, { calculations: [recipe, workbook()] });
+  const year = { year: 2024, closed: [] };
+  const read = { space: "parcel", version: "v1", sha256: digest("readings") };
+  for (const over of [
+    { inputs: [] },
+    { inputs: [input({ name: "rent" })] },
+    { inputs: [input({ is: "figure" })] },
+    { inputs: [input(), input()] },
+    { inputs: [input(), input({ name: "more" })] },
+    { resultKey: digest("another key") },
+    { settings: { calendar: { office: null, years: [year, year] }, identifiers: [] } },
+    { settings: { calendar: null, identifiers: [read, read] } },
+  ])
+    has(check, { calculations: [calculation(over)] }, { calculation: CALCULATION });
+  const cells = { sheet: "Paid", range: "B2", agreed: true };
+  for (const binding of [
+    { ...cells, input: "other", inputRange: "C2" },
+    { ...cells, input: "rents", inputRange: null },
+    { ...cells, input: "rate", inputRange: "A1" },
+  ])
+    has(check, { calculations: [workbook({}, { bindings: [binding] })] }, { calculation: workbook().calculation });
+});
+
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+test("a standard whose text is not known to be free travels as the passages relied on, and one whose text is free travels whole", () => {
+  const whole = { as: "whole", container: null } as const;
+  const passages = { as: "passages_only", citedAs: "Code 1", access: "paywalled", howToRead: "Buy it" } as const;
+  const on = (access: CitedStandard["access"], travels: Material["travels"], over: Partial<CitedStandard> = {}) => ({
+    ...legs(minutesLeg, leaseLeg, onStandard({ access, heldIn: [MEMO], ...over })),
+    materials: withMemo({ travels, text: digest("memo text") }),
+  });
+  for (const access of ["reading_room", "paywalled", "undetermined"] as const) {
+    has("standard_text_carried", on(access, whole), { material: MEMO });
+    clean("standard_text_carried", on(access, passages));
+    clean("material_not_presentable", on(access, passages));
+    // As its fingerprint nothing of it is published, which is not enough for a finding relied on.
+    clean("standard_text_carried", on(access, { as: "fingerprint" }));
+    has("material_not_presentable", on(access, { as: "fingerprint" }), { finding: "lease", leg: 2, material: MEMO });
+  }
+  clean("standard_text_carried", on("free", whole));
+  has("material_not_presentable", on("free", passages), { material: MEMO });
+  // With none of its words quoted, a reader has nothing of what the finding relies on.
+  has("material_not_presentable", on("paywalled", passages, { text: " " }), {
+    finding: "lease",
+    leg: 2,
+    material: MEMO,
+  });
+  // How it is cited and how to read it are said in words.
+  for (const blank of [{ citedAs: " " }, { howToRead: "" }])
+    has("custody_incomplete", on("paywalled", { ...passages, ...blank }), { material: MEMO });
+  // A member's account is no standard.
+  const [first, second] = base as [Material, Material];
+  const own = {
+    ...document(MEMO, "OBS-2026-0001-gate", { travels: passages, attestations: [attested(ANA)] }),
+    is: "observation",
+    ...{ author: null, source: null, origin: null },
+  } as unknown as Material;
+  has("material_not_presentable", { materials: [first, second, own] }, { material: MEMO });
+});
+
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+test("no words of a standard that is not free are quoted but those a finding of the case relies on", () => {
+  const check = "standard_passage_unrelied";
+  const travels = { as: "passages_only", citedAs: "Code 1", access: "paywalled", howToRead: "Buy it" } as const;
+  const materials = withMemo({ travels });
+  const relied = onStandard({ access: "paywalled", heldIn: [MEMO], text: "Leases go to a vote, always." });
+  const on = (says: string, leg: CaseLeg = relied) => ({
+    ...legs(minutesLeg, leg),
+    materials,
+    contradictions: [
+      {
+        findings: ["lease"],
+        sides: [{ at: { to: "material", material: MEMO }, says }, { notCarried: true }] as const,
+        publisherSays: null,
+      },
+    ],
+  });
+  clean(check, on("Leases go to a vote"));
+  has(check, on("Leases last ten years."), { material: MEMO });
+  clean(check, { ...on("Skip the vote."), ...legs(minutesLeg, memoLeg()) });
+  // A document that is no such standard is quoted freely.
+  clean(check, { ...on("Leases last ten years.", minutesLeg), materials: withMemo() });
+  // A finding nothing of the case rests on relies on nothing for it.
+  for (const leg of [relied, memoLeg()])
+    has(check, { chain: [finding(), dredging({ legs: [leg] })], materials }, { finding: "dredging", leg: 0 });
+});
+
+// canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+test("nothing that rests on a standard that does not bind is called a violation, and what rests on one that does may be", () => {
+  const check = "benchmark_called_violation";
+  const answers = (answer: CitedStandard["binding"]["answer"]) =>
+    onStandard({ binding: { answer, body: "The Port", because: "so found" } });
+  const on = (claim: string, ...all: CaseLeg[]) => ({ chain: [finding({ claim, legs: [minutesLeg, ...all] })] });
+  for (const answer of ["benchmark", "undetermined"] as const) {
+    for (const claim of [
+      "The Port violated the peer average",
+      "A VIOLATION of the average",
+      "The lease is nonconforming",
+      "The lease is non-conforming",
+      "It was in breach of the average",
+      "The average was not met",
+      "The average wasn’t met",
+      "The Port “violated” the average",
+    ])
+      has(check, on(claim, answers(answer)), { finding: "lease" });
+    clean(check, on("The Port was slower than the average when the board met", answers(answer)));
+  }
+  const claim = "The Port violated the rule";
+  clean(check, on(claim, answers("binds")));
+  clean(check, on(claim, answers("benchmark"), answers("binds")));
+  clean(check, on(claim));
+  const every = everyForm().chain[0]?.legs ?? [];
+  // An obligation binds; and what stands beneath another edition is not told here.
+  for (const place of [7, 8, 10]) clean(check, on(claim, answers("benchmark"), every[place] as CaseLeg));
+  // No claim rests on what cuts against it.
+  clean(check, on(claim, { ...answers("benchmark"), role: "cuts_against" }));
+  has(check, on(claim, answers("benchmark"), { ...answers("binds"), role: "cuts_against" }), { finding: "lease" });
+
+  // To any depth, round a circle too, and in each part of a finding against an office.
+  const round: CaseLeg = { ...onDredging, target: target({ kind: "inquiry", inquiry: finding().inquiry }) };
+  const beneath = {
+    chain: [finding({ claim, legs: [onDredging] }), dredging({ legs: [answers("benchmark"), round] })],
+  };
+  has(check, beneath, { finding: "lease" });
+  const office = {
+    office: "The clerk",
+    criteria: { says: "A vote", legs: [0] },
+    condition: { says: "None", legs: [0] },
+    cause: "not_established",
+    effect: { says: "The average was violated", legs: [0] },
+    recommendation: null,
+  } as const;
+  has(check, { chain: [finding({ againstOffice: office, legs: [answers("benchmark")] })] }, { finding: "lease" });
+
+  // The title rests on what the case relies on, and a sentence on what it cites.
+  const loose = legs(minutesLeg, answers("benchmark"));
+  has(check, { ...loose, title: "How the Port violated the average" }, {});
+  clean(check, { ...legs(minutesLeg, answers("binds")), title: "How the Port violated the average" });
+  const text = "The Port violated it.";
+  for (const cite of [
+    { to: "finding", finding: "lease" },
+    { to: "leg", finding: "lease", leg: 1 },
+  ] as const)
+    has(
+      check,
+      { ...loose, account: [said("It is so."), said(text, { cites: [cite] })] },
+      { part: "account", sentence: 1 },
+    );
+  clean(check, { ...loose, account: [said(text, { cites: [{ to: "leg", finding: "lease", leg: 0 }] })] });
+  // Words a sentence quotes are another's.
+  clean(check, { ...loose, account: [said("The minutes say “violated”.")] });
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("each part of a finding against an office is in words and taken from legs of that finding", () => {
+  const check = "office_finding_unsupported";
+  const part = { says: "It was so", legs: [0] };
+  const sound: NonNullable<ChainFinding["againstOffice"]> = {
+    office: "The clerk",
+    criteria: part,
+    condition: { says: "It was not", legs: [0, 1] },
+    cause: "not_established",
+    effect: null,
+    recommendation: null,
+  };
+  const on = (over: Partial<typeof sound>) => ({ chain: [finding({ againstOffice: { ...sound, ...over } })] });
+  clean(check, on({}));
+  clean(check, on({ cause: part, effect: part, recommendation: "Hold the vote" }));
+  for (const over of [
+    { office: " " },
+    { criteria: { says: "", legs: [0] } },
+    { condition: { says: "It was not", legs: [] } },
+    { cause: { says: "Haste", legs: [2] } },
+    { effect: { says: "Loss", legs: [] } },
+    { recommendation: "" },
+  ])
+    has(check, on(over), { finding: "lease" });
 });
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
@@ -520,6 +747,27 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
     clean("calculation_undisclosed", on("The sheet was lost"));
   }
   clean("calculation_undisclosed", { calculations: [calculation({ recomputed: "differs" })] });
+  // A workbook differs by any of its bindings, or by what recomputing it found, whatever is said of it as a whole.
+  const leg = { ...onCalculation, target: target({ kind: "calculation", calculation: workbook().calculation }) };
+  const on = (over: Parameters<typeof workbook>[1], disclosed: string | null = null) => ({
+    ...legs(minutesLeg, leg),
+    calculations: [workbook({ disclosed }, over)],
+  });
+  const [binding] = workbook().workbook.bindings;
+  const engine = { name: "e", version: "1", agreement: null };
+  assert.ok(binding);
+  for (const over of [
+    { bindings: [{ ...binding, agreed: false }] },
+    { recompute: { at: instant(), outcome: "differs", engine } },
+  ] as const) {
+    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1 });
+    clean("calculation_undisclosed", on(over, "One cell is off"));
+  }
+  clean("calculation_undisclosed", on({}));
+  clean(
+    "calculation_undisclosed",
+    on({ recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" } }),
+  );
 });
 
 // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
@@ -779,16 +1027,18 @@ test("a standard, a connection or a calculation taken from a withheld source's d
   const read = factsOf({ ...legs(minutesLeg, heldIn(MEMO)), materials });
   assert.deepEqual([read.sourceWithheld, read.credit], [true, "team"]);
   assert.equal(factsOf({ ...legs(minutesLeg, heldIn(MINUTES)), materials }).sourceWithheld, false);
-  for (const input of [
-    { name: "a", sha256: MEMO, carried: true },
-    { name: "a", sha256: digest("memo text"), carried: true },
-    { name: "a", sha256: digest("a part of it"), carried: { notCarried: MEMO } },
-  ] as const)
-    assert.equal(
-      factsOf({ ...legs(minutesLeg, onCalculation), materials, calculations: [calculation({ inputs: [input] })] })
-        .sourceWithheld,
-      true,
-    );
+  const computed = (readFrom: (typeof MEMO)[], carried: Parameters<typeof input>[0] = {}) =>
+    factsOf({
+      ...legs(minutesLeg, onCalculation),
+      materials,
+      calculations: [calculation({ inputs: [input({ readFrom, ...carried })] })],
+    });
+  assert.equal(computed([MEMO]).sourceWithheld, true);
+  assert.equal(computed([LEASE, MEMO], { carried: { notCarried: MEMO } }).sourceWithheld, true);
+  assert.equal(computed([LEASE]).sourceWithheld, false);
+  // One read from no document keeps its letters, and one read from a document not listed has none.
+  assert.equal(computed([]).own.capture.length, 1);
+  assert.equal(computed([digest("gone")]).own.capture.length, 0);
   // The leg on the finding above it is weaker for it.
   assert.equal(member(caseOf({ ...legs(heldIn(MINUTES)), materials }), "lease").strength.connection.letter, "B");
   const corroborated = { ...heldIn(MEMO), facts: facts({ independentOf: [0] }) };

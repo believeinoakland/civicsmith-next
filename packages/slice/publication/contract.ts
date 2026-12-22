@@ -3,9 +3,9 @@
 // edition is; each case's public docket, by signed entry; and the stamps an entry puts on an edition. Every row is only
 // added to. What enters is verified here again, whatever its caller judged, and each step takes only what the one before
 // it made: an act verified, then cleared of every refusal that can be known, then its files carried, then found ready,
-// then committed. So nothing is stored, a file's bytes included, but under a signed act. Three things no signature
-// covers: when an act was signed, whose session delivered it, and that a link joins the two it joins. They are the
-// caller's word.
+// then committed. So nothing is stored, a file's bytes included, but under a signed act. Four things no signature
+// covers: when an act was signed, whose session delivered it, the name the team goes by, and that a link joins the two
+// it joins. They are the caller's word.
 // Nothing private is ever given to it: no draft, no reference held back, no member's name or handle. So a read here
 // takes no caller: it answers a stranger as it answers a member, and anything not published, whether prepared, hidden,
 // refused or never made, is answered in the one way an id that names nothing is.
@@ -50,6 +50,8 @@ import type {
   CaseFileEntry,
   CaseFormatUnknown,
   CaseMalformed,
+  CaseMethodUnknown,
+  OrderRef as CaseOrderRef,
   CasePageDiffers,
   CaseTooLarge,
   CheckFault,
@@ -158,20 +160,13 @@ export type NextEdition = {
 };
 
 /** Takes the handle and a case's id and returns what its next edition must state. A case with no published edition,
- *  known or not, is answered as a first edition. In the edition before, a title or a claim that an order withholds is
- *  given as `orderedWords` of that order, so a case under an order can still be revised, and says why the words are not
- *  there. Its findings' roles and strengths are given whatever an order withholds, since the format has nothing that
- *  could stand in their place. */
+ *  known or not, is answered as a first edition. In the edition before, a title, and a finding's claim, role or strength,
+ *  that an order withholds is given as `WithheldByOrder`, so a case under an order can still be revised, and says why
+ *  they are not there. */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 export declare function nextEdition(publication: Publication, of: Id<"CASE">): NextEdition;
-
-/** Takes a court order's entry and returns the words that stand in a signed text where words the order withholds would
- *  have been stated again: that a court order withholds them, and which case's docket entry names it. They are inside
- *  what is signed, so they never change for one format. Pure. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export declare function orderedWords(by: OrderRef): string;
 
 /** Takes the handle, a question's id and the digest of the text its signature would be over, and returns the number that
  *  text has, or would have, among the published editions of that finding: the one it was first published under, or one
@@ -262,6 +257,7 @@ export declare function verifyEdition(
     VerifiedEdition,
     | CaseFormatUnknown
     | CaseTooLarge
+    | CaseMethodUnknown
     | CaseMalformed
     | CasePageDiffers
     | TeamDiffers
@@ -274,6 +270,7 @@ export declare function verifyEdition(
     | ForeignCode,
     {
       readonly at?: string | null;
+      readonly version?: string;
       readonly faults?: readonly CheckFault[];
       readonly finding?: string;
       readonly material?: Sha256Hex;
@@ -284,11 +281,17 @@ export declare function verifyEdition(
 
 // ---- an edition, cleared ----
 
-/** When the edition was signed, as the ceremony recorded it, and whose session delivered it: the caller's word, under no
+/** When the edition was signed, as the ceremony recorded it, whose session delivered it, and the name the team goes by as
+ *  it publishes, `null` for none, which the case file's manifest and the complete edition show: the caller's word, under no
  *  signature. The instant it was published is this package's own to state. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
-export type SignedAct = { readonly signedAt: Instant; readonly delivered: Delivered };
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+export type SignedAct = {
+  readonly signedAt: Instant;
+  readonly delivered: Delivered;
+  readonly displayName: string | null;
+};
 
 /** An edition of that number is already published with another text or under another key. */
 // canon:krb8v7 — A published case is revised only as a new edition
@@ -368,9 +371,10 @@ export declare function clearEdition(
 export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry | "captured_copy" };
 
 /** Takes a cleared edition or entry and returns every file it carries that its caller must bring: the documents and
- *  observations that travel whole, their texts, the copies carried in others' place, attestations, containers and the
- *  inputs of calculations. The signed texts, the signatures and the complete edition are not among them: this package
- *  holds or writes those itself. Two may have one digest, which is brought once. */
+ *  observations that travel whole, their texts, the copies carried in others' place, attestations, containers, the
+ *  inputs of calculations with the readings of their identifiers, and the copies of workbooks. The signed texts, the
+ *  signatures and the complete edition are not among them: this package holds or writes those itself. Two may have one
+ *  digest, which is brought once. */
 // canon:fp4kz9 — What the case file holds
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export declare function filesOwed(crossing: ClearedEdition | ClearedEntry): readonly OwedFile[];
@@ -685,7 +689,7 @@ export type EntryBody =
       readonly reason: string;
     }
   /** A newer edition, with its statement of what changed, sentence for sentence; a sentence an order withholds is
-   *  quoted as `orderedWords` of that order. */
+   *  quoted as `slice/case-document`'s `orderedWords` of that order. */
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | {
       readonly kind: "new_edition";
@@ -896,9 +900,10 @@ export declare function appendDocketEntry(
 
 // ---- what a court order withholds ----
 
-/** A court order as anyone is pointed to it: the case and the docket entry that names it. */
+/** A court order as anyone is pointed to it, as the case document names one: the case and the docket entry that names
+ *  it. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type OrderRef = { readonly case: Id<"CASE">; readonly entry: number };
+export type OrderRef = CaseOrderRef;
 
 /** One thing withheld from an edition or an entry: the part as the order names it; the path of the field withheld here,
  *  or `null` where it is not a field; and the order. A withholding is always said, where the thing would have stood. */

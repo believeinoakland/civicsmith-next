@@ -1,7 +1,6 @@
 // The form of a case document's facts, checked where they enter: every field of its type, and none beside. The grading
 // method reads what is admitted here without checking it again.
 
-import { checkRecipe, type MethodVersion, type Recipe } from "@civicsmith/found-calc";
 import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
@@ -29,10 +28,10 @@ import {
 import type {
   AcceptedWork,
   Acknowledgments,
+  AgainstOffice,
   Attestation,
   BiasManifest,
   CarriedSide,
-  CaseCalculation,
   CaseDocument,
   CaseFalsifier,
   CaseFinding,
@@ -51,6 +50,7 @@ import type {
   ContentAuthor,
   Credit,
   CustodyHop,
+  DeclaredStake,
   DisclosedContradiction,
   DividedFrom,
   DraftablePart,
@@ -63,23 +63,30 @@ import type {
   MemberAttestation,
   NamedPerson,
   NamedSource,
+  OfficePart,
   OpenedThinking,
+  OutwardAct,
   PreviousEdition,
   Recipient,
   RelatedWork,
+  RiskTier,
   Searched,
   SearchLevel,
   SearchOutcome,
   Sentence,
+  Stakes,
+  StandardAccess,
+  StandardBinding,
   StatementKind,
   StatementWriter,
   TieAttestation,
   TimelineItem,
   Travels,
+  WithheldByOrder,
   WithheldSource,
 } from "../contract.ts";
+import { calculation } from "./calculation-shape.ts";
 import {
-  anyJson,
   chosen,
   count,
   digest,
@@ -139,6 +146,7 @@ const cite: Shape<Cite> = tagged<Cite, "to">("to", {
     lane: oneOf<"they_did" | "we_did">({ they_did: true, we_did: true }),
     item: count,
   }),
+  action: object({ to: word("action"), item: count }),
   level: object({ to: word("level"), level }),
   look: object({ to: word("look"), item: count }),
   exclusion: object({ to: word("exclusion"), item: count }),
@@ -216,10 +224,17 @@ const accepted: Shape<AcceptedWork> = object<AcceptedWork>({
   accepted: object({ by: credit, at: instant, reason: text }),
   openIssues: list(text),
 });
+const NOT_FREE = { reading_room: true, paywalled: true, undetermined: true } as const;
 const standard: Shape<CitedStandard> = object({
   title: text,
   madeBy: text,
   citedAs: text,
+  access: oneOf<StandardAccess>({ free: true, ...NOT_FREE }),
+  binding: object({
+    answer: oneOf<StandardBinding["answer"]>({ binds: true, benchmark: true, undetermined: true }),
+    body: text,
+    because: text,
+  }),
   text: orNull(text),
   heldIn: list(digest),
 });
@@ -314,12 +329,22 @@ const dividedFrom: Shape<DividedFrom> = object<DividedFrom>({
   siblings: list(id("INQ")),
   othersNotPublished: flag,
 });
+const officePart: Shape<OfficePart> = object({ says: text, legs: list(count) });
+const againstOffice: Shape<AgainstOffice> = object<AgainstOffice>({
+  office: text,
+  criteria: officePart,
+  condition: officePart,
+  cause: (value, at) => (value === "not_established" ? null : officePart(value, at)),
+  effect: orNull(officePart),
+  recommendation: orNull(text),
+});
 const chainFinding: Shape<ChainFinding> = object({
   key,
   inquiry: id("INQ"),
   question: text,
   version: text,
   claim: text,
+  againstOffice: orNull(againstOffice),
   falsifier,
   legs: list(leg),
   grounds: list(object({ label: text, assertedBy: credit, at: instant, statement: orNull(text) })),
@@ -368,6 +393,12 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest }),
   fingerprint: object({ as: word("fingerprint") }),
+  passages_only: object({
+    as: word("passages_only"),
+    citedAs: text,
+    access: oneOf<Exclude<StandardAccess, "free">>(NOT_FREE),
+    howToRead: text,
+  }),
 });
 const author = chosen<ContentAuthor>((row) =>
   has(row, "undetermined")
@@ -413,25 +444,6 @@ const material: Shape<Material> = (value, at) => {
   );
 };
 
-const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
-const calculation: Shape<CaseCalculation> = object<CaseCalculation>({
-  calculation: id("CALC"),
-  question: text,
-  recipe: orNull(recipe),
-  inputs: list(
-    object<CaseCalculation["inputs"][number]>({
-      name: text,
-      sha256: digest,
-      carried: (value, at) => (value === true ? null : object({ notCarried: digest })(value, at)),
-    }),
-  ),
-  results: anyJson,
-  resultKey: digest,
-  method: oneOf<MethodVersion>({ "bio-calc/1": true }),
-  recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
-  disclosed: orNull(text),
-});
-
 const levelSearched: Shape<LevelSearched> = object({
   outcome: oneOf<SearchOutcome>({
     searched: true,
@@ -464,7 +476,18 @@ const timelineItem: Shape<TimelineItem> = object<TimelineItem>({
   source: (value, at) => (value === "team_record" ? null : object({ material: digest })(value, at)),
 });
 
+// canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+const outwardAct: Shape<OutwardAct> = tagged<OutwardAct, "is">("is", {
+  act: object({ is: word("act"), what: text, when: orNull(dateTime) }),
+  escalation: object({ is: word("escalation"), what: text, when: orNull(dateTime) }),
+  evidence_seeking: object({ is: word("evidence_seeking"), what: text, when: orNull(dateTime) }),
+  stopped_pursuing: object({ is: word("stopped_pursuing"), what: text, when: dateTime, reason: orNull(text) }),
+});
+
 // ---- what the case discloses ----
+
+const stake: Shape<DeclaredStake> = object({ says: text, since: instant });
+const stakes: Shape<Stakes> = object({ team: orNull(stake), matter: orNull(stake) });
 
 const statementWriter = chosen<StatementWriter>((row) =>
   has(row, "undetermined")
@@ -539,6 +562,7 @@ const PARTS: Readonly<Record<Extract<DraftablePart, string>, true>> = {
   materials: true,
   calculations: true,
   timeline: true,
+  actions: true,
   searched: true,
   lens: true,
   contradictions: true,
@@ -556,12 +580,27 @@ const thinking: Shape<OpenedThinking> = object({
   is: oneOf<OpenedThinking["is"]>({ ruled_out: true, hunch_cleared: true, note: true }),
   text,
 });
-const previous: Shape<PreviousEdition> = object({
+/** What is of its shape, or is said to be withheld by a court order. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+const orWithheld =
+  <T>(shape: Shape<T>): Shape<T | WithheldByOrder> =>
+  (value, at) =>
+    isRow(value) && has(value, "withheldBy")
+      ? object({ withheldBy: object({ case: id("CASE"), entry: ordinal }) })(value, at)
+      : shape(value, at);
+const previous: Shape<PreviousEdition> = object<PreviousEdition>({
   edition: ordinal,
   document: digest,
   preparedAt: instant,
-  title: text,
-  findings: list(object({ inquiry: id("INQ"), claim: text, role: findingRole, strength })),
+  title: orWithheld(text),
+  findings: list(
+    object<PreviousEdition["findings"][number]>({
+      inquiry: id("INQ"),
+      claim: orWithheld(text),
+      role: orWithheld(findingRole),
+      strength: orWithheld(strength),
+    }),
+  ),
 });
 const relatedWork: Shape<RelatedWork> = object({ team: text, title: text, address: text });
 
@@ -595,13 +634,20 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
     grading: oneOf<GradingVersion>({ "civicsmith-grading/1": true }),
     checks: oneOf<ChecksVersion>({ "civicsmith-checks/1": true }),
   }),
-  team: object({ slug: teamSlug, name: text, address: text }),
+  team: object({ slug: teamSlug, address: text }),
   case: caseId,
   edition: ordinal,
   project: id<string>(),
   title: text,
   addressed: object({ to: text, for: text }),
   area: text,
+  risk: oneOf<RiskTier>({
+    file_freely: true,
+    file_with_caution: true,
+    not_without_counsel: true,
+    undetermined: true,
+  }),
+  stakes,
   relatedWork: list(relatedWork),
   previous: orNull(previous),
   publisher: credit,
@@ -619,6 +665,7 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
   calculations: keyed(calculation, "calculation"),
   searched,
   timeline: object({ theyDid: list(timelineItem), weDid: list(timelineItem) }),
+  actions: list(outwardAct),
   lens,
   contradictions: list(contradiction),
   people: list(person),

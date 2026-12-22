@@ -1,0 +1,270 @@
+// The form of a calculation's facts and of the inputs it carries, checked where they enter.
+
+import {
+  checkRecipe,
+  type FieldType,
+  type Figure,
+  fieldTypes,
+  figureReading,
+  type MethodVersion,
+  methodVersion,
+  type Recipe,
+  type Step,
+  type TableField,
+  type Undetermined,
+  type UndeterminedCode,
+} from "@civicsmith/found-calc";
+import { isCalendarDate, type Office } from "@civicsmith/found-civil-time";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type {
+  CalculationInput,
+  CalculationOutput,
+  CalculationResults,
+  CalculationSettings,
+  CalculationStep,
+  CaseCalculation,
+  IdentifierReadings,
+  RecipeCalculation,
+  WorkbookBinding,
+  WorkbookCalculation,
+  WorkbookRecompute,
+  WorkingCalendar,
+} from "../contract.ts";
+import {
+  anyJson,
+  chosen,
+  count,
+  digest,
+  flag,
+  id,
+  instant,
+  isRow,
+  list,
+  matching,
+  none,
+  object,
+  oneOf,
+  orNull,
+  type Shape,
+  tagged,
+  text,
+  word,
+  yes,
+} from "./shape.ts";
+
+/** An object that may leave out any of these fields, each a text or a flag, and has no other. */
+const some = (value: unknown, fields: Readonly<Record<string, "string" | "boolean">>): boolean =>
+  isRow(value) &&
+  Object.entries(value).every(([name, one]) => Object.hasOwn(fields, name) && typeof one === fields[name]);
+
+const SINGLE = {
+  value: "string",
+  sign: "string",
+  precision: "string",
+  unit: "string",
+  currency: "string",
+  asRead: "string",
+} as const;
+const { value: _, ...ENDS } = SINGLE;
+const RANGE = {
+  ...ENDS,
+  low: "string",
+  high: "string",
+  lowPrecision: "string",
+  highPrecision: "string",
+  approximate: "boolean",
+} as const;
+
+/** A figure as the engine reads one, with nothing stated that it would not read. */
+export const figure: Shape<Figure> = (value, at) =>
+  isRow(value) &&
+  some(value, value["precision"] === "range" ? RANGE : SINGLE) &&
+  figureReading(value as unknown as Figure).ok
+    ? null
+    : at;
+
+const COMPOSED: readonly unknown[] = [undefined, "combined_measure", "other"];
+const FIELD = {
+  name: "string",
+  type: "string",
+  composed: "string",
+  unit: "string",
+  currency: "string",
+  locale: "string",
+  zone: "string",
+} as const;
+const field: Shape<TableField> = (value, at) =>
+  isRow(value) &&
+  some(value, FIELD) &&
+  typeof value["name"] === "string" &&
+  fieldTypes.includes(value["type"] as FieldType) &&
+  COMPOSED.includes(value["composed"]) &&
+  !Object.values(value).includes("")
+    ? null
+    : at;
+
+type Table = { readonly fields: readonly TableField[]; readonly rows: readonly (readonly JsonValue[])[] };
+const tableForm = { fields: list(field), rows: list(list(anyJson)) };
+/** A table whose fields are each named once and whose every row has a cell for each. */
+const even =
+  <T extends Table>(shape: Shape<T>): Shape<T> =>
+  (value, at) => {
+    const bad = shape(value, at);
+    if (bad !== null) return bad;
+    const { fields, rows } = value as T;
+    if (new Set(fields.map(({ name }) => name)).size !== fields.length) return `${at === "" ? "" : `${at}.`}fields`;
+    const uneven = rows.findIndex((row) => row.length !== fields.length);
+    return uneven === -1 ? null : `${at === "" ? "" : `${at}.`}rows[${uneven}]`;
+  };
+export const table: Shape<Table> = even(object<Table>(tableForm));
+
+const why = oneOf<UndeterminedCode>({
+  division_by_zero: true,
+  divisor_spans_zero: true,
+  approximate_unsettled: true,
+  readings_overlap: true,
+  cell_empty: true,
+  cell_mistyped: true,
+  locale_ambiguous: true,
+  condition_undecided: true,
+  range_unordered: true,
+  time_undetermined: true,
+  resolver_absent: true,
+  identifier_unresolved: true,
+  crosswalk_unmatched: true,
+  total_undetermined: true,
+  input_undetermined: true,
+});
+const amount: Shape<Figure | Undetermined> = (value, at) =>
+  isRow(value) && Object.hasOwn(value, "undetermined")
+    ? object({ undetermined: yes, why })(value, at)
+    : figure(value, at);
+
+const outputs = {
+  figure: object({ is: word("figure"), figure }),
+  ratio: object({ is: word("ratio"), value: amount, numerator: amount, denominator: amount }),
+  comparison: object({
+    is: word("comparison"),
+    stands: oneOf<"lower" | "equal" | "higher">({ lower: true, equal: true, higher: true }),
+  }),
+  undetermined: object({ is: word("undetermined"), why }),
+};
+const output: Shape<CalculationOutput> = tagged<CalculationOutput, "is">("is", {
+  ...outputs,
+  table: even(object<Extract<CalculationOutput, { is: "table" }>>({ is: word("table"), ...tableForm })),
+});
+const step: Shape<CalculationStep> = object<CalculationStep>({
+  step: text,
+  op: oneOf<Step["op"]>({
+    select: true,
+    count: true,
+    sum: true,
+    difference: true,
+    ratio: true,
+    share: true,
+    group: true,
+    span: true,
+    compare: true,
+    round: true,
+    join: true,
+    sort: true,
+  }),
+  inputRows: orNull(count),
+  output: tagged<CalculationStep["output"], "is">("is", {
+    ...outputs,
+    rows: object({ is: word("rows"), rows: count }),
+  }),
+  apart: list(
+    object<CalculationStep["apart"][number]>({
+      why,
+      side: orNull(oneOf<"left" | "right">({ left: true, right: true })),
+      rows: count,
+    }),
+  ),
+});
+const results: Shape<CalculationResults> = object({ output, undeterminedRows: count, steps: list(step) });
+
+const input: Shape<CalculationInput> = object<CalculationInput>({
+  name: text,
+  is: oneOf<CalculationInput["is"]>({ table: true, figure: true }),
+  sha256: digest,
+  readFrom: list(digest),
+  people: flag,
+  carried: (value, at) => (value === true ? null : object({ notCarried: digest })(value, at)),
+});
+
+const office: Shape<Office> = (value, at) => (typeof value === "string" ? null : object({ venue: text })(value, at));
+/** A year with days of its own and no other's. */
+const year: Shape<WorkingCalendar["years"][number]> = (value, at) => {
+  const bad = object<WorkingCalendar["years"][number]>({
+    year: count,
+    closed: list(matching<string>((day) => isCalendarDate(day))),
+  })(value, at);
+  if (bad !== null) return bad;
+  const { year: of, closed } = value as WorkingCalendar["years"][number];
+  const other = closed.findIndex((day) => Number(day.slice(0, 4)) !== of);
+  return other === -1 ? null : `${at}.closed[${other}]`;
+};
+const settings: Shape<CalculationSettings> = object<CalculationSettings>({
+  calendar: orNull(object<WorkingCalendar>({ office: orNull(office), years: list(year) })),
+  identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: digest })),
+});
+
+const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
+const calculationFields = {
+  calculation: id("CALC"),
+  question: text,
+  inputs: list(input),
+  method: oneOf<MethodVersion>({ [methodVersion]: true } as Record<MethodVersion, true>),
+  recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
+  disclosed: orNull(text),
+};
+const byRecipe: Shape<RecipeCalculation> = object<RecipeCalculation>({
+  ...calculationFields,
+  recipe,
+  settings,
+  results,
+  resultKey: digest,
+  workbook: none,
+});
+
+const engine = object<Extract<WorkbookRecompute, { engine: unknown }>["engine"]>({
+  name: text,
+  version: text,
+  agreement: orNull(object({ cells: text, workbooks: text, measuredOn: text })),
+});
+const recomputed = <O extends WorkbookRecompute["outcome"]>(outcome: O) =>
+  object({ at: instant, outcome: word(outcome), engine });
+const recompute: Shape<WorkbookRecompute> = tagged<WorkbookRecompute, "outcome">("outcome", {
+  agrees: recomputed("agrees"),
+  differs: recomputed("differs"),
+  partial: recomputed("partial"),
+  not_recomputed_here: object({
+    at: instant,
+    outcome: word("not_recomputed_here"),
+    why: oneOf<Extract<WorkbookRecompute, { why: unknown }>["why"]>({
+      no_worker: true,
+      worker_refused: true,
+      over_bound: true,
+    }),
+  }),
+});
+const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
+  ...calculationFields,
+  recipe: none,
+  workbook: object({
+    copy: digest,
+    original: digest,
+    bindings: list(
+      object<WorkbookBinding>({ sheet: text, range: text, input: text, inputRange: orNull(text), agreed: flag }),
+    ),
+    results: list(object({ sheet: text, cell: text, value: text })),
+    recompute,
+  }),
+});
+
+/** A calculation by a recipe or by a workbook, never both and never neither. */
+// canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
+export const calculation: Shape<CaseCalculation> = chosen<CaseCalculation>((row) =>
+  row["recipe"] === null ? (byWorkbook as Shape<CaseCalculation>) : (byRecipe as Shape<CaseCalculation>),
+);

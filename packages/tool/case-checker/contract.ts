@@ -249,12 +249,15 @@ export type ProgressOther = "progress_other";
 // canon:renb8p — Recreating is not endorsing
 export type FindingResult = "recreated" | "recreated_in_part" | "did_not_recreate";
 
-/** What a signature in the case file is over: the case document; a finding, by its key; or a member's own words that a
- *  document or observation is what it is, by its digest and the attestation's place. */
+/** What a signature in the case file is over: the case document; a finding of the chain, by its key, whether the case's
+ *  own or one it rests on; a document or observation, by its digest; or a member's own words that one is what it is, by
+ *  its digest and the attestation's place. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 export type SignedThing =
   | { readonly signs: "case_document" }
   | { readonly signs: "finding"; readonly finding: string }
+  | { readonly signs: "material"; readonly material: Sha256Hex }
   | { readonly signs: "attestation"; readonly material: Sha256Hex; readonly attestation: number };
 
 /** Why a signature does not hold. */
@@ -372,7 +375,8 @@ export type Missing =
       readonly part: number;
       readonly why: EntryUnreadable;
     }
-  /** The case names a document or observation by its fingerprint and does not include it. Its original, supplied, fills
+  /** The case names a document or observation by its fingerprint, or states only the passages relied on of a standard
+   *  whose text is not free, and does not include it. Its original, supplied, fills
    *  this; the origin and the archived copy are where the case says to find it. */
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | {
@@ -574,7 +578,8 @@ export type CheckState =
  *
  *  1. every listed file's bytes against its digest, and the manifest against the case document;
  *  2. the case document's signature, over `caseRatifyStatement` of the case, the edition and the digest of the text
- *     given; each finding's, over `ratifyStatement` of its question's id and its text's digest; and each member's
+ *     given; each finding's, over `ratifyStatement` of its question's id and its text's digest; each document's and
+ *     observation's, over `ratifyStatement` of its id and its digest; and each member's
  *     signed words for a document, over `captureAccountStatement` of its digest and those words; all in the
  *     ratification namespace, by a key the manifest lists, and no key listed that signs nothing;
  *  3. each cited passage found, word for word, where it is said to be in the extracted text carried, and its address
@@ -585,7 +590,8 @@ export type CheckState =
  *  6. each recipe over its carried inputs, with the key its result is kept under, and each binding of a workbook, cell
  *     for cell, with its source;
  *  7. each grade by the method the case names, the bar, and every publication check that needs no record;
- *  8. the complete edition, made again from the signed document and compared.
+ *  8. the complete edition, made again from the signed document, the manifest's keys and the display name the manifest
+ *     states, and compared.
  *
  *  A file that is missing is said to be, never judged as if it differed, and nothing is judged from an altered one,
  *  with two exceptions: a photo's copy, by step 4, and the case document, which is named as altered, so that no finding

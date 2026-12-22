@@ -477,15 +477,17 @@ export type Stated = {
   readonly dates: readonly { readonly said: string; readonly days: readonly string[] }[];
   readonly figures: readonly Figure[];
   readonly names: readonly NameSaid[];
-  /** The sentence in its author's own words, its quotations taken out. */
   readonly own: string;
 };
 
 /** A text without the half of the day its times are in, which is written in capitals and names nobody. */
 const withoutHalves = (text: string): string => text.replace(/(\d) ?[ap]\.?m(?!\p{L})(\.?)/giu, "$1$2");
 
+/** A sentence in its author's own words, its quotations taken out. */
+export const ownWords = (text: string): string => timeApart(plain(text.replace(QUOTATION, " , ")));
+
 export function statedIn(text: string): Stated {
-  const own = timeApart(plain(text.replace(QUOTATION, " , ")));
+  const own = ownWords(text);
   const dates = [...datesIn(own)].sort((a, b) => a.from - b.from);
   return {
     quotations: quotationsIn(text),

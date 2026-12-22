@@ -2,19 +2,21 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { CaseFormat, FixedWordKey } from "../contract.ts";
+import type { CaseFormat, FixedWordKey, OrderRef } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.what_changed": "What changed in this edition, and why",
   "section.claims": "The claims",
   "section.account": "The account",
   "section.about": "What this case is about",
+  "section.stakes": "What this team has at stake",
   "section.left_out": "What was left out",
   "section.findings": "The findings",
   "section.accepted_work": "Other teams' findings this case accepts",
   "section.materials": "The documents and observations",
   "section.calculations": "The calculations",
   "section.timeline": "The timeline",
+  "section.actions": "What the team did about it, outside",
   "section.searched": "What was searched",
   // canon:4vszy2 — The published page shows "The lens this case was produced under"
   "section.lens": "The lens this case was produced under",
@@ -50,6 +52,25 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "travels.cleaned_copy":
     "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
+  "travels.passages_only":
+    "Not included, because its text is not known to be free to publish ({access}). This case states how it is cited, its fingerprint and the passages relied on. It is cited as {cited_as}. To read it: {how_to_read}",
+  "access.free": "free to read and to publish",
+  "access.reading_room": "read only in a reading room",
+  "access.paywalled": "sold, or behind a paywall",
+  "access.undetermined": "how it may be had is undetermined",
+
+  "binding.binds": "It binds {body}: {because}",
+  "binding.benchmark": "It is a benchmark, not binding on {body}: {because}",
+  "binding.undetermined": "Whether it binds {body} is undetermined: {because}",
+
+  "office.office": "A finding against {office}",
+  "office.criteria": "Criteria, what was to be done: {says}",
+  "office.condition": "Condition, what was done: {says}",
+  "office.cause": "Cause: {says}",
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  "office.cause_not_established": "Cause: cause not established.",
+  "office.effect": "Effect: {says}",
+  "office.recommendation": "Recommendation: {says}",
 
   "lens.scrutiny": "A source this team checks more closely before relying on it",
   "lens.inference": "An inference this team allows or refuses to draw",
@@ -63,6 +84,49 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "recomputed.agrees": "Recomputed when this case was prepared, and the result agreed.",
   "recomputed.differs": "Recomputed when this case was prepared, and the result differed from the one stated.",
   "recomputed.unbound": "Not recomputed when this case was prepared: an input it names could not be bound.",
+  "workbook.agrees": "When this case was prepared, every input cell of the workbook held what its source holds.",
+  "workbook.differs":
+    "When this case was prepared, some input cells of the workbook held other than their source holds.",
+  "workbook.unbound": "When this case was prepared, some input cells of the workbook were tied to no source.",
+  "binding.table":
+    "Cells {range} of sheet {sheet} are tied to cells {input_range} of input {input}, counting its field names as row 1 and its first field as column A.",
+  "binding.figure": "Cells {range} of sheet {sheet} are tied to input {input}.",
+  "binding.agreed": "They held the same when this case was prepared.",
+  "binding.differed": "They differed when this case was prepared.",
+  "recompute.agrees":
+    "Its formulas were recomputed at {at} by the engine this team's Civicsmith runs, {name} {version}, and the values agreed.",
+  "recompute.differs":
+    "Its formulas were recomputed at {at} by the engine this team's Civicsmith runs, {name} {version}, and some values differed.",
+  "recompute.partial":
+    "Its formulas were recomputed at {at} by the engine this team's Civicsmith runs, {name} {version}. The values it could compute agreed, and some it could not compute.",
+  // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
+  "recompute.not_recomputed_here": "Not recomputed here, as of {at}: {why}",
+  "recompute.no_worker": "this team's Civicsmith had no spreadsheet engine turned on.",
+  "recompute.worker_refused": "the engine this team's Civicsmith runs could not read the file.",
+  "recompute.over_bound": "the file is larger than the engine this team's Civicsmith runs will take.",
+  "recompute.agreement":
+    "That engine's measured agreement with another: {cells} of cells and {workbooks} of workbooks, measured on {measured_on}.",
+  "recompute.not_measured": "That engine's agreement with another has not been measured.",
+  // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+  "recompute.open_anywhere": "Open it in any spreadsheet program.",
+  "comparison.lower": "lower",
+  "comparison.equal": "equal",
+  "comparison.higher": "higher",
+  "uncounted.division_by_zero": "what it is divided by is zero",
+  "uncounted.divisor_spans_zero": "what it is divided by may be zero",
+  "uncounted.approximate_unsettled": "an approximate figure settles no comparison",
+  "uncounted.readings_overlap": "the two figures may be the same or not",
+  "uncounted.cell_empty": "a cell is empty",
+  "uncounted.cell_mistyped": "a cell does not read as what its column holds",
+  "uncounted.locale_ambiguous": "a number may be read in two ways",
+  "uncounted.condition_undecided": "whether the row meets the condition cannot be told",
+  "uncounted.range_unordered": "a range cannot be placed in the order",
+  "uncounted.time_undetermined": "the dates could not be counted or compared",
+  "uncounted.resolver_absent": "nothing was given to read the identifiers by",
+  "uncounted.identifier_unresolved": "the identifier is not one of its kind",
+  "uncounted.crosswalk_unmatched": "the table that matches the two holds no match",
+  "uncounted.total_undetermined": "some of the rows it is over are undetermined",
+  "uncounted.input_undetermined": "what it is worked out from is undetermined",
 
   "inert.no_grade": "counts for nothing here: it has no grade on this axis",
   "inert.not_established": "counts for nothing here: the record cannot tell how it was established",
@@ -142,6 +206,23 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   "timeline.they_did": "What they did",
   "timeline.we_did": "What we did",
+  "action.act": "Done: {what}",
+  "action.escalation": "A step of an escalation: {what}",
+  "action.evidence_seeking": "Asked for as evidence, and no step of an escalation: {what}",
+  // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+  "action.stopped_pursuing": "Stopped pursuing: {what}",
+  "action.reason": "Why: {reason}",
+
+  // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
+  "risk.file_freely": "Risk class of filing on this evidence: file freely.",
+  "risk.file_with_caution": "Risk class of filing on this evidence: file with caution.",
+  "risk.not_without_counsel":
+    "Risk class of filing on this evidence: do not file without counsel. The evidence is published here, and templates for filing are not.",
+  "risk.undetermined": "Risk class of filing on this evidence: undetermined, since no member stated one.",
+  "stake.team": "This team declares a stake, since {since}: {says}",
+  "stake.team_none": "This team has declared no stake.",
+  "stake.matter": "It declares a stake in this matter, since {since}: {says}",
+  "stake.matter_none": "It has declared no stake in this matter beyond that.",
 
   // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
   "strength.two_never_one": "A case has two strengths, never one.",
@@ -152,6 +233,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   "source.withheld": "Withheld: {reason}",
+  "order.withheld": "Withheld by a court order, named by entry {entry} of the docket of case {case}",
   "source.lowered": "one grade lower, because the source is not named",
   "falsifier.none_stated":
     "No falsifier stated: nothing was said of what would overturn this finding. {credit} accepted that at {at}.",
@@ -206,6 +288,10 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
   made_with: "Made with Civicsmith",
 
+  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+  "team.named": "{name} ({team})",
+  "team.name_not_signed":
+    "The name {name} is what this team calls itself, and is not part of what was signed. What was signed names it {team}.",
   "label.published_by": "Published and signed by {team}",
   "label.identity": "Case {case}, edition {edition}, of project {project}",
   "label.prepared": "Prepared and published by {credit}, at {at}",
@@ -346,10 +432,29 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.container": "It was taken from a container carried with it, SHA-256 {container}",
   "label.calculation": "Calculation {calculation}",
   "label.calculation_question": "What it works out: {question}",
+  "label.calendar": "Days it counts as not working: those of {office}",
+  "label.calendar_year": "In {year}: {days}",
+  "label.identifiers": "Identifiers of {space}, read by {version}. SHA-256 of how each was read: {sha256}",
   "label.recipe": "Recipe: {recipe}",
-  "label.workbook": "Worked out in a workbook, which has no recipe",
+  "label.workbook":
+    "Worked out in a workbook, which has no recipe. It is carried as a copy cleaned of its hidden details, SHA-256 {copy}",
+  "label.workbook_original": "SHA-256 of the workbook as it was supplied, which is not in the case file: {original}",
+  "label.workbook_result": "Cell {cell} of sheet {sheet} holds: {value}",
   "label.input": "Input {name}: SHA-256 {sha256}",
-  "label.results": "Results: {results}",
+  "label.input_people": "Its rows are people.",
+  "label.input_read_from": "Read from: {documents}",
+  "label.results": "Result: {results}",
+  "label.undetermined_rows": "Rows set aside because they could not be counted: {count}",
+  "label.result_ratio": "{value}, which is {numerator} out of {denominator}",
+  "label.result_table": "a table of {count} rows. Its columns: {fields}",
+  "label.table_row": "{number}: {cells}",
+  "label.figure_approximate": "about {figure}",
+  "label.figure_range": "{low} to {high}",
+  "label.figure_rounded": "{figure}, rounded",
+  "label.step": "Step {step}, {op}: {output}",
+  "label.step_rows": "{count} rows",
+  "label.step_apart": "Set aside, {count}: {why}",
+  "label.step_apart_side": "Set aside from the {side} table, {count}: {why}",
   "label.result_key": "Result key: {key}, by method {method}",
   "label.disclosed": "The publisher discloses: {disclosure}",
   "label.when": "{when}: {what}",
@@ -384,6 +489,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.note": "A note: {text}",
   "label.comment": "{credit}, at {at}: {text}",
   "label.related": "{team}: {title}, at {address}",
+  "label.cite_action": "outward act {item}",
   "label.cite_timeline": "item {item} of the timeline, {lane}",
   "label.cite_level": "what was searched: {level}",
   "label.cite_look": "search {item}",
@@ -394,9 +500,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.check_fingerprints":
     "The case file is this page with everything it rests on. Work out the SHA-256 of each file and compare it with the one its manifest.json lists. The SHA-256 of case.md is stated at the head of this page.",
   "label.check_signatures":
-    "Check the signature on case.md, and the one on each finding, against the public keys below, and check with the team that the keys are its own.",
+    "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own.",
   "label.check_passages":
     "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy or a fingerprint cannot be checked from the case file: ask the team, or fetch the document from its origin.",
+  "label.check_calculations":
+    "Work each recipe out again over its inputs, which are in the case file unless this page says otherwise, and compare each tied cell of a workbook with its source.",
   "label.check_grades":
     "Work each grade out again from the facts stated with each leg, by the method above, and compare each relied-on finding with the bar.",
   "label.check_program":
@@ -425,3 +533,7 @@ export const sayIn = (format: CaseFormat): Say => {
       return String(fill);
     });
 };
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const orderedWords = ({ case: of, entry }: OrderRef, format: CaseFormat): string =>
+  sayIn(format)("order.withheld", { case: of, entry });
