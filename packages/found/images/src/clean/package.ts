@@ -18,7 +18,7 @@ import { compress, latin1 } from "../bytes.ts";
 import { utf8 } from "../platform.ts";
 import { refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, mediaKind } from "./images.ts";
-import { editXml, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
+import { editXml, FIXED_DATE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
 
 /** The most entries a package may hold. */
 const CLEAN_MAX_ENTRIES = boundOf("office", "entries");
@@ -29,10 +29,14 @@ export const CLEAN_MAX_PART_BYTES = boundOf("document", "part_bytes");
 
 const CUSTOM_PART = "docProps/custom.xml";
 // The OOXML parts removed: custom properties, custom XML data (which can carry a document library's properties,
-// people's names among them) and printer settings (a printer's name).
+// people's names among them), printer settings (a printer's name) and PowerPoint's logs of a shared deck's edits (who
+// made each, and when).
 const REMOVED_PART = (n: string): boolean =>
-  n === CUSTOM_PART || /^customXml\//i.test(n) || /(^|\/)printerSettings\//i.test(n);
-const named = (el: QName, attrs: readonly string[], value: "" | null = "") =>
+  n === CUSTOM_PART ||
+  /^customXml\//i.test(n) ||
+  /(^|\/)printerSettings\//i.test(n) ||
+  /^ppt\/(?:revisionInfo[^/]*\.xml$|changesInfos\/)/i.test(n);
+const named = (el: QName, attrs: readonly string[], value: "" | typeof FIXED_DATE | null = "") =>
   attrs.map((a) => ({ el, attr: ["", a] as const, value }));
 
 // The edits for one part of an OOXML package, or null when it holds none. `dropped` holds the relationship ids of this
@@ -70,6 +74,15 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
     return { drop: [{ el: ["ct", "Override"], when: (a) => removed.has(normalizePartName(a.PartName ?? "")) }] };
   if (n === "word/_rels/settings.xml.rels")
     return { drop: [{ el: ["rel", "Relationship"], when: (a) => /\/attachedTemplate$/.test(a.Type ?? "") }] };
+  if (/^(?:word|xl)\/documenttasks\/[^/]+\.xml$/.test(n))
+    return {
+      attrs: [
+        ...named(["tasks", "Event"], ["time"], FIXED_DATE),
+        ...["Attribution", "Assign", "Unassign"].flatMap((el) =>
+          named(["tasks", el], ["userId", "userName", "userProvider"]),
+        ),
+      ],
+    };
   if (/^word\/.+\.xml$/.test(n))
     return {
       attrs: [
@@ -86,6 +99,7 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
           [
             ["w", "date"],
             ["w16cex", "dateUtc"],
+            ["w16du", "dateUtc"],
           ] as QName[]
         ).map((attr) => ({ attr, value: null })),
       ],
@@ -94,12 +108,33 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
   if (n === "ppt/commentauthors.xml") return { attrs: named(["p", "cmAuthor"], ["name", "initials"]) };
   if (n === "ppt/authors.xml")
     return { attrs: named(["p188", "author"], ["name", "initials", "userId", "providerId"]) };
-  if (/^ppt\/comments\/[^/]+\.xml$/.test(n)) return { attrs: named(["p", "cm"], ["dt"], null) };
+  if (/^ppt\/comments\/[^/]+\.xml$/.test(n))
+    return {
+      attrs: [
+        ...named(["p", "cm"], ["dt"], null),
+        ...named(["p188", "cm"], ["created"], FIXED_DATE),
+        ...named(["p188", "reply"], ["created"], FIXED_DATE),
+        ...named(["p228", "event"], ["time"], FIXED_DATE),
+      ],
+    };
   if (/^xl\/(?:comments[^/]*|comments\/[^/]+)\.xml$/.test(n)) return { empty: [["x", "author"]], authorRuns: true };
   if (/^xl\/persons\/[^/]+\.xml$/.test(n))
     return { attrs: named(["xtc", "person"], ["displayName", "userId", "providerId"]) };
+  if (/^xl\/threadedcomments\/[^/]+\.xml$/.test(n)) return { attrs: named(["xtc", "threadedComment"], ["dT"], null) };
+  if (/^xl\/pivotcache\/pivotcachedefinition[^/]*\.xml$/.test(n))
+    return {
+      attrs: named(["x", "pivotCacheDefinition"], ["refreshedBy", "refreshedDate", "refreshedDateIso"], null),
+    };
   if (/^xl\/revisions\/[^/]+\.xml$/.test(n))
-    return { attrs: [...named(["x", "header"], ["userName"]), ...named(["x", "userInfo"], ["name"])] };
+    return {
+      attrs: [
+        ...named(["x", "header"], ["userName"]),
+        ...named(["x", "header"], ["dateTime"], FIXED_DATE),
+        ...named(["x", "userInfo"], ["name"]),
+        ...named(["x", "userInfo"], ["dateTime"], FIXED_DATE),
+        ...named(["x", "rcmt"], ["author"]),
+      ],
+    };
   if (n === "xl/workbook.xml")
     return { attrs: named(["x", "fileSharing"], ["userName"]), remove: [["x15ac", "absPath"]] };
   return null;
