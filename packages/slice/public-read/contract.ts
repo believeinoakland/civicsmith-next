@@ -1,8 +1,8 @@
 // The contract of `slice/public-read`: the public door. It answers anyone, with no account, from what a team has
 // published and from the public face the team gave itself, and from nothing else: a published case at an edition, its
-// files, its docket and the docket's feed, whether a fingerprint was published, the team's page with its signing keys,
-// and the checker's program. It keeps the team's public face: the display name, the web domain and its verdict, the
-// logo, the stake it declares, and what it chose to say of itself.
+// files, its docket and the docket's feed, the weekly seals opened for it, whether a fingerprint was published, the
+// team's page with its signing keys, and the checker's program. It keeps the team's public face: the display name, the
+// web domain and its verdict, the logo, the stake it declares, and what it chose to say of itself.
 // A public read takes only what names a thing, never a caller. It writes nothing, and keeps nothing of who read, when
 // or what. Whatever is not published, whether prepared, hidden, half signed, refused or never made, is answered in the
 // one way an id that names nothing is.
@@ -11,7 +11,9 @@
 // words of the page around a case are bound at the edge, and those of a case are its own.
 
 import type { NS_DOCKET, NS_RATIFY, SshPublicKey } from "@civicsmith/found-signatures";
+import type { Fetching } from "@civicsmith/intake-fetch";
 import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { Op, PackageOps } from "@civicsmith/kernel-ops";
 import type { TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -26,6 +28,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseFormat, Credit, FindingRole } from "@civicsmith/slice-case-document";
+import type { Network } from "@civicsmith/slice-network";
 import type {
   CaseArchives,
   CaseUnknown,
@@ -40,48 +43,38 @@ import type {
   FileUnknown,
   FileWithheld,
   OrderRef,
+  PositionUnknown,
   Publication,
   PublishedCase,
   PublishedEdition,
   PublishedEntry,
 } from "@civicsmith/slice-publication";
+import type { SealFormat, SealWeek } from "@civicsmith/slice-seal-format";
 import type { CheckerVersion } from "@civicsmith/tool-case-checker";
 
 // ---- what it is given ----
 
 /** What public-read declares to the store, to ops and to the scheduler: its name, the published scope, its tables, no
  *  id kind, and its dependencies. It adds rows and changes none but the copies it makes again. A purge clears none of
- *  its tables. The history of what administrators set names them, and is the one thing here that is not public: it is
- *  exported for administrators only, and no public read answers any of it. */
+ *  its tables: an opened seal is public, and stays so. The history of what administrators set names them, and is the
+ *  one thing here that is not public: it is exported for administrators only, and no public read answers any of it. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const PUBLIC_READ_PACKAGE: PackageDeclaration<PublishedScope>;
 
-/** Reads the owners' signing keys as they stand now, from the packages that keep keys and projects. `owners` takes the
- *  projects that have published, by opaque id, and gives each key whose signature would be accepted now of a member who
- *  owns one of them, and says neither whose it is nor of which project: an owner of nothing but projects that published
- *  nothing is never given, so that no key's coming or going tells of one. `revoked` says whether a key was revoked.
- *  Each answers `null` where it cannot tell. Asked only by the consumer that makes the copy, never for a reader. */
+/** Reads the owners' signing keys as they stand now, from the packages that keep keys and projects. `owners` takes
+ *  the projects that have published, by opaque id (a case now; a "working on" notice too, once they are built), and
+ *  gives each key whose signature would be accepted now of a member who owns one of them, and says neither whose it
+ *  is nor of which project: an owner of nothing but projects that published nothing is never given, so that no key's
+ *  coming or going tells of one. `revoked` says whether a key was revoked. Each answers `null` where it cannot tell.
+ *  Asked only by the consumer that makes the copy, never for a reader. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+// canon:md8pv8 — Nothing crosses to the public outside a signed case
 export type OwnerKeyReader = {
   readonly owners: (projects: readonly Id<string>[]) => readonly SshPublicKey[] | null;
   readonly revoked: (key: SshPublicKey) => boolean | null;
 };
-
-/** What came of asking the team's domain for a file: its status and body, the body `null` where it is longer than
- *  `DOMAIN_FILE_MAX`; or no answer, because the team's own pace holds the host until an instant, or because none
- *  came. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type DomainAnswer =
-  | { readonly answered: true; readonly status: number; readonly body: Uint8Array | null }
-  | { readonly answered: false; readonly why: "host_held"; readonly until: Instant }
-  | { readonly answered: false; readonly why: "no_answer" };
-
-/** Asks one https address of the team's own domain, and answers what came. It is given by the composition root over the
- *  package that makes every outside request: it keeps the host's pace, follows no redirect, and presents no member. */
-// canon:9xhdps — Every outbound fetch to another party's server is paced per host
-export type DomainAsker = (address: string) => Promise<DomainAnswer>;
 
 /** The address this copy is reached at by the public, as `https://` and a host, with a path where it has one, and no
  *  slash at its end; or `null` while none is known. Read afresh at each use. */
@@ -89,8 +82,9 @@ export type DomainAsker = (address: string) => Promise<DomainAnswer>;
 export type OriginReader = () => string | null;
 
 /** The checker's program as this release was built with it: the checker's version, the file's digest, size and name,
- *  the runtime it needs and from which version; and a reader of a range of it, `null` where the file cannot be read.
- *  The file is never held in memory between reads. */
+ *  the runtime it needs and from which version; the address, `https`, at which this release of Civicsmith publishes
+ *  the same program with its digest, apart from any team's copy; and a reader of a range of it, `null` where the file
+ *  cannot be read. The file is never held in memory between reads. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:yq4nrp — Checker
 export type CheckerBuild = {
@@ -99,20 +93,27 @@ export type CheckerBuild = {
   readonly size: number;
   readonly name: string;
   readonly runs: { readonly runtime: string; readonly from: string };
+  readonly releasedAt: string;
   readonly read: (range: ByteRange) => Promise<Uint8Array | null>;
 };
 
-/** What public-read is given at startup. */
+/** What public-read is given at startup. `items` is its hold on the catalog of what is put before members, bound with
+ *  `PUBLIC_READ_ITEMS`. `fetching` is `intake/fetch`'s handle, by which it asks the team's own domain and nothing
+ *  else. `network` is asked for the openings of the weekly seals, only by the consumer that copies them, never for a
+ *  reader. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
 export type PublicReadStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
   readonly clock: Clock;
+  readonly items: ItemHold;
   readonly publication: Publication;
+  readonly network: Network;
   readonly team: TeamReader;
   readonly keys: OwnerKeyReader;
-  readonly askDomain: DomainAsker;
+  readonly fetching: Fetching;
   readonly origin: OriginReader;
   readonly checker: CheckerBuild;
 };
@@ -120,15 +121,17 @@ export type PublicReadStart = {
 /** Public-read's handle, held by the edge that serves the public and by the packages above. */
 export type PublicRead = Branded<object, "PublicRead">;
 
-/** An op or a consumer could not be registered; the detail names the package that refused (`kernel`) and its code. */
+/** An op, a consumer or a producer of items could not be registered; the detail names the package that refused
+ *  (`kernel`) and its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what public-read is given, provides every op below, registers its two consumers, and returns the handle, or
- *  refuses. Called once, at startup.
+/** Takes what public-read is given, provides every op below, registers its three consumers and the producer of
+ *  `PUBLIC_READ_ITEMS`, and returns the handle, or refuses. Called once, at startup.
  *
  *  `public-domain` asks the claimed domain again: a day after a verdict; after one that could not be reached, in an
  *  hour, then at doubled intervals up to a day; at once where the latest verdict is of an address or a slug this copy
- *  no longer has; and never before the pace allows. A team that claims no domain costs nothing.
+ *  no longer has; and never before the pace allows. A check that could not begin is no verdict (`DomainUnasked`), and
+ *  is tried again when the pace allows, or within the hour. A team that claims no domain costs nothing.
  *
  *  `public-keys` copies the team's slug, the owners' keys and which listed keys are revoked into the published scope,
  *  so that no public read ever asks another. It wants to run as soon as what is kept elsewhere differs from the copy,
@@ -137,10 +140,15 @@ export type RegistrationRefused = "registration_refused";
  *  each key's revocation are judged each by itself: what cannot be told is recorded as such once, and holds back
  *  nothing else.
  *
+ *  `public-seals` copies each opening of a weekly seal into the published scope, in the order made and once, under
+ *  its own digest. It wants to run as soon as one is not copied, which is asked at every arming, that of the run that
+ *  opened it included. It chooses none and changes none. Where none is new it costs one read of the openings.
+ *
  *  Each may be stopped at any instant and run beside another: a run writes its answer in one commit, and what is owed
  *  is worked out again from what is stored. */
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -175,9 +183,10 @@ export type TeamUntold = "team_untold";
 export type Stake = { readonly says: string; readonly since: Instant };
 
 /** The team's public face, which heads every public page and goes with everything the team sends or publishes: its
- *  name, or which of the two reasons there is none to give; its domain with the instant of the verdict, only while the
- *  latest verdict is verified and is of this copy's address and slug as they stand now, and otherwise `null`, which
- *  never says that one is claimed; its logo; and its declared stake, or `null` where it declares none. */
+ *  name, or which of the two reasons there is none to give; its domain with the instant of the verdict, only while
+ *  the latest verdict, as `DomainCheck` has it, is verified and is of this copy's address and slug as they stand now,
+ *  and otherwise `null`, which never says that one is claimed; its logo; and its declared stake, or `null` where it
+ *  declares none. */
 // canon:x7n3hk — Show the team's public identity
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
@@ -194,6 +203,12 @@ export type TeamIdentity = {
 /** Takes the handle and returns the team's public face as it stands, for whatever the packages above send or show. */
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 export declare function teamIdentityOf(publicRead: PublicRead): TeamIdentity;
+
+/** Takes the handle and returns the team's display name as it stands, or `null` where it set none, whether or not the
+ *  slug can be told: for the composition root, which gives it to `slice/publication` for what an edition is published
+ *  under. */
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+export declare function displayNameOf(publicRead: PublicRead): string | null;
 
 /** A kind of team, one of those named or in the team's own words. */
 // canon:tb8wcx — Kinds of team
@@ -216,17 +231,19 @@ export type TeamAccount = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type TeamKey = { readonly key: SshPublicKey; readonly revoked: boolean | null };
 
-/** The team's public signing keys, with no name and nothing of whose they are, in the order of their own text, so that
- *  the order says nothing either: every key that signed something published here, whoever holds it since, so that an
- *  old case still finds its key; and every key that an owner of a project that has published signs with now. A revoked
- *  one is marked, and listed only where it signed something published. That a key's holder left, or owns nothing now,
- *  is not said.
+/** The team's public signing keys, with no name and nothing of whose they are, in the order of their own text, so
+ *  that the order says nothing either: every key that signed something published here (`signingKeys`), whoever holds
+ *  it since, so that an old case still finds its key; and every key that an owner of a project that has published, a
+ *  "working on" notice included once they are built, signs with now. An owner whose projects have published nothing
+ *  is left out, and no answer says that anyone is. A revoked one is marked, and listed only where it signed something
+ *  published. That a key's holder left, or owns nothing now, is not said.
  *
  *  The first are read from the published record at each answer, never from a copy. So a list taken from here after a
  *  case was had from anywhere holds that case's key, if the team published it. `owners` is of the second alone: when
  *  they were last copied, and whether they are known to be still so or cannot be told now; `null` where they have never
  *  been told, and then only keys of the first are listed. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+// canon:md8pv8 — Nothing crosses to the public outside a signed case
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type TeamKeys = {
@@ -242,12 +259,15 @@ export declare function writePublishedKeys(team: TeamSlug | null, keys: TeamKeys
 
 // ---- setting the public face ----
 
-/** The most characters (Unicode code points) of a display name; of a declared stake; and of each text of what a team
- *  says of itself, and the most items its lists hold. */
+/** The most characters (Unicode code points) of a display name; of a declared stake; of a kind or a focus in what a
+ *  team says of itself; and of why it exists, which may be as long as the team likes, so that its bound only keeps a
+ *  page that can be loaded; and the most items the lists hold. */
+// canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
 export declare const IDENTITY_LIMITS: {
   readonly displayName: 120;
   readonly stake: 1000;
   readonly accountText: 10000;
+  readonly accountWhy: 100000;
   readonly accountItems: 50;
 };
 
@@ -257,10 +277,11 @@ export declare const IDENTITY_LIMITS: {
 // canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
 export type TextRefused = "text_refused";
 
-/** Takes the team's name as people should read it, or `null` to show the slug alone, and sets it. It changes what is
- *  shown from now on, on the pages of cases already published too, and nothing signed. Admitted to an administrator's
- *  session; the caller is judged before the text. Its weight is reversible, with no effect outside: the same act sets
- *  it back, and a name tells a reader nothing of the team that it could wish unread. */
+/** Takes the team's name as people should read it, or `null` to show the slug alone, and sets it. It changes what
+ *  heads every page from now on, those of cases already published too, and nothing signed; an edition already
+ *  published still says what the team called itself then, on its page and in its files. Admitted to an
+ *  administrator's session; the caller is judged before the text. Its weight is reversible, with no effect outside:
+ *  the same act sets it back, and a name tells a reader nothing of the team that it could wish unread. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export declare const setDisplayName: Op<
@@ -272,8 +293,9 @@ export declare const setDisplayName: Op<
 
 /** Takes what the team has at stake in the matters it works on, or `null` to declare none, and sets it. It is shown
  *  from now on, with its date, with everything the team publishes, cases already published included; nothing signed
- *  changes. Admitted to an administrator's session, judged before the text. Its weight is reversible, since the same
- *  act sets it back, with an effect outside (`effectOutside`), since a stake once read cannot be unread. */
+ *  changes, and a signed case keeps the stake it states, as it was at signing. Admitted to an administrator's
+ *  session, judged before the text. Its weight is reversible, since the same act sets it back, with an effect outside
+ *  (`effectOutside`), since a stake once read cannot be unread. */
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:pqs6pj — Any team may use Civicsmith, and a team with a stake in a matter discloses it
@@ -334,10 +356,13 @@ export declare const setLogo: Op<
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type DomainVerdict = "verified" | "absent" | "mismatched" | "undetermined";
 
-/** One check of a claimed domain: its verdict, when it was begun, and why. Where the team's own pace left the domain
- *  unasked, there was no check. An answer is kept only if the claim, the copy's address and the slug are still those it
- *  was asked for when it comes, and is otherwise dropped and asked again. Of two checks that overlap, the one begun
- *  last is the latest, whichever ends first, and the other is dropped. */
+/** One check of a claimed domain: its verdict, when it was begun, and why. A check that Civicsmith could not begin is
+ *  none (`DomainUnasked`), and the latest stands. Once `DOMAIN_STANDS_DAYS` have passed since the latest was begun,
+ *  or since the claim where there was none, the latest is `undetermined`, for `not_checked`, from the instant they
+ *  passed: it is worked out at each reading, so it holds though no consumer ran. An answer is kept only if the claim,
+ *  the copy's address and the slug are still those it was asked for when it comes, and is otherwise dropped and asked
+ *  again. Of two checks that overlap, the one begun last is the latest, whichever ends first, and the other is
+ *  dropped. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -347,10 +372,18 @@ export type DomainCheck = { readonly at: Instant } & (
   | { readonly verdict: "absent"; readonly why: "no_file" | "redirected" }
   /** The file names another address, another team, or is not such a file at all. */
   | { readonly verdict: "mismatched"; readonly why: "other_address" | "other_team" | "not_the_file" }
-  /** The domain did not answer, or answered with an error of its own; or there is nothing to compare, since no team or
-   *  no address is recorded. */
-  | { readonly verdict: "undetermined"; readonly why: "no_answer" | "other_answer" | "no_team" | "no_origin" }
+  /** The domain did not answer; or answered with an error of its own, or with more than is read before its status
+   *  could be told; or there is nothing to compare, since no team or no address is recorded; or Civicsmith has not
+   *  been able to begin a check for `DOMAIN_STANDS_DAYS`, which says nothing of the domain. */
+  | {
+      readonly verdict: "undetermined";
+      readonly why: "no_answer" | "other_answer" | "no_team" | "no_origin" | "not_checked";
+    }
 );
+
+/** The days a verdict stands while no further check could begin. */
+// canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
+export declare const DOMAIN_STANDS_DAYS: 3;
 
 /** The path of the team's file on its own domain, and the one a team used before Civicsmith's name changed, asked only
  *  where the first is absent. */
@@ -360,7 +393,7 @@ export declare const DOMAIN_FILE_PATHS: readonly [
   "/.well-known/civicos-group.json",
 ];
 
-/** The most bytes of the file that are read; a longer one is not the file. */
+/** The most bytes of the file; a longer one is not the file. */
 export declare const DOMAIN_FILE_MAX: 16384;
 
 /** Takes the copy's address and the team's slug, and returns the text to put at the first of `DOMAIN_FILE_PATHS`: a
@@ -386,13 +419,20 @@ export type DomainClaim = {
   readonly latest: DomainCheck | null;
 };
 
-/** What came of asking a domain: the claim as it stands afterwards; and, where the team's own pace held the host so
- *  that nothing was asked and nothing recorded, until when, or `null` where it was asked. A domain verified before it
- *  was held so stays verified. */
+/** Why a check could not begin, which is no fault of the domain's and no verdict: the host is held by the team's own
+ *  pace until an instant; the platform allows this invocation no further request; or which hosts are the team's own
+ *  could not be read. The check is made again soon. */
 // canon:9xhdps — Every outbound fetch to another party's server is paced per host
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
+export type DomainUnasked =
+  { readonly why: "host_held"; readonly until: Instant } | { readonly why: "requests_spent" | "own_hosts_unread" };
+
+/** What came of asking a domain: the claim as it stands afterwards; and why nothing was asked and nothing recorded,
+ *  or `null` where it was asked. A domain verified before stays verified meanwhile, as `DomainCheck` says. */
 export type DomainAsked<Claim extends DomainClaim | null> = {
   readonly claim: Claim;
-  readonly heldUntil: Instant | null;
+  readonly unasked: DomainUnasked | null;
 };
 
 /** Takes a host's name, or `null` to claim none, records the claim, and asks the domain at once, answering the claim as
@@ -425,8 +465,34 @@ export declare const checkDomain: Op<
 >;
 
 /** Takes the handle and returns the host claimed, whatever its verdict, or `null`: for the composition root, which
- *  tells the package that makes outside requests which hosts are the team's own. */
+ *  tells `intake/fetch` which hosts are the team's own, at each asking, so that a host just claimed is among them. */
 export declare function claimedHost(publicRead: PublicRead): string | null;
+
+/** What an item about the team's domain says: that it is no longer shown to the public, and why, as `DomainCheck` has
+ *  it. */
+export type DomainItemCode =
+  | "domain_no_longer_shown"
+  | "no_file"
+  | "redirected"
+  | "other_address"
+  | "other_team"
+  | "not_the_file"
+  | "no_answer"
+  | "other_answer"
+  | "no_team"
+  | "no_origin"
+  | "not_checked";
+
+/** The kinds of item public-read puts before members, for the composition root to bind to the catalog: one, a Status
+ *  item to the administrators, seen by them alone, under the team's own Civicsmith. It is open from when the claimed
+ *  domain, once verified under this claim, is so no longer, whether by a check, by `not_checked` or because the
+ *  copy's address changed, and until it is verified again, another is claimed or none is. It offers `checkDomain` and
+ *  `claimDomain`. A domain never verified raises none, since nothing shown was lost. It is worked out when it is
+ *  read. */
+// canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+// canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
+export declare const PUBLIC_READ_ITEMS: readonly [ItemKind<DomainItemCode>];
 
 /** One setting as it was: what it was set to, `null` for none, by whom and when. */
 // canon:xx89t3 — Every authored act is attributed
@@ -477,10 +543,11 @@ export type MatterStake = Stake | StakeNone | StakeUntold;
 
 /** Takes the handle, a project's opaque id and the stake the team declares in that project's matter, or `null` for
  *  none, and shows it from now on beside the team's own, never in place of it, wherever a page gives one of that
- *  project's cases: the case's own page, its docket, an entry, its feed, a finding's page and the list of cases; or
- *  refuses a project that has published nothing, so that a hidden project's stake is never held here. The package that
- *  keeps the stake calls it at each change, and in the same turn as the project's first case is published, with `null`
- *  too, so that no reader meets the case without it. Who declared it stays with that package. */
+ *  project's cases: the case's own page, its docket, an entry, its feed, its opened seals, a finding's page and the
+ *  list of cases; or refuses a project that has published nothing, so that a hidden project's stake is never held
+ *  here. The package that keeps the stake calls it at each change, and in the same turn as the project's first case
+ *  is published, with `null` too, so that no reader meets the case without it. Who declared it stays with that
+ *  package. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export declare function showMatterStake(
@@ -504,6 +571,7 @@ export type PublicTarget =
   | { readonly at: "cases"; readonly after: string | null }
   | { readonly at: "case"; readonly case: Id<"CASE">; readonly edition: number | null }
   | { readonly at: "complete_edition"; readonly case: Id<"CASE">; readonly edition: number }
+  | { readonly at: "seals"; readonly case: Id<"CASE">; readonly edition: number; readonly after: string | null }
   | { readonly at: "finding"; readonly question: Id<"INQ">; readonly after: string | null }
   | { readonly at: "docket"; readonly case: Id<"CASE">; readonly after: string | null }
   | { readonly at: "entry"; readonly case: Id<"CASE">; readonly entry: number }
@@ -512,7 +580,7 @@ export type PublicTarget =
   | { readonly at: "fingerprint"; readonly sha256: Sha256Hex }
   | { readonly at: "checker" }
   | { readonly at: "program" }
-  | { readonly at: "specification"; readonly format: CaseFormat };
+  | { readonly at: "specification"; readonly format: CaseFormat | SealFormat };
 
 /** The targets answered by a page, each of which can also be had as data; every other is a file. */
 export type PageTarget = Extract<PublicTarget, { readonly at: PublicPage["at"] }>;
@@ -531,6 +599,7 @@ export type PublicForm = "drawn" | "data";
  *       cases              /public/cases
  *       case               /public/cases/<case>, or with /editions/<edition> where one is named
  *       complete_edition   /public/cases/<case>/editions/<edition>/complete
+ *       seals              /public/cases/<case>/editions/<edition>/seals
  *       finding            /public/findings/<question>
  *       docket             /public/cases/<case>/docket
  *       entry              /public/cases/<case>/docket/<entry>
@@ -588,12 +657,10 @@ export type PageHead = {
   readonly identity: TeamIdentity;
 };
 
-/** The position given is not one this list gave. */
-export type PositionUnknown = "position_unknown";
-
 /** The most items a page of a list holds, which is what the door gives; an op takes a limit of one to this. A page
- *  holds fewer, and at least one, where more would take it past `PUBLIC_PAGE_BYTES`; only `next` says whether it is the
- *  last. */
+ *  holds fewer, and at least one, where more would take it past `PUBLIC_PAGE_BYTES`; only `next` says whether it is
+ *  the last. A position from outside is judged by its form alone (`readPosition`), so what comes of one tells nothing
+ *  of what a court order withholds; one of another list is `position_unknown`. */
 export declare const PUBLIC_PAGE_MOST: 100;
 
 /** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads.
@@ -682,10 +749,13 @@ export type EditionListed = {
   readonly standing: EditionStanding;
 };
 
-/** An edition as a page gives it: all that `publishedEdition` answers, its signed text as it may be shown. Shown whole,
- *  it is the text itself, from which `readCaseDocument` gives the facts it states; in part, the facts, each field an
- *  order withholds replaced by its `Withholding`. Its signature is among the page's. */
+/** An edition as a page gives it: all that `publishedEdition` answers, the name the team went by when it published
+ *  among it, shown beside the slug at the head of the case and said to be no part of what was signed; its signed text
+ *  as it may be shown. Shown whole, it is the text itself, from which `readCaseDocument` gives the facts it states;
+ *  in part, the facts, each field an order withholds replaced by its `Withholding`. Its signature is among the
+ *  page's. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 export type EditionShown = Omit<PublishedEdition, "document"> & {
   readonly document:
@@ -733,10 +803,11 @@ export type CasePage = PageHead & {
  *
  *  An edition is listed only where what may be shown of it still names the question as its finding. Where an order
  *  withholds that, or the whole edition, it is left out, and neither the page's length nor `next` tells: a page is
- *  filled past it. `someWithheld` says whether any published edition is withheld so now, whatever question it has. It
- *  is the same on every question's page, so it tells nothing of this one. None listed therefore says that no published
- *  case has the question, or, where `someWithheld`, none that may be shown. That is all that is said of a question
- *  never published, hidden or never asked. */
+ *  filled past it, and `next`, where an edition that may be shown follows, stands after the last one listed.
+ *  `someWithheld` says whether any published edition is withheld so now (`anyFindingWithheld`), whatever question it
+ *  has. It is the same on every question's page, so it tells nothing of this one. None listed therefore says that no
+ *  published case has the question, or, where `someWithheld`, none that may be shown. That is all that is said of a
+ *  question never published, hidden or never asked. */
 // canon:6cn64k — A finding serves many cases, and a project may span several
 // canon:5ph26k — A case has no strength of its own
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -806,38 +877,89 @@ export type FeedPage = PageHead & {
   readonly entries: readonly { readonly address: string | null; readonly entry: PublishedEntry }[];
 };
 
-/** Whether the team published bytes of a digest: where, in every case and docket that has them; that they were and a
- *  court order withholds them; or that nothing published has them. The last is an answer, no refusal and no fault of
- *  anyone's file: a file never published, a photo's original whose copy alone was, and a file not yet published are not
- *  told apart. That bytes were published says these bytes, where they are said to come from and when, and never that
- *  they are true or an official record. */
+/** One opening of a weekly seal, copied as it was made: its week, when it was opened, its text and that text's
+ *  digest, by which it is served as a file too. `readOpening` gives the facts it states, and `checkOpening` or the
+ *  checker says whether they agree. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+export type SealShown = {
+  readonly week: SealWeek;
+  readonly openedAt: Instant;
+  readonly sha256: Sha256Hex;
+  readonly text: string;
+};
+
+/** The weekly seals opened for one edition, in the order opened: the case, its title, the stake in its matter, the
+ *  edition, the position the page begins after, or `null` for the start, and the openings. An opening is given whole
+ *  or not at all: one with a line whose record an order now withholds the naming of in that edition is `Withheld`,
+ *  and its week is not said. They are withheld as one where an order withholds the whole edition, their number
+ *  included.
+ *
+ *  None listed says that none was opened so far, never that no work was done: a week may still open once it has its
+ *  timestamp. That lines stay closed is not said, here or in any opening. The page as drawn always says, beside the
+ *  openings, what they do not prove (`Opening`) and where the specification is. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:m3nb22 — A count is a disclosure
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type SealsPage = PageHead & {
+  readonly at: "seals";
+  readonly case: Id<"CASE">;
+  readonly edition: number;
+  readonly after: string | null;
+  readonly title: string | Withheld;
+  readonly matterStake: MatterStake;
+  readonly openings: readonly (SealShown | Withheld)[] | Withheld;
+  readonly next: string | null;
+};
+
+/** Where a published opening of a weekly seal is: the edition it was opened for, and its week. */
+export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek };
+
+/** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal;
+ *  that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
+ *  refusal and no fault of anyone's file: a file never published, a photo's original whose copy alone was, and a file
+ *  not yet published are not told apart. That bytes were published says these bytes, where they are said to come from
+ *  and when, and never that they are true or an official record. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:wft8ra — Verification is mechanical
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
-    | { readonly found: "published"; readonly places: readonly FilePlace[] }
+    | { readonly found: "published"; readonly places: readonly (FilePlace | SealFilePlace)[] }
     | { readonly found: "withheld"; readonly by: OrderRef }
     | { readonly found: "not_published" }
   );
 
-/** What anyone needs to check a case without the team: the checker's program, by version, digest, size and name, with
- *  the runtime it runs on; and the formats its specification covers. The program is the team's own copy's, so the page
- *  gives its digest, by which a reader may compare it with the same release had from anywhere else. */
+/** What anyone needs to check a case, or an opened seal, without the team: the checker's program, by version, digest,
+ *  size and name, with the runtime it runs on; where this release of Civicsmith publishes the same program and its
+ *  digest, apart from any team's copy; and the formats published here, each with its specification but the docket's.
+ *  A team that is being checked could serve another program, so the page as drawn leads with the release's address
+ *  and gives the team's own copy after it. */
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 // canon:xkq190 — The reader checks the signature, or recreates the case, without the team's help
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export type CheckerPage = PageHead & {
   readonly at: "checker";
   readonly program: Omit<CheckerBuild, "read">;
   readonly formats: readonly CaseFormat[];
   readonly docketFormats: readonly DocketFormat[];
+  readonly sealFormats: readonly SealFormat[];
 };
 
 /** Every page there is. */
 export type PublicPage =
-  TeamPage | CasesPage | CasePage | FindingPage | DocketPage | EntryPage | FeedPage | FingerprintPage | CheckerPage;
+  | TeamPage
+  | CasesPage
+  | CasePage
+  | FindingPage
+  | DocketPage
+  | EntryPage
+  | FeedPage
+  | SealsPage
+  | FingerprintPage
+  | CheckerPage;
 
 // ---- the same pages, as ops ----
 
@@ -903,6 +1025,17 @@ export declare const readDocketEntry: Op<
   "look"
 >;
 
+/** Takes a published case, an edition's number, a position and a limit, and answers a page of the weekly seals opened
+ *  for that edition. */
+// canon:gpxv9c — The public reads need no credential and are answered from the published record only
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+export declare const readOpenedSeals: Op<
+  { readonly case: Id<"CASE">; readonly edition: number; readonly after: string | null; readonly limit: number },
+  SealsPage,
+  ArgumentsMalformed | CaseUnknown | EditionUnknown | PositionUnknown | LimitRefused,
+  "look"
+>;
+
 /** Takes a SHA-256 digest, in capitals or not, and answers whether the team published it, and where. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:wft8ra — Verification is mechanical
@@ -921,14 +1054,15 @@ export type ByteRange = { readonly offset: number; readonly length: number };
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 export type ProgramUnavailable = "program_unavailable";
 
-/** A file served to anyone: its digest and size; a name to save it by; its media type; how it may be shown; and a
- *  reader of any range of it, which judges a court order again at each read, so that one placed while the file is being
- *  taken stops the rest.
+/** A file served to anyone, whether a file of the published record, an opened seal by its text's digest, the logo or
+ *  what Civicsmith publishes to check a case with: its digest and size, told without reading it; a name to save it
+ *  by; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
+ *  read, so that one placed while the file is being taken stops the rest.
  *
  *  What a case carries came from outside and may be made to do harm. So only what Civicsmith itself wrote is ever
- *  `in_page`: a complete edition, as HTML; a manifest, a signed text, a signature, the keys and a specification, as
- *  plain text or JSON; and the logo. Everything else is `download`, as `application/octet-stream`, whatever its name
- *  says, and is never opened by a browser under the team's own address. */
+ *  `in_page`: a complete edition, as HTML; a manifest, a signed text, a signature, an opened seal, the keys and a
+ *  specification, as plain text or JSON; and the logo. Everything else is `download`, as `application/octet-stream`,
+ *  whatever its name says, and is never opened by a browser under the team's own address. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 export type PublicFile = {

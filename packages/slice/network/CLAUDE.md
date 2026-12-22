@@ -1,6 +1,6 @@
 # `slice/network`
 
-The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). It holds the weekly seal only: Bob placed the notices themselves after the beta (item 82). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/network.md`.
+The contract is `contract.ts`; it is this package's only export. There is no code yet: the contract is approved first (harvest map §6 item 309). It holds the weekly seal only: Bob placed the notices themselves after the beta (item 82). Its choices, and what other packages must change for it: `docs/engineering/slices/contracts/network.md` and `published-changes.md`.
 
 ## Keys this package implements
 
@@ -19,10 +19,10 @@ Of the notices' group (`7wf9m2`) it keeps `t3ek38`, and `mdtadz`'s rule of what 
 
 ## The contract
 
-One consumer, `weekly-seal`, in the head, armed by the composition root (`armWeeklySeal`) and watched by the operator (`sealHealth`). After each week it lists what each project's members worked on (`SealedWork`), seals every project's list under one digest, asks for one timestamp over `weekStatement`, and opens, for each published edition, the weeks that relate to it (`Opening`). `SealPlace` says how every digest is made.
+One consumer, `weekly-seal`, in the head, armed by the composition root (`armWeeklySeal`) and watched by the operator (`sealHealth`). After each week it lists what each project's members worked on (`WorkCounted`), seals every project's list under one digest, asks for one timestamp, and opens, for each published edition, the weeks that relate to it (`OpeningMade`). The form of all of it, and every digest, is `slice/seal-format`'s: make none here.
 
-No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. `weekOf`, `weekSpan`, `weekStatement`, `openingSpecification`, `readOpening` and `checkOpening` are pure. It provides no op.
+No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. One op, `sealsBehind`, tells administrators that a week has gone 14 days without its timestamp, and never which week.
 
 ## Dependencies
 
-`slice/publication`, `intake/fetch` (its `timestampMade` alone), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. No third-party dependency.
+`slice/seal-format`, `slice/publication`, `intake/fetch` (its `timestampMade` alone), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`; `found/signatures` joins them with the code that reads a timestamp's token. No third-party dependency.
