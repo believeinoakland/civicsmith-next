@@ -557,7 +557,9 @@ export declare const needsPdfWorker: (pages: readonly LadderPage[]) => boolean;
 // canon:vv43kp — A page has a text layer when something on it shows text
 export declare const picturePages: (pages: readonly LadderPage[]) => readonly number[];
 
-/** Tier 2's text set beside tier 1's: every page once, and which tier each came from. */
+/** Tier 2's text set beside tier 1's: every page once, and the pages each tier gave text on, a page of no glyph being
+ *  neither's. */
+// canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
 export interface MergedPages {
   readonly pages: readonly LadderPage[];
   readonly tier1: readonly number[];
@@ -566,9 +568,10 @@ export interface MergedPages {
 
 /**
  * Merges tier 2's pages into tier 1's. Tier 2 wins a page only when it has fewer undetermined characters, counted in
- * its text as those a decode failed on, than tier 1 marked, and more glyphs; a tie keeps tier 1. A page won keeps what
- * tier 1 said of its pictures, which tier 2 does not read. No page of tier 1's is dropped, and a page tier 1 lacks is
- * taken.
+ * its text as those a decode failed on, than tier 1 marked, and more glyphs; a tie keeps tier 1. A page tier 1 read
+ * nothing of, and marked with no count, has failed on every character found there. A page won keeps what tier 1 said of
+ * its pictures, which tier 2 does not read, and what tier 2 failed on is marked. No page of tier 1's is dropped, and a
+ * page tier 1 lacks is taken.
  */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:0mw9ck — A character count never promotes a page; it may only prevent a worse reading replacing it
@@ -651,7 +654,8 @@ export type ReadPart =
  * since a layer is itself a transcription nobody measured; one whose maker names an OCR product adds that engine's
  * step, unmeasured. A picture's reading is its pixels and then its engine; a model's carries no letter. A part of no
  * page is left out; a document with no text has no chain, `null`. A document without pages is one `layer` part with no
- * page listed, and is not left out.
+ * page listed, and is not left out. A held chain's check stands over the pages it was made on whose text is unchanged.
+ * One conversion heads a chain: a held chain that names another is refused as misplaced.
  */
 // canon:1dsype — A document read by more than one method has a chain in parts, and its cap as a whole is undetermined while any part is unmeasured
 // canon:322252 — Each later merge composes from the per-page statement the earlier merge made
@@ -707,9 +711,13 @@ export type ProvenanceCompared =
   | { readonly compared: "differs"; readonly changed: readonly PagesChanged[] }
   /** Neither reading had any text. */
   | { readonly compared: "no-text" }
-  /** One of them carries no provenance, or they digest different stretches of the document, so whether the text changed
-   *  is not known; it is never inferred from a tier or a chain. */
-  | { readonly compared: "undetermined"; readonly why: "earlier-unrecorded" | "this-unrecorded" | "scopes-differ" };
+  /** One of them carries no provenance; or they digest different stretches of the document; or they agree on the first
+   *  stretch of a document without pages, whose rest has no digest: so whether the text changed is not known. It is
+   *  never inferred from a tier or a chain. */
+  | {
+      readonly compared: "undetermined";
+      readonly why: "earlier-unrecorded" | "this-unrecorded" | "scopes-differ" | "rest-not-compared";
+    };
 
 /** Compares a reading's provenance with the earlier one's, each `null` where it was never recorded. */
 // canon:7kjcr1 — Reading provenance
