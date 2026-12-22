@@ -1,6 +1,6 @@
 # Amp
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** Hobby (free, pay-as-you-go credits); Individual (Megawatt, Gigawatt); Teams workspace; Enterprise (order form). No separate API-only account is described in the documents read; access tokens belong to a user or a workspace service account.
 
@@ -44,7 +44,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Once installed, add your access token to the environment. You can access your access token in
+  > Once installed, add your access token to the environment. You can access your access token in [Security Settings](https://ampcode.com/settings/security#access-token).
 
   Docs: SDK, https://ampcode.com/docs/markdown/sdk, last modified 2026-09-18; read 22 December 2026. Covers: the token and where it is found.
 
@@ -90,7 +90,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Teams, Enterprise
 
-  > To run a pipeline as the workspace instead of as yourself, use the API key of a
+  > To run a pipeline as the workspace instead of as yourself, use the API key of a [service account](/docs/collaborate/workspaces#service-accounts).
 
   Docs: Execute Mode, https://ampcode.com/docs/markdown/cli/execute-mode, last modified 2026-11-25; read 22 December 2026. Covers: a pipeline under a service account.
 
@@ -104,19 +104,19 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Individual
 
-  > Individual Subscriptions (such as “Megawatt,” “Gigawatt,” or similar designations), which provide access to the Services for a single User on a monthly billing cycle
+  > Individual Subscriptions (such as “Megawatt,” “Gigawatt,” or similar designations), which provide access to the Services for a single User on a monthly billing cycle and include a monthly allotment of agent usage and Orb hours (“Included Usage”), with available features and modes varying by tier; (ii) Pay-as-you-go, which provides access to all product features at usage-based API pricing without a recurring subscription fee; and (iii) Enterprise Subscriptions, which provide access to the Services for multiple Users within a workspace under an Order Form entered into between Amp and the customer entity named in that Order Form (the “Customer,” and such Order Form, an “Enterprise Order Form”) and may include usage-based pricing, Platform Fees, bring-your-own-key inference, enterprise SSO and directory sync, Zero Data Retention and Minimal Data Retention as described in Section 2(b), enterprise controls, analytics, and dedicated support.
 
   Amp License Terms, https://ampcode.com/terms, last updated December 18, 2026; read 22 December 2026. Covers: who an individual subscription covers.
 
 - **Applies to:** Enterprise
 
-  > Enterprise Subscriptions, which provide access to the Services for multiple Users within a workspace
+  > Enterprise Subscriptions, which provide access to the Services for multiple Users within a workspace under an Order Form entered into between Amp and the customer entity named in that Order Form (the “Customer,” and such Order Form, an “Enterprise Order Form”) and may include usage-based pricing, Platform Fees, bring-your-own-key inference, enterprise SSO and directory sync, Zero Data Retention and Minimal Data Retention as described in Section 2(b), enterprise controls, analytics, and dedicated support.
 
   Amp License Terms, https://ampcode.com/terms, last updated December 18, 2026; read 22 December 2026. Covers: several users.
 
 - **Applies to:** Individual
 
-  > each individual may hold a maximum of two active Subscriptions.
+  > You may not directly resell resource quotas from Your Subscription, and each individual may hold a maximum of two active Subscriptions.
 
   Amp License Terms, https://ampcode.com/terms, last updated December 18, 2026; read 22 December 2026. Covers: number of subscriptions.
 
@@ -132,13 +132,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Amp grants you a limited, revocable, non-exclusive, non-transferable, non-sublicensable license to access and use Amp
+  > Amp grants you a limited, revocable, non-exclusive, non-transferable, non-sublicensable license to access and use Amp (alternatively, the “Services”) as a User (“User”).
 
   Amp License Terms, https://ampcode.com/terms, last updated December 18, 2026; read 22 December 2026. Covers: the extent of the licence.
 
 - **Applies to:** Individual
 
-  > You may not directly resell resource quotas from Your Subscription
+  > You may not directly resell resource quotas from Your Subscription, and each individual may hold a maximum of two active Subscriptions.
 
   Amp License Terms, https://ampcode.com/terms, last updated December 18, 2026; read 22 December 2026. Covers: resale.
 
@@ -244,7 +244,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Amp will give notice of any intended addition or replacement of a Subprocessor at least 10 business days before the new Subprocessor begins Processing Customer Personal Data, by updating the list at ampcode.com/security/subprocessors
+  > Amp will give notice of any intended addition or replacement of a Subprocessor at least 10 business days before the new Subprocessor begins Processing Customer Personal Data, by updating the list at ampcode.com/security/subprocessors and emailing workspace owners and administrators, as well as owners of individual accounts that have been active within the preceding 30 days.
 
   Data Processing Addendum, https://ampcode.com/terms/dpa, no date shown; read 22 December 2026. Covers: notice of new sub-processors; the Subprocessors page names each one and its location.
 

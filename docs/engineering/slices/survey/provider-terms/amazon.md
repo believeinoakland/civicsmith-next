@@ -408,6 +408,7 @@ Covers the free tier, nonprofit credit, new-account credit, students, startups a
 
 ## L. Documents not read, and why
 
+- Read in part: AWS Service Terms (§1.24 and §50.1 to §50.16, with a word search of the rest), third-party model terms (opening lines only), AWS Customer Agreement (all but the later sub-sections of §11.5 and the definitions), Bedrock FAQs, Nonprofit Credit Program and Free Tier pages (word search).
 - Amazon Bedrock User Guide, pages on API keys, data protection and abuse detection (docs.aws.amazon.com): the host is not allowed by this session's network settings.
 - AWS Intellectual Property License: not opened.
 - AWS Data Processing Addendum: not opened.

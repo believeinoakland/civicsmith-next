@@ -79,7 +79,7 @@ These cover named third-party tools, SDK access, and the subscriber's own applic
 
 **API account**
 Allows:
-> “We grant you a non-exclusive right to access and use the API Services during the valid term, which includes the right to use Z.ai’s API to integrate the Services into your applications or to develop downstream systems, applications or functions to your end users (“End Users”).”
+> “a) We grant you a non-exclusive right to access and use the API Services during the valid term, which includes the right to use Z.ai’s API to integrate the Services into your applications or to develop downstream systems, applications or functions to your end users (“End Users”).”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 Limits:
@@ -118,7 +118,7 @@ ZCode driven by other software: not read (see L).
 
 
 **API**
-> “You are solely responsible for the systems, applications, or functions developed by using API Services. You must assume the corresponding legal responsibilities and obligations and establish agreements with your End Users regarding their rights and obligations. It is also your duty to regulate and manage the usage behavior of End Users.”
+> “b) You are solely responsible for the systems, applications, or functions developed by using API Services. You must assume the corresponding legal responsibilities and obligations and establish agreements with your End Users regarding their rights and obligations. It is also your duty to regulate and manage the usage behavior of End Users.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 Covers end users of an application.
@@ -137,7 +137,7 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use,
 
 
 **API**
-> “We grant you a non-exclusive right to access and use the API Services during the valid term, which includes the right to use Z.ai’s API to integrate the Services into your applications or to develop downstream systems, applications or functions to your end users (“End Users”).”
+> “a) We grant you a non-exclusive right to access and use the API Services during the valid term, which includes the right to use Z.ai’s API to integrate the Services into your applications or to develop downstream systems, applications or functions to your end users (“End Users”).”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 > “Any exploitation of our intellectual property through use, lease, lending, copying, modification, linking, reposting, compilation, publication, or establishment of mirror sites;”
@@ -183,39 +183,39 @@ Limits:
 > “High-impact actions, such as sending messages, deleting data, publishing content externally, or making payments, require express authorization for the specific action from you or an administrator with the necessary permissions.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “The use of deep linking, page scraping, social bots, spiders, or other automated means to access this service or third-party services through this service, for the purpose of accessing, obtaining, or monitoring any unauthorized data, content, or servers/accounts, is strictly forbidden.”
+> “b) The use of deep linking, page scraping, social bots, spiders, or other automated means to access this service or third-party services through this service, for the purpose of accessing, obtaining, or monitoring any unauthorized data, content, or servers/accounts, is strictly forbidden.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 
 ## G. Output and subject matter (all accounts unless marked)
 **Naming real people, personal information, profiles**
-> “Without proper authorization, you may not provide to Z.ai or collect, process, disclose, infer, or generate the personal information of others through Z.ai. You are strictly prohibited from using the Service in any manner that may infringe upon the personal information protection rights and privacy of any third party, including but not limited to the unauthorized collection, storage, or dissemination of any individual’s personal data, home address, phone number, email address, identification details (such as national identification number, social security number, passport number), or credit card information.”
+> “i) Without proper authorization, you may not provide to Z.ai or collect, process, disclose, infer, or generate the personal information of others through Z.ai. You are strictly prohibited from using the Service in any manner that may infringe upon the personal information protection rights and privacy of any third party, including but not limited to the unauthorized collection, storage, or dissemination of any individual’s personal data, home address, phone number, email address, identification details (such as national identification number, social security number, passport number), or credit card information.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “Using the Z.ai service in any manner that violates the rights of any third party, including but not limited to fraud, scams, spamming (SMS/email), or engaging in disrespectful, aggressive, hateful, abusive, insulting, or defamatory conduct toward any third party.”
+> “h) Using the Z.ai service in any manner that violates the rights of any third party, including but not limited to fraud, scams, spamming (SMS/email), or engaging in disrespectful, aggressive, hateful, abusive, insulting, or defamatory conduct toward any third party.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 
 **False information; AI labelling**
-> “Using the Service to create, publish or disseminate false information that may mislead or harm the public or any individual.”
+> “e) Using the Service to create, publish or disseminate false information that may mislead or harm the public or any individual.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “You shall adopt technical measures to add identifiers and maintain logs in compliance with applicable laws. AI-generated Outputs shall be prominently marked at reasonable locations to indicate that it is generated by AI.”
+> “d) You shall adopt technical measures to add identifiers and maintain logs in compliance with applicable laws. AI-generated Outputs shall be prominently marked at reasonable locations to indicate that it is generated by AI.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 
 **Journalism, legal matters, professional fields**
-> “You may not use Z.ai for any services that require subject qualification or professional review, or as a substitute for professional services, including but not limited to professional fields such as medical care, legal services, news reporting, education, and investment and financial management.”
+> “b) You may not use Z.ai for any services that require subject qualification or professional review, or as a substitute for professional services, including but not limited to professional fields such as medical care, legal services, news reporting, education, and investment and financial management.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 
 **Political work**
-> “You may not use the Services to generate content intended for or related to political campaigns.”
+> “c) You may not use the Services to generate content intended for or related to political campaigns.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 
 **Decisions that affect people**
-> “You shall not use Z.ai to conduct any decision-making activities, including but not limited to high-risk automated decision-making in areas that may materially affect the safety, rights and interests, or well‑being of individuals and society, such as health, education, credit, and critical infrastructure management.”
+> “a) You shall not use Z.ai to conduct any decision-making activities, including but not limited to high-risk automated decision-making in areas that may materially affect the safety, rights and interests, or well‑being of individuals and society, such as health, education, credit, and critical infrastructure management.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 API account:
@@ -249,7 +249,7 @@ Public officials, public records, research or public-interest work, lobbying, su
 
 
 **Team plan**
-> “Data is not used for model training by default: Code, prompts, conversations, and related content are excluded from model training by default, helping protect your organization’s core R\&D assets.”
+> “Data is not used for model training by default: Code, prompts, conversations, and related content are excluded from model training by default, helping protect your organization’s core R&D assets.”
 > — GLM Coding Team Plan Benefits, https://docs.z.ai/devpack/teamplan; no effective date shown; read 22 December 2026.
 
 
@@ -257,7 +257,7 @@ Public officials, public records, research or public-interest work, lobbying, su
 > “For Business Users using API Services, we will only use User Content submitted through API Services as necessary to provide the API Services, comply with applicable law, enforce our policies, prevent abuse, operate, maintain and improve the Services. We will not train models on such User Content, except as necessary to prevent abuse, maintain the safety and security of the Services, improve our safety mechanisms, or address feedback and troubleshooting requests you submit.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “Unless you have entered into a separate written agreement with us that provides otherwise, we may retain such Inputs and Outputs solely as necessary to provide the API Services, to detect, prevent, and address abuse, fraud, security incidents, and violations of our policies, to comply with applicable law or a valid legal process, or to address feedback or troubleshooting requests you submit. Retained content is kept only to the minimum extent necessary for the purpose that justified its retention and is not used to train models except as provided in these Additional Terms. If you have entered into a separate written agreement with us that sets out different storage or retention terms (including zero data retention), that agreement prevails over this Section 2.”
+> “b) Unless you have entered into a separate written agreement with us that provides otherwise, we may retain such Inputs and Outputs solely as necessary to provide the API Services, to detect, prevent, and address abuse, fraud, security incidents, and violations of our policies, to comply with applicable law or a valid legal process, or to address feedback or troubleshooting requests you submit. Retained content is kept only to the minimum extent necessary for the purpose that justified its retention and is not used to train models except as provided in these Additional Terms. If you have entered into a separate written agreement with us that sets out different storage or retention terms (including zero data retention), that agreement prevails over this Section 2.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 These cover API training, retention, and a zero data retention arrangement by separate agreement.
@@ -289,11 +289,11 @@ The Terms define the category this way; the plan pages do not state a training r
 ## I. Registration or approval
 Technical registration (client id): not addressed in: Terms of Use, Subscriptions Fees and Payment, API Key Management Guide, HTTP API Calls, Tool Integration.
 Approval by separate written agreement, plans used outside supported tools:
-> “unless you have entered into a separate written agreement with Z.ai.”
+> “You shall not use the GLM Coding Plan quota for general-purpose API access or any scenarios outside such tools, including but not limited to directly invoking model APIs from your own applications, bots, websites, SaaS products or other systems, unless you have entered into a separate written agreement with Z.ai.”
 > — Z.ai Subscriptions, Fees, and Payment, https://docs.z.ai/legal-agreement/subscription-terms; no effective date shown; read 22 December 2026.
 
 Consent to use the provider's name:
-> “Without our prior written consent, you shall not at any time, in any manner or through any means (whether directly or indirectly, expressly or impliedly, including but not limited to any marketing, advertising, promotion, marketing or other purposes): use, refer to, publish, copy, display (publicly or non-publicly), mention, register or apply to register: (i) any trademarks (whether registered or not), trade names, names, logos or identifiers owned or authorized for use by us or our affiliates, or enable third parties to identify us or any of our affiliates through specific descriptions;”
+> “Without our prior written consent, you shall not at any time, in any manner or through any means (whether directly or indirectly, expressly or impliedly, including but not limited to any marketing, advertising, promotion, marketing or other purposes): use, refer to, publish, copy, display (publicly or non-publicly), mention, register or apply to register: (i) any trademarks (whether registered or not), trade names, names, logos or identifiers owned or authorized for use by us or our affiliates, or enable third parties to identify us or any of our affiliates through specific descriptions; or (ii) any names, trademarks, logos, words, terms, symbols or any combinations thereof in any language that are similar to the foregoing.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 Authorization for commercial use of websites published through the service:
@@ -306,14 +306,14 @@ Authorization for commercial use of websites published through the service:
 > “We have the right to restrict, suspend or terminate your access to or use of the Z.ai or certain Services (or any features within the Services) if in our sole and absolute opinion, you are in breach of the Terms.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “If you breach the terms of these Terms, we may terminate your access in accordance with its enforcement policies. You will be notified upon termination. If you attempt to re-register under your own or any third party’s name after termination, we reserve the right to terminate your access again.”
+> “a) Violation of the service agreement – If you breach the terms of these Terms, we may terminate your access in accordance with its enforcement policies. You will be notified upon termination. If you attempt to re-register under your own or any third party’s name after termination, we reserve the right to terminate your access again.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
-> “We have the right to review your registration information and service usage. If we identify or suspect any issues, we may issue inquiries or require corrective action. If you fail to provide a reasonable response within a reasonable timeframe, we may take measures such as restricting, blocking, or deleting your registration information or service access.”
+> “a) We have the right to review your registration information and service usage. If we identify or suspect any issues, we may issue inquiries or require corrective action. If you fail to provide a reasonable response within a reasonable timeframe, we may take measures such as restricting, blocking, or deleting your registration information or service access.”
 > — Z.ai Terms of Use (with Additional Terms for API Services), https://docs.z.ai/legal-agreement/terms-of-use; last update December 5, 2026; read 22 December 2026.
 
 **Individual plan**
-> “Violations of the Usage Rules may trigger risk control measures, including rate limiting, account freezing, or other restrictions. Accounts with more than three violations may be banned. If your account is flagged by the risk control system, you can view the risk notice on the Plan Overview page in the console and submit an appeal.”
+> “Violation handling: Violations of the Usage Rules may trigger risk control measures, including rate limiting, account freezing, or other restrictions. Accounts with more than three violations may be banned. If your account is flagged by the risk control system, you can view the risk notice on the Plan Overview page in the console and submit an appeal.”
 > — GLM Coding Plan Usage Policy, https://docs.z.ai/devpack/usage-policy; no effective date shown; read 22 December 2026.
 
 > “Violation of this agreement may result in the suspension or termination of services, and paid fees will not be refunded.”
@@ -329,10 +329,10 @@ Authorization for commercial use of websites published through the service:
 
 ## K. Openings
 **Referral credits usable for plans and API calls**
-> “Credits can be used on Z.ai platform to offset various purchases, including subscriptions like GLM Coding Plan, resource packs, feature extensions, and API calls.”
+> “A: Credits can be used on Z.ai platform to offset various purchases, including subscriptions like GLM Coding Plan, resource packs, feature extensions, and API calls.”
 > — GLM Coding Plan FAQ, https://docs.z.ai/devpack/faq; no effective date shown; read 22 December 2026.
 
-> “For each successfully invited valid friend, the Inviter receives a Credits equivalent to 10% of the friend's first order Actual Payment Amount”
+> “For each successfully invited valid friend, the Inviter receives a Credits equivalent to 10% of the friend's first order Actual Payment Amount (defined below).”
 > — Invite Friends, Get Credits rules, https://docs.z.ai/devpack/credit-campaign-rules; last update March 15, 2026; read 22 December 2026.
 
 > “Only newly registered users of the Platform, or existing registered users who have never had any paid subscription history.”

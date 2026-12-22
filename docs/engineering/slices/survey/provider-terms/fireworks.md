@@ -1,6 +1,6 @@
 # Fireworks
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The host fireworks.ai, which holds the terms and policies, could not be reached from this session. This form rests on the product documentation alone; no contract was read.
 
@@ -171,7 +171,7 @@ The host fireworks.ai, which holds the terms and policies, could not be reached 
 
 - **Applies to:** Platform
 
-  > **Batch is paused.** We're moving to a more secure way of running Batch jobs. New Batch jobs are no longer accepted
+  > **Batch is paused.** We're moving to a more secure way of running Batch jobs. New Batch jobs are no longer accepted, dataset uploads return an error, and all Batch input datasets and job outputs stored on Fireworks will be permanently deleted.
 
   Docs: Batch API, https://docs.fireworks.ai/guides/batch-inference.md, no date shown; read 22 December 2026. Covers: the batch service.
 
@@ -219,7 +219,7 @@ The host fireworks.ai, which holds the terms and policies, could not be reached 
 
 - **Applies to:** Platform
 
-  > US-only Serverless serves inference exclusively from the US
+  > US-only Serverless serves inference exclusively from the US, making it a good fit for compliance needs.
 
   Docs: US-only Serverless, https://docs.fireworks.ai/serverless/us-only-serverless.md, no date shown; read 22 December 2026. Covers: location.
 
@@ -245,7 +245,7 @@ The host fireworks.ai, which holds the terms and policies, could not be reached 
 
 - **Applies to:** Platform
 
-  > Per-minute request volume above this cap is rejected
+  > Per-minute request volume above this cap is rejected (for example HTTP 429), regardless of your spending tier.
 
   Docs: Account quotas, https://docs.fireworks.ai/guides/quotas_usage/account-quotas.md, no date shown; read 22 December 2026. Covers: the request cap.
 
