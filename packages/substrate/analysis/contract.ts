@@ -288,8 +288,8 @@ export const bindingResolver: (analysis: Analysis) => BindingResolver = bindingR
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under
  *  the name `analysis`: for an organisation, its units and a date, each table with roster roles whose vintage is valid
  *  on the date and that the call may see, with its rows for those units as written and the person a member matched
- *  each to; a table whose vintage is undetermined on the date is not read (organisations' answer has no place yet to
- *  say why). No row is copied into lines. */
+ *  each to; a table with rows for those units whose vintage is undetermined on the date is not read, and is answered
+ *  without entries, with `notRead` saying why. No row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const rosterSource: (analysis: Analysis) => RosterSource = rosterSourceImpl;

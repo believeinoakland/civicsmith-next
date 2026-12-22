@@ -115,6 +115,36 @@ export const Cases = casesObject({
     assert.equal(made.results.trace.length, 1);
   },
 
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  "a column's figures held in canonical form under its stated locale are summed exactly, never read as two-way": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const csv = 'name,amount\r\nAcme,"12,345"\r\nBolt,"1.234,5"\r\nCove,"0,5"\r\n';
+    const declared = async (locale: string) =>
+      value(await table(w, csv, [column("name"), column("amount", "number", { locale })])).written;
+    const total = (key: string) =>
+      wrote(
+        w,
+        createCalculation,
+        args([{ name: "t", ref: { table: key } }], {
+          kind: "total",
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [{ name: "t", kind: "table" }],
+            steps: [{ as: "sum", op: "sum", from: "t", field: "amount" }],
+            output: "sum",
+          },
+        }),
+      );
+    assert.equal(valueOf(await total((await declared("decimal_comma")).key)), "1247.345");
+    const csv2 = 'name,amount\r\nAcme,12.345\r\nBolt,"1,000.5"\r\n';
+    const plain = value(
+      await table(w, csv2, [column("name"), column("amount", "number", { locale: "decimal_point" })]),
+    ).written;
+    assert.equal(valueOf(await total(plain.key)), "1012.845");
+  },
+
   // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
   "a trial answers what creation would store and writes nothing": async (s) => {
     const w = await world(s);

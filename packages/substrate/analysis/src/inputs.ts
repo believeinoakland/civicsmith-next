@@ -97,8 +97,14 @@ const fingerprintOf = (value: JsonValue): Sha256Hex => sha256(canonicalJson(valu
 
 const UNDETERMINED_CAPTURE: Grade = { scale: "capture", letter: null };
 
+/** The locale whose marks are the grammar's own (comma groups, a point for decimals): a column that states a locale
+ *  holds its figures in that form, so the evaluator reads them in it, never as a number two locales read apart. */
+const CANONICAL_LOCALE = "en";
+
 /** A held table as the evaluator takes it: its fields from its columns, a unit of three capitals read as a currency,
- *  and its rows as objects of their cells as written, an empty cell empty. */
+ *  a column that states a locale read in the canonical form its cells are held in, and its rows as objects of their
+ *  cells as written, an empty cell empty. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export function tableInput(state: AnalysisState, row: Row): TableInput {
   const cols = json<readonly Column[]>(row.columns);
   const fields: TableField[] = cols.map((column) => ({
@@ -106,6 +112,9 @@ export function tableInput(state: AnalysisState, row: Row): TableInput {
     type: column.type,
     ...(column.combinedMeasure ? { composed: "combined_measure" as const } : {}),
     ...(column.unit === null ? {} : /^[A-Z]{3}$/.test(column.unit) ? { currency: column.unit } : { unit: column.unit }),
+    ...((column.locale ?? null) !== null && (column.type === "number" || column.type === "integer")
+      ? { locale: CANONICAL_LOCALE }
+      : {}),
   }));
   const rows = rowsOf(state, text(row.key)).map((one) =>
     Object.fromEntries(cols.map((column, k) => [column.name, one.cells[k] ?? ""])),

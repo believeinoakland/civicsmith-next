@@ -355,10 +355,17 @@ export async function detectorsRun(
 
 // ---- running ----
 
+/** A held figure as the amount cell a recipe reads: the figure itself, already read and held as canonical decimals,
+ *  so it is never read again as text in any locale; its currency stands in its own field, as before. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+function amountCell(figure: Figure): JsonValue {
+  const { asRead: _read, unit: _unit, currency: _currency, ...amount } = figure;
+  return amount as unknown as JsonValue;
+}
+
 /** A fact as a row of the table a recipe reads. */
 function boundFact(row: Row): { readonly [field: string]: JsonValue } {
-  const figure = json<Figure>(row.figure);
-  const amount = "low" in figure ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  const amount = amountCell(json<Figure>(row.figure));
   const end = (party: string) => {
     const held = json<{ stated: boolean; entity?: string | null; fund?: string | null }>(party);
     return held.stated ? (held.entity ?? held.fund ?? "") : "";

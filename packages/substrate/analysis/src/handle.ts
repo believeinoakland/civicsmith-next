@@ -46,8 +46,8 @@ export function occurrenceEvidence(analysis: Analysis): OccurrenceEvidence {
 
 /** The roster source organisations' `registerRosterSource` is filled with: each table with roster roles whose vintage
  *  is valid on the day asked and that the call may see, with its rows naming the organisation or one of its units, as
- *  written, and the person each resolved to through its identifier space. A table whose vintage does not settle the day
- *  is not read; no row is copied into lines. */
+ *  written, and the person each resolved to through its identifier space. A table with rows for them whose vintage does
+ *  not settle the day is not read, and is answered with why, without entries; no row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export function rosterSource(analysis: Analysis): RosterSource {
@@ -57,27 +57,40 @@ export function rosterSource(analysis: Analysis): RosterSource {
     const bodies = new Set<string>([ask.organisation, ...ask.units]);
     const out: RosterAnswer[] = [];
     const read = new Set<string>();
+    const notRead = new Map<string, RosterAnswer>();
     for (const row of state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage IS NOT NULL ORDER BY seq`)) {
       const cols = json<readonly Column[]>(row.columns);
       const at = (role: Column["role"]) => cols.findIndex((column) => column.role === role);
       const organisation = at("roster_organisation");
-      if (organisation < 0 || read.has(text(row.key)) || !tableSeen(state, ctx, row)) continue;
-      if (validAt(json<Vintage>(row.vintage).valid as unknown as Validity, ask.at as unknown as DateTime) !== "in")
-        continue;
-      read.add(text(row.key));
+      const key = text(row.key);
+      if (organisation < 0 || read.has(key) || !tableSeen(state, ctx, row)) continue;
+      const valid = validAt(json<Vintage>(row.vintage).valid as unknown as Validity, ask.at as unknown as DateTime);
+      if (valid === "out") continue;
       const person = at("roster_person");
       const post = at("roster_post");
-      const entries: RosterEntry[] = rowsOf(state, text(row.key))
-        .filter((one) => bodies.has(one.resolved.roster_organisation ?? ""))
-        .map((one) => ({
-          row: String(one.row),
-          name: person < 0 ? "" : (one.cells[person] ?? ""),
-          post: post < 0 ? null : (one.cells[post] ?? null),
-          person: (one.resolved.roster_person ?? null) as EntityId | null,
-        }));
-      if (entries.length > 0) out.push({ table: text(row.key) as TableKey, entries, more: false, level: "content" });
+      const rows = rowsOf(state, key).filter((one) => bodies.has(one.resolved.roster_organisation ?? ""));
+      if (rows.length === 0) continue;
+      if (valid !== "in") {
+        notRead.set(key, {
+          table: key as TableKey,
+          entries: [],
+          more: false,
+          level: "content",
+          notRead: "vintage_undetermined",
+        });
+        continue;
+      }
+      read.add(key);
+      notRead.delete(key);
+      const entries: RosterEntry[] = rows.map((one) => ({
+        row: String(one.row),
+        name: person < 0 ? "" : (one.cells[person] ?? ""),
+        post: post < 0 ? null : (one.cells[post] ?? null),
+        person: (one.resolved.roster_person ?? null) as EntityId | null,
+      }));
+      out.push({ table: key as TableKey, entries, more: false, level: "content" });
     }
-    return accept(out);
+    return accept([...out, ...notRead.values()]);
   };
 }
 
