@@ -1,5 +1,6 @@
 // What a capture fetches, in what order, what it may reuse, and when its held parts were fetched.
 
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   ClockSpread,
   KnownAsset,
@@ -60,7 +61,7 @@ export function reuseDecision(
   known: KnownAsset | null,
   options: ReuseOptions,
 ): ReuseDecision {
-  const { now, freshWindowMs = 24 * 3600 * 1000, minDocuments = 2 } = options;
+  const { now, freshWindowMs = readBounds.capture.reuse_age_ms.standard, minDocuments = 2 } = options;
   if (!known?.sha256) return { reuse: false, why: "not_seen_before" };
   if (!reusableKinds.includes(reference.kind)) return { reuse: false, why: "evidence_is_always_fetched" };
   const pages = known.documents ?? 0;

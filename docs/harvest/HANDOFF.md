@@ -1,13 +1,33 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 22 December 2026, with the substrate and the foundations complete; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 22 December 2026, with the substrate complete and the foundations complete but for the fleet workers; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
 
-## Now (22 December 2026, later): the substrate and the foundations are complete
+## Now (22 December 2026, last): intake and the slices surveyed; the changes below them under way
+
+**Read these, not the seven survey reports:** `../engineering/slices/SURVEY.md` (36 packages, levels, how the surveys' disagreements were settled), `BELOW.md` (what the kernel and substrate change first), `SUMMARY.md` (what members see; Bob has it). Decisions: §6 items 309 and 311; Bob's answers to the summary's questions are 310, the discussion session's to record. 312 is reserved for the fleet workers and the document readers.
+
+**Bob, 22 December, on how to work:** no test is run unnecessarily, ever (the building skill's "Tests"; CI now tests only what a pull request changed and what depends on it, and nothing after a merge); the coordinating session does its reading, joining and merging in workers, which write reports to files and return a few lines, so it never compacts.
+
+**Running, each pushed when it stops** (worktrees under `/home/user/wt/`):
+
+| Work | Branches | Then |
+|---|---|---|
+| Fleet workers: pdf, ocr, sheet, file-scanner (contract, port, blind check, fixes) | `claude/fleet-pdf`, `-ocr`, `-sheet`, `-scanner`, from `claude/fleet` | integrate on `claude/fleet`, one pull request, §6 item 312. `fleet/agent` waits for `slice/assistant`'s and `slice/ai-accounts`' contracts |
+| Document readers: contracts for DOCX, PPTX, ODT, ODP, web pages, plain text, `found/reading` | `claude/found-readers` | port by the units its notes recommend |
+| Kernel changes, `BELOW.md` wave 1, six units | `claude/below-record`, `-store`, `-run`, `-secrets`, `-work`, `-provenance` | integrate together, one pull request, notices closed; then wave 2 (`BELOW.md`'s last three sections) |
+| Contracts of `slice/basis` and `slice/case-document` | `claude/slices-contracts-a` | blind check |
+| Canon folds for item 311 | `claude/canon-slices` | pull request |
+
+**Next:** wave 2; then the contracts level by level from level 0 (`intake/fetch`, `slice/looks`, `slice/bias`, `slice/export`, `slice/ai-accounts`, `slice/guides` still to write), each round checked blind; then their code. Any choice found later that changes what members see is added to `SUMMARY.md` and brought to Bob (item 309). Owed before the assistant's level: packages for the first test gate and the service that publishes the list of AIs (`SURVEY.md`, last paragraph).
+
+**Lessons.** Check "complete" against the canon's package list and each package's own notes, not the handoff: two foundations were reported complete that were not. New code has always been larger than the old, so size a package by that.
+
+## Now (22 December 2026, later): the substrate is complete; the foundations lack the fleet workers
 
 **Merged since the section below:** level 5, `substrate/analysis` with `found/calc`'s deferred points (#116, §6 item 301; `PORT-LEVELS.md`): all fourteen substrate packages are merged. Also #110 (Bob's "Author alone", item 304, and item 305 in ties), #113 (`found/readers-civic`, `text-chain`, `recognisers`, item 306), #114 (document vocabulary: offices' words in jurisdiction profiles, the language's words in one shared list keyed by language, item 306 (b)), #115 (`found/images`, item 306 (f): a PNG is never turned by its own data, Bob's K4831 (10)). No notice is open anywhere. 
 
-**Foundations complete:** the last two, `found/formats-pdf` and `found/html-capture`, are #118 (§6 item 308, with the discussion session's check that lazy-loaded images and addresses inside `noscript` are captured). Every foundation in harvest map §4 is ported. If #118 is still open when you start, check its CI and merge it. §6's next free item is 309 (tell the discussion session first). Owed from 308: `found/runtime-limits` rows for the ceilings formats-pdf and html-capture still name in code; lazy backgrounds and real-address placeholders in html-capture.
+**Foundations complete:** the last two, `found/formats-pdf` and `found/html-capture`, are #118 (§6 item 308, with the discussion session's check that lazy-loaded images and addresses inside `noscript` are captured). **Correction (22 December, the next session; Bob pointed it out):** the foundations are not complete. The five fleet workers, which the canon lists under Foundation packages (`9191zw`), were left out: `fleet/pdf-worker`, `ocr-worker`, `sheet-worker` and `file-scanner` are being ported on branches `claude/fleet-*`; `fleet/agent` waits for the assistant's survey, since it rests on what `slice/assistant` offers. Check a claim that a tier is complete against the canon's package list. If #118 is still open when you start, check its CI and merge it. §6's next free item is 309 (tell the discussion session first). Owed from 308: `found/runtime-limits` rows for the ceilings formats-pdf and html-capture still name in code; lazy backgrounds and real-address placeholders in html-capture.
 
 **Owed, each recorded:** a reader of a project's confidentiality from `slice/projects` for analysis' fence (`j5jjrt`, item 301); `kernel/record`'s per-file sight before a slice gives members a bundle's files (item 298); a window on time's event read past 500 (item 300).
 

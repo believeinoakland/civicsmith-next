@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import { readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, doc, flate, notesOf } from "./support/pdf.ts";
@@ -206,6 +207,15 @@ test("an unresolved destination is undetermined, naming which step failed", asyn
   for (const l of r.links) {
     assert.equal(l.partition, "undetermined");
   }
+});
+
+test("a named destination is followed through as many names as its ceiling, and no further", async () => {
+  const most = readBounds.pdf.destination_hops.alpha;
+  const chain = (n: number) =>
+    `/Dests << ${Array.from({ length: n }, (_, i) => `/n${i} ${i === n - 1 ? "[0 /Fit]" : `/n${i + 1}`}`).join(" ")} >>`;
+  const at = async (n: number) => (await readPdf(annotated([link("/Dest /n0")], { catalog: chain(n) }))).links[0];
+  assert.equal((await at(most)).target.page, 0);
+  assert.equal((await at(most + 1)).target.why, "named-dest-unresolved");
 });
 
 test("an attached or embedded file with decodable bytes is intra, content-addressed", async () => {

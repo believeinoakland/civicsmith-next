@@ -5,13 +5,18 @@ export const meta = {
     { title: 'Port', detail: 'write each unit to its contract (port old behaviour, or make the listed changes)' },
     { title: 'Verify', detail: 'blind read against canon entries, contract and standards' },
     { title: 'Fix', detail: 'fold real findings, reject others with reasons' },
+    { title: 'Integrate', detail: 'merge a stage\'s branches; after the last, open the pull request' },
   ],
 }
 
 // Generalized from docs/engineering/kernel/workflows/kernel-level.js. args:
 // { plan: string (why this is Bob's approved plan, with §6 items), scratch: string (the session's scratchpad),
+//   trailer: string (the attribution line or lines a commit message ends with),
 //   units: [{ name, short, wt, branch, dir, npm, docs (report folder), read (extra reading), old, mode,
-//             workers (bool), notes, probes, task (optional: replaces the port task) }] }
+//             workers (bool), notes, probes, task (optional: replaces the port task) }],
+//   stages: optional, in place of units: [[unit, ...], ...], each stage starting from the one before, integrated;
+//   integrate: optional { wt, branch, npm (the packages to test), title, notes }: a worker merges each stage's branches
+//   there, makes the next stage's worktrees, and after the last opens the pull request with auto-merge }
 
 const opts = { model: 'opus', effort: 'medium' }
 const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs'
@@ -24,7 +29,7 @@ The package: ${p.wt}/${p.dir} (contract.ts is the interface and the only export;
 ${p.workers ? `It runs in Workers: test what touches storage or Workers APIs in workerd with tools/workers-test (read its README.md; harvest map §6 item 262), cases under test/workers/ run from node:test files; pure helpers may be tested in plain Node. Extend tools/workers-test only if the harness truly lacks something, minimally, with its own cases, and say so in the report.` : 'It is pure: tests run in plain Node.'}
 The canon: \`${CANON} <command>\` (show <key>, ls <key>, keys, notices <package-key>, ask). Never print or commit a secret. The standards are canon groups 8d8r8x (coding), t0er24 (commenting and citation), sb2bzx (tests), emxdxn (words as codes): read them with ls and show.
 The old code (read-only): ${p.old}. Harvest map mode: ${p.mode}. ${p.notes || ''}
-Checks: \`pnpm turbo run typecheck test --filter=...${p.npm}\` (the package and everything that depends on it) and \`pnpm exec biome check ${p.dir}\` from ${p.wt}.
+Tests, by Bob's rule (22 December 2026: "DO NOT run tests unnecessarily. Ever."): run a test only when code it covers has changed since it last ran and its result is not already known. While working, run the one test file you are on. When the change is finished, run the changed package's tests once: from ${p.wt}, \`pnpm turbo run typecheck test --filter=${p.npm}\` (name each changed package where there are several), and \`pnpm exec biome check\` on the changed folders. Never run the whole suite, never run dependents' tests (typecheck them only if a contract item changed), and never rerun what already passed on unchanged code: \`ci\` runs everything affected before the merge.
 `
 
 const port = (p) => `${common(p)}
@@ -32,23 +37,23 @@ Your task: ${p.task || `write ${p.name}'s implementation to its contract, as the
 1. Read the package's CLAUDE.md and contract.ts, every canon entry they cite (canon show each, including those cited inline in contract.ts), the four standards groups, ${p.read}. Read the contracts of its dependencies, and its open notices (\`canon notices\` lists packages; \`canon notices <package-key>\` gives each with its before and after): take them in this change.
 2. Read the old code and its tests for how it was done: edge cases, failures, the platform's limits. The canon and the contract decide what.
 3. Implement under src/, bind every declared item in contract.ts without changing a signature or weakening a doc comment's promise unless your task says so. Comment to the commenting standard; cite canon keys in the one form where a change to the entry would require a change to the code.
-4. Tests: triage the old tests (keep those that prove behaviour seen through the contract; drop those testing internals or old process). Before relying on kept ones, show they pass on the old code where they can run (say where they cannot). Port them, and add tests for every contract item and every refusal code. Never weaken an assertion.
+4. Tests: triage the old tests (keep those that prove behaviour seen through the contract; drop those testing internals or old process). Do not run them on the old code, where they already passed, unless a ported one fails here and the cause is unclear. Port them, and add tests for every contract item and every refusal code. Never weaken an assertion.
 5. If the contract proves wrong (a promise that cannot be kept, a missing item, a type that cannot be implemented), change it minimally and list each change with its reason and the packages whose contracts or code use the item (grep packages/*/*/contract.ts and src): the coordinator raises the contract notice to its users. A requirement unclear or contradicted in the canon: list it in the report as a question with its entry key, which kind it is (technical, or one for Bob), and your recommendation; do not raise it yourself; follow the recommendation meanwhile. Technical choices the canon leaves open: decide them and list each with its tradeoff.
-6. Make the checks pass. Commit on the branch (message ends with: Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>).
-7. Write a short report (under 70 lines) to ${p.wt}/${p.docs}/${p.short}-port.md: what was done, tests kept/dropped/added with counts, old tests shown passing on old code, contract changes with their users, notices taken (ids), decisions, questions. Commit it.
-Return a summary of at most 15 lines.`
+6. Finish as the tests rule above says. Commit on the branch (message ends with: ${args.trailer}).
+7. Write a short report (under 70 lines) to ${p.wt}/${p.docs}/${p.short}-port.md: what was done, tests kept/dropped/added with counts, contract changes with their users, notices taken (ids), decisions, questions. Commit it.
+Return at most 5 lines: the full account is in your report.`
 
 const verify = (p) => `${common(p)}
 Your task: verify ${p.name} blind${p.task ? ' (the change just made to it: see `git log origin/main..HEAD` and its diff)' : ''}. You are read-only for code: do not edit any file except your report. You are not told how the builder reasoned; judge the code only against the sources.
-Read every canon entry the package implements (CLAUDE.md's keys and those cited in contract.ts; canon show each), contract.ts, the contracts of its dependencies, the four standards groups, ${p.task ? `the task it was given ("${p.task.slice(0, 1500)}"), ` : ''}then src/ and test/. Run the checks.
-Find, with file and line: behaviour that breaks a canon entry or a contract promise (probe edge cases yourself with small scripts or extra cases in ${args.scratch}/${p.short}; ${p.probes}); contract items or refusal codes untested or tested weakly; Workers safety (no state between requests, no lost promises, clock and randomness passed in); departures from the coding, commenting, test and words-as-codes standards; anything brought that the contract excludes (old ids, old comments, TODOs, foreign SQL).
+Read every canon entry the package implements (CLAUDE.md's keys and those cited in contract.ts; canon show each), contract.ts, the contracts of its dependencies, the four standards groups, ${p.task ? `the task it was given ("${p.task.slice(0, 1500)}"), ` : ''}then src/ and test/. Do not run the package's tests: the builder ran them on this same code. Run only new probes of your own, for behaviour no test shows.
+Find, with file and line: behaviour that breaks a canon entry or a contract promise (probe edge cases the tests leave out with small scripts or extra cases in ${args.scratch}/${p.short}; ${p.probes}); contract items or refusal codes untested or tested weakly; Workers safety (no state between requests, no lost promises, clock and randomness passed in); departures from the coding, commenting, test and words-as-codes standards; anything brought that the contract excludes (old ids, old comments, TODOs, foreign SQL).
 Write your findings to ${p.wt}/${p.docs}/${p.short}-verify.md (do not commit; the fixer will), each with an id V1, V2..., severity (defect, gap, standard), file:line, what is wrong, evidence, and the source it breaks.
 Return the same findings in the schema.`
 
 const fix = (p, findings) => `${common(p)}
 Your task: fix ${p.name} from the blind verifier's findings, listed below and in ${p.wt}/${p.docs}/${p.short}-verify.md.
-For each finding, check it against the sources yourself. Fix it if real (with a test that would have caught it), or reject it with a reason grounded in the canon or contract. Never weaken an assertion. A contract change: minimal, listed with its reason and the packages whose contracts use the changed item (grep packages/*/*/contract.ts). Run the checks until they pass. Append a "Fixes" section to ${p.wt}/${p.docs}/${p.short}-port.md: each finding id, fixed or rejected, one line why. Commit everything, including the verify report (message ends with: Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>).
-Return at most 15 lines: counts fixed and rejected, every contract change with the packages that use it, any question for the coordinator, and the final test count.
+For each finding, check it against the sources yourself. Fix it if real (with a test that would have caught it), or reject it with a reason grounded in the canon or contract. Never weaken an assertion. A contract change: minimal, listed with its reason and the packages whose contracts use the changed item (grep packages/*/*/contract.ts). Run the tests that cover what you changed, as the tests rule above says. Append a "Fixes" section to ${p.wt}/${p.docs}/${p.short}-port.md: each finding id, fixed or rejected, one line why. Commit everything, including the verify report (message ends with: ${args.trailer}).
+Return at most 8 short lines: counts fixed and rejected, contract changes, and only the questions the coordinator must decide. The rest goes in the report.
 
 Findings:
 ${JSON.stringify(findings, null, 1)}`
@@ -59,17 +64,41 @@ const FINDINGS = {
     findings: { type: 'array', items: { type: 'object', properties: {
       id: { type: 'string' }, severity: { type: 'string' }, where: { type: 'string' }, what: { type: 'string' }, source: { type: 'string' } },
       required: ['id', 'severity', 'where', 'what'] } },
-    checks_pass: { type: 'boolean' },
   },
-  required: ['findings', 'checks_pass'],
+  required: ['findings'],
 }
 
-const results = await pipeline(
-  args.units,
+const run = (units) => pipeline(
+  units,
   (p) => agent(port(p), { ...opts, label: `port ${p.short}`, phase: 'Port' }).then((r) => ({ port: r })),
   (prev, p) => agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS })
     .then((v) => ({ ...prev, findings: v ? v.findings : [] })),
   (prev, p) => agent(fix(p, prev.findings), { ...opts, label: `fix ${p.short}`, phase: 'Fix' })
-    .then((r) => ({ name: p.name, port: prev.port, findings: prev.findings.map((f) => `${f.id} ${f.severity}: ${f.what}`.slice(0, 200)), fix: r })),
+    // The coordinating session reads this result whole, so it is short: the full reports are in the unit's docs folder.
+    .then((r) => ({ name: p.name, branch: p.branch, findings: prev.findings.length, fix: String(r).slice(0, 900) })),
 )
-return results
+
+
+const integrate = (units, next) => {
+  const g = args.integrate
+  return agent(`This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
+Your task: integrate finished branches. Work in the git worktree ${g.wt} (branch ${g.branch}); never edit another worktree, never force-push, never delete a branch or tag, never print a secret.
+1. Merge into ${g.branch}, in this order: ${units.map((u) => u.branch).join(', ')}. Resolve conflicts by keeping what both sides promise; rebuild root tsconfig references from both sides and regenerate pnpm-lock.yaml with \`pnpm install\`. Read each unit's report (${[...new Set(units.map((u) => u.docs))].join(', ')}): where one lists a change another package must make, make it if it is small and settled; otherwise list it.
+2. Type-check the tree. Bob's rule: "DO NOT run tests unnecessarily. Ever." Run only the tests of packages that two of these branches changed, or that you changed: their result is not known. \`ci\` runs the rest. Fix what fails at its cause; never weaken a test. Run Biome on what you changed.
+3. Push ${g.branch} (retry network errors only).${next ? `
+4. For the next stage make these worktrees from ${g.branch}, and run \`pnpm install\` in each: ${next.map((u) => `${u.wt} on new branch ${u.branch}`).join('; ')}.` : `
+4. Merge origin/main in, push, and open one pull request to main titled "${g.title}": what it does, how it was checked, what is left open, ending with the lines "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and "https://claude.ai/code/session_018Bhceg5vYKwM6eq6xErUMq". Use \`gh api\` (REST only; \`gh pr\` is refused). Turn on auto-merge: \`gh api -X PUT repos/believeinoakland/civicsmith-next/pulls/<n>/ccr/auto_merge -f merge_method=merge\`. Then watch its \`ci\` check with a sleeping loop of at most 9 minutes a command; if it fails, fix the cause and push. Stop when it has merged.
+5. After the merge, close the contract notices it met (\`${CANON} notices\`, \`notices-done <ids> --by <pr>\`), reading each first; list any that needs work.`}
+${g.notes || ''}
+Commit messages end with: ${args.trailer}. Write anything longer than your answer to ${units[0].docs}/integration-${g.branch.replace(/.*\//, '')}.md and commit it before pushing.
+Return at most 8 short lines: merged or not, the pull request, what is left, and only the questions the coordinator must decide.`, { ...opts, label: `integrate ${g.branch}`, phase: 'Integrate' })
+}
+
+const stages = args.stages || [args.units]
+const out = []
+for (let i = 0; i < stages.length; i++) {
+  const done = (await run(stages[i])).filter(Boolean)
+  out.push(...done)
+  if (args.integrate) out.push({ integrate: await integrate(stages[i], stages[i + 1]) })
+}
+return out
