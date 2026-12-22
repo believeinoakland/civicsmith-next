@@ -13,15 +13,15 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309-348; survey E §1 t
 2. Nothing in an imported case can be edited (`ctgmk2`, `t036mr`). A newer edition stands beside the old.
 3. Each finding reads Not yet checked, Recreated, Recreated in part (what is missing) or Did not recreate (what differs) (`q6r1jt`, `e7763z`); each calculation likewise (`bkm3w8`). The page always says that recreating is not endorsing (`renb8p`). No case or edition gets one mark (`5ph26k`).
 4. A finding that did not recreate is never accepted; one recreated in part only with its gaps stated in the act (`hb48e3`). One act may take the whole case, and lists what it left out.
-5. Accepting names one edition, and changes no grade (`fbgt6k`; Bob, DEC-96). It asks what was checked, which stays inside the team (DEC-96 (1), K1273).
+5. Accepting names one edition, and changes no grade (`fbgt6k`; Bob, DEC-96). It asks what was checked, never blank, which stays inside the team (DEC-96 (1), K1273).
 6. A newer edition or a withdrawal by the publisher raises the acceptance; it does not end it (`4k6wt1`). Any other docket entry reaches only whoever set the watch (`pvj60k`; Bob, K1366).
 7. No case is watched unless a member asks (`pvj60k`: "can be set to").
 8. "Could not read the publisher's docket", never that nothing changed (`72gswq`).
 9. **Flags** (`c0y74n`, open in the canon, but answered by Bob on 1 October 2026, DEC-96 (2) and (4)): a member's recorded evaluation naming a specific issue, never a machine's; seen inside the team; any member clears it with a reason; a published case that rests on the work discloses an open one. The entry can be closed.
-10. The member who accepts chooses how they are credited in a case that rests on it (`g7jv8z`).
+10. The member who accepts chooses, in that act, how they are credited in a case that rests on it (`g7jv8z`).
 11. An entry signed by a key the publisher's page does not list is shown, says so, and still counts (K1339 F3, in what Bob approved with K1366).
 12. When everyone watching has left, the watch pauses until a member takes it over (`zk9t2b`).
-13. The case's documents become documents of this team's, open to all, at their publishers' letter, B at most (`t036mr`; Bob, DEC-112 (1): a project "with everything on which the case ... was made from"). They wait for file safety like any other (`81qzj2`).
+13. The case's documents become documents of this team's, open to all, at their publishers' letter, B at most (`t036mr`; Bob, DEC-112 (1): a project "with everything on which the case ... was made from"). They wait for file safety like any other (`81qzj2`). A case not shown to be the named team's files nothing until a member says so, with a reason.
 14. What the publisher says of its name, domain and stake is shown as that team's word, with when it was read (`hy2tqr`, `xn8hzq`).
 15. A rerun is an ordinary project; its finding never takes the source's grade (`p8cfbw`, `jkcfra`). A hidden project's rerun is told to nobody else (`yw3b6b`).
 
@@ -36,7 +36,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309-348; survey E §1 t
 23. **An edition already withdrawn by its publisher can still be accepted,** by a member shown that it was. *Against:* some will think it should be refused; the canon doesn't, and the case that rests on it says so.
 24. **If a later check says an accepted finding did not recreate, the acceptance is suspended,** not ended, and comes back if it recreates. `hb48e3` forbids standing on it. *Against:* a question's answer turns undetermined with no member's act.
 25. **A raised acceptance leaves the list by an act: keep it, with a reason, or withdraw it.** *Against:* one more act for each new edition.
-26. **What was checked is asked for, and may be left blank;** the reason may not. *Against:* some will leave it blank, and the record says so.
+26. **A gap found after acceptance is raised, and does not suspend.** A member keeps the acceptance by stating it; until then a case that rests on it waits. *Against:* a question rests meanwhile on a finding with a gap nobody has stated, and it says so.
 27. **Any contributing member may withdraw anyone's acceptance or clear anyone's flag,** by name and reason. *Against:* two members can undo each other.
 28. **One watch for a case, however many set it;** the publisher is asked once a day, as the first of them still on the team. Each of them set it by their own act, so it passes to nobody unasked. *Against:* a day's delay; a member can read it at once.
 29. **A new edition is told when its docket entry or its own signed text verifies,** since a team may be slow to write the entry. *Against:* one or two more requests.
@@ -47,8 +47,16 @@ Written 22 December 2026 (harvest map §6 items 200-202, 309-348; survey E §1 t
 34. **Own lens:** a statement of the case's stands where we hold one of the same kind, subject and words; ours bear only where a member applies them, with a reason (`e0bzrd`). *Against:* two statements worded differently count as different.
 35. **A rerun says where the two part, and whether they still part once the source is weighed under our lens.** If not, it is a difference of lens; if so, of evidence or analysis (`a51ta6`, `ba6par`). *Against:* the pairing is a member's word.
 36. **A project's owner declares and ends a rerun; a participant pairs.** As old, with the ending added.
-37. **Limits:** 1,000 files in one bringing in; texts of 2,000 characters; files not sent within 7 days are dropped. Files are held to an upload's sizes.
+37. **Limits:** 1,000 files sent by a member in one bringing in, none for those fetched from the publisher but the case format's; texts of 2,000 characters; files not sent within 7 days are dropped. Files are held to an upload's sizes.
 38. **Another team's claims are not searched yet by the team's search;** its documents are, as captures. No entry asks for it. *Against:* a member looks for a claim in the list of imported cases.
+
+39. **Whose a case is must be shown or stated.** It is shown only by a key on the team's page at an address a member gave; the address inside the file is its maker's word. Otherwise the case can still be accepted, by a member who states that, and whatever rests on it discloses it (`ba6par`: "accepted only when disclosed"). *Against:* one more sentence for a case brought in from files without an address. Refusing it outright would lose the work of a team whose site is gone.
+40. **Only editions shown to be of one publisher share a project.** Others are kept apart. *Against:* a second project where a team's page was down when the later edition came.
+41. **A finding the case only rests on can't be accepted.** Its edition publishes no strength for it (`wv1dww`). *Against:* a member who wants that one has to rest on the published finding above it.
+42. **An expunged edition can be brought in again only by a member who says they know.** *Against:* what may not be held can come back by one box ticked; by name, and on the record.
+43. **The entries on a docket when the watch is set are told in one item.** *Against:* the member opens the docket to see which.
+44. **A docket that lost entries reads as not read whole,** and says why. *Against:* a publisher's old copy restored from a backup keeps saying so until it catches up.
+45. **A case resting on our own published finding says so,** and whoever accepts states it. *Against:* it is stated even where no circle follows.
 
 ### Truly Bob's
 None found. 31 and 23 are the nearest; both keep to the canon's words and can be tightened in one place (`acceptImported`, `EntrySeen`).
@@ -56,13 +64,13 @@ None found. 31 and 23 are the nearest; both keep to the canon's words and can be
 ## Choices of structure, with tradeoffs
 
 1. **An imported case is a row of this package's, not a project of `kernel/authority`'s.** Read-only by construction: no package can make anything in it, and it has no owners to manage. *Against:* the interface shows it among projects by a second read. The other way needs a read-only kind of project in the kernel, and a refusal in every package that takes a project.
-2. **`IMPT-` is registered as a kind of row,** so a leg's edge resolves and a cascade starts from it. *Against:* a cascade flags questions on any edition of the case; the feed says which one moved.
+2. **Each edition has an id of its own (`IMPE-`), registered as a kind of row,** which a leg names as `imported` (`basis-case-document.md` expected this). So a withdrawal flags only the questions on the editions it names. A cascade starts only for a newer edition or a withdrawal, the causes the canon lists (`aef3q8`); everything else is told by the feed. *Against:* an edition has two names, the case with a number and its own id.
 3. **A fourth file store, `imported`.** Capture gives its raw files to nobody but file safety, and the checker must read a document again. *Against:* a document of a case is stored twice.
 4. **Signed text, manifest, signatures and complete edition are never captures;** only what the case rests on is. *Against:* two homes for the files of one case.
 5. **The edge draws a case from its facts,** never from the HTML that came. *Against:* the carried edition is only compared, not shown.
 6. **The checker's answers are stored whole** and shown as they are. *Against:* some megabytes for a large case.
 7. **Gaps have names shared by all findings,** since one missing file may stop fifty. *Against:* an opaque name to carry back.
-8. **`seen` on accepting and keeping,** and on nothing else. *Against:* a flag raised meanwhile makes the member read again; that is its purpose.
+8. **`seen` on accepting and keeping,** and on nothing else; withdrawing answers none. *Against:* a flag raised meanwhile makes the member read again; that is its purpose.
 9. **A rerun and applied statements live in the meaning scope,** fenced by project, as `slice/inquiry` keeps the project a question was asked in. *Against:* sight rests on this package's own reads. A second package for two tables would cost more (`SURVEY.md`).
 10. **One feed for everything that can move work resting here,** flags among it, since a held check is void by a flag raised and cleared since (`4v8k5m`).
 11. **The project's bar and reading come by one slot,** since `slice/projects` is two levels up.
@@ -75,17 +83,19 @@ None found. 31 and 23 are the nearest; both keep to the canon's words and can be
 |---|---|---|
 | `kernel/store` | a file kind `imported`: `FileKind`, `fileKey`, `openFiles`, `NamedBytes.files` | choice 3 |
 | `kernel/provenance` | `DirectingActKind` gains `import`; `ImportedEdition` for a case given as files: `fetch` may be `null`, and `locator` is then the address the signed case gives | today it demands a fetch |
+| `kernel/provenance` | `ImportedEdition` says whether the edition was shown to be the publisher's (`PublisherShown`) | a document of a case not shown to be theirs must not state them as its publisher unqualified |
+| `slice/case-document` | `AcceptedWork` gains a place for what is not shown of the other team's work, that it is theirs at all among it | `acceptedWork` answers `shown` and `caveats`; a case has nowhere to disclose them |
 | `intake/fetch` | takes that kind; it asks `finishes` true for a bringing in and false for a docket watch. Refuses one signed in | `rsmtt6` |
 | `intake/capture` | `admitImported` also in the scheduler's call, for the member the bringing in is done for: it refuses all but a session today. `CaptureStart.forgetters` names this package | filing thousands of files outlives any call |
 | `slice/public-read` | `PulledPage` and `readPulledPage` take the case's page too | the archives, the manifest's digest and the matter's stake are only there |
 
 **Can follow:** `slice/export` carries files of the kind `imported`; `slice/restore` puts them back. `tool/case-checker`: `PublishedKey.revoked` may be `null`; until then this package passes `false` for one untold and lists it (`revocationUntold`).
 
-**No change:** `slice/inquiry` (`registerAcceptedFindings`, its cascades), `slice/basis`, `slice/case-document`, `slice/publication`, `slice/bias`, `slice/operations`.
+**No change:** `slice/inquiry` (`registerAcceptedFindings`, its cascades), `slice/basis`, `slice/publication`, `slice/bias`, `slice/operations`.
 
-**What packages above must do:** `slice/projects` fills `registerProjects` (bar, the team's default bar, a question as the project reads it). `slice/understanding` reads `importChangesAfter`. `slice/case-preparation` takes `acceptedWork`, adds the credit's name and the missing in the case's words, asks for a credit where it is `null`, and discloses open flags. `slice/determinations` and `slice/action` name accepted findings by the same (`zx7qjw`, `hy2tqr`). The package that keeps litigation holds reads `importsExpungedUnderHold`. The composition root joins `importsStandingBehind` and calls `armImports` at the edge. `edge/words`: every code here.
+**What packages above must do:** `slice/projects` fills `registerProjects` (bar, the team's default bar, a question as the project reads it). `slice/understanding` reads `importChangesAfter`. `slice/case-preparation` takes `acceptedWork`, adds the credit's name and the missing in the case's words, holds the case back while a gap or a caveat has no words, and discloses the caveats and open flags. `slice/determinations` and `slice/action` name accepted findings by the same (`zx7qjw`, `hy2tqr`). The package that keeps litigation holds reads `importsExpungedUnderHold`. The composition root joins `importsStandingBehind` and calls `armImports` at the edge. `edge/words`: every code here.
 
-**What blocks the code:** the five changes of the first table, and the code of `intake/capture`, `intake/file-safety`, `slice/operations` and `slice/inquiry`, which are contracts only. Opening, checking, acceptance, flags and the docket's verification can be written against fakes.
+**What blocks the code:** the changes of the first table, all but `slice/case-document`'s, and the code of `intake/capture`, `intake/file-safety`, `slice/operations` and `slice/inquiry`, which are contracts only. Opening, checking, acceptance, flags and the docket's verification can be written against fakes.
 
 ## Folds the coordinator may make
 
