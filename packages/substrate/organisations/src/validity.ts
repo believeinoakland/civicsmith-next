@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
+import { type Event, eventOf } from "@civicsmith/substrate-time";
 import { asJson, isObject } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 
@@ -40,6 +40,12 @@ export type HeldValidity = {
 export const NOT_STATED = (zone: string): HeldValidity => ({
   valid: { from: null, to: null, precision: "day", zone },
 });
+
+/** The moment an event states: its when, or `null` where it has none and while it is put off, since
+ *  the day it then holds is the one it did not happen on. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const whenOf = (event: Pick<Event, "putOff" | "when">): DateTime | null =>
+  event.putOff ? null : (event.when as DateTime | null);
 
 /** A bound's moment as civil time compares it, or `null` where it states none. */
 function moment(bound: string, precision: Precision, zone: string): When {
@@ -83,7 +89,7 @@ export function judgeValidity(
     const event = eventOf(state.time, ctx, bound.event);
     if (!event.ok || !BOUNDING_KINDS.has(event.value.kind)) return "event_unknown";
     events.push(event.value.id);
-    return { held: { event: event.value.id, edge: bound.edge }, at: event.value.when as DateTime | null };
+    return { held: { event: event.value.id, edge: bound.edge }, at: whenOf(event.value) };
   };
   const from = read(v.from);
   if (typeof from === "string") return from;
@@ -101,7 +107,7 @@ export function resolveValidity(state: OrgState, ctx: CallContext, held: HeldVal
     if (bound === null || typeof bound === "string") return bound;
     const event = eventOf(state.time, ctx, bound.event);
     if (!event.ok) return event.code === "when_stale" ? { event: bound.event, edge: bound.edge, at: null } : undefined;
-    return { event: bound.event, edge: bound.edge, at: event.value.when as DateTime | null };
+    return { event: bound.event, edge: bound.edge, at: whenOf(event.value) };
   };
   const from = side(held.valid.from);
   const to = side(held.valid.to);

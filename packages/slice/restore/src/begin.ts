@@ -58,7 +58,7 @@ export function readCopyRun(
   { manifest }: { readonly manifest: string },
 ): Outcome<CopyRead, ManifestMalformed | FormUnknown> {
   const read = manifestIn(manifest);
-  return read.ok ? accept(readOf(read.value.manifest, read.value.fingerprint, state.tables())) : read;
+  return read.ok ? accept(readOf(read.value.manifest, read.value.fingerprint, state.tables(), state.inPart)) : read;
 }
 
 type BeginArgs = { readonly manifest: string; readonly fingerprint: string | null; readonly reason: string };
@@ -78,7 +78,7 @@ export async function beginRestorationRun(
   const { manifest, fingerprint } = read.value;
   if (expected !== null && expected !== fingerprint) return refuse("manifest_altered");
   const own = state.tables();
-  if (fitOf(manifest, own).misfits.length > 0) return refuse("copy_misfits");
+  if (fitOf(manifest, own, state.inPart).misfits.length > 0) return refuse("copy_misfits");
   if (!isNewCopy(state.start.restorer, planOf(manifest, own))) return refuse("copy_not_empty");
   const uploads = state.query(sql`SELECT files, upload FROM ${FILES} WHERE upload IS NOT NULL`);
   const begun = state.write<{ readonly export: ExportId; readonly parts: number }, never>(ctx, (_tx, query) => {

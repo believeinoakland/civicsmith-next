@@ -82,7 +82,7 @@ export async function assertRun(
     );
     if (held !== undefined) return accept(connectionOf(state, ctx, held));
     const at = state.now();
-    const id = writeConnection(tx, {
+    const id = writeConnection(state, tx, {
       kind,
       from: args.from,
       to: args.to,

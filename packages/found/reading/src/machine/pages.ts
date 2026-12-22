@@ -218,7 +218,7 @@ export function openPictureFile(
     ...reading,
     pageCount: 1,
     facts: { ...noFacts(row.container), pages: 1 },
-    first: { detection, title: null, head: null, structure: null, structureRefused: null, pageCount: 1, notes: [] },
+    first: { detection, title: null, head: null, pageCount: 1, notes: [] },
     at: { at: "pictures" },
   };
   const page: LadderPage = { page: 0, text: "", undetermined: [pictureMark(0)] };
@@ -234,7 +234,7 @@ export function openPictureFile(
 export const openPdfFile = (reading: Reading, row: FormatRow, detection: StoredFirst["detection"]): Reading => ({
   ...reading,
   facts: noFacts(row.container),
-  first: { detection, title: null, head: null, structure: null, structureRefused: null, pageCount: null, notes: [] },
+  first: { detection, title: null, head: null, pageCount: null, notes: [] },
   at: { at: "pages", from: 0, count: RANGE, failing: null },
 });
 

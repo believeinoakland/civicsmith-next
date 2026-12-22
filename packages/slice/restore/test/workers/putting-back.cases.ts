@@ -13,6 +13,7 @@ import {
   tombstones,
   transact,
 } from "@civicsmith/kernel-store";
+import { leftOutNotices } from "@civicsmith/slice-export";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   completeRestoration,
@@ -76,7 +77,13 @@ export const Cases = casesObject({
   // canon:bj5zn3 — An id is unique within one instance and never reissued
   "a copy put back into a new Civicsmith holds what the old one did, its files and removals with it, and issues no id a second time":
     async (s, env) => {
-      const old = await world(s, env, { name: "moving-old" });
+      const leavesOut = {
+        owner: PROBE,
+        what: "private_leads" as const,
+        table: VERSION.name,
+        of: (_member: string, at: readonly unknown[]) => at.map(() => 1),
+      };
+      const old = await world(s, env, { name: "moving-old", leavesOut });
       for (let i = 0; i < 5; i++) mint(old.probe);
       await fill(old);
       write(old, body("Unlawful."), version("DOC-2026-0003", 1, [], "Unlawful."), version("DOC-2026-0005", 1));
@@ -97,12 +104,16 @@ export const Cases = casesObject({
       const before = TRAVELLING.map((of) => rowsOf(old, of));
       const markers = tombstones(old.probe, 0, 10).tombstones;
       const copy = await taken(old);
+      const told = async (at: World) => (await looked(at, leftOutNotices, {}, "member")).notices.length;
+      assert.equal(await told(old), 1);
       await emptied(s);
 
-      const w = await world(s, env, { name: "moving-new" });
+      const w = await world(s, env, { name: "moving-new", leavesOut });
       const read = await looked(w, readCopy, { manifest: textOf(copy) });
       assert.deepEqual([read.export, read.team, read.misfits], [copy.manifest.export, "harbor-team", []]);
       assert.equal(read.fingerprint, fingerprintOf(copy));
+      // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+      assert.deepEqual(read.leftOut, [{ owner: PROBE, what: "private_leads" }]);
       assert.ok(
         read.empty.some((one) => one.table === "secret" && one.why === "never_leaves"),
         "what comes back empty is told first",
@@ -115,6 +126,7 @@ export const Cases = casesObject({
         "the cache, which travels as its rule, was rebuilt",
       );
       assert.deepEqual(rowsOf(w, SECRET), []);
+      assert.equal(await told(w), 0, "the export the copy came from is no news in it");
       assert.equal(await fileIn(w, "captured", digestOf(LETTER)), LETTER);
       assert.equal(await fileIn(w, "published", digestOf(EDITION)), EDITION);
       assert.deepEqual(
