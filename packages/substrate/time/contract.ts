@@ -632,8 +632,8 @@ export type Participant = {
 export type EventRelationKind =
   "authorizes" | "answers" | "amends" | "reverses" | "stated_cause" | "precedes" | "within";
 
-/** A relation between two events: its id (opaque), kind and ends, its two grades never combined (its attestation's, and its
- *  ends' governing attestations'), and the attestation it rests on. */
+/** A relation between two events: its id (opaque), kind and ends, its two grades never combined (its attestation's, and
+ *  its ends' governing attestations'), and the attestation it rests on. */
 // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
 // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
 export type EventRelation = {
@@ -1896,11 +1896,11 @@ export type OverdueRaised = {
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
  *  raised after it that the call may see, with the position to read after: the one given where nothing it may see was
- *  raised since. A position this package did not make, or made of an item the call may not see, is refused; one of an
- *  item that no longer stands still reads on. What was raised for an event since canceled
- *  or put off is left out, as nothing is overdue for it, and so is what was counted from any other when than the one the
- *  call now reads of the event, as where its date was corrected. One that then holds another day is raised anew once it
- *  is overdue from that. Read by the slice that shows "Noticed". */
+ *  raised since. A position this package did not make, or made of an item the call may not see, or counted from a day
+ *  it may not see stated, is refused; one of an item that no longer stands still reads on. What was raised for an event
+ *  since canceled or put off is left out, as nothing is overdue for it, and so is what was counted from any other when
+ *  than the one the call now reads of the event, as where its date was corrected. One that then holds another day is
+ *  raised anew once it is overdue from that. Read by the slice that shows "Noticed". */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const overdueRaised: (
   time: Time,

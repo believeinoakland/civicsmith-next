@@ -1,15 +1,17 @@
 // What teams send and what is found in it: challenges, sealed results, counts, and the results recorded.
+import { type AiPart, readMeasure } from "@civicsmith/found-ai-gate";
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { parseSha256, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type AiId, type AiPart, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-accounts";
+import { type AiId, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
-import { endsCounting, pooled } from "./figures.ts";
+import { endsCounting } from "./figures.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { SEALED_MAX } from "./routes.ts";
 import { byPart, bytesOf, day, digest, list, misshapen, orNull, type Reader, record, said, whole } from "./shapes.ts";
 import { DAY_MS, dayOf, HOUR_MS, instantOf, json, type Maker, type ServiceState } from "./state.ts";
 import { COUNT, FACT, MARKING, RESULT, SEALED, USED } from "./tables.ts";
+import { NOT_TESTED } from "./verdicts.ts";
 
 const hexOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -174,16 +176,13 @@ export async function sweepSealed(state: ServiceState): Promise<void> {
 /** The most of anything one test counts, so that what any number of tests add up to stays a whole number a reader can
  *  hold. */
 const TRIED_MAX = 1_000_000_000;
-const few: Reader<number> = (value, at) => (whole(value, at) <= TRIED_MAX ? (value as number) : misshapen(at));
-
-const figures: Reader<C.PartFigures> = record<C.PartFigures>({
-  groups: (value, at) => {
-    const read = list(record<C.GroupTried>({ group: said, passed: few, tried: few }))(value, at);
-    const isTwice = new Set(read.map((group) => group.group)).size !== read.length;
-    return isTwice || read.some((group) => group.passed > group.tried) ? misshapen(at) : read;
-  },
-  limits: list(said),
-});
+/** What the gate measured, held to its form by the gate. One scored without all its answers is never judged, so it is not
+ *  taken. */
+const measure: Reader<C.ResultGiven["measure"]> = (value, at) => {
+  const read = readMeasure(value);
+  if (!read.ok) return misshapen(read.at === "" ? at : `${at}.${read.at}`);
+  return read.measure.partial ? misshapen(`${at}.partial`) : read.measure;
+};
 
 /** The team's source or Civicsmith's own, by its kind. */
 const source: Reader<C.ResultSource> = (value, at) => {
@@ -211,7 +210,7 @@ const jobs: Reader<C.ResultGiven["jobs"]> = (value, at) => {
         {
           ai: null,
           name: "one",
-          parts: byPart(() => ({ verdict: "not_tested", limits: [], tested: null })),
+          parts: NOT_TESTED,
           jobs: value,
           tests: [],
         },
@@ -240,13 +239,13 @@ export const resultGiven: Reader<C.ResultGiven> = (value, at) => {
     host: said,
     model: said,
     day,
-    version: said,
     team: orNull(said),
     answeredAs: list(said),
-    parts: record<C.ResultGiven["parts"]>(byPart(() => orNull(figures))),
+    measure,
     jobs,
     typical,
   })(value, at);
+  if (read.source.kind === "team" && read.measure.source !== "invented") return misshapen("measure.source");
   // A run of Civicsmith's own is named as Civicsmith's.
   return read.source.kind === "civicsmith" && read.team !== null ? misshapen("team") : read;
 };
@@ -279,7 +278,7 @@ export async function recordResult(
     { readonly at?: string }
   >
 > {
-  const { source: from, ai, name, provider, host, model, version, answeredAs, parts } = given;
+  const { source: from, ai, name, provider, host, model, answeredAs, measure: measured } = given;
   if (given.day > state.today()) return refuse("arguments_malformed", { at: "day" });
   const id = from.kind === "team" ? from.receipt : from.run;
   const challenge = from.kind === "team" ? from.challenge : null;
@@ -296,14 +295,19 @@ export async function recordResult(
     const other = state.row(sql`SELECT 1 FROM ${USED} WHERE challenge = ${challenge} AND receipt <> ${id}`);
     if (other !== null) return refuse("challenge_used");
   }
-  const found = JSON.stringify({ answeredAs, parts, jobs: given.jobs, typical: given.typical } satisfies Found);
+  const found = JSON.stringify({
+    answeredAs,
+    measure: measured,
+    jobs: given.jobs,
+    typical: given.typical,
+  } satisfies Found);
   if (bytesOf(found) > FOUND_MAX) return refuse("arguments_malformed", { at: "" });
   const team = Number(sealed?.nameless ?? 0) === 1 ? null : given.team;
   const isKept = state.writeIf(
     maker,
     (put) => {
       put(
-        sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${provider}, ${host}, ${model}, ${given.day}, ${version}, ${team}, ${found}, ${state.nowMs()})`,
+        sql`INSERT OR REPLACE INTO ${RESULT} (source, kind, ai, name, provider, host, model, day, version, team, found, recorded) VALUES (${id}, ${from.kind}, ${ai}, ${name}, ${provider}, ${host}, ${model}, ${given.day}, ${measured.version}, ${team}, ${found}, ${state.nowMs()})`,
       );
       if (sealed === null) return;
       put(sql`UPDATE ${SEALED} SET state = ${"recorded"} WHERE place = ${String(sealed.place)}`);
@@ -328,7 +332,7 @@ export function withdrawName(
   return accept(null);
 }
 
-type Found = Pick<C.ResultGiven, "answeredAs" | "parts" | "jobs" | "typical">;
+type Found = Pick<C.ResultGiven, "answeredAs" | "measure" | "jobs" | "typical">;
 /** A result as recorded. */
 export type Test = Found &
   Exact & {
@@ -337,7 +341,6 @@ export type Test = Found &
     readonly ai: AiId;
     readonly name: string;
     readonly day: Day;
-    readonly version: string;
     readonly team: string | null;
   };
 
@@ -351,19 +354,23 @@ const testOf = (row: Row): Test =>
     host: row.host,
     model: row.model,
     day: row.day,
-    version: row.version,
     team: row.team,
     ...json<Found>(row.found),
   }) as Test;
 
-/** Civicsmith's own tests of an AI at its exact version, the newest first. */
-export const ownTests = (state: ServiceState, ai: C.AiFacts): readonly Test[] =>
+/** The tests of an AI at its exact version that Civicsmith made, or that teams did, the newest first. */
+const testsOf = (state: ServiceState, ai: C.AiFacts, kind: Test["kind"]): readonly Test[] =>
   state
     .rows(
-      sql`SELECT * FROM ${RESULT} WHERE ai = ${ai.ai} AND kind = ${"civicsmith"} ORDER BY day DESC, recorded DESC, source DESC`,
+      sql`SELECT * FROM ${RESULT} WHERE ai = ${ai.ai} AND kind = ${kind} ORDER BY day DESC, recorded DESC, source DESC`,
     )
     .map(testOf)
     .filter((test) => isSame(test, ai));
+
+export const ownTests = (state: ServiceState, ai: C.AiFacts): readonly Test[] => testsOf(state, ai, "civicsmith");
+/** Teams' tests of an AI that count. */
+export const teamsTests = (state: ServiceState, ai: C.AiFacts): readonly Test[] =>
+  testsOf(state, ai, "team").filter((test) => counts(state, test.day));
 
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 const counts = (state: ServiceState, tested: Day): boolean => state.today() < endsCounting(tested);
@@ -376,19 +383,6 @@ export const countingTests = (state: ServiceState): readonly Test[] =>
     )
     .map(testOf)
     .filter((test) => counts(state, test.day));
-
-/** What teams' counting results at one version of the gate together found of an AI, at its exact version, in each part,
- *  `null` for a part none tested. */
-export function teamsFigures(
-  state: ServiceState,
-  ai: C.AiFacts,
-): (part: AiPart, version: string) => C.PartFigures | null {
-  const tests = countingTests(state).filter((test) => test.ai === ai.ai && isSame(test, ai) && test.kind === "team");
-  return (part, version) => {
-    const found = tests.flatMap((test) => (test.version === version ? (test.parts[part] ?? []) : []));
-    return found.length === 0 ? null : pooled(found);
-  };
-}
 
 // ---- counts ----
 

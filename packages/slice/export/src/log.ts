@@ -6,6 +6,7 @@ import type {
   ExportCounts,
   ExportId,
   ExportLogEntry,
+  LeftOutNotice,
   NotAnAdministrator,
   PositionUnknown,
   ReadingsUnready,
@@ -17,8 +18,8 @@ import { EXPORT_DAYS, EXPORT_ID, LOG_PAGE, NOTICES_MAX, REASON_MAX } from "./con
 import { accept, must, refuse } from "./outcome.ts";
 import { keepReadTo, READ_NOTHING, removedSince, sweep } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
-import { daysAfter, type ExportState, positionOf, positionText, unreadyIn } from "./state.ts";
-import { COMPLETIONS, LOG, RENDERINGS, RUNS, TALLY } from "./tables.ts";
+import { daysAfter, type ExportState, positionOf, positionText, reached, unreadyIn } from "./state.ts";
+import { COMPLETIONS, LEFT_OUT, LOG, RENDERINGS, RUNS, TALLY } from "./tables.ts";
 
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:pg8wrt — Every full export is recorded and every administrator is told
@@ -40,6 +41,8 @@ export function beginExportRun(
     const id = must(allocateId(tx, EXPORT_ID, year, null), "an export's id");
     must(append(tx, LOG, { export: id, began, ends, by_actor: ctx.caller, reason }), "an export's row in the log");
     query(sql`INSERT INTO ${RUNS} (export, ends) VALUES (${id}, ${ends})`);
+    for (const { owner, what } of state.leavesOut)
+      query(sql`INSERT INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${what}, NULL)`);
     // What was removed before the export began is no removal from what it takes.
     for (const scope of SCOPES)
       keepReadTo(query, id, scope, removedSince(state.start.exporter, scope, READ_NOTHING).to);
@@ -115,4 +118,61 @@ export function exportNoticesRun(
   if (!ctx.sight.administers) return refuse("not_an_administrator");
   const { entries, last } = pageOf(state, FIRST, NOTICES_MAX);
   return accept({ notices: entries, bound: NOTICES_MAX, more: last !== null });
+}
+
+// ---- what a member is told ----
+
+/** How many exports are weighed at a time for what they left out of a member's. */
+const WEIGHED = 200;
+
+// What each of some exports left out of the member's, those that left out nothing of theirs passed over.
+function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): readonly LeftOutNotice[] {
+  const ids = JSON.stringify(exports.map((row) => row.export));
+  const settled = new Map(
+    state
+      .query(
+        sql`SELECT export, owner, what, settled FROM ${LEFT_OUT} WHERE export IN (SELECT value FROM json_each(${ids}))`,
+      )
+      .map((row) => [`${row.export} ${row.owner} ${row.what}`, row.settled as Instant | null]),
+  );
+  const now = state.now();
+  const told = exports.map((row) => ({
+    export: row.export as ExportId,
+    began: row.began as Instant,
+    ends: row.ends as Instant,
+    leftOut: [] as LeftOutNotice["leftOut"][number][],
+  }));
+  for (const { owner, what, of } of state.leavesOut) {
+    const asked = told.flatMap((one) => {
+      const at = settled.get(`${one.export} ${owner} ${what}`);
+      return at === undefined ? [] : [{ one, settled: at, then: at ?? (reached(now, one.ends) ? one.ends : now) }];
+    });
+    const counts = of(
+      member,
+      asked.map(({ then }) => then),
+    );
+    asked.forEach(({ one, settled: at }, i) => {
+      const count = counts[i] ?? 0;
+      if (count > 0) one.leftOut.push({ owner, what, count, settled: at });
+    });
+  }
+  return told.filter((one) => one.leftOut.length > 0);
+}
+
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+// canon:ztvy8h — The export notice is bounded to the newest entries
+export function leftOutNoticesRun(
+  state: ExportState,
+  ctx: CallContext,
+): Outcome<{ readonly notices: readonly LeftOutNotice[]; readonly bound: 200; readonly more: boolean }, never> {
+  const notices: LeftOutNotice[] = [];
+  for (let before = FIRST; notices.length <= NOTICES_MAX; ) {
+    const rows = state.query(
+      sql`SELECT export, began, ends, write_order FROM ${LOG} AS l WHERE write_order < ${before} AND EXISTS (SELECT 1 FROM ${LEFT_OUT} AS o WHERE o.export = l.export) ORDER BY write_order DESC LIMIT ${WEIGHED}`,
+    );
+    notices.push(...leftOutOf(state, ctx.caller, rows));
+    if (rows.length < WEIGHED) break;
+    before = Number(rows.at(-1)?.write_order);
+  }
+  return accept({ notices: notices.slice(0, NOTICES_MAX), bound: NOTICES_MAX, more: notices.length > NOTICES_MAX });
 }

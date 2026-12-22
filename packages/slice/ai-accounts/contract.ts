@@ -2,11 +2,24 @@
 // away from AI, what a member is told first, and what the work cost; and the list of AIs those answers rest on. It calls
 // no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each step and reports after
 // each call. No key and no provider's token ever comes here: a key goes from the browser, by the keyholder's own
-// address, to the gateway's store, or for a test stays with the keyholder while the test runs; a subscription's sign-in stays with its provider's own program or the keyholder, and an organization's federated account
-// has none. What reaches outside is given at the start by the composition root. No provider is named here or in the code
-// behind it: whatever is true of one provider, its plans, prices, terms and way of signing in, is data in the signed
-// list, each fact with the page it was read on and the day.
+// address, to the gateway's store, or for a test stays with the keyholder while the test runs; a subscription's sign-in
+// stays with its provider's own program or the keyholder, and an organization's federated account has none. What reaches
+// outside is given at the start by the composition root. No provider is named here or in the code behind it: whatever is
+// true of one provider, its plans, prices, terms and way of signing in, is data in the signed list, each fact with the
+// page it was read on and the day.
 
+import type {
+  AiTester,
+  Disclosure,
+  EndedEarly,
+  KeyRouteUnavailable,
+  PricesUnstated,
+  StartUnknown,
+  TesterUnavailable,
+  TestFailed,
+  TestMalformed,
+  Unsealed,
+} from "@civicsmith/fleet-ai-tester";
 import type {
   ConnectionName,
   GatewayProvider,
@@ -17,6 +30,7 @@ import type {
   Receipt,
 } from "@civicsmith/fleet-keyholder";
 import type { ProgramId, ProviderPrograms, SignInRef } from "@civicsmith/fleet-provider-programs";
+import type { Ability, AiPart, NotRated, PartResult, PassMarks } from "@civicsmith/found-ai-gate";
 import type {
   CustodyReader,
   KeepAwayReader,
@@ -100,23 +114,6 @@ export type Day = Branded<string, "Day">;
 export type Money = { readonly amount: string; readonly currency: string };
 
 // ---- what AI is used for ----
-
-/** The parts of the assistant, a closed list: answering a question; drafting; reading an unclear page's picture; checks
- *  and plans; the intake interview; a case's account; what a charge or a rule means; investigating; extracting; and
- *  exploring. The first test gate judges an AI for each part apart. */
-// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-export type AiPart =
-  | "ask"
-  | "draft"
-  | "transcribe"
-  | "check"
-  | "interview"
-  | "case_account"
-  | "explain_rule"
-  | "investigate"
-  | "extract"
-  | "explore";
 
 /** A type of use, by which use is switched, limited and counted: a part a member asked for; a member's standing
  *  question run without their act; a suggestion nobody asked for; or a connection's test. */
@@ -245,10 +242,11 @@ export type ListedPlan = {
   readonly standing: ListedStanding;
 };
 
-/** The seven privacy and origin checks: the provider trains on nothing sent; no person there reads it by default; how
- *  long it is kept is stated; where it runs and under whose law is stated; it is passed on to nobody unnamed; the
- *  team's keep-away and first-use notice hold with it; and its developer is not a Chinese one. */
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+/** The seven privacy and origin checks Civicsmith suggests, and requires of nobody: the provider trains on nothing
+ *  sent; no person there reads it by default; how long it is kept is stated; where it runs and under whose law is
+ *  stated; it is passed on to nobody unnamed; the team's keep-away and first-use notice hold with it; and its
+ *  developer is not a Chinese one. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 export type PrivacyCheck =
   | "no_training"
   | "no_human_reading"
@@ -258,15 +256,19 @@ export type PrivacyCheck =
   | "limits_and_notice_hold"
   | "developer_origin";
 
-/** What the first test gate found of one AI for one part: whether it may be used for it; the limits it passed with, as
- *  the gate's codes; and the test's version and day, or `null` where it has not been tested. */
-// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-// canon:1rzmzs — The first test gate decides which AIs Civicsmith offers, and does not gate a member's work
-export type PartResult = {
-  readonly verdict: "passes" | "passes_with_limits" | "not_suitable" | "not_tested";
-  readonly limits: readonly string[];
-  readonly tested: { readonly version: string; readonly day: Day } | null;
+/** How a privacy check is answered of an AI: it is met; it is met but for the exceptions stated, each whole and in the
+ *  words of whoever states it; or it is not met. There are exceptions only where the answer says so. */
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
+export type CheckAnswer = {
+  readonly met: "yes" | "with_exceptions" | "no";
+  readonly exceptions: readonly string[];
 };
+
+/** A privacy check the team wrote in its own words. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export type TeamCheckId = Branded<string, "TeamCheckId">;
+/** Any privacy check a team may require: one Civicsmith suggests, or one the team wrote. */
+export type CheckId = PrivacyCheck | TeamCheckId;
 
 /** Where a listed AI or plan stands. `lapsed` and `retired` take no new work, and nothing already made with one
  *  changes; `watch` still serves, and says so. `because` is the trigger that moved it, `null` while it is simply
@@ -290,12 +292,13 @@ export type ListedStanding = {
  *  receive what is sent; its developer and where the developer is; the exact version asked for, whether its provider
  *  says that name moves from one version to the next, and the names under which the version answers; the plans that
  *  reach it, each with its prices and its answers to the seven checks; the announced day it ends; the adapter that
- *  speaks to it, with the least version needed and the settings it is handed; each part's result; and the measured cost
- *  of a typical piece of work for each part. The answers are the plan's, since one provider answers otherwise for a
- *  key, a subscription and an organization with terms of its own, each of which is a plan. */
+ *  speaks to it, with the least version needed and the settings it is handed; each part's result; and the measured
+ *  cost of a typical piece of work for each part. An answer a provider states has the provider's words. The answers
+ *  are the plan's, since one provider answers otherwise for a key, a subscription and an organization with terms of
+ *  its own, each of which is a plan. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 export type ListedAi = {
   readonly ai: AiId;
@@ -309,7 +312,7 @@ export type ListedAi = {
   readonly plans: readonly {
     readonly plan: AiPlanId;
     readonly prices: Fact<readonly PriceLine[]>;
-    readonly checks: { readonly [C in PrivacyCheck]: Fact<boolean> };
+    readonly checks: { readonly [C in PrivacyCheck]: Fact<CheckAnswer> };
   }[];
   readonly endsOn: Fact<Day>;
   readonly adapter: { readonly name: string; readonly atLeast: number; readonly settings: JsonValue };
@@ -372,18 +375,23 @@ export type AiList = {
 };
 
 /** The text is not a list: a field is missing; a fact has no page or day; a listed version is a moving name, by its
- *  provider's word or, where that is not known, by its own (`latest` and the like); a plan's sign-in is not the one its
- *  ways need; a built-in plan does not state its free amount or a way to know its money, or another plan states one; or an AI names a plan or provider the list lacks. The detail names the first place found. */
+ *  provider's word or, where that is not known, by its own (`latest` and the like); a plan's sign-in is not the one
+ *  its ways need; an answer of a provider's to a check has no words quoted, or exceptions that its answer does not
+ *  match; a part has a verdict and no test, or the other way round; a built-in plan does not state its free amount
+ *  or a way to know its money, or another plan states one; or an AI names a plan or provider the list lacks. The
+ *  detail names the first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
 export type ListFormatUnknown = "list_format_unknown";
 
-/** Takes a list's text, from outside, and returns the list, or refuses it. What a later list adds never cuts an older
- *  release off from the rest of it: a field, a part or a check the release does not know is passed over; a trigger it
- *  does not know reads as `other`; and a plan or an AI holding any other word it does not know, a program or a provider
- *  of the keyholder's that this release lacks among them, is left out and named in `unread`. Pure, and the one reader:
- *  the service that publishes the list reads its own by it before signing, and signs none with anything unread. It
- *  judges no signature. Never throws. */
+/** Takes a list's text, from outside, and returns the list, or refuses it. What a later list adds never cuts an
+ *  older release off from the rest of it: a field, a part or a check the release does not know is passed over; a
+ *  trigger it does not know reads as `other`; of a part's result, a figure of an ability it does not know, or one
+ *  the part fell below, is passed over, and a reason it is not rated reads as `null`; and a plan or an AI holding
+ *  any other word it does not know, a program or a provider of the keyholder's that this release lacks and a limit a
+ *  part passed with among them, is left out and named in `unread`. Pure, and the one reader: the service that
+ *  publishes the list reads its own by it before signing, and signs none with anything unread. It judges no
+ *  signature. Never throws. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
 export const readAiList: (
@@ -417,11 +425,11 @@ export type KeyStore = {
   readonly remove: (place: KeyPlace) => Promise<Outcome<true, KeyStoreUnavailable>>;
 };
 
-/** Takes the keyholder's client, and what names a plan's provider as the gateway does, `null` for one the gateway is not
- *  set up for; and returns the key store by it: the form sends a key from the browser to the keyholder's own address,
- *  which puts it in Cloudflare's store and keeps nothing of it. A keyholder that is not there, was given no leave to the
- *  store or does not answer is a store that is unavailable. The browser is sent on from the form with `KeyReturned`,
- *  which proves nothing: `confirmKeyEntered` asks the store. */
+/** Takes the keyholder's client, and what names a plan's provider as the gateway does, `null` for one the gateway is
+ *  not set up for; and returns the key store by it: the form sends a key from the browser to the keyholder's own
+ *  address, which puts it in Cloudflare's store and keeps nothing of it. A keyholder that is not there, was given no
+ *  leave to the store or does not answer is a store that is unavailable. The browser is sent on from the form with
+ *  `KeyReturned`, which proves nothing: `confirmKeyEntered` asks the store. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export const gatewayKeys: (
@@ -474,45 +482,6 @@ export type ListSource = () => Promise<SignedList | null>;
 /** An adapter this copy can speak through, and its version. */
 export type AdapterServed = { readonly name: string; readonly version: number };
 
-/** What the tester found: each part's result, what was spent, and the sealed results as it sealed them, with exactly
- *  what they hold, readable. */
-// canon:jg6v82 — Test an AI that isn't listed
-export type TestFound = {
-  readonly parts: { readonly [P in AiPart]: PartResult };
-  readonly spent: UseTotals;
-  readonly sealed: string;
-  readonly holds: JsonValue;
-};
-
-/** The locked tester could not be started or reached. */
-export type TesterUnavailable = "tester_unavailable";
-
-/** The locked container that tests a team's own AI (`fleet/ai-tester`): `start` runs a test that stops before its
- *  spending passes the ceiling, and, for an AI that asks for a key, answers the form by which the browser gives the key
- *  straight to the keyholder, which adds it to the test's calls, sends them to the address stated and nowhere else, and
- *  destroys it when the test ends; the container never holds it, and waits for it before it asks the AI anything; `read`
- *  answers how far it is, or what it found; `stop` ends it, and its key with it. */
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-// canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
-export type AiTester = {
-  readonly start: (test: {
-    readonly test: AiTestId;
-    readonly ai: OwnAi;
-    readonly withKey: boolean;
-    readonly parts: readonly AiPart[];
-    readonly ceiling: Money;
-  }) => Promise<Outcome<SecretForm | null, TesterUnavailable>>;
-  readonly read: (
-    test: AiTestId,
-  ) => Promise<
-    | { readonly state: "running"; readonly partsDone: readonly AiPart[]; readonly spent: UseTotals }
-    | { readonly state: "found"; readonly found: TestFound }
-    | { readonly state: "failed" }
-    | null
-  >;
-  readonly stop: (test: AiTestId) => Promise<void>;
-};
-
 /** Sends what a team chose to send to Civicsmith's service: a test's sealed results; or, by AI and UTC day, counts of
  *  calls, errors, refusals and answers that came from a model other than the one listed, with no content. Answers
  *  whether it was received. */
@@ -550,7 +519,9 @@ export type HiddenReader = (
 /** What reaches outside this package, each given by the composition root: `programs` and `keyholder` are the clients of
  *  `fleet/provider-programs` and `fleet/keyholder`, over this copy's bindings, and `federated` every account its
  *  deployment names. One left `null` is not there in this copy: what needs it refuses with its own code, and everything
- *  else works. */
+ *  else works. `tester` is the client of `fleet/ai-tester`, the locked container that tests a team's own AI. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+// canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiAccountsReach = {
   readonly keys: KeyStore | null;
   readonly programs: ProviderPrograms | null;
@@ -584,10 +555,11 @@ export const AI_PROGRAM_SIGN_IN_PURPOSE: SecretPurpose = AI_PROGRAM_SIGN_IN_PURP
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
 
 /** What starting this package takes: its store handle, ops hold and scheduler hold; its hold on the sealed secrets,
- *  bound with the purpose above; the password confirmer; the clock and randomness; what reaches outside; the
- *  readers of who has joined a project, of which are hidden, of a project's owners and of who administers; the adapters
- *  this copy speaks through; the public keys
- *  whose signature a list is accepted by, as `found/signatures` takes them; and the list the release ships with. */
+ *  bound with the purpose above; the password confirmer; the clock and randomness; what reaches outside; the readers
+ *  of who has joined a project, of which are hidden, of a project's owners and of who administers; the adapters this
+ *  copy speaks through; the pass marks in force (`PASS_MARKS` of `found/ai-gate`), by which what a test measured of
+ *  the team's own AI is judged at each look; the public keys whose signature a list is accepted by, as
+ *  `found/signatures` takes them; and the list the release ships with. */
 export type AiAccountsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -602,35 +574,39 @@ export type AiAccountsStart = {
   readonly projects: ProjectReader;
   readonly custody: CustodyReader;
   readonly adapters: readonly AdapterServed[];
+  readonly marks: PassMarks;
   readonly listKeys: readonly string[];
   readonly shippedList: SignedList;
 };
 
 /** Takes what the package is given; provides every op below; registers two consumers with `kernel/scheduler`; and
- *  returns the hold, or refuses. It judges no list, since a signature takes a promise to verify: the list the release
- *  ships with is judged as a fetched one is, before the first answer after a start that rests on the list. Where it is
- *  not taken the list held goes on serving, and where none is held no listed AI is offered; keep-away, settings and a
- *  team's own AI work all the same, and administrators are told.
+ *  returns the hold, or refuses. It judges no list, since a signature takes a promise to verify: the list the
+ *  release ships with is judged as a fetched one is, before the first answer after a start that rests on the list.
+ *  Where it is not taken the list held goes on serving, and where none is held no listed AI is offered; keep-away,
+ *  settings and a team's own AI work all the same, and administrators are told.
  *
  *  `ai-list` fetches the list once a day, and sends the counts a team chose to share. A list is taken only when its
- *  signature verifies by one of the keys given, it reads, its number is greater than the one held, and it still names,
- *  read or `unread`, every AI and plan the held one names, so nothing leaves it unsaid; it is taken whole or not at
- *  all. Otherwise the last list goes on serving. Once the founder has chosen that the team's account serves members
- *  (`chooseAssistant`: `team` or `team_and_members`) and a list taken has a built-in plan, whichever comes last, the
- *  team is given an account on it, on, connected by nobody, so a team with no outside account has an AI; one removed is
- *  not made again, and one an administrator had connected on that plan and turned on stands in its place. Where the
- *  founder chose members' own accounts alone or no assistant, and while nobody has chosen, none is given.
+ *  signature verifies by one of the keys given, it reads, its number is greater than the one held, and it still
+ *  names, read or `unread`, every AI and plan the held one names, so nothing leaves it unsaid; it is taken whole or
+ *  not at all. Otherwise the last list goes on serving. Once the founder has chosen that the team's account serves
+ *  members (`chooseAssistant`: `team` or `team_and_members`) and a list taken has a built-in plan, whichever comes
+ *  last, the team is given an account on it, on, connected by nobody, so a team with no outside account has an AI;
+ *  one removed is not made again, and one an administrator had connected on that plan and turned on stands in its
+ *  place. Where the founder chose members' own accounts alone or no assistant, and while nobody has chosen, none is
+ *  given.
  *
- *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places, ends the sign-ins in
- *  providers' programs and disconnects the keyholder's connections of accounts removed, of those whose member was
- *  deactivated or whose project was purged, of a connecting that was cut short, and of what an account presented before
- *  it was connected again; it drops sign-ins that lapsed; it gives back the room of holds that lapsed, and keeps the
- *  holds, so a late call still finds its account; and it reads tests that are running. Each is found from the rows as
- *  they stand, and repeated or cut short leaves the same state. A place whose form may still bring a key is emptied
- *  again once it lapsed. Once a day it asks the keyholder how the connections it holds stand, and an account whose
- *  sign-in ended is `refused` from then, though no call was made. One thing it cannot end: a deactivated member's
- *  sign-in in a provider's program. What opens it is destroyed as they are deactivated, so it stays with that program,
- *  sealed and closed to everyone, until the member ends it with the provider. Called once, at startup. */
+ *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places, ends the sign-ins
+ *  in providers' programs and disconnects the keyholder's connections of accounts removed, of those whose member was
+ *  deactivated or whose project was purged, of a connecting that was cut short, and of what an account presented
+ *  before it was connected again; it drops sign-ins that lapsed; it gives back the room of holds that lapsed, and
+ *  keeps the holds, so a late call still finds its account; it reads tests that are running, and asks again for the
+ *  end of one that was stopped while the tester was out of reach; and it ends the loans of a member who left the
+ *  project. Each is found from the rows as they stand, and repeated or cut short leaves the same state. A place
+ *  whose form may still bring a key is emptied again once it lapsed. Once a day it asks the keyholder how the
+ *  connections it holds stand, and an account whose sign-in ended is `refused` from then, though no call was made.
+ *  One thing it cannot end: a deactivated member's sign-in in a provider's program. What opens it is destroyed as
+ *  they are deactivated, so it stays with that program, sealed and closed to everyone, until the member ends it with
+ *  the provider. Called once, at startup. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
@@ -694,9 +670,9 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
-/** Which uses an account pays for: every part but exploring; standing questions; and suggestions, to members who have
- *  switched them on (`switchSuggestions`). A use switched off is refused, and never moves on to another account. A new account pays for every
- *  part and for suggestions, and for no standing question. */
+/** Which uses an account pays for: every part but exploring; standing questions; and suggestions, to members who
+ *  have switched them on (`switchSuggestions`). A use switched off is refused, and never moves on to another
+ *  account. A new account pays for every part and for suggestions, and for no standing question. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
@@ -709,11 +685,27 @@ export type Exploring = "no" | "ask_every_day" | "yes";
 
 /** Whether other owners may put an account on their lists: a project's joined members on that project's, and members on
  *  their own. Both are off until its owner turns them on. Only the team's account and a discoverable project's can be
- *  opened; a member's own serves that member alone, by subscription or by key. */
+ *  opened so; a member lends an API account of their own to each project by itself (`lendAccount`). */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 // canon:g9d4dd — A member's own subscription serves only that member
 export type OpenedTo = { readonly projects: boolean; readonly members: boolean };
+
+/** What a member's own account may spend on teammates' work in one project it is lent to: a day or a month, and how
+ *  much. It stops their work on the account. The lender's own work there is not in it. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export type LoanLimit = Pick<AccountLimit, "per" | "amount">;
+
+/** An account lent to a project as its owner sees it: the project, since when, the limit, what is used of it in the
+ *  period now, whether it can still be measured (as `LimitStanding` says) and when the period ends. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export type Loan = LimitUsed & {
+  readonly project: ProjectId;
+  readonly since: Instant;
+  readonly limit: LoanLimit;
+  readonly measurable: boolean;
+  readonly ends: Instant;
+};
 
 /** What stopped an account: a call was charged to the gateway's own credits and not to the account. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -757,8 +749,9 @@ export type RemovedAccount = {
 
 /** What the AI of an account was told first and what came of it: when; whom the account was said to serve; the
  *  statement; the AI's reply, cut at 10,000 characters, `null` where it gave none; and whether it objected. A reply is
- *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried the
- *  statement, it is of the first that brought an objection, or else of the first that brought a reply. */
+ *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried a
+ *  statement, it is of one that brought an objection; else of one that carried the statement for a group; and of
+ *  several such, of the first that brought a reply. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type OpeningGiven = Opening & {
   readonly sent: Instant;
@@ -766,10 +759,10 @@ export type OpeningGiven = Opening & {
   readonly objected: boolean;
 };
 
-/** What an account's provider charges nothing for each day (`ListedPlan.freeEachDay`) and how much of it is used, by every
- *  account of the copy on the same plan together, since one hosting account is charged for them all; when the day ends;
- *  who agreed to pay past it, `null` while nobody has; and whether the account may go past it now, which it may while
- *  that agreement stands and a limit in money that stops everyone's use of all of it does too. */
+/** What an account's provider charges nothing for each day (`ListedPlan.freeEachDay`) and how much of it is used, by
+ *  every account of the copy on the same plan together, since one hosting account is charged for them all; when the
+ *  day ends; who agreed to pay past it, `null` while nobody has; and whether the account may go past it now, which
+ *  it may while that agreement stands and a limit in money that stops everyone's use of all of it does too. */
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
 export type FreeAmount = LimitUsed & {
   readonly most: Money;
@@ -778,13 +771,15 @@ export type FreeAmount = LimitUsed & {
   readonly goesPast: boolean;
 };
 
-/** An account as its owners see it. `free` is `null` where its plan has no free amount. `place` is where the gateway holds its key; `keyDue` is the place a key is still to
- *  be entered, by the form or in the gateway's own dashboard, which while an account is connected again is not the
- *  place it serves from. `federated` is the name of the account the deployment calls it by. `opening` is what its AI
- *  was told since it was last connected, `null` until a call was made. `connectedBy` is `null` for the built-in AI's
- *  account that a team is given. `endsAt` is when a sign-in or a token that the keyholder holds ends by itself, `null`
- *  where it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
- *  until that was tested. It never holds a key, a token, any part of one, its length or a digest of it. */
+/** An account as its owners see it. `free` is `null` where its plan has no free amount. `place` is where the gateway
+ *  holds its key; `keyDue` is the place a key is still to be entered, by the form or in the gateway's own dashboard,
+ *  which while an account is connected again is not the place it serves from. `federated` is the name of the account
+ *  the deployment calls it by. `opening` is what its AI was told since it was last connected, `null` until a call
+ *  was made. `connectedBy` is `null` for the built-in AI's account
+ *  that a team is given. `endsAt` is when a sign-in or a token that the keyholder holds ends by itself, `null` where
+ *  it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
+ *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's. It
+ *  never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
   readonly way: ConnectWay;
@@ -799,6 +794,7 @@ export type AiAccount = AccountLine & {
   readonly uses: AccountUses;
   readonly exploring: Exploring;
   readonly openedTo: OpenedTo;
+  readonly lentTo: readonly Loan[];
   readonly limits: readonly LimitStanding[];
   readonly free: FreeAmount | null;
   readonly warningAccepted: { readonly version: string; readonly by: Actor; readonly at: Instant } | null;
@@ -921,7 +917,8 @@ export const connectAccount: Op<
 > = OPS.connectAccount.op;
 
 /** Takes an account, the caller's password, what they were told of the way and how it is to be connected now, and
- *  replaces what it presents, its settings, limits and place in every list unchanged. A key is waited for in `keyDue`,
+ *  replaces what it presents, its settings, limits and place in every list unchanged. Signed in to in a provider's
+ *  program, it can be lent no more, so its loans end. A key is waited for in `keyDue`,
  *  a place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its
  *  AI is told anew how it is used. A session's act. */
 // canon:7gsw18 — Connect an AI
@@ -1157,8 +1154,8 @@ export const setAccountAis: Op<
   "authored"
 > = OPS.setAccountAis.op;
 
-/** The account may not be opened to others: it is a member's own, or a hidden project's, whose name its place on
- *  another list would tell. */
+/** The account may not be opened to others: it is a member's own, which is lent to a project by `lendAccount` alone, or
+ *  a hidden project's, whose name its place on another list would tell. */
 // canon:g9d4dd — A member's own subscription serves only that member
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export type NotOpenable = "not_openable";
@@ -1175,6 +1172,48 @@ export const openAccount: Op<
   AccountCode | NotOpenable,
   "authored"
 > = OPS.openAccount.op;
+
+/** The account may not be lent: it is not a member's own, or it is no API account, being on a subscription, on the
+ *  built-in AI, whose use the team would be charged for, or signed in to in a provider's program. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+// canon:g9d4dd — A member's own subscription serves only that member
+export type NotLendable = "not_lendable";
+/** The caller was not told that they pay for their teammates' work. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export type PaymentNotTold = "payment_not_told";
+/** The account is not lent to that project. */
+export type NotLent = "not_lent";
+
+/** Takes an API account of the caller's own, a project they have joined, their limit on what it spends there, and that
+ *  they were told they pay for their teammates' work; and lends it: it stands last on the project's list and pays for
+ *  that project's work, by the limit and by every limit the account has, for as long as the caller is in the project
+ *  and the account is on. Any of the project's owners may move it or take it off. Lent again, it takes the limit given;
+ *  its place is kept, or, where it was taken off, it is last again. A loan ends by itself once the account may be lent
+ *  no more: it is signed in to in a provider's program, or a list changes its plan's kind. For the lender's own work it
+ *  stays their own. Its AI is told anew where it was told that it serves one member. A session's act. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+export const lendAccount: Op<
+  {
+    readonly account: AiAccountId;
+    readonly project: ProjectId;
+    readonly limit: LoanLimit;
+    readonly toldTheyPay: boolean;
+  },
+  AiAccount,
+  AccountCode | PositionCode | NotLendable | PaymentNotTold | LimitMalformed | MoneyNotMeasurable,
+  "authored"
+> = OPS.lendAccount.op;
+
+/** Takes an account and a project it is lent to, and ends that: it leaves the project's list, and a teammate's step
+ *  under way presents nothing more by it from the next call on. A session's act. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export const endLoan: Op<
+  { readonly account: AiAccountId; readonly project: ProjectId },
+  AiAccount,
+  AccountCode | NotLent,
+  "authored"
+> = OPS.endLoan.op;
 
 /** The team's account is not stopped. */
 export type NotStopped = "not_stopped";
@@ -1215,17 +1254,19 @@ export const orderAccounts: Op<
   "authored"
 > = OPS.orderAccounts.op;
 
-/** The ranking puts one of the team's accounts before a project's, which would move a project's cost to the team. */
+/** The ranking puts one of the team's accounts before a project's, which would move a project's cost to the team. The
+ *  team's that the caller added to their own list is the team's still. */
 // canon:mpg6yx — A member can rank the AI accounts available to them
 export type TeamBeforeProject = "team_before_project";
 
 /** Takes accounts available to the caller, in the order they would have them used, or `null` for the usual one: their
  *  own, the team's, and those of any project they have joined, which count in that project's work alone. It stands for
  *  every act until it is changed, and nobody is asked of it again. A member's own go anywhere, in the order given; the
- *  accounts of one project, or of the team, keep the order their owner declared, whatever is given. One left out, or
- *  connected later, stands where the usual order has it: a project's right after the last of that project's given, or
- *  first of all where none was, so a member who orders their own alone still has the project pay first; and their own
- *  before the team's. A session's act. */
+ *  accounts of one project, or of the team, keep the order their owner declared, whatever is given; and one of others'
+ *  that the caller added to their own list is not their own, so in a project's work it comes after that project's. One
+ *  left out, or connected later, stands where the usual order has it: a project's right after the last of that
+ *  project's given, or first of all where none was, so a member who orders their own alone still has the project pay
+ *  first; and their own before the team's. A session's act. */
 // canon:mpg6yx — A member can rank the AI accounts available to them
 // canon:g9d4dd — A member's own subscription serves only that member
 export const rankAccounts: Op<
@@ -1283,28 +1324,96 @@ export const preferAi: Op<
   "authored"
 > = OPS.preferAi.op;
 
-/** A level above requires the check, so it cannot be left off here; the detail of a check's standing names which. */
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+/** The team requires the check and nothing of the caller's own stands on it, so it cannot be left off here. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 export type CheckLocked = "check_locked";
 
-/** Takes an owner, a check and whether it is required. The team's binds everyone. Where the team does not require it, a
- *  project's binds all work done directly in the project, whoever's account pays, and a member's binds their own work.
- *  All seven are required until an administrator says otherwise. A session's act. */
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+/** The team has written no check of that id. */
+export type CheckUnknown = "check_unknown";
+
+/** Takes an owner, a check, whether it is required and whether an answer that states exceptions is enough. The
+ *  team's binds everyone. A project's binds all work done directly in the project, whoever's account pays, and a
+ *  member's binds their own work; each adds to what the levels above it require, and takes nothing from it. None is
+ *  required until an administrator, a project's owner or the member says so. A session's act. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
 export const requireCheck: Op<
-  { readonly for: OwnerGiven; readonly check: PrivacyCheck; readonly required: boolean },
+  {
+    readonly for: OwnerGiven;
+    readonly check: CheckId;
+    readonly required: boolean;
+    readonly acceptsExceptions: boolean;
+  },
   readonly CheckStanding[],
-  OwnerCode | CheckLocked,
+  OwnerCode | CheckLocked | CheckUnknown,
   "authored"
 > = OPS.requireCheck.op;
 
-/** One check as it stands for some work: whether it is required, and by which levels. */
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+/** One check as it stands for some work: whether it is required, by which levels, and whether an answer with stated
+ *  exceptions meets it, which it does only where every level that requires it accepts them; `null` where none does. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
 export type CheckStanding = {
-  readonly check: PrivacyCheck;
+  readonly check: CheckId;
   readonly required: boolean;
   readonly by: readonly ("team" | "project" | "member")[];
+  readonly acceptsExceptions: boolean | null;
 };
+
+/** What an administrator recorded of one AI against a check the team wrote: the answer, on what basis, who and when. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export type TeamCheckAnswer = {
+  readonly ai: AiId;
+  readonly answer: CheckAnswer;
+  readonly basis: string;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** A check the team wrote: its words, who wrote it and when, and the answer recorded for each AI, an AI with none not
+ *  meeting it. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export type TeamCheck = {
+  readonly check: TeamCheckId;
+  readonly words: string;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly answers: readonly TeamCheckAnswer[];
+};
+
+/** The words of a check, or the basis of an answer, are blank or longer than 2,000 characters. */
+export type WordsMissing = "words_missing";
+
+/** Takes the words of a check, and writes it. It is required of nothing until a level requires it, as a suggested one
+ *  is. Its words are never changed, since what was answered was answered of them: another check is written instead. An
+ *  administrator's act. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export const writeCheck: Op<
+  { readonly words: string },
+  TeamCheck,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | WordsMissing,
+  "authored"
+> = OPS.writeCheck.op;
+
+/** Takes a check the team wrote and removes it, with its answers, for every level that required it. An administrator's
+ *  act. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export const removeCheck: Op<
+  { readonly check: TeamCheckId },
+  { readonly check: TeamCheckId },
+  ArgumentsMalformed | NotASession | NotAnAdministrator | CheckUnknown,
+  "authored"
+> = OPS.removeCheck.op;
+
+/** Takes a check the team wrote, an AI, how the AI answers it and on what basis, and records that in the caller's
+ *  name in place of what was recorded before. One recorded of an AI of the team's own goes once what the AI's test
+ *  rests on is changed (`saveOwnAi`). An administrator's act. */
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+export const answerCheck: Op<
+  { readonly check: TeamCheckId; readonly ai: AiId; readonly answer: CheckAnswer; readonly basis: string },
+  TeamCheck,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | CheckUnknown | AiUnknown | WordsMissing,
+  "authored"
+> = OPS.answerCheck.op;
 
 // ---- limits ----
 
@@ -1371,7 +1480,8 @@ export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
 /** The limit is in money, and the account's plan reports none and has no prices, or has them, for any AI the account
- *  serves, in another currency, or another of its limits is in another currency; or, to `choose`, a list taken since
+ *  serves, in another currency, or another of its limits, a loan's among them, or what its plan gives for nothing, is in
+ *  another currency; or, to `choose`, a list taken since
  *  left a limit that stops in that state. A limit in tokens or calls can be set. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type MoneyNotMeasurable = "money_not_measurable";
@@ -1476,15 +1586,17 @@ export type ListState = {
 };
 
 /** Why an AI is not offered for a piece of work, every reason that holds: not allowed by the team or the project; a
- *  required check it does not meet, or that nobody has answered for it; it has not passed the test for the part, or was
- *  not tested for it; it lapsed or was retired, or its plan was; its provider answered that it no longer serves it on a
- *  plan; or it needs a newer release. */
+ *  required check it does not meet, meets with exceptions that a level requiring it does not accept, or that nobody
+ *  has answered for it; it has not passed the test for the part, was tested and not rated, for the gate's reason, or
+ *  was not tested for it; it lapsed or was retired, or its plan was; its provider answered that it no longer serves
+ *  it on a plan; or it needs a newer release. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
 export type NotOffered =
   | { readonly why: "not_allowed"; readonly by: "team" | "project" }
-  | { readonly why: "check_not_met" | "check_unanswered"; readonly check: PrivacyCheck }
+  | { readonly why: "check_not_met" | "check_has_exceptions" | "check_unanswered"; readonly check: CheckId }
   | { readonly why: "part_not_passed" | "part_not_tested"; readonly part: AiPart }
+  | { readonly why: "part_not_rated"; readonly part: AiPart; readonly because: NotRated | null }
   | { readonly why: "model_gone"; readonly plan: AiPlanId }
   | { readonly why: "lapsed" | "retired" | "plan_ended" | "needs_newer_release" };
 
@@ -1495,9 +1607,9 @@ export type CatalogEntry = {
   readonly notOffered: { readonly [P in AiPart]: readonly NotOffered[] };
 };
 
-/** Takes a project, or `null` for work in none, and answers the list's state, `null` where the copy holds none it can
- *  use; the providers and plans, those of the team's own AIs among them; and every AI with why it is or is not offered
- *  for the caller's work there. A session's look, for every member. */
+/** Takes a project, or `null` for work in none, and answers the list's state, `null` where the copy holds none it
+ *  can use; the providers and plans, those of the team's own AIs among them; the checks the team wrote; and every AI
+ *  with why it is or is not offered for the caller's work there. A session's look, for every member. */
 // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
 // canon:a77h97 — AI providers
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
@@ -1507,6 +1619,7 @@ export const aiCatalog: Op<
     readonly list: ListState | null;
     readonly providers: AiList["providers"];
     readonly plans: readonly ListedPlan[];
+    readonly teamChecks: readonly TeamCheck[];
     readonly entries: readonly CatalogEntry[];
   },
   ArgumentsMalformed | NotASession | PositionCode,
@@ -1589,7 +1702,7 @@ export const ownersAi: Op<
 > = OPS.ownersAi.op;
 
 /** One change to an owner's AI: who, when, what was done, the account it was done to where it was one, and what was
- *  set, never a secret. */
+ *  set, never a secret. A loan names no project here. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 export type AiChange = {
   readonly by: Actor;
@@ -1606,6 +1719,8 @@ export type AiChange = {
     | "exploring_set"
     | "ais_set"
     | "opened"
+    | "lent"
+    | "loan_ended"
     | "stopped"
     | "stop_cleared"
     | "connection_refused"
@@ -1613,6 +1728,9 @@ export type AiChange = {
     | "ordered"
     | "allowed"
     | "check_required"
+    | "check_written"
+    | "check_removed"
+    | "check_answered"
     | "limits_set"
     | "past_free_agreed"
     | "kept_away"
@@ -1687,19 +1805,19 @@ export const aiUse: Op<
 /** One thing a caller is told once, by an id that stays the same at every look. */
 export type AttentionItem = Branded<string, "AttentionItem">;
 
-/** Something that waits for the caller, or that they are told once. What waits has no `item` and is answered at every
- *  look until it is dealt with or passes: exploring to answer today, with what it would cost; a limit reached, by
- *  `member` where it is each member's; a limit in money that can no longer be measured; an account to connect again,
- *  `since` it was found to be so, for a federated one the start at which the deployment named it no more;
- *  one with no credit left at its provider; an account stopped; a warning that changed, or that a plan gained after the
- *  account was turned on, `since` the list that says so was taken; the list grown old, or no usable list at all; or
- *  re-testing switched off. What is told once has an `item` and is answered until the caller marks it seen: an alert
- *  reached; that an account's AI objected when told how the account is used, while use goes on, though the account was
- *  connected again or removed since; an AI or a plan that
- *  lapsed or ends on a day, among those an account of theirs serves; another model that answered than the one listed; a
- *  term that takes effect soon; an opened account that left a list of theirs; an account removed with the team's own AI
- *  it served; or a team test finished. Of an account that left a list neither which it was nor why or when is said, so
- *  a project that was hidden is not given away. */
+/** Something that waits for the caller, or that they are told once. What waits has no `item` and is answered at
+ *  every look until it is dealt with or passes: exploring to answer today, with what it would cost; a limit reached,
+ *  by `member` where it is each member's; a loan's limit reached; a limit in money that can no longer be measured;
+ *  an account to connect again, `since` it was found to be so, for a federated one the start at which the deployment
+ *  named it no more; one with no credit left at its provider; an account stopped; a warning that changed, or that a
+ *  plan gained after the account was turned on, `since` the list that says so was taken; the list grown old, or no
+ *  usable list at all; or re-testing switched off. What is told once has an `item` and is answered until the caller
+ *  marks it seen: an alert reached; that an account's AI objected when told how the account is used, while use goes
+ *  on, though the account was connected again or removed since; an AI or a plan that lapsed or ends on a day, among
+ *  those an account of theirs serves; another model that answered than the one listed; a term that takes effect
+ *  soon; an opened account that left a list of theirs; an account removed with the team's own AI it served; or a
+ *  team test finished. Of an account that left a list neither which it was nor why or when is said, so a project
+ *  that was hidden is not given away. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -1724,6 +1842,7 @@ export type AiAttention =
       readonly limit: LimitStanding;
       readonly member: Actor | null;
     }
+  | { readonly about: "loan_limit"; readonly account: AiAccountId; readonly loan: Loan }
   | { readonly about: "free_amount_used"; readonly account: AiAccountId; readonly free: FreeAmount }
   | { readonly about: "limit_unmeasurable"; readonly account: AiAccountId; readonly limit: LimitStanding }
   | {
@@ -1805,10 +1924,11 @@ export const markAttentionSeen: Op<
 
 // ---- a team's own AI that is not listed ----
 
-/** An AI a team brings itself: its name; its address; the model asked for; the adapter that speaks to it; who hosts it
- *  and who made it, in the administrator's words; the recipient members are told of, which `host` names to them; what
- *  the administrator states of each check and of its prices; and its test, `null` until one finished. It is used only
- *  for the parts it passed, under every check and choice a listed one is, and says that the team tested it. */
+/** An AI a team brings itself: its name; its address; the model asked for; the adapter that speaks to it; who hosts
+ *  it and who made it, in the administrator's words; the recipient members are told of, which `host` names to them;
+ *  what the administrator states of each check and of its prices; and its test, `null` until one finished: the
+ *  newest test and its day, and each part by the newest test that could rate it, at the marks in force now. It is used
+ *  only for the parts it passed, under every check and choice a listed one is, and says that the team tested it. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type OwnAi = {
@@ -1821,7 +1941,7 @@ export type OwnAi = {
   readonly host: string;
   readonly recipient: Recipient;
   readonly developer: string;
-  readonly checks: { readonly [C in PrivacyCheck]: Fact<boolean> };
+  readonly checks: { readonly [C in PrivacyCheck]: Fact<CheckAnswer> };
   readonly prices: Fact<readonly PriceLine[]>;
   readonly result: {
     readonly test: AiTestId;
@@ -1858,8 +1978,9 @@ export const removeOwnAi: Op<
   "authored"
 > = OPS.removeOwnAi.op;
 
-/** What a test of the parts named would cost, before it is run: an estimate as for any AI work, with no money where no
- *  prices are stated. An administrator's look. */
+/** What a test of the parts named would cost, before it is run: from the size of the items such a test asks
+ *  (`gate`), its low end an AI that answers each at once in few words and its high end one that takes every turn;
+ *  with no money where no prices are stated. An administrator's look. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export const estimateTest: Op<
   { readonly ai: AiId; readonly parts: readonly AiPart[] },
@@ -1872,11 +1993,17 @@ export const estimateTest: Op<
 export type TestRunning = "test_running";
 
 /** Takes an AI the team brought, the parts to test, whether its address asks for a key, a spending ceiling the test
- *  stops before, what the caller was told of giving a key, and their password; and starts the test in the locked
- *  container. The key is entered for this one test in the form answered, which goes straight to the keyholder: the one
- *  an account holds cannot be read back from the gateway, and none passes through here or reaches the container. With a
- *  key, `limitsTold` is all that `wayLimits("key")` names, since the same program takes it. While the team's material is kept away a test still runs, since it
- *  sends none of it. An administrator's act. */
+ *  stops before, the name the team agrees to be named by with its results, `null` for none, what the caller was told
+ *  of giving a key, and their password; and starts the test in the locked container (`fleet/ai-tester`). The results
+ *  are sealed as the test ends, so whether the team is named is settled here and not when they are sent. An AI whose
+ *  prices are not stated in the ceiling's currency, for what is sent and what is written, is refused before the
+ *  password is asked of; one that costs nothing has prices of zero. The key is entered for this one test in the form
+ *  answered, which goes straight to the keyholder: the one an account holds cannot be read back from the gateway,
+ *  and none passes through here or reaches the container. With a key, `limitsTold` is all that `wayLimits("key")`
+ *  names, since the same program takes it. Where it refuses `start_unknown` the test may have begun and may be
+ *  spending: it stands among `aiTests`, where it is read or stopped as any other, and without its form, so one that
+ *  waits for a key ends by itself. While the team's material is kept away a test still runs, since it sends none of
+ *  it. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -1886,6 +2013,7 @@ export const startTest: Op<
     readonly parts: readonly AiPart[];
     readonly withKey: boolean;
     readonly ceiling: Money;
+    readonly named: string | null;
     readonly limitsTold: readonly KeyholderLimit[];
     readonly password: string;
   },
@@ -1896,32 +2024,50 @@ export const startTest: Op<
   | PasswordWrong
   | SignInPaused
   | AiUnknown
+  | NameMalformed
   | LimitsNotTold
   | TestRunning
-  | TesterUnavailable,
+  | PricesUnstated
+  | AdapterUnknown
+  | AddressRefused
+  | KeyRouteUnavailable
+  | TestMalformed
+  | TesterUnavailable
+  | StartUnknown,
   "authored"
 > = OPS.startTest.op;
 
-/** A test: the AI, who started it and when, its ceiling, how far it is, what it spent, and what it found; `sent`
- *  whether its sealed results went to Civicsmith's service, `null` until an administrator says. */
+/** The tester knows nothing of the test: it never began, or it ended longer ago than the tester keeps one. */
+export type TestNotKnown = "test_not_known";
+
+/** A test: the AI, who started it and when, its ceiling and the name the team agreed to; how far it is, `stopping`
+ *  while the tester has not yet been reached to end it and to say what became of it, so that it may still be spending;
+ *  what it spent, of which calls under way count as ones whose cost is not known; why it ended before all was asked, or
+ *  came to nothing; what its provider's AI was told first and answered, which is no approval, `null` where none was;
+ *  what it found, by the marks in force when it ended; why its results are not sealed and so cannot be sent, `null`
+ *  where they are or none were found; and whether they went to Civicsmith's service, `null` until an administrator
+ *  says. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type AiTest = {
   readonly test: AiTestId;
   readonly ai: AiId;
   readonly by: Actor;
   readonly at: Instant;
   readonly ceiling: Money;
-  readonly state: "running" | "found" | "stopped" | "failed";
+  readonly named: string | null;
+  readonly state: "running" | "stopping" | "found" | "stopped" | "failed";
   readonly partsDone: readonly AiPart[];
   readonly spent: UseTotals;
+  readonly because: EndedEarly | TestFailed | TestNotKnown | null;
+  readonly disclosure: Disclosure | null;
   readonly parts: { readonly [P in AiPart]: PartResult } | null;
-  readonly holds: JsonValue;
+  readonly unsealed: Unsealed | null;
   readonly sent: boolean | null;
 };
 
-/** Takes nothing, and answers the team's tests, the newest first, with exactly what each one's sealed results hold. An
- *  administrator's look. */
+/** Takes nothing, and answers the team's tests, the newest first. An administrator's look. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 export const aiTests: Op<Record<never, never>, readonly AiTest[], NotASession | NotAnAdministrator, "look"> = OPS
@@ -1929,10 +2075,25 @@ export const aiTests: Op<Record<never, never>, readonly AiTest[], NotASession | 
 
 /** No test of that id is held, or it is not in a state the act applies to. */
 export type TestAbsent = "test_absent";
+/** The test's results are not sealed, so there is nothing to send; `AiTest.unsealed` says why. */
+export type ResultsUnsealed = "results_unsealed";
 /** Civicsmith's service did not take the results; they are still held and can be sent again. */
 export type ServiceUnavailable = "service_unavailable";
 
-/** Takes a running test and stops it. An administrator's act. */
+/** Takes a test that found something, and answers exactly what its sealed results hold, all of it and nothing else, or
+ *  would hold where they are not sealed; `null` only where that is longer than the tester could answer. It is shown
+ *  before anything is sent. An administrator's look. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const aiTestHolds: Op<
+  { readonly test: AiTestId },
+  { readonly holds: JsonValue },
+  ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent,
+  "look"
+> = OPS.aiTestHolds.op;
+
+/** Takes a running test and stops it. Where the tester could not be reached it is `stopping`: the end is asked for
+ *  again until it is, and the test goes on meanwhile, to its ceiling at most. One that was over already keeps what it
+ *  found. An administrator's act. */
 export const stopTest: Op<
   { readonly test: AiTestId },
   AiTest,
@@ -1947,7 +2108,7 @@ export const stopTest: Op<
 export const sendTestResults: Op<
   { readonly test: AiTestId; readonly send: boolean },
   AiTest,
-  ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent | ServiceUnavailable,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent | ResultsUnsealed | ServiceUnavailable,
   "authored"
 > = OPS.sendTestResults.op;
 
@@ -2026,7 +2187,7 @@ export type Chosen = {
   readonly address: string | null;
   readonly recipient: Recipient;
   readonly endUser: EndUserId | null;
-  readonly partLimits: readonly string[];
+  readonly partLimits: readonly Ability[];
   readonly room: Room;
   readonly lapses: Instant;
   readonly movedFrom: {
@@ -2046,8 +2207,8 @@ export type NoAccount = "no_account";
 /** The account that pays is switched off; the work goes to no other. */
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 export type AccountOff = "account_off";
-/** The account that would pay does not pay for this use, as its owner set it; the refusal names both. The work goes to no
- *  other, whether or not the member would agree. */
+/** The account that would pay does not pay for this use, as its owner set it; the refusal names both. The work goes
+ *  to no other, whether or not the member would agree. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type UseSwitchedOff = "use_switched_off";
 /** Suggestions are off for the member. */
@@ -2114,10 +2275,12 @@ export type ChooseCode =
   | PickNotOpen;
 
 /** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are who
- *  paid for the act so far, or the first; the limit reached, or when the provider's own or the free amount's day ends; who would pay next, and
- *  what the move would add; the recipient to be told of; and, by AI, why each is not offered. It says neither how much
- *  a limit is nor how much of it is used. */
+ *  paid for the act so far, or the first, with no owner where that is a project hidden from the member since; the limit
+ *  reached, or when the provider's own or the free amount's day ends; who would pay next, and what the move would add;
+ *  the recipient to be told of; and, by AI, why each is not offered. It says neither how much a limit is nor how much
+ *  of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:m8v6tg — A refusal never names a project the caller cannot see
 export type ChooseDetail = {
   readonly account?: AiAccountId;
   readonly payer?: AccountOwner;
@@ -2128,15 +2291,15 @@ export type ChooseDetail = {
   readonly notOffered?: readonly { readonly ai: AiId; readonly why: readonly NotOffered[] }[];
 };
 
-/** What AI work would take: from this copy's own acts where there are enough, else from the list's measurements, `list`
- *  where any of it is; its calls; its tokens, `null` where no step stated them whole; the money that can be told, one
- *  range for each currency; and how many of the calls that leaves out, being on a plan not measurable in money, so none
- *  is taken for the whole; or that there is no estimate yet. */
+/** What AI work would take: from this copy's own acts where there are enough, else from the list's measurements,
+ *  `list` where any of it is, or, for a test, from the gate's items; its calls; its tokens, `null` where no step
+ *  stated them whole; the money that can be told, one range for each currency; and how many of the calls that leaves
+ *  out, being on a plan not measurable in money, so none is taken for the whole; or that there is no estimate yet. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type Estimate =
   | {
       readonly known: true;
-      readonly from: "own_acts" | "list";
+      readonly from: "own_acts" | "list" | "gate";
       readonly calls: Span;
       readonly tokens: Span | null;
       readonly money: readonly MoneySpan[];
@@ -2153,8 +2316,8 @@ export type ActEstimate = {
   readonly notServed: readonly { readonly step: number; readonly code: ChooseCode }[];
 };
 
-/** Whose use an account was connected for, as the statement to its AI has it: one member's own, or a group's, the
- *  team's or a project's. */
+/** Whose use an account is for, as the statement to its AI has it: one member's own, or a group's, being the team's, a
+ *  project's or one that a member lends. */
 export type OpeningFor = "one_member" | "group_of_members";
 
 /** What is said first to an account's AI: whom it was connected for, and the statement, to be sent whole ahead of
@@ -2199,16 +2362,21 @@ export type CallAllowed = {
   readonly opening: Opening | null;
 };
 
-/** That a call carried the statement, with what the AI said to it, `null` where it said nothing, and whether that was
- *  an objection. */
+/** That a call carried the statement, which of the two it was, what the AI said to it, `null` where it said nothing,
+ *  and whether that was an objection. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-export type OpeningSent = { readonly reply: string | null; readonly objected: boolean };
+export type OpeningSent = {
+  readonly for: OpeningFor;
+  readonly reply: string | null;
+  readonly objected: boolean;
+};
 
-/** One call as its worker reports it: the hold it was made under; the call's own id, by which a later report is known
- *  for the same call; the `connecting` that `credential` answered for it; when; what was metered, each `null` where the provider did not say; the cost the provider or
- *  gateway stated, or `null`; the name that answered; whether it was answered, answered and cut short, refused by the
- *  AI or failed; who was charged, as the gateway tells it, which for a call that does not pass it is the account; and
- *  that it carried the statement `credential` answered, `null` where it did not. */
+/** One call as its worker reports it: the hold it was made under; the call's own id, by which a later report is
+ *  known for the same call; the `connecting` that `credential` answered for it; when; what was metered, each `null`
+ *  where the provider did not say; the cost the provider or gateway stated, or `null`; the name that answered;
+ *  whether it was answered, answered and cut short, refused by the AI or failed; who was charged, as the gateway
+ *  tells it, which for a call that does not pass it is the account; and that it carried the statement `credential`
+ *  answered, `null` where it did not. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -2237,48 +2405,50 @@ export type ProviderTrouble =
 export type HoldAbsent = "hold_absent";
 
 /** What `slice/assistant`'s one seam asks before, during and after AI work. It judges the work it is told of and the
- *  record as it stands, not who asks: that the run is live, and its member's, is its holder's to judge first, and in the
- *  scheduler's calls, which act for no member, whose work it is. `credential` alone judges that too: a session and a run
- *  are given nothing for the step of a member they do not act for. The team's
- *  days are asked of `kernel/instance` under the context given, so in the assistant's class that is the one an op's
- *  handler was given, whose gate has passed; one its gate would refuse is a defect and throws. No op answers any of
- *  this. */
+ *  record as it stands, not who asks: that the run is live, and its member's, is its holder's to judge first, and in
+ *  the scheduler's calls, which act for no member, whose work it is. `credential` alone judges that too: a session
+ *  and a run are given nothing for the step of a member they do not act for. The team's days are asked of
+ *  `kernel/instance` under the context given, so in the assistant's class that is the one an op's handler was given,
+ *  whose gate has passed; one its gate would refuse is a defect and throws. No op answers any of this. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 export type AccountsForWork = {
-  /** Takes the call's context and what a step needs, and chooses. In order: what the team keeps from AI; the member's
-   *  place in the project; what the project keeps; then whose account pays: the project's if its list has one, else the
-   *  member's own, else the team's, unless the member ranked them otherwise (`rankAccounts`); for the team's own runs
-   *  the team's alone. An account counts from when it was first turned on until it is removed or taken off the list, so
-   *  one switched off since still has its owner pay, and refuses. A member's own account serves only their own work.
+  /** Takes the call's context and what a step needs, and chooses. In order: what the team keeps from AI; the
+   *  member's place in the project; what the project keeps; then whose account pays: the project's if its list has
+   *  one, else the member's own, else the team's, unless the member ranked them otherwise (`rankAccounts`); for the
+   *  team's own runs the team's alone. An account counts from when it was first turned on until it is removed or
+   *  taken off the list, so one switched off since still has its owner pay, and refuses. A member's own account
+   *  serves their own work, and teammates' in a project it is lent to, where it counts as that project's by its
+   *  place on the project's list; there a lender's switching it off is taken as lending it no more while it is off.
    *
-   *  The first of them is used. It refuses, and the work moves nowhere, if it is off, stopped, not connected or waits
-   *  for a warning to be accepted. At a limit, with the member's budget on it or the built-in AI's free amount used
-   *  up, with no credit left, or serving no AI offered for the work, it is passed, and the work goes on with the next
-   *  account available to the member, whoever's: each is judged whole as the first was, and one that cannot serve for any
-   *  other cause is not available and is passed too. Where none serves, the first's refusal is answered. Three things end
-   *  the search instead, wherever they are met: an account whose owner has it not pay for the use, which refuses the
-   *  work; a provider that is down, whose account is left only for one the member picks; and limits whose room steps
-   *  under way hold, which is waited for. Of the AIs an account serves that are offered, the member's preferred comes
-   *  first, then the account's order.
+   *  The first of them is used. It refuses, and the work moves nowhere, if it is off, stopped, not connected or
+   *  waits for a warning to be accepted. At a limit, with the member's budget on it or the built-in AI's free amount
+   *  used up, with no credit left, or serving no AI offered for the work, it is passed, and the work goes on with
+   *  the next account available to the member, whoever's: each is judged whole as the first was, and one that cannot
+   *  serve for any other cause is not available and is passed too. Where none serves, the first's refusal is
+   *  answered. Three things end the search instead, wherever they are met: an account whose owner has it not pay for
+   *  the use, which refuses the work; a provider that is down, whose account is left only for one the member picks;
+   *  and limits whose room steps under way hold, which is waited for. Of the AIs an account serves that are offered,
+   *  the member's preferred comes first, then the account's order.
    *
    *  Whatever the cause, no owner pays in place of the first, or of who paid for the act's earlier steps, before the
-   *  member agreed: it refuses `payer_not_agreed`. What is chosen is judged again whole at every step: a check, a limit
-   *  or a recipient that held for the last account says nothing of the next.
+   *  member agreed: it refuses `payer_not_agreed`. What is chosen is judged again whole at every step: a check, a
+   *  limit or a recipient that held for the last account says nothing of the next.
    *
    *  The room is held against the limits at once, so steps running together do not each take the last of it, and an
-   *  account passes a limit by at most what the last call of each step under way overran its room. Against a limit in
-   *  money, room is held by the plan's prices; where it has none, by what such work has typically cost; and with
+   *  account passes a limit by at most what the last call of each step under way overran its room. Against a limit
+   *  in money, room is held by the plan's prices; where it has none, by what such work has typically cost; and with
    *  neither, all that is left is held, so such steps go one at a time. */
   // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:mpg6yx — A member can rank the AI accounts available to them
   // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
   // canon:50n2r8 — Keep-away binds every account
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -2328,13 +2498,29 @@ export type AccountsForWork = {
 
   /** Takes the call's context and an account its caller may set, on or off, and chooses it for one harmless call that
    *  tests its connection. What is kept from AI does not stop it, since it sends none of the team's material, and
-   *  neither does a provider's limit or an empty credit, which an answer clears. The call, once counted, is what the
-   *  account says it was last tested by. */
+   *  neither does a provider's limit or an empty credit, which an answer clears. Its owner's own limits that stop and
+   *  the built-in AI's free amount hold it as they hold any call. The call, once counted, is what the account says it
+   *  was last tested by. */
   // canon:7gsw18 — Connect an AI
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   readonly chooseToTest: (
     ctx: CallContext,
     account: AiAccountId,
-  ) => Promise<Outcome<Chosen, AccountCode | NotConnected | AccountStopped | NoAiOffered, ChooseDetail>>;
+  ) => Promise<
+    Outcome<
+      Chosen,
+      | AccountCode
+      | NotConnected
+      | AccountStopped
+      | NoAiOffered
+      | LimitReached
+      | FreeAmountUsed
+      | RoomTaken
+      | MoneyNotMeasurable,
+      ChooseDetail
+    >
+  >;
 
   /** Takes the call's context and the steps one act would take, each with how many of it, and answers one estimate for
    *  them all on the accounts that would serve them. It holds nothing. */
@@ -2345,12 +2531,12 @@ export type AccountsForWork = {
     steps: readonly { readonly asked: UseAsked; readonly times: number }[],
   ) => Promise<ActEstimate>;
 
-  /** Takes the call's context and an open hold, and answers what its account presents for one call, and what its AI is
-   *  to be told first. It judges again what may have changed since the hold was given: a stop, the team's or the
-   *  project's keeping away and the account's removal each refuse the very next call, save that a connection's test,
-   *  which sends no material, is not refused for keeping away. A member's step answers `hold_absent` to a session or a
-   *  run that does not act for that member. Its holder passes it to the assistant's worker and to
-   *  nothing else. */
+  /** Takes the call's context and an open hold, and answers what its account presents for one call, and what its AI
+   *  is to be told first. It judges again what may have changed since the hold was given: a stop, the team's or the
+   *  project's keeping away, the account's removal and the end of its loan to the project each refuse the very next
+   *  call, save that a connection's test, which sends no material, is not refused for keeping away. A member's step
+   *  answers `hold_absent` to a session or a run that does not act for that member. Its holder passes it to the
+   *  assistant's worker and to nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -2392,12 +2578,11 @@ export type AccountsForWork = {
 
   /** Takes an open hold, the `connecting` that `credential` answered for the call, and what went wrong, and marks the
    *  account, so the next choice goes by it; what is said of an earlier connecting than the present is not taken of it,
-   *  a model gone aside. A refused credential
-   *  is told to the owners, and serves nothing until connected again; a limit ends at its instant, or after an hour
-   *  where none was stated; an empty credit is told to the owners and lasts until a call is answered, as a connection's
-   *  test is once they added some; a provider down is tried again after a minute; a model gone is not offered by any
-   *  account on the same plan, whoever's, until a newer list is taken or, for a team's own AI, an administrator saves
-   *  it again. A call answered since clears a limit or a fall. */
+   *  a model gone aside. A refused credential is told to the owners, and serves nothing until connected again; a limit
+   *  ends at its instant, or after an hour where none was stated; an empty credit is told to the owners and lasts until
+   *  a call is answered, as a connection's test is once they added some; a provider down is tried again after a minute;
+   *  a model gone is not offered by any account on the same plan, whoever's, until a newer list is taken or, for a
+   *  team's own AI, an administrator saves it again. A call answered since clears a limit or a fall. */
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   readonly trouble: (hold: UseHoldId, connecting: number, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
@@ -2407,12 +2592,13 @@ export type AccountsForWork = {
   readonly end: (hold: UseHoldId) => void;
 
   /** Takes an act's id, and answers what it took so far, by account and AI, for the record of the act and for the
-   *  member whose act it was. */
+   *  member whose act it was; `payer` is `null` where that is a project hidden from that member since. */
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
   readonly costOf: (act: string) => readonly {
     readonly account: AiAccountId;
-    readonly payer: AccountOwner;
+    readonly payer: AccountOwner | null;
     readonly ai: AiId;
     readonly totals: UseTotals;
   }[];

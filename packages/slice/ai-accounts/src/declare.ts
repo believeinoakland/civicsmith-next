@@ -1,6 +1,7 @@
 // What the package declares: its name, ids and tables, the purpose its secrets are sealed under, and its ops with the
 // parsers their arguments enter by. A parser judges only that each argument is of its type; what it holds is the op's.
 import type { ConnectionName, KeyholderLimit, Receipt } from "@civicsmith/fleet-keyholder";
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { declareSecretPurpose, type SecretPurpose } from "@civicsmith/kernel-credentials";
 import { declareIdKind, type Id, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
@@ -11,7 +12,19 @@ import { money } from "./money.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { byName, day, either, flag, list, oneOf, orNull, type Read, record, text, whole } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
-import { account, aiId, CHECKS, PAID_USES, PARTS, planId, priceLine, recipient, teamFact, USES } from "./words.ts";
+import {
+  account,
+  aiId,
+  CHECKS,
+  checkAnswer,
+  PAID_USES,
+  PARTS,
+  planId,
+  priceLine,
+  recipient,
+  teamFact,
+  USES,
+} from "./words.ts";
 
 const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
 
@@ -91,14 +104,16 @@ const brought = either<C.SignInBrought>(
 );
 
 const count: Read<number> = (value) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+const amount = either<C.Amount>(
+  record<Extract<C.Amount, { readonly in: "money" }>>({ in: kind("money"), most: money }),
+  record<Exclude<C.Amount, { readonly in: "money" }>>({ in: oneOf(["tokens", "calls"]), most: count }),
+);
+const per = oneOf<C.AccountLimit["per"]>(["day", "month"]);
 const limit = record<C.AccountLimit>({
   covers: either<C.AccountLimit["covers"]>(kind("all"), oneOf(USES)),
   counts: oneOf(["everyone", "each_member"]),
-  per: oneOf(["day", "month"]),
-  amount: either<C.Amount>(
-    record<Extract<C.Amount, { readonly in: "money" }>>({ in: kind("money"), most: money }),
-    record<Exclude<C.Amount, { readonly in: "money" }>>({ in: oneOf(["tokens", "calls"]), most: count }),
-  ),
+  per,
+  amount,
   does: oneOf(["stop", "alert"]),
 });
 
@@ -110,14 +125,14 @@ const own = record<OwnGiven>({
   adapter: text,
   host: account as Read<string>,
   developer: account as Read<string>,
-  checks: record<C.OwnAi["checks"]>(byName(CHECKS, () => teamFact(flag))),
+  checks: record<C.OwnAi["checks"]>(byName(CHECKS, () => teamFact(checkAnswer))),
   prices: teamFact<readonly C.PriceLine[]>((value) => {
     const lines = list(priceLine, ITEMS_MAX)(value);
     // Amounts of two currencies are never added, so prices in two could never give what a call cost.
     return lines !== undefined && new Set(lines.map((line) => line.price.currency)).size === 1 ? lines : undefined;
   }),
 });
-const parts = (value: unknown): readonly C.AiPart[] | undefined => {
+const parts = (value: unknown): readonly AiPart[] | undefined => {
   const read = list(oneOf(PARTS), PARTS.length)(value);
   return read === undefined || read.length === 0 ? undefined : read;
 };
@@ -192,6 +207,9 @@ function look<O>(name: string, read: Read<ArgsOf<O>>) {
   return { op, parse };
 }
 
+const checkId = account as unknown as Read<C.CheckId>;
+const teamCheckId = account as unknown as Read<C.TeamCheckId>;
+const testId = account as unknown as Read<C.AiTestId>;
 const nothing = record<Record<never, never>>({});
 const onlyAccount = record<{ readonly account: C.AiAccountId }>({ account });
 const onOff = record<{ readonly on: boolean }>({ on: flag });
@@ -241,6 +259,11 @@ export const OPS = {
     "open_ai_account",
     record({ account, to: record<C.OpenedTo>({ projects: flag, members: flag }) }),
   ),
+  lendAccount: act<typeof C.lendAccount>(
+    "lend_ai_account",
+    record({ account, project, limit: record<C.LoanLimit>({ per, amount }), toldTheyPay: flag }),
+  ),
+  endLoan: act<typeof C.endLoan>("end_ai_account_loan", record({ account, project })),
   clearStop: act<typeof C.clearStop>("clear_ai_account_stop", onlyAccount),
   orderAccounts: act<typeof C.orderAccounts>(
     "order_ai_accounts",
@@ -256,7 +279,13 @@ export const OPS = {
   preferAi: act<typeof C.preferAi>("prefer_ai", record({ ai: orNull(aiId) }), OWN_SETTINGS),
   requireCheck: act<typeof C.requireCheck>(
     "require_ai_check",
-    record({ for: owner, check: oneOf(CHECKS), required: flag }),
+    record({ for: owner, check: checkId, required: flag, acceptsExceptions: flag }),
+  ),
+  writeCheck: act<typeof C.writeCheck>("write_ai_check", record({ words: text })),
+  removeCheck: act<typeof C.removeCheck>("remove_ai_check", record({ check: teamCheckId })),
+  answerCheck: act<typeof C.answerCheck>(
+    "answer_ai_check",
+    record({ check: teamCheckId, ai: aiId, answer: checkAnswer, basis: text }),
   ),
   setLimits: act<typeof C.setLimits>("set_ai_account_limits", record({ account, limits: list(limit, ITEMS_MAX) })),
   payPastFree: act<typeof C.payPastFree>("pay_past_free_ai_amount", record({ account, agree: flag })),
@@ -271,12 +300,12 @@ export const OPS = {
   removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId })),
   startTest: act<typeof C.startTest>(
     "start_ai_test",
-    record({ ai: aiId, parts, withKey: flag, ceiling: money, limitsTold, password }),
+    record({ ai: aiId, parts, withKey: flag, ceiling: money, named: orNull(text), limitsTold, password }),
   ),
-  stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: account as unknown as Read<C.AiTestId> })),
+  stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: testId })),
   sendTestResults: act<typeof C.sendTestResults>(
     "send_ai_test_results",
-    record({ test: account as unknown as Read<C.AiTestId>, send: flag }),
+    record({ test: testId, send: flag }),
     SENT_OUTSIDE,
   ),
   shareCounts: act<typeof C.shareCounts>("share_ai_counts", onOff, SENT_OUTSIDE),
@@ -304,4 +333,5 @@ export const OPS = {
   aiAttention: look<typeof C.aiAttention>("ai_attention", nothing),
   estimateTest: look<typeof C.estimateTest>("estimate_ai_test", record({ ai: aiId, parts })),
   aiTests: look<typeof C.aiTests>("ai_tests", nothing),
+  aiTestHolds: look<typeof C.aiTestHolds>("ai_test_holds", record({ test: testId })),
 };

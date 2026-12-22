@@ -140,8 +140,8 @@ export const TIE_DISCLOSURE = table(
 );
 
 /** What the machine noticed matching a declared tie against a project, held apart: one row per tie, project and way
- *  the project names the entity (`through`, as JSON), with when it was first noticed and the pass that last raised it. What it was
- *  made against is counted at each read, as the reader may see it, so no number is held. */
+ *  the project names the entity (`through`, as JSON), with when it was first noticed and the pass that last raised it.
+ *  What it was made against is counted at each read, as the reader may see it, so no number is held. */
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const TIE_NOTICED = table(

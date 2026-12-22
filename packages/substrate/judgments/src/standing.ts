@@ -26,8 +26,8 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 /** The treatment a relation of the set records. */
 export const treatmentOf = (relation: Relation): C.Treatment => relation.kind.slice("court_".length) as C.Treatment;
 
-/** The day an event happened, as the call may read it, or `null` where it has no single day, was put off with no new
- *  day known, or the call may not see it. */
+/** The day an event happened, as the call may read it, or `null` where it has no single day, where the call may not see
+ *  it, and while it is put off, since the day it then holds is the one it did not happen on. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function eventDay(state: JudgmentsState, ctx: CallContext, event: string): string | null {
   const read = eventOf(state.given.time, ctx, event);

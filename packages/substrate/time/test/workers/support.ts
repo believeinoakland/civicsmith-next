@@ -79,6 +79,7 @@ import {
   parseStoreName,
   purge,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
@@ -727,4 +728,28 @@ export function failUptakes(state: DurableObjectState): () => void {
     `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
   );
   return () => void db.exec("DROP TRIGGER fail_uptakes");
+}
+
+/** Time's own tables, held through a second handle on the world's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore =>
+  value(
+    bindPackage(
+      value(
+        openStore(state.storage, value(parseStoreName("harbor-team")), testClock(), {
+          fill: (bytes) => crypto.getRandomValues(bytes),
+        }),
+      ),
+      TIME_PACKAGE,
+    ),
+  );
+
+/** Writes to Time's own tables, as only what an earlier release left there, or two acts in one instant, could. */
+export function writing(state: DurableObjectState, write: (tx: Transaction) => void): void {
+  const by = { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") };
+  value(
+    transact(heldApart(state), by, (tx) => {
+      write(tx);
+      return { ok: true as const, value: null };
+    }),
+  );
 }

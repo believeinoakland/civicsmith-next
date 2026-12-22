@@ -10,11 +10,11 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
 import { plain } from "./dates.ts";
 import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
-import { eventIdOf, eventView, standing } from "./events.ts";
+import { attestationIdSeen, eventIdOf, eventView, placeOf, seenStanding, standing } from "./events.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, everyInstance, instanceOf, settledStages } from "./progressions.ts";
-import { json, text } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
 
@@ -42,6 +42,46 @@ function nextDayStart(instant: string, zone: string): Instant | null {
 
 /** Whether any item is placed in any instance: with none, the scan wants no alarm. */
 const anyPlaced = (state: TimeState): boolean => state.rows(sql`SELECT 1 AS any FROM ${PLACEMENT} LIMIT 1`).length > 0;
+
+/** Whether anything raised before what is raised had ids still has none. */
+const anyUnnamed = (state: TimeState): boolean =>
+  state.rows(sql`SELECT 1 AS any FROM ${RAISED} WHERE id IS NULL LIMIT 1`).length > 0;
+
+/** Whether two whens are the very same. */
+const sameWhen = (one: OverdueDerivation["fromWhen"], other: OverdueDerivation["fromWhen"]): boolean =>
+  canonicalJson(plain(one) as unknown as JsonValue) === canonicalJson(plain(other) as unknown as JsonValue);
+
+/** The attestation that gave the when a stage was counted from, or `null` where it was timed from a document, or its
+ *  event now holds another when. */
+function governingOf(state: TimeState, ctx: CallContext, { from, fromWhen }: OverdueDerivation): string | null {
+  const event = standing(state, from);
+  const place = event === null ? null : placeOf(state, ctx, event, true);
+  if (place === null || typeof place === "string" || place.when === null) return null;
+  return sameWhen(place.when, fromWhen) ? place.governing : null;
+}
+
+/** Gives an id to each stage raised before what is raised had ids, and the attestation that gave the when it was counted
+ *  from. Run again, it finds none. */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+function nameRaised(state: TimeState, ctx: CallContext): void {
+  must(
+    transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
+      for (const { position, derivation } of runIn(
+        tx,
+        sql`SELECT position, derivation FROM ${RAISED} WHERE id IS NULL ORDER BY position`,
+      )) {
+        const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
+        runIn(
+          tx,
+          sql`UPDATE ${RAISED} SET id = ${id}, governing = ${governingOf(state, ctx, json<OverdueDerivation>(derivation))} WHERE position = ${Number(position)}`,
+        );
+      }
+      return accept(true);
+    }),
+    "the ids of what was raised before",
+  );
+}
 
 /** Raises every stage overdue on the local day, once each; judges afresh which stages are settled for the whole team;
  *  and marks the day read. Run again, it raises nothing new. */
@@ -74,7 +114,7 @@ export function scanOnce(state: TimeState, ctx: CallContext, day: string): void 
         const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
         runIn(
           tx,
-          sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)})`,
+          sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, governing) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${governingOf(state, ctx, derivation)})`,
         );
       }
       runIn(tx, sql`DELETE FROM ${SETTLED}`);
@@ -91,7 +131,7 @@ export function scanOnce(state: TimeState, ctx: CallContext, day: string): void 
 }
 
 /** The consumer `overdue-scan`: due once each local day while any item is placed, waking at the next local day's
- *  start. */
+ *  start; and at once while anything raised before has no id. */
 export function overdueScan(state: TimeState): ConsumerSpec {
   const zoned = (now: Instant) => {
     const zone = state.zone();
@@ -101,15 +141,18 @@ export function overdueScan(state: TimeState): ConsumerSpec {
     name: "overdue-scan",
     phase: must(parsePhase(PHASE), "the scan's phase"),
     wake: (now) => {
+      if (anyUnnamed(state)) return now;
       const at = zoned(now);
       return at === null ? null : nextDayStart(now, at.zone);
     },
     due: (now) => {
+      if (anyUnnamed(state)) return now;
       const at = zoned(now);
       if (at === null || at.day === null) return null;
       return state.rows(sql`SELECT 1 AS read FROM ${SCANNED} WHERE day = ${at.day}`).length > 0 ? null : now;
     },
     run: async (ctx, began) => {
+      if (anyUnnamed(state)) nameRaised(state, ctx);
       const at = zoned(began);
       if (at !== null && at.day !== null) scanOnce(state, ctx, at.day);
       return { endedRows: false };
@@ -132,21 +175,25 @@ function fromStands(state: TimeState, ctx: CallContext, derivation: OverdueDeriv
   const view = eventView(state, ctx, event, true);
   if (typeof view === "string" || view.when === null) return false;
   if (view.status === "canceled" || view.putOff) return false;
-  const same = (when: OverdueDerivation["fromWhen"]) => canonicalJson(plain(when) as unknown as JsonValue);
-  return same(view.when) === same(fromWhen);
+  return sameWhen(view.when, fromWhen);
 }
 
-/** Whether the call may see the item what was raised was timed from, whatever its when now is. */
+/** Whether what was raised is one the call may be told of: it stands as the call sees it; or, since corrected, canceled
+ *  or put off, the call may see its event and the attestation that gave the day it was counted from. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function fromSeen(state: TimeState, ctx: CallContext, from: string): boolean {
-  if (eventIdOf(from) === null) return state.sees(ctx, from);
-  const event = standing(state, from);
-  return event !== null && typeof eventView(state, ctx, event, true) !== "string";
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function raisedSeen(state: TimeState, ctx: CallContext, row: Row): boolean {
+  const derivation = json<OverdueDerivation>(row.derivation);
+  if (fromStands(state, ctx, derivation)) return true;
+  const governing = textOrNull(row.governing);
+  return (
+    governing !== null && seenStanding(state, ctx, derivation.from) !== null && attestationIdSeen(state, ctx, governing)
+  );
 }
 
 /** What the scan raised after the position that the call may see (the item each was timed from, and its when) and that
  *  still stands, oldest first, with the position of the last answered, or the one given where none is. What is left out
- *  moves nothing. */
+ *  moves nothing. What was raised before it had an id is read once the scan's next run, due at once, gives it one. */
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function overdueRaisedRun(
@@ -156,18 +203,17 @@ export function overdueRaisedRun(
   limit: number,
 ): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   const bounded = Math.max(1, Math.min(Math.trunc(limit) || 1, 500));
-  const derivationOf = (row: Row) => json<OverdueDerivation>(row.derivation);
-  const [made] =
-    after === null ? [] : state.rows(sql`SELECT position, derivation FROM ${RAISED} WHERE id = ${String(after)}`);
-  if (after !== null && (made === undefined || !fromSeen(state, ctx, derivationOf(made).from)))
-    return refuse("position_malformed");
+  const [made] = after === null ? [] : state.rows(sql`SELECT * FROM ${RAISED} WHERE id = ${String(after)}`);
+  if (after !== null && (made === undefined || !raisedSeen(state, ctx, made))) return refuse("position_malformed");
   const items: OverdueRaised[] = [];
   let next = after;
   let from = Number(made?.position ?? 0);
   for (;;) {
-    const rows = state.rows(sql`SELECT * FROM ${RAISED} WHERE position > ${from} ORDER BY position LIMIT ${BATCH}`);
+    const rows = state.rows(
+      sql`SELECT * FROM ${RAISED} WHERE position > ${from} AND id IS NOT NULL ORDER BY position LIMIT ${BATCH}`,
+    );
     for (const row of rows) {
-      const derivation = derivationOf(row);
+      const derivation = json<OverdueDerivation>(row.derivation);
       if (!fromStands(state, ctx, derivation)) continue;
       items.push({
         progression: text(row.progression) as ProgressionKey,

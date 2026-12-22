@@ -334,8 +334,11 @@ export const PROPOSAL = table(
 
 /** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
  *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though the
- *  same day is due. Its id is drawn at random, as is that of one raised before it had any (by the
- *  engine, since a migration is given no randomness), and says nothing of its place among them. */
+ *  same day is due. With it is the attestation that gave that when (`governing`; `null` where it was timed from a
+ *  document, or raised before this was held and its event given another when since). Its id is drawn at random and says nothing of its place among them; one raised before this table had ids
+ *  has none until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const RAISED = table(
   "overdue_raised",
@@ -357,15 +360,16 @@ export const RAISED = table(
       step: 3,
       statements: (t) => [
         sql`ALTER TABLE ${t} ADD COLUMN id TEXT`,
-        sql`UPDATE ${t} SET id = 'OVD-' || substr(day, 1, 4) || '-' || lower(hex(randomblob(8)))`,
+        sql`ALTER TABLE ${t} ADD COLUMN governing TEXT`,
         sql`CREATE UNIQUE INDEX ${t}_by_id ON ${t} (id)`,
       ],
     }),
 );
 
-/** Each stage of an instance that, at the last scan, nobody could read overdue: it, or one after it, holds something open
- *  to the whole team, or a document that excuses it is recorded; with the definition's version it was judged by. A read
- *  of what is overdue passes over them, so what was met long ago costs it nothing; the next scan judges each afresh. */
+/** Each stage of an instance that, at the last scan, nobody could read overdue: it, or one after it, holds something
+ *  open to the whole team, or a document that excuses it is recorded; with the definition's version it was judged by. A
+ *  read of what is overdue passes over them, so what was met long ago costs it nothing; the next scan judges each
+ *  afresh. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export const SETTLED = table(
   "settled_stage",

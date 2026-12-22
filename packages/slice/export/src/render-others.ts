@@ -5,7 +5,7 @@ import type { Entity } from "@civicsmith/substrate-entities";
 import type { MoneyFact } from "@civicsmith/substrate-money";
 import type { Line } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
-import { eventTold } from "./render-ftm.ts";
+import { dayOf, eventTold } from "./render-ftm.ts";
 import { amountOf, factTold, isPaid, periodOf, sideOf, whoOf } from "./render-money.ts";
 import {
   agreed,
@@ -47,6 +47,7 @@ const EVENT_FIELDS = ["status", "when", "precision", "zone"];
 // An event's time is given only where the record holds a day or finer, as it holds it: never as the midnight of a day.
 function loggedEvent(source: Source, event: Event): Json {
   const { when } = event;
+  const day = dayOf(event);
   const told = eventTold(source, event, []);
   const took = event.participants.flatMap(({ entity, role }) => {
     const objectId = source.refer(event.id, entity);
@@ -56,7 +57,7 @@ function loggedEvent(source: Source, event: Event): Json {
   return held({
     id: event.id,
     type: event.kind,
-    time: when === null || when.precision === "edtf" ? null : when.value,
+    time: day === null || day.precision === "edtf" ? null : day.value,
     attributes: attributes({ status: event.status, when: when?.value, precision: when?.precision, zone: when?.zone }),
     relationships: [
       ...took,
@@ -64,6 +65,7 @@ function loggedEvent(source: Source, event: Event): Json {
       ...concerned.map((objectId) => ({ objectId, qualifier: "concerns" })),
     ],
     ...from(event.id, eventCitation(event), {
+      putOff: told.putOff,
       concerns: told.concerns,
       within: event.within,
     }),

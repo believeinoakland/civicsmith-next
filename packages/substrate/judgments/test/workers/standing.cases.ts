@@ -215,16 +215,26 @@ export const Cases = casesObject({
 
   // canon:t24bx4 — Treatment, of a decision
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "a stay until an event that was put off has no known end, since the event's new day is not known": async (s) => {
+  "a treatment that starts, or a stay that ends, at an event put off is undetermined until its new day is held": async (
+    s,
+  ) => {
     const w = await world(s);
+    const starts = await event(w, "2015-04-01");
+    const ends = await event(w, "2013-01-01");
+    const vacated = await decision(w, "2010-05-01");
+    const later = await norm(w, { period: { start: { stated: true, event: starts.id }, end: UNSTATED } });
+    await treat(w, "vacated", vacated, later);
     const stayed = await decision(w, "2010-05-01");
-    const hearing = await event(w, "2013-01-01");
-    await treat(w, "stayed", stayed, await decision(w, "2012-03-01"), { until: { event: hearing.id } });
-    const said = { testimony: { basis: "The notice says so.", date: null } };
-    await wrote(w, setStatus, { event: hearing.id, status: "postponed", attestation: said });
+    await treat(w, "stayed", stayed, await decision(w, "2012-03-01"), { until: { event: ends.id } });
+    const why = async (decided: Norm, date: string) => (await ask(w, decided, date)).answer.why;
+    assert.deepEqual([await why(vacated, "2016-01-01"), await why(stayed, "2012-06-01")], ["ended", "stayed"]);
+    for (const { id } of [starts, ends]) {
+      const attestation = { testimony: { basis: "The notice says so.", date: null } };
+      assert.equal((await wrote(w, setStatus, { event: id, status: "postponed", attestation })).putOff, true);
+    }
     assert.deepEqual(
-      [(await ask(w, stayed, "2012-12-31")).answer.why, (await ask(w, stayed, "2014-01-01")).answer.why],
-      ["stay_end_unstated", "stay_end_unstated"],
+      [await why(vacated, "2016-01-01"), await why(stayed, "2012-06-01"), await why(stayed, "2014-01-01")],
+      ["start_unstated", "stay_end_unstated", "stay_end_unstated"],
     );
   },
 

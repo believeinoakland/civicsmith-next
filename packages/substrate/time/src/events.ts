@@ -487,6 +487,16 @@ export function placeOf(
   return { rows, seen, governing, when: governing === null || when.when === null ? null : plain(when.when) };
 }
 
+/** Whether the call may see the attestation of that id, whichever event it is held on now and whatever day it states. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function attestationIdSeen(state: TimeState, ctx: CallContext, id: string): boolean {
+  return state
+    .rows(
+      sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+    )
+    .some((row) => attestationSeen(state, ctx, row));
+}
+
 /** What an event concerns, as the call may see it: each target whose stating attestation it sees, in target order. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
@@ -503,7 +513,8 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
 type Stated = { readonly value: string; readonly by: AttestationId; readonly from: string | null };
 
 /** The latest statement of an event's status or where that the call may see, its value as JSON with the attestation
- *  stating it, or `null` where it may see none: one stated only by a document it may not see, or by a purged one, tells it nothing. */
+ *  stating it, or `null` where it may see none: one stated only by a document it may not see, or by a purged one, tells
+ *  it nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): Stated | null {
   const latest = state

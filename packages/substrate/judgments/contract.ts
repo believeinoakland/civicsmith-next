@@ -543,7 +543,7 @@ export type StandingReason =
     };
 
 /** One treatment as the standing read used it: the relation, and the date it took effect (the later judgment's
- *  stated start), or `null` when that start is not stated or rests on an event with no date. */
+ *  stated start), or `null` when that start is not stated, or rests on an event with no date or one put off. */
 export type TreatmentRead = { readonly treatment: Relation; readonly effective: string | null };
 
 /** "Does this decision still stand on this date?": the decision and the portion asked (`null` for the whole), the

@@ -123,6 +123,22 @@ const items = (json: Body): Body[] =>
 
 export const Cases = casesObject({
   // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  "an event put off is given no day in a standard's own fields, and says so beside the day it held": async (s, env) => {
+    const w = await fullWorld(s, env);
+    const off = await event(w, "meeting", "2026-03-04", { status: "postponed" });
+    const on = await event(w, "meeting", "2026-03-05");
+    const { export: id } = await Holder.begin(w);
+    const [ftm, ocel] = [(await rendered(w, id, "ftm_events")).json, (await rendered(w, id, "ocel")).json];
+    const entityOf = (record: string) => ftm.entities.find((one: Body) => one.id === record);
+    const loggedOf = (record: string) => ocel.events.find((one: Body) => one.id === record);
+    assert.deepEqual([entityOf(on.id).properties.date, loggedOf(on.id).time], [["2026-03-05"], "2026-03-05"]);
+    assert.deepEqual([entityOf(off.id).properties.date, loggedOf(off.id).time], [undefined, undefined]);
+    const { putOff, when, status } = entityOf(off.id).civicsmith;
+    assert.deepEqual([putOff, when.value, status], [true, "2026-03-04", "postponed"]);
+    assert.ok(JSON.stringify(loggedOf(off.id)).includes("putOff"));
+  },
+
+  // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
   "every item of every format carries the record it comes from and its citation, and no member's name or words": async (
     s,
     env,

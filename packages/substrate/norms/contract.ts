@@ -1162,8 +1162,8 @@ export type Adoption = {
   readonly withdrawn: Withdrawal | null;
 };
 
-/** The adopting act is neither a held norm nor an event the record holds with a date and not put off, or its passage is not part of
- *  the act: of a norm's held text, or of a document an event's attestations cite. */
+/** The adopting act is neither a held norm nor an event the record holds with a date and not put off, or its passage is
+ *  not part of the act: of a norm's held text, or of a document an event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
@@ -1297,11 +1297,13 @@ export type Binding =
   | { readonly answer: "undetermined"; readonly why: BindingUndetermined; readonly restsOn: readonly BindingBasis[] };
 
 /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the
- *  body on that date; writes nothing. An adoption whose act is a norm the call may not see is neither read nor named
- *  (`NormUnknown`). Read by obligations, the slices and the layers. */
+ *  body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event
+ *  that adopts has no date the call may read, or is put off and its new day not known. An adoption whose act is a norm
+ *  the call may not see is neither read nor named (`NormUnknown`). Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const binds: (
   norms: Norms,
   ctx: CallContext,
@@ -1329,9 +1331,9 @@ export type WhomItBinds = {
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
 };
 
-/** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a
- *  date, an event's band of days, each bound inclusive), or `null` where its event has no date the call may read, or is
- *  put off and its new day not known. */
+/** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,
+ *  an event's band of days, each bound inclusive), or `null` where the event it starts at, or the event that adopts,
+ *  has no date the call may read, or is put off and its new day not known. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type AdoptionHeld = {
   readonly adoption: Adoption;

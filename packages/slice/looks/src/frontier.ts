@@ -27,12 +27,12 @@ import type {
   SubjectSeen,
 } from "../contract.ts";
 import { EARLIER_TRACES, FRONTIER_CHANNELS, FRONTIER_PARTS, LOOKS_PAGE_MAX, oneOf, TALLY_MAX } from "./declare.ts";
-import { leadKey, leadsRead } from "./leads.ts";
+import { leadsRead } from "./leads.ts";
 import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageOf, subjectAt } from "./reads.ts";
 import { lookOf, type Place, rowOf, type SubjectAt, standingAt, walk } from "./rows.ts";
-import { isCode, isObject, json, keyOf, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
+import { isCode, isObject, json, keyOf, leadKey, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
 import { Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
 import { LEAD, LEAD_LOOK, LEAD_SHARE, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";

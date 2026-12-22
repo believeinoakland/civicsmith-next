@@ -79,8 +79,12 @@ const listOf = (items: readonly Json[]) => ({ items: items.length, body: { entit
 
 // ---- events ----
 
+/** When an event takes place, for a standard's own dates: none where it was put off, since the day it still holds is
+ *  not its day and the new one is not known. */
+export const dayOf = ({ when, putOff }: Event): Event["when"] => (putOff ? null : when);
+
 function eventItem(source: Source, event: Event): Json {
-  const { on, from: start, to } = datesOf(event.when);
+  const { on, from: start, to } = datesOf(dayOf(event));
   const took = event.participants.flatMap(({ entity, role, vote }) => {
     const id = source.refer(event.id, entity);
     return id === null ? [] : [{ entity: id, role, vote }];
@@ -102,7 +106,11 @@ function eventItem(source: Source, event: Event): Json {
   };
 }
 
-type EventTold = Loose & { readonly where: string | null; readonly concerns: readonly string[] };
+type EventTold = Loose & {
+  readonly putOff: boolean;
+  readonly where: string | null;
+  readonly concerns: readonly string[];
+};
 
 /** An event as an item states it beside its standard's fields. A place held only in a document's words is withheld. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
@@ -113,6 +121,7 @@ export function eventTold(source: Source, event: Event, participants: readonly J
     kind: event.kind,
     status: event.status,
     when: event.when,
+    putOff: event.putOff,
     where,
     participants,
     concerns: source.concerned(event.id, event.concerns),

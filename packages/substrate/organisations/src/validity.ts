@@ -41,6 +41,12 @@ export const NOT_STATED = (zone: string): HeldValidity => ({
   valid: { from: null, to: null, precision: "day", zone },
 });
 
+/** The moment an event states: its when, or `null` where it has none and while it is put off, since
+ *  the day it then holds is the one it did not happen on. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const whenOf = (event: Pick<Event, "putOff" | "when">): DateTime | null =>
+  event.putOff ? null : (event.when as DateTime | null);
+
 /** A bound's moment as civil time compares it, or `null` where it states none. */
 function moment(bound: string, precision: Precision, zone: string): When {
   return precision === "instant" ? bound : { value: bound, precision, zone };
@@ -92,10 +98,6 @@ export function judgeValidity(
   if (from.at !== null && to.at !== null && compare(from.at, to.at) === "after") return "validity_malformed";
   return { held: { valid: { from: from.held, to: to.held, precision: p, zone } }, events };
 }
-
-/** An event's when as a bound takes it: `null` where it was put off with no new day known, whatever day it still holds. */
-// canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const whenOf = (event: Event): DateTime | null => (event.putOff ? null : (event.when as DateTime | null));
 
 /** A held validity as a read answers it: each event bound with its "when" as the call reads it, or `null` where an
  *  event is not seen, since what rests on an unseen event is withheld whole. */

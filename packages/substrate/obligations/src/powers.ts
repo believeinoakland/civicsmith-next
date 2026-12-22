@@ -99,8 +99,8 @@ function startOf(event: Event): number | null {
   return "refused" in span || span.earliest === null ? null : Date.parse(span.earliest);
 }
 
-/** The events a power has acts on that the call may see, dated within the days or placed nowhere (one put off with no new
- *  day known among them), oldest first and those placed nowhere last, each with the latest act on it. */
+/** The events a power has acts on that the call may see, dated within the days or placed nowhere (one put off with no
+ *  new day known among them), oldest first and those placed nowhere last, each with the latest act on it. */
 function usesOf(
   state: ObligationsState,
   ctx: CallContext,

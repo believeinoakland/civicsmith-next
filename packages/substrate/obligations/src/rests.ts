@@ -1,10 +1,10 @@
 // What a recorded change of state rests on beyond its obligation, and whether a call may see it. The consumer derives
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
-// governing match's event or money facts and the attestations that date it, the measured evidence that counted, the events and norms its source's
-// in-force answer names, and the clauses a contract's period beside that answer cites. A public document a hidden
-// project captured is held team-wide and seen by all; what rests on confidential material or a project's own thinking
-// is withheld.
+// governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
+// events and norms its source's in-force answer names, and the clauses a contract's period beside that answer cites. A
+// public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
+// project's own thinking is withheld.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { clauseAt } from "@civicsmith/substrate-contracts";
@@ -17,8 +17,8 @@ import { seenHeld } from "./held.ts";
 import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
-/** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where it
- *  was put off, the one that says so (each `null` where there was none). */
+/** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
+ *  it was put off, the one that says so (each `null` where there was none). */
 export type DatedBy = {
   readonly event: EventId;
   readonly governing: AttestationId | null;
@@ -27,11 +27,11 @@ export type DatedBy = {
 
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
- *  attestation that governed its when as read (`null` where none governed), and the attestation its status
- *  was read from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or it names an exception); the events
- *  that dated that match (absent from changes recorded before it was kept); and the measured
- *  evidence that counted, with what its source was asked (`null` where none counted). Recorded with each change of
- *  state. */
+ *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
+ *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
+ *  it names an exception); the events that dated that match (absent from changes recorded before it was kept); and the
+ *  measured evidence that counted, with what its source was asked (`null` where none counted). Recorded with each
+ *  change of state. */
 export type Rests = {
   readonly triggerSource: string | null;
   readonly concerning?: EntityId | null;

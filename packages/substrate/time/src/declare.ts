@@ -50,9 +50,9 @@ export const PARTICIPANT_ID: IdKind<"PAR"> = must(
   "the participant id kind",
 );
 
-/** The id kinds of an attestation, a relation between events and a recurrence. Each may rest on a document some calls may
- *  not see, so none carries a count. An id in the earlier form, `att-`, `rel-` or `rec-` and a number, is read as it is
- *  held and never made. */
+/** The id kinds of an attestation, a relation between events and a recurrence. Each may rest on a document some calls
+ *  may not see, so none carries a count. An id in the earlier form, `att-`, `rel-` or `rec-` and a number, is read as
+ *  it is held and never made. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export const ATTESTATION_ID: IdKind<"ATT"> = must(
   declareIdKind("ATT", "opaque", null, false),
