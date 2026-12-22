@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import type { ConnectionName, ProviderId, Receipt } from "../../contract.ts";
 import {
   ADDRESS,
   CLIENT,
@@ -21,7 +22,7 @@ const error =
   () =>
     Response.json({ error: code }, { status });
 const down = () => new Response(null, { status: 503 });
-const CHATGPT = "openai-chatgpt";
+const CHATGPT = "openai-chatgpt" as ProviderId;
 
 export const Cases = casesObject({
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -131,7 +132,7 @@ export const Cases = casesObject({
     state,
   ) => {
     const world = await worldOf(state);
-    const begun = await world.main.begin({ connection: NAME, provider: "huggingface", way: "entered" });
+    const begun = await world.main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
     assert.ok(begun.ok && begun.way === "entered");
     assert.equal(begun.lapsesAt, new Date(START + 15 * MINUTE).toISOString());
     assert.equal(new URL(begun.give.action).origin, ADDRESS);
@@ -148,7 +149,7 @@ export const Cases = casesObject({
     async (state) => {
       const world = await worldOf(state, CLIENT);
       const first = await world.begin(CHATGPT);
-      const refusedOf = async (ticket: string, provider = CHATGPT) =>
+      const refusedOf = async (ticket: string, provider: string = CHATGPT) =>
         (await world.back(provider, { code: "code-1", state: ticket })).refused;
       assert.equal((await world.back(CHATGPT, { code: "code-1" })).refused, "ticket-unknown");
       const forged = `${first.state.slice(0, -4)}AAAA`;
@@ -186,6 +187,15 @@ export const Cases = casesObject({
       world.next(answer);
       assert.equal(await finish(), "provider-unavailable");
     }
+    const asked = event();
+    world.next(() => {
+      asked.happen();
+      return new Promise<never>(() => {});
+    });
+    const finishing = finish();
+    await asked.happened;
+    world.waits.at(-1)?.end();
+    assert.equal(await finishing, "provider-unavailable");
     assert.deepEqual(await world.main.state(NAME), { ok: true, state: "absent" });
   },
 
@@ -204,7 +214,10 @@ export const Cases = casesObject({
     const world = await worldOf(state, CLIENT);
     const finish = async () => {
       const { state: ticket } = await world.begin(CHATGPT);
-      return (await world.back(CHATGPT, { code: "code-1", state: ticket })).refused;
+      const { refused } = await world.back(CHATGPT, { code: "code-1", state: ticket });
+      // The withdrawing of what was refused is done before the next answers are set.
+      await Promise.all(world.work);
+      return refused;
     };
     const past = START / 1000 - 3600;
     const wrong = [{ iss: "https://else.example" }, { aud: "other" }, { nonce: "other" }, { exp: past }, { sub: "" }];
@@ -221,6 +234,8 @@ export const Cases = casesObject({
     world.identity.algorithm = "RS256";
     world.next(() => null, down);
     assert.equal(await finish(), "provider-unavailable");
+    assert.equal(await finish(), undefined);
+    world.identity.algorithm = "ES256";
     assert.equal(await finish(), undefined);
   },
 
@@ -244,8 +259,9 @@ export const Cases = casesObject({
   "beginning is refused for a provider, a way or a registration the installation has not, and for another provider":
     async (state) => {
       const world = await worldOf(state, { huggingface: { by: "self", name: "Civicsmith" } });
-      const begin = async (provider: string, way: "sign-in" | "entered", connection = NAME) => {
-        const answer = await world.main.begin({ connection, provider, way });
+      const begin = async (provider: string, way: "sign-in" | "entered", connection: string = NAME) => {
+        const asked = { connection: connection as ConnectionName, provider: provider as ProviderId, way };
+        const answer = await world.main.begin(asked);
         return answer.ok || answer.code;
       };
       assert.equal(await begin("nobody", "sign-in"), "provider-unknown");
@@ -265,7 +281,7 @@ export const Cases = casesObject({
       return (await world.back(CHATGPT, { code: "code-1", state: ticket })).receipt ?? "";
     };
     const confirm = async (receipt: string) => {
-      const answer = await world.main.confirm({ connection: NAME, receipt });
+      const answer = await world.main.confirm({ connection: NAME, receipt: receipt as Receipt });
       return answer.ok || answer.code;
     };
     const receipt = await come();
@@ -365,5 +381,174 @@ export const Cases = casesObject({
     const withdrawn = world.to(REVOKE_ENDPOINT).map(({ body }) => new URLSearchParams(body).get("token"));
     assert.ok(withdrawn.includes("refresh-late"));
     assert.equal((await state.storage.list()).size, 0);
+  },
+
+  "a sign-in still being finished when its connection is undone, or made again, brings nothing, and its token is withdrawn":
+    async (state) => {
+      const world = await worldOf(state, CLIENT);
+      const finishAcross = async (meanwhile: () => Promise<unknown>) => {
+        const { state: ticket } = await world.begin(CHATGPT);
+        const asked = event();
+        const done = event();
+        world.next(async () => {
+          asked.happen();
+          await done.happened;
+          return null;
+        });
+        const finishing = world.back(CHATGPT, { code: "code-1", state: ticket });
+        await asked.happened;
+        await meanwhile();
+        done.happen();
+        assert.equal((await finishing).refused, "ticket-unknown");
+        await Promise.all(world.work);
+      };
+      await finishAcross(() => world.main.disconnect(NAME));
+      assert.equal((await state.storage.list()).size, 0);
+      assert.equal(await state.storage.getAlarm(), null);
+      assert.equal(world.withdrawn().length, 1);
+
+      await finishAcross(() => world.main.begin({ connection: NAME, provider: CHATGPT, way: "sign-in" }));
+      assert.equal(world.withdrawn().length, 2);
+      assert.deepEqual(await world.main.state(NAME), { ok: true, state: "awaited" });
+    },
+
+  "a token that waits for its receipt is dropped and withdrawn once another connecting is begun": async (state) => {
+    const world = await worldOf(state, CLIENT);
+    const first = await world.begin(CHATGPT);
+    const { receipt } = await world.back(CHATGPT, { code: "code-1", state: first.state });
+    assert.ok(receipt);
+    const next = await world.begin("openrouter");
+    await Promise.all(world.work);
+    assert.equal(world.withdrawn().length, 1);
+    const late = await world.main.confirm({ connection: NAME, receipt });
+    assert.deepEqual(late, { ok: false, code: "receipt-unknown" });
+    const brought = await world.back("openrouter", { code: "code-1", state: next.state });
+    assert.equal((await world.confirm(brought.receipt)).provider, "openrouter");
+  },
+
+  "declining at a provider that then leaves the ticket out is told as declining, of no connection named": async (
+    state,
+  ) => {
+    const world = await worldOf(state, CLIENT);
+    await world.begin("openrouter");
+    assert.deepEqual(await world.back("openrouter", {}), { refused: "declined" });
+    assert.deepEqual(await world.back("openrouter", { error: "access_denied" }), { refused: "declined" });
+    assert.deepEqual(await world.back("openrouter", { code: "code-1" }), { refused: "ticket-unknown" });
+    assert.deepEqual(await world.back(CHATGPT, {}), { refused: "ticket-unknown" });
+  },
+
+  "a sign-in that fails beside a token in use is not withdrawn where that might end the one in use": async (state) => {
+    const world = await worldOf(state, CLIENT);
+    const fail = async () => {
+      const { state: ticket } = await world.begin(CHATGPT);
+      world.next(() => null, down);
+      assert.equal((await world.back(CHATGPT, { code: "c", state: ticket })).refused, "provider-unavailable");
+      await Promise.all(world.work);
+      return world.withdrawn().length;
+    };
+    assert.equal(await fail(), 1);
+    await world.signIn(CHATGPT);
+    assert.equal(await fail(), 1);
+    // Another account's tokens end nothing of this one's.
+    world.identity.claims = { sub: "account-2" };
+    const { state: ticket } = await world.begin(CHATGPT);
+    assert.equal((await world.back(CHATGPT, { code: "c", state: ticket })).refused, "other-account");
+    await Promise.all(world.work);
+    assert.equal(world.withdrawn().length, 2);
+  },
+
+  "confirming says what became of the token replaced": async (state) => {
+    const world = await worldOf(state, { ...CLIENT, ...HUGGING });
+    const replaced = async (provider: string) => {
+      const { state: ticket } = await world.begin(provider);
+      const { receipt } = await world.back(provider, { code: "c", state: ticket });
+      assert.ok(receipt);
+      const confirmed = await world.main.confirm({ connection: NAME, receipt });
+      return confirmed.ok && confirmed.replaced;
+    };
+    assert.equal(await replaced(CHATGPT), "nothing-held");
+    assert.equal(await replaced(CHATGPT), "left");
+    assert.equal(world.withdrawn().length, 0);
+    await world.main.disconnect(NAME);
+
+    assert.equal(await replaced("openrouter"), "nothing-held");
+    assert.equal(await replaced("openrouter"), "not-offered");
+    await world.main.disconnect(NAME);
+
+    assert.equal(await replaced("huggingface"), "nothing-held");
+    const before = (await world.called("models", null)).token;
+    assert.equal(await replaced("huggingface"), "confirmed");
+    const [revoked] = world.to("https://huggingface.co/oauth/revoke");
+    assert.equal(new URLSearchParams(revoked?.body).get("token"), before);
+    await world.main.disconnect(NAME);
+
+    // The same token entered again is still the one in use, so nobody is told to withdraw it.
+    await world.enter("hf_entered_token");
+    const begun = await world.main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
+    assert.ok(begun.ok && begun.way === "entered");
+    const { receipt } = await world.give(begun.give, "hf_entered_token");
+    assert.ok(receipt);
+    const again = await world.main.confirm({ connection: NAME, receipt });
+    assert.ok(again.ok);
+    assert.equal(again.replaced, "nothing-held");
+  },
+
+  "a client a sign-in was issued serves the next until the provider no longer takes it, and a team's own never does":
+    async (state) => {
+      const team = await worldOf(state, CLIENT);
+      await team.signIn(CHATGPT);
+      const world = await worldOf(state, SELF);
+      const begin = async () => {
+        const begun = await world.main.begin({ connection: NAME, provider: CHATGPT, way: "sign-in" });
+        assert.ok(begun.ok && begun.way === "sign-in" && begun.ends === "address-pasted");
+        const query = world.open(begun.page);
+        const finish = (issued: Record<string, string>) => {
+          const parameters = new URLSearchParams({ code: "code-1", state: query.get("state") ?? "", ...issued });
+          return world.give(begun.give, `${query.get("redirect_uri")}?${parameters}`);
+        };
+        return { client: query.get("client_id"), finish };
+      };
+      const first = await begin();
+      assert.equal(first.client, "dynamic_agent_client");
+      world.next(down);
+      assert.equal((await first.finish({ client_id: "issued-1" })).refused, "provider-unavailable");
+      const second = await begin();
+      assert.equal(second.client, "issued-1");
+      world.next(error("invalid_client", 401));
+      assert.equal((await second.finish({})).refused, "sign-in-refused");
+      const third = await begin();
+      assert.equal(third.client, "dynamic_agent_client");
+      world.next(error("invalid_client", 401));
+      assert.equal((await third.finish({ client_id: "issued-1" })).refused, "registration-refused");
+
+      const fourth = await begin();
+      await world.confirm((await fourth.finish({ client_id: "issued-1" })).receipt);
+      world.pass(HOUR);
+      world.next(error("invalid_client", 401));
+      assert.equal(await world.code(), "sign-in-ended");
+      assert.equal((await begin()).client, "dynamic_agent_client");
+    },
+
+  "a connection whose sign-in has ended is still made again only by the same account": async (state) => {
+    const world = await worldOf(state, CLIENT);
+    await world.signIn(CHATGPT);
+    world.pass(HOUR);
+    world.next(error("invalid_grant"));
+    assert.equal(await world.code(), "sign-in-ended");
+    world.identity.claims = { sub: "account-2" };
+    const other = await world.begin(CHATGPT);
+    assert.equal((await world.back(CHATGPT, { code: "c", state: other.state })).refused, "other-account");
+    world.identity.claims = {};
+    await world.signIn(CHATGPT);
+    assert.equal((await world.called()).answer.status, 200);
+  },
+
+  "a form longer than a form may be is told as any other slip, and the browser sent on": async (state) => {
+    const world = await worldOf(state, CLIENT);
+    const begun = await world.main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
+    assert.ok(begun.ok && begun.way === "entered");
+    const slip = await world.give(begun.give, "x".repeat(33 * 1024));
+    assert.deepEqual(slip, { connection: NAME, refused: "token-malformed" });
+    await world.confirm((await world.give(begun.give, "hf_entered_token")).receipt);
   },
 });

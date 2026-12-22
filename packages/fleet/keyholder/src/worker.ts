@@ -3,7 +3,7 @@
 // browser brings. `Connection` is each connection's own object.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
-import type { TokenWay } from "../contract.ts";
+import type { ConnectionName, ProviderId, Receipt, TokenWay } from "../contract.ts";
 import { answerBrowser } from "./browser.ts";
 import { connectionOver } from "./connection.ts";
 import type { Brought, ConnectionObject, Deps, Installed } from "./deps.ts";
@@ -36,8 +36,8 @@ function depsOf(env: Env): Deps {
   };
 }
 
-// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 /** The main program's door. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export class MainProgram extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return answerMainProgram(depsOf(this.env), request);
@@ -63,22 +63,22 @@ export class Connection extends DurableObject<Env> implements ConnectionObject {
     });
   }
 
-  begin(connection: string, provider: string, way: TokenWay) {
+  begin(connection: ConnectionName, provider: ProviderId, way: TokenWay) {
     return this.#kept.begin(connection, provider, way);
   }
-  finish(connection: string, ticket: string, brought: Brought) {
+  finish(connection: ConnectionName, ticket: string, brought: Brought) {
     return this.#kept.finish(connection, ticket, brought);
   }
-  confirm(receipt: string) {
-    return this.#kept.confirm(receipt);
+  confirm(connection: ConnectionName, receipt: Receipt) {
+    return this.#kept.confirm(connection, receipt);
   }
-  state() {
-    return this.#kept.state();
+  state(connection: ConnectionName) {
+    return this.#kept.state(connection);
   }
-  lend(connection: string, untaken: string | null) {
+  lend(connection: ConnectionName, untaken: string | null) {
     return this.#kept.lend(connection, untaken);
   }
-  disconnect(connection: string) {
+  disconnect(connection: ConnectionName) {
     return this.#kept.disconnect(connection);
   }
   override alarm(): Promise<void> {

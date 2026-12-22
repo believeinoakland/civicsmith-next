@@ -1,12 +1,22 @@
 // The keyholder's side of the binding: what the main program asks, checked as it enters, and the call to a provider.
 
-import type { Begun, CallCode, ConnectionMalformed, Refused, TokenWay, Unanswered } from "../contract.ts";
+import type {
+  Begun,
+  CallCode,
+  ConnectionMalformed,
+  ConnectionName,
+  ProviderId,
+  Receipt,
+  Refused,
+  TokenWay,
+  Unanswered,
+} from "../contract.ts";
 import { FORM, GIVE_PATH } from "./browser.ts";
 import type { ConnectionObject, Deps, Lent, Settings } from "./deps.ts";
 import { BODY_MAX_BYTES } from "./limits.ts";
 import { canSignIn } from "./sign-in.ts";
 import { ANSWERED_BY, type Fields, fieldsOf, isConnectionName, KEYHOLDER, PROVIDER, type RequestName } from "./wire.ts";
-import { withhold } from "./withhold.ts";
+import { withheld, withhold } from "./withhold.ts";
 
 const answer = (value: object): Response =>
   Response.json(value, { headers: { [ANSWERED_BY]: KEYHOLDER, "cache-control": "no-store" } });
@@ -32,8 +42,8 @@ export async function answerMainProgram(deps: Deps, request: Request): Promise<R
   const its = deps.connection(connection);
   if (name === "call") return call(deps, settings, connection, its, fields);
   if (name === "begin") return answer(await begin(settings, connection, its, fields));
-  if (name === "confirm") return answer(await its.confirm(fields.receipt as string));
-  if (name === "state") return answer({ ok: true, ...(await its.state()) });
+  if (name === "confirm") return answer(await its.confirm(connection, fields.receipt as Receipt));
+  if (name === "state") return answer({ ok: true, ...(await its.state(connection)) });
   return answer(await its.disconnect(connection));
 }
 
@@ -59,8 +69,8 @@ function versionOf(deps: Deps, settings: Settings) {
   return { ok: true, build: deps.build, providers: served };
 }
 
-async function begin(settings: Settings, connection: string, its: ConnectionObject, { provider, way }: Fields) {
-  const opened = await its.begin(connection, provider as string, way as TokenWay);
+async function begin(settings: Settings, connection: ConnectionName, its: ConnectionObject, { provider, way }: Fields) {
+  const opened = await its.begin(connection, provider as ProviderId, way as TokenWay);
   if (!opened.ok) return opened;
   const { lapsesAt, page, ends, ticket } = opened;
   const give = { action: `${settings.address}${GIVE_PATH}`, ticket, ticketField: FORM.ticket, givenField: FORM.given };
@@ -75,7 +85,7 @@ async function begin(settings: Settings, connection: string, its: ConnectionObje
 async function call(
   deps: Deps,
   { sealer }: Settings,
-  connection: string,
+  connection: ConnectionName,
   its: ConnectionObject,
   { route: name, body: given }: Fields,
 ): Promise<Response> {
@@ -120,10 +130,11 @@ async function call(
 /** The provider's answer as it is given on: its status, the headers named, and its body with the token kept out. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 function givenOn(response: Response, named: readonly string[], token: string): Response {
-  const headers = new Headers({ [ANSWERED_BY]: PROVIDER, "cache-control": "no-store" });
+  // Every header but this one is the provider's own, and is told to the caller as that.
+  const headers = new Headers({ [ANSWERED_BY]: PROVIDER });
   for (const name of named) {
     const value = response.headers.get(name);
-    if (value !== null && !value.includes(token)) headers.set(name, value);
+    if (value !== null) headers.set(name, withheld(token, value));
   }
   return new Response(response.body?.pipeThrough(withhold(token)) ?? null, { status: response.status, headers });
 }

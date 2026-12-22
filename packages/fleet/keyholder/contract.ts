@@ -25,6 +25,26 @@ export type KeyholderLimit =
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const keyholderLimits: readonly KeyholderLimit[] = keyholderLimitsImpl;
 
+// ---- names ----
+
+declare const named: unique symbol;
+/** A text that names one kind of thing, so that none can be passed for another. The main program takes one from its own
+ *  store or a browser's address by a type assertion; the keyholder checks each as it enters. */
+type Named<Kind extends string> = string & { readonly [named]: Kind };
+
+/** The name the main program gives a connection, new for each account connected: 1 to 128 letters, digits, `-` or `_`.
+ *  It is written in addresses, so it says nothing of whose account it is. */
+export type ConnectionName = Named<"connection">;
+
+/** What stands for a token that came and is not confirmed. */
+export type Receipt = Named<"receipt">;
+
+/** A provider's id, as its row has it. */
+export type ProviderId = Named<"provider">;
+
+/** The name of a route, as its provider's row has it. */
+export type RouteName = Named<"route">;
+
 // ---- the providers ----
 
 /** How a token comes to the keyholder: by the provider's own sign-in, or entered by the person who has it. */
@@ -33,7 +53,7 @@ export type TokenWay = "sign-in" | "entered";
 /** One thing the main program may ask of a provider: its name, and the method and address it stands for. The address is
  *  whole and fixed; no part of it is the caller's. */
 export type ProviderRoute = {
-  readonly name: string;
+  readonly name: RouteName;
   readonly method: "GET" | "POST";
   readonly url: string;
 };
@@ -46,11 +66,13 @@ export type RegistrationNeed = "none" | "client" | "client-or-self";
  *  providers differ. */
 export type ProviderSignIn = {
   readonly registration: RegistrationNeed;
-  /** The page the person signs in on; the name it gives the address to return to; and what is always sent to it. */
+  /** The page the person signs in on; the name it gives the address to return to; what is always sent to it; and whether
+   *  it gives `state` back when the person declines. */
   readonly authorize: {
     readonly url: string;
     readonly returnParameter: string;
     readonly parameters: Readonly<Record<string, string>>;
+    readonly declinedWithState: boolean;
   };
   /** Where the code is exchanged: how the request is written, what is always in it, and whether the answer is OAuth's
    *  (`tokens`) or one lasting `key`. */
@@ -72,8 +94,9 @@ export type ProviderSignIn = {
     readonly idleMs: number | null;
   } | null;
   /** Where a token is withdrawn, as RFC 7009 has it: the address itself, or the provider's published configuration that
-   *  names it, on its own origin; `null` where the provider offers nothing. */
-  readonly revoke: { readonly at: string } | { readonly listedAt: string } | null;
+   *  names it, on its own origin; `null` where the provider offers nothing. `apart` is whether the provider says that
+   *  withdrawing one sign-in's token leaves the same person's other sign-ins as they are. */
+  readonly revoke: (({ readonly at: string } | { readonly listedAt: string }) & { readonly apart: boolean }) | null;
   /** Who issues the ID token that says whose account it is, and where its keys are; `null` where none is asked for. */
   readonly identity: { readonly issuer: string; readonly keys: string } | null;
   /** How a sign-in registers the installation by itself: the client id that asks for it, the parameters that carry the
@@ -92,7 +115,7 @@ export type ProviderSignIn = {
  *  before it there; what may be asked of it; the names of the answer's headers that are given on; and its sign-in, where
  *  it has one. */
 export type ProviderRow = {
-  readonly id: string;
+  readonly id: ProviderId;
   readonly ways: readonly TokenWay[];
   readonly credential: { readonly header: string; readonly prefix: string };
   readonly routes: readonly ProviderRoute[];
@@ -107,10 +130,6 @@ export const providers: readonly ProviderRow[] = providersImpl;
 
 // ---- a connection ----
 
-/** The name the main program gives a connection, new for each account connected: 1 to 128 letters, digits, `-` or `_`.
- *  It is written in addresses, so it says nothing of whose account it is. */
-export type ConnectionName = string;
-
 /** The connection's name is not in the form `ConnectionName` has. */
 export type ConnectionMalformed = "connection-malformed";
 
@@ -118,7 +137,7 @@ export type ConnectionMalformed = "connection-malformed";
  *  it came; when it was connected; when it was last renewed (`null` for never); and when it ends (`null` where the
  *  keyholder renews it, or the provider did not say). Instants are ISO 8601, in UTC. */
 export type Held = {
-  readonly provider: string;
+  readonly provider: ProviderId;
   readonly way: TokenWay;
   readonly connectedAt: string;
   readonly renewedAt: string | null;
@@ -132,14 +151,17 @@ export type ConnectionState =
   | { readonly state: "absent" }
   | { readonly state: "awaited" }
   | { readonly state: "held"; readonly held: Held }
-  | { readonly state: "ended"; readonly provider: string; readonly why: ConnectionEnd };
+  | { readonly state: "ended"; readonly provider: ProviderId; readonly why: ConnectionEnd };
 
 /** Why a token held no longer serves. */
 export type ConnectionEnd =
-  /** The provider would not renew it: the person withdrew it there, or the sign-in lapsed. */
+  /** The provider would not renew it: the person withdrew it there, the sign-in lapsed, or the provider no longer takes
+   *  the registration that the person's own sign-in made. */
   | "sign-in-ended"
   /** It reached its end, and nothing renews it. */
-  | "token-lapsed";
+  | "token-lapsed"
+  /** What is held does not open: the keyholder's sealing key was changed. */
+  | "token-unreadable";
 
 // ---- connecting ----
 
@@ -153,8 +175,8 @@ export type NotRegistered = "not-registered";
 export type OtherProvider = "other-provider";
 
 /** The form by which a person's own browser hands a secret to the keyholder: sent by `POST` to `action`, as a plain
- *  form, with the ticket under one name and what the person gives under the other. The main program draws it and never
- *  receives it. The ticket lets one thing be given to one connection, once; it opens nothing. */
+ *  form, with the ticket under one name and then what the person gives under the other. The main program draws it, the
+ *  ticket's field first, and never receives it. The ticket lets one thing be given to one connection, once; it opens nothing. */
 export type GiveForm = {
   readonly action: string;
   readonly ticket: string;
@@ -182,16 +204,17 @@ export type Begun = {
 );
 
 /** What the browser brings to the main program, in the address's query: the connection (left out where the keyholder
- *  could not tell it), and either a `receipt` or a `refused` code. The token is not in use until the main program
+ *  could not tell it, as when a provider does not say whose sign-in was declined), and either a `receipt` or a `refused` code. The token is not in use until the main program
  *  confirms the receipt, which it does only in the session of the person who began: so a person led into finishing
  *  someone else's sign-in connects nothing. */
 export type Returned = {
   readonly connection?: ConnectionName;
-} & ({ readonly receipt: string } | { readonly refused: GiveCode });
+} & ({ readonly receipt: Receipt } | { readonly refused: GiveCode });
 
 /** Why nothing came of what the browser brought to the keyholder. Nothing is held of it. */
 export type GiveCode =
-  /** No connecting waits for it: the ticket is not one of the keyholder's, was used, or a later one took its place. */
+  /** No connecting waits for it: the ticket is not one of the keyholder's, was used, or a later one took its place; or
+   *  the connection was undone before the sign-in was finished. */
   | "ticket-unknown"
   /** The time to finish ran out. */
   | "ticket-lapsed"
@@ -199,15 +222,18 @@ export type GiveCode =
   | "declined"
   /** What was given is not the address the provider sent the browser to. The ticket still serves. */
   | "address-unreadable"
-  /** What was given cannot be a token: 8 to 8,192 characters, with no space between them. The ticket still serves. */
+  /** What was given cannot be a token, which is 8 to 8,192 letters, digits or signs of ASCII, with no space between them
+   *  and no backslash. The ticket still serves. */
   | "token-malformed"
-  /** The provider would not finish the sign-in: its code was wrong, used or late. */
+  /** The provider would not finish the sign-in: its code was wrong, used or late, or it no longer takes the registration
+   *  an earlier sign-in of this connection made, in whose place the next sign-in makes another. */
   | "sign-in-refused"
   /** The person signed in without allowing what a call needs. */
   | "permission-not-given"
   /** The provider's word on whose account it is did not hold. */
   | "identity-not-proven"
-  /** The sign-in is of another account than the one this connection holds. */
+  /** The sign-in is of another account than the one this connection holds, or held until its token ended. It can be told
+   *  only where the provider's row has an `identity`, and while what is held of the first still opens. */
   | "other-account"
   | RegistrationRefused
   | ProviderUnavailable;
@@ -221,12 +247,15 @@ export type ProviderUnavailable = "provider-unavailable";
 /** No receipt of that kind waits: it was confirmed, lapsed, or is another connection's. */
 export type ReceiptUnknown = "receipt-unknown";
 
+/** What became with the provider of a token no longer used: it confirmed the token withdrawn; it could not be brought to
+ *  confirm, so the person should withdraw it there; it offers no such thing to the keyholder, so likewise; or nothing was
+ *  held. */
+export type Withdrawal = "confirmed" | "not-confirmed" | "not-offered" | "nothing-held";
+
 /** A connection undone. Whatever became of it with the provider, the keyholder holds nothing of it any more. */
 export type Disconnected = {
   readonly ok: true;
-  /** What became of it with the provider: it confirmed the token withdrawn; it could not be brought to confirm, so the
-   *  person should withdraw it there; it offers no such thing to the keyholder, so likewise; or nothing was held. */
-  readonly withdrawn: "confirmed" | "not-confirmed" | "not-offered" | "nothing-held";
+  readonly withdrawn: Withdrawal;
 };
 
 // ---- calling ----
@@ -235,13 +264,13 @@ export type Disconnected = {
  *  text, `null` for none. */
 export type ProviderCall = {
   readonly connection: ConnectionName;
-  readonly route: string;
+  readonly route: RouteName;
   readonly body: string | null;
 };
 
 /** The provider's own answer, as it comes, a refusal of the provider's among them: its status, those of its headers the
- *  row names, and its body, streamed. No header that could carry a credential is given on. Should the answer hold the
- *  token, `***` stands in its place. */
+ *  row names, and its body, streamed. No header that could carry a credential is given on. Should a header or the body
+ *  hold the token, plainly or escaped as JSON escapes it, `***` stands in its place. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export type ProviderAnswer = {
   readonly ok: true;
@@ -255,8 +284,6 @@ export type CallCode =
   /** The connection holds no token. */
   | "not-connected"
   | ConnectionEnd
-  /** What is held does not open: the keyholder's sealing key was changed. The account is to be connected again. */
-  | "token-unreadable"
   /** The provider's row has no such route. */
   | "route-not-offered"
   /** The route takes a body and none was given, or the other way about. */
@@ -303,7 +330,7 @@ export type Refused<Code extends string> = { readonly ok: false; readonly code: 
 export type KeyholderVersion = {
   readonly ok: true;
   readonly build: string | null;
-  readonly providers: readonly { readonly id: string; readonly ways: readonly TokenWay[] }[];
+  readonly providers: readonly { readonly id: ProviderId; readonly ways: readonly TokenWay[] }[];
 };
 
 // ---- the client the main program uses ----
@@ -322,23 +349,26 @@ export type Keyholder = {
   readonly version: () => Promise<KeyholderVersion | Unanswered>;
 
   /** Begins to connect an account, or to connect it again: a token already held serves until the new one is confirmed.
-   *  One begun earlier for the same connection lapses. */
+   *  One begun earlier for the same connection lapses, and a token it brought is dropped as `confirm` says. */
   readonly begin: (request: {
     readonly connection: ConnectionName;
-    readonly provider: string;
+    readonly provider: ProviderId;
     readonly way: TokenWay;
   }) => Promise<
     Begun | Refused<ConnectionMalformed | ProviderUnknown | WayNotOffered | NotRegistered | OtherProvider> | Unanswered
   >;
 
   /** Takes the receipt the browser brought, puts the token it stands for in use in place of any held before, and answers
-   *  what is held. A token not confirmed within 15 minutes is dropped, and withdrawn with its provider where that can be
-   *  done without ending one in use. */
+   *  what is held, and what became of the token `replaced`. A token not confirmed within 15 minutes is dropped. One
+   *  dropped or replaced is withdrawn with its provider where that can be done without ending one in use; where it cannot,
+   *  a replaced one is `left`, to lapse as its provider has it. */
   readonly confirm: (request: {
     readonly connection: ConnectionName;
-    readonly receipt: string;
+    readonly receipt: Receipt;
   }) => Promise<
-    { readonly ok: true; readonly held: Held } | Refused<ConnectionMalformed | ReceiptUnknown> | Unanswered
+    | { readonly ok: true; readonly held: Held; readonly replaced: Withdrawal | "left" }
+    | Refused<ConnectionMalformed | ReceiptUnknown>
+    | Unanswered
   >;
 
   /** Where a connection stands, without asking the provider. */
@@ -368,7 +398,8 @@ export const keyholder: (binding: KeyholderBinding | null | undefined) => Keyhol
 
 /** A provider's registration, as the `REGISTRATIONS` setting gives it: a `client` id the provider issued to this
  *  installation, whose registered return address is `ADDRESS` followed by `returnPath` and the provider's id; or `self`,
- *  by which each person's sign-in registers the installation under `name`. */
+ *  by which each person's sign-in registers the installation under `name`. That registration serves the same connection's
+ *  later sign-ins until the provider no longer takes it or the connection is undone. */
 export type Registration =
   { readonly by: "client"; readonly client: string } | { readonly by: "self"; readonly name: string };
 

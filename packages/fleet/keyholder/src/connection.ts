@@ -1,25 +1,31 @@
 // One connection's own object: it begins and finishes its sign-ins, keeps its token sealed, renews it, and withdraws it.
-// It opens a token only to renew or withdraw it; one it lends to a call leaves it sealed.
+// It opens a token only to renew or withdraw it, to see that it still opens, or to tell it from the one it replaces; one
+// it lends to a call leaves it sealed.
 
 import type {
   ConnectionEnd,
+  ConnectionName,
   ConnectionState,
   GiveCode,
   Held,
+  ProviderId,
   ProviderRow,
   ProviderSignIn,
+  Receipt,
+  Refused,
   TokenWay,
+  Withdrawal,
 } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
 import type { Brought, ConnectionDeps, ConnectionObject, LendCode, Registered } from "./deps.ts";
-import { LAPSE_MS, RENEW_AHEAD_MS, RETRY_MS } from "./limits.ts";
+import { LAPSE_MS, RENEW_AHEAD_MS, RETRY_MS, RETRY_REFUSED_MS } from "./limits.ts";
 import { base64url, digestOf } from "./seal.ts";
 import { type Client, exchange, identify, isToken, pageOf, renew, type Tokens, withdraw } from "./sign-in.ts";
 
 /** A connecting that waits for what the browser will bring. `client` is the id the sign-in was begun with, `null` where
  *  the provider asks for none or will issue one (`issuing`). */
 type Awaited = {
-  readonly provider: string;
+  readonly provider: ProviderId;
   readonly way: TokenWay;
   readonly ticket: string;
   readonly verifier: string;
@@ -34,7 +40,7 @@ type Awaited = {
 /** A token, sealed, with what is known of it. `rest` seals what no call needs: the renewing token, and the account's id
  *  with the provider. */
 type Grant = {
-  readonly provider: string;
+  readonly provider: ProviderId;
   readonly way: TokenWay;
   readonly client: string | null;
   readonly access: string;
@@ -56,8 +62,12 @@ type InUse = Grant & {
   readonly retryAt: number | null;
 };
 
-/** What is left of a connection whose token no longer serves: enough to make it again as the same one. */
-type Ended = Pick<Grant, "provider" | "way" | "client"> & { readonly why: ConnectionEnd };
+/** What is left of a connection whose token no longer serves: enough to know the same account by. */
+type Ended = Pick<Grant, "provider" | "rest"> & { readonly why: ConnectionEnd };
+
+/** The client a provider issued to this connection's own sign-in. It is kept for the next one, or each would leave one
+ *  more registration in the person's account. */
+type Issued = { readonly provider: ProviderId; readonly client: string };
 
 type Renewed = { readonly ok: true } | { readonly ok: false; readonly code: LendCode };
 
@@ -77,8 +87,12 @@ export function connectionOver(
   const given = () => storage.get<Given>("given");
   const inUse = () => storage.get<InUse>("in-use");
   const ended = () => storage.get<Ended>("ended");
+  const issued = () => storage.get<Issued>("issued");
+  /** The digest of the latest connecting's ticket, which stands until another is begun or the connection is undone. A
+   *  sign-in is finished only while it is the latest. */
+  const latest = () => storage.get<string>("latest");
 
-  const rowOf = (provider: string): ProviderRow | undefined => deps.providers.find((row) => row.id === provider);
+  const rowOf = (provider: ProviderId): ProviderRow | undefined => deps.providers.find((row) => row.id === provider);
   const clientOf = ({ provider, client }: Pick<Grant, "provider" | "client">): Client => {
     const registered = settings.registrations.get(provider);
     // A secret belongs to the one client it was issued with, which may not be the one an older token was given to.
@@ -86,11 +100,14 @@ export function connectionOver(
     return { id: client, secret: its ? registered.secret : null };
   };
 
-  /** When an unused sign-in is next renewed, so that it does not lapse: halfway to the end its provider sets. */
+  /** When an unused sign-in is next renewed, so that it does not lapse: halfway to the end its provider sets, and never
+   *  after that end. */
   function dueAt(held: InUse): number | null {
     const idle = rowOf(held.provider)?.signIn?.renew?.idleMs ?? null;
     if (idle === null || !held.renews) return null;
-    return held.retryAt ?? (held.renewedAt ?? held.connectedAt) + idle / 2;
+    const last = held.renewedAt ?? held.connectedAt;
+    const due = held.retryAt ?? last + idle / 2;
+    return due < last + idle ? due : null;
   }
 
   async function setAlarm(): Promise<void> {
@@ -100,12 +117,12 @@ export function connectionOver(
     else await storage.deleteAlarm();
   }
 
-  async function restOf(connection: string, grant: Grant): Promise<Rest | null> {
+  async function restOf(connection: ConnectionName, grant: Pick<Grant, "rest">): Promise<Rest | null> {
     const opened = await sealer.open(connection, "rest", grant.rest);
     return opened === null ? null : (JSON.parse(opened) as Rest);
   }
 
-  async function sealedTokens(connection: string, tokens: Tokens, rest: Rest) {
+  async function sealedTokens(connection: ConnectionName, tokens: Tokens, rest: Rest) {
     return {
       access: await sealer.seal(connection, "access", tokens.access),
       rest: await sealer.seal(connection, "rest", JSON.stringify(rest)),
@@ -118,28 +135,44 @@ export function connectionOver(
   const withdrawTokens = (signIn: ProviderSignIn, client: Client, refresh: string | null, access: string) =>
     withdraw(deps, signIn, client, refresh ?? access, refresh === null ? "access_token" : "refresh_token");
 
-  /** Withdraws the token of a grant that is no longer kept. */
-  async function withdrawGrant(connection: string, grant: Grant) {
+  /** Withdraws a sign-in's tokens that this connection does not use, unless that might end another it has: some
+   *  providers would end both. */
+  async function withdrawUnused(signIn: ProviderSignIn, client: Client, refresh: string | null, access: string) {
+    const beside = (await inUse()) ?? (await given());
+    if (beside !== undefined && signIn.revoke?.apart === false) return "left";
+    return withdrawTokens(signIn, client, refresh, access);
+  }
+
+  /** Withdraws the token of a grant that is no longer kept, by `how`. */
+  async function withdrawGrant<Left extends string>(
+    connection: ConnectionName,
+    grant: Grant,
+    how: (signIn: ProviderSignIn, client: Client, refresh: string | null, access: string) => Promise<Withdrawal | Left>,
+  ): Promise<Withdrawal | Left> {
     const signIn = rowOf(grant.provider)?.signIn;
     // An entered token was not issued to this installation, so it is not the installation's to withdraw.
-    if (!signIn || grant.way === "entered") return "not-offered";
+    if (!signIn || signIn.revoke === null || grant.way === "entered") return "not-offered";
     const rest = await restOf(connection, grant);
     const access = await sealer.open(connection, "access", grant.access);
     if (rest === null || access === null) return "not-confirmed";
-    return withdrawTokens(signIn, clientOf(grant), rest.refresh, access);
+    return how(signIn, clientOf(grant), rest.refresh, access);
   }
 
-  /** Keeps a token that came until its receipt is confirmed, and returns the receipt. */
+  /** Keeps a token that came until its receipt is confirmed, and returns the receipt; or refuses it, where its
+   *  connecting is no longer the latest. */
   async function keep(
-    connection: string,
-    from: Pick<Grant, "provider" | "way" | "client">,
+    connection: ConnectionName,
+    from: Pick<Awaited, "provider" | "way" | "client" | "ticket">,
     tokens: Tokens,
     subject: string | null,
-  ) {
-    const receipt = base64url(random(24));
+  ): Promise<{ readonly ok: true; readonly receipt: Receipt } | Refused<"ticket-unknown">> {
+    const receipt = base64url(random(24)) as Receipt;
     const { provider, way, client } = from;
     const sealed = await sealedTokens(connection, tokens, { refresh: tokens.refresh, subject });
     const digest = await digestOf(receipt);
+    // The connection may have been undone, or another connecting begun, while the provider answered. From this read to
+    // the token's keeping nothing else is waited for.
+    if ((await latest()) !== from.ticket) return refused("ticket-unknown");
     await storage.put<Given>("given", {
       ...{ provider, way, client },
       ...sealed,
@@ -167,37 +200,54 @@ export function connectionOver(
 
   /** Finishes a sign-in whose parameters came: exchanges its code, and proves what it gave. */
   async function finishSignIn(
-    connection: string,
+    connection: ConnectionName,
     waiting: Awaited,
     signIn: ProviderSignIn,
     parameters: Readonly<Record<string, string>>,
-  ): Promise<{ readonly ok: true; readonly receipt: string } | { readonly ok: false; readonly code: GiveCode }> {
+  ): Promise<{ readonly ok: true; readonly receipt: Receipt } | Refused<GiveCode>> {
     if (parameters.error !== undefined) {
       return refused(parameters.error === "access_denied" ? "declined" : "sign-in-refused");
     }
     const code = parameters.code;
-    const issued = signIn.self === null ? undefined : parameters[signIn.self.issuedParameter];
-    const client = waiting.issuing ? (issued ?? null) : waiting.client;
+    const named = signIn.self === null ? undefined : parameters[signIn.self.issuedParameter];
+    const client = waiting.issuing ? named || null : waiting.client;
     // A sign-in begun as one client is never finished as another.
-    if (!code || (waiting.issuing && client === null) || (issued !== undefined && issued !== client)) {
+    if (!code || (waiting.issuing && client === null) || (named !== undefined && named !== client)) {
       return refused("sign-in-refused");
+    }
+    // Kept at once: the provider has made the registration, whatever becomes of this sign-in.
+    if (waiting.issuing && client !== null) {
+      await storage.put<Issued>("issued", { provider: waiting.provider, client });
     }
     const verifier = await sealer.open(connection, "verifier", waiting.verifier);
     if (verifier === null) return refused("ticket-lapsed");
     const as = clientOf({ provider: waiting.provider, client });
     const exchanged = await exchange(deps, signIn, as, { code, verifier, returnTo: waiting.returnTo });
-    if (!exchanged.ok) return exchanged;
+    if (!exchanged.ok) {
+      const forgotten = exchanged.code === "registration-refused" && (await forgetIssued(client));
+      // One issued to an earlier sign-in is not the installation's to mend: the next sign-in registers anew.
+      return forgotten && !waiting.issuing ? refused("sign-in-refused") : exchanged;
+    }
     const { tokens } = exchanged;
 
     const proven = await prove(connection, waiting, signIn, client, tokens);
-    if (proven.ok) return keep(connection, { ...waiting, client }, tokens, proven.subject);
-    later(withdrawTokens(signIn, as, tokens.refresh, tokens.access));
-    return proven;
+    const kept = proven.ok ? await keep(connection, { ...waiting, client }, tokens, proven.subject) : proven;
+    if (kept.ok) return kept;
+    // Another account's tokens are apart from this connection's, and so is the client registered in that account.
+    const apart = kept.code === "other-account";
+    if (apart && waiting.issuing) await forgetIssued(client);
+    later((apart ? withdrawTokens : withdrawUnused)(signIn, as, tokens.refresh, tokens.access));
+    return kept;
+  }
+
+  /** Forgets the client issued to this connection where it is `client`, and returns whether it was. */
+  async function forgetIssued(client: string | null): Promise<boolean> {
+    return (await issued())?.client === client && storage.delete("issued");
   }
 
   /** Whether what a sign-in gave serves this connection: a call's scope, and the same account as before. */
   async function prove(
-    connection: string,
+    connection: ConnectionName,
     waiting: Awaited,
     signIn: ProviderSignIn,
     client: string | null,
@@ -210,15 +260,15 @@ export function connectionOver(
     if (signIn.identity === null) return { ok: true, subject: null } as const;
     const identified = await identify(deps, signIn.identity, tokens.identity, client, waiting.nonce);
     if (!identified.ok) return identified;
-    const held = await inUse();
-    const before = held === undefined ? null : ((await restOf(connection, held))?.subject ?? null);
+    const known = (await inUse()) ?? (await ended());
+    const before = known === undefined ? null : ((await restOf(connection, known))?.subject ?? null);
     return before !== null && before !== identified.subject ? refused("other-account") : identified;
   }
 
   /** The renewal under way, which every caller that needs one shares: a renewing token serves once. */
   let renewing: Promise<Renewed> | null = null;
 
-  function renewOnce(connection: string): Promise<Renewed> {
+  function renewOnce(connection: ConnectionName): Promise<Renewed> {
     if (renewing === null) {
       renewing = renewNow(connection).finally(() => {
         renewing = null;
@@ -229,26 +279,33 @@ export function connectionOver(
     return renewing;
   }
 
-  async function renewNow(connection: string): Promise<Renewed> {
+  async function renewNow(connection: ConnectionName): Promise<Renewed> {
     const held = await inUse();
     const signIn = held && rowOf(held.provider)?.signIn;
     if (!held || !signIn) return refused("not-connected");
     const rest = await restOf(connection, held);
     if (rest === null || rest.refresh === null) return refused("token-unreadable");
-    const answer = await renew(deps, signIn, clientOf(held), rest.refresh);
+    const renewed = await renew(deps, signIn, clientOf(held), rest.refresh);
+    // A client the person's own sign-in was issued is not the installation's to mend: only signing in again is.
+    const gone = !renewed.ok && renewed.code === "registration-refused" && (await forgetIssued(held.client));
+    const answer = gone ? refused("sign-in-ended") : renewed;
     const refresh = answer.ok ? (answer.tokens.refresh ?? rest.refresh) : null;
     const sealed = answer.ok ? await sealedTokens(connection, answer.tokens, { ...rest, refresh }) : null;
+    const known = await sealer.seal(connection, "rest", JSON.stringify({ ...rest, refresh: null } satisfies Rest));
 
     // The connection may have been undone or made again while the provider answered.
     if ((await inUse())?.serial !== held.serial) {
-      if (answer.ok) later(withdrawTokens(signIn, clientOf(held), refresh, answer.tokens.access));
+      if (answer.ok) later(withdrawUnused(signIn, clientOf(held), refresh, answer.tokens.access));
       return { ok: true };
     }
     if (sealed !== null) {
       const renewedAt = now();
       await storage.put<InUse>("in-use", { ...held, ...sealed, serial: serial(), renewedAt, retryAt: null });
     } else if (!answer.ok && answer.code === "sign-in-ended") {
-      await end(held, "sign-in-ended");
+      await Promise.all([
+        storage.delete("in-use"),
+        storage.put<Ended>("ended", { provider: held.provider, rest: known, why: "sign-in-ended" }),
+      ]);
     }
     await setAlarm();
     return answer.ok ? { ok: true } : answer;
@@ -256,15 +313,11 @@ export function connectionOver(
 
   const serial = () => base64url(random(12));
 
-  async function end({ provider, way, client }: InUse, why: ConnectionEnd): Promise<void> {
-    await Promise.all([storage.delete("in-use"), storage.put<Ended>("ended", { provider, way, client, why })]);
-  }
-
   /** The address a sign-in returns to, and the client it is begun as. */
   function begunAs(
     signIn: ProviderSignIn,
     registered: Registered | undefined,
-    provider: string,
+    provider: ProviderId,
     before: string | null,
   ) {
     const here = `${settings.address}${workerConfiguration.returnPath}${provider}`;
@@ -272,7 +325,6 @@ export function connectionOver(
     if (registered?.by === "client") return { client: registered.client, issuing: false, returnTo: here, name: null };
     if (signIn.self === null || registered === undefined) return null;
     const { returnTo } = signIn.self;
-    // A person's own registration is kept for the next sign-in, or each would leave one more in their account.
     if (before !== null) return { client: before, issuing: false, returnTo, name: null };
     return { client: null, issuing: true, returnTo, name: registered.name };
   }
@@ -283,22 +335,30 @@ export function connectionOver(
       if (row === undefined) return refused("provider-unknown");
       const { signIn } = row;
       if (!row.ways.includes(way) || (way === "sign-in" && signIn === null)) return refused("way-not-offered");
-      const before = (await inUse()) ?? (await ended());
-      if (before !== undefined && before.provider !== provider) return refused("other-provider");
-
       const ticket = await sealer.ticket(connection);
       const verifier = base64url(random(32));
       const nonce = base64url(random(24));
+      const [digest, challenge, sealedVerifier, host] = await Promise.all([
+        digestOf(ticket),
+        digestOf(verifier),
+        sealer.seal(connection, "verifier", verifier),
+        sealer.host(),
+      ]);
+
+      // From these reads to what is kept nothing but storage is waited for, so no confirming comes between.
+      const [held, over, came, own] = await Promise.all([inUse(), ended(), given(), issued()]);
+      const before = held ?? over;
+      if (before !== undefined && before.provider !== provider) return refused("other-provider");
       const lapsesAt = now() + LAPSE_MS;
       const registered = settings.registrations.get(provider);
-      const as =
-        way === "entered" || signIn === null ? null : begunAs(signIn, registered, provider, before?.client ?? null);
+      const client = own?.provider === provider ? own.client : null;
+      const as = way === "entered" || signIn === null ? null : begunAs(signIn, registered, provider, client);
       if (way === "sign-in" && as === null) return refused("not-registered");
       const ends = as === null ? null : as.returnTo.startsWith(settings.address) ? "returned" : "address-pasted";
       const waiting: Awaited = {
         ...{ provider, way, nonce, ends, lapsesAt },
-        ticket: await digestOf(ticket),
-        verifier: await sealer.seal(connection, "verifier", verifier),
+        ticket: digest,
+        verifier: sealedVerifier,
         client: as?.client ?? null,
         issuing: as?.issuing ?? false,
         returnTo: as?.returnTo ?? "",
@@ -310,13 +370,17 @@ export function connectionOver(
               client: as.issuing ? (signIn.self?.client ?? null) : as.client,
               returnTo: as.returnTo,
               state: ticket,
-              challenge: await digestOf(verifier),
+              challenge,
               nonce,
               nameHint: as.name,
-              host: await sealer.host(),
+              host,
             });
-      await Promise.all([storage.put("awaited", waiting), storage.put("name", connection)]);
+      await Promise.all([
+        storage.put({ awaited: waiting, latest: digest, name: connection }),
+        ...(came === undefined ? [] : [storage.delete("given")]),
+      ]);
       await setAlarm();
+      if (came !== undefined) later(withdrawGrant(connection, came, withdrawUnused));
       return { ok: true, ticket, lapsesAt: iso(lapsesAt), page, ends };
     },
 
@@ -343,22 +407,26 @@ export function connectionOver(
       return finishSignIn(connection, waiting, signIn, parameters);
     },
 
-    async confirm(receipt) {
+    async confirm(connection, receipt) {
       const digest = await digestOf(receipt);
-      const came = await given();
+      const [came, before] = await Promise.all([given(), inUse()]);
       if (came === undefined || came.receipt !== digest || came.lapsesAt <= now()) return refused("receipt-unknown");
       const { receipt: _, lapsesAt: __, ...grant } = came;
       const held: InUse = { ...grant, serial: serial(), connectedAt: now(), renewedAt: null, retryAt: null };
       await Promise.all([storage.put("in-use", held), storage.delete(["given", "ended"])]);
       await setAlarm();
-      return { ok: true, held: heldOf(held) };
+      const replacing =
+        before === undefined ? Promise.resolve("nothing-held" as const) : replaced(connection, before, held);
+      // The new token is in use already, so the caller's leaving must not leave the old one behind.
+      later(replacing);
+      return { ok: true, held: heldOf(held), replaced: await replacing };
     },
 
-    async state(): Promise<ConnectionState> {
+    async state(connection): Promise<ConnectionState> {
       const [held, over, waiting, came] = await Promise.all([inUse(), ended(), awaited(), given()]);
       if (held !== undefined) {
-        if (held.renews || held.endsAt === null || held.endsAt > now()) return { state: "held", held: heldOf(held) };
-        return { state: "ended", provider: held.provider, why: "token-lapsed" };
+        const why = await endOf(connection, held);
+        return why === null ? { state: "held", held: heldOf(held) } : { state: "ended", provider: held.provider, why };
       }
       if (over !== undefined) return { state: "ended", provider: over.provider, why: over.why };
       const open = [waiting, came].some((each) => each !== undefined && each.lapsesAt > now());
@@ -388,22 +456,21 @@ export function connectionOver(
       const [held, came] = await Promise.all([inUse(), given()]);
       await Promise.all([storage.deleteAll(), storage.deleteAlarm()]);
       const grants = [held, came].filter((grant) => grant !== undefined);
-      const withdrawn = await Promise.all(grants.map((grant) => withdrawGrant(connection, grant)));
+      const withdrawn = await Promise.all(grants.map((grant) => withdrawGrant(connection, grant, withdrawTokens)));
       const worst = (["not-confirmed", "not-offered", "confirmed"] as const).find((each) => withdrawn.includes(each));
       return { ok: true, withdrawn: worst ?? "nothing-held" };
     },
 
     async alarm() {
       // The platform does not tell an alarm the object's name.
-      const connection = await storage.get<string>("name");
+      const connection = await storage.get<ConnectionName>("name");
       if (connection === undefined) return;
       const [waiting, came] = await Promise.all([awaited(), given()]);
       if (waiting !== undefined && waiting.lapsesAt <= now()) await storage.delete("awaited");
       if (came !== undefined && came.lapsesAt <= now()) {
         await storage.delete("given");
-        // Withdrawn, since whoever signed in may not know of it; but not beside a token in use, which some providers
-        // would end with it.
-        if ((await inUse()) === undefined) await withdrawGrant(connection, came);
+        // Withdrawn, since whoever signed in may not know of it.
+        await withdrawGrant(connection, came, withdrawUnused);
       }
       const held = await inUse();
       const due = held && dueAt(held);
@@ -411,12 +478,28 @@ export function connectionOver(
         const renewed = await renewOnce(connection);
         const still = await inUse();
         if (!renewed.ok && still?.serial === held.serial) {
-          await storage.put<InUse>("in-use", { ...still, retryAt: now() + RETRY_MS });
+          const wait = renewed.code === "provider-unavailable" ? RETRY_MS : RETRY_REFUSED_MS;
+          await storage.put<InUse>("in-use", { ...still, retryAt: now() + wait });
         }
       }
       await setAlarm();
     },
   };
+
+  /** Why the token in use no longer serves, or `null` where it does. */
+  async function endOf(connection: ConnectionName, held: InUse): Promise<ConnectionEnd | null> {
+    if (!held.renews && held.endsAt !== null && held.endsAt <= now()) return "token-lapsed";
+    return (await sealer.open(connection, "access", held.access)) === null ? "token-unreadable" : null;
+  }
+
+  /** Withdraws the token that another took the place of, unless they are one and the same, given again. */
+  async function replaced(connection: ConnectionName, before: InUse, held: InUse) {
+    const [old, current] = await Promise.all(
+      [before, held].map(({ access }) => sealer.open(connection, "access", access)),
+    );
+    if (old !== null && old === current) return "nothing-held";
+    return withdrawGrant(connection, before, withdrawUnused);
+  }
 
   function heldOf({ provider, way, connectedAt, renewedAt, endsAt, renews }: InUse): Held {
     return {

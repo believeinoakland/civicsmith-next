@@ -10,9 +10,11 @@ import type {
   Held,
   NotRegistered,
   OtherProvider,
+  ProviderId,
   ProviderRow,
   ProviderUnavailable,
   ProviderUnknown,
+  Receipt,
   ReceiptUnknown,
   Refused,
   Registration,
@@ -20,6 +22,7 @@ import type {
   SettingName,
   TokenWay,
   WayNotOffered,
+  Withdrawal,
 } from "../contract.ts";
 import type { Bytes, Sealer } from "./seal.ts";
 
@@ -43,7 +46,7 @@ export type Installed =
 /** What the browser brought: the parameters the provider returned it with, to the return address of the provider named;
  *  or what the person gave by the form. */
 export type Brought =
-  | { readonly by: "return"; readonly provider: string; readonly parameters: Readonly<Record<string, string>> }
+  | { readonly by: "return"; readonly provider: ProviderId; readonly parameters: Readonly<Record<string, string>> }
   | { readonly by: "form"; readonly given: string };
 
 /** A connecting begun, as the connection's own object answers it. */
@@ -58,29 +61,34 @@ export type Opened = {
 /** A token to call with, still sealed. `serial` changes with every token a connection is given. */
 export type Lent = {
   readonly ok: true;
-  readonly provider: string;
+  readonly provider: ProviderId;
   readonly access: string;
   readonly serial: string;
   readonly renewable: boolean;
 };
 
-export type LendCode = "not-connected" | "token-unreadable" | ConnectionEnd | RegistrationRefused | ProviderUnavailable;
+export type LendCode = "not-connected" | ConnectionEnd | RegistrationRefused | ProviderUnavailable;
 
 /** One connection, which keeps its own secrets. No answer of it holds one opened: what is lent is opened only by the
  *  code that makes the call. */
 export type ConnectionObject = {
   begin(
     connection: ConnectionName,
-    provider: string,
+    provider: ProviderId,
     way: TokenWay,
   ): Promise<Opened | Refused<ProviderUnknown | WayNotOffered | NotRegistered | OtherProvider>>;
   finish(
     connection: ConnectionName,
     ticket: string,
     brought: Brought,
-  ): Promise<{ readonly ok: true; readonly receipt: string } | Refused<GiveCode>>;
-  confirm(receipt: string): Promise<{ readonly ok: true; readonly held: Held } | Refused<ReceiptUnknown>>;
-  state(): Promise<ConnectionState>;
+  ): Promise<{ readonly ok: true; readonly receipt: Receipt } | Refused<GiveCode>>;
+  confirm(
+    connection: ConnectionName,
+    receipt: Receipt,
+  ): Promise<
+    { readonly ok: true; readonly held: Held; readonly replaced: Withdrawal | "left" } | Refused<ReceiptUnknown>
+  >;
+  state(connection: ConnectionName): Promise<ConnectionState>;
   /** Lends the token, renewed first where its end is near, or where the provider did not take the one of the serial
    *  `untaken`. */
   lend(connection: ConnectionName, untaken: string | null): Promise<Lent | Refused<LendCode>>;

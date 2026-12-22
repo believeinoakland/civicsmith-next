@@ -4,7 +4,7 @@ import type { SettingName } from "../contract.ts";
 import type { Installed, Registered } from "./deps.ts";
 import { SEALING_KEY_MIN } from "./limits.ts";
 import { type Bytes, sealer } from "./seal.ts";
-import { fieldsOf, isFields } from "./wire.ts";
+import { type Fields, fieldsOf, isFields } from "./wire.ts";
 
 export type GivenSettings = { readonly [Name in Exclude<SettingName, "CONNECTIONS">]?: string };
 
@@ -14,8 +14,11 @@ function secureUrl(value: string | undefined): URL | null {
   return url?.protocol === "https:" && url.username === "" && url.password === "" && url.hash === "" ? url : null;
 }
 
-function registrationOf(value: unknown, secret: unknown): Registered | null {
-  if (!isFields(value) || (secret !== undefined && typeof secret !== "string")) return null;
+const isTexts = (fields: Fields): fields is Readonly<Record<string, string>> =>
+  Object.values(fields).every((value) => typeof value === "string");
+
+function registrationOf(value: unknown, secret: string | undefined): Registered | null {
+  if (!isFields(value)) return null;
   const { by, client, name } = value;
   if (by === "client" && typeof client === "string" && client !== "") return { by, client, secret: secret ?? null };
   return by === "self" && typeof name === "string" && name !== "" ? { by, name, secret: null } : null;
@@ -30,7 +33,7 @@ export function settingsOf(given: GivenSettings, random: (length: number) => Byt
   const returnTo = secureUrl(given.RETURN_TO);
   if (returnTo === null) return lacking("RETURN_TO");
   const secrets = fieldsOf(given.CLIENT_SECRETS || "{}");
-  if (secrets === null) return lacking("CLIENT_SECRETS");
+  if (secrets === null || !isTexts(secrets)) return lacking("CLIENT_SECRETS");
   const registrations = new Map<string, Registered>();
   const named = fieldsOf(given.REGISTRATIONS || "{}");
   if (named === null) return lacking("REGISTRATIONS");

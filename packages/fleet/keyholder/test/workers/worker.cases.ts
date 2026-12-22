@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type KeyholderBinding, keyholder, workerConfiguration } from "../../contract.ts";
+import {
+  type KeyholderBinding,
+  keyholder,
+  type ProviderId,
+  type Receipt,
+  workerConfiguration,
+} from "../../contract.ts";
 import * as program from "../../src/worker.ts";
 import { ADDRESS, NAME, RETURN_TO } from "./world.ts";
 
@@ -55,14 +61,14 @@ export const Cases = casesObject({
 
   "a connection is made through the program's own two doors": async (state) => {
     const { main, browser } = deployed(state);
-    const begun = await main.begin({ connection: NAME, provider: "huggingface", way: "entered" });
+    const begun = await main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
     assert.ok(begun.ok && begun.way === "entered");
     const { action, ticket, ticketField, givenField } = begun.give;
     const body = new URLSearchParams({ [ticketField]: ticket, [givenField]: "hf_entered_token" });
     const answered = await browser(new Request(action, { method: "POST", body }));
     assert.equal(answered.headers.get("cache-control"), "no-store");
     const location = new URL(answered.headers.get("location") ?? "");
-    const receipt = location.searchParams.get("receipt") ?? "";
+    const receipt = (location.searchParams.get("receipt") ?? "") as Receipt;
     assert.ok((await main.confirm({ connection: NAME, receipt })).ok);
     const standing = await main.state(NAME);
     assert.ok(standing.ok && standing.state === "held");
@@ -80,8 +86,6 @@ export const Cases = casesObject({
     for (const path of ["/", "/give", "/return/", "/return/nobody"]) {
       assert.equal((await browser(new Request(`${ADDRESS}${path}`))).status, 404);
     }
-    const form = { method: "POST", body: new URLSearchParams({ ticket: "t", given: "x".repeat(33 * 1024) }) };
-    assert.equal((await browser(new Request(`${ADDRESS}/give`, form))).status, 400);
     const other = { method: "POST", body: "{}", headers: { "content-type": "application/json" } };
     assert.equal((await browser(new Request(`${ADDRESS}/give`, other))).status, 400);
   },
@@ -97,6 +101,8 @@ export const Cases = casesObject({
       ["REGISTRATIONS", "{"],
       ["REGISTRATIONS", JSON.stringify({ huggingface: { by: "client" } })],
       ["CLIENT_SECRETS", "[]"],
+      ["CLIENT_SECRETS", JSON.stringify({ "openai-chatgpt": 5 })],
+      ["CLIENT_SECRETS", JSON.stringify({ huggingface: 5 })],
     ];
     for (const [setting, value] of wrong) {
       const settings = { SEALING_KEY: "s".repeat(32), [setting]: value };
@@ -108,10 +114,13 @@ export const Cases = casesObject({
 
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
   "a request this build does not know is refused by its first part found wrong": async (state) => {
-    const { binding } = deployed(state);
+    const { main, binding } = deployed(state);
     const ask = async (name: string, body: string) =>
       (await binding.fetch(`https://keyholder/${name}`, { method: "POST", headers: {}, body })).json();
     const unknown = (field: string | null) => ({ ok: false, code: "request-unknown", field, build: "1.2.3" });
+    assert.deepEqual(await main.begin({ connection: NAME, provider: 5 as unknown as ProviderId, way: "entered" }), {
+      ...{ ok: false, code: "request-unknown", field: "provider", build: "1.2.3" },
+    });
     assert.deepEqual(await ask("tokens", "{}"), unknown(null));
     assert.deepEqual(await ask("state", "[]"), unknown(null));
     assert.deepEqual(

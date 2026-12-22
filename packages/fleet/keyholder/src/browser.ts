@@ -1,7 +1,7 @@
 // The keyholder's public address: what a browser brings from a provider's page, or from the form a person fills in. It
 // serves no page and answers no token. Every answer sends the browser on to the main program, or is empty.
 
-import type { GiveCode, Returned } from "../contract.ts";
+import type { GiveCode, ProviderRow, Returned } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
 import type { Brought, Deps, Settings } from "./deps.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
@@ -27,10 +27,11 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
   const { pathname, searchParams } = new URL(request.url);
   const { returnPath } = workerConfiguration;
   if (request.method === "GET" && pathname.startsWith(returnPath)) {
-    const provider = pathname.slice(returnPath.length);
-    if (!deps.providers.some((row) => row.id === provider)) return empty(404);
+    const row = deps.providers.find(({ id }) => id === pathname.slice(returnPath.length));
+    if (row === undefined) return empty(404);
     const parameters = Object.fromEntries(searchParams);
-    return finish(deps, settings, parameters.state ?? "", { by: "return", provider, parameters });
+    if (isDeclinedUnnamed(row, parameters)) return onward(settings, { refused: "declined" });
+    return finish(deps, settings, parameters.state ?? "", { by: "return", provider: row.id, parameters });
   }
   if (request.method === "POST" && pathname === GIVE_PATH) {
     const form = await formOf(request);
@@ -40,7 +41,15 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
   return empty(404);
 }
 
-/** Reads a plain form, no more of it than one may hold; `null` for anything else. */
+/** Whether a return is that of a person who declined at a provider that then leaves `state` out, so that nothing says
+ *  which connecting they declined. */
+function isDeclinedUnnamed({ signIn }: ProviderRow, { state, code, error }: Readonly<Record<string, string>>): boolean {
+  if (signIn === null || signIn.authorize.declinedWithState || state !== undefined || code !== undefined) return false;
+  return error === undefined || error === "access_denied";
+}
+
+/** Reads a plain form, or `null` for anything else. Of one longer than a form may be, it gives the ticket, which comes
+ *  first, and nothing for what was given, which is then refused as any other slip. */
 async function formOf(request: Request): Promise<URLSearchParams | null> {
   const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (type !== "application/x-www-form-urlencoded" || request.body === null) return null;
@@ -49,8 +58,11 @@ async function formOf(request: Request): Promise<URLSearchParams | null> {
   let read = 0;
   for await (const chunk of request.body as ReadableStream<Uint8Array>) {
     read += chunk.length;
-    if (read > FORM_MAX_BYTES) return null;
-    text += decoder.decode(chunk, { stream: true });
+    text += decoder.decode(chunk.subarray(0, FORM_MAX_BYTES - read + chunk.length), { stream: true });
+    if (read > FORM_MAX_BYTES) {
+      const ticket = new URLSearchParams(text).get(FORM.ticket);
+      return new URLSearchParams({ [FORM.ticket]: ticket ?? "" });
+    }
   }
   return new URLSearchParams(text + decoder.decode());
 }

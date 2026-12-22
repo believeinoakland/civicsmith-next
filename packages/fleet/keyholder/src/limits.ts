@@ -15,6 +15,8 @@ export const LAPSE_MS = 15 * MINUTE;
 export const RENEW_AHEAD_MS = 5 * MINUTE;
 /** How long after a provider failed to answer the keyholder tries again by itself. */
 export const RETRY_MS = 60 * MINUTE;
+/** The same, where a renewal failed for what only the installation can mend. */
+export const RETRY_REFUSED_MS = 24 * 60 * MINUTE;
 /** How long a provider's sign-in service is waited for. Calls to an AI are not limited: the caller ends them. */
 export const SIGN_IN_WAIT_MS = 30_000;
 

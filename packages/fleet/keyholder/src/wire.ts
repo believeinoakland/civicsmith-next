@@ -1,5 +1,7 @@
 // What the client and the keyholder's side of the binding agree on, whichever build each is.
 
+import type { ConnectionName } from "../contract.ts";
+
 /** The header that says who an answer over the binding is from. The keyholder sets it on every answer, so an answer
  *  without it is the platform's. */
 export const ANSWERED_BY = "x-keyholder-answer";
@@ -26,5 +28,5 @@ export function fieldsOf(text: string): Fields | null {
   }
 }
 
-export const isConnectionName = (value: unknown): value is string =>
+export const isConnectionName = (value: unknown): value is ConnectionName =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);

@@ -6,13 +6,13 @@ import type {
   CallCode,
   ConnectionEnd,
   ConnectionMalformed,
-  Disconnected,
   GiveForm,
   Held,
   Keyholder,
   KeyholderBinding,
   NotRegistered,
   OtherProvider,
+  ProviderId,
   ProviderUnknown,
   ReceiptUnknown,
   Refused,
@@ -20,6 +20,7 @@ import type {
   TokenWay,
   Unanswered,
   WayNotOffered,
+  Withdrawal,
 } from "../contract.ts";
 import { ANSWERED_BY, type Fields, fieldsOf, isFields, KEYHOLDER, PROVIDER, type RequestName } from "./wire.ts";
 
@@ -36,12 +37,15 @@ const BEGIN: Table<ConnectionMalformed | ProviderUnknown | WayNotOffered | NotRe
   "other-provider": true,
 };
 const CONFIRM: Table<ConnectionMalformed | ReceiptUnknown> = { ...CONNECTION, "receipt-unknown": true };
-const ENDS: Table<ConnectionEnd> = { "sign-in-ended": true, "token-lapsed": true };
+const ENDS: Table<ConnectionEnd> = {
+  "sign-in-ended": true,
+  "token-lapsed": true,
+  "token-unreadable": true,
+};
 const CALL: Table<ConnectionMalformed | CallCode> = {
   ...CONNECTION,
   ...ENDS,
   "not-connected": true,
-  "token-unreadable": true,
   "route-not-offered": true,
   "body-mismatch": true,
   "body-too-large": true,
@@ -50,12 +54,13 @@ const CALL: Table<ConnectionMalformed | CallCode> = {
   "provider-unavailable": true,
 };
 const WAYS: Table<TokenWay> = { "sign-in": true, entered: true };
-const WITHDRAWN: Table<Disconnected["withdrawn"]> = {
+const WITHDRAWN: Table<Withdrawal> = {
   confirmed: true,
   "not-confirmed": true,
   "not-offered": true,
   "nothing-held": true,
 };
+const REPLACED: Table<Withdrawal | "left"> = { ...WITHDRAWN, left: true };
 const SETTINGS: Table<SettingName> = {
   ADDRESS: true,
   CLIENT_SECRETS: true,
@@ -68,6 +73,7 @@ const SETTINGS: Table<SettingName> = {
 const among = <Code extends string>(table: Table<Code>, value: unknown): value is Code =>
   typeof value === "string" && Object.hasOwn(table, value);
 const isText = (value: unknown): value is string => typeof value === "string";
+const isProvider = (value: unknown): value is ProviderId => isText(value);
 const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
 
 const ABSENT: Unanswered = { ok: false, code: "keyholder-absent" };
@@ -90,7 +96,11 @@ function refusal<Code extends string>(answer: Fields, codes: Table<Code>): Refus
 function heldOf(value: unknown): Held | null {
   if (!isFields(value)) return null;
   const { provider, way, connectedAt, renewedAt, endsAt } = value;
-  return isText(provider) && among(WAYS, way) && isText(connectedAt) && isTextOrNull(renewedAt) && isTextOrNull(endsAt)
+  return isProvider(provider) &&
+    among(WAYS, way) &&
+    isText(connectedAt) &&
+    isTextOrNull(renewedAt) &&
+    isTextOrNull(endsAt)
     ? { provider, way, connectedAt, renewedAt, endsAt }
     : null;
 }
@@ -159,7 +169,7 @@ export function keyholder(binding: KeyholderBinding | null | undefined): Keyhold
         if (!isTextOrNull(build) || !Array.isArray(providers)) return null;
         const served = [];
         for (const each of providers as unknown[]) {
-          if (!isFields(each) || !isText(each.id) || !Array.isArray(each.ways)) return null;
+          if (!isFields(each) || !isProvider(each.id) || !Array.isArray(each.ways)) return null;
           // A way this build does not know is one it cannot begin, so it is left out and not refused.
           served.push({ id: each.id, ways: each.ways.filter((way) => among(WAYS, way)) });
         }
@@ -172,14 +182,15 @@ export function keyholder(binding: KeyholderBinding | null | undefined): Keyhold
     confirm: async ({ connection, receipt }) =>
       own(await ask("confirm", { connection, receipt }), CONFIRM, (answer) => {
         const held = heldOf(answer.held);
-        return held && { ok: true as const, held };
+        const { replaced } = answer;
+        return held && among(REPLACED, replaced) ? { ok: true as const, held, replaced } : null;
       }),
 
     state: async (connection) =>
       own(await ask("state", { connection }), CONNECTION, ({ state, held, provider, why }) => {
         if (state === "absent" || state === "awaited") return { ok: true as const, state };
         if (state === "ended") {
-          return isText(provider) && among(ENDS, why) ? { ok: true as const, state, provider, why } : null;
+          return isProvider(provider) && among(ENDS, why) ? { ok: true as const, state, provider, why } : null;
         }
         const read = state === "held" ? heldOf(held) : null;
         return read && { ok: true as const, state: "held" as const, held: read };

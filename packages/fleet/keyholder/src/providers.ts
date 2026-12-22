@@ -1,10 +1,15 @@
-// The providers the keyholder serves, as data. Each fact is the provider's own, from the page named above its row, read
-// 22 December 2026. A provider with a program of its own connects through that program and has no row here; neither has
-// one whose published words stand against this use.
+// The providers the keyholder serves, as data. Each fact is the provider's own, from the page named above its row. A
+// provider with a program of its own connects through that program and has no row here.
 
-import type { ProviderRow } from "../contract.ts";
+import type { ProviderId, ProviderRoute, ProviderRow, RouteName } from "../contract.ts";
 
 const DAY = 86_400_000;
+
+const route = (name: string, method: ProviderRoute["method"], url: string): ProviderRoute => ({
+  name: name as RouteName,
+  method,
+  url,
+});
 
 /** What an answer may say of itself beside its kind, whoever the provider: when to ask again, and its own reference. */
 const COMMON_HEADERS = ["content-type", "retry-after", "retry-after-ms", "x-request-id"] as const;
@@ -17,12 +22,12 @@ const RATE_HEADERS = ["limit", "remaining", "reset"].flatMap((figure) => [
 // https://developers.openai.com/siwc/token-sharing-open-source/sign-in, with its pages on accounts and sessions, tokens,
 // errors, and models and inference.
 const chatgpt: ProviderRow = {
-  id: "openai-chatgpt",
+  id: "openai-chatgpt" as ProviderId,
   ways: ["sign-in"],
   credential: { header: "authorization", prefix: "Bearer " },
   routes: [
-    { name: "responses", method: "POST", url: "https://api.openai.com/v1/responses" },
-    { name: "models", method: "GET", url: "https://api.openai.com/v1/models" },
+    route("responses", "POST", "https://api.openai.com/v1/responses"),
+    route("models", "GET", "https://api.openai.com/v1/models"),
   ],
   answerHeaders: [...COMMON_HEADERS, ...RATE_HEADERS, "openai-processing-ms"],
   signIn: {
@@ -31,6 +36,7 @@ const chatgpt: ProviderRow = {
       url: "https://auth.openai.com/api/accounts/authorize",
       returnParameter: "redirect_uri",
       parameters: { response_type: "code", resource: "https://api.openai.com/v1" },
+      declinedWithState: true,
     },
     exchange: {
       url: "https://auth.openai.com/api/accounts/oauth/token",
@@ -51,7 +57,8 @@ const chatgpt: ProviderRow = {
       ],
       idleMs: 30 * DAY,
     },
-    revoke: { listedAt: "https://auth.openai.com/.well-known/openid-configuration" },
+    // Its pages do not say whether ending one sign-in of an account leaves the account's others.
+    revoke: { listedAt: "https://auth.openai.com/.well-known/openid-configuration", apart: false },
     identity: { issuer: "https://auth.openai.com", keys: "https://auth.openai.com/.well-known/jwks.json" },
     self: {
       client: "dynamic_agent_client",
@@ -66,18 +73,23 @@ const chatgpt: ProviderRow = {
 // https://openrouter.ai/docs/guides/overview/auth/oauth. The sign-in gives a key of the person's own, which lasts until
 // they end it or the end they chose for it.
 const openrouter: ProviderRow = {
-  id: "openrouter",
+  id: "openrouter" as ProviderId,
   ways: ["sign-in"],
   credential: { header: "authorization", prefix: "Bearer " },
   routes: [
-    { name: "chat-completions", method: "POST", url: "https://openrouter.ai/api/v1/chat/completions" },
-    { name: "responses", method: "POST", url: "https://openrouter.ai/api/v1/responses" },
-    { name: "models", method: "GET", url: "https://openrouter.ai/api/v1/models" },
+    route("chat-completions", "POST", "https://openrouter.ai/api/v1/chat/completions"),
+    route("responses", "POST", "https://openrouter.ai/api/v1/responses"),
+    route("models", "GET", "https://openrouter.ai/api/v1/models"),
   ],
   answerHeaders: [...COMMON_HEADERS],
   signIn: {
     registration: "none",
-    authorize: { url: "https://openrouter.ai/auth", returnParameter: "callback_url", parameters: {} },
+    authorize: {
+      url: "https://openrouter.ai/auth",
+      returnParameter: "callback_url",
+      parameters: {},
+      declinedWithState: false,
+    },
     exchange: {
       url: "https://openrouter.ai/api/v1/auth/keys",
       body: "json",
@@ -95,12 +107,12 @@ const openrouter: ProviderRow = {
 
 // https://huggingface.co/docs/hub/oauth and https://huggingface.co/docs/inference-providers.
 const huggingface: ProviderRow = {
-  id: "huggingface",
+  id: "huggingface" as ProviderId,
   ways: ["sign-in", "entered"],
   credential: { header: "authorization", prefix: "Bearer " },
   routes: [
-    { name: "chat-completions", method: "POST", url: "https://router.huggingface.co/v1/chat/completions" },
-    { name: "models", method: "GET", url: "https://router.huggingface.co/v1/models" },
+    route("chat-completions", "POST", "https://router.huggingface.co/v1/chat/completions"),
+    route("models", "GET", "https://router.huggingface.co/v1/models"),
   ],
   answerHeaders: [...COMMON_HEADERS],
   signIn: {
@@ -109,6 +121,7 @@ const huggingface: ProviderRow = {
       url: "https://huggingface.co/oauth/authorize",
       returnParameter: "redirect_uri",
       parameters: { response_type: "code" },
+      declinedWithState: true,
     },
     exchange: {
       url: "https://huggingface.co/oauth/token",
@@ -119,7 +132,7 @@ const huggingface: ProviderRow = {
     scopes: ["inference-api"],
     needs: "inference-api",
     renew: { parameters: { grant_type: "refresh_token" }, endedCodes: [], idleMs: null },
-    revoke: { at: "https://huggingface.co/oauth/revoke" },
+    revoke: { at: "https://huggingface.co/oauth/revoke", apart: true },
     identity: null,
     self: null,
   },

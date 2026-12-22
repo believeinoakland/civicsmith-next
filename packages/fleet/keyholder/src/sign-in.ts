@@ -25,9 +25,13 @@ type Given<Code extends string> =
 
 const UNAVAILABLE = { ok: false, code: "provider-unavailable" } as const;
 
-/** Whether text could be a token: printable, without a space. */
+/** Whether text could be a token: printable, without a space; and without a backslash, which no bearer token has and by
+ *  which one repeated inside JSON is known (`withhold.ts`). */
 export const isToken = (value: unknown): value is string =>
-  typeof value === "string" && value.length >= TOKEN_MIN && value.length <= TOKEN_MAX && /^[\x21-\x7e]+$/.test(value);
+  typeof value === "string" &&
+  value.length >= TOKEN_MIN &&
+  value.length <= TOKEN_MAX &&
+  /^[\x21-\x5b\x5d-\x7e]+$/.test(value);
 
 const isClientRefusal = (code: string | null) => code === "invalid_client" || code === "unauthorized_client";
 

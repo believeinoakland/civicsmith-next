@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import type { ConnectionName, RouteName } from "../../contract.ts";
 import { CLIENT, DAY, event, HOUR, HUGGING, MINUTE, NAME, TOKEN_ENDPOINT, worldOf } from "./world.ts";
 
 const CHATGPT = "openai-chatgpt";
@@ -40,13 +41,13 @@ export const Cases = casesObject({
       "x-request-id": "r1",
       "set-cookie": "session=1",
       authorization: "Bearer other",
+      "cache-control": "private",
       "x-new": "1",
     };
     world.next(() => new Response(readable, { headers }));
     const answer = await world.ask();
     assert.ok(answer.ok && answer.body);
-    const { "cache-control": _, ...given } = answer.headers;
-    assert.deepEqual(given, { "content-type": "text/event-stream", "x-request-id": "r1" });
+    assert.deepEqual(answer.headers, { "content-type": "text/event-stream", "x-request-id": "r1" });
     const reader = answer.body.getReader();
     for (const part of ["data: one\n\n", "data: two\n\n"]) {
       // Each part is read before the next is written, so one that was held back would never come.
@@ -68,7 +69,7 @@ export const Cases = casesObject({
     const { answer, text } = await world.called();
     assert.equal(answer.status, 400);
     assert.equal(text, "Incorrect key provided: ***.");
-    assert.equal(answer.headers["x-request-id"], undefined);
+    assert.equal(answer.headers["x-request-id"], "for ***");
   },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -202,7 +203,11 @@ export const Cases = casesObject({
     assert.equal(await world.code("models", "{}"), "body-mismatch");
     assert.equal(await world.code("responses", null), "body-mismatch");
     assert.equal(await world.code("responses", "é".repeat(16 * 1024 * 1024 + 1)), "body-too-large");
-    const answer = await world.main.call({ connection: "a/b", route: "models", body: null });
+    const answer = await world.main.call({
+      connection: "a/b" as ConnectionName,
+      route: "models" as RouteName,
+      body: null,
+    });
     assert.ok(!answer.ok && answer.code === "connection-malformed");
     assert.equal(world.seen.length, before);
   },
@@ -268,5 +273,46 @@ export const Cases = casesObject({
     answered.happen();
     await left;
     assert.equal((await world.called()).token, "access-kept");
+  },
+
+  "calls refused at once for one token share its renewal": async (state) => {
+    const world = await worldOf(state, CLIENT);
+    await world.signIn(CHATGPT);
+    world.next(untaken, untaken);
+    for (const answer of await Promise.all([world.ask(), world.ask()])) assert.ok(answer.ok && answer.status === 200);
+    assert.equal(world.to(TOKEN_ENDPOINT).length, 2);
+  },
+
+  "a sign-in is renewed as its provider's row has it": async (state) => {
+    const world = await worldOf(state, HUGGING);
+    const { state: ticket } = await world.begin("huggingface");
+    const lasts = { expires_in: 3600, scope: "inference-api" };
+    world.next(() => Response.json({ access_token: "hf-access-1", refresh_token: "hf-refresh-1", ...lasts }));
+    const held = await world.confirm((await world.back("huggingface", { code: "c", state: ticket })).receipt);
+    assert.equal(held.endsAt, null);
+    world.pass(HOUR);
+    world.next(() => Response.json({ access_token: "hf-access-2", refresh_token: "hf-refresh-2", ...lasts }));
+    assert.equal((await world.called("models", null)).token, "hf-access-2");
+    const [, renewal] = world.to("https://huggingface.co/oauth/token");
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(renewal?.body)), {
+      ...{ grant_type: "refresh_token", refresh_token: "hf-refresh-1", client_id: "hf-app" },
+    });
+  },
+
+  "a connection the keyholder cannot renew by itself is tried once a day, and not after its sign-in has lapsed": async (
+    state,
+  ) => {
+    const world = await worldOf(state, CLIENT);
+    await world.signIn(CHATGPT);
+    const later = world.run("t".repeat(32));
+    const ended = { ok: true, state: "ended", provider: CHATGPT, why: "token-unreadable" };
+    assert.deepEqual(await later.main.state(NAME), ended);
+    let wakes = 0;
+    for (let at = await state.storage.getAlarm(); at !== null; at = await state.storage.getAlarm()) {
+      world.pass(at - world.now());
+      await later.kept.alarm();
+      wakes++;
+    }
+    assert.equal(wakes, 15);
   },
 });

@@ -2,7 +2,16 @@
 // program's and the browser's sides. Its connection is kept in the case's own object. No secret here is a real one.
 
 import assert from "node:assert/strict";
-import { keyholder, providers, type Registration, type Returned } from "../../contract.ts";
+import {
+  type ConnectionName,
+  keyholder,
+  type ProviderId,
+  providers,
+  type Receipt,
+  type Registration,
+  type Returned,
+  type RouteName,
+} from "../../contract.ts";
 import { answerBrowser } from "../../src/browser.ts";
 import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
@@ -10,7 +19,7 @@ import { answerMainProgram } from "../../src/main-program.ts";
 import { type Bytes, base64url } from "../../src/seal.ts";
 import { settingsOf } from "../../src/settings.ts";
 
-export const NAME = "connection-1";
+export const NAME = "connection-1" as ConnectionName;
 /** Far ahead of the runtime's own clock, by which it would run an alarm set in the past at once. */
 export const START = Date.parse("2046-01-01T12:00:00Z");
 export const MINUTE = 60_000;
@@ -35,7 +44,7 @@ export function event() {
 }
 
 /** What the stand-in answers in place of its ordinary answer: `null` to go on as usual. */
-export type Behaviour = (seen: Seen) => Response | Promise<Response> | null;
+export type Behaviour = (seen: Seen) => Response | Promise<Response | null> | null;
 
 const json = (value: object, status = 200) => Response.json(value, { status });
 const encoded = (value: object) => base64url(new TextEncoder().encode(JSON.stringify(value)));
@@ -46,7 +55,9 @@ const RSA = {
   modulusLength: 2048,
   publicExponent: new Uint8Array([1, 0, 1]),
 } as const;
-const newKeys = () => crypto.subtle.generateKey(RSA, true, ["sign", "verify"]) as Promise<CryptoKeyPair>;
+const EC = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" } as const;
+const newKeys = (kind: typeof RSA | typeof EC) =>
+  crypto.subtle.generateKey(kind, true, ["sign", "verify"]) as Promise<CryptoKeyPair>;
 
 /** A world whose installation has `registrations`, over a case's object. */
 export async function worldOf(
@@ -60,8 +71,11 @@ export async function worldOf(
   const behaviours: Behaviour[] = [];
   const work: Promise<unknown>[] = [];
   const tokens = new Set<string>();
-  const keys = await newKeys();
-  const strangers = await newKeys();
+  const keys = await newKeys(RSA);
+  const curved = await newKeys(EC);
+  const strangers = await newKeys(RSA);
+  /** The waits the keyholder has set a limit to. */
+  const waits: { readonly ms: number; readonly end: () => void }[] = [];
   /** What the ID token of the next sign-in says, over what it should; `forged` signs it with another's key. */
   const identity: { claims: Record<string, unknown>; forged: boolean; algorithm: string } = {
     claims: {},
@@ -86,9 +100,10 @@ export async function worldOf(
       sub: "account-1",
       ...identity.claims,
     };
-    const signed = `${encoded({ alg: identity.algorithm, kid: "k1" })}.${encoded(claims)}`;
-    const { privateKey } = identity.forged ? strangers : keys;
-    const signature = await crypto.subtle.sign(RSA.name, privateKey, new TextEncoder().encode(signed));
+    const es = identity.algorithm === "ES256";
+    const signed = `${encoded({ alg: identity.algorithm, kid: es ? "k2" : "k1" })}.${encoded(claims)}`;
+    const { privateKey } = identity.forged ? strangers : es ? curved : keys;
+    const signature = await crypto.subtle.sign(es ? EC : RSA, privateKey, new TextEncoder().encode(signed));
     return `${signed}.${base64url(new Uint8Array(signature))}`;
   }
 
@@ -106,7 +121,11 @@ export async function worldOf(
       });
     }
     if (url === "https://auth.openai.com/.well-known/jwks.json") {
-      return json({ keys: [{ ...(await crypto.subtle.exportKey("jwk", keys.publicKey)), kid: "k1" }] });
+      const jwk = async (pair: CryptoKeyPair, kid: string) => ({
+        ...(await crypto.subtle.exportKey("jwk", pair.publicKey)),
+        kid,
+      });
+      return json({ keys: [await jwk(keys, "k1"), await jwk(curved, "k2")] });
     }
     if (url === "https://auth.openai.com/.well-known/openid-configuration") {
       return json({ revocation_endpoint: REVOKE_ENDPOINT });
@@ -125,7 +144,10 @@ export async function worldOf(
     const { url, method, headers } = request;
     const each: Seen = { url, method, headers, body: await request.text() };
     seen.push(each);
-    return (await behaviours.shift()?.(each)) ?? ordinary(each);
+    const ended = new Promise<never>((_, reject) => {
+      request.signal.addEventListener("abort", () => reject(new Error("no longer waited for")));
+    });
+    return (await Promise.race([behaviours.shift()?.(each), ended])) ?? ordinary(each);
   };
   let draws = 0;
   const random = (length: number): Bytes => {
@@ -154,7 +176,11 @@ export async function worldOf(
       settings: settled.settings,
       random,
       fetch,
-      limit: () => new AbortController().signal,
+      limit: (ms) => {
+        const controller = new AbortController();
+        waits.push({ ms, end: () => controller.abort() });
+        return controller.signal;
+      },
       now: () => clock,
       later: (promise) => work.push(promise),
     });
@@ -175,7 +201,7 @@ export async function worldOf(
   /** Sends the browser to the keyholder, and returns what it then brings the main program. */
   async function browse(
     request: Request,
-  ): Promise<Returned & { readonly refused?: string; readonly receipt?: string }> {
+  ): Promise<Returned & { readonly refused?: string; readonly receipt?: Receipt }> {
     const response = await answerBrowser(deps, request);
     assert.equal(response.status, 303);
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
@@ -195,6 +221,7 @@ export async function worldOf(
     tokens,
     identity,
     work,
+    waits,
     browse,
     /** Makes the provider answer the next requests so, one each. */
     next: (...answers: Behaviour[]) => behaviours.push(...answers),
@@ -204,6 +231,9 @@ export async function worldOf(
     now: () => clock,
     /** Requests to an address, in order. */
     to: (url: string) => seen.filter((each) => each.url === url),
+
+    /** The tokens OpenAI was asked to withdraw. */
+    withdrawn: () => world.to(REVOKE_ENDPOINT).map(({ body }) => new URLSearchParams(body).get("token")),
 
     /** What the provider's page would remember, as the person opens it. */
     open(page: string) {
@@ -226,7 +256,7 @@ export async function worldOf(
 
     /** Begins a sign-in that the provider sends back, and opens its page. */
     async begin(provider: string) {
-      const begun = await main.begin({ connection: NAME, provider, way: "sign-in" });
+      const begun = await main.begin({ connection: NAME, provider: provider as ProviderId, way: "sign-in" });
       assert.ok(begun.ok && begun.way === "sign-in" && begun.ends === "returned", JSON.stringify(begun));
       return { page: begun.page, state: world.open(begun.page).get("state") ?? "" };
     },
@@ -236,7 +266,7 @@ export async function worldOf(
       const { receipt } = await world.back(provider, { code: "code-1", state });
       return world.confirm(receipt);
     },
-    async confirm(receipt: string | undefined) {
+    async confirm(receipt: Receipt | undefined) {
       assert.ok(receipt);
       const confirmed = await main.confirm({ connection: NAME, receipt });
       assert.ok(confirmed.ok, JSON.stringify(confirmed));
@@ -244,12 +274,12 @@ export async function worldOf(
     },
     /** Enters a token, whole. */
     async enter(token: string) {
-      const begun = await main.begin({ connection: NAME, provider: "huggingface", way: "entered" });
+      const begun = await main.begin({ connection: NAME, provider: "huggingface" as ProviderId, way: "entered" });
       assert.ok(begun.ok && begun.way === "entered");
       return world.confirm((await world.give(begun.give, token)).receipt);
     },
     ask: (route = "responses", body: string | null = "{}", through = main) =>
-      through.call({ connection: NAME, route, body }),
+      through.call({ connection: NAME, route: route as RouteName, body }),
     /** The token a call was made with, as the provider saw it, and what the provider answered. */
     async called(route?: string, body?: string | null) {
       const answer = await world.ask(route, body);

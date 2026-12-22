@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keyholder, keyholderLimits, providers } from "../contract.ts";
+import {
+  type ConnectionName,
+  keyholder,
+  keyholderLimits,
+  type ProviderId,
+  providers,
+  type Receipt,
+  type RouteName,
+} from "../contract.ts";
+
+const connection = "c" as ConnectionName;
+const provider = "p" as ProviderId;
 
 const OWN = { headers: { "x-keyholder-answer": "keyholder" } };
 const answering = (response: () => Response) => keyholder({ fetch: async () => response() });
@@ -9,18 +20,18 @@ test("a copy with no keyholder is told so by every method", async () => {
   const absent = { ok: false, code: "keyholder-absent" };
   const main = keyholder(undefined);
   assert.deepEqual(await main.version(), absent);
-  assert.deepEqual(await main.begin({ connection: "c", provider: "p", way: "entered" }), absent);
-  assert.deepEqual(await main.confirm({ connection: "c", receipt: "r" }), absent);
-  assert.deepEqual(await main.state("c"), absent);
-  assert.deepEqual(await main.call({ connection: "c", route: "models", body: null }), absent);
-  assert.deepEqual(await main.disconnect("c"), absent);
+  assert.deepEqual(await main.begin({ connection, provider, way: "entered" }), absent);
+  assert.deepEqual(await main.confirm({ connection, receipt: "r" as Receipt }), absent);
+  assert.deepEqual(await main.state(connection), absent);
+  assert.deepEqual(await main.call({ connection, route: "models" as RouteName, body: null }), absent);
+  assert.deepEqual(await main.disconnect(connection), absent);
 });
 
 test("a keyholder that does not answer, and a platform that answers in its place, are told apart from its own answers", async () => {
   const lost = keyholder({ fetch: () => Promise.reject(new Error("lost")) });
-  assert.deepEqual(await lost.state("c"), { ok: false, code: "keyholder-unreachable", status: null });
+  assert.deepEqual(await lost.state(connection), { ok: false, code: "keyholder-unreachable", status: null });
   const platform = answering(() => new Response("error 1102", { status: 503 }));
-  const call = await platform.call({ connection: "c", route: "models", body: null });
+  const call = await platform.call({ connection, route: "models" as RouteName, body: null });
   assert.deepEqual(call, { ok: false, code: "keyholder-unreachable", status: 503 });
 });
 
@@ -33,13 +44,17 @@ test("an answer of another build that this one does not know is given as unreada
     { ok: true, state: "resting" },
     { ok: true, state: "held", held },
   ]) {
-    assert.deepEqual(await answering(() => Response.json(answer, OWN)).state("c"), unreadable);
+    assert.deepEqual(await answering(() => Response.json(answer, OWN)).state(connection), unreadable);
   }
   const page = { ok: true, lapsesAt: "", way: "sign-in", page: "https://p.example", ends: "by-post", give: null };
-  const begin = answering(() => Response.json(page, OWN)).begin({ connection: "c", provider: "p", way: "sign-in" });
+  const begin = answering(() => Response.json(page, OWN)).begin({ connection, provider, way: "sign-in" });
   assert.deepEqual(await begin, unreadable);
-  assert.deepEqual(await answering(() => new Response("{", OWN)).disconnect("c"), unreadable);
-  const call = answering(() => Response.json({ ok: true }, OWN)).call({ connection: "c", route: "r", body: null });
+  assert.deepEqual(await answering(() => new Response("{", OWN)).disconnect(connection), unreadable);
+  const call = answering(() => Response.json({ ok: true }, OWN)).call({
+    connection,
+    route: "r" as RouteName,
+    body: null,
+  });
   assert.deepEqual(await call, unreadable);
 });
 
@@ -54,7 +69,7 @@ test("every address a token or a code is sent to is fixed and encrypted", () => 
     ...routes.map(({ url }) => url),
     ...(signIn === null ? [] : [signIn.authorize.url, signIn.exchange.url]),
     ...(signIn?.identity ? [signIn.identity.keys] : []),
-    ...(signIn?.revoke ? Object.values(signIn.revoke) : []),
+    ...(signIn?.revoke ? ["at" in signIn.revoke ? signIn.revoke.at : signIn.revoke.listedAt] : []),
   ]);
   for (const address of addresses) assert.equal(new URL(address).protocol, "https:", address);
   assert.ok(Object.isFrozen(providers[0]?.routes[0]));
