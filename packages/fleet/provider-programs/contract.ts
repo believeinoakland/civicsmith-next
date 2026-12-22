@@ -131,12 +131,12 @@ export const programLimits: ProgramLimits = programs.programLimits;
  *  form, with the ticket under one name and then what the person gives under the other. The main program draws it, the
  *  ticket's field first, and never receives it. The ticket lets one thing be given to one sign-in, connection, place in
  *  the store or test, once; it opens nothing. */
-export interface GiveForm {
+export type GiveForm = {
   readonly action: string;
   readonly ticket: string;
   readonly ticketField: string;
   readonly givenField: string;
-}
+};
 
 /** Names one sign-in. It opens nothing by itself. */
 export type SignInId = string & { readonly [kind]: "SignInId" };
