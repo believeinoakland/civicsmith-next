@@ -1,6 +1,6 @@
 # Intake and the slices: the canon folds (22 December 2026)
 
-Architecture role, under Bob's delegation (harvest map §6 items 208, 243, 309, 311). 36 folds, all applied; none touched a guarded branch. Each fold's JSON is in `folds/`. Every edit, move, retirement, unlink and unsource carries a note, and every changed entry has a source row for item 311 and the survey section it came from. No test was run.
+Architecture role, under Bob's delegation (harvest map §6 items 208, 243, 309, 311). 38 folds, all applied; none touched a guarded branch. Each fold's JSON is in `folds/`. Every edit, move, retirement, unlink and unsource carries a note, and every changed entry has a source row for item 311 and the survey section it came from. No test was run.
 
 ## 1. Packages and links
 
@@ -19,6 +19,7 @@ Architecture role, under Bob's delegation (harvest map §6 items 208, 243, 309, 
 | p11 | `c7e32dz85` | `slice/ai-accounts` `kafe1f`, `slice/guides` `w68ndd` | New group `5er059` |
 | p12 | `c1negnje1` | `slice/determinations` `sevvc7`, `slice/filings` `g137f4` | New group `kb1zwa` |
 | p13 | `c5s5xkyhm` | `slice/escalation` `w4s90j`, `slice/plans` `sjx0qb`, `kernel/notice` `srk9m5` | Also settles `8dfj47` and `2fjbrk` |
+| p15 | `ch5h3e8z4` | `found/ai-gate` `yjrk1d`, `fleet/ai-tester` `6444ny`, `dist/ai-list` `fk82ka` | The first test gate, the container for testing an AI not listed, the service that publishes the list. The fleet has six members (`185jqm`, `sppjdb`, `p1zyf3`); none is marked for later (item 313) |
 | p14 | `c65je8bjx` | none | Three links left over; recalibration listed under intake (`m7q03v`) |
 
 The 36 packages of `SURVEY.md` now each have an entry (21 new, 15 kept with their keys), and so do the three below them. `5mwm51` and `d9hd76` (item 235) are linked to every package a survey says registers a consumer.
@@ -59,6 +60,7 @@ The 36 packages of `SURVEY.md` now each have an entry (21 new, 15 kept with thei
 | s19 | `c92mjx96d` | `151t27`, `rhreac`, `yv57c1`, `db5gqr`, `cg8p4y`, `py1ncz` | |
 | s20 | `cc45zhs20` | `zmshqf`, `wa5cnn` | `qbvmsv`, `e21jw9` |
 | s21 | `c1zrpn9qc` | `0yfne9`; `x5wbap` retired (`ewyefm` states it); `k785yd` narrowed, still open | `vgb53y` |
+| s23 | `ch90rek5n` | `syd3dk`: a reading, its state and its first batch land together, and the state says how far it has got. The text index is find's (`ptkff5`, `cn8n77`) | |
 | s22 | `cz1358n64` | Repairs to my own folds: paragraph breaks in three entries, "for now" in `p61btm`, one link | |
 
 - **`h5ts2y`**, as the coordinator directed on 22 December: it settles that only a clear verdict releases a file and that encrypted and unscannable files stay held. Whether two members may ever release a file no scanner can clear is the separate entry `57ccjg`, provisional while Bob is asked. It was never folded as settled.
@@ -78,15 +80,12 @@ The 36 packages of `SURVEY.md` now each have an entry (21 new, 15 kept with thei
 | `h0wn1x`, `z67wfz`, `32zv2z`, `mncz7x`, `6b17e4`, `dwbk5b`, `yg89h5`, `31gaf3`, `63bwdx`, `hztfsv`, `vy5v42`, `xp0ddz`, `8arjxb`, `ys5778`, `20c81h`, `10j0wa`, `5zt4ar`, `waf0fn`, `pvnzgn`, `nhwzza`, `c4zzbq`, `nj0an9`, `yvnvev`, `mfxznz`, `1engdy` | The surveys themselves leave them |
 
 **For the coordinator:**
-- Surveys B and C disagree on who owns the text index: acquisition (`matchUnits`) or find (`registerTextIndex`). `SURVEY.md` does not settle it. `cn8n77` stays find's; the indexed units (`0r6ytc`) are acquisition's.
-- `syd3dk` ("in the same transaction") cannot hold for a large document (survey B §5). Outside this task's list, so not folded.
 - Not folded, since no entry was open: a team question resting on a private one (D T13); hidden thinking opened as it stood at signing (E T5).
-- The first test gate, the service that publishes the list of AIs and the test container still have no package entry (F Q9).
 - Item 109's bold title and spec 08 say a joined member sets the bar; its adopted text and `7zybq2` say an owner (D T12).
 
 ## 5. Checks and notices
 
-**Population maps.** `check.mjs`, unchanged, was run with `--partial` over the 195 rows, in 36 maps, that name a changed key or a group that gained an entry. The rows naming none were not rerun. One problem: the row for `x5wbap` in `07-declared-bias.tsv`, now pointed to `ewyefm`; the rerun of the `ewyefm` rows agrees.
+**Population maps.** `check.mjs`, unchanged, was run with `--partial` over the 195 rows, in 36 maps, that name a changed key or a group that gained an entry. The rows naming none were not rerun. One problem: the row for `x5wbap` in `07-declared-bias.tsv`, now pointed to `ewyefm`; the rerun of the `ewyefm` rows agrees, as do the rows naming what s23 and p15 changed.
 
 **Requirement notices raised, by package with code:**
 
