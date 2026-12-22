@@ -126,6 +126,9 @@
     },
     {
       "path": "packages/slice/basis/test"
+    },
+    {
+      "path": "packages/slice/case-document/test"
     }
   ]
 }
