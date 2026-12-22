@@ -294,19 +294,56 @@ test("a workbook's formulas are held beside their cached values, its constants b
   assert.deepEqual(w.sheets, [{ name: "In", state: "visible" }]);
   assert.deepEqual(w.constants, [{ sheet: "In", cell: "A1", value: "10", kind: null, stored: null }]);
   assert.deepEqual(w.formulas, [
-    { sheet: "In", cell: "B1", formula: "A1*2", cached: "20", cachedKind: null, volatile: false, array: null },
+    {
+      sheet: "In",
+      cell: "B1",
+      formula: "A1*2",
+      cached: "20",
+      cachedKind: null,
+      cachedStored: null,
+      volatile: false,
+      array: null,
+    },
     {
       sheet: "In",
       cell: "C1",
       formula: '"NOW()"&A1',
       cached: "NOW()10",
       cachedKind: null,
+      cachedStored: null,
       volatile: false,
       array: null,
     },
-    { sheet: "In", cell: "A2", formula: "TODAY()", cached: "45413", cachedKind: null, volatile: true, array: null },
-    { sheet: "In", cell: "B2", formula: "A1>5", cached: "TRUE", cachedKind: "boolean", volatile: false, array: null },
-    { sheet: "In", cell: "C2", formula: "rand ()", cached: null, cachedKind: null, volatile: true, array: null },
+    {
+      sheet: "In",
+      cell: "A2",
+      formula: "TODAY()",
+      cached: "45413",
+      cachedKind: null,
+      cachedStored: null,
+      volatile: true,
+      array: null,
+    },
+    {
+      sheet: "In",
+      cell: "B2",
+      formula: "A1>5",
+      cached: "TRUE",
+      cachedKind: "boolean",
+      cachedStored: "1",
+      volatile: false,
+      array: null,
+    },
+    {
+      sheet: "In",
+      cell: "C2",
+      formula: "rand ()",
+      cached: null,
+      cachedKind: null,
+      cachedStored: null,
+      volatile: true,
+      array: null,
+    },
   ]);
   assert.deepEqual(w.undetermined, []);
 });
