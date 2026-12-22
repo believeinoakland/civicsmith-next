@@ -1077,9 +1077,10 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
 /** A workbook as it is disclosed: its file, what its cells are tied to, what it holds, and what recomputing it found. */
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 function workbookLines(
   say: Say,
-  { copy, original, bindings, results, recompute }: Extract<CaseCalculation, { recipe: null }>["workbook"],
+  { copy, original, bindings, results, recompute, checks }: Extract<CaseCalculation, { recipe: null }>["workbook"],
 ): readonly string[] {
   return [
     say("label.workbook", { copy }),
@@ -1111,6 +1112,23 @@ function workbookLines(
               }),
         ]),
     say("recompute.open_anywhere"),
+    ...(checks.length === 0
+      ? [say("second_check.none")]
+      : checks.map(({ outcome, at }) => say(`second_check.${outcome}`, { at }))),
+  ];
+}
+
+/** What its author wrote of how it was worked out: its own words, which no sentence of the case may rest on. */
+// canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+function noteLines(say: Say, { methodNote }: CaseCalculation): readonly string[] {
+  if (methodNote === null) return [say("label.method_note_none")];
+  if (typeof methodNote === "string") return [say("label.method_note", { note: methodNote })];
+  const { purpose, sources, steps, limitations } = methodNote;
+  return [
+    say("label.method_note_purpose", { purpose }),
+    say("label.method_note_sources", { sources }),
+    say("label.method_note_steps", { steps }),
+    say("label.method_note_limitations", { limitations }),
   ];
 }
 
@@ -1120,7 +1138,9 @@ function calculations(teller: Teller): readonly Block[] {
     heading(say("label.calculation", { calculation: one.calculation })),
     list([
       say("label.calculation_question", { question: one.question }),
+      say(`kind.${one.kind ?? "none"}`),
       ...termsWords(say, one),
+      ...noteLines(say, one),
       ...one.inputs.map(({ name, sha256, figure, readFrom, people, carried }) =>
         item(sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }), [
           list([

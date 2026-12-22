@@ -402,6 +402,16 @@ test("a calculation's results are held as they are printed, a share as the perce
   assert.deepEqual(told("Of 41 berths in 2024, 7 withdrawn facts were left out."), ["41"]);
   assert.deepEqual(told("Of 40 berths in 2023, 7 withdrawn facts were left out."), ["2023"]);
   assert.deepEqual(told("Of 40 berths in 2024, 8 withdrawn facts were left out."), ["8"]);
+  // The note of how it was worked out is its author's word, and no evidence of a figure.
+  const noted = calculation({ methodNote: "There were 55 berths" });
+  const claims = checkSentences(
+    [said("There were 55 berths.", { cites })],
+    caseEvidence(caseOf({ calculations: [noted] })),
+  );
+  assert.deepEqual(
+    claims.map((fault) => fault.said),
+    ["55"],
+  );
   // A share rounded in its recipe is still the share a sentence says it is.
   const third = { value: "0.33", sign: "+", precision: "rounded" } as const;
   const rounded = { ...calculation().results, output: { is: "figure", figure: third } } as const;
