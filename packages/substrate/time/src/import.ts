@@ -168,7 +168,7 @@ export async function importSourceRowsRun(
         directness: "direct",
         grade: { scale: "capture", letter: null },
       });
-      addConcerns(tx, id, [body as Id<string>]);
+      addConcerns(tx, id, attestation, [body as Id<string>]);
       rebuildWhen(state, tx, id);
       written.push(id);
       eventOf.set(`${row.system}\u0000${row.key}`, { event: id, attestation });

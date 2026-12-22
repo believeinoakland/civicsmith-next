@@ -5,15 +5,15 @@ import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civi
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import type { EventId, ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
+import type { ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
 import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence } from "./declare.ts";
 import { inTransaction, isMember } from "./event-acts.ts";
-import { entityHeld, eventView, hypothesisFence, nextSeq } from "./events.ts";
+import { entityHeld, eventView, hypothesisFence, linkedEvents, nextSeq } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { CONCERN, EVENT, PARTICIPANT, RECURRENCE } from "./tables.ts";
+import { RECURRENCE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -176,14 +176,12 @@ export async function expectedMeetingsRun(
   const recurrences = state
     .rows(sql`SELECT * FROM ${RECURRENCE} WHERE body = ${body} AND withdrawn_at IS NULL ORDER BY seq`)
     .map(recurrenceOf);
-  const meetings = state
-    .rows(
-      sql`SELECT DISTINCT e.id FROM ${EVENT} e WHERE e.kind = 'meeting' AND e.absorbed_into IS NULL AND (e.id IN (SELECT event FROM ${PARTICIPANT} WHERE entity = ${body} AND replaced_by IS NULL) OR e.id IN (SELECT event FROM ${CONCERN} WHERE target = ${body})) ORDER BY e.id`,
-    )
-    .flatMap((row) => {
-      const view = eventView(state, ctx, text(row.id) as EventId);
-      return typeof view === "string" ? [] : [view];
-    });
+  // The body's meetings are those linked to it by an attestation the call may see.
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  const meetings = linkedEvents(state, ctx, body, ["meeting"], null).flatMap((id) => {
+    const view = eventView(state, ctx, id);
+    return typeof view === "string" ? [] : [view];
+  });
   const zone = state.zone() ?? "UTC";
   const matched = new Set<string>();
   const expected: ExpectedMeetings["expected"][number][] = [];

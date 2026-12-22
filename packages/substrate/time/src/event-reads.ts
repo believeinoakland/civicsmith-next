@@ -6,7 +6,16 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, Page } from "@civicsmith/substrate-entities";
-import type { Event, EventId, Participant, Sequence, Timeline, TimelineItem } from "../contract.ts";
+import type {
+  Event,
+  EventId,
+  EventKind,
+  EventsConcerning,
+  Participant,
+  Sequence,
+  Timeline,
+  TimelineItem,
+} from "../contract.ts";
 import { days, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
@@ -16,11 +25,20 @@ import {
   parseStatementsOf,
   parseTimeline,
 } from "./declare.ts";
-import { entityHeld, eventView, isEventKind, seenStanding, standing } from "./events.ts";
+import {
+  entityHeld,
+  eventsWithin,
+  eventView,
+  isEventKind,
+  linkedEvents,
+  placeOf,
+  seenStanding,
+  standing,
+} from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ALIAS, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION } from "./tables.ts";
+import { ALIAS, DATED_FACT, RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -72,19 +90,6 @@ export async function readEventRun(
   return args.ok ? eventFor(state, ctx, args.value.event) : args;
 }
 
-/** The standing events an entity took part in (as a standing participant) or that concern it. */
-function eventsOfEntity(state: TimeState, entity: string, roles: readonly string[] | null): readonly EventId[] {
-  const parts = state
-    .rows(sql`SELECT DISTINCT event, role FROM ${PARTICIPANT} WHERE entity = ${entity} AND replaced_by IS NULL`)
-    .filter((row) => roles === null || roles.includes(text(row.role)))
-    .map((row) => text(row.event));
-  const concerns =
-    roles === null
-      ? state.rows(sql`SELECT event FROM ${CONCERN} WHERE target = ${entity}`).map((row) => text(row.event))
-      : [];
-  return [...new Set([...parts, ...concerns])].sort() as EventId[];
-}
-
 /** Events as the call may see them; a list refuses no one item, so an event whose held when is stale (its governing
  *  dated fact purged, until the rebuild runs) is shown with its when derived afresh. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -104,7 +109,25 @@ const byKey = <T extends { readonly id: string; readonly when: DateTime | null }
   return ka < kb ? -1 : ka > kb ? 1 : 0;
 };
 
-/** An entity's events of the kinds asked within the days asked, a page at a time, in the order of their whens. */
+/** Events placed in time as the call may see them, each with its when (derived afresh where the held one is stale, as
+ *  a list asks), in the order of their whens, undated last: what a list orders and pages before it reads in full only
+ *  the events it answers. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+function placedInOrder(
+  state: TimeState,
+  ctx: CallContext,
+  ids: readonly EventId[],
+): readonly { readonly id: EventId; readonly when: DateTime | null }[] {
+  const placed = ids.flatMap((id) => {
+    const place = placeOf(state, ctx, id, true);
+    return typeof place === "string" ? [] : [{ id, when: place.when }];
+  });
+  return placed.sort(byKey);
+}
+
+/** An entity's events of the kinds asked within the days asked, a page at a time, in the order of their whens: those
+ *  linked to it by an attestation the call may see; only the page is read in full. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export async function eventsForRun(
   state: TimeState,
@@ -126,19 +149,52 @@ export async function eventsForRun(
   const after = args.value.after;
   if (after !== null && !/^(~|\d{4}-\d{2}-\d{2}T[\d:.]+Z)\|EVT-/.test(after)) return refuse("position_malformed");
   const zone = state.zone() ?? "UTC";
-  const items = viewsOf(state, ctx, eventsOfEntity(state, entity, null))
-    .filter((event) => kinds === null || kinds.includes(event.kind))
+  const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null))
     .filter((event) => within(event.when, range, zone))
-    .sort(byKey)
     .filter((event) => after === null || sortKey(event.when, event.id) > after);
   const page = items.slice(0, args.value.limit);
   const last = page[page.length - 1];
   return accept({
-    items: page,
+    items: viewsOf(
+      state,
+      ctx,
+      page.map((event) => event.id),
+    ),
     next: items.length > page.length && last !== undefined ? sortKey(last.when, last.id) : null,
     from: range.from,
     to: range.to,
     asOf: state.now(),
+  });
+}
+
+/** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
+ *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds
+ *  asked, each as the call may see it, in the order of their whens (undated last), the limit's first, and whether
+ *  more were cut. Every candidate is placed in time, its attestations and when, so the order is exact; only the
+ *  limit's first are read in full. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export function eventsConcerningRun(
+  state: TimeState,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "entity_unknown" | "vocabulary_unknown"> {
+  if (!limitOk(limit)) return refuse("arguments_malformed");
+  if (kinds !== null && (!Array.isArray(kinds) || !kinds.every((kind) => typeof kind === "string")))
+    return refuse("arguments_malformed");
+  if (kinds !== null && !kinds.every(isEventKind)) return refuse("vocabulary_unknown");
+  const held = entityHeld(state, ctx, entity);
+  if (held === null) return refuse("entity_unknown");
+  const placed = placedInOrder(state, ctx, linkedEvents(state, ctx, held, kinds, null));
+  return accept({
+    events: viewsOf(
+      state,
+      ctx,
+      placed.slice(0, limit).map((one) => one.id),
+    ),
+    truncated: placed.length > limit,
   });
 }
 
@@ -182,7 +238,9 @@ export async function whoWasSentRun(
 /** The roles in which an entity states or communicates. */
 const STATING_ROLES: readonly string[] = ["speaker", "sender", "author", "actor"];
 
-/** An entity's statements and communications, in the order of their whens, within the days asked. */
+/** An entity's statements and communications, in the order of their whens, within the days asked: those naming it in
+ *  a stating role through an attestation the call may see. */
+// canon:vehp3e — Each participant cites the attestation that states it
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export async function statementsOfRun(
@@ -206,12 +264,15 @@ export async function statementsOfRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
-  const items = viewsOf(state, ctx, eventsOfEntity(state, entity, STATING_ROLES))
-    .filter((event) => event.kind === "statement" || event.kind === "communication")
-    .filter((event) => event.participants.some((part) => part.entity === entity && STATING_ROLES.includes(part.role)))
+  const linked = linkedEvents(state, ctx, entity, ["statement", "communication"], STATING_ROLES);
+  const page = placedInOrder(state, ctx, linked)
     .filter((event) => within(event.when, range, zone))
-    .sort(byKey)
     .slice(0, args.value.limit);
+  const items = viewsOf(
+    state,
+    ctx,
+    page.map((event) => event.id),
+  );
   return accept({ items, from: range.from, to: range.to, asOf: state.now() });
 }
 
@@ -269,19 +330,15 @@ function citesOf(state: TimeState, ctx: CallContext, event: Event): readonly Cit
   return out.filter((one) => state.sees(ctx, one.document));
 }
 
-/** The events a timeline over one id reads: an event, the events within it and those that concern it; an entity's
- *  events. */
+/** The events a timeline over one id reads: an event, the events within it and those said to concern it, each link
+ *  by an attestation the call may see; an entity's events, linked to it by an attestation the call may see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function eventsOver(state: TimeState, ctx: CallContext, id: string): readonly EventId[] {
   const event = standing(state, id);
   if (event !== null) {
-    const inside = state
-      .rows(
-        sql`SELECT from_event AS event FROM ${RELATION} WHERE to_event = ${event} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT id AS event FROM ${EVENT} WHERE within = ${event} AND absorbed_into IS NULL UNION SELECT event FROM ${CONCERN} WHERE target = ${event}`,
-      )
-      .map((row) => text(row.event) as EventId);
-    return [event, ...inside];
+    return [event, ...eventsWithin(state, ctx, event), ...linkedEvents(state, ctx, event, null, null)];
   }
-  return entityHeld(state, ctx, id) === null ? [] : eventsOfEntity(state, id, null);
+  return entityHeld(state, ctx, id) === null ? [] : linkedEvents(state, ctx, id, null, null);
 }
 
 /** Orders a lane's items, placed ones by their whens, then undated ones last, and keeps the limit's first. */

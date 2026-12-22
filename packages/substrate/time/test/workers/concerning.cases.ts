@@ -1,0 +1,267 @@
+// The synchronous read of the events concerning an entity, which the packages above take through the handle: the
+// events it takes part in or that concern it, of the kinds asked, in the order of their whens, bounded with the cut
+// stated, under the call's sight.
+import assert from "node:assert/strict";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
+import { walk } from "@civicsmith/substrate-traverse";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addParticipant,
+  attest,
+  type EventKind,
+  eventKinds,
+  eventsConcerning,
+  holdEvent,
+  mergeEvents,
+  readEvent,
+  splitEvent,
+  TIME_PACKAGE,
+} from "../../contract.ts";
+import { ATTESTATION, CONCERN } from "../../src/tables.ts";
+import {
+  act,
+  actor,
+  datedFact,
+  document,
+  entity,
+  event,
+  refusedWith,
+  testClock,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+export const Cases = casesObject({
+  "an entity's events are those it takes part in or that concern it, in the order of their whens, undated last": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const cal = await entity(w, "person", "Cal Reyes");
+    const spoke: string[] = [];
+    for (const date of ["2026-03-03", "2026-01-01", "2026-02-02"]) {
+      const held = await event(w, "statement", date);
+      await wrote(w, addParticipant, {
+        event: held.id,
+        entity: cal,
+        role: "speaker",
+        attestation: held.attestations[0]?.id,
+        vote: null,
+      });
+      spoke.push(held.id);
+    }
+    const concerning = await event(w, "meeting", "2026-01-15", [cal]);
+    const undated = await event(w, "vote", null, [cal]);
+    await event(w, "meeting", "2026-01-16");
+    const all = value(eventsConcerning(w.time, w.ctx.ann, cal, null, 500));
+    assert.deepEqual(
+      all.events.map((e) => e.id),
+      [spoke[1], concerning.id, spoke[2], spoke[0], undated.id],
+    );
+    assert.equal(all.truncated, false);
+    const two = value(eventsConcerning(w.time, w.ctx.ann, cal, null, 2));
+    assert.deepEqual(
+      two.events.map((e) => e.id),
+      [spoke[1], concerning.id],
+    );
+    assert.equal(two.truncated, true, "the cut is stated where more are held than the limit lets through");
+    const exact = value(eventsConcerning(w.time, w.ctx.ann, cal, null, 5));
+    assert.equal(exact.truncated, false, "a limit equal to what is held cuts nothing");
+  },
+
+  "only the kinds asked are answered, and an empty list of kinds answers none": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const meeting = await event(w, "meeting", "2026-12-01", [council]);
+    const vote = await event(w, "vote", "2026-12-02", [council]);
+    await event(w, "signing", "2026-12-03", [council]);
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, council, ["vote", "meeting"], 10)).events.map((e) => e.id),
+      [meeting.id, vote.id],
+    );
+    assert.deepEqual(value(eventsConcerning(w.time, w.ctx.ann, council, ["hearing"], 10)).events, []);
+    assert.deepEqual(value(eventsConcerning(w.time, w.ctx.ann, council, [], 10)).events, []);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an event the call may not see is not answered, nor is a participant stated only by a hidden document": async (s) => {
+    const w = await world(s);
+    const firm = await entity(w, "institution", "Paving Co");
+    const hidden = document(w, true);
+    const secret = await datedFact(w, hidden, "2026-12-01", "signed");
+    const unseen = await wrote(w, holdEvent, {
+      kind: "signing",
+      status: "scheduled",
+      attestation: { datedFact: secret.id, passage: null },
+      where: null,
+      concerns: [firm],
+      within: null,
+    });
+    const open = await event(w, "signing", "2026-12-02");
+    const named = await wrote(w, attest, { event: open.id, attestation: { datedFact: secret.id, passage: null } });
+    const hiddenAttestation = named.attestations.find((a) => "datedFact" in a.by)?.id;
+    await wrote(w, addParticipant, {
+      event: open.id,
+      entity: firm,
+      role: "signatory",
+      attestation: hiddenAttestation,
+      vote: null,
+    });
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, firm, null, 10)).events.map((e) => e.id),
+      [unseen.id, open.id],
+    );
+    const bo = value(eventsConcerning(w.time, w.ctx.bo, firm, null, 10));
+    assert.deepEqual(bo.events, [], "Bo sees the open signing, but not that the firm took part in it");
+    assert.equal(bo.truncated, false, "what the call may not see is never counted toward the cut");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what an event concerns keeps the sight of the attestation stating it, though another attestation is public": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const secret = await datedFact(w, document(w, true), "2026-12-01", "signed");
+    const held = await wrote(w, holdEvent, {
+      kind: "signing",
+      status: "scheduled",
+      attestation: { datedFact: secret.id, passage: null },
+      where: null,
+      concerns: [contract],
+      within: null,
+    });
+    const open = await datedFact(w, document(w), "2026-12-01", "signed");
+    await wrote(w, attest, { event: held.id, attestation: { datedFact: open.id, passage: null } });
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, contract, null, 10)).events.map((e) => e.id),
+      [held.id],
+    );
+    assert.deepEqual(value(await act(w, readEvent, { event: held.id })).concerns, [contract]);
+    const bo = value(eventsConcerning(w.time, w.ctx.bo, contract, null, 10));
+    assert.deepEqual(bo.events, [], "Bo sees the signing, but not that it concerns the contract");
+    assert.equal(bo.truncated, false);
+    assert.deepEqual(value(await act(w, readEvent, { event: held.id }, w.ctx.bo)).concerns, []);
+    const walked = (ctx: typeof w.ctx.bo) =>
+      value(
+        walk(w.traverse, ctx, {
+          from: held.id as Id<string>,
+          to: contract as Id<string>,
+          kinds: [eventKinds(w.time).concerns],
+          at: "2026-12-21T00:00:00Z" as Instant,
+          depth: 1,
+        }),
+      ).reached;
+    assert.equal(walked(w.ctx.ann), true);
+    assert.equal(walked(w.ctx.bo), false, "the exploration withholds the concern as the read does");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a split keeps each concern on both events with the sight of the attestation stating it": async (s) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const secret = await datedFact(w, document(w, true), "2026-12-01", "signed");
+    const held = await wrote(w, holdEvent, {
+      kind: "signing",
+      status: "scheduled",
+      attestation: { datedFact: secret.id, passage: null },
+      where: null,
+      concerns: [contract],
+      within: null,
+    });
+    const open = await datedFact(w, document(w), "2026-12-02", "signed");
+    const attested = await wrote(w, attest, { event: held.id, attestation: { datedFact: open.id, passage: null } });
+    const moving = attested.attestations.find((a) => "datedFact" in a.by && a.by.datedFact === open.id)?.id;
+    const split = await wrote(w, splitEvent, { event: held.id, attestations: [moving], reason: "Two signings." });
+    assert.deepEqual(split.split.concerns, [contract]);
+    assert.deepEqual(value(await act(w, readEvent, { event: split.split.id }, w.ctx.bo)).concerns, []);
+    assert.deepEqual(value(eventsConcerning(w.time, w.ctx.bo, contract, null, 10)).events, []);
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, contract, null, 10)).events.map((e) => e.id),
+      [held.id, split.split.id],
+    );
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a concern held before concerns cited their attestation takes the event's first attestation": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+    // The concern table as its first step made it, before a concern named the attestation stating it.
+    const first = value(
+      declareTable({
+        name: "concern",
+        mode: "mutable",
+        key: [],
+        purge: "clear",
+        bundleColumn: null,
+        migrations: [
+          {
+            step: 1,
+            statements: (t) => [
+              sql`CREATE TABLE ${t} (event TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (event, target))`,
+              sql`CREATE INDEX ${t}_by_target ON ${t} (target, event)`,
+            ],
+          },
+        ],
+      }),
+    );
+    const tables = TIME_PACKAGE.tables.map((one) => (one === CONCERN ? first : one));
+    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
+    const attestation = (seq: number) =>
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-2026-0001"}, ${"testimony"}, ${"direct"}, ${"{}"}, ${"ann"}, ${"2026-12-01T00:00:00Z"})`;
+    value(
+      transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
+        value(run(tx, attestation(2)));
+        value(run(tx, attestation(1)));
+        value(run(tx, sql`INSERT INTO ${first} (event, target) VALUES (${"EVT-2026-0001"}, ${"ENT-2026-0001"})`));
+        return { ok: true as const, value: null };
+      }),
+    );
+    // The same store opened under this release: step 2 names each concern's attestation.
+    const after = value(bindPackage(opened(), TIME_PACKAGE));
+    assert.deepEqual(value(read(after, sql`SELECT event, target, attestation FROM ${CONCERN}`)), [
+      { event: "EVT-2026-0001", target: "ENT-2026-0001", attestation: "att-1" },
+    ]);
+  },
+
+  "a merged event is answered once, as the event it was merged into": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const keep = await event(w, "hearing", "2026-12-01", [council]);
+    const absorb = await event(w, "hearing", "2026-12-01", [council]);
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One hearing, two notes." });
+    assert.deepEqual(
+      value(eventsConcerning(w.time, w.ctx.ann, council, null, 10)).events.map((e) => e.id),
+      [keep.id],
+    );
+  },
+
+  "a malformed limit or list of kinds, a kind not of the list, and an entity the call cannot name are refused": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    for (const limit of [0, 501, 1.5])
+      refusedWith(eventsConcerning(w.time, w.ctx.ann, council, null, limit), "arguments_malformed");
+    refusedWith(
+      eventsConcerning(w.time, w.ctx.ann, council, "meeting" as unknown as EventKind[], 10),
+      "arguments_malformed",
+    );
+    refusedWith(
+      eventsConcerning(w.time, w.ctx.ann, council, ["party"] as unknown as EventKind[], 10),
+      "vocabulary_unknown",
+    );
+    refusedWith(eventsConcerning(w.time, w.ctx.ann, 4, null, 10), "entity_unknown");
+    refusedWith(eventsConcerning(w.time, w.ctx.ann, "ENT-2026-zzzzzzzzzzzzzzzz", null, 10), "entity_unknown");
+  },
+});

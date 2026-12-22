@@ -20,6 +20,7 @@ import type {
   NotAContract,
   NotADebtInstrument,
   PartiesRecorded,
+  Period,
   RecordAbsent,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
@@ -84,6 +85,21 @@ export async function readContractRun(
     ...seen(state, ctx, recordOf(state, ctx, contract, index)),
     parties: partiesOf(state, ctx, contract),
   });
+}
+
+/** The contract's period as `readContract` answers it, read synchronously: each bound citing a clause the call may
+ *  not see withheld. */
+// canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
+export function periodOfRun(
+  state: ContractsState,
+  ctx: CallContext,
+  given: unknown,
+): Outcome<Period, NotAContract | RecordAbsent> {
+  const contract = contractOf(state, ctx, given);
+  if (contract === null) return refuse("not_a_contract");
+  const index = indexed(state, contract);
+  if (index === null) return refuse("record_absent");
+  return accept(seen(state, ctx, recordOf(state, ctx, contract, index)).period);
 }
 
 /** A page of records of a kind (or of every kind), in the order of their contracts' ids, after the contract named. */

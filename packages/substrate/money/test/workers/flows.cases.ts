@@ -193,6 +193,9 @@ export const Cases = casesObject({
     const doc = document(w);
     const payment = await event(w, "payment", "2026-03-01");
     for (let n = 0; n < 999; n++) {
+      // Each act is its own request in production; yielding to a timer here lets the object commit its implicit
+      // transaction, so the fixture's 12,000 writes are never one storage operation near the platform's limit.
+      if (n % 100 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
       const award = await event(w, "award", "2026-01-20");
       await relate(w, award.id, payment.id, "authorizes");
       for (let m = 0; m < 5; m++)

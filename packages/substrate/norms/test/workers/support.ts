@@ -92,6 +92,7 @@ import {
 } from "@civicsmith/substrate-entities";
 import {
   type Event,
+  type EventId,
   holdEvent,
   recordDatedFacts,
   registerHypothesisTest,
@@ -228,11 +229,13 @@ export const LAW: LayerRegistration = {
 const echoes = (detail: JsonValue) =>
   detail !== null && typeof detail === "object" && (detail as { readonly echo?: unknown }).echo === true;
 
-/** A test layer's detail with the parts that name passages: a passage at `lone`, and each of a list at `list`. */
+/** A test layer's detail with the parts that name passages and events: a passage at `lone`, each of a list at `list`,
+ *  and an event's id at `when`. */
 export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
-  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue };
+  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue; readonly when?: JsonValue };
   const names: DetailPart[] = [];
+  if (typeof given.when === "string") names.push({ at: ["when"], rests: [], events: [given.when as EventId] });
   if (given.lone !== undefined && given.lone !== null)
     names.push({ at: ["lone"], rests: [given.lone as unknown as CitedPassage] });
   if (Array.isArray(given.list))
@@ -243,10 +246,10 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
 }
 
 /** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
- *  any, each naming the passages at `lone` and in `list`; a detail `{ echo: true }` is held as what the validator is
- *  shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
- *  given as they are. Claims `implements`, from a policy to a law; a relation's and an adoption's detail any, and
- *  `{ echo: true }` held as the norms' details the validator is shown. */
+ *  any, each naming the passages and the event as `named` does; a detail `{ echo: true }` is held as what the validator
+ *  is shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
+ *  given as they are. Claims `implements`, from a policy to a law; a relation's detail any, named as `named` does, and
+ *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -275,7 +278,7 @@ export const POLICIES: LayerRegistration = {
     relation: (_ctx, judged) =>
       echoes(judged.detail)
         ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail } }
-        : { ok: true, value: judged.detail },
+        : { ok: true, value: named(judged.detail) },
     adoption: (_ctx, judged) =>
       echoes(judged.detail)
         ? { ok: true, value: { adopted: judged.adopted.detail } }

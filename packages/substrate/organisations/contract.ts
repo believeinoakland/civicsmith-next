@@ -336,11 +336,15 @@ export const registerProjectConcerns: (
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export const lineReader: (organisations: Organisations) => LineReader = lineReaderImpl;
 
-/** Takes the handle, and answers the reader `substrate/contracts`' `registerPartyReader` is filled with: true where a
- *  standing "contracts with" line to or from the contract is held, as the call's sight allows; otherwise the refusal
- *  `signatories_unread`, never false, since `substrate/time` offers no synchronous read of the signing events
- *  concerning a contract, so whether a signatory is recorded is not read (contracts then answers its parties as
- *  unread). A member's declared tie is never found by it. */
+/** More signing events concern a contract than one of time's reads holds, and none read names a signatory, so
+ *  whether a signatory is recorded is not read. Answered by the party reader as a foreign code. */
+export type SignatoriesUnread = "signatories_unread";
+
+/** Takes the handle, and answers the reader `substrate/contracts`' `registerPartyReader` is filled with, as the
+ *  call's sight allows: true where a standing "contracts with" line to or from the contract is held, or a signing
+ *  event concerning it names a signatory other than the contract (`substrate/time`'s `eventsConcerning`); false where
+ *  neither is; otherwise it refuses, passing time's refusal of the contract's id on. A member's declared tie is never
+ *  found by it. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const partyReader: (organisations: Organisations) => PartyReader = partyReaderImpl;
 

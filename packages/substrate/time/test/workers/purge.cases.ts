@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  addParticipant,
   attest,
   cascadesAfter,
   eventDocuments,
@@ -46,7 +47,19 @@ export const Cases = casesObject({
       concerns: [council],
       within: null,
     });
-    await wrote(w, attest, { event: held.id, attestation: testimony("I was in the room.", "2026-11-03") });
+    const room = await wrote(w, attest, {
+      event: held.id,
+      attestation: testimony("I was in the room.", "2026-11-03"),
+    });
+    // The council is also named by the testimony, which the purge leaves, so the event stays listed for it; an event
+    // whose only attestation stating the link was purged is no longer listed (links.cases.ts).
+    await wrote(w, addParticipant, {
+      event: held.id,
+      entity: council,
+      role: "organizer",
+      attestation: room.attestations.find((a) => "testimony" in a.by)?.id,
+      vote: null,
+    });
     const other = await event(w, "vote", "2026-11-02", [council]);
     const citer = finding(w, [held.id]);
     await w.purgeBundle(doc);

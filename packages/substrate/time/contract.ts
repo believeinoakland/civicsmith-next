@@ -95,9 +95,11 @@ import {
 import {
   cascadesAfter as cascadesAfterImpl,
   dueDate as dueDateImpl,
+  EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
   eventKinds as eventKindsImpl,
   eventOf as eventOfImpl,
+  eventsConcerning as eventsConcerningImpl,
   overdueRaised as overdueRaisedImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerGoverningLines as registerGoverningLinesImpl,
@@ -501,7 +503,8 @@ export type EventRelation = {
 
 /** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
  *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
- *  within; its attestations; and the old identifiers of acts that are its aliases. */
+ *  within, as the call may see it (held with the event where it sees that event, else by a `within` relation through
+ *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -792,7 +795,9 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
 
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
- *  the record time the answer is as of. */
+ *  the record time the answer is as of. An event is answered only where an attestation the call may see states its
+ *  participant or concern naming the entity, as `eventsConcerning` reads it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const eventsFor: Op<
   {
@@ -826,7 +831,8 @@ export const whoWasSent: Op<
 > = whoWasSentImpl;
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
- *  the days read and the record time the answer is as of. */
+ *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
+ *  the call may see. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -884,7 +890,9 @@ export type Timeline = {
 };
 
 /** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. Lateness and anomalies of sequence are calculations, never part of it. */
+ *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
+ *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of sequence are calculations, never part
+ *  of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
 export const timeline: Op<
@@ -918,6 +926,29 @@ export const eventDocuments: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = eventDocumentsImpl;
+
+/** The events concerning an entity, the limit's first in the order of their whens (undated last), and whether more
+ *  were held than the limit let through. */
+export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
+
+/** The largest limit `eventsConcerning` takes. */
+export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
+
+/** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all) and a
+ *  limit (at most `EVENTS_CONCERNING_MAX`), and answers, synchronously, the events concerning the entity: those it
+ *  takes part in through a participant the call may see, or that an attestation the call may see says concern it,
+ *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
+ *  entity, is not answered. Read by `substrate/organisations`' party reader, which looks for a contract's signatories
+ *  in its signing events. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export const eventsConcerning: (
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+) => Outcome<EventsConcerning, ArgumentsMalformed | EntityUnknown | VocabularyUnknown> = eventsConcerningImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
  *  (`event_<role>`), `event_concerns`, one per event relation (`event_<kind>`), and `placed_in_stage`, each with a hub
@@ -1405,8 +1436,9 @@ export type ExpectedMeetings = {
   readonly asOf: Instant;
 };
 
-/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held,
- *  expanded by `found/civil-time` within its bounds. Derived on read; never stored. */
+/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held that an
+ *  attestation the call may see links to the body, expanded by `found/civil-time` within its bounds. Derived on read;
+ *  never stored. */
 // canon:r87r8y — How far time reaches: six rungs
 export const expectedMeetings: Op<
   { readonly body: string; readonly from: string; readonly to: string },
