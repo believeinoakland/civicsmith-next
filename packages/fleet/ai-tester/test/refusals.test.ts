@@ -116,9 +116,16 @@ test("a call broken off, or an answer that cannot be read, may have been charged
       throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
     },
   ];
-  const { found } = trying((heard, call) => broken[call]?.() ?? plain(heard, call));
-  const { spent } = await found();
-  assert.deepEqual([spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens], [9, 4, 4]);
+  const counted = async (withKey: boolean) => {
+    const { tester, found } = world(provider("openai-chat", (heard, call) => broken[call]?.() ?? plain(heard, call)));
+    await tester.start({ ...asked("openai-chat"), withKey, own: small() });
+    const { spent } = await found();
+    return [spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens];
+  };
+  // The one never sent is not counted.
+  assert.deepEqual(await counted(false), [8, 4, 4]);
+  // The keyholder can't tell that one from an answer lost, so under a key it is counted too, beside the first statement.
+  assert.deepEqual(await counted(true), [10, 5, 5]);
 });
 
 test("a text too long for the AI is its own failure, once room to write is given up for it", async () => {

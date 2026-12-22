@@ -131,7 +131,13 @@ export function world(
           asOut.push({ url, headers: init.headers, body: init.body });
           if (url.startsWith(SERVICE)) return service(url, init);
           const key = allowed.at(-1)?.key ?? null;
-          return key === null ? send(url, init) : sentWithKey(keys.tester, key, new Request(url, init));
+          if (key === null) return send(url, init);
+          // As a real request does, it ends with its signal, whoever has it in hand.
+          const { signal } = init;
+          const ended = new Promise<never>((_, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason));
+          });
+          return Promise.race([sentWithKey(keys.tester, key, new Request(url, init)), ended]);
         },
         now: () => now,
         pause: async (ms) => {

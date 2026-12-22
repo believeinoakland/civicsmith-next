@@ -108,6 +108,7 @@ export const plan = (given: Partial<PlanFacts> = {}): PlanFacts => ({
   signIn: null,
   guide: [],
   money: "none",
+  freeEachDay: null,
   trainsOnContent: null,
   terms: [],
   ...given,
