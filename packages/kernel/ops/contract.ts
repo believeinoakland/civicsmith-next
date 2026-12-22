@@ -1,6 +1,7 @@
 // The contract of `kernel/ops`: how a package declares an act, who is asking, admission and dispatch, and the door.
 // Ops imports no package that declares ops: `kernel/credentials` registers the resolver from a credential to a caller,
-// and `kernel/authority` the producer of sight, through the seam below.
+// and `kernel/authority` the producer of sight, through the seam below; the assistant's own package registers the gate
+// every call of the assistant's class passes.
 
 import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { Actor, Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
@@ -18,10 +19,12 @@ import {
   admitPackageCaller as admitPackageCallerImpl,
   bindOpsPackage as bindOpsPackageImpl,
   createOps as createOpsImpl,
+  registerAssistantGate as registerAssistantGateImpl,
   registerClassResolver as registerClassResolverImpl,
   registerSightProducer as registerSightProducerImpl,
   registerSourceKey as registerSourceKeyImpl,
 } from "./src/kernel.ts";
+import { shapes as shapesImpl } from "./src/shapes.ts";
 
 // ---- caller classes ----
 
@@ -71,10 +74,23 @@ export type Sight = {
   readonly administers: boolean;
 };
 
+/** A run's id, as its credential's owner names it. */
+export type RunId = Branded<string, "RunId">;
+
+/** What a run is over: one question, or one project, by its id. */
+// canon:4d7cme — A run names its context, a question or a project
+export type RunSubject = { readonly kind: "question" | "project"; readonly item: Id<string> };
+
+/** The run an AI credential is for: its id, and what it is over. */
+export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
+
 /** Who is asking: the named caller whose act the call is, its class, and the sight it carries. Made only by
  *  `admitCaller`, so a package holding one holds an admitted caller; a package acting for a call passes it on as it is.
  *  An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts
- *  for, never more. */
+ *  for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none
+ *  and for every other class. `browser` is the member's own browser's identification, `null` for every class but the
+ *  interface's. A handler acts on the context it was given and no other: under the assistant's class that context says
+ *  the gate was passed, so what the handler calls to answer is part of the call already judged. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:ca16ch — The credential that delivers an act decides when the record changes
@@ -86,6 +102,8 @@ export type CallContext = Branded<
     readonly sight: Sight;
     readonly session: SessionId | null;
     readonly source: CallerSource | null;
+    readonly run: CallerRun | null;
+    readonly browser: BrowserIdentification | null;
   },
   "CallContext"
 >;
@@ -97,6 +115,14 @@ export type CallContext = Branded<
  *  whose request named no address. Carried so that an owner can count a caller's refused attempts without holding its
  *  address. */
 export type CallerSource = Branded<string, "CallerSource">;
+
+/** How the member's own browser identifies itself, exactly as the request carried it. The door reads it from the
+ *  request, for a call of the interface's class only, so it is never an op's argument and never composed. `null` for a
+ *  call that came through no door, or whose request carried none, or carried anything but 1 to 1,000 printable ASCII
+ *  characters that are not all spaces. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+export type BrowserIdentification = Branded<string, "BrowserIdentification">;
 
 /** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
  *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential). Carried so that the
@@ -110,13 +136,16 @@ export type ForeignCode = Branded<string, "ForeignCode">;
 
 /** What the class resolver makes of a presented credential: the named caller, its class, and the actor whose sight it
  *  carries (itself for a session, its principal for an assistant's credential), or `null` when it carries no member's
- *  sight, as the operator's bearer token and an AI credential minted for the team do; and the session it was delivered
- *  through, or `null` when it came through none. */
+ *  sight, as the operator's bearer token and an AI credential minted for the team do; the session it was delivered
+ *  through, or `null` when it came through none; and, for an AI credential, the run it is for. An AI credential whose
+ *  run is absent or `null` has none, and a run named for any other class is ignored. */
+// canon:4d7cme — A run names its context, a question or a project
 export type ResolvedCaller = {
   readonly caller: Actor;
   readonly class: CallerClass;
   readonly actsFor: Actor | null;
   readonly session: SessionId | null;
+  readonly run?: CallerRun | null;
 };
 
 /** Takes a credential as presented, from outside (absent when `undefined`), and returns the caller it names, or one of
@@ -162,6 +191,25 @@ export const registerSightProducer: <R extends string, P extends string>(
   ops: Ops<R, P>,
   producer: SightProducer<P>,
 ) => Outcome<true, ProducerRegistered> = registerSightProducerImpl;
+
+/** Judges one call of the assistant's class: takes the call's context and the op as published, and accepts it, or
+ *  refuses with one of its owner's codes `G`: the run is not live, the op is not among those its part may use, a bound
+ *  is spent. It only judges and writes nothing, since it is also asked what may be offered; what a call spent is
+ *  counted by its owner elsewhere. A gate that cannot read what it judges by refuses. */
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+export type AssistantGate<G extends string> = (ctx: CallContext, op: OpDescription) => Outcome<true, G>;
+
+/** An assistant's gate is already registered. */
+export type GateRegistered = "gate_registered";
+
+/** Takes the ops kernel and the assistant's gate, and registers it; there is one. Until it is registered every call of
+ *  the assistant's class is refused `assistant_gate_unready`, and nothing is offered to that class. */
+// canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
+export const registerAssistantGate: <R extends string, P extends string, G extends string>(
+  ops: Ops<R, P>,
+  gate: AssistantGate<G>,
+) => Outcome<true, GateRegistered> = registerAssistantGateImpl;
 
 /** The key of caller sources is already registered. */
 export type SourceKeyRegistered = "source_key_registered";
@@ -280,9 +328,64 @@ export type TargetKind = Branded<string, "TargetKind">;
 /** An object a caller asks what acts on it need: its kind and its id. */
 export type Target = { readonly kind: TargetKind; readonly id: Id<string> };
 
+/** The shape of one argument, or of all of them, as data a model is told: a subset of JSON Schema. A `description` says
+ *  what the value is, in plain English, to the model; no member reads it. */
+export type ArgumentShape =
+  | { readonly type: "string"; readonly description: string; readonly enum?: readonly string[] }
+  | {
+      readonly type: "integer" | "number";
+      readonly description: string;
+      readonly minimum?: number;
+      readonly maximum?: number;
+    }
+  | { readonly type: "boolean"; readonly description: string }
+  | { readonly type: "null" }
+  | {
+      readonly type: "array";
+      readonly description: string;
+      readonly items: ArgumentShape;
+      readonly minItems?: number;
+      readonly maxItems?: number;
+    }
+  | RecordShape
+  | { readonly anyOf: readonly ArgumentShape[]; readonly description: string };
+
+/** The shape of an object: its fields, those that must be given, and that it takes no other. */
+export type RecordShape = {
+  readonly type: "object";
+  readonly description: string;
+  readonly properties: Readonly<Record<string, ArgumentShape>>;
+  readonly required: readonly string[];
+  readonly additionalProperties: false;
+};
+
+/** The least and most a number may be, or a list may hold. */
+export type Bounds = { readonly least?: number; readonly most?: number };
+
+/** Makers of argument shapes, each taking what the value is in plain English: `text`; `word`, one of a closed list;
+ *  `whole` and `number`, within bounds; `flag`, true or false; `list`, of one shape, within bounds; `record`, an object
+ *  whose fields must all be given; `either`, one of several shapes; and `orNull`, a shape or `null`. */
+export const shapes: {
+  readonly text: (description: string) => ArgumentShape;
+  readonly word: (description: string, words: readonly string[]) => ArgumentShape;
+  readonly whole: (description: string, bounds?: Bounds) => ArgumentShape;
+  readonly number: (description: string, bounds?: Bounds) => ArgumentShape;
+  readonly flag: (description: string) => ArgumentShape;
+  readonly list: (description: string, items: ArgumentShape, bounds?: Bounds) => ArgumentShape;
+  readonly record: (description: string, fields: Readonly<Record<string, ArgumentShape>>) => RecordShape;
+  readonly either: (description: string, options: readonly ArgumentShape[]) => ArgumentShape;
+  readonly orNull: (shape: ArgumentShape) => ArgumentShape;
+} = shapesImpl;
+
+/** What an op tells a model: its purpose, in plain English, and the shape of its arguments as its parser takes them.
+ *  It instructs nothing and is no fence. */
+// canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+export type ModelUse = { readonly purpose: string; readonly args: RecordShape };
+
 /** What a declaration states, whatever its nature: its owner and name; the classes it admits; what it applies to;
- *  the kind of object it acts on, or `null` when it acts on no object; whether it has a dry run; and the parser its
- *  arguments enter by, from outside, giving their type or one of the op's own codes. */
+ *  the kind of object it acts on, or `null` when it acts on no object; whether it has a dry run; the parser its
+ *  arguments enter by, from outside, giving their type or one of the op's own codes; and, for an op that admits the
+ *  assistant's class, what it tells a model. */
 type SpecBase<A, C extends string, M extends Applies> = {
   readonly owner: PackageName;
   readonly name: string;
@@ -291,13 +394,15 @@ type SpecBase<A, C extends string, M extends Applies> = {
   readonly target: string | null;
   readonly dryRun: boolean;
   readonly parse: (input: unknown) => Outcome<A, C>;
+  readonly model?: ModelUse | undefined;
 };
 
 /** A declaration of an op of nature `N`: an authored op also states its weight. */
 export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> &
   (N extends AuthoredNature ? { readonly nature: N; readonly weight: Weight } : { readonly nature: N });
 
-/** An op as every client and package reads it: what its declaration states, short of its parser. */
+/** An op as every client and package reads it: what its declaration states, short of its parser. `model` is what it
+ *  tells a model, `null` for an op that states none; an op that admits the assistant's class always states it. */
 export type OpDescription = {
   readonly name: OpName;
   readonly owner: PackageName;
@@ -307,6 +412,7 @@ export type OpDescription = {
   readonly applies: Applies;
   readonly target: TargetKind | null;
   readonly dryRun: boolean;
+  readonly model: ModelUse | null;
 };
 
 declare const opTypes: unique symbol;
@@ -336,8 +442,8 @@ export type AssistantCannotAuthor = "assistant_cannot_author";
 export type AttestedNeedsSession = "attested_needs_session";
 
 /** Takes a declaration and returns the op's handle, or refuses a declaration that breaks a fence; an authored op
- *  declared without its weight is a defect and throws. Pure: it registers
- *  nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. An op whose
+ *  declared without its weight, or an op that admits the assistant's class without a purpose and the shape of its
+ *  arguments, is a defect and throws. Pure: it registers nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. An op whose
  *  class list names the stranger's or the scheduler's class takes no value from that caller that becomes record state:
  *  what such a caller sends is material held apart until a member acts. An op invoked from outside without a member's
  *  session, as on a scheduled trigger, is a constrained endpoint: it takes only a selector checked against the record,
@@ -461,17 +567,27 @@ export type SessionRequired = "session_required";
 /** The op does not admit the caller's class; the detail names the class. */
 export type ClassRefused = "class_refused";
 
-/** A refusal's detail at admission: the class refused, named, so a refusal of the operator's class says so. */
+/** The caller is the assistant and no gate is registered to judge its call. */
+export type AssistantGateUnready = "assistant_gate_unready";
+/** The caller is the assistant and its gate refused the call; the detail carries the gate's own code. */
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+export type AssistantGateRefused = "assistant_gate_refused";
+
+/** A refusal's detail at admission: the class refused, named, so a refusal of the operator's class says so; and the
+ *  code of the assistant's gate, where the gate refused. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
-export type RefusedClass = { readonly refusedClass?: CallerClass };
+export type RefusedClass = { readonly refusedClass?: CallerClass; readonly gateCode?: ForeignCode };
 
 /** What admission refuses with, before an op runs. */
-export type AdmissionCode = OpUnprovided | AssistantFenced | SessionRequired | ClassRefused;
+export type AdmissionCode =
+  OpUnprovided | AssistantFenced | SessionRequired | ClassRefused | AssistantGateUnready | AssistantGateRefused;
 
 /** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits
  *  the context's class to the op, the fences first, then runs the op's handler in its owner's scope; and returns the
  *  answer, an authored op's with its receipt stamped by the context's caller and the clock, or a refusal. Nothing runs
- *  when admission refuses. The door and a package's call reach the same ops through the same admission. */
+ *  when admission refuses. The door and a package's call reach the same ops through the same admission. A call of the
+ *  assistant's class is judged by its gate last, once for the op called: what that op's own handler, dry run or
+ *  standing check calls under the context it was given is part of the same call, and is not judged again. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const call: <A, T extends JsonValue, C extends string, N extends Nature>(
   pkg: PackageOps,
@@ -497,7 +613,7 @@ export const dryRun: <A, T extends JsonValue, C extends string, N extends Nature
 
 /** Takes the ops kernel and a call's context, and returns every op the context's class would be admitted to, with
  *  what each publishes: its nature, its weight, what it applies to, the kind of object it acts on and whether it has a
- *  dry run. An op the class would be refused is not listed. */
+ *  dry run, and what it tells a model. An op the class, or for the assistant its gate, would refuse is not listed. */
 // canon:74nses — An act the caller's class would be refused is not offered to that class
 // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 export const offered: <R extends string, P extends string>(
@@ -512,8 +628,8 @@ export const offered: <R extends string, P extends string>(
 export type ActNeeds = { readonly op: OpDescription; readonly refusals: readonly WouldRefuse<ForeignCode>[] };
 
 /** Takes the calling package's hold, the call's context and an object, and returns, for each provided op of the
- *  packages it depends on that acts on the object's kind and that the context's class would be admitted to, what the
- *  act needs: its standing check's refusals for this caller on the object as it stands. A refusal that turns on
+ *  packages it depends on that acts on the object's kind and that the context's class, and for the assistant its gate,
+ *  would admit, what the act needs: its standing check's refusals for this caller on the object as it stands. A refusal that turns on
  *  arguments is not foreseen here; the op's dry run answers it once they are given. Writes nothing. */
 // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
 // canon:0j14dc — What an act needs is published for who is asking and the object as it stands
@@ -525,9 +641,11 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
 
 /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential
  *  presented, whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given,
- *  the op, its arguments and the dry-run flag are `undefined`), and the address the request came from, as the
- *  platform reports it to the composition root (absent when it reports none). The address is read only to derive the
- *  call's `CallerSource`, and a value that is not non-empty text gives none; it never refuses a request. */
+ *  the op, its arguments and the dry-run flag are `undefined`), the address the request came from, as the platform
+ *  reports it to the composition root (absent when it reports none), and the browser identification the request itself
+ *  carried (absent when it carried none). The address is read only to derive the call's `CallerSource`, and a value
+ *  that is not non-empty text gives none; the identification is read only for a call of the interface's class, as
+ *  `BrowserIdentification` states. Neither refuses a request. */
 export type DoorRequest = {
   readonly op: unknown;
   readonly args: unknown;
@@ -535,6 +653,7 @@ export type DoorRequest = {
   readonly dryRun: unknown;
   readonly target: unknown;
   readonly source?: unknown;
+  readonly browser?: unknown;
 };
 
 /** The request's op name, dry-run flag or object is not of its type, or it asks both a call and an object's needs. */
@@ -555,10 +674,11 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
 /** Takes the ops kernel and a request; refuses a malformed one before its credential is read, and any while no key of
  *  caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source
  *  derived from the request's address under that key; then either
- *  finds the op by name, admits the context's class to it as `call` does, parses the arguments by the op's parser
- *  (after admission, so a caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or,
- *  for an object, answers what `needs` answers over every package's ops; and returns the answer. The interface and the assistant reach the ops only through here, by
- *  the same path. */
+ *  finds the op by name, admits the context's class to it as `call` does, the assistant's gate included, parses the
+ *  arguments by the op's parser (after admission, so a caller the op refuses learns nothing of them) and runs it as
+ *  `call` (or `dryRun`) does, or, for an object, answers what `needs` answers over every package's ops, refusing the
+ *  assistant while no gate is registered; and returns the answer. The interface and the assistant reach the ops only
+ *  through here, by the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const serve: <R extends string, P extends string>(
   ops: Ops<R, P>,
