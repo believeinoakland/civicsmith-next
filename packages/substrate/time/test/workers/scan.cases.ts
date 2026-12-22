@@ -1,8 +1,16 @@
 // The overdue scan on the one scheduler alarm, and the feed of what it raised.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareProgression, holdEvent, overdueRaised, placeInStage } from "../../contract.ts";
-import { datedFact, document, entity, event, fireOnce, type World, world, wrote } from "./support.ts";
+import {
+  attest,
+  chooseGoverning,
+  declareProgression,
+  holdEvent,
+  overdueRaised,
+  placeInStage,
+  setStatus,
+} from "../../contract.ts";
+import { datedFact, document, entity, event, fireOnce, testimony, type World, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -75,6 +83,35 @@ export const Cases = casesObject({
     const unseen = overdueRaised(w.time, w.ctx.bo, null, 10);
     assert.deepEqual(unseen, { items: [], next: seen.next }, "read past, never shown");
   },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "what was raised for a meeting since canceled or put off is no longer read, nor on the old day of one held on another":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await minutesFlow(w);
+      const meeting = await event(w, "meeting", "2026-12-01");
+      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await fireOnce(w);
+      const days = () => overdueRaised(w.time, w.ctx.ann, null, 10).items.map((item) => item.derivation.fromWhen.value);
+      const now = (status: string) =>
+        wrote(w, setStatus, { event: meeting.id, status, attestation: testimony("The notice says so.") });
+      assert.deepEqual(days(), ["2026-12-01"]);
+      for (const status of ["canceled", "postponed"]) {
+        await now(status);
+        assert.deepEqual(days(), []);
+        await now("scheduled");
+        assert.deepEqual(days(), ["2026-12-01"], "a status corrected brings it back");
+      }
+      const told = await wrote(w, attest, { event: meeting.id, attestation: testimony("It moved.", "2026-12-05") });
+      const governs = told.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: meeting.id, attestation: governs, reason: "The later notice." });
+      await now("rescheduled");
+      assert.deepEqual(days(), []);
+      w.clock.set(Date.UTC(2026, 11, 23, 9, 0));
+      await fireOnce(w);
+      assert.deepEqual(days(), ["2026-12-05"], "overdue anew, counted from the day it was held");
+    },
 });
 
 /** Declares a flow whose minutes are due ten days after the meeting. */

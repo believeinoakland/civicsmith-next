@@ -464,10 +464,11 @@ test("a withheld source is shown as withheld with its reason and no address, and
     publisher: { level: "team" },
     materials: [
       document(digest("m"), "INFO-2026-0003-memo", {
-        source: withheld,
+        source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: "2024-04-09" }] },
         author: withheld,
         origin: null,
         archivedCopy: null,
+        custody: [{ who: withheld, did: "handed it over", day: "2024-04-09" }],
         title: null,
       }),
     ],
@@ -475,6 +476,9 @@ test("a withheld source is shown as withheld with its reason and no address, and
   const materials = section(editionOf(doc), "materials");
   assert.ok(materials.includes(words["source.withheld"].replace("{reason}", withheld.reason)));
   assert.ok(!materials.includes(opening("label.origin")));
+  // canon:bas156 — Published case
+  const receipt = words["label.receipt"].replace("{fingerprint}", digest("a receipt")).replace("{day}", "2024-04-09");
+  assert.ok(materials.includes(receipt));
   assert.ok(read(editionOf(doc)).includes(words["credit.team"]));
 });
 
@@ -706,7 +710,14 @@ test("the plain meaning of a capture grade allows for each the page may show", (
   });
   const doc = caseOf({
     chain: [finding({ legs: [leg] })],
-    materials: [document(MINUTES, MINUTES_ID, { source: withheld, origin: null, archivedCopy: null } as never)],
+    materials: [
+      document(MINUTES, MINUTES_ID, {
+        source: { ...withheld, receipts: [] },
+        origin: null,
+        archivedCopy: null,
+        custody: [{ who: withheld, did: "handed it over", day: null }],
+      } as never),
+    ],
   });
   assert.equal(doc.findings[0]?.strength.capture.letter, "D");
   const text = section(editionOf(doc), "strength");

@@ -91,7 +91,13 @@ const onStandard = (over: Partial<CitedStandard> = {}): CaseLeg => ({
 const attested = (credit: MemberAttestation["credit"]): MemberAttestation =>
   ({ by: "member", at: instant(), credit, signed: null }) as MemberAttestation;
 const withheld = { withheld: true, reason: "They fear for their job" } as const;
-const fromWithheld = { source: withheld, author: withheld, origin: null, archivedCopy: null };
+const fromWithheld = {
+  source: { ...withheld, receipts: [] },
+  author: withheld,
+  origin: null,
+  archivedCopy: null,
+  custody: [{ who: withheld, did: "handed it over", day: null }],
+};
 
 /** Asserts that a case has a check's fault at these places and at no others. */
 const has = (check: DocumentCheck, over: Partial<CaseDocument>, ...places: object[]): void =>
@@ -918,7 +924,7 @@ test("every document states a custody whose every hop says who, a name withheld 
 test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
-    { ...fromWithheld, source: { withheld: true, reason: say } } as never,
+    { ...fromWithheld, source: { withheld: true, reason: say, receipts: [] } } as never,
     { author: { withheld: true, reason: say } },
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },

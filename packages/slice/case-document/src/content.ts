@@ -915,8 +915,13 @@ function sourceLines(say: Say, material: Material): readonly string[] {
           say("author.undetermined", { as_of: author.asOf, basis: author.basis })
         : say("label.author", { author: say("source.withheld", { reason: author.reason }) });
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+  // canon:bas156 — Published case
   if ("withheld" in source)
-    return [written, say("label.source", { source: say("source.withheld", { reason: source.reason }) })];
+    return [
+      written,
+      say("label.source", { source: say("source.withheld", { reason: source.reason }) }),
+      ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day, fingerprint })),
+    ];
   const basis =
     source.basis === "already_public"
       ? say("source.already_public", { citation: source.citation })
@@ -975,11 +980,17 @@ function materials({ doc, say }: Teller): readonly Block[] {
           say,
           listed(
             material.custody.map((hop) =>
-              say("label.hop", {
-                who: hopWords(say, hop.who),
-                did: hop.did,
-                at: hop.at ?? say("label.undetermined"),
-              }),
+              "day" in hop
+                ? say("label.hop_day", {
+                    who: hopWords(say, hop.who),
+                    did: hop.did,
+                    day: hop.day ?? say("label.undetermined"),
+                  })
+                : say("label.hop", {
+                    who: hopWords(say, hop.who),
+                    did: hop.did,
+                    at: hop.at ?? say("label.undetermined"),
+                  }),
             ),
           ),
         ),

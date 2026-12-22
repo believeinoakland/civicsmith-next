@@ -93,17 +93,23 @@ export function overdueScan(state: TimeState): ConsumerSpec {
   };
 }
 
-/** Whether the call may see what an item was timed from: an event and its governing attestation, or a document. */
+/** Whether the call may see what an item was timed from, an event and its governing attestation or a document, and
+ *  whether it still stands on that day: nothing is overdue for an event since canceled or put off, nor on the old day
+ *  of one held on another, as the call may see its status. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function fromSeen(state: TimeState, ctx: CallContext, from: string): boolean {
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function fromStands(state: TimeState, ctx: CallContext, derivation: OverdueDerivation): boolean {
+  const { from, fromWhen } = derivation;
   const event = eventIdOf(from) === null ? null : standing(state, from);
   if (event === null) return eventIdOf(from) === null && state.sees(ctx, from);
   const view = eventView(state, ctx, event, true);
-  return typeof view !== "string" && view.when !== null;
+  if (typeof view === "string" || view.when === null) return false;
+  if (view.status === "canceled" || view.status === "postponed") return false;
+  return view.status !== "rescheduled" || view.when.value === fromWhen.value;
 }
 
-/** What the scan raised after the position that the call may see (the item each was timed from, and its when),
- *  oldest first, with the position to read after, past the items it may not see as well. */
+/** What the scan raised after the position that the call may see (the item each was timed from, and its when)
+ *  and that still stands, oldest first, with the position to read after, past every item left out as well. */
 export function overdueRaisedRun(
   state: TimeState,
   ctx: CallContext,
@@ -124,7 +130,7 @@ export function overdueRaisedRun(
         day: text(row.day),
         derivation: json<OverdueDerivation>(row.derivation),
       }))
-      .filter((item) => fromSeen(state, ctx, item.derivation.from)),
+      .filter((item) => fromStands(state, ctx, item.derivation)),
     next: last === undefined ? after : (Number(last.position) as OverduePosition),
   };
 }

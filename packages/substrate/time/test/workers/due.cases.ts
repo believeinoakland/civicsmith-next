@@ -697,6 +697,9 @@ export const Cases = casesObject({
             "Bo reads no status that only a hidden document states",
           );
         }
+        // Held on another day after all, it is counted from the day it then holds.
+        await wrote(w, setStatus, { event: open.id, status: "rescheduled", attestation: testimony("A new notice.") });
+        for (const ask of asks(open)) assert.ok("due" in value(dueDate(w.time, w.ctx.bo, ask)));
       }
     },
 });

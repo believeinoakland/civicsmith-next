@@ -134,6 +134,15 @@ export type NamedSource =
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export type WithheldSource = { readonly withheld: true; readonly reason: string };
 
+/** The unnamed source of a document: withheld, with the receipt of each time they handed it to the team, by its
+ *  fingerprint and the day it came in, by UTC, `YYYY-MM-DD`; none for a source who came another way. The day is all a
+ *  case tells of when: the time can point to who was at work, or whose network was used. */
+// canon:bas156 — Published case
+// canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+export type UnnamedSource = WithheldSource & {
+  readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly day: string }[];
+};
+
 /** A court order as anyone is pointed to it: the case and the docket entry that names it. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type OrderRef = { readonly case: Id<"CASE">; readonly entry: number };
@@ -483,6 +492,11 @@ export type CustodyHop = {
   readonly at: Instant | null;
 };
 
+/** One hop of the custody of a document whose source is withheld, as `CustodyHop`, but stating its day alone, by UTC,
+ *  `YYYY-MM-DD`: whoever made it, the time of a hop there can tell when the source's material came in. */
+// canon:bas156 — Published case
+export type CustodyHopByDay = Omit<CustodyHop, "at"> & { readonly day: string | null };
+
 /** A member's word for a document that came off the record, or that an account is their own, credited as they chose.
  *  Only a member credited by name shows their signed account: a signature is made with their key, and names whoever
  *  else it is seen beside. */
@@ -550,9 +564,9 @@ export type ContentAuthor =
  *  its extracted text's digest, stated only where it travels whole with its text, since a short text is found by trying
  *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
  *  A document states who wrote its content and its source, and from a named source also the address it came from and
- *  its archived copy's, neither of which a withheld source has. An observation is a member's own account: the first
- *  to vouch for it is the member who wrote it, credited as they chose, and it has no other author or source. A
- *  copy's original is named by its digest here and never carried. */
+ *  its archived copy's. A withheld source has neither, but its receipts, and its document's custody is by the day.
+ *  An observation is a member's own account: the first to vouch for it is the member who wrote it, credited as they
+ *  chose, and it has no other author or source. A copy's original is named by its digest here and never carried. */
 // canon:fp4kz9 — What the case file holds
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
@@ -564,11 +578,11 @@ export type Material = {
   readonly document: Id<string>;
   readonly title: string | null;
   readonly text: Sha256Hex | null;
-  readonly custody: readonly CustodyHop[];
   readonly travels: Travels;
 } & (
   | {
       readonly is: "document" | "photo" | "member_document";
+      readonly custody: readonly CustodyHop[];
       readonly author: ContentAuthor;
       readonly source: NamedSource;
       readonly origin: string | null;
@@ -577,14 +591,16 @@ export type Material = {
     }
   | {
       readonly is: "document" | "photo" | "member_document";
+      readonly custody: readonly CustodyHopByDay[];
       readonly author: ContentAuthor;
-      readonly source: WithheldSource;
+      readonly source: UnnamedSource;
       readonly origin: null;
       readonly archivedCopy: null;
       readonly attestations: readonly Attestation[];
     }
   | {
       readonly is: "observation";
+      readonly custody: readonly CustodyHop[];
       readonly author: null;
       readonly source: null;
       readonly origin: null;
@@ -1852,6 +1868,7 @@ export type FixedLabel =
   | "ground_statement"
   | "held_in"
   | "hop"
+  | "hop_day"
   | "hunch"
   | "identifiers"
   | "identifiers_not_included"
@@ -1922,6 +1939,7 @@ export type FixedLabel =
   | "read_at"
   | "read_by"
   | "readers"
+  | "receipt"
   | "recipe"
   | "recipient"
   | "record_id"

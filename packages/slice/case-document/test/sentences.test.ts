@@ -288,6 +288,16 @@ test("a finding's claim is no more denied by citing a leg that rests on the find
   }
 });
 
+// canon:bas156 — Published case
+test("a sentence may give the day an unnamed source's document came in, as its receipt does, and no other", () => {
+  const every = everyForm();
+  const cite = { to: "material", material: every.materials[2]?.sha256 as never } as const;
+  const on = (text: string) =>
+    checkSentences([said(text, { cites: [cite] })], caseEvidence(every)).map(({ code }) => code);
+  assert.deepEqual(on("The memo came in on April 9, 2024."), []);
+  assert.deepEqual(on("The memo came in on April 8, 2024."), ["sentence_fact_not_cited"]);
+});
+
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 test("a claim not adopted and stated as established is contradicted, and one said to be open is not", () => {
   assert.deepEqual(codes("This established that the lease was a favor.", { cites: [at("f2")] }), [

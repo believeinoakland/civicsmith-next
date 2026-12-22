@@ -45,7 +45,6 @@ import {
   CHOICE,
   CONCERN,
   DATED_FACT,
-  DRAWN_FOR,
   EVENT,
   PARTICIPANT,
   RELATION,
@@ -177,34 +176,8 @@ export type GivenAttestation = {
 export type AttestationRefused =
   "arguments_malformed" | "text_malformed" | "date_malformed" | "part_unknown" | "passage_unknown";
 
-/** Whether the call may see a dated fact: its document, and something it was drawn for (a request or a finding it sees,
- *  or a proposal a member took up), or an attestation resting on it that the call sees, by which a member cited it for
- *  the team. Drawn only for what a member cites or requests, it would else tell of a request or a finding the call may
- *  not see. */
+/** A dated fact's document and grade, where it is held and the call may see that document. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:m3nb22 — A count is a disclosure
-export function factSeen(
-  state: TimeState,
-  ctx: CallContext,
-  fact: { readonly id: string; readonly document: string },
-  tx: Transaction | null = null,
-): boolean {
-  if (!state.sees(ctx, fact.document)) return false;
-  return (
-    rowsIn(state, tx, sql`SELECT asked_by, proposal FROM ${DRAWN_FOR} WHERE fact = ${fact.id}`).some(
-      (row) => Number(row.proposal) === 1 || state.sees(ctx, text(row.asked_by)),
-    ) ||
-    rowsIn(
-      state,
-      tx,
-      sql`SELECT form, passage, ${fact.document} AS fact_document FROM ${ATTESTATION} WHERE dated_fact = ${fact.id}`,
-    ).some((row) => attestationSeen(state, ctx, row))
-  );
-}
-
-/** A dated fact's document and grade, where it is held and the call may see it: one drawn for what the call may not see
- *  is as one not held. */
 function datedFactSeen(
   state: TimeState,
   ctx: CallContext,
@@ -214,7 +187,6 @@ function datedFactSeen(
   const [row] = rowsIn(state, tx, sql`SELECT document, grade FROM ${DATED_FACT} WHERE id = ${id}`);
   if (row === undefined) return "part_unknown";
   if (!state.sees(ctx, text(row.document))) return "passage_unknown";
-  if (!factSeen(state, ctx, { id, document: text(row.document) }, tx)) return "part_unknown";
   return { document: text(row.document), grade: json<Grade>(row.grade) };
 }
 

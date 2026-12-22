@@ -6,14 +6,14 @@ import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
-import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
-import type { DatedFact, DatedFactId, DatedFactKind } from "../contract.ts";
+import type { DatedFact, DatedFactId, DatedFactKind, DrawnFor } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { plain, readDate } from "./dates.ts";
 import { DATED_FACT_KINDS, parseDocumentArgs, parseMarkStale, parseRecordDatedFacts } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
-import { factSeen } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundedList,
@@ -29,7 +29,7 @@ import {
   text,
   uncheckedOf,
 } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { rowsIn, runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, DRAWN_FOR, STALE } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
@@ -73,16 +73,47 @@ function givenFact(
   };
 }
 
-const factOf = (row: Readonly<Record<string, unknown>>): DatedFact => ({
+/** A dated fact's row as the contract's `DatedFact`, with what it was drawn for as the call may see it. */
+const factOf = (row: Row, drawnFor: readonly DrawnFor[]): DatedFact => ({
   id: text(row.id) as DatedFactId,
   passage: json<CitedPassage>(row.passage),
   kind: text(row.kind) as DatedFactKind,
   value: { value: text(row.value), precision: text(row.precision) as DateTime["precision"], zone: text(row.zone) },
   method: text(row.method),
   grade: json<Grade>(row.grade),
+  drawnFor,
   ...uncheckedOf(row),
   ...staleOf(row),
 });
+
+/** What each dated fact of a document was drawn for that the call may see, in the order it was first drawn for each: a
+ *  finding or a request it sees, and a proposal taken up, which names nothing but the document's own passage. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+function drawnForSeen(
+  state: TimeState,
+  ctx: CallContext,
+  document: string,
+  tx: Transaction | null = null,
+): (fact: string) => readonly DrawnFor[] {
+  const seen = new Map<string, DrawnFor[]>();
+  const asked = new Map<string, boolean>();
+  const sees = (id: string): boolean => {
+    const known = asked.get(id) ?? state.sees(ctx, id);
+    asked.set(id, known);
+    return known;
+  };
+  for (const row of rowsIn(
+    state,
+    tx,
+    sql`SELECT fact, asked_by, proposal FROM ${DRAWN_FOR} WHERE document = ${document} ORDER BY write_order`,
+  )) {
+    const by = text(row.asked_by);
+    const one: DrawnFor | null =
+      Number(row.proposal) === 1 ? { proposal: by as WorkProposalId } : sees(by) ? { asked: by as Id<string> } : null;
+    if (one !== null) seen.set(text(row.fact), [...(seen.get(text(row.fact)) ?? []), one]);
+  }
+  return (fact) => seen.get(fact) ?? [];
+}
 
 /** Whether something the call may see asked for the document: a bundle other than it whose standing edges include one
  *  to it, as a finding citing it holds; or a row, as a member's request to interpret a part of it is, which the record
@@ -159,7 +190,7 @@ export function holdFacts(
         ]),
       ).slice(0, 32);
       ids.push(id);
-      drawnFor(state, tx, ctx, { id, document }, request, taking !== null);
+      keepDrawnFor(state, tx, ctx, { id, document }, request, taking !== null);
       runIn(tx, sql`DELETE FROM ${STALE} WHERE fact = ${id}`);
       if (runIn(tx, sql`SELECT 1 AS held FROM ${DATED_FACT} WHERE id = ${id}`).length > 0) continue;
       must(
@@ -183,12 +214,13 @@ export function holdFacts(
     if (taking !== null) must(takeUp(state, tx, ctx, taking, ids[0] ?? null), "a proposal's uptake");
     const list = canonicalJson(ids);
     const held = runIn(tx, sql`SELECT * FROM ${DATED_FACT} WHERE id IN (SELECT value FROM json_each(${list}))`);
-    const byId = new Map(held.map((row) => [text(row.id), factOf(row)]));
+    const drawn = drawnForSeen(state, ctx, document, tx);
+    const byId = new Map(held.map((row) => [text(row.id), factOf(row, drawn(text(row.id)))]));
     return accept([...new Set(ids)].flatMap((id) => byId.get(id) ?? []));
   });
 }
 
-/** Marks as stale the dated facts named that the document holds, the call sees, and a new reading no longer gives. */
+/** Marks as stale the dated facts named that the document holds and a new reading no longer gives. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export async function markStaleRun(
   state: TimeState,
@@ -204,11 +236,9 @@ export async function markStaleRun(
   if (document === null || facts === null || !facts.every((one) => typeof one === "string"))
     return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
-  const held = state
-    .rows(
-      sql`SELECT id FROM ${DATED_FACT} WHERE document = ${document} AND id IN (SELECT value FROM json_each(${canonicalJson(facts as readonly string[])}))`,
-    )
-    .filter((row) => factSeen(state, ctx, { id: text(row.id), document }));
+  const held = state.rows(
+    sql`SELECT id FROM ${DATED_FACT} WHERE document = ${document} AND id IN (SELECT value FROM json_each(${canonicalJson(facts as readonly string[])}))`,
+  );
   return inTransaction(state, ctx, (tx) => {
     let marked = 0;
     for (const { id } of held)
@@ -222,7 +252,7 @@ export async function markStaleRun(
 
 /** Keeps what a dated fact was drawn for, once: the request or the finding, or the proposal taken up. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-function drawnFor(
+function keepDrawnFor(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
@@ -243,7 +273,9 @@ function drawnFor(
   must(append(tx, DRAWN_FOR, row), "what a dated fact was drawn for");
 }
 
-/** A document's dated facts that the call may see, in the order drawn, where it may see the document. */
+/** A document's dated facts, in the order drawn, where the call may see the document, each with what it was drawn for
+ *  that the call may see. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 export async function datedFactsForRun(
   state: TimeState,
   ctx: CallContext,
@@ -254,12 +286,12 @@ export async function datedFactsForRun(
   const document = idText(args.value.document);
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
+  const drawn = drawnForSeen(state, ctx, document);
   return accept(
     state
       .rows(
         sql`SELECT f.*, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.document = ${document} ORDER BY f.write_order`,
       )
-      .filter((row) => factSeen(state, ctx, { id: text(row.id), document }))
-      .map(factOf),
+      .map((row) => factOf(row, drawn(text(row.id)))),
   );
 }

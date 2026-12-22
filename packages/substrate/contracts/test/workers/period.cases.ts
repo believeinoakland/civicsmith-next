@@ -177,8 +177,10 @@ export const Cases = casesObject({
       const full = value(
         await act(w, setPeriod, { contract: made, start, end: day("2030-06-30", at(1, "3")), longestExtension: null }),
       ).written;
-      assert.deepEqual(value(await act(w, readContract, { contract: made })).period, full, "Ann sees it all");
-      const asBo = value(await act(w, readContract, { contract: made }, w.ctx.bo)).period;
+      const read = async (ctx = w.ctx.ann) => value(await act(w, readContract, { contract: made }, ctx));
+      assert.deepEqual((await read()).period, full, "Ann sees it all");
+      assert.deepEqual((await read()).grade, { scale: "capture", letter: "C" });
+      const asBo = (await read(w.ctx.bo)).period;
       assert.deepEqual(asBo, {
         start: { stated: true, value: start.value, cites: ref(1, "1") },
         end: { stated: "withheld" },

@@ -60,6 +60,10 @@ export const Cases = casesObject({
       "proposal_unknown",
       "taken up once",
     );
+    assert.deepEqual(
+      facts.map((fact) => fact.drawnFor),
+      [[{ proposal: published }]],
+    );
     const hearing = await propose(2, {
       event: { kind: "hearing", passage: onPage(doc, 2), concerns: [council] },
     });

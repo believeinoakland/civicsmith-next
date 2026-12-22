@@ -341,7 +341,7 @@ export type TimeRecordType = "event" | "event_relation" | "dated_fact" | "recurr
  *  A when is compared as the band it is: a comparison its band does not settle, and any on an event's when or status
  *  where the call may see none, is undetermined. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "recorded";
 
@@ -427,9 +427,16 @@ export type DatedFactKind =
 /** A dated fact's id. Made only by time. */
 export type DatedFactId = Branded<string, "DatedFactId">;
 
+/** One thing a dated fact was drawn for: what asked for the document, a finding that cites it or a member's request; or
+ *  the proposal a member took up. */
+export type DrawnFor = { readonly asked: Id<string> } | { readonly proposal: WorkProposalId };
+
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
- *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. */
+ *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. `drawnFor` is
+ *  each thing it was drawn for that the call may see, in the order drawn. A date is drawn only for something, so an
+ *  empty list says that the call may see none of what that was, and never that it was for nothing. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:ez06sk — Dated fact
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -441,6 +448,7 @@ export type DatedFact = {
   readonly value: AsJson<DateTime>;
   readonly method: string;
   readonly grade: Grade;
+  readonly drawnFor: readonly DrawnFor[];
 } & Unchecked &
   Stale;
 
@@ -465,10 +473,10 @@ export const recordDatedFacts: Op<
 > = recordDatedFactsImpl;
 
 /** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of
- *  it no longer gives, saying how many it marked: one the document does not hold, the call may not see, or marked
- *  already, is passed over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with
- *  the mark, until `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the
- *  slice that reads documents. It cites nothing new, so a document no longer in use does not refuse it. */
+ *  it no longer gives, saying how many it marked: one the document does not hold, or that is marked already, is passed
+ *  over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with the mark, until
+ *  `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the slice that reads
+ *  documents. It cites nothing new, so a document no longer in use does not refuse it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markDatedFactsStale: Op<
   { readonly document: string; readonly facts: readonly string[] },
@@ -477,13 +485,11 @@ export const markDatedFactsStale: Op<
   "authored"
 > = markDatedFactsStaleImpl;
 
-/** Takes a document, and answers its dated facts that the call may see. A date is drawn only for what a member cites or
- *  requests, so one is answered here, and in every read and act of time's, only to a call that sees something it was
- *  drawn for (a request, a finding, or a proposal a member took up), or an attestation resting on it, by which a member
- *  cited it for the team; to any other it is as one not held. */
+/** Takes a document, and answers its dated facts, in the order drawn. Here and in every read and act of time's, a dated
+ *  fact is seen by whoever may see its document, whatever it was drawn for; only `drawnFor` here tells what that was,
+ *  and only as far as the call may see it. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:m3nb22 — A count is a disclosure
 export const datedFactsFor: Op<
   { readonly document: string },
   readonly DatedFact[],
@@ -1221,10 +1227,10 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and the
- *  day it holds may be the old one, so nothing is overdue for it; `calendar_undetermined`, the count on the calendar is
- *  undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined. Codes, whose
- *  words are bound at the edge. */
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and until
+ *  its status says that it was `rescheduled` the day it holds may be the old one, so nothing is overdue for it;
+ *  `calendar_undetermined`, the count on the calendar is undetermined; `basis_undetermined`, the definition's basis
+ *  names a norm whose force is undetermined. Codes, whose words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -1425,12 +1431,12 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
  *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
  *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by
- *  the day it states it was published, or by the whole span of those days where it states several, a date drawn for a
- *  request or a finding not open to the whole team being none of them. A case bears lateness out where everything
- *  belonging to it was met after the last day, on every reading of the dates; does not where anything was met by then;
- *  and otherwise cannot be told: where nothing belonging to it was placed, however long ago, since the team's placing
- *  nothing does not say that nothing appeared; where a date is missing or a band does not settle it; where the case is
- *  an event put off, whose day may be the old one; or where what was placed is dated before the case. */
+ *  the day it states it was published, or by the whole span of those days where it states several. A case bears
+ *  lateness out where everything belonging to it was met after the last day, on every reading of the dates; does not
+ *  where anything was met by then; and otherwise cannot be told: where nothing belonging to it was placed, however long
+ *  ago, since the team's placing nothing does not say that nothing appeared; where a date is missing or a band does not
+ *  settle it; where the case is an event put off, whose day may be the old one; or where what was placed is dated
+ *  before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
@@ -1498,8 +1504,8 @@ export type DueDate = DueAnswer | NothingOwed;
  *  each local fact's confirmation read from time's own record, and answers the due date with its basis kind, its trace
  *  and whether law sets it (only a rule does), or undetermined with why. Counted from an event, or before one, it goes
  *  by that event's status as the call may see it: nothing is owed for one canceled, and for one put off the date is
- *  undetermined (`anchor_postponed`), whatever day it still holds. Derived on every read and never stored: the owner of the duty or the
- *  clock adopts the basis, not the date. */
+ *  undetermined (`anchor_postponed`), whatever day it still holds, until its status says that it was `rescheduled`.
+ *  Derived on every read and never stored: the owner of the duty or the clock adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
@@ -1835,7 +1841,10 @@ export type OverdueRaised = {
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
- *  raised after it that the call may see, with the position to read after. Read by the slice that shows "Noticed". */
+ *  raised after it that the call may see, with the position to read after. What was raised for an event since canceled
+ *  or put off, or on the old day of one since rescheduled, is left out: nothing is overdue for it. Read by the slice
+ *  that shows "Noticed". */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const overdueRaised: (
   time: Time,
   ctx: CallContext,

@@ -419,12 +419,16 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.text_fingerprint": "Fingerprint of its extracted text (SHA-256): {sha256}",
   "label.author": "Written by: {author}",
   "label.source": "Source: {source}",
+  // canon:bas156 — Published case
+  "label.receipt":
+    "From an unnamed source. Fingerprint of their receipt (SHA-256): {fingerprint}. It came in on {day}.",
   "label.named_source": "{name} ({basis})",
   "label.origin": "Origin: {origin}",
   "label.archived_copy": "Archived copy: {archived}",
   "label.not_stated": "not stated",
   "label.custody": "Custody",
   "label.hop": "{who}: {did}, at {at}",
+  "label.hop_day": "{who}: {did}, on {day}",
   "label.unrecorded": "who is not recorded",
   "label.attested_member": "Attested by {credit}, at {at}",
   "label.attested_signed": "Their signed statement: {statement}",

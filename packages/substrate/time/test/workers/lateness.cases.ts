@@ -288,13 +288,12 @@ export const Cases = casesObject({
       const meeting = await met(w, council, "2026-02-01");
       const doc = document(w);
       await place(w, council, "minutes", doc);
-      // A day drawn for a finding kept to a project is no part of what every caller is told.
-      // canon:m3nb22 — A count is a disclosure
+      assert.equal(cases(w, asked(council))[meeting.id], "undetermined");
+      // A day drawn for a finding kept to a project counts as any other of a document open to the team.
+      // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
       const drawn = { passage: onPage(doc, 9), kind: "published", value: "2026-06-10", method: "read", grade: "B" };
       const secret = { document: doc, requestedBy: finding(w, [doc], true), facts: [drawn] };
       await wrote(w, recordDatedFacts, secret);
-      assert.equal(cases(w, asked(council))[meeting.id], "undetermined");
-      await datedFact(w, doc, "2026-06-10", "published");
       assert.equal(cases(w, asked(council))[meeting.id], "out");
       await datedFact(w, doc, "2026-07-10", "published", "B", 2);
       assert.equal(cases(w, asked(council))[meeting.id], "out");

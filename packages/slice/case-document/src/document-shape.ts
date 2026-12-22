@@ -50,6 +50,7 @@ import type {
   ContentAuthor,
   Credit,
   CustodyHop,
+  CustodyHopByDay,
   DeclaredStake,
   DisclosedContradiction,
   DividedFrom,
@@ -82,6 +83,7 @@ import type {
   TieAttestation,
   TimelineItem,
   Travels,
+  UnnamedSource,
   WithheldByOrder,
   WithheldSource,
 } from "../contract.ts";
@@ -127,6 +129,13 @@ const credit: Shape<Credit> = tagged<Credit, "level">("level", {
 });
 const reader = chosen<Credit | Recipient>((row) => (has(row, "recipient") ? object({ recipient: text }) : credit));
 const withheld: Shape<WithheldSource> = object({ withheld: yes, reason: text });
+const day: Shape<string> = matching((written) => isCalendarDate(written));
+// canon:bas156 — Published case
+const unnamedSource: Shape<UnnamedSource> = object({
+  withheld: yes,
+  reason: text,
+  receipts: list(object({ fingerprint: digest, day })),
+});
 const namedSource: Shape<NamedSource> = tagged<NamedSource, "basis">("basis", {
   published_it: object({ named: text, basis: word("published_it") }),
   consent: object({ named: text, basis: word("consent") }),
@@ -357,16 +366,14 @@ const caseFinding: Shape<CaseFinding> = object({ key, role: findingRole, edition
 
 // ---- the evidence ----
 
-const hop: Shape<CustodyHop> = object<CustodyHop>({
-  who: (value, at) =>
-    value === "unrecorded"
-      ? null
-      : chosen<Exclude<CustodyHop["who"], "unrecorded">>((row) =>
-          has(row, "member") ? object({ member: credit }) : has(row, "withheld") ? withheld : object({ named: text }),
-        )(value, at),
-  did: text,
-  at: orNull(instant),
-});
+const hopWho: Shape<CustodyHop["who"]> = (value, at) =>
+  value === "unrecorded"
+    ? null
+    : chosen<Exclude<CustodyHop["who"], "unrecorded">>((row) =>
+        has(row, "member") ? object({ member: credit }) : has(row, "withheld") ? withheld : object({ named: text }),
+      )(value, at);
+const hop: Shape<CustodyHop> = object<CustodyHop>({ who: hopWho, did: text, at: orNull(instant) });
+const hopByDay: Shape<CustodyHopByDay> = object<CustodyHopByDay>({ who: hopWho, did: text, day: orNull(day) });
 
 /** A signed account shows its signer's key, so it is admitted only beside a member credited by name. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -412,7 +419,6 @@ const materialFields = {
   document: id<string>(),
   title: orNull(text),
   text: orNull(digest),
-  custody: list(hop),
   travels,
 };
 const documentFields = {
@@ -422,11 +428,25 @@ const documentFields = {
   attestations: list(attestation),
 };
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
-const fromWithheld = object({ ...documentFields, source: withheld, origin: none, archivedCopy: none });
-const fromNamed = object({ ...documentFields, source: namedSource, origin: orNull(text), archivedCopy: orNull(text) });
+// canon:bas156 — Published case
+const fromWithheld = object({
+  ...documentFields,
+  custody: list(hopByDay),
+  source: unnamedSource,
+  origin: none,
+  archivedCopy: none,
+});
+const fromNamed = object({
+  ...documentFields,
+  custody: list(hop),
+  source: namedSource,
+  origin: orNull(text),
+  archivedCopy: orNull(text),
+});
 const observation = object({
   ...materialFields,
   is: word("observation"),
+  custody: list(hop),
   author: none,
   source: none,
   origin: none,

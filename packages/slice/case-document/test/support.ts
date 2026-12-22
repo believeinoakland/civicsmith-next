@@ -403,14 +403,18 @@ const CODE = digest("a code that is sold");
 /** A case that uses every form the format has. It is read back, and need not pass its checks. */
 export function everyForm(): CaseDocument {
   const memo = document(MEMO, "INFO-2026-0003-inside-memo", {
-    source: { withheld: true, reason: "They fear for their job" },
+    source: {
+      withheld: true,
+      reason: "They fear for their job",
+      receipts: [{ fingerprint: digest("a receipt"), day: "2024-04-09" }],
+    },
     author: { withheld: true, reason: "They fear for their job" },
     origin: null,
     archivedCopy: null,
     custody: [
-      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", at: null },
-      { who: { member: { level: "team" } }, did: "took it in", at: instant() },
-      { who: "unrecorded", did: "kept it", at: null },
+      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: "2024-04-09" },
+      { who: { member: { level: "team" } }, did: "took it in", day: "2024-04-10" },
+      { who: "unrecorded", did: "kept it", day: null },
     ],
     attestations: [
       { by: "member", at: instant(), credit: { level: "cover", name: "Heron" }, signed: null },
