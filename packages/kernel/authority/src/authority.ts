@@ -28,6 +28,7 @@ import type {
   NotASession,
   PauseKind,
   PauseReader,
+  StakeWatcher,
   WorkingCapability,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -87,6 +88,8 @@ export class Authority {
   keepAway: KeepAwayReader | null = null;
   readonly pauseReaders = new Map<PauseKind, PauseReader>();
   confidential: ConfidentialReader | null = null;
+  /** Told of each stake declared, once registered. */
+  stakes: StakeWatcher | null = null;
   /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same
    *  object can choose them meanwhile. Each is released when its request ends; nothing stays between requests. */
   private readonly pending = new Set<string>();

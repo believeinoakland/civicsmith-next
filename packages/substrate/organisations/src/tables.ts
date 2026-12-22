@@ -328,6 +328,21 @@ export const CHECK_COUNT = table(
   ),
 );
 
+/** Each read of an entity's facts that a check version's pass cut at the most it reads, as JSON (whose, and which
+ *  facts), with the person whose unit of the pass made it: what led there is walked again in a reader's own sight.
+ *  `held` says that the last completed pass found it so, and `found` that the one under way has, apart until it
+ *  ends. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const CHECK_CUT = table(
+  "check_cut",
+  "administrators_only",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, cut TEXT NOT NULL, person TEXT NOT NULL, held INTEGER NOT NULL, found INTEGER NOT NULL, PRIMARY KEY (check_id, version, cut, person))`,
+  ]),
+);
+
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
@@ -363,5 +378,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHECK_GATE,
   CHECK_RESULT,
   CHECK_COUNT,
+  CHECK_CUT,
   PROPOSAL,
 ]);

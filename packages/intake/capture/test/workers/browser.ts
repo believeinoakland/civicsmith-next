@@ -60,6 +60,8 @@ export type TeamBrowser = {
   readonly browser: Browser;
   /** What it answers in place of anything else, while set. */
   down: Unanswered | null;
+  /** Which visits its container stops at, `null` for none. */
+  stopsAt: ((visit: Visit) => boolean) | null;
   /** Hosts whose names lead to a private network. */
   readonly privately: Set<string>;
   readonly shown: Map<string, Shown>;
@@ -108,6 +110,7 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
 
   const team: TeamBrowser = {
     down: null,
+    stopsAt: null,
     privately: new Set(),
     shown: new Map(),
     visits: [],
@@ -148,6 +151,7 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       async visit(visit, oversight) {
         team.visits.push(visit);
         if (team.down !== null) return team.down;
+        if (team.stopsAt?.(visit) === true) return { ok: false, code: "browser-stopped" };
         return visiting(visit, oversight);
       },
       async open({ owner, secret, ...place }) {

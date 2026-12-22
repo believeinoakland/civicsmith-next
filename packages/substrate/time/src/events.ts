@@ -629,6 +629,19 @@ export function participantOf(row: Readonly<Record<string, unknown>>): Participa
   };
 }
 
+/** An event's status as the call may see it, what states it, and whether it is put off from the when it holds. */
+function statusSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  when: DateTime | null,
+): Pick<Event, "status" | "statusBy" | "putOff"> {
+  const stated = statedSeen(state, ctx, id, "status");
+  if (stated === null) return { status: null, statusBy: null, putOff: false };
+  const status = json<EventStatus>(stated.value);
+  return { status, statusBy: stated.by, putOff: isPutOff(state, status, stated.from, when) };
+}
+
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
  *  where its held when is stale; a list, which refuses no one item, asks it `lenient`, and is given the when derived
  *  afresh, never the stale one held. Its when is shown only where the call may see the governing attestation. */
@@ -651,7 +664,6 @@ export function eventView(
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
   const within = withinSeen(state, ctx, id);
-  const status = statedSeen(state, ctx, id, "status");
   const where = statedSeen(state, ctx, id, "place");
   const aliases = [
     ...state.rows(sql`SELECT act FROM ${ALIAS} WHERE event = ${id} ORDER BY act`).map((a) => text(a.act)),
@@ -660,9 +672,7 @@ export function eventView(
   return {
     id,
     kind: text(row.kind) as EventKind,
-    status: status === null ? null : json<EventStatus>(status.value),
-    statusBy: status === null ? null : status.by,
-    putOff: status !== null && isPutOff(state, json<EventStatus>(status.value), status.from, place.when),
+    ...statusSeen(state, ctx, id, place.when),
     when: place.when,
     where: where === null ? null : json<Where>(where.value),
     participants,
@@ -671,6 +681,17 @@ export function eventView(
     attestations: rows.map((att) => attestationOf(att, governing)),
     aliases,
   };
+}
+
+/** The when an event gives to what is dated by it: none while it is put off, nor once canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>
+  putOff || status === "canceled" ? null : when;
+
+/** Whether an event so placed gives no date, as the call may see it: it holds none, was put off or is canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export function givesNoDate(state: TimeState, ctx: CallContext, id: EventId, when: DateTime | null): boolean {
+  return when === null || dateGiven({ ...statusSeen(state, ctx, id, when), when: plain(when) }) === null;
 }
 
 // ---- vocabularies ----

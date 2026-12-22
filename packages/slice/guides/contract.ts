@@ -79,9 +79,9 @@ import { registerRulesCheck as registerRulesCheckImpl } from "./src/state.ts";
 
 // ---- ids ----
 
-/** A team's guide's id kind: prefix `GUD`, sequential. Every member may see every guide their team holds, so the number
- *  tells a member nothing. The assistant's class is not told of every guide: from the numbers it is given it may gather
- *  that others exist, and no answer tells it more of them. */
+/** A team's guide's id kind: prefix `GUD`, opaque, since the assistant's class is not told of every guide and a number
+ *  would tell it that others exist. One given by an earlier release is a number, and is read still. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export const GUIDE_ID: IdKind<"GUD"> = GUIDE_IDImpl;
 
 /** The id of a guide the team holds. */

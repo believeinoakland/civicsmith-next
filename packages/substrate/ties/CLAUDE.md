@@ -28,7 +28,7 @@ Every act that cites asks `kernel/record` first (`src/citing.ts`): a document no
 
 Ties answers a search (`src/searched.ts`; `TiesRecordType`, `TiesField` and `TiesPart` in the contract): connections held, themes, placements, and proposals apart, each left out whole where the call may not see all it rests on, and what of them cites a passage. `found/query`'s one judge judges conditions, pages and counts over them, through `kernel/dimension`'s `searchOver`.
 
-Every derivation through an entity is kept as it was made, one that found no pair included (`derivation_made`), and `derivationsMade` offers them in order, with no sight applied, to the package that hands each to the log of looks.
+Every derivation through an entity is kept as it was made, one that found no pair included (`derivation_made`), and `derivationsMade` offers them in order, at positions never given again (`last_position` outlives a purge), with no sight applied, to the package that hands each to the log of looks.
 
 Export classes: every table is exported. `TIES_READINGS` (`src/readings.ts`) states what the rows name: each system rule's versions, as its history. A table added is stated there.
 

@@ -51,6 +51,10 @@ const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set
 const holdsRows = (reach: Reach, table: TableDeclaration, bundle: string): boolean =>
   query(reach, sql`SELECT 1 AS held FROM ${table} WHERE bundle = ${bundle} LIMIT 1`).length > 0;
 
+/** The grounds on which something in the published scope may be removed, which are the store's own (`expunge`). */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
+
 /** One removal: a table of the record's and the key of the rows to go. */
 type Removal = readonly [TableDeclaration, Row];
 
@@ -86,7 +90,7 @@ export function expungeHistory(
   }
   if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
   if (ctx.class !== "interface") return refuse("expunging_unauthored");
-  if (reach.scope === "published") return refuse("editions_stand");
+  if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground.ground)) return refuse("editions_stand");
   const held = versionRows(reach, bundle, writerReader(hold.kernel));
   if (asked !== "every") {
     const unknown = asked.find((version) => !held.some((one) => one.version === version));

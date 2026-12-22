@@ -401,6 +401,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value(bindPackage(store, INSTANCE_PACKAGE)),
       value(bindOpsPackage(ops, INSTANCE_PACKAGE)),
       async () => [],
+      clock,
     ),
   );
   const authority = value(

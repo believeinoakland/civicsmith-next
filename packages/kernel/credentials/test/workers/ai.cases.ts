@@ -16,6 +16,7 @@ import {
   type AiCredentialId,
   aiCredentials,
   closeRun,
+  exploringRuns,
   mintAiCredential,
   openRun,
   type RunContext,
@@ -93,7 +94,7 @@ export const Cases = casesObject({
   },
 
   // canon:86wenk — An AI credential sees no more than the one it acts for
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   "a run over a project sees that project alone, one over a question sees none, and deactivation ends both": async (
     state,
   ) => {
@@ -163,7 +164,7 @@ export const Cases = casesObject({
     refusedWith(w.bearers.end("0123456789abcdef" as RunId), "run_absent");
   },
 
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   "a run whose member is removed from its project still names it, out of its sight, which its gate refuses by": async (
     state,
   ) => {
@@ -173,7 +174,7 @@ export const Cases = casesObject({
     const { bearer } = await w.assistant(ann, { kind: "project", item: project });
     await w.done(fay, removeParticipant, { project, member: actor("ann"), comment: null });
     const { run, sight } = await w.admit(bearer);
-    assert.equal(run?.context.item, project);
+    assert.deepEqual(run?.context, { kind: "project", item: project });
     assert.deepEqual(sight.projects, []);
   },
 
@@ -234,7 +235,7 @@ export const Cases = casesObject({
     refusedWith(await w.act((await w.assistant(ann)).bearer, aiCredentials, {}), "class_refused");
   },
 
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
   "a member opens a run in their own call, over a question they see or a project they have joined": async (state) => {
     const { w, fay, ann, mint } = await team(state);
@@ -271,6 +272,145 @@ export const Cases = casesObject({
       },
     );
     assert.equal((await w.assistant(fay, undefined, "team")).run.principal, "team");
+  },
+
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+  "a run over the team's record names no item, needs no check of questions, and sees what a run over a question sees":
+    async (state) => {
+      const w = world(state, { questions: false });
+      const fay = await w.founded();
+      const ann = await w.member("ann", fay);
+      await w.joined(await w.project(fay, "Housing costs"), fay, "ann", ann);
+      const record: RunContext = { kind: "record" };
+      const { run, bearer } = await w.assistant(ann, record);
+      assert.deepEqual(run.context, record);
+      const ctx = await w.admit(bearer);
+      assert.deepEqual(ctx.run, { id: run.id, context: record });
+      value(registerQuestionCheck(w.started.root, async () => true));
+      const question = await w.assistant(ann);
+      assert.deepEqual(ctx.sight, (await w.admit(question.bearer)).sight, "and so no project");
+      assert.deepEqual(ctx.sight.projects, []);
+      assert.deepEqual(await w.look(ann, runOf, { run: run.id }), run);
+      assert.ok((await w.look(ann, closeRun, { run: run.id })).closed !== null);
+      const team = await w.assistant(fay, record, "team");
+      assert.deepEqual([team.run.principal, team.run.context], ["team", record]);
+    },
+
+  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
+  "exploring opens a run over a question with no session, for a member or the team, whose act is on its credential":
+    async (state) => {
+      const { w, fay, ann } = await team(state);
+      const { open } = exploringRuns(w.started.root);
+      const own = value(await open({ for: { member: actor("ann") }, question: QUESTION, days: 1 }));
+      assert.deepEqual(
+        { ...own, context: { ...own.context } },
+        {
+          id: own.id,
+          credential: own.credential,
+          principal: "ann",
+          context: { kind: "question", item: QUESTION },
+          opened: new Date(w.clock.now()).toISOString(),
+          closed: null,
+        },
+      );
+      const [listed, ...rest] = await w.look(ann, aiCredentials, {});
+      assert.deepEqual(rest, []);
+      assert.deepEqual(
+        [listed?.id, listed?.principal, listed?.mintedBy, listed?.scope],
+        [own.credential, "ann", "ann", "exploring"],
+      );
+      assert.equal(listed?.expires, new Date(w.clock.now() + DAY).toISOString());
+      const teams = value(
+        await open({ for: { team: true, switchedOnBy: actor("fay") }, question: QUESTION, days: 30 }),
+      );
+      assert.equal(teams.principal, "team");
+      const byFay = await w.look(fay, aiCredentials, {});
+      assert.deepEqual(
+        byFay.map(({ id, principal, mintedBy }) => [id, principal, mintedBy]),
+        [[teams.credential, "team", "fay"]],
+      );
+      const [mine, everyones] = [await w.admit(w.bearer(own.id)), await w.admit(w.bearer(teams.id))];
+      assert.deepEqual([mine.class, mine.run?.id, mine.sight.projects], ["assistant", own.id, []]);
+      assert.deepEqual([everyones.run?.id, everyones.sight], [teams.id, mine.sight]);
+      assert.ok((await w.look(ann, closeRun, { run: own.id })).closed !== null, "its principal ends it");
+      assert.equal(await w.code(fay, closeRun, { run: teams.id }), "run_absent", "no member is the team's run's");
+      await w.done(ann, revokeAiCredential, { credential: own.credential });
+      await w.done(fay, revokeAiCredential, { credential: teams.credential });
+      refusedWith(w.bearers.issue(teams.id), "run_credential_ended");
+    },
+
+  // canon:388sqf — A run's context kind must match the item it names
+  "exploring's question is judged as its member away sees it, or as the scheduler does for the team": async (state) => {
+    const w = world(state, { questions: false });
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const { open } = exploringRuns(w.started.root);
+    const own = { for: { member: actor("ann") }, question: QUESTION, days: 1 };
+    const teams = { ...own, for: { team: true, switchedOnBy: actor("fay") } } as const;
+    refusedWith(await open(own), "questions_unready");
+    refusedWith(await open(teams), "questions_unready");
+    const asked: unknown[] = [];
+    let seen: unknown = true;
+    value(
+      registerQuestionCheck(w.started.root, async (ctx, item) => {
+        asked.push([ctx.caller, ctx.class, ctx.away, ctx.session, item]);
+        return seen as boolean;
+      }),
+    );
+    value(await open(own));
+    value(await open(teams));
+    assert.deepEqual(asked, [
+      ["ann", "interface", true, null, QUESTION],
+      ["class:scheduler", "scheduler", false, null, QUESTION],
+    ]);
+    const before = w.snapshot();
+    for (const answer of [false, undefined, 1]) {
+      seen = answer;
+      refusedWith(await open(own), "context_absent");
+      refusedWith(await open(teams), "context_absent");
+    }
+    seen = true;
+    asked.length = 0;
+    const project = await w.project(fay, "Housing costs");
+    for (const question of [project, "", "not an id", 7] as unknown as readonly Id<string>[]) {
+      refusedWith(await open({ ...own, question }), "context_absent", String(question));
+      refusedWith(await open({ ...teams, question }), "context_absent", String(question));
+    }
+    assert.deepEqual(asked, [], "the check is never handed a project's id, or what is no id");
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 2);
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 2);
+  },
+
+  // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
+  // canon:szpcqh — A member is never deleted
+  "exploring opens nothing for or by a member who is not active, or on a term out of bounds": async (state) => {
+    const w = world(state, { questions: false });
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const { open } = exploringRuns(w.started.root);
+    const asked = (member: string, days = 1) => open({ for: { member: actor(member) }, question: QUESTION, days });
+    const switchedOn = (member: string) =>
+      open({ for: { team: true, switchedOnBy: actor(member) }, question: QUESTION, days: 1 });
+    let meanwhile = async () => {};
+    value(
+      registerQuestionCheck(w.started.root, async () => {
+        await meanwhile();
+        return true;
+      }),
+    );
+    for (const days of [0, 366, 1.5, Number.NaN, "1" as unknown as number])
+      refusedWith(await asked("ann", days), "term_malformed", String(days));
+    for (const by of [asked, switchedOn]) {
+      refusedWith(await by("nobody"), "member_not_active");
+      meanwhile = async () => void (await w.done(fay, deactivateMember, { member: actor("ann"), reason: null }));
+      refusedWith(await by("ann"), "member_not_active", "deactivated while the question was judged");
+      meanwhile = async () => {};
+      refusedWith(await by("ann"), "member_not_active", "and after");
+      await w.done(fay, reactivateMember, { member: actor("ann") });
+    }
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 0);
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${AI_CREDENTIALS}`)[0]?.n, 0);
   },
 
   // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
@@ -357,6 +497,8 @@ export const Cases = casesObject({
     assert.equal(await open({ kind: "project", item: QUESTION }), "context_absent");
     for (const context of [
       { kind: "finding", item: QUESTION },
+      { kind: "record", item: QUESTION },
+      { kind: "record", item: null },
       { kind: "project", item: "not an id" },
       { kind: "question", item: 7 },
       null,

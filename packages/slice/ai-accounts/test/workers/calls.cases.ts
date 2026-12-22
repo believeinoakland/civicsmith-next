@@ -27,7 +27,7 @@ const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
 const choose = (w: World) => w.choose(w.fay, w.asked("fay"));
 const credential = async (w: World, hold: Parameters<World["seam"]["credential"]>[1], who: unknown = w.fay) =>
-  w.seam.credential(await w.admit(who), hold);
+  w.seam.credential(await w.admit(who), hold, true);
 
 /** Connects an account again by a key. */
 async function anew(w: World, { account }: Pick<AiAccount, "account">, session = w.fay) {

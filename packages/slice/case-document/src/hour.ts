@@ -12,6 +12,7 @@ import type {
   CaseMoment,
   CheckFault,
   Cite,
+  HourToldBy,
   Material,
   Sentence,
   StatementKind,
@@ -115,6 +116,7 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "contradictions[].acknowledged.at": true,
   "materials[].attestations[].at": true,
   "materials[].author.asOf": true,
+  "materials[].selfAttested.at": true,
   "materials[].custody[].at": true,
   "materials[].travels.rows[].file.origin.at": true,
   "materials[].travels.rows[].standing.since": true,
@@ -127,10 +129,12 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "searched.looks[].at": true,
   "stakes.matter.since": true,
   "stakes.team.since": true,
+  "thinking[].at": true,
   "ties[].at": true,
   // Days, by their type.
   "materials[].attestations[].day": false,
   "materials[].author.day": false,
+  "materials[].selfAttested.day": false,
   "materials[].custody[].day": false,
   "materials[].source.receipts[].day": false,
   // Public already, as that edition stated it.
@@ -326,7 +330,13 @@ function placeOf(document: CaseDocument, [list, at, field, leg]: readonly (strin
 }
 
 /** Words of the team's own of what it did and chose, and when the thing told of was, where the case says. */
-type Own = { readonly text: string | null; readonly on?: string | null; readonly at?: Place };
+type Own = {
+  readonly text: string | null;
+  readonly on?: string | null;
+  readonly at?: Place;
+  /** Whose they are to change: this case's draft's, or the record's where it is not said. */
+  readonly hour?: "draft_words";
+};
 
 function* ownOf(document: CaseDocument): Generator<Own> {
   const { comments, searched, timeline, actions, exclusions, stakes, bar, thinking, contradictions, ties } = document;
@@ -335,22 +345,32 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const { what, when } of timeline.weDid) yield { text: what, on: when?.value ?? null };
   for (const act of actions)
     for (const text of [act.what, "reason" in act ? act.reason : null]) yield { text, on: act.when?.value ?? null };
-  for (const { what, why } of exclusions) for (const text of [what, why]) yield { text };
+  for (const { what, why } of exclusions) for (const text of [what, why]) yield { text, hour: "draft_words" };
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
-  for (const { text } of thinking) yield { text };
-  for (const { publisherSays: text, acknowledged } of contradictions) yield { text, on: acknowledged.at };
+  for (const one of thinking)
+    if (one.is === "question") yield { text: one.text };
+    else if (one.is !== "withheld") for (const text of [one.text, one.why]) yield { text, on: one.at };
+  for (const { publisherSays: text, acknowledged } of contradictions)
+    yield { text, on: acknowledged.at, hour: "draft_words" };
   for (const { ties: said, at: on } of ties) for (const text of said) yield { text, on };
-  for (const { calculation, disclosed: text } of document.calculations) yield { text, at: { calculation } };
+  for (const { calculation, disclosed: text } of document.calculations)
+    yield { text, at: { calculation }, hour: "draft_words" };
   for (const { key: finding, grounds, legs } of document.chain) {
     for (const { statement: text, at: on } of grounds) yield { text, on, at: { finding } };
     for (const [leg, one] of legs.entries())
       if ("accepted" in one)
-        yield { text: one.accepted.accepted.reason, on: one.accepted.accepted.at, at: { finding, leg } };
+        for (const text of [one.accepted.accepted.reason, ...one.accepted.unconfirmed])
+          yield { text, on: one.accepted.accepted.at, at: { finding, leg } };
   }
   for (const material of document.materials) {
     if (isUnnamed(material)) continue;
-    for (const { did: text, at: on } of material.custody) yield { text, on, at: { material: material.sha256 } };
+    const at = { material: material.sha256 };
+    for (const { did: text, at: on } of material.custody) yield { text, on, at };
+    if (material.is === "observation") continue;
+    const { selfAttested, releases } = material;
+    if (selfAttested !== null) yield { text: selfAttested.reason, on: selfAttested.at, at, hour: "draft_words" };
+    for (const one of releases) if (one.how === "members") for (const text of one.reasons) yield { text, at };
   }
 }
 
@@ -387,7 +407,7 @@ function sentencesTelling(document: CaseDocument, days: ReadonlySet<string>): re
     readonly Sentence[],
   ][];
   return parts.flatMap(([part, all]) =>
-    all.flatMap((one, sentence): readonly Place[] => (isTold(one) ? [{ part, sentence }] : [])),
+    all.flatMap((one, sentence): readonly Place[] => (isTold(one) ? [{ part, sentence, hour: "draft_words" }] : [])),
   );
 }
 
@@ -395,21 +415,52 @@ function sentencesTelling(document: CaseDocument, days: ReadonlySet<string>): re
 // canon:a7ncz0 — The id grammar
 const isOpaque = (id: string): boolean => opaqueId(id.split("-")[0] ?? "")(id, "") === null;
 
-/** Whether what a case says of an unnamed source's own material tells the hour, or leaves nobody able to judge. */
-function tellsOfItself(material: Unnamed): boolean {
+/** The words the case has of its own on how an unnamed source's material came and was kept, by their paths. Of these a
+ *  time of day is of a day it may have come in, unless the words name other days alone. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+const OF_ITS_COMING: ReadonlySet<string> = new Set([
+  "source.knows.words",
+  "source.reason",
+  "author.reason",
+  "author.basis",
+  "custody[].who.reason",
+  "selfAttested.reason",
+  "releases[].reasons[]",
+]);
+
+/** What of an unnamed source's own material tells the hour, or leaves nobody able to judge. */
+function* toldOfItself(material: Unnamed): Generator<HourToldBy> {
   const days = daysOf(material);
   const near = around(days);
-  // A digest and a signature are no words, and one may hold any run of digits.
-  const words = [...textsOf(material)].filter(
-    ({ pattern, text }) => pattern !== "attestations[].signed.signature" && !/^[0-9a-f]{64}$/.test(text),
-  );
-  return (
-    days.length === 0 ||
-    !isOpaque(material.document) ||
-    hasOneOfReceipt(material) ||
-    words.some(({ text }) => timesBeside(text, near).length > 0) ||
-    material.custody.some(({ did }) => hasTime(did))
-  );
+  if (days.length === 0) yield "no_day";
+  if (!isOpaque(material.document)) yield "older_id";
+  if (hasOneOfReceipt(material)) yield "timestamp";
+  if (material.custody.some(({ did }) => hasTime(did))) yield "record_words";
+  for (const { pattern, text } of textsOf(material)) {
+    // A digest and a signature are no words, and one may hold any run of digits.
+    if (pattern === "attestations[].signed.signature" || /^[0-9a-f]{64}$/.test(text)) continue;
+    if (timesBeside(text, near).length > 0 || (OF_ITS_COMING.has(pattern) && timesFor(text, near).length > 0))
+      yield pattern === "attestations[].signed.statement"
+        ? "signed_account"
+        : pattern === "source.knows.words" || pattern === "selfAttested.reason"
+          ? "draft_words"
+          : "record_words";
+  }
+}
+
+/** What of a material from somebody named gives a time of one of the days: a timestamp, an archive's address, both by
+ *  UTC, or the file's name. */
+function* toldOfAnother(
+  material: Material,
+  days: ReadonlySet<string>,
+  near: ReadonlySet<string>,
+): Generator<HourToldBy> {
+  if (isUnnamed(material)) return;
+  const addresses = material.attestations.flatMap((one) => (one.by === "archive" ? [one.locator] : []));
+  if (material.attestations.some((one) => one.by === "timestamp" && days.has(dayIn(one.at)))) yield "timestamp";
+  if ([material.archivedCopy ?? "", ...addresses].some((one) => timesBeside(one, days).length > 0))
+    yield "archived_copy";
+  if (namesTime(material.title ?? "", near)) yield "record_words";
 }
 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
@@ -422,40 +473,36 @@ export function hourTold(document: CaseDocument): readonly Place[] {
   for (const { path, pattern, text } of textsOf(document)) {
     // What an earlier edition stated is public already, and a later one must state it exactly so.
     if (path[0] === "previous") continue;
+    const at = placeOf(document, path);
+    if (RECEIPT.test(plain(onlySeen(text)))) places.push({ ...at, hour: "receipt_id" });
     const isInstant =
       Object.hasOwn(JUDGED, pattern) && JUDGED[pattern as keyof typeof JUDGED] && !isDayAlone(text as CaseMoment);
-    if (
-      RECEIPT.test(plain(onlySeen(text))) ||
-      (isInstant && days.has(dayIn(text as CaseMoment))) ||
-      (!NOT_OURS.has(pattern) && isArchivedOn(text, days))
-    )
-      places.push(placeOf(document, path));
+    if (isInstant && days.has(dayIn(text as CaseMoment)))
+      places.push({ ...at, hour: attestedBy(document, path) ?? "instant" });
+    if (!NOT_OURS.has(pattern) && isArchivedOn(text, days)) places.push({ ...at, hour: "archived_copy" });
   }
 
   if (unnamed.length > 0) {
     const near = around(days);
-    for (const { when } of [...timeline.weDid, ...actions]) if (timeOn(when, near)) places.push({});
-    for (const { text, on = null, at = {} } of ownOf(document)) {
+    for (const { when } of [...timeline.weDid, ...actions])
+      if (timeOn(when, near)) places.push({ hour: "record_words" });
+    for (const { text, on = null, at = {}, hour = "record_words" } of ownOf(document)) {
       const said = ownWords(text ?? "");
-      if (timesBeside(said, near).length > 0 || (isOn(on, near) && hasTime(said))) places.push(at);
+      if (timesBeside(said, near).length > 0 || (isOn(on, near) && hasTime(said))) places.push({ ...at, hour });
     }
     places.push(...sentencesTelling(document, near));
-    if (materials.some(({ sha256 }, i) => i > 0 && sha256 < (materials[i - 1] as Material).sha256)) places.push({});
+    if (materials.some(({ sha256 }, i) => i > 0 && sha256 < (materials[i - 1] as Material).sha256))
+      places.push({ hour: "order" });
     for (const material of materials)
-      if (isUnnamed(material) ? tellsOfItself(material) : tellsOfAnother(material, days, near))
-        places.push({ material: material.sha256 });
+      for (const hour of isUnnamed(material) ? toldOfItself(material) : toldOfAnother(material, days, near))
+        places.push({ material: material.sha256, hour });
   }
   return [...new Map(places.map((one) => [JSON.stringify(one), one])).values()];
 }
 
-/** Whether a timestamp, an archive's address or the file's name of material from somebody named gives a time of one of
- *  the days. Its timestamp and its address are by UTC. */
-function tellsOfAnother(material: Material, days: ReadonlySet<string>, near: ReadonlySet<string>): boolean {
-  if (isUnnamed(material)) return false;
-  const addresses = material.attestations.flatMap((one) => (one.by === "archive" ? [one.locator] : []));
-  return (
-    material.attestations.some((one) => one.by === "timestamp" && days.has(dayIn(one.at))) ||
-    [material.archivedCopy ?? "", ...addresses].some((one) => timesBeside(one, days).length > 0) ||
-    namesTime(material.title ?? "", near)
-  );
+/** What the attestation at a path tells the hour by, where it is one that is left out as a whole. */
+function attestedBy(document: CaseDocument, [list, at, field, place]: Text["path"]): HourToldBy | null {
+  if (list !== "materials" || field !== "attestations") return null;
+  const by = document.materials[at as number]?.attestations[place as number]?.by;
+  return by === "timestamp" ? "timestamp" : by === "archive" ? "archived_copy" : null;
 }

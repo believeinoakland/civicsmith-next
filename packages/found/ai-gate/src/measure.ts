@@ -23,7 +23,7 @@ import type {
 import { FORMS } from "./forms.ts";
 import { AI_PARTS } from "./needs.ts";
 import { scoreItem } from "./score.ts";
-import { GATE_VERSION } from "./set.ts";
+import { GATE_VERSION, SETS_SCORED } from "./set.ts";
 import { walk } from "./walk.ts";
 
 /** The standard normal value that leaves 2.5% above it. */
@@ -80,15 +80,17 @@ const answeredAs = ({ replies }: Run, names: readonly string[]): boolean => {
   return names.length === 0 || replies.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
 };
 
+/** `sets` stands in for the versions scored, as in `redrawSet`. */
 export function measure(
   set: ItemSet,
   answers: SetAnswers | null,
   runs: readonly Run[],
   answersAs: readonly string[],
+  sets: readonly string[] = SETS_SCORED,
 ):
   | { readonly ok: true; readonly measure: Measure }
   | { readonly ok: false; readonly code: AnswersOfAnotherSet | RunUnknown | RunTwice | VersionOther } {
-  if (set.version !== GATE_VERSION) return { ok: false, code: "version_other" };
+  if (!sets.includes(set.version)) return { ok: false, code: "version_other" };
   if (answers !== null && answers.name !== set.name) return { ok: false, code: "answers_of_another_set" };
   const items = new Map(set.items.map((item) => [item.id, item]));
   const asked = new Map<string, Run>();
@@ -163,7 +165,7 @@ export function measure(
   return {
     ok: true,
     measure: {
-      version: set.version,
+      version: GATE_VERSION,
       source: set.source,
       partial,
       parts,

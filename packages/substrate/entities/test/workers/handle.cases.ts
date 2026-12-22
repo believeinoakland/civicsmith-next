@@ -19,7 +19,6 @@ import {
   markReferencesStale,
   mentionAt,
   mentionsOf,
-  type ResolutionFeedPosition,
   resolutionsChangedAfter,
   resolve,
   startEntities,
@@ -382,6 +381,7 @@ export const Cases = casesObject({
       refusedWith(mentionsOf(w.entities, w.ctx.ann, id(D1), "ENT-2026-0404" as typeof a, 10), "entity_unknown");
     },
 
+  // canon:dcw5xt — An id carries no count and is never issued again
   "the feed answers each entity whose resolutions were added or raised once, oldest change first, from a position":
     async (s) => {
       const w = await world(s);
@@ -401,6 +401,18 @@ export const Cases = casesObject({
       assert.deepEqual(rest.entities, [c]);
       assert.deepEqual(resolutionsChangedAfter(w.entities, rest.next, 10), { entities: [], next: rest.next });
       assert.throws(() => resolutionsChangedAfter(w.entities, null, 0), TypeError);
-      assert.deepEqual(resolutionsChangedAfter(w.entities, 1 as ResolutionFeedPosition, 10).entities, [b, a, c]);
+      const one = resolutionsChangedAfter(w.entities, null, 1);
+      assert.deepEqual([one.entities, resolutionsChangedAfter(w.entities, one.next, 10).entities], [[a], [b, a, c]]);
+      assert.ok(Number(one.next) > 1_000_000, "the clock's, not the first number");
+      // The changes made in one millisecond ran ahead of the clock, which has not yet passed the last.
+      await w.purgeWhole();
+      w.clock.advance(1);
+      const anew = await entity(w, "person", "Alpha");
+      value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Alpha")] }));
+      assert.deepEqual(
+        resolutionsChangedAfter(w.entities, rest.next, 10).entities,
+        [anew],
+        "a reader that kept its place through a purge of the whole store misses none",
+      );
     },
 });

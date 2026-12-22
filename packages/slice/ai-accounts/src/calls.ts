@@ -6,8 +6,9 @@ import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Account, type HealthHeld, heldAccount } from "./account.ts";
+import { type Account, type HealthHeld, heldAccount, presenceWords } from "./account.ts";
 import { Catalog } from "./catalog.ts";
+import { isAttended, keptOf } from "./choose.ts";
 import { instantOf } from "./days.ts";
 import { loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
@@ -38,6 +39,7 @@ type Hold = {
   readonly project: ProjectId | null;
   readonly ai: C.AiId;
   readonly plan: C.AiPlanId;
+  readonly isUnattended: boolean;
   readonly row: Row;
 };
 
@@ -55,6 +57,7 @@ function holdOf(state: AiState, id: unknown): Hold | null {
         project: textOrNull<ProjectId>(row.project),
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
+        isUnattended: Number(row.unattended) === 1,
         row,
       };
 }
@@ -74,8 +77,13 @@ type CredentialCode =
   | "keep_away_unreadable"
   | C.ProjectKeptAway
   | C.NotConnected
+  | C.WhilePresentOnly
   | "seal_key_missing"
   | "secret_unreadable";
+
+/** Who presents a hold: whom they act for, and whether a person is there behind the call. */
+type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended: boolean };
+type Refused = Pick<C.ChooseDetail, "whilePresent">;
 
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -84,9 +92,9 @@ type CredentialCode =
 // canon:g9d4dd — A member's own subscription serves only that member
 function stillServes(
   state: AiState,
-  by: Actor | "scheduler" | null,
+  { by, isAttended }: Presenting,
   id: C.UseHoldId,
-): Outcome<Account, CredentialCode> {
+): Outcome<Account, CredentialCode, Refused> {
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
   if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
@@ -102,6 +110,10 @@ function stillServes(
     if (kept === null) return refuse("keep_away_unreadable");
     if (kept.team) return refuse("team_kept_away");
     if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
+    if (held.isUnattended || !isAttended) {
+      const catalog = new Catalog(state);
+      if (presenceWords(catalog, account).length > 0) return refuse("while_present_only", keptOf(catalog, [account]));
+    }
   }
   return account.connection === "held" || account.connection === "not_needed"
     ? accept(account)
@@ -114,16 +126,18 @@ export async function credential(
   state: AiState,
   ctx: CallContext,
   id: C.UseHoldId,
-): Promise<Outcome<C.CallAllowed, CredentialCode>> {
+  present: boolean,
+): Promise<Outcome<C.CallAllowed, CredentialCode, Refused>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
-  const first = stillServes(state, by, id);
+  const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
+  const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
   if (first.value.secret === null) return allowed(state, first.value, null);
   const opened = await openSignIn(state, ctx, secretId(first.value.secret));
   // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
-  const now = stillServes(state, by, id);
+  const now = stillServes(state, presenting, id);
   if (!now.ok) return now;
-  if (now.value.generation !== first.value.generation) return credential(state, ctx, id);
+  if (now.value.generation !== first.value.generation) return credential(state, ctx, id, present);
   if (!opened.ok)
     switch (opened.code) {
       case "seal_key_missing":

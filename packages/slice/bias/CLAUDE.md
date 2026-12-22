@@ -26,7 +26,7 @@ A bias set is a record bundle (`BIAS_BUNDLE`, ids of `BIAS_SET_ID`) made for the
 
 What a contributor must keep: a lens refuses nothing outside this package; an unseen project answers as one that adopted nothing; a stamp for an unseen project states no lens; a project's set is a bundle restricted to that project; a debt on unseen work answers as none; a measure's standing never depends on who adopted the set; nothing answers a count, a gap or a position that tells of what the caller may not see.
 
-Slots, filled once at startup by the composition root: `registerWorkProducts` (the assistant's runs, the findings made under a project's lens), `registerWorkOrder` (`slice/understanding`), `registerTeamDescription` (whoever keeps the team's account of itself), `registerMeasure` (`substrate/time`). Feeds for what puts items before members: `debtsRaised`, `evidenceFallen`. Scheduler consumers: `bias-debt`, `bias-measures`.
+Slots, filled once at startup by the composition root: `registerWorkProducts` (the assistant's runs, the findings made under a project's lens), `registerWorkOrder` (`slice/understanding`), `registerTeamDescription` (whoever keeps the team's account of itself), `registerMeasure` (`substrate/time`). Feeds for what puts items before members: `debtsRaised`, `evidenceFallen`. For a package that holds something judged under a lens, `lensMovedAfter` tells every act that may have moved one, undone since or not, read from the sets' own histories. Scheduler consumers: `bias-debt`, `bias-measures`.
 
 ## The code
 
@@ -34,7 +34,7 @@ Slots, filled once at startup by the composition root: `registerWorkProducts` (t
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/content.ts`, `judge.ts`, `wording.ts`                     | What a set is refused for: its shape and structure (which the record's gate judges too), what turns on the record, the registry and the measures, and its wording |
 | `src/sets.ts`, `held.ts`, `bundle.ts`, `powers.ts`, `moves.ts` | Writing, moving and reading sets; the bundle holds the standing revision, the tables every revision                                                               |
-| `src/adoptions.ts`, `lens.ts`                                  | Adoption; the lens, computed afresh at each read                                                                                                                  |
+| `src/adoptions.ts`, `lens.ts`, `lens-feed.ts`                  | Adoption; the lens, computed afresh at each read; what may have moved one                                                                                         |
 | `src/debts.ts`, `evidence.ts`, `order.ts`                      | The two consumers, what they keep, and the order they work in                                                                                                     |
 | `src/policy.ts`                                                | Reading a policy, and the proposals drawn from one                                                                                                                |
 

@@ -37,6 +37,7 @@ What a contributor must keep:
 - What a copy could not read, or would find too long, is refused when it is given, not when the list is made: each fact and result is held to the reader's own form, and `fits` measures the list they would make, in bytes, before either is kept.
 - A plan or an AI a list has named is named by every later one, or every copy that took the earlier refuses the later.
 - What was measured is kept and never a verdict: each list judges it by the pass marks of `found/ai-gate` that `worker.ts` gives, so new marks need a new build and no new test. While a mark a part needs is not set, no AI passes that part.
+- A team's name leaves the service only once `name_check` holds the very name on that very result: the check is Bob's (`checkName`), kept with who and when, and until then the list says that a team asked to be named.
 - One result never stops the list or takes a part from an AI by itself: a set asked twice is joined once, a test that did not finish is joined only where none did, and one that rated nothing leaves the verdict before it.
 
 ## Deploying it

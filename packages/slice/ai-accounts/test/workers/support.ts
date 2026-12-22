@@ -137,6 +137,13 @@ export const OTHER_QUESTION = "QUES-2026-zyxwvuts87654321" as Id<string>;
 export { PLANTED };
 /** Every limit there is to be told of, for a case that is not about them. */
 export const LIMITS = keyholderLimits;
+/** What admits the context of a member who is away, as the package that asks their question again makes it. */
+export class Away {
+  readonly member: Actor;
+  constructor(handle: string) {
+    this.member = actor(handle);
+  }
+}
 const SCHEDULER = { credential: "the scheduler's own" };
 const ONE_TIME = "the one-time password of the install";
 
@@ -191,6 +198,7 @@ export async function world(
       value(bindPackage(store, INSTANCE_PACKAGE)),
       value(bindOpsPackage(ops, INSTANCE_PACKAGE)),
       async () => [],
+      clock,
     ),
   );
   let alarm: number | null = null;
@@ -329,6 +337,7 @@ export async function world(
         { name: "north", version: 3 },
         { name: "south", version: 1 },
         { name: "cloud", version: 1 },
+        { name: "openai-chat", version: 1 },
       ],
       marks: options.marks ?? MARKS,
       listKeys: [key.line],
@@ -345,7 +354,18 @@ export async function world(
             ok: true,
             value: { caller: actor("machine:scheduler"), class: "scheduler", actsFor: null, session: null },
           }
-        : credentials.resolver(presented),
+        : presented instanceof Away
+          ? {
+              ok: true,
+              value: {
+                caller: presented.member,
+                class: "interface",
+                actsFor: presented.member,
+                session: null,
+                away: true,
+              },
+            }
+          : credentials.resolver(presented),
     ),
   );
   value(registerSightProducer(ops, authority.sight));
@@ -461,6 +481,7 @@ export async function world(
       part: "ask",
       use: change.part ?? "ask",
       project: null,
+      present: true,
       agreed: [],
       instead: null,
       room: { tokens: 1000, calls: 2 },

@@ -187,10 +187,13 @@ export const Cases = casesObject({
   "an empty annotation, and a second by the same author in the same second, are refused": async (s) => {
     const w = await world(s);
     const landed = create(w);
-    refusedWith(
-      inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, landed.bundle, " ")),
-      "annotation_empty",
-    );
+    for (const text of [" ", "half of a pair \ud83d"]) {
+      refusedWith(
+        inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, landed.bundle, text)),
+        "annotation_empty",
+        text,
+      );
+    }
     value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, landed.bundle, "One.")));
     refusedWith(
       inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, landed.bundle, "Two.")),
@@ -212,7 +215,7 @@ export const Cases = casesObject({
     w.clock.advance(1000);
     const address = (response: string, which: AnnotationId = annotation.id) =>
       inTx(w.notesStore, (tx) => addressAnnotation(w.notes, tx, w.ctx.ann, which, response, false));
-    refusedWith(address(""), "response_missing");
+    for (const response of ["", "half \ude00 of a pair"]) refusedWith(address(response), "response_missing", response);
     refusedWith(address("Fixed.", "NOTE-2026-0001.ann-20261221T093000Z-zed" as AnnotationId), "annotation_unknown");
     const addressed = value(address("No change was warranted."));
     assert.deepEqual(addressed, {

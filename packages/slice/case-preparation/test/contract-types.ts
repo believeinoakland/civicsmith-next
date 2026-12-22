@@ -2,7 +2,7 @@
 // test: a line below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
 import type { ForeignCode, Op } from "@civicsmith/kernel-ops";
-import type { CaseDocument, RecordCheck } from "@civicsmith/slice-case-document";
+import type { CaseDocument, HowTheyKnow, RecordCheck } from "@civicsmith/slice-case-document";
 import type { Composed, Missing } from "@civicsmith/slice-case-drafts";
 import type { OwedFile } from "@civicsmith/slice-publication";
 import type {
@@ -17,7 +17,6 @@ import type {
   creditAsked,
   ExpungedPlace,
   HeldState,
-  HowTheyKnow,
   heldFindings,
   LateDisclosureCode,
   lastLook,
@@ -56,7 +55,7 @@ declare const acts: NonNullable<ReturnType<OutwardActsReader>>;
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export const missing: Composed["missing"][number] = fault;
 const wantedCheck: Missing["check"] = want.want === "readable" ? unreadAs[want.part] : wantedAs[want.want];
-export const wanted: Composed["missing"][number] = { ...place, check: wantedCheck, told: want.told };
+export const wanted: Composed["missing"][number] = { ...place, hour: null, check: wantedCheck, told: want.told };
 
 /** Every check a second judging could refuse voids a held case by some cause, but the three judged as of its writing. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

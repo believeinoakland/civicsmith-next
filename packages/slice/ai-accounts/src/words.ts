@@ -36,6 +36,11 @@ export const WAYS: readonly C.ConnectWay[] = Object.freeze([
   "reference",
   "built_in",
 ]);
+/** The ways by which the gateway holds a key of the provider's and adds it, so that a call goes by the plan's door. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+const AT_GATEWAY = Object.freeze(["key", "key_at_gateway"] as const);
+export type KeyWay = (typeof AT_GATEWAY)[number];
+export const isAtGateway = (way: C.ConnectWay): way is KeyWay => (AT_GATEWAY as readonly C.ConnectWay[]).includes(way);
 /** The ways by which what a person signs in with, or enters, passes a small program of Civicsmith's. */
 const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program", "keyholder", "keyholder_token"]);
 
