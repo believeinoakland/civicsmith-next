@@ -81,8 +81,13 @@ Each row of wave 2 below says **done** or **to do**.
 ## Left, in no unit yet
 
 - **Done.** `kernel/store`: the litigation hold an expunging proceeded under, on the act and its tombstone (`5qbxm3`); the hold check's answer outside a purge (`askHold`).
-- **To do.** `kernel/store`: tombstones read by table and key.
-- **To do.** `kernel/record`: a passage reader answers yes, no or cannot tell. The canon asks for the figure in a refusal (`5fyehr`), and the level and reason of a bound that went unchecked (`g89895`), as `found/passages`' `ExtentBounds` has them. Every dimension's refusal and mark then carry them. `kernel/ops` passes on why a document is held (`heldFor`, `b1pq6n`). Before `slice/content` fills the reader.
+- **Done** (`claude/below4`). `kernel/store`: tombstones read by table and key (`tombstonesFor`).
+- **Done** (`claude/below4`). `kernel/record`: a passage reader answers `ExtentBounds`: yes, no with the figure (`5fyehr`), or cannot tell with the level and reason (`g89895`). `kernel/ops` passes on `outside` and `heldFor` (`b1pq6n`).
+- **Done** (`claude/below4`). `kernel/record`: a projector for each consumer, a bundle as a given version held it, and the writer on the feed; `PurgedBundle.openToTeam` is gone. `kernel/provenance`: a signed-in fetch that a run made.
+- **Done** (`claude/below4`). `kernel/authority` and `kernel/credentials`: the readers that fetch, network, public-read and the assistant need; a wrong password at any confirmation counts towards the sign-in pause; recovery codes and reset links ask for the password. `kernel/work`: the one shape of setting a proposal aside.
+- **To do.** Every dimension that cites: `outside` and `heldFor` in its refusals, and a bound's level and reason in its marks; the comments that say neither is told then go. Entities' `PassageJudge` carries `bounds`; analysis' `reader_cannot_tell` gives way to it.
+- **To do.** `substrate/money`, `time`, `ties`, `organisations`, `obligations`, `analysis`, `norms`: an op that sets a proposal aside, in work's shape (`parseSettingAside`), beside each op that accepts one. It keeps who, when and why; the open read leaves the proposal out and the accepting op refuses it.
+- **To do.** `kernel/store`: the writer that puts a copy back, and what an export must carry so that no id is issued again. Its contract is not written.
 - **To do.** One home for how a search is judged (conditions, order, pages, counts). Today `src/search.ts` stands in seven packages in three forms, each kept alike by hand: ties and time; money, organisations and contracts; obligations and analysis. Norms has its own.
 - **To do.** `substrate/obligations`: the recorder of transitions reads past 500 events of one entity by time's window (item 300). A window leaves out events with no date, which the read without one answers, so how those are kept is to be settled with it.
 - **To do.** `substrate/obligations`: naming a project as an obligation's focus asks `positionReader`, as analysis does (`wt0wed`).
