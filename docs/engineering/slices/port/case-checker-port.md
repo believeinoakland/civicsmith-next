@@ -8,7 +8,7 @@ I merged that branch (`b1748f3`), since item 316 (g) has the checker check opene
 
 ## What was done
 
-`CLAUDE.md` lists what each file in `src/` holds. The check runs in steps, one listed file or one calculation each; a step finds plain data, and `answer.ts` alone turns it into the answer, so a paused check cannot answer otherwise. The specification is about 300 lines, written out by hand, and ends with the grading method's own words.
+`CLAUDE.md` lists what each file in `src/` holds. The check runs in steps, one listed file or one calculation each; a step finds plain data, and `answer.ts` alone turns it into the answer, so a paused check cannot answer otherwise. The specification is one text, written out by hand, and ends with the grading method's own words.
 
 `found/formats-container` needed no larger bounds. The contract notes' 256 MB was the old row: listing and cutting already go by the published limits (2 GB unpacked, 2 GB a file, 10,000 files), which are what `CASE_PART_BYTES` keeps a part within.
 
