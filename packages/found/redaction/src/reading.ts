@@ -3,8 +3,12 @@
 
 import {
   type DocumentFormat,
+  type DocumentRefusal,
   type DocumentStructure,
+  type OpenedDocument,
   openDocument,
+  type StructureCursor,
+  type StructurePiece,
   type Unit,
   type UnitsCursor,
 } from "@civicsmith/found-formats";
@@ -23,10 +27,13 @@ export interface Piece {
   readonly runs: readonly { readonly place: Extent; readonly from: number; readonly to: number }[];
 }
 
+/** What stands beside a document's text, less what no mark names. */
+export type Beside = Pick<DocumentStructure, "envelope" | "images">;
+
 /** A document's elements in order, and what stands beside its text. */
 export interface Reading {
   readonly pieces: readonly Piece[];
-  readonly structure: DocumentStructure;
+  readonly structure: Beside;
 }
 
 /** The caller's pause, one that fails being its own affair. */
@@ -72,9 +79,23 @@ export async function readWhole(
     }
     cursor = read.next;
   } while (cursor !== null);
-  const structure = await opened.structure();
-  if (!structure.ok) throw refusalOf(structure);
-  return { pieces, structure };
+  return { pieces, structure: await besideOf(opened) };
+}
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+async function besideOf(opened: OpenedDocument): Promise<Beside> {
+  const envelope: DocumentStructure["envelope"][number][] = [];
+  const images: NonNullable<DocumentStructure["images"]>[number][] = [];
+  let cursor: StructureCursor | null = null;
+  for (;;) {
+    const piece: StructurePiece | DocumentRefusal = await opened.structurePiece(cursor);
+    if (!piece.ok) throw refusalOf(piece);
+    for (const item of piece.lists.envelope) envelope.push(item);
+    for (const image of piece.lists.images) images.push(image);
+    cursor = piece.next;
+    if (cursor === null)
+      return { envelope, images: piece.end?.unestablished.includes("images") === false ? images : null };
+  }
 }
 
 const refusalOf = (r: { readonly code: string; readonly detail?: string | null }) =>

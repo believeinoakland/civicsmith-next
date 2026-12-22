@@ -51,6 +51,17 @@ export type Func = { readonly name: string; readonly takes: number | null };
 /** The number of a function the workbook itself or an add-in defines, whose name is the call's first argument. */
 export const USER_DEFINED = 255;
 
+/** How many arguments a function took before Excel 5, where it took a fixed number then and does not now ("OpenOffice.org's
+ * Documentation of the Microsoft Excel File Format", 3.11.1 to 3.11.4). */
+export const FORMERLY: ReadonlyMap<number, number> = new Map([
+  [14, 2],
+  [70, 1],
+  [101, 3],
+  [102, 3],
+  [197, 1],
+  [220, 2],
+]);
+
 export const FUNCTIONS: ReadonlyMap<number, Func> = new Map(
   Object.entries(RUNS).flatMap(([first, run]) =>
     run.split(" ").map((one, i): [number, Func] => {

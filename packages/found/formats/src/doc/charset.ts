@@ -2,7 +2,7 @@
 // set or else by the language of the Word that wrote it; a run's own character set, or its font's, goes before it.
 
 import type { TextEncodingRead } from "../../contract.ts";
-import { codePageDecoder, encodingOfCodePage } from "../ole/text.ts";
+import { codePageDecoder, encodingOfCodePage, MACHINE_PAGE } from "../ole/text.ts";
 import type { Decoder } from "../platform.ts";
 
 // The code page Windows gives each language, by the language's number without its country. Every other is written in
@@ -25,15 +25,20 @@ const TRADITIONAL_CHINESE: ReadonlySet<number> = new Set([0x0404, 0x0c04, 0x1404
 // Serbian in its Latin letters shares its number with Croatian.
 const CYRILLIC_SERBIAN = 0x0c1a;
 
+// Before Word 2 the number is a country's, all of which are below this, and names no code page (LibreOffice's
+// ww8scan.cxx, GetFIBCharset).
+const LANGUAGES = 999;
+
 /** The code page of a document's language. */
 function ofLanguage(language: number): number {
+  if (language < LANGUAGES) return 1252;
   if (TRADITIONAL_CHINESE.has(language)) return 950;
   if (language === CYRILLIC_SERBIAN) return 1251;
   return OF_LANGUAGE.get(language & 0x3ff) ?? 1252;
 }
 
 // The code page of each character set Windows gives a font. ANSI (0), the default (1) and the Macintosh's (77) say no
-// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file; what
+// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file, so what
 // is read of it is ASCII.
 const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [128, 932],
@@ -50,7 +55,7 @@ const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [204, 1251],
   [222, 874],
   [238, 1250],
-  [255, 437],
+  [255, MACHINE_PAGE],
 ]);
 
 /** The character set of a font of symbols, whose characters are its own and stand for no text. */

@@ -1070,7 +1070,7 @@ export type WithdrawalAsked = {
   readonly reason: string;
 };
 /** A court order addressed to the team: the editions it concerns; the order as captured, with where it came from; what
- *  it requires, a removal, a redaction, a sealing, or the end of an earlier order's hold; what is said of it, which
+ *  it requires, a removal, a redaction, a sealing, a deletion, or the end of an earlier order's hold; what is said of it, which
  *  never repeats what it withholds, with its mark where it began as a machine's draft; and the filing by which a member
  *  brought it, or `null`.
  *
@@ -1096,7 +1096,8 @@ export type OrderAsked = {
   readonly filing: string | null;
 };
 
-/** What is deleted: editions of the case, whole; or the captured copy that an entry of its docket carries, by that
+/** What is deleted: editions of the case, each whole or not at all, so that what may stay in public comes back only in a
+ *  later edition; or the captured copy that an entry of its docket carries, by that
  *  entry's number. An entry itself is never deleted: its text, its number, its place, the stamps it put and the hold of
  *  an order it names all stand, and it says that its copy was deleted and why. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
@@ -1105,15 +1106,16 @@ export type OrderAsked = {
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type DeletedWhat = { readonly editions: EditionsNamed } | { readonly copyOf: number };
 /** Why. There is no other ground than these two:
- *  - a court ordered it, by the entry of this docket that names the order, the owner stating by `requiresDeletion` that
- *    the order requires what is named to be deleted, and not only kept from readers. The signed entry says so;
+ *  - a court order requires that what is named, or something it carries, be deleted: the docket entry that names the
+ *    order, of this case or of another whose order reaches it, with `delete` as what it requires. One that only seals,
+ *    redacts, or removes from view is no ground. The signed entry names it;
  *  - what is named carries material unlawful to possess: which files, by their digests. Only members are told which;
  *    the signed entry says that there was such material and never what. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type DeletionGround =
-  | { readonly courtOrder: number; readonly requiresDeletion: true }
+  | { readonly courtOrder: { readonly case: string; readonly entry: number } }
   | { readonly unlawful: readonly [string, ...string[]] };
 /** A deletion for cause: what, on what ground, and the reason published, which never repeats what is deleted. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
@@ -1146,9 +1148,10 @@ export type DocumentBarred = "document_barred";
 export type NoPrivatePerson = "no_private_person";
 /** What the entry is to answer is not owed, or no longer. */
 export type NothingOwed = "nothing_owed";
-/** The entry named as the ground of a deletion is no court order that stands and removes the whole of what is to be
- *  deleted: each edition named, or the entry whose copy it is or the material that copy is. An order that redacts,
- *  seals, or removes only a part is none. */
+/** The entry named as the ground of a deletion is no court order that stands and requires deletion of each edition named
+ *  or of something that edition carries, or, for a copy, of the entry whose copy it is or the material that copy is. An
+ *  order that only seals, redacts, or removes from view is none; nor is one to delete an earlier edition, for a later one
+ *  that only repeats what it said, which is withheld and not deleted. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OrderNotFitting = "order_not_fitting";
@@ -1361,13 +1364,18 @@ export declare const placings: Op<
 export type DeletionSeen = Branded<string, "DeletionSeen">;
 
 /** What an owner is told before a deletion:
- *  - `order`: for one a court ordered, what the entry named says of the order and what it requires, to be read against
- *    what the owner states; `null` on the other ground;
+ *  - `order`: for one a court ordered, what the entry named says of the order and what it requires; `null` on the other
+ *    ground;
+ *  - `whole`: each edition that goes, all of it, even where one document in it is the cause; and what a later edition
+ *    could restore: `materials`, by their digests, those that neither the order requires deleted nor the owner gives as
+ *    unlawful; and `findings`, where `touched` marks one that rests on what may not come back, or whose own words the
+ *    order requires deleted, so that it returns only changed. Both are empty where the order requires the whole edition
+ *    deleted: what may be published again is then for the owner to read in the order. The list is empty for a copy;
  *  - `goes`: how many files the team's copy would no longer hold;
  *  - `stays`: each file of what is deleted that another published edition or docket entry of the team's carries too,
  *    and where: it is still served there, and is destroyed only once the last of them is deleted, each by its own
- *    project's owner. `cause` marks one given as unlawful, or that the order removes by itself, whose owners are then
- *    told;
+ *    project's owner. `cause` marks one given as unlawful, or that the order requires deleted by itself, whose owners
+ *    are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
  *    copy was made from, which an expunging of its own removes (`intake/capture`), and never this. That there may be
  *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_ITEMS`);
@@ -1382,6 +1390,11 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type DeletionTold = {
   readonly order: { readonly requires: AsData<CourtOrder>; readonly says: string } | null;
+  readonly whole: readonly {
+    readonly edition: number;
+    readonly materials: readonly Sha256Hex[];
+    readonly findings: readonly { readonly inquiry: Id<"INQ">; readonly touched: boolean }[];
+  }[];
   readonly goes: number;
   readonly stays: readonly {
     readonly file: Sha256Hex;

@@ -159,8 +159,8 @@ export type RedactDetail =
   | "place_kind"
   /** The source did not give its bytes. */
   | "source"
-  /** The file is over the most bytes a copy is made of (`limit.document.clean_bytes`, the inline figure), one of its
-   *  parts is over its limit, or it holds more beside its text than can be held at once, as a copy must be proved. */
+  /** The file is over the most bytes a copy is made of (`limit.document.clean_bytes`, the inline figure), or one of its
+   *  parts, or one paragraph, note or slide, is over its own limit. */
   | "too_large"
   /** The file is encrypted, or opens with a password. */
   | "encrypted"
