@@ -204,7 +204,9 @@ export const Cases = casesObject({
     async (state) => {
       const { w, ann } = await begun(state);
       const signIn = await signedInAt(w, ann);
-      w.net.on(PAGE, ({ headers }) => (headerIn(headers, "if-none-match") === '"v1"' ? { status: 304 } : { body: "x" }));
+      w.net.on(PAGE, ({ headers }) =>
+        headerIn(headers, "if-none-match") === '"v1"' ? { status: 304 } : { body: "x" },
+      );
       const unlessChanged = { etag: '"v1"', lastModified: null };
       const same = value(await fetchAddress(w.fetching, ann, named(PAGE, signIn), bounds({ unlessChanged })));
       assert.deepEqual([same.answer, same.made.signedInAs], ["unchanged", "member"]);
@@ -365,7 +367,9 @@ export const Cases = casesObject({
       refusedWith(outcome, "not_a_session");
   },
 
-  "a page is joined to a sign-in in the session it was begun in, again and again, and by no one else": async (state) => {
+  "a page is joined to a sign-in in the session it was begun in, again and again, and by no one else": async (
+    state,
+  ) => {
     const { w, ann, bo } = await begun(state);
     const { ticket, until } = (value(await begin(w, ann)) as { written: { ticket: string; until: string } }).written;
     assert.equal(until, at(START + 5 * MINUTE));
@@ -397,7 +401,11 @@ export const Cases = casesObject({
     await ended;
     w.inTx(() =>
       refusedWith(
-        judgeOrder(w.fetching, ann, named(`https://www.${SITE}/x`, { place: OWN, secret: "x" as never, chargeShown: null })),
+        judgeOrder(
+          w.fetching,
+          ann,
+          named(`https://www.${SITE}/x`, { place: OWN, secret: "x" as never, chargeShown: null }),
+        ),
         "login_other_host",
       ),
     );
@@ -414,7 +422,15 @@ export const Cases = casesObject({
       const own = await signedInAt(w, ann, { charge: "$3 a page" });
       const team = await signedInAt(w, ann, { whose: "team" });
       assert.deepEqual(await logins(w, ann), [
-        { ...OWN, kind: "page", charge: "$3 a page", since: at(START), used: at(START), asksAgain: false, saved: false },
+        {
+          ...OWN,
+          kind: "page",
+          charge: "$3 a page",
+          since: at(START),
+          used: at(START),
+          asksAgain: false,
+          saved: false,
+        },
         { ...TEAM, kind: "page", charge: null, since: at(START), used: at(START), asksAgain: false, saved: false },
       ]);
       for (const ctx of [bo, await w.as("adm")]) assert.deepEqual(await logins(w, ctx), []);
@@ -423,7 +439,10 @@ export const Cases = casesObject({
       assert.equal((await served(w, ann, named(PAGE, team))).made.signedInAs, "team");
       // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
       w.here.idle.add("ann");
-      assert.deepEqual((await logins(w, ann)).map(({ whose }) => whose), ["own"]);
+      assert.deepEqual(
+        (await logins(w, ann)).map(({ whose }) => whose),
+        ["own"],
+      );
       await refused(w, ann, named(PAGE, team), "login_absent");
       refusedWith(await w.ask(ann, giveUpTeamAccount, { site: SITE }), "capability_missing");
       w.team.down = { ok: false, code: "browser-stopped" };
@@ -442,7 +461,10 @@ export const Cases = casesObject({
   "a fetch is signed in under no act or under a request of that member's own, and never unattended": async (state) => {
     const { w, ann } = await begun(state);
     const signIn = await signedInAt(w, ann);
-    const order = (kind: "request" | "sweep" | "follow" | "run", act: string): Order => ({ ...under(kind, act), signIn });
+    const order = (kind: "request" | "sweep" | "follow" | "run", act: string): Order => ({
+      ...under(kind, act),
+      signIn,
+    });
     for (const kind of ["request", "sweep", "follow", "run"] as const) stand(w, kind, "ACT-1", "ann");
     stand(w, "request", "ACT-2", "bo");
     for (const kind of ["sweep", "follow", "run"] as const)
@@ -548,7 +570,9 @@ export const Cases = casesObject({
     assert.equal(attemptsAfter(w.fetching, null, 10).attempts.length, 1);
   },
 
-  "a signed-in page's parts are asked for as that page asks, in the same place, each a signed-in act": async (state) => {
+  "a signed-in page's parts are asked for as that page asks, in the same place, each a signed-in act": async (
+    state,
+  ) => {
     const { w, ann } = await begun(state);
     const order = named(PAGE, await signedInAt(w, ann));
     const page = await served(w, ann, order);
@@ -652,7 +676,9 @@ export const Cases = casesObject({
     assert.deepEqual(kept, [[`own ${SITE}`], [`own ${SITE}`, `team ${other}`]]);
   },
 
-  "a saved name and password go by themselves, and with them a sign-in that is no more than they are": async (state) => {
+  "a saved name and password go by themselves, and with them a sign-in that is no more than they are": async (
+    state,
+  ) => {
     const { w, ann } = await begun(state);
     const begunIt = value(await begin(w, ann)) as { written: { ticket: string } };
     w.team.signedIn(begunIt.written.ticket as never, "page", true);
@@ -661,7 +687,10 @@ export const Cases = casesObject({
     refusedWith(await w.ask(ann, forgetSavedPassword, OWN), "browser_down");
     w.team.down = null;
     assert.deepEqual(await w.done(ann, forgetSavedPassword, OWN), { destroyed: true });
-    assert.deepEqual((await logins(w, ann)).map(({ saved }) => saved), [false]);
+    assert.deepEqual(
+      (await logins(w, ann)).map(({ saved }) => saved),
+      [false],
+    );
     const signIn = await signedInAt(w, ann, { way: "box" });
     await w.done(ann, forgetSavedPassword, OWN);
     await refused(w, ann, named(PAGE, signIn), "not_remembered", true);
@@ -677,9 +706,16 @@ export const Cases = casesObject({
       await signedInAt(w, ann, { site: "other.example.gov" });
       const arrival = { givenByPerson: false, place: { site: "Records.example.gov", whose: "own" } } as const;
       const { document } = w.capture(ann, "minutes", direct(ann), "declined", undefined, arrival);
-      assert.throws(() => w.capture(ann, "other", direct(ann)), TypeError, "the place is always stated");
+      assert.throws(
+        () => w.capture(ann, "other", direct(ann), "declined", undefined, { givenByPerson: false, place: null }),
+        TypeError,
+        "the place is always stated",
+      );
       w.inTx((tx) => forgetDocument(w.fetching, tx, document));
-      assert.deepEqual((await logins(w, ann)).map(({ site }) => site), ["other.example.gov"]);
+      assert.deepEqual(
+        (await logins(w, ann)).map(({ site }) => site),
+        ["other.example.gov"],
+      );
       await atWake(w);
       const [annas, bos] = [...w.team.members.values()].map(({ places }) => [...places.keys()]);
       assert.deepEqual([annas, bos], [["own other.example.gov"], [`own ${SITE}`]]);

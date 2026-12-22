@@ -465,7 +465,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     observed: Observation,
     archiveSave: ArchiveSaveChoice | null = "team_setting",
     only?: Id<string>,
-    arrival: ArrivalStated = { givenByPerson: false, place: null },
+    arrival: ArrivalStated = { givenByPerson: false, place: placeIn(observed) },
   ): { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt } {
     const digest = sha256(bytes);
     return inTx((tx) => {
@@ -531,6 +531,12 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     alarm: () => (alarm === null ? null : at(alarm)),
   };
 }
+
+/** The place an observation's fetch was signed in at, as whoever captures states it: the host itself. */
+const placeIn = (observed: Observation): SourcePlace | null =>
+  "fetch" in observed && observed.fetch !== null && observed.fetch.signedInAs !== null
+    ? { site: new URL(observed.fetch.retrievedFrom).hostname, whose: "own" }
+    : null;
 
 const DOCUMENT = writeDocument(
   {

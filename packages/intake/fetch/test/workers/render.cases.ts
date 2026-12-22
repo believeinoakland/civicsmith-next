@@ -107,7 +107,14 @@ export const Cases = casesObject({
     assert.deepEqual(
       loads.map(({ bytes, ...load }) => ({ ...load, bytes: text(bytes) })),
       [
-        { address: parts[0].url, addressSha256: null, kind: "fetch", outcome: "completed", status: 200, bytes: '["row"]' },
+        {
+          address: parts[0].url,
+          addressSha256: null,
+          kind: "fetch",
+          outcome: "completed",
+          status: 200,
+          bytes: '["row"]',
+        },
         { address: parts[1].url, addressSha256: null, kind: "image", outcome: "failed", status: null, bytes: null },
         { address: parts[2].url, addressSha256: null, kind: "fetch", outcome: "still_open", status: 200, bytes: null },
       ],

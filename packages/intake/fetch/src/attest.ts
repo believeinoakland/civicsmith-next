@@ -70,8 +70,8 @@ const CLAIM_MS = 10 * MINUTE;
 /** The least the consumer waits before it asks again for what was not asked. */
 const REST_MS = MINUTE;
 
-/** What is wanted. A timestamp is one of three, each wanted for itself: over the coming in of material a person gave; at
- *  the end of that day; and over any other arrival, or by a member's own later act. */
+/** What is wanted. A timestamp is one of three, each wanted for itself: over the coming in of material a person gave;
+ *  at the end of that day; and over any other arrival, or by a member's own later act. */
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 type Kind = "given_timestamp" | "day_end_timestamp" | "timestamp" | "archive_save";
 
@@ -87,7 +87,8 @@ const DAY = 24 * HOUR;
 /** The hour after a day has ended at which its timestamps are asked for: one for every team and every file. */
 const DAY_END_MS = 3 * HOUR;
 
-/** When the timestamp of a day's end is asked for: at that hour after the day of the last arrival given, and after now. */
+/** When the timestamp of a day's end is asked for: at that hour after the day of the last arrival given, and after
+ *  now. */
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 function dayEndAfter(arrived: number, now: number): number {
   const due = (Math.floor(arrived / DAY) + 1) * DAY + DAY_END_MS;

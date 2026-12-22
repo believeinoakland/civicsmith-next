@@ -9,15 +9,12 @@ import type {
   FetchRefusal,
   Header,
   IncomingAnswer,
-  NotRemembered,
   Observed,
-  OpeningOver,
   OutgoingRequest,
   PrivateAddress,
   PublicAddress,
   Redirect,
   RequestsSpent,
-  SignInAsked,
   SourceReason,
   Validators,
 } from "../contract.ts";
@@ -263,9 +260,6 @@ export async function reach(state: FetchState, request: Request): Promise<Reache
 }
 
 // ---- a request signed in ----
-
-/** Why a visit brought nothing, as this package tells it. */
-export type Unvisited = Unasked | FetchRefusal | Refused<SignInAsked | OpeningOver | NotRemembered>;
 
 /** Says of a visit that brought nothing why, by what the browser answers and what its overseer stopped. */
 export function unvisited(

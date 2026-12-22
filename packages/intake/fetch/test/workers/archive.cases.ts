@@ -178,9 +178,7 @@ export const Cases = casesObject({
     w.net.on(PAGE, { status: 500 });
     w.net.on(INDEX, indexed([]));
     const asked = async (archive: "may" | "not_yet") =>
-      outcomes(
-        await fetchAddress(w.fetching, await w.as("ann"), named(), { ...bounds(), routes: "any", archive }),
-      );
+      outcomes(await fetchAddress(w.fetching, await w.as("ann"), named(), { ...bounds(), routes: "any", archive }));
     assert.deepEqual(await asked("may"), ["publisher source_failed", "archive nothing_held"], "after one failure");
     for (let n = 0; n < 3; n++) await asked("not_yet");
     assert.equal(reachabilityOf(w.fetching, web(PAGE))?.fallbackDue, true);

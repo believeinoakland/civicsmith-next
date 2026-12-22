@@ -9,7 +9,9 @@ import { FETCH_PACKAGE, startFetch, teamKeys } from "../../contract.ts";
 import { type CallerName, PAGE, refusedWith, SIGNING_KEY, value, world } from "./support.ts";
 
 export const Cases = casesObject({
-  "it registers its two consumers, and is refused where its ops or its consumers cannot be registered": async (state) => {
+  "it registers its two consumers, and is refused where its ops or its consumers cannot be registered": async (
+    state,
+  ) => {
     const w = await world(state);
     assert.deepEqual(
       registry(w.scheduler).map(({ name, scope }) => [String(name), scope]),

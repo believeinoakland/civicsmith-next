@@ -61,12 +61,10 @@ const placed = (row: Row): Placed => ({
   way: row.way === null ? null : (String(row.way) as LoginKind),
 });
 
-/** Every place a member began to sign in at that is not to be forgotten. */
+/** Every place a member began to sign in at. One to be forgotten is none from the commit that says so. */
 export const placesOf = (state: FetchState, member: Actor): readonly Placed[] =>
   state
-    .rows(
-      sql`SELECT l.*, o.owner FROM ${LOGIN} l JOIN ${OWNER} o ON o.member = l.member WHERE l.member = ${member} AND NOT EXISTS (SELECT 1 FROM ${FORGETTING} f WHERE f.owner = o.owner AND f.site = l.site AND f.whose = l.whose)`,
-    )
+    .rows(sql`SELECT l.*, o.owner FROM ${LOGIN} l JOIN ${OWNER} o ON o.member = l.member WHERE l.member = ${member}`)
     .map(placed);
 
 /** The place a member may use now, by what is kept here alone, so that it can be asked inside a transaction. */

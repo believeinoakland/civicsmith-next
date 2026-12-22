@@ -353,11 +353,7 @@ export const Cases = casesObject({
       [{ code: "browser-absent" }, "browser_down", { fault: "absent", next: own }],
       [{ code: "not-installed", setting: "OUTLETS" }, "browser_down", { fault: "not_installed", next: own }],
       [{ code: "answer-unreadable" }, "browser_down", { fault: "other_build", next: own }],
-      [
-        { code: "request-unknown", field: "address", build: "b" },
-        "browser_down",
-        { fault: "other_build", next: own },
-      ],
+      [{ code: "request-unknown", field: "address", build: "b" }, "browser_down", { fault: "other_build", next: own }],
       [{ code: "browser-unreachable", status: 503 }, "browser_down", { fault: "unreachable", next: own }],
       [{ code: "browser-not-started" }, "browser_down", { fault: "not_started", next: own }],
       [{ code: "browser-stopped" }, "browser_down", { fault: "stopped", next: own }],
@@ -367,7 +363,11 @@ export const Cases = casesObject({
       w.clock.advance(MINUTE);
       const answer = await get(w, named(), { routes: "any", archive: "may" });
       refusedWith(answer, code, detail);
-      if (!answer.ok) assert.deepEqual(answer.tried.map(({ route, outcome }) => [route, outcome]), [["publisher", code]]);
+      if (!answer.ok)
+        assert.deepEqual(
+          answer.tried.map(({ route, outcome }) => [route, outcome]),
+          [["publisher", code]],
+        );
       assert.deepEqual(attempts(w).at(-1), [PAGE, "publisher", "held", code, null]);
     }
     assert.deepEqual(w.net.sent, []);
@@ -380,7 +380,10 @@ export const Cases = casesObject({
   "every request leaves by the team's browser, presenting the member's with the hints it sent and no other header":
     async (state) => {
       const w = await world(state);
-      keepBrowser(w.fetching, await w.as("ann", "Mozilla/5.0 (kept)", { "sec-ch-ua": '"Chromium"', "sec-ch-ua-mobile": "?0" }));
+      keepBrowser(
+        w.fetching,
+        await w.as("ann", "Mozilla/5.0 (kept)", { "sec-ch-ua": '"Chromium"', "sec-ch-ua-mobile": "?0" }),
+      );
       stand(w, "sweep", "SWP-1", "ann");
       const led = "https://files.example.org/03.pdf";
       w.net.on(PAGE, { status: 302, headers: { location: led } });
@@ -391,15 +394,18 @@ export const Cases = casesObject({
       assert.deepEqual(observed.sent, [{ name: "accept", value: "*/*" }], "what tells of the browser is not told");
       assert.equal(w.net.sent.length, 2);
       for (const { by, headers } of w.net.sent)
-        assert.deepEqual([by, headers], [
-          "send",
+        assert.deepEqual(
+          [by, headers],
           [
-            { name: "user-agent", value: "Mozilla/5.0 (kept)" },
-            { name: "sec-ch-ua", value: '"Chromium"' },
-            { name: "sec-ch-ua-mobile", value: "?0" },
-            { name: "accept", value: "*/*" },
+            "send",
+            [
+              { name: "user-agent", value: "Mozilla/5.0 (kept)" },
+              { name: "sec-ch-ua", value: '"Chromium"' },
+              { name: "sec-ch-ua-mobile", value: "?0" },
+              { name: "accept", value: "*/*" },
+            ],
           ],
-        ]);
+        );
     },
 
   // ---- over http ----
@@ -449,7 +455,10 @@ export const Cases = casesObject({
       w.net.on(open, { body: "x" });
       const back = await served(w, named(open));
       assert.deepEqual(w.net.asked(), [secure, open]);
-      assert.deepEqual([back.observed.unprotected, back.observed.redirects], [true, [{ from: secure, to: open, status: 301 }]]);
+      assert.deepEqual(
+        [back.observed.unprotected, back.observed.redirects],
+        [true, [{ from: secure, to: open, status: 301 }]],
+      );
 
       w.clock.advance(HOUR);
       w.net.on(PAGE, { status: 302, headers: { location: "http://new.example.gov/b" } });

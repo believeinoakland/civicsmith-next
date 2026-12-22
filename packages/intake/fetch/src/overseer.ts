@@ -44,8 +44,8 @@ export type Rules = {
   readonly leads: Leads;
   /** Whether what is asked for over http goes over https, as a part of a page that came so does. */
   readonly secures: boolean;
-  /** For a page an archive served: what copy it answers each request with, `null` for one it has none of, and whether it
-   *  may lead the page to the copy of that address. */
+  /** For a page an archive served: what copy it answers each request with, `null` for one it has none of, and whether
+   *  it may lead the page to the copy of that address. */
   readonly archive: {
     readonly answers: (address: string) => Copy | null;
     readonly leads: (original: string) => boolean;

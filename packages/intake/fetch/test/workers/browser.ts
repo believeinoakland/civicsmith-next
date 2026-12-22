@@ -39,7 +39,14 @@ export type Shown = {
 };
 
 type Way = Remembered["way"];
-type Kept = { readonly way: Way; readonly since: string; used: string; asksAgain: boolean; saved: boolean; readonly presents: Remembered["presents"] };
+type Kept = {
+  readonly way: Way;
+  readonly since: string;
+  used: string;
+  asksAgain: boolean;
+  saved: boolean;
+  readonly presents: Remembered["presents"];
+};
 type Member = { secret: string; readonly places: Map<string, Kept> };
 
 /** The names and keys a member is known by in these cases, which nothing of fetch's may ever hold. */
@@ -72,7 +79,11 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
   const openings = new Map<string, { readonly owner: string; readonly place: string; readonly until: number }>();
   const tickets = new Map<
     string,
-    { readonly begin: Parameters<Browser["beginSignIn"]>[0]; ended: ((result: SignInResult) => void) | null; over: SignInResult | null }
+    {
+      readonly begin: Parameters<Browser["beginSignIn"]>[0];
+      ended: ((result: SignInResult) => void) | null;
+      over: SignInResult | null;
+    }
   >();
   let drawn = 0;
   const now = () => new Date(clock.now()).toISOString();
@@ -136,13 +147,15 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       async close({ owner, opening }) {
         if (team.down !== null) return team.down;
         team.closed.push(opening);
-        for (const [held, of] of openings) if (of.owner === owner && (opening === null || opening === held)) openings.delete(held);
+        for (const [held, of] of openings)
+          if (of.owner === owner && (opening === null || opening === held)) openings.delete(held);
         return { ok: true };
       },
       async beginSignIn(begin) {
         const wrong = team.down ?? malformed(begin.secret);
         if (wrong !== null) return wrong;
-        if (!browserNotices.every((notice) => begin.told.includes(notice))) return { ok: false, code: "notices-untold" };
+        if (!browserNotices.every((notice) => begin.told.includes(notice)))
+          return { ok: false, code: "notices-untold" };
         if (begin.page !== null && !begin.page.startsWith("https:")) return { ok: false, code: "not-https" };
         const member = team.members.get(begin.owner);
         if (member !== undefined && member.secret !== begin.secret) return { ok: false, code: "secret-other" };
@@ -213,7 +226,8 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
   type Gone = { readonly page: Awaited<ReturnType<Internet["ask"]>>; readonly address: string };
 
   async function visiting(visit: Visit, oversight: Oversight): ReturnType<Browser["visit"]> {
-    const refuse = (code: Exclude<NotVisited["code"], Unanswered["code"] | "too-large">) => ({ ok: false, code }) as const;
+    const refuse = (code: Exclude<NotVisited["code"], Unanswered["code"] | "too-large">) =>
+      ({ ok: false, code }) as const;
     const opened = visit.as === null ? null : openings.get(visit.as);
     if (opened === undefined || (opened !== null && opened.until <= clock.now())) return refuse("opening-over");
     const kept = opened === null ? null : team.members.get(opened.owner)?.places.get(opened.place);
@@ -247,8 +261,13 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
         ...lead,
         ...(opened === null || kept === null ? [] : known(opened.place, kept.way, hostname(to))),
       ];
-      const page = await net.ask({ address: to as never, method: "GET", headers, body: null }, visit.answerWithinMs, "visit");
-      if (typeof page !== "string") oversight.answered(hostname(to), page.status, headerIn(page.headers, "retry-after") ?? null);
+      const page = await net.ask(
+        { address: to as never, method: "GET", headers, body: null },
+        visit.answerWithinMs,
+        "visit",
+      );
+      if (typeof page !== "string")
+        oversight.answered(hostname(to), page.status, headerIn(page.headers, "retry-after") ?? null);
       return { page, address };
     };
 
@@ -291,7 +310,12 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       const stated = headerIn(first.page.headers, "content-length");
       if (stated !== undefined && Number(stated) > visit.mostBytes)
         return { ok: false, code: "too-large", statedBytes: Number(stated) };
-      return { ok: true, what: visit.what, observed: observed(first.page, first.address), body: streamOf(first.page.body) };
+      return {
+        ok: true,
+        what: visit.what,
+        observed: observed(first.page, first.address),
+        body: streamOf(first.page.body),
+      };
     }
 
     let here = { page: first.page, address: first.address };
@@ -302,7 +326,14 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
       for (const { url, kind = "fetch", open } of look.parts ?? []) {
         const got = await follow(url, "part", "page", kind);
         const page = typeof got === "string" ? null : typeof got.page === "string" ? null : got.page;
-        const outcome = got === "stopped" || got === "not-https" ? "blocked" : page === null ? "failed" : open ? "still-open" : "completed";
+        const outcome =
+          got === "stopped" || got === "not-https"
+            ? "blocked"
+            : page === null
+              ? "failed"
+              : open
+                ? "still-open"
+                : "completed";
         if (outcome === "completed" && !["stylesheet", "font"].includes(kind))
           origins.add(new URL(typeof got === "string" ? url : got.address).origin);
         const load: Load = {

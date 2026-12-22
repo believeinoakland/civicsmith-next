@@ -59,8 +59,8 @@ export const ALLOWANCE = table(
 
 // ---- members ----
 
-/** Each member's own browser identification as last read, `null` for a browser that presents none, and the hints it sent
- *  beside it, as JSON. */
+/** Each member's own browser identification as last read, `null` for a browser that presents none, and the hints it
+ *  sent beside it, as JSON. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export const BROWSER = table(
   "browser",
@@ -83,7 +83,8 @@ export const OWNER = table(
 
 /** Each place a member began to sign in at: the site and whose account; what the source charges, as they stated it; how
  *  they are known there, once that was learned; and when they last began. What is remembered there is the browser's own
- *  to keep, sealed, and to say. A login that was kept before by the main program opens nothing here, so its entry goes. */
+ *  to keep, sealed, and to say. A login that was kept before by the main program opens nothing here, so its entry
+ *  goes. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export const LOGIN = table(
@@ -255,11 +256,11 @@ export const SAVING = table(
   ]),
 );
 
-/** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, `left` once the last
- *  try failed or while only a member's own act asks for it, or `ended` by the team's setting. `kind` tells three
+/** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, `left` once the
+ *  last try failed or while only a member's own act asks for it, or `ended` by the team's setting. `kind` tells three
  *  timestamps apart: `given_timestamp` for the coming in of material a person gave, `day_end_timestamp` for the end of
- *  that day, and `timestamp` for every other arrival and for a member's own later act. `because` is `always` for
- *  a timestamp, `asked` where a member asked for the save, `setting` where the setting alone did. `since` orders what
+ *  that day, and `timestamp` for every other arrival and for a member's own later act. `because` is `always` for a
+ *  timestamp, `asked` where a member asked for the save, `setting` where the setting alone did. `since` orders what
  *  waits, and `due` says when it may next be asked for. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
