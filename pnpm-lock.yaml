@@ -64,6 +64,9 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../formats-container
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../passages
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../runtime-limits

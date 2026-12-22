@@ -215,8 +215,7 @@ export type BoundNames = {
   readonly case: "copy_now_bytes";
   readonly monitoring: "docket_read_bytes";
   readonly following: "portal_parse_bytes";
-  readonly office:
-    /** A DOCX, PPTX, ODT or ODP file's own size. */
+  readonly office: /** A DOCX, PPTX, ODT or ODP file's own size. */
     | "bytes"
     | "entries"
     | "retained_objects"
