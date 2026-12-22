@@ -352,13 +352,14 @@ function* lensLines(say: Say, open: OpenCaseFile, { lens, findings, limit }: Rew
 
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 function* sealLines(say: Say, seals: readonly SealCheck[], names: readonly string[]): Generator<string> {
-  for (const { given, differs, limit, week, part, parts, lines, states } of seals) {
-    const values = { file: names[given], week, part, parts, lines, states };
+  for (const { given, differs, week, part, parts, lines, states } of seals) {
+    const values = { file: names[given], week, part, parts, lines: lines.length, states };
     if (differs.length === 0) yield say("seal.holds", values);
     for (const one of differs)
       yield say(`seal.${one.fault}`, { ...values, line: "line" in one ? nth(one.line) : null });
-    yield say(`seal.${limit}`, values);
+    for (const { record, as } of lines) yield `  ${say(`seal.line.${as}`, { ...values, record })}`;
   }
+  for (const limit of seals[0]?.limits ?? []) yield say(`seal.limit.${limit}`);
 }
 
 const sayMisfit = (say: Say, one: LensMisfit): string =>

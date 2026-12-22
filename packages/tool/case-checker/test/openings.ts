@@ -22,11 +22,17 @@ function treeOf(leaves: readonly Sha256Hex[], seed: string): { root: Sha256Hex; 
   return { root: rootAt(leaves[0] as Sha256Hex, places[0] as SealPlace), places };
 }
 
-export function openingOf(doc: CaseDocument, records: readonly string[]): Opening {
+/** The records named are lines worked on, save those given as `cited`. */
+export function openingOf(doc: CaseDocument, records: readonly string[], cited: readonly string[] = []): Opening {
   const week = readWeek("2026-W35");
   assert.ok(week.ok);
   const lines = records.map(
-    (record, n) => ({ record: record as Id<string>, as: "itself", salt: digest(`${n}`) }) as const,
+    (record, n) =>
+      ({
+        record: record as Id<string>,
+        as: cited.includes(record) ? "cited" : "itself",
+        salt: digest(`${n}`),
+      }) as const,
   );
   const work = treeOf(lines.map(workDigest), "work");
   const project = { project: doc.project, root: work.root, salt: digest("project") };

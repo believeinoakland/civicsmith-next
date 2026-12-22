@@ -58,3 +58,35 @@ None: neither package has an open notice.
 1. **`pn8y9a`, `zwwx4j`, `9aeeeh`, `2cw2bn`: should a case also state a calculation's kind, its method note and a workbook's second check?** `9aeeeh` says a check is "disclosed" and `2cw2bn` asks for the methodology, but no entry says a member's note is published. *Recommend:* decide before the first case is published, since the format is permanent after that. Not built: the recipe, settings and inputs already let anyone make the calculation again, and publishing members' notes is a change members would see, so it may become one for Bob.
 2. **`t3ek38`, `k08bds`: should the checker compare several openings of one week?** Two parts of one week with different roots can't come from one sealed list, and today each is checked alone. *Recommend:* add a fault for it to `SealCheck`. Not built: no entry asks for it, and `slice/seal-format` says it does not judge it.
 3. **`a7ncz0`: should a case's id be read as strictly as the project's?** `slice/publication` makes only opaque ones, but the reader takes any form, and the specification's example has a slug. *Recommend:* keep the reader as it is, since a published case is public by its title, and correct the example.
+
+## Fixes
+
+22 December 2026, from the blind verification in `case-seals-verify.md`. Each finding was checked against the canon and both contracts. None was rejected; V4, V6 and V7 are fixed in the part named.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | `SealLimits` says `case_and_edition_not_sealed`: a retyped opening agrees, and every answer now says that this shows nothing |
+| V2 | fixed | The code that claimed the list existed is gone. Every answer says `authority_not_checked`, and no code or doc comment says "existed" |
+| V3 | fixed, the narrower rule kept | `slice/network` opens a line by what `slice/publication` says an edition names, which is fields that give an id and never prose. `RecordNotInCase`, `Opening` and step 6 of the seal's specification now state that one rule |
+| V4 | fixed for the project's id | `slice/network`: "no line names the project". The case's own id still counts: the case is a published thing that its text names, and `editionsNaming` answers so. Free text that is exactly an id no longer counts |
+| V5 | fixed | `SealCheck.lines` gives each line's record and `as`; the program prints each; `cited_is_not_worked_on` is always said |
+| V6 | fixed by saying it | `openings_not_compared` is always said. The comparison is not built: no entry asks for it (question 2 above) |
+| V7 | fixed in the example | The specification shows an opaque `CASE-` id, and an `INQ-` one for the form with words. The reader stays wide (question 3 above): `a7ncz0` never refuses an id already written |
+| V8 | fixed | Tests for several openings and `given`, `--seal` given again with each file named, `seals` in `--json`, and the printed line's number |
+
+**Contract changes**
+
+| Item | Change | Who uses it |
+|---|---|---|
+| `SealCheck.limit` | now `limits: SealLimits`, a fixed list of seven codes | no other contract |
+| `SealCheck.lines` | a list of `record` and `as`, no longer a count | no other contract |
+| `CheckerWordKey` | `seal.shows_only_that_the_list_existed` replaced by `seal.limit.*` (7) and `seal.line.*` (2) | no other contract; `edge/words` when written |
+| `RecordNotInCase` | comment: what a case names | none |
+| `Opening` in `slice/seal-format`, and step 6 of its specification | words only: what "names" means | `slice/network`, `slice/public-read`; no type changed |
+
+`slice/seal-format` says its specification is never edited. This edit changes no check, and no week has been sealed under the format, so it stays `civicsmith-weekly-seal/1`.
+
+**Tradeoffs**
+
+- The program prints the seven limits once, after the last seal, and not after each: a long project may give many weeks. In JSON every answer has them.
+- The checker has its own list of the fields that name a record (`recordsNamed` in `src/seals.ts`), since it may not import `slice/publication`, whose `namesOf` it must agree with. *Cost:* two lists of one rule. One home in `slice/case-document` would be better, and is a change to that contract and to `slice/publication`.

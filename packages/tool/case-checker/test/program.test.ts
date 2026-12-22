@@ -41,6 +41,8 @@ const PLACES = [
   "statements",
   "on",
   "of",
+  "line",
+  "record",
 ];
 const WORDS = new Proxy({} as CheckerWords, {
   get: (_, key) => `[${String(key)}${PLACES.map((name) => ` ${name}={${name}}`).join("")}]`,
@@ -242,17 +244,51 @@ test("under a lens it prints the bar before and after, the statements that made 
 });
 
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
-test("an opened seal is checked beside the case, its limit always said, and one that does not agree ends 1", async () => {
-  const seal = writeOpening(openingOf(doc, [MINUTES_ID]));
-  const { status, text } = await run(["case.zip", "--seal", "week"], { week: seal });
-  assert.equal(status, 0);
-  assert.ok(text.includes("[seal.holds file=week"));
-  assert.ok(text.includes("[seal.shows_only_that_the_list_existed"));
-  const other = writeOpening(openingOf(doc, ["INFO-2026-0099-another-letter"]));
-  const differs = await run(["case.zip", "--seal", "week"], { week: other });
-  assert.equal(differs.status, 1);
-  assert.ok(differs.text.includes("[seal.record_not_in_case"));
-  assert.ok(differs.text.includes("[seal.shows_only_that_the_list_existed"));
+test("each opened seal is checked beside the case, its limits always said, and one that does not agree ends 1", async () => {
+  const LETTER = "INFO-2026-0099-another-letter";
+  const limits = [
+    ...["authority_not_checked", "case_and_edition_not_sealed", "work_is_the_teams_word", "other_lists_not_shown"],
+    ...["maker_not_shown", "cited_is_not_worked_on", "openings_not_compared"],
+  ];
+  const files = {
+    week: writeOpening(openingOf(doc, [MINUTES_ID])),
+    other: writeOpening(openingOf(doc, [MINUTES_ID, LETTER], [LETTER])),
+  };
+  const sound = await run(["case.zip", "--seal", "week"], files);
+  assert.equal(sound.status, 0);
+  assert.ok(sound.text.includes("[seal.holds file=week"));
+  assert.ok(sound.text.includes(`[seal.line.itself file=week`) && sound.text.includes(`record=${MINUTES_ID}`));
+  for (const limit of limits) assert.ok(sound.text.includes(`[seal.limit.${limit} `), limit);
+
+  const args = ["case.zip", "--seal", "week", "--seal", "other"];
+  const { status, lines } = await run(args, files);
+  assert.equal(status, 1);
+  const said = (key: string) => lines.filter((one) => one.trimStart().startsWith(`[seal.${key} `));
+  assert.equal(said("holds").length, 1);
+  assert.equal(said("record_not_in_case").length, 1);
+  // The line is the second as a reader counts.
+  assert.match(said("record_not_in_case")[0] ?? "", / file=other .* line=2 /);
+  assert.match(said("line.cited")[0] ?? "", new RegExp(` file=other .* record=${LETTER}`));
+  for (const limit of limits) assert.equal(said(`limit.${limit}`).length, 1, limit);
+
+  const json = await run([...args, "--json"], files);
+  assert.equal(json.status, 1);
+  const { seals } = JSON.parse(json.text) as { seals: readonly Record<string, unknown>[] };
+  assert.deepEqual(
+    seals.map(({ given, lines: opened, differs, limits: told }) => ({ given, opened, differs, told })),
+    [
+      { given: 0, opened: [{ as: "itself", record: MINUTES_ID }], differs: [], told: limits },
+      {
+        given: 1,
+        opened: [
+          { as: "itself", record: MINUTES_ID },
+          { as: "cited", record: LETTER },
+        ],
+        differs: [{ fault: "record_not_in_case", line: 1 }],
+        told: limits,
+      },
+    ],
+  );
 });
 
 test("nothing of a case reaches the terminal but as letters, in words and in JSON alike", async () => {

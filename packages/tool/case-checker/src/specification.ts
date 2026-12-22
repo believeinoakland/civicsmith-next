@@ -18,7 +18,7 @@ A case file carries one edition of a published case, with its evidence, so that 
 - **Digest:** the SHA-256 of some bytes, as 64 lower-case hexadecimal characters. The digest of a text is that of its UTF-8.
 - **Canonical JSON:** JSON with the keys of every object in order of their UTF-16 code units, no white space outside strings, and strings and numbers as JavaScript's \`JSON.stringify\` writes them. A field with no value is written \`null\` and never left out, unless this document says that it may be.
 - **Instant:** a moment in UTC, \`YYYY-MM-DDTHH:MM:SSZ\` or \`YYYY-MM-DDTHH:MM:SS.sssZ\`.
-- **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
+- **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-7h3k9m2x5q8d4w6r\` or \`INQ-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
 - **Place:** a position in a list, counted from 0. Parts and editions are counted from 1.
 - **Path of a field:** the names from the top down, joined by periods, a place in brackets: \`findings[0].strength\`.
 
