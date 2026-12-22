@@ -123,6 +123,9 @@
     },
     {
       "path": "packages/substrate/judgments/test"
+    },
+    {
+      "path": "packages/slice/looks/test"
     }
   ]
 }
