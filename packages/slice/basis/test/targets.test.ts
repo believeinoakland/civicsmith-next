@@ -62,7 +62,9 @@ test("any other kind is refused, and a value that is no target at all is refused
 
 // canon:2f9qtn — An action is never a leg
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
-test("an action, a hypothesis, a lead, a theme and an opinion are each refused by name, by kind and by the id a document is asked for", () => {
+// canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
+// canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
+test("an action, a hypothesis, a lead, a theme and an opinion are each refused by name, by kind and by the id given wherever one is asked for", () => {
   for (const kind of ["action", "hypothesis", "lead", "theme", "opinion"])
     assert.deepEqual(refusal({ kind, id: "x" }), ["leg_never", "kind", kind]);
   for (const [id, never] of [
@@ -71,7 +73,19 @@ test("an action, a hypothesis, a lead, a theme and an opinion are each refused b
     ["LEAD-2026-0001-x", "lead"],
     ["THEME-2026-0001", "theme"],
   ])
-    assert.deepEqual(refusal({ ...SOUND[0], document: id }), ["leg_never", "document", never]);
+    for (const [place, name] of [
+      [0, "document"],
+      [1, "inquiry"],
+      [2, "case"],
+      [2, "finding"],
+      [3, "imported"],
+      [4, "norm"],
+      [5, "calculation"],
+      [6, "obligation"],
+      [7, "from"],
+      [7, "to"],
+    ] as const)
+      assert.deepEqual(refusal({ ...SOUND[place], [name]: id }), ["leg_never", name, never]);
 });
 
 test("an id is judged by its own kind's prefix, and nothing another kind of leg names is taken for a document", () => {
@@ -88,6 +102,11 @@ test("an id is judged by its own kind's prefix, and nothing another kind of leg 
   for (const id of [
     "INQ-2026-0002-dredging-cost",
     "CALC-2026-a1b2c3d4e5f6a7b8",
+    "IMP-2026-a1b2c3d4e5f6a7b8",
+    "ENT-2026-0001",
+    "EVT-2026-a1b2c3d4e5f6a7b8",
+    "MNY-2026-a1b2c3d4e5f6a7b8",
+    "PROJ-2026-a1b2c3d4e5f6a7b8",
     "info-2026-0001-x",
     "INFO-26-1",
     "INFO",
@@ -122,6 +141,19 @@ test("a falsifier is stated or said to be absent, and a blank, a half and both a
     { stated: "a signed waiver", none: false },
   ])
     assert.deepEqual(readFalsifier(value), { ok: false, code: "falsifier_unaccounted" }, JSON.stringify(value));
+});
+
+// canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
+test("a falsifier accounted for in a form no document holds is refused as malformed, and not as missing", () => {
+  const none = { none: true, acceptedBy: "ana", acceptedAt: "2026-09-01T10:00:00Z" };
+  for (const value of [
+    { stated: "a signed waiver\nor a vote" },
+    { stated: "a signed waiver\u2028or a vote" },
+    { stated: "a signed waiver", acceptedBy: "ana" },
+    { ...none, why: "none was found" },
+  ])
+    assert.deepEqual(readFalsifier(value), { ok: false, code: "falsifier_malformed" }, JSON.stringify(value));
+  assert.ok(readFalsifier({ stated: "a signed waiver", none: null, acceptedBy: null }).ok);
 });
 
 // canon:wkn4yw — An override missing its member or its date is refused

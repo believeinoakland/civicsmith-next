@@ -62,3 +62,40 @@ Refusals a member meets that the canon does not state: names of 64 and labels of
 
 1. `0c3kz4` (front matter): `kernel/grammar` cannot write some one-line texts that mix both kinds of quotation mark with ` #`, such as `a # b 'c # d' "e # f" g`; `writeDocument` throws. A member's note could hold one. *Recommend:* an escape, or an item saying whether a text can be carried, in `kernel/grammar`. Meanwhile the write throws, and nothing is lost in silence.
 2. `sxt8qr`: may a content leg's document have any prefix but `INFO`? The kind is not declared yet. *Recommend:* when its owner declares it, accept that prefix alone.
+
+## Fixes
+
+22 December 2026, from the blind verification (`basis-verify.md`). Eleven findings fixed, one of them (V10) in part, and one (V3) settled by a contract statement in place of a check. The package now has 71 tests, passing; it and `slice/case-document` type-check; Biome is clean.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | fixed | Circles are looked for in all that the finding read comes to rest on, at any depth. This replaces the limit in decision 1 above. Tested on circles of 3 to 30 findings |
+| V2 | fixed | U+2028 and U+2029 count as line breaks: refused on reading and thrown on writing |
+| V3 | contract statement; the check here rejected | `z4kz1j` puts the check where data enters. That is `readCaseDocument`, which already refuses `case_malformed`; `gradeFinding` now says it relies on that. A second check here would do the same work twice |
+| V4 | fixed | Every kind of id declared in this repository, and `IMP`, is refused as a content leg's document. It stays a list of refusals until the document's kind is declared (question 2 above) |
+| V5 | fixed | An action's, hypothesis's, lead's or theme's id is refused by name in every field that asks for an id |
+| V6 | fixed | The reading keeps `source_withheld` where the letter must be borne out for that reason, and still names the path beneath |
+| V7 | fixed | The axes, the order of the letters and the kinds that rest on a finding are version 1's own, in its own file |
+| V8 | fixed | The grounds are paired as wholes (an assignment problem), so names and order make no difference. It agreed with a brute-force search on 20,000 random pairs of versions |
+| V9 | fixed | A new code, `falsifier_malformed`, for a text over several lines or a field a falsifier has not |
+| V10 | fixed in part | A second version under one name has its origin judged. Its legs and grounding cannot be: rows join a version by name, so they are the first one's, as `BasisPlace` now says |
+| V11 | fixed | The type is now `LegSet` |
+| V12 | fixed | The helper every refusal test uses asserts `basis_refused` |
+
+### Contract changes
+
+Only `slice/case-document` imports this package. Of the items below it uses `ChainFacts` alone, whose type is unchanged.
+
+| Item | Change | Reason |
+|---|---|---|
+| `FalsifierMalformed`, `readFalsifier` | a new code, `falsifier_malformed` | V9; no contract uses either |
+| `ChainFacts` | holds every finding the one read comes to rest on, at any depth | V1 |
+| `gradeFinding` | a circle of any length; facts from outside are checked where they enter | V1, V3 |
+| `writeQuestionBasis` | names U+2028 and U+2029 | V2 |
+| `LegNever`, `BasisPlace` | say what V5 and V10 settled | V5, V10 |
+
+### For others
+
+- `kernel/grammar`: its writer accepts U+2028 and U+2029, which its reader drops with the whole line (`src/front-matter.ts`, `writeScalar` and `writeInlineList`). It needs a notice.
+- `slice/inquiry`: give `gradeFinding` the whole chain, past `DEPTH_BOUND` too.
+- `slice/case-document`: `readCaseDocument` must refuse a grading fact that is missing or not of its type; its build owes a test of that.

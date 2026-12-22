@@ -176,13 +176,18 @@ export type FalsifierUnaccounted = "falsifier_unaccounted";
 // canon:wkn4yw — An override missing its member or its date is refused
 export type FalsifierUnattributed = "falsifier_unattributed";
 
+/** The falsifier is accounted for in a form a document does not hold: its text is over more than one line, or it has a
+ *  field that such a falsifier has not. */
+export type FalsifierMalformed = "falsifier_malformed";
+
 /** Takes a value from outside, an act's argument or a document's field, and returns it as a falsifier, or refuses it. A
  *  falsifier belongs to a conclusion and not to a basis, so whoever keeps the conclusion names the field; the type is a
  *  front-matter value as it stands, and is written so and read back here. Never throws. */
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:wkn4yw — An override missing its member or its date is refused
-export const readFalsifier: (value: unknown) => Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed> =
-  readFalsifierImpl;
+export const readFalsifier: (
+  value: unknown,
+) => Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed | FalsifierMalformed> = readFalsifierImpl;
 
 // ---- a basis and its versions ----
 
@@ -228,7 +233,8 @@ export const BASIS_FIELDS: readonly string[] = BASIS_FIELDSImpl;
 /** Where in a document a fault is: the version, by name (`null` for the live basis), and the leg, by its place from
  *  zero in that basis, or the ground, by label, each `null` where the fault is not one leg's or ground's. A version or a
  *  ground that is given no name is `""`. A leg of a version the document does not hold is placed among those that name
- *  the same version. */
+ *  the same version. Where two versions have one name, the legs and grounds under it are the first one's, so the second
+ *  is judged by its own row alone. */
 export type BasisPlace = {
   readonly version: string | null;
   readonly leg: number | null;
@@ -240,7 +246,8 @@ export type LegMalformed = "leg_malformed";
 /** The leg rests on something that is none of the eight kinds. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 export type LegKindUnknown = "leg_kind_unknown";
-/** The leg rests on something that is never a leg; the fault names which. */
+/** The leg rests on something that is never a leg, by its kind or by the id given in any field that asks for one, an end
+ *  of a derived connection included; the fault names which. */
 // canon:2f9qtn — An action is never a leg
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
 export type LegNever = "leg_never";
@@ -371,7 +378,7 @@ export const readLegTarget: (
 
 /** Takes a basis and its versions and returns the front-matter fields that hold them, one per name in `BASIS_FIELDS`,
  *  in the grammar's restricted form. `readQuestionBasis` reads them back to the same value. A text holding a line
- *  break is a defect and throws: an act refuses one before it writes. */
+ *  break, U+2028 and U+2029 among them, is a defect and throws: an act refuses one before it writes. */
 export const writeQuestionBasis: (basis: QuestionBasis) => { readonly [field: string]: FrontMatterValue } =
   writeQuestionBasisImpl;
 
@@ -591,7 +598,9 @@ export type LegFacts = {
   readonly applied: readonly AppliedStatement[];
 };
 
-/** The facts of every finding a reading needs, by a key the caller chooses, each finding's legs in their order. */
+/** The facts of a finding and of every finding it comes to rest on, by a key the caller chooses, each finding's legs in
+ *  their order. Those past `DEPTH_BOUND` change an answer only by closing a circle, which is seen only where all of it
+ *  is given. */
 export type ChainFacts = ReadonlyMap<string, readonly LegFacts[]>;
 
 /** How many findings deep a reading follows legs on findings, counting the one read. */
@@ -712,8 +721,8 @@ export type FindingNotGiven = "finding_not_given";
  *     connection alone, the leg's own connection letter bounds it too: it counts at the weaker of the two, and is
  *     undetermined where a bound of its own is one the record cannot tell. The leg's connection never touches
  *     capture or testimony. Its own capture or testimony letter refers to nothing and is not counted. A leg whose
- *     finding rests in turn on the finding that holds the leg is undetermined, whichever of them is read; a hunch and
- *     a leg set aside make no such circle.
+ *     finding rests in turn on the finding that holds the leg is undetermined, whichever of them is read and however
+ *     long the circle; a hunch and a leg set aside make no such circle.
  *  4. A statement applied to the leg lowers its letter to the one named, never raises it, or sets the leg aside.
  *  5. Two kinds of letter count only where another leg of the same basis bears the leg out: every letter of a leg
  *     credited to the team or the project (its account, or its attestation of an off-the-record source), and each
@@ -726,7 +735,9 @@ export type FindingNotGiven = "finding_not_given";
  *     An undetermined ground beside a graded one could only be stronger, and leaves the answer graded. A set that is
  *     unrated is left out.
  *
- *  Any leg may be missing a fact and none is guessed. The same facts give the same answer. Never throws. */
+ *  Any leg may be missing a fact, said as its type says it (`null`, or an empty list), and none is guessed. Facts
+ *  that come from outside are checked to be of these types where they enter, as `slice/case-document` does in reading
+ *  a case, and not again here. The same facts give the same answer. Never throws. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer

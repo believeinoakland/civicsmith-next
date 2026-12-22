@@ -29,7 +29,8 @@ export const asRow = (value: unknown): Row | null =>
 /** A field's value; one that is not the row's own, or holds nothing, is `null`. */
 export const field = (row: Row, name: string): unknown => (Object.hasOwn(row, name) ? (row[name] ?? null) : null);
 
-export const hasLineBreak = (text: string): boolean => /[\r\n]/.test(text);
+// The two separators of lines and paragraphs are among them: a document's reader finds no field on a line with one.
+export const hasLineBreak = (text: string): boolean => /[\r\n\u2028\u2029]/.test(text);
 
 /** A text that says something, on one line: a field of front matter holds no line break. */
 export const asText = (value: unknown): string | null =>

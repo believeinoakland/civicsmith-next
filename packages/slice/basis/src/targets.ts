@@ -26,15 +26,31 @@ const portion: Reader = (value) => {
   const read = parsePortionPath(value);
   return read.ok ? read.path : null;
 };
-const anyId: Reader = (value) => asId(value, null);
+// What may never be a leg, known by its id wherever an id is asked for. An opinion has no id.
+// canon:2f9qtn — An action is never a leg
+// canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
+// canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
+const NEVER_BY_PREFIX: ReadonlyMap<string, NeverALeg> = new Map([
+  ["ACTN", "action"],
+  ["HYP", "hypothesis"],
+  ["LEAD", "lead"],
+  ["THEME", "theme"],
+]);
+const neverById = (value: unknown): NeverALeg | null => NEVER_BY_PREFIX.get(prefixOf(value) ?? "") ?? null;
+
+const anyId: Reader = (value) => (neverById(value) === null ? asId(value, null) : null);
 const idOf =
   (prefix: string): Reader =>
   (value) =>
     asId(value, prefix);
 
-// The prefixes of the kinds a leg names by a field of its own. An id carrying one is no document's, so a question
-// given as content is refused before it could claim a document's letters.
-const OTHER_KINDS: readonly string[] = ["INQ", "CASE", "STD", "CALC", "DUT"];
+// The prefixes of what is known to be no document: the kinds a leg names by a field of its own, so that a question
+// given as content is refused before it could claim a document's letters; then the kinds declared below this package,
+// none of which is a leg. The document's own kind is not declared yet: once it is, its prefix alone takes their place.
+const OTHER_KINDS: readonly string[] = [
+  ...["INQ", "CASE", "IMP", "STD", "CALC", "DUT"],
+  ...["CHK", "CTR", "ENT", "EVT", "IDC", "LIN", "MNY", "MSR", "NRF", "PAR", "PFA", "PROJ", "REL"],
+];
 const document: Reader = (value) => (OTHER_KINDS.includes(prefixOf(value) ?? "") ? null : anyId(value));
 
 // canon:sxt8qr — What a leg may rest on, and nothing else
@@ -59,16 +75,6 @@ const FIELDS: Readonly<Record<LegKind, Readonly<Record<string, Reader>>>> = {
 // canon:2f9qtn — An action is never a leg
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
 const NEVER: readonly NeverALeg[] = ["action", "hypothesis", "lead", "theme", "opinion"];
-// The same things named by their ids where a document's id is asked for. An opinion has no id.
-// canon:2f9qtn — An action is never a leg
-// canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
-const NEVER_BY_PREFIX: ReadonlyMap<string, NeverALeg> = new Map([
-  ["ACTN", "action"],
-  ["HYP", "hypothesis"],
-  ["LEAD", "lead"],
-  ["THEME", "theme"],
-]);
-
 const malformed = (name: string | null): TargetFault => ({ code: "leg_malformed", field: name, never: null });
 
 /** Reads a target from a row of its own fields and no others, answering it, or every fault found in it. */
@@ -92,14 +98,13 @@ export function readTarget(
       target[name] = null;
       continue;
     }
-    const named = kind === "content" && name === "document" ? NEVER_BY_PREFIX.get(prefixOf(given) ?? "") : undefined;
-    if (named !== undefined) {
-      faults.push({ code: "leg_never", field: name, never: named });
+    const value = read(given);
+    if (value !== null) {
+      target[name] = value;
       continue;
     }
-    const value = read(given);
-    if (value === null) faults.push(malformed(name));
-    else target[name] = value;
+    const byId = neverById(given);
+    faults.push(byId === null ? malformed(name) : { code: "leg_never", field: name, never: byId });
   }
   // A field no kind has is refused and never dropped: what it said would be lost without a word.
   for (const name of Object.keys(row))

@@ -130,7 +130,7 @@ test("a question with none of the fields, or with each empty, has an empty basis
 });
 
 test("a text holding a line break is never written", () => {
-  for (const break_ of ["\n", "\r"])
+  for (const break_ of ["\n", "\r", "\u2028", "\u2029"])
     for (const over of [
       live(leg({ note: `one${break_}two` })),
       { versions: [version({ description: `one${break_}two` })] },
@@ -380,6 +380,29 @@ test("a member's version that groups its origin's legs differently says who did 
   assert.deepEqual(derived({ legs: [...inOne, added], grounds }), []);
   assert.deepEqual(derived({ legs: [{ ...a, ground: "x" }], grounds }), []);
   assert.deepEqual(derived({ legs: inOne.map((one) => ({ ...one, ground: "z" })), grounds: [ground("z")] }), []);
+  // One passage in two grounds: they are told apart by what else they hold, in whatever order the legs stand.
+  const both = {
+    legs: [
+      { ...a, ground: "x" },
+      { ...a, ground: "y" },
+      { ...b, ground: "y" },
+    ],
+    grounds: [ground("x"), ground("y")],
+  };
+  const c = leg({ target: content("c") });
+  const placed = (...legs: (readonly [Leg, string])[]) => ({
+    legs: legs.map(([one, label]) => ({ ...one, ground: label })),
+    grounds: [...new Set(legs.map(([, label]) => label))].map((label) => ground(label)),
+  });
+  assert.deepEqual(derived(placed([a, "q"], [b, "q"], [a, "p"]), both), [], "renamed, in another order");
+  assert.deepEqual(derived(placed([a, "q"], [b, "q"], [c, "q"], [a, "p"]), both), [], "and a leg added");
+  assert.deepEqual(derived(placed([b, "q"], [a, "p"]), both), [], "and one left out");
+  assert.deepEqual(derived(placed([b, "q"], [a, "p"], [a, "p"]), both), ["regroup_unattributed"], "parted");
+  const chained = placed([a, "x"], [b, "x"], [b, "y"], [c, "y"], [c, "z"]);
+  assert.deepEqual(derived(placed([c, "1"], [c, "2"], [b, "2"], [b, "3"], [a, "3"]), chained), []);
+  assert.deepEqual(derived(placed([c, "1"], [c, "2"], [a, "2"], [b, "3"], [b, "4"]), chained), [
+    "regroup_unattributed",
+  ]);
   // Half an attribution is none.
   for (const [over, field] of [
     [{ regrouped_by: undefined }, "regrouped_by"],
@@ -441,6 +464,19 @@ test("a leg or a ground of a version the document does not hold is refused, by t
       ["row_orphaned", { version: "", leg: null, ground: "" }],
     ],
   );
+});
+
+test("a version under a name already used is judged by its own row too, and the legs under the name are the first one's", () => {
+  const first = version({ name: "a", legs: [leg()] });
+  const second = (derivedFrom: string) => version({ name: "a", derivedFrom });
+  const named = (...versions: ReturnType<typeof version>[]) =>
+    faultsIn({ versions }).map((one) => [one.code, one.at.version]);
+  assert.deepEqual(named(first, second("gone")), [
+    ["version_name_refused", "a"],
+    ["version_origin_refused", "a"],
+  ]);
+  // It is derived from the first to carry the name, and not from itself.
+  assert.deepEqual(named(first, second("a")), [["version_name_refused", "a"]]);
 });
 
 test("a basis is refused whole, with every fault it has and not only the first", () => {

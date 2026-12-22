@@ -402,15 +402,18 @@ export function readQuestionBasis(
     );
   }
 
-  for (const [name, version] of named) {
+  for (const version of rows) {
     if (version.derivedFrom === null) continue;
+    const { name } = version;
+    // One under a name already used is on no path of names, and which legs are its own cannot be told.
+    const first = named.get(name) === version;
     const origin = named.get(version.derivedFrom);
-    if (origin === undefined || derivesFromItself(name, named)) {
+    if (origin === undefined || (first && derivesFromItself(name, named))) {
       fault("version_origin_refused", { version: name }, "derived_from");
       continue;
     }
     // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
-    if (version.by?.by !== "member" || version.regrouped !== null || version.row === null) continue;
+    if (!first || version.by?.by !== "member" || version.regrouped !== null || version.row === null) continue;
     const before = whole(bases.get(origin)?.legs);
     const after = whole(bases.get(version)?.legs);
     if (before !== null && after !== null && regroups(before, after))

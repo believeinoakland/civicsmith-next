@@ -83,7 +83,9 @@ export const basis = (over: Partial<QuestionBasis> = {}): QuestionBasis => ({
 /** The faults a document's fields are refused for; none where they are read. */
 export function faultsOf(fields: unknown, reading: BasisReading = "being_written"): readonly BasisFault[] {
   const read = readQuestionBasis(QUESTION, fields as FrontMatterFields, reading);
-  return read.ok ? [] : read.faults;
+  if (read.ok) return [];
+  assert.equal(read.code, "basis_refused");
+  return read.faults;
 }
 
 /** The faults of a basis as it is written. */

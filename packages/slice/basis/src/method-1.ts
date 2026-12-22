@@ -1,8 +1,10 @@
 // Version 1 of the grading method. A case published under it is graded again by strangers for as long as it is read, so
 // once one is published nothing here changes what it answers: another arithmetic is another version, in a file of its
-// own beside this one. The one part still provisional before then is `fromWithheldSource`.
+// own beside this one. For the same reason it takes nothing from code that later work may change: the axes, the order
+// of the letters and which legs rest on a finding are its own here, though others hold the same elsewhere. The one part
+// still provisional before then is `fromWithheldSource`.
 
-import { type GradeLetter, gradeRank } from "@civicsmith/kernel-grammar";
+import type { GradeLetter } from "@civicsmith/kernel-grammar";
 import type {
   Axis,
   AxisReading,
@@ -10,18 +12,24 @@ import type {
   ChainFacts,
   InertWhy,
   LegFacts,
+  LegKind,
   LegReading,
   LoweredBy,
   SetReading,
   Strength,
   UndeterminedWhy,
 } from "../contract.ts";
-import { onFinding } from "./targets.ts";
-import { AXES } from "./values.ts";
 
 export const DEPTH_BOUND = 6 as const;
 
-const rank = (letter: GradeLetter): number => gradeRank({ scale: "strength", letter });
+// canon:yps7gc — A grade is on one of three axes: capture, connection and testimony
+const AXES: readonly Axis[] = ["capture", "connection", "testimony"];
+
+const RANKS = { A: 4, B: 3, C: 2, D: 1 } as const;
+const rank = (letter: GradeLetter): number => RANKS[letter];
+
+const ON_FINDING: readonly LegKind[] = ["inquiry", "published_case", "imported_finding"];
+const onFinding = (kind: LegKind): boolean => ON_FINDING.includes(kind);
 
 /** What a leg's own letter becomes where its source is withheld, and whether the leg then counts only where another
  *  bears it out. D stands: there is no letter below it. */
@@ -76,7 +84,8 @@ function bounded(beneath: Letter, own: Letter): Letter {
   if (own.state === "undetermined") return own;
   // On equal letters the one beneath sets it: nothing the leg says of itself made it weaker.
   if (rank(beneath.letter) > rank(own.letter)) return own;
-  return { ...beneath, needsSupport: own.needsSupport };
+  // A letter that counts only where it is borne out keeps the mark that says why.
+  return own.needsSupport ? { ...beneath, needsSupport: true, loweredBy: own.loweredBy } : beneath;
 }
 
 /** Step 4: the statements applied to the leg. */
@@ -101,46 +110,32 @@ const setAside = (leg: LegFacts): boolean => leg.applied.some(({ effect }) => ef
 const reaches = (leg: LegFacts): string | null =>
   onFinding(leg.kind) && leg.inherits?.from === "finding" && !leg.hunch && !setAside(leg) ? leg.inherits.finding : null;
 
-/** Which findings rest on each other in a circle, each under the number of its circle; one in none has none. Only the
- *  findings a reading can come to are asked, so that a caller who gives more of the chain, or less, gets one answer.
- *  It keeps its own stack, since a chain given from outside may be long. */
+/** Which findings rest on each other in a circle, each under the number of its circle; one in none has none. All that
+ *  the one read comes to rest on is asked, however deep, since a circle may close past the depth a reading follows. It
+ *  keeps its own stack, since a chain given from outside may be long. */
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
 function circles(facts: ChainFacts, start: string): ReadonlyMap<string, number> {
-  const beneath = new Map<string, string[]>();
-  let level = [start];
-  for (let depth = 1; depth <= DEPTH_BOUND; depth++) {
-    const next: string[] = [];
-    for (const finding of level) {
-      if (beneath.has(finding)) continue;
-      const below = (facts.get(finding) ?? []).map(reaches).filter((one) => one !== null);
-      beneath.set(finding, below);
-      next.push(...below);
-    }
-    level = next;
-  }
-
   // Tarjan's strongly connected components.
   const order = new Map<string, number>();
   const low = new Map<string, number>();
   const open: string[] = [];
   const isOpen = new Set<string>();
   const circle = new Map<string, number>();
-  const enter = (finding: string): { finding: string; next: number } => {
+  const enter = (finding: string): { finding: string; below: readonly string[]; next: number } => {
     order.set(finding, order.size);
     low.set(finding, order.size - 1);
     open.push(finding);
     isOpen.add(finding);
-    return { finding, next: 0 };
+    return { finding, below: (facts.get(finding) ?? []).map(reaches).filter((one) => one !== null), next: 0 };
   };
   const lower = (finding: string, to: number): void => {
     low.set(finding, Math.min(low.get(finding) as number, to));
   };
   const path = [enter(start)];
   while (path.length > 0) {
-    const at = path[path.length - 1] as { finding: string; next: number };
-    const below = (beneath.get(at.finding) as string[])[at.next++];
+    const at = path[path.length - 1] as ReturnType<typeof enter>;
+    const below = at.below[at.next++];
     if (below !== undefined) {
-      if (!beneath.has(below)) continue;
       if (!order.has(below)) path.push(enter(below));
       else if (isOpen.has(below)) lower(at.finding, order.get(below) as number);
       continue;
@@ -149,17 +144,16 @@ function circles(facts: ChainFacts, start: string): ReadonlyMap<string, number> 
     const above = path[path.length - 1];
     if (above !== undefined) lower(above.finding, low.get(at.finding) as number);
     if (low.get(at.finding) !== order.get(at.finding)) continue;
-    const together = open.splice(open.indexOf(at.finding));
+    const together = open.splice(open.lastIndexOf(at.finding));
     for (const one of together) {
       isOpen.delete(one);
-      if (together.length > 1 || (beneath.get(one) as string[]).includes(one))
-        circle.set(one, order.get(at.finding) as number);
+      if (together.length > 1 || at.below.includes(one)) circle.set(one, order.get(at.finding) as number);
     }
   }
   return circle;
 }
 
-type Set = readonly LegReading[];
+type LegSet = readonly LegReading[];
 
 const UNRATED: SetReading = { state: "unrated", letter: null };
 const undeterminedAt = (places: readonly number[]): SetReading => ({
@@ -171,7 +165,7 @@ const undeterminedAt = (places: readonly number[]): SetReading => ({
 /** A set of legs, all needed. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
 // canon:nqc3yr — An absent grade never shares a rank with a real one
-function readSet(legs: Set): SetReading {
+function readSet(legs: LegSet): SetReading {
   const open = legs.filter((leg) => leg.state === "undetermined").map((leg) => leg.leg);
   if (open.length > 0) return undeterminedAt(open);
   let set: SetReading = UNRATED;
@@ -195,7 +189,7 @@ const openIn = (set: SetReading): readonly number[] => (set.state === "undetermi
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
-function readAxis(legs: Set): AxisReading {
+function readAxis(legs: LegSet): AxisReading {
   const necessary: LegReading[] = [];
   const labeled = new Map<string, LegReading[]>();
   for (const leg of legs) {

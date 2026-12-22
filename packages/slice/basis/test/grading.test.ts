@@ -298,6 +298,28 @@ test("findings that rest on each other are undetermined there, whichever is read
   }
 });
 
+// canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
+// canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
+test("a circle is found however long it is, from any finding of it and from one above it", () => {
+  for (const length of [3, 5, 6, 7, 8, 30]) {
+    const ring = Object.fromEntries(
+      Array.from({ length }, (_, place) => [`r${place}`, [on(`r${(place + 1) % length}`, { ground: "x" })]]),
+    );
+    ring.r1 = [...(ring.r1 as LegFacts[]), facts({ connection: ["B"], ground: "y" })];
+    const chain = { ...ring, above: [on("r0")] };
+    for (const finding of ["r0", "above", "r2"]) {
+      const reading = strengthOf(chain, finding).axes.connection;
+      assert.deepEqual(
+        [reading.state, why(reading.legs[0])],
+        ["undetermined", "depth_reached"],
+        `${finding}/${length}`,
+      );
+    }
+    const own = strengthOf(chain, "r1").axes.connection;
+    assert.deepEqual([own.letter, why(own.legs[0])], ["B", "depth_reached"]);
+  }
+});
+
 test("a finding beneath many others is read as fast as beneath one, and a chain of any length is read", () => {
   // Each of these layers rests twice on every finding of the next: read path by path, it would not end.
   const wide: Record<string, LegFacts[]> = { top: [] };
@@ -422,6 +444,16 @@ test("at D a withheld source stands, marked, and counts only beside independent 
   assert.deepEqual(axesOf(beside), { capture: "C", connection: "D", testimony: "D" });
   const leg = beside.axes.connection.legs[0];
   assert.deepEqual(leg?.state === "counted" && leg.loweredBy, ["source_withheld"]);
+  // On a leg on a finding whose letter is D too, the mark still says why it had to be borne out.
+  const below = [facts({ connection: ["D"] })];
+  const tied = on("below", { connection: ["D"], sourceWithheld: true, independentOf: [1] });
+  const kept = strengthOf({ top: [tied, facts({ capture: ["A"] })], below }).axes.connection;
+  assert.deepEqual(kept.legs[0]?.state === "counted" && [kept.letter, kept.legs[0].loweredBy, kept.legs[0].beneath], [
+    "D",
+    ["source_withheld"],
+    [{ finding: "below", leg: 0 }],
+  ]);
+  assert.equal(why(strengthOf({ top: [tied], below }).axes.connection.legs[0]), "uncorroborated");
   // A letter that became D by being withheld was not at D, and needs no other.
   assert.equal(axesOf(strengthOf({ top: [facts({ capture: ["C"], sourceWithheld: true })] })).capture, "D");
   // A withheld source that counts by itself on one axis bears another leg out.
