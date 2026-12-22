@@ -35,6 +35,7 @@ import type {
   ExportVerdict,
   FileAltered,
   FormUnknown,
+  LeftOut,
   ManifestAltered,
   ManifestMalformed,
   NotAnAdministrator,
@@ -178,13 +179,17 @@ export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "ta
 /** Why a table comes back empty: its rows never leave a team's copy, so what it held is to be entered again; or the copy
  *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
  *  stating that they never leave, though here they travel: an earlier release may have kept them back, or whoever made
- *  the copy left them out, and nothing here can tell which. */
+ *  the copy left them out, and nothing here can tell which. One whose rows never leave may be given again, once the
+ *  copy is put back, those of its rows its owner can make from the tables that travel, as leads that were shared. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type NotCarried = "never_leaves" | "unstated" | "withheld";
 
 /** What a copy is, and what putting it back would bring: the export it is, the team that made it, when it was begun and
  *  its manifest made, and how much it carries; the tables that cannot be put back, any of which stops it; and the
- *  tables that would come back empty. */
+ *  tables that would come back empty; and what the copy says it leaves out of what members wrote, which each of them
+ *  alone can have kept. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export type CopyRead = {
   readonly export: ExportId;
   readonly team: TeamSlug | null;
@@ -194,6 +199,7 @@ export type CopyRead = {
   readonly counts: ExportCounts;
   readonly misfits: readonly (TableAt & { readonly why: Misfit })[];
   readonly empty: readonly (TableAt & { readonly why: NotCarried })[];
+  readonly leftOut: readonly LeftOut[];
 };
 
 /** Takes a copy's manifest as its canonical JSON text, and answers what putting the copy back would bring, so that
@@ -220,6 +226,7 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
  *  found verified, it starts over with the manifest then given, and forgets the pages noted of the one before. The act
  *  is reasoned, no rung being assigned it. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const beginRestoration: Op<
@@ -329,6 +336,7 @@ export const filesWanted: Op<
  *  without, is ready to be written, and from then on the new copy takes no other. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export const judgeCopy: Op<
   Record<never, never>,
   { readonly verdict: ExportVerdict | null },

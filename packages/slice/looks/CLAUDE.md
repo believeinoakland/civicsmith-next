@@ -26,7 +26,7 @@ The one log of looks (`LookGiven`, `Look`), recorded only by `appendLook`, in th
 
 Slots, filled by the composition root: `registerAuthority`, for each kind of act who may see it (unfilled, looks under it are withheld); `registerFrontierSource`, for each channel of a level what it knows of, by page and by subject; `registerRepairReader`, for each level what could now be read better (unfilled, the last two are named in the answer as not read). `LooksStart.joined` says who has joined a project.
 
-`LOOKS_READINGS` states what the exported rows name: nothing a check follows. Export classes: leads, their shares, the looks made on them, the words of those looks and which of them were answered, never; every other table is exported. Looks made on leads are kept in a table of their own, of the log's one shape, so that the log can travel without them. The feed of answered looks and its last position travel, since neither can be made again from the log.
+`LOOKS_READINGS` states what the exported rows name: nothing a check follows. Export classes: the five tables that hold every lead, its words, the looks made on it, their words and which were answered, never; every other table is exported. Among those are the shares, and five tables (`shared_…`) that hold the same rows once more of each lead shared with a project: `src/shared.ts` writes them as a lead is first shared and at every look on it since, and an expunging reaches both. Every read of a lead goes to the first five alone, which `looksRebuild` fills from the others once a copy is put back. `leadsLeftOut` counts, for one member, their leads an export left out. The feed of answered looks and its last position travel, since neither can be made again from the log.
 
 ## Dependencies
 
