@@ -783,13 +783,13 @@ export type PageSourceWhy =
   /** The page tree has a node with no `/Kids`, a kid that is not a reference to a dictionary, a loop, or no kid
    *  that reaches the page. */
   | "page-tree-damaged"
-  /** A node whose `/Count` equals its number of kids has, at the page's place, a kid that is a node, not a page. */
+  /** In a node whose `/Count` equals its number of kids, the kids up to the page's place count more pages than that. */
   | "page-tree-count"
   /** The page tree is deeper than the tree-depth ceiling. */
   | "tree-depth-over-bound"
-  /** Neither the page nor any node above it states a `/MediaBox`. */
+  /** Neither the page nor any node above it states a `/MediaBox`. Not said of a page cut without its pictures. */
   | "no-media-box"
-  /** The page has neither `/Contents` nor `/Resources`, here or inherited. */
+  /** The page has neither `/Contents` nor `/Resources`, here or inherited. Not said of a page cut without its pictures. */
   | "page-without-content"
   /** The page's streams together pass the bytes a worker reads of a PDF. */
   | "page-over-bound"
@@ -797,7 +797,8 @@ export type PageSourceWhy =
   | "unreadable";
 
 /** What a page is cut with: `withoutPictures`, true where only the page's text is wanted, leaves every picture and
- *  attached file in its place with no data, unread, so that neither counts towards what the page may hold. */
+ *  attached file in its place with no data, unread, so that neither counts towards what the page may hold; a page that
+ *  states no box, or holds nothing, is then cut as it is, since neither says anything of its text. */
 export interface PageSourceOptions {
   readonly withoutPictures?: boolean;
 }
@@ -806,7 +807,8 @@ export interface PageSourceOptions {
  * The page at `pageIndex` as a PDF of its own (its inherited media box, crop box, rotation and resources written into
  * it, and every object it references, renumbered), read through `source` alone by the trailer, the cross-reference
  * chain and the page tree, so the bytes read are bounded by the page and not the file. Anything the chain does not
- * name, or names wrongly, is a fallback with the reason. Never rejects.
+ * name, or names wrongly, is a fallback with the reason. `pages` is the document's pages as its page tree counts them,
+ * told of a page that could not be cut too; null where the count was not reached. Never rejects.
  */
 export const pageSource: (
   source: PdfRangeSource,
@@ -814,7 +816,7 @@ export const pageSource: (
   options?: PageSourceOptions,
 ) => Promise<
   | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy }
+  | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy; readonly pages: number | null }
 > = pageSourceImpl;
 
 // ---- a large file for its text ----
@@ -826,8 +828,9 @@ export interface PdfCopyOptions {
 }
 
 /** A copy of a PDF: `bytes`, the copy at exactly `maxBytes` long and the room after it; and `kept`, how many of its
- *  first bytes are the file's own, in the file's order. What follows them is white space, and the copy's own
- *  cross-reference sections where the file's chain could be read. */
+ *  first bytes hold the file: its own bytes in its own order, and in each stream left empty the length 0 written into
+ *  its dictionary. What follows them is white space, and the copy's own cross-reference sections where the file's chain
+ *  could be read. */
 export interface PdfCopy {
   readonly ok: true;
   readonly bytes: Uint8Array;
@@ -851,7 +854,8 @@ export type PdfCopyWhy =
  * Copies the file `source` gives without the data of its pictures and attached files, which show no text, so that a file
  * too large to hold is read for its text whole. Every other byte is kept, damage and encryption included; a stream that
  * says it is a picture (`/Subtype /Image`) or an attached file (`/Type /EmbeddedFile`) keeps its dictionary and holds
- * nothing, and its data is not read where its `/Length` is true. An index that can be read places the same objects in
+ * nothing, and its data is not read where its `/Length` is true, stated there or in another object the file's index
+ * leads to; without one it ends at the first `endstream`. An index that can be read places the same objects in
  * the copy; one that cannot is left as it is, for a reader to scan. The memory used is the copy's and a few megabytes.
  * Never rejects.
  */

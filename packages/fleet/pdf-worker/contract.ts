@@ -102,8 +102,8 @@ export interface RequestMalformed {
 /** The file is larger than this worker reads: its size, the bound it is over, both in bytes, and that bound's code. Over
  *  `limit.pdf.bytes`, the largest PDF read, nothing of it was read. Over `limit.pdf.worker_bytes`, the most the worker
  *  holds of a file at once, it was still over that bound without its pictures and attached files, and its pages could
- *  not be read one by one either, since the file is encrypted, its index is damaged, or it declares more pages than a
- *  document may have. Neither says that the file is refused, only that this worker did not read it. */
+ *  not be read one by one either, since the file is encrypted, its index does not lead to its number of pages, or it
+ *  declares more pages than a document may have. Neither says that the file is refused, only that this worker did not read it. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

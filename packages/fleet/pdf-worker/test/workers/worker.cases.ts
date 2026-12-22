@@ -586,6 +586,43 @@ export const Cases = casesObject({
       });
     },
 
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a page at a time, every page is answered whichever comes first: too large, blank, with no box, or in a node of its own":
+    async () => {
+      const page = (contents: number, more = "", box = "/MediaBox [0 0 612 792]", parent = 2): string =>
+        `<< /Type /Page /Parent ${parent} 0 R ${box} /Resources << /Font << /F1 3 0 R >> ${more} >> /Contents ${contents} 0 R >>`;
+      const shows = (text: string): Body => latin1(`BT /F1 10 Tf 72 700 Td (${text}) Tj ET`);
+      const objects = (large: number): readonly Body[] => [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R 7 0 R] /Count 4 >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        page(9, "/Properties << /Large 12 0 R >>"),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        page(10, "", ""),
+        "<< /Type /Pages /Parent 2 0 R /Kids [8 0 R] /Count 1 >>",
+        page(11, "", undefined, 7),
+        shows("first"),
+        shows("no box"),
+        shows("in a node"),
+        new Uint8Array(large),
+      ];
+      const small = await readOf(pdfOf(objects(1)));
+      const first = { page: 0, text: "", unread: "page-over-bound", undetermined: null };
+      const expected = [first, ...small.pages.slice(1)];
+      assert.deepEqual(
+        small.pages.map((page) => page.text || page.unread),
+        ["first", "no-text-recovered", "no box", "in a node"],
+      );
+      const large = pdfOf(objects(65 * mebibyte));
+      const read = await readOf(large);
+      assert.deepEqual([read.pageCount, read.pages, read.cutShort], [4, expected, false]);
+      assert.deepEqual((await readOf(large, { from: 1, count: 2 })).pages, expected.slice(1, 3));
+      // Cut inside a later revision, of which nothing whole is left.
+      const cut = await readOf(joined(large, latin1("5 0 obj\n<< /Type /Page")));
+      assert.deepEqual([cut.pageCount, cut.pages, cut.cutShort], [4, expected, true]);
+    },
+
   // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
   // canon:57kkxv — An upload is one capture under the digest of the whole file
   "a capture held in parts is read as the same capture held whole is, small or large, cut or not": async () => {
@@ -683,6 +720,45 @@ export const Cases = casesObject({
       ok: false,
       build: "1.2.3",
       code: "digest-mismatch",
+    });
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "over a real bucket a large file is read by ranges, whole or in parts, and not once another takes its place": async (
+    _,
+    env,
+  ) => {
+    const pages = pagesOfLines(3);
+    const bytes = largePdf(pages, pictures);
+    const digest = digestOf(bytes);
+    const reader = (store: Pick<R2Bucket, "get">) => pdfWorker(bindingTo({ CAPTURES: store, VERSION: "1.2.3" }));
+    const size = 20 * mebibyte + 7;
+    const parts: FilePart[] = [];
+    for (let at = 0; at < bytes.length; at += size) {
+      const part = bytes.subarray(at, at + size);
+      parts.push({ key: `large/part ${parts.length}`, size: part.length });
+      await env.FILES.put(`large/part ${parts.length - 1}`, part);
+    }
+    await env.FILES.put("large/whole", bytes);
+    for (const file of [{ key: "large/whole" }, { parts }]) {
+      const read = await reader(env.FILES).readText({ ...file, digest });
+      assert.ok(read.ok, JSON.stringify(read));
+      assert.deepEqual(textsOf(read), pages);
+    }
+    // Another file of the same size is put under the key once the capture has been digested.
+    const other = bytes.slice();
+    other[bytes.length - 1] = 0x20;
+    let asked = 0;
+    const replacing = {
+      get: async (key: string, options?: R2GetOptions) => {
+        if (asked++ === 1) await env.FILES.put(key, other);
+        return env.FILES.get(key, options);
+      },
+    } as Pick<R2Bucket, "get">;
+    assert.deepEqual(await reader(replacing).readText({ key: "large/whole", digest }), {
+      ok: false,
+      build: "1.2.3",
+      code: "file-unreadable",
     });
   },
 

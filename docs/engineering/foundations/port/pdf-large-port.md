@@ -54,3 +54,25 @@ None taken. The three open for `mhmxys` (nwxmvcfr0, nyqdgpazq, n56qyjdfx) concer
 ## Questions
 
 None for Bob. One technical: `fleet/ocr-worker` does not check a file put in parts against its digest when it cuts one page. The streamed digest in `fleet/pdf-worker/src/capture.ts` would close that, at the cost of a full read a page. Recommend deciding it with that worker. Cloudflare's documentation host is not reachable from this session, so the 128 MB figure is the canon's (`pwc60v`).
+
+## Fixes
+
+From the blind verification (`pdf-large-verify.md`). Nine fixed, none rejected. Its probes were run again: `diff.mjs` finds no difference in 97 comparisons, and `p1`, `p3` and `p4` give what the whole file gives.
+
+- **V1, fixed.** `pageSource` now says how many pages the tree counts for a page it could not cut too, so one bad page no longer refuses the file.
+- **V2, fixed.** Each page is cut once, and let go before the next. The verifier's 98 MiB files now peak at 71 MiB (45 shared) and 76 MiB (60 shared), from 106 and 136.
+- **V3, fixed.** The copy's index is written from the last `startxref` wherever it stands, with offsets counted from the signature, as the engine counts them, or else from the first byte. A chain that breaks off now breaks off in the copy too; before, it was scanned, which gave superseded text in the same way.
+- **V4, fixed.** Where the kid at the page's place is a node, the kids are walked by their counts. `page-tree-count` is kept for kids that count more pages than their node.
+- **V5, fixed.** A page cut without its pictures is cut though it states no `/MediaBox` or holds nothing; the engine then answers for it as in the whole file. Callers that draw a page are still refused.
+- **V6, fixed.** A picture's `/Length` stated in another object is followed through the file's index, holding at most 4 MiB of any stream and of decoded data. Where the index cannot be followed, the data still ends at the first `endstream`, and the contract says so.
+- **V7, fixed.** Tests: a first page over the bound, a blank page, one with no box, one in a node of its own, `cutShort` true, and that two pages are never held together (it fails on the code before).
+- **V8, fixed.** A case over the harness's real R2 bucket: a large file whole, in parts, and replaced after it was digested. `tools/workers-test` is unchanged.
+- **V9, fixed.** `kept` is documented as it is counted.
+
+Also fixed, met on the way: an object stream whose `/Length` lies in itself, or an index whose own dictionary needs the index, sent `pageSource` round without end. Both are now refused (`reference-chain`, `xref-chain`).
+
+**Contract changes.** `found/formats-pdf`: `pageSource`'s refusal gains `pages` (V1); the promises of `PageSourceOptions`, `PageSourceWhy`, `PdfCopy` and `pdfWithoutPictures` are reworded (V4, V5, V6, V9). No other package's `contract.ts` uses these items; `fleet/pdf-worker` and `fleet/ocr-worker` call `pageSource` in `src/`, and neither must change. `fleet/pdf-worker`: `OverWorkerBound` reworded (V1), no shape changed.
+
+**Limits left.**
+- In a node with as many kids as pages, a page whose kid is a leaf is taken by its place, unread kids before it trusted to be leaves (older code, kept so that few bytes are read). A tree that mixes an empty node, a node of several pages and leaves under one node would give the wrong page.
+- `pageSource` itself still needs `startxref` in the last 2,048 bytes and offsets from the first byte: a file lacking either, and over the bound even without its pictures, is refused `over-worker-bound`, never misread.

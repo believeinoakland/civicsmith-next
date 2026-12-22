@@ -121,34 +121,41 @@ export async function readLargePages(
 /** Where a file's closing index is looked for, from its end. */
 const TAIL_BYTES = 2048;
 
-/** Reads each page of the range out of a PDF of that page alone, found through the file's own index. When not one page
- *  can be cut, and so not even their number is known, the file is over the bound. */
+/** Reads one page out of a PDF of it alone, which is let go before the next is made, and gives the number of pages, null
+ *  when the file does not lead to it. */
+async function readPageAlone(
+  capture: CaptureRanges,
+  page: number,
+): Promise<{ readonly pageCount: number | null; readonly read: PageText }> {
+  const alone = await pageSource(capture, page, { withoutPictures: true });
+  if (capture.failure !== null) throw capture.failure;
+  if (alone.ok) {
+    const read = await withDocument(alone.bytes, (document) => readPage(document, 0));
+    if (typeof read !== "string") return { pageCount: alone.pages, read: { ...read, page } };
+  }
+  const isOver = !alone.ok && (alone.why === "page-over-bound" || alone.why === "stream-over-bound");
+  const unread = isOver ? "page-over-bound" : "page-unreadable";
+  return { pageCount: alone.pages, read: { page, text: "", unread, undetermined: null } };
+}
+
+/** Reads each page of the range out of a PDF of that page alone, found through the file's own index. Where that index
+ *  does not lead to the number of pages, or there are more than a document may have, the file is over the bound. */
 async function readPagesAlone(
   capture: CaptureRanges,
   range: Range,
 ): Promise<(Reading & { readonly cutShort: boolean }) | "over-bound"> {
-  const cut = async (page: number) => {
-    const alone = await pageSource(capture, page, { withoutPictures: true });
-    if (capture.failure !== null) throw capture.failure;
-    return alone;
-  };
-  // The first page says how many there are where the range holds none that can be cut.
-  const count = await cut(range.from).then(async (first) => (first.ok ? first : await cut(0)));
-  if (!count.ok || count.pages > boundOf("document", "pages")) return "over-bound";
-  const pageCount = count.pages;
-  const end = Math.min(pageCount, range.from + (range.count ?? pageCount));
   const pages: PageText[] = [];
+  let pageCount = 0;
+  let end = range.from + 1;
+  // The first page asked for says how many there are, whether or not it is there or can be cut.
   for (let page = range.from; page < end; page++) {
-    const alone = await cut(page);
-    if (alone.ok) {
-      const read = await withDocument(alone.bytes, (document) => readPage(document, 0));
-      if (typeof read !== "string") {
-        pages.push({ ...read, page });
-        continue;
-      }
+    const alone = await readPageAlone(capture, page);
+    if (page === range.from) {
+      if (alone.pageCount === null || alone.pageCount > boundOf("document", "pages")) return "over-bound";
+      pageCount = alone.pageCount;
+      end = Math.min(pageCount, range.from + (range.count ?? pageCount));
     }
-    const isOver = !alone.ok && (alone.why === "page-over-bound" || alone.why === "stream-over-bound");
-    pages.push({ page, text: "", unread: isOver ? "page-over-bound" : "page-unreadable", undetermined: null });
+    if (page < end) pages.push(alone.read);
   }
   const tail = await capture.readRange(Math.max(0, capture.size - TAIL_BYTES), TAIL_BYTES);
   return { pageCount, from: range.from, pages, cutShort: isCutShort(tail) };

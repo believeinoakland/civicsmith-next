@@ -91,6 +91,10 @@ test("an object a later revision replaced is not read again, and one it put in a
   const reading = await readPdf(got.bytes);
   assert.deepEqual(reading.notes, []);
   assert.deepEqual(textsOf(reading), ["revised", "page 1", "page 2"]);
+  // The closing index is found however much follows it.
+  const padded = cat([revised, new Uint8Array(3000)]);
+  const copy = await pdfWithoutPictures(sourceOf(padded), { maxBytes: 100_000 });
+  assert.deepEqual(textsOf(await readPdf(copy.bytes)), ["revised", "page 1", "page 2"]);
 });
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
@@ -135,6 +139,22 @@ test("a picture whose length is wrong, or stated elsewhere, ends where its strea
     assert.equal(got.ok, true, length);
     assert.ok(got.kept < 10_000, `${got.kept} bytes are kept with ${length}`);
     assert.deepEqual(textsOf(await readPdf(got.bytes)), ["page 0", "page 1"], length);
+  }
+});
+
+test("a picture whose length another object states, in the open or in an object stream, is not read", async () => {
+  const objs = objects(2, 6 * MIB);
+  for (const n of [102, 105, 91]) objs[n] = { ...objs[n], length: `${n + 200} 0 R` };
+  for (const n of [102, 105, 91]) objs[n + 200] = String(objs[n].data.length);
+  for (const kind of [{}, { xref: "stream", packed: [1, 302, 305, 291] }]) {
+    const file = indexed(objs, kind);
+    const source = sourceOf(file);
+    const got = await pdfWithoutPictures(source, { maxBytes: 100_000 });
+    assert.equal(got.ok, true, JSON.stringify(got));
+    assert.ok(got.kept < 10_000, `${got.kept} bytes are kept`);
+    // Each picture is passed over from what is held of the file as it is found: less than six megabytes.
+    assert.ok(source.read < file.length, `${source.read} bytes were read of ${file.length}`);
+    assert.deepEqual(textsOf(await readPdf(got.bytes)), ["page 0", "page 1"]);
   }
 });
 
