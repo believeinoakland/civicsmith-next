@@ -66,8 +66,8 @@ After the blind check, `b5-sub-verify.md`: nine fixed, one fixed in part.
 
 | Item | Change and reason | Users |
 |---|---|---|
-| `fleet/file-scanner` `ToolStatement.sharing` | optional, since a log tool is not asked (V4) | `intake/file-safety` (by `ToolEntry` and the catalog; it does not name this type) |
-| `fleet/file-scanner` `ToolEntry.generic` | wording (V4) | `intake/file-safety` |
+| `fleet/file-scanner` `ToolStatement.sharing` | optional, since a log tool is not asked (V4) | `intake/file-safety` (by `FileScanner` alone; it does not name this type) |
+| `fleet/file-scanner` `ToolEntry.generic` | wording (V4) | `intake/file-safety` (by `FileScanner` alone) |
 | `found/formats` `openDocument` | wording (V5, V8) | `found/reading`, `intake/acquisition` |
 | `intake/acquisition` `UnitShown`, `UnitIndexed` | optional `numbers` (V7) | none |
 | `substrate/norms` `DetailRefused`, `RestrictionRefused` | wording (V10) | `substrate/standards`, `substrate/judgments` |
