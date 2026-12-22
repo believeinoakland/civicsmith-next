@@ -137,6 +137,18 @@
       "path": "packages/intake/fetch/test"
     },
     {
+      "path": "packages/intake/capture/test"
+    },
+    {
+      "path": "packages/intake/file-safety/test"
+    },
+    {
+      "path": "packages/intake/sources/test"
+    },
+    {
+      "path": "packages/intake/acquisition/test"
+    },
+    {
       "path": "packages/slice/looks/test"
     },
     {
@@ -171,6 +183,9 @@
     },
     {
       "path": "packages/slice/publication/test"
+    },
+    {
+      "path": "packages/slice/seal-format/test"
     },
     {
       "path": "packages/slice/network/test"

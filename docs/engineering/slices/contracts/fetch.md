@@ -43,7 +43,7 @@ For the coordinator to bring to Bob.
 **Timestamps and archive saves**
 21. If every timestamp service fails, Civicsmith tries again after an hour and after a day, then leaves it as failed. A member may ask again at any time. Waiting because of Civicsmith's own pace does not count as a try.
 22. No public archive is asked to save something that was only ever uploaded, fetched with a login, brought from an archive, cut from a captured archive file, or made in person. If the same bytes were also fetched openly from the source, it may be asked.
-23. The team has one setting for archive saves, on until an administrator turns it off (K1888, item 315; `2vvmf0`, `y830vm`). The capturing member may choose either way for one capture. A capture nobody was there to choose for, as a sweep's, follows the setting. Turned off, it also ends the saves still owed by the setting alone; turned on, it asks for none of what was captured before.
+23. The team has one setting for archive saves, on until an administrator turns it off (K1888, item 315; `2vvmf0`, `y830vm`). The capturing member may choose either way for one capture. A capture nobody was there to choose for, as a sweep's, follows the setting. Turned off, it also ends the saves still owed by the setting alone; turned on, it asks for none of what was captured before. A capture whose waiting save ended so says it, with when (`team_turned_off`, `archiveSaveEnded`), apart from one that was never to have a save. Nobody is sent a notice: a member sees it where the capture's attestations are shown.
 
 ## The fetch from a member's own browser (`qpt20g`), designed
 
@@ -96,7 +96,7 @@ The same act serves private platforms and form sign-ins (`129dhy`), so it is not
 - **`intake/capture`**: hashes and stores; plans the parts of an archived page against the address the archive says it copied (`FromArchive.original`); calls `oweAttestations` in the receipt's commit. A fetch it goes on with in the background must be a request with an id, since provenance accepts a fetch with no act only in the member's own call; its mandate says `finishes`. It keeps the later retry that `0k1v7p` asks for. Passes `takeHandOver`'s answer to the receipt, and an `ArchiveSaveChoice`: the member's choice, else `team_setting`, which is also what an unattended capture passes. Shows `archiveSaving` where a member captures. Judges an empty shell and calls `renderPage` (`v4374t`). Keeps the request, status and headers `Observed` answers, so that a web archive file can be written later.
 - **`slice/operations`** fills the gate for unattended fetching (survey C placed the slot in capture; here one place refuses every route) and the mandates of sweeps; **`slice/following`** those of follows, and `registerOtherRoutes`; the owner of runs those of runs.
 - **Each package whose act creates or takes over standing intent** calls `keepBrowser`, before its own transaction.
-- **`slice/network`** uses `timestampMade` and `signStatement`; **`slice/ai-accounts`**, **`intake/file-safety`** and the domain check use `declareService`.
+- **`slice/network`** uses `timestampMade` and `signStatement`; **`slice/ai-accounts`** and the domain check use `declareService` (`intake/file-safety` does not: the scanner's worker calls its outside tools).
 - **A package that writes web archive files** (`n6erg1`, `6d4f1e`): `Observed` gives the request, status and headers it needs, save the member's browser identification, which it must state as left out. No package in the survey owns that writer or the reader: question 4 for Bob.
 
 ## Provisional

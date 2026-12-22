@@ -74,6 +74,8 @@ import {
   parsePackageName,
   parseStoreName,
   projectStore,
+  purge,
+  registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
@@ -274,6 +276,8 @@ export type World = {
   readonly meaning: Parameters<typeof bindRecordPackage>[1];
   /** What ties was started with. */
   readonly start: TiesStart;
+  /** Purges the whole store, no hold standing. */
+  purgeWhole(): Promise<void>;
 };
 
 /** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
@@ -295,11 +299,13 @@ export async function world(
   } = {},
 ): Promise<World> {
   const clock = testClock();
+  const storeName = value(parseStoreName("harbor-team"));
   const store = value(
-    openStore(state.storage, value(parseStoreName("harbor-team")), clock, {
+    openStore(state.storage, storeName, clock, {
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
+  value(registerHoldCheck(store, async () => false));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
@@ -471,6 +477,9 @@ export async function world(
     working,
     meaning: stores.meaning,
     start,
+    async purgeWhole() {
+      value(await purge(store, storeName, { form: "whole" }));
+    },
   };
 }
 

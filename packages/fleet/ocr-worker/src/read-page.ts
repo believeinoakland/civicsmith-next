@@ -173,9 +173,22 @@ async function readTurning(
   if (undetermined) notes.push("orientation-undetermined");
 
   const { lines, dropped, image, legibility } = chosen;
+  const { digestChecked } = capture;
   if (legibility !== null && underAFifth(legibility))
-    return { ok: false, code: "not-legible", kind, legibility, notes };
-  if (lines.length === 0) return { ok: false, code: "nothing-read", kind, dropped, notes };
+    return { ok: false, code: "not-legible", kind, digestChecked, legibility, notes };
+  if (lines.length === 0) return { ok: false, code: "nothing-read", kind, digestChecked, dropped, notes };
   if (underFourFifths(legibility)) notes.push("partly-legible");
-  return { ok: true, page, kind, lines, dropped, image, legibility, notes, cap: CAP, measuredBy: MEASURED_BY };
+  return {
+    ok: true,
+    page,
+    kind,
+    digestChecked,
+    lines,
+    dropped,
+    image,
+    legibility,
+    notes,
+    cap: CAP,
+    measuredBy: MEASURED_BY,
+  };
 }

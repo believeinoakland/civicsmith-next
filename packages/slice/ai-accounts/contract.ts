@@ -532,10 +532,11 @@ export type AiAccountsStart = {
  *  `ai-list` fetches the list once a day, and sends the counts a team chose to share. A list is taken only when its
  *  signature verifies by one of the keys given, it reads, its number is greater than the one held, and it still names,
  *  read or `unread`, every AI and plan the held one names, so nothing leaves it unsaid; it is taken whole or not at
- *  all. Otherwise the last list goes on serving. Once the founder has chosen that members reach the assistant
- *  (`chooseAssistant`) and a list taken has a built-in plan, whichever comes last, the team is given an account on it,
- *  on, connected by nobody, so a team with no outside account has an AI; one removed is not made again. Where the
- *  founder chose no assistant, and while nobody has chosen, none is given.
+ *  all. Otherwise the last list goes on serving. Once the founder has chosen that the team's account serves members
+ *  (`chooseAssistant`: `team` or `team_and_members`) and a list taken has a built-in plan, whichever comes last, the
+ *  team is given an account on it, on, connected by nobody, so a team with no outside account has an AI; one removed is
+ *  not made again. Where the founder chose members' own accounts alone or no assistant, and while nobody has chosen,
+ *  none is given.
  *
  *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places of accounts removed, of
  *  those whose member was deactivated or whose project was purged, of a connecting that was cut short, and of what an
@@ -689,24 +690,29 @@ export type AiAccount = AccountLine & {
 
 // ---- the founder's choice at setup ----
 
-/** What the founder chose at setup: whether members are to reach the assistant at all, by whichever accounts, or the
- *  team starts with no assistant; and who chose and when. */
+/** How members reach the assistant: by the `team`'s account, which serves those with none of their own; by `members`'
+ *  own accounts alone, so that one who connects none works without the assistant; by both; or by `none`. */
 // canon:er5np5 — The founder chooses how members reach the assistant
-export type AssistantChosen = { readonly assistant: boolean; readonly by: Actor; readonly at: Instant };
+// canon:wk5zpd — The member chooses how to connect: their own subscription, their own API key, or skipping
+export type AssistantReach = "team" | "members" | "team_and_members" | "none";
+
+/** What the founder chose at setup, and who chose and when. */
+// canon:er5np5 — The founder chooses how members reach the assistant
+export type AssistantChosen = { readonly reach: AssistantReach; readonly by: Actor; readonly at: Instant };
 
 /** The choice was made already. What it led to is changed where the team's accounts are. */
 export type AssistantAlreadyChosen = "assistant_already_chosen";
 
-/** Takes whether the team is to have an assistant, and records it, once. `true` stands for each of the ways the founder
- *  is offered, the team's account, members' own or both, which are then set up by connecting accounts; with it the team
- *  is given the built-in AI's account, as `startAiAccounts` says, at once where a list with one is held. `false` gives
- *  none, and does nothing else: it keeps no material from AI (`keepFromAi`) and refuses no account connected later, the
- *  built-in AI's by an administrator among them. Admitted to an administrator's session, which at setup is the
- *  founder's. */
+/** Takes how members are to reach the assistant, and records it, once. Accounts are then connected as usual. With `team`
+ *  or `team_and_members` the team is given the built-in AI's account, as `startAiAccounts` says, at once where a list
+ *  with one is held. With `members` or `none` it is given none, since that account is the team's own and would serve
+ *  every member who has none. The choice does nothing else: it keeps no material from AI (`keepFromAi`) and refuses no
+ *  account connected later, a member's own or, by an administrator, the team's, the built-in AI's among them. Admitted
+ *  to an administrator's session, which at setup is the founder's. */
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 export declare const chooseAssistant: Op<
-  { readonly assistant: boolean },
+  { readonly reach: AssistantReach },
   AssistantChosen,
   ArgumentsMalformed | NotASession | NotAnAdministrator | AssistantAlreadyChosen,
   "authored"

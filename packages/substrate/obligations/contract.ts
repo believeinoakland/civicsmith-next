@@ -26,7 +26,14 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   Acceptance,
   OpenProposal,
@@ -98,6 +105,7 @@ import {
   registerTriggerSource as registerTriggerSourceImpl,
   stateKnownOn as stateKnownOnImpl,
 } from "./src/handle.ts";
+import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
 import { startObligations as startObligationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -124,6 +132,13 @@ export type OccurrenceKey = Branded<string, "OccurrenceKey">;
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 // canon:0nh3w2 — An obligation is held where investigation can read it, not in the action layer
 export const OBLIGATIONS_PACKAGE: PackageDeclaration<MeaningScope> = OBLIGATIONS_PACKAGEImpl;
+
+/** What obligations' rows name, for an export, stated for each table: each obligation's versions, as its history,
+ *  and the one it stands at; and no file or text. The composition root registers it with the package that exports
+ *  the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const OBLIGATIONS_READINGS: OwnerReadings = OBLIGATIONS_READINGSImpl;
 
 /** Obligations' handle: given by the composition root to the packages that depend on obligations
  *  (`substrate/analysis`, the slices), and through which the slots below are filled. */

@@ -1,0 +1,2144 @@
+// The contract of `intake/acquisition`: what a captured document's bytes say, once the document is released for use. It
+// drives `found/reading`'s ladder over this program's readers and the workers, keeps each reading with its text as
+// units, its chain, what was read and what was not and why, and hands each batch of units to the text index in the
+// batch's own transaction. It keeps what a document names as it appears; interprets a part only when a member opens,
+// cites or asks for it; reads again, or has a page transcribed, only at a member's request; holds readings a machine
+// proposes and readings members state apart from its own; compares two captures of one address; and keeps how faithful
+// each engine was measured to be. It changes nothing of a capture, and nothing it says of one outranks its bytes. It
+// lives in the corpus.
+//
+// Everything is kept for a document, never for bytes alone: two documents of the same bytes are read apart, and no
+// answer about the one tells that the other is held. A document the call may not see answers exactly as one that is not
+// held, in every item that takes a context, and is left out of every list and count. A document held out of use gives
+// no text and nothing drawn from it, whatever was read before; each item asks `intake/file-safety` anew at each call.
+
+import type { OcrClient } from "@civicsmith/fleet-ocr-worker";
+import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
+import type {
+  CellKind,
+  CellUndeterminedCode,
+  Dialect,
+  DocumentProperties,
+  DocumentTotals,
+  FormatKey,
+  Detection as FormatTold,
+  TextEncodingRead,
+  UnitKind,
+  Unread,
+  UnreadFormat,
+} from "@civicsmith/found-formats";
+import type { View } from "@civicsmith/found-jurisdictions";
+import type { DocumentFacts, Extent, ExtentBounds, ExtentUnreadable } from "@civicsmith/found-passages";
+import type {
+  Completeness,
+  Counters,
+  OcrLine,
+  PageProducer,
+  PageRecord,
+  PageUnread,
+  ProvenanceCompared,
+  StatedWhy,
+  Tier,
+} from "@civicsmith/found-reading";
+import type {
+  AssessmentWhy,
+  ChangeVerdict,
+  ChangeWhy,
+  ClassifyWhy,
+  Confidence,
+  Confirmation,
+  Connection,
+  Layer,
+  ProfileRecord,
+  Signal,
+  Significance,
+  TrailNote,
+  Watching,
+} from "@civicsmith/found-recognisers";
+import type { Cap, CapLetter, Chain, Step } from "@civicsmith/found-text-chain";
+import type {
+  Capturing,
+  DocumentNotInUse,
+  DocumentUnknown,
+  InformationId,
+  NothingCaptured,
+  PositionMalformed,
+  Purpose,
+  PurposeUnknown,
+  WordsMalformed,
+} from "@civicsmith/intake-capture";
+import type { AsData, FileSafety, HeldWhy, HoldRelease, NextTry } from "@civicsmith/intake-file-safety";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+  PositionReader,
+} from "@civicsmith/kernel-authority";
+import type {
+  Branded,
+  Id,
+  IdKind,
+  Instant,
+  InstantMalformed,
+  JsonValue,
+  Outcome,
+  Sha256Hex,
+} from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  ExpungeGround,
+  FilesUnavailable,
+  GroundIncomplete,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import type {
+  Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
+  ProposalHeld,
+  Proposed,
+  RouteAbsent,
+  Uptake,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+  WorkRequestId,
+} from "@civicsmith/kernel-work";
+import type { CaptureSubject, Looks, SubjectAsked } from "@civicsmith/slice-looks";
+import type { TextReader } from "@civicsmith/substrate-ties";
+
+// ---- binding ----
+
+/** What acquisition declares to the store and to ops: its name, the corpus, its tables, its two id kinds and its
+ *  dependencies. Every row about a document names it, so a purge of the document takes them all; calibrations, their
+ *  subjects and their signals name none and are exempt from purge. Readings, their text, what they name, what members
+ *  stated and the calibrations are exported; what is waiting, the machine's proposals and what a part was interpreted
+ *  for never are. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+// canon:fycvfs — A project's interest in material is a property of the project
+export declare const ACQUISITION_PACKAGE: PackageDeclaration<CorpusScope>;
+
+/** Acquisition's handle, given by the composition root to the packages that depend on it. */
+export type Acquiring = Branded<object, "Acquiring">;
+
+/** Answers the view of the team's active jurisdiction profiles at the moment asked, which with none chosen is that of
+ *  every profile held, the test ones excepted. Never kept between calls. */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:rzcxsc — With no jurisdiction profile set, a copy recognizes local documents through every profile it holds
+export type ViewReader = () => View;
+
+/** What acquisition is given at startup: its store handle; the handles of capture, file safety and the log of looks;
+ *  the clients of the PDF worker and the OCR worker, each `null` where the team's copy has none; this program's build,
+ *  `null` where its deployment states none; its holds on ops, the record, the scheduler, the work kernel and the
+ *  catalog of items; the readers of the active profiles, of the contribute capability and of a member's place in a
+ *  project; the clock and the randomness. It reaches entities, ties and time through ops alone. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export type AcquisitionStart = {
+  readonly store: PackageStore;
+  readonly capturing: Capturing;
+  readonly safety: FileSafety;
+  readonly looks: Looks;
+  readonly pdf: PdfWorker | null;
+  readonly ocr: OcrClient | null;
+  readonly build: string | null;
+  readonly ops: PackageOps;
+  readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
+  readonly work: WorkHold;
+  readonly items: ItemHold;
+  readonly view: ViewReader;
+  readonly contribute: ContributeReader;
+  readonly position: PositionReader;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+
+/** A registration with another package was refused; the detail names the package and carries its code. */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what acquisition is given; registers its consumers, the row kind of `PART_ASK_ID` and the producers of
+ *  `ACQUISITION_ITEMS`; gives the log of looks its frontier's channels `held` at the content and meaning levels and
+ *  `mention` at the meaning level, and its reader of what could be read better at the content level; gives capture
+ *  `forgetText`, for what it must forget of a document that is removed (`registerDocumentForgetter`); provides every
+ *  op below; and returns the handle, or refuses. Called once by the composition root, at startup, which then fills
+ *  the slots below. While no text index or no reading listener is registered, no document is read, and each that
+ *  waits says so (`Stalled`).
+ *
+ *  `text-reading` follows `useChangesAfter`. A document's own capture that came into use is read, once, and one that
+ *  returned to use has its text searched again without being read again; one that went out of use leaves the index in
+ *  that run. It drives each reading a step at a time, keeping the ladder's state between steps, so one cut short goes
+ *  on where it stood. `text-asked` does what a member asked for: a reading again, a page's transcription, a part's
+ *  interpretation. It is a consumer of its own, so that what somebody waits for is not held up by a long backlog of
+ *  first readings. `text-calibration` finds the engines whose probe is owed; it runs none and records none.
+ *
+ *  A worker is given a file only by `objectForUse`, asked again for every call. A step whose failure may pass is
+ *  tried at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then stated; a program the
+ *  platform ended counts as a try. A worker that does not answer is waited for once, not page by page. What a
+ *  finished reading still owes is read only when a member asks.
+ *
+ *  Each consumer takes a claim, which expires by itself, before it begins; lands each piece in a transaction of its
+ *  own, a piece landed twice being one; and writes what completes a reading last. Where more is due than a batch, each
+ *  takes what serves an objective's open gap first, then an aspiration in force, as `registerWorkOrder`'s reader says,
+ *  then what has waited longest; what has waited longer than a day goes before all three. One with nothing to do wants
+ *  no wake.
+ *
+ *  Every attempt at a document's text is given to the log of looks in the transaction that ends it, under an
+ *  `extraction`, at the content level, and its indexing under a `derivation`, each saying how the capture stands
+ *  after it; a run of a content type's reader, at the meaning level, under an `extraction`, with the condition
+ *  `no_reader` where the kind of document has none; and each attempt to resolve a name, once `substrate/entities`
+ *  answered it, under a `derivation`, one that matched nothing too. The codes these carry are `TextLookDetail` and
+ *  `TextLookBound`. All of this is done in the consumers' calls and none of it in a member's, so all are the system's
+ *  own looks. A look at a name tells whoever sees the document that the part naming it was interpreted, and when. It
+ *  names no act, member, run or project, and is the same whether a member opened the part, cited it or asked. A text
+ *  could be read better for the reasons of `TextRepair`; being on that list has nothing read. The digest of a
+ *  document's text, or of the table a delimited file or a workbook holds, is stated on it (`stateContentHash`) as its
+ *  reading ends. */
+// canon:3mddxr — Only a clear verdict releases a captured document to acquisition
+// canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
+// canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
+// canon:dr9exe — From capture to reading
+// canon:hgsrwd — Long readings are carried by a durable workflow, and heavy kinds of file are read by established tools on a larger machine, built in stages
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+// canon:88715r — The index is maintained in the same write that changes what it indexes
+// canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
+// canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
+// canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+// canon:153d8a — The recalibration consumer never manufactures a measurement
+// canon:arfq6z — What each level's looks record
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+// canon:wcnrqy — The frontier is the list of the next repairs
+// canon:tkrg69 — Calibration is the content axis's staleness rule
+// canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+// canon:amzw46 — A claim carries its time and expires by itself
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:rmtktn — The consequences of a change are written before the record of the change
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+export declare const startAcquisition: (
+  start: AcquisitionStart,
+) => Outcome<
+  Acquiring,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  { readonly package?: string; readonly code?: string }
+>;
+
+/** Why a document's text could be read better than it was: it owes pages this copy can now read; it was read by an
+ *  earlier version of its readers; or it rests on a calibration since found worse. The log's reader of repairs answers
+ *  these at the content level. */
+// canon:wcnrqy — The frontier is the list of the next repairs
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type TextRepair = "pages_now_readable" | "readers_newer" | "calibration_worse";
+
+/** The code of a look's detail: a document's text was tried, or its indexing; its kind's reader ran; or a name was
+ *  looked up. The first three carry, as the value `stands`, a `TextLookStands`; the first the numbers of pages `read`
+ *  and `unread` where the document has pages. */
+// canon:arfq6z — What each level's looks record
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type TextLookDetail = "text_tried" | "text_indexed" | "content_read" | "name_looked_up";
+/** How the capture stands after the look: text over the whole, over part, a document that holds no text, or no text
+ *  possible. */
+// canon:arfq6z — What each level's looks record
+export type TextLookStands = "whole" | "part" | "holds_no_text" | "no_text_possible";
+/** The code of the bound that stopped a look short: the document is over its kind's limit; a step was tried as often
+ *  as `STEP_TRIES`; or the kind's reader was given only so much of the text. */
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type TextLookBound = "document_over_limit" | "step_tries" | "text_given_in_part";
+
+/** How often a step is tried whose failure may pass, before it is stated. */
+export declare const STEP_TRIES: 3;
+
+/** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
+ *  number as 1. */
+export declare const ACQUISITION_PAGE_MAX: 200;
+/** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
+ *  the call may see follows. It says nothing of what it passed over. */
+// canon:m3nb22 — A count is a disclosure
+export type AcquisitionPage<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+// ---- the choice: what is always read, and what only when asked ----
+
+/** What is done for every document released for use: `profile`, what it is, on each axis; `text`, all of it, as units
+ *  each with its place, searched as they land; `content`, what the reader of its kind finds in it, the names among it
+ *  carried as they appear. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:0bp6a8 — Every classification records its recognizer, version, confidence, signals and time, on the capture
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+export type AlwaysRead = "profile" | "text" | "content";
+
+/** What is done for a part of a document only once a member opens it, cites it or asks for it. `cells`: the typed
+ *  cells of a sheet or a table. `names`: each name resolved to an entity the team knows, where one is. `dates`: the
+ *  document's own dates drawn out, for a part a finding cites or a member asked for, and never for one only opened.
+ *  `agenda_files`: which of an agenda's files belong to which of its items, read from where they stand on the page. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:9h9mg8 — From readings to entities
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+export type InterpretKind = "cells" | "names" | "dates" | "agenda_files";
+
+/** The stated choice. Not all content is interpreted, and that is meant: a document nobody has opened, cited or asked
+ *  about is whole, searched and citable, and is never told as owed, late or failed. Nothing is interpreted for its
+ *  size, or by a sweep. */
+// canon:1q6wfe — That not all content is interpreted is stated in the intake contract as a choice, not an optimization
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+export declare const WHAT_IS_READ: {
+  readonly always: readonly AlwaysRead[];
+  readonly whenAsked: readonly InterpretKind[];
+};
+
+// ---- where a document's text stands ----
+//
+//   from          what happens                             to
+//   (captured)    no verdict yet, or held                  held
+//   held          released, no reading begun               waiting
+//   held          released, a first reading was stopped    reading, going on from the last piece landed
+//   held          released, read or refused before         as it stood before, a reading again going on
+//   waiting       a step before the first piece fails      waiting, with `stalled`
+//   waiting       refused before any piece lands           not_read
+//   waiting       a run takes it up; first piece lands     reading, or read where it is the only piece
+//   reading       a piece lands                            reading, further
+//   reading       a step fails and is to be tried again    reading, with `stalled`
+//   reading       the last piece lands, or its reader      read
+//                 fails for good after a piece landed
+//   reading       its reader refuses it whole              not_read, and pieces landed are removed
+//   read          a member asks for it again               read, with `again` beside it
+//   read          the reading again ends, or fails         read, `again` gone; one that failed changes nothing else
+//   not_read      a member asks for it again               waiting, with `again` beside it
+//   not_read      (then as `waiting`; refused once more)   not_read, `again` gone
+//   any           a finding, a warning, a hold             held, a reading under way stopping where it stands
+//
+// "Refused before any piece lands" is a kind with no reader, an archive, a kind that cannot be told, encryption, a
+// limit, damage, or a step that failed for good. A document cited and not captured is `no_capture`, and stays it.
+
+/** How far a reading has come: of its pages or its bytes, how many are read, `null` in all until that is known; and
+ *  about when it ends, `null` until enough has been read to measure by. The instant is an estimate, always worded
+ *  "about", never a promise. */
+// canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+export type Progress = {
+  readonly of: "pages" | "bytes" | null;
+  readonly read: number;
+  readonly total: number | null;
+  readonly about: Instant | null;
+};
+
+/** Why nothing of any document is read in this copy: no text index, or no reading listener, is registered. */
+export type NothingReads = "text_index_absent" | "reading_listener_absent";
+
+/** Why a document that waits, or a reading under way, stands still: the step that failed last, by its reader's, its
+ *  worker's or its storage's code, and when it is tried next; or that this copy reads nothing, which no later try
+ *  mends, so `next` is `null`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Stalled =
+  { readonly code: ForeignCode; readonly next: Instant } | { readonly code: NothingReads; readonly next: null };
+
+/** How much of a document read to its end was read. `whole`: all its text. `partial`: pages or parts were skipped, are
+ *  owed or were lost, or a page was read only in part, too little of it legible or some of its characters not decoded.
+ *  `none`: nothing is unread and it holds no text. It is `found/reading`'s `Completeness`, but that a page read in part
+ *  is never `whole`. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type TextComplete = Exclude<Completeness, "stated">;
+
+/** Where a document's text stands. Exactly one holds.
+ *
+ *  `held`: it is out of use, awaiting its safety check or by it: why, since when, and what could be done next. Some
+ *  causes last for good; `limit` is the limit reached or the kind that could not be opened, `null` for neither. No
+ *  other field of any answer then says anything of its text. `waiting`: it is released and nothing of it is read yet,
+ *  since when, and what holds it up, `null` for nothing but its turn. `reading`: it is being read; what has landed is
+ *  searched and can be read, and cannot be cited yet. `read`: it was read to its end, how much of it as `TextComplete`
+ *  says and `unreadOf` lists, and whether pictures stand unread beside the text of its pages, where nobody can say if
+ *  they hold words. `not_read`: its reading was refused whole, and why: a kind with no reader yet, an archive, whose
+ *  files are documents of their own, a kind that cannot be told, encryption, a limit with its figure, damage, or a
+ *  reader that failed. `no_capture`: a source cited and not captured. */
+// canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+// canon:ve4433 — A container with no indexed unit says so on the capture
+export type TextState =
+  | {
+      readonly text: "held";
+      readonly why: HeldWhy;
+      readonly since: Instant;
+      readonly limit: string | null;
+      readonly next: readonly NextTry[];
+    }
+  | { readonly text: "waiting"; readonly since: Instant; readonly stalled: Stalled | null }
+  | {
+      readonly text: "reading";
+      readonly began: Instant;
+      readonly progress: Progress;
+      readonly stalled: Stalled | null;
+    }
+  | { readonly text: "read"; readonly complete: TextComplete; readonly picturesUnread: boolean }
+  | { readonly text: "not_read"; readonly why: AsData<StatedWhy> }
+  | { readonly text: "no_capture" };
+
+/** Who asked for a reading, when, and the reason they gave, which whoever sees the document may read. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export type ReadingAsked = { readonly by: Actor; readonly at: Instant; readonly reason: string };
+
+/** A member's request to read a document again that is not finished: what of it, who asked, when and why, how far it
+ *  has come and what holds it up. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export type Again = ReadingAsked & {
+  readonly what: "whole" | "pages" | "transcription";
+  readonly progress: Progress;
+  readonly stalled: Stalled | null;
+};
+
+/** A reading's id, opaque. A reading of some pages made again is another reading. */
+export type ReadingId = Branded<string, "ReadingId">;
+
+/** What the record believes a document is, on each axis, each judgment with its recognizer, version, confidence and
+ *  signals: a dated opinion, never authoritative over the bytes. `stack`: how a web page was built, `null` for what
+ *  is no page. `format`: what the bytes are, how that was told and whether the declared type agrees, `unread` naming
+ *  a type with no reader. `kind`: what kind of document it is, the others it also is, how it is watched for change,
+ *  and why where nothing recognized it, or no text could be judged. */
+// canon:hgs6js — Profile
+// canon:0bp6a8 — Every classification records its recognizer, version, confidence, signals and time, on the capture
+// canon:1tgwkr — Derived values about a capture are dated opinions, never authoritative over the bytes
+// canon:mt8rc1 — A classification is reversible: a judgment with a basis and a date, never a deletion
+// canon:td0kr4 — Uncertainty is carried, not resolved
+// canon:drc8qt — A document may be more than one kind at once, and a reader must be able to say so
+// canon:edrfst — A content type declares its monitoring contract, and the stack does not decide it
+// canon:cjsybp — The contracts are substance, membership and unmonitorable
+export type DocumentProfile = {
+  readonly at: Instant;
+  readonly stack: AsData<ProfileRecord> | null;
+  readonly format: Omit<Extract<FormatTold, { readonly ok: true }>, "ok" | "format"> & {
+    readonly format: FormatKey | null;
+    readonly unread: UnreadFormat | null;
+  };
+  readonly kind: {
+    readonly type: string | null;
+    readonly version: number | string | null;
+    readonly confidence: Confidence;
+    readonly signals: readonly AsData<Signal>[];
+    readonly also: readonly string[];
+    readonly watching: Watching;
+    readonly why: ClassifyWhy | "no_text" | "text_undetermined" | null;
+  };
+};
+
+/** A chain's steps as an op answers them: each with the fields it states and, where it covers some pages, which. */
+// canon:e9kdw0 — A chain, never a token
+export type ChainShown = readonly (AsData<Omit<Step, "extent">> & { readonly extent?: JsonValue })[];
+
+/** Why a document has no chain: its reading was refused, so how its text was made was never recorded; or it was read
+ *  and holds no text. */
+// canon:33jd38 — A document that never reached a text surface carries no chain
+export type NoChain = "never_read" | "no_text";
+
+/** A document's reading as a whole: its id; when it ended and by which build of this program; what the document is;
+ *  its title and pages where it has them; its chain, or why there is none; the cap the chain computes, `null` where
+ *  the question does not apply; the highest tier that gave text, a floor that says nothing of any one page; whether a
+ *  machine read or rewrote any of it, so that it is never shown as the publisher's; the counts of units given,
+ *  skipped, owed and lost, and its words; how its text was decoded and, for a delimited file, split; how it compares
+ *  with the reading before it, `null` for a first; and who asked for it, when and why, `null` for one the system made.
+ */
+// canon:wwq7da — Reading
+// canon:7kjcr1 — Reading provenance
+// canon:h12s7h — The cap is computed; a caller never declares it
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+// canon:df2y4r — A question about content with no chain or no cap answers "does not apply"
+// canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export type ReadingHeld = {
+  readonly reading: ReadingId;
+  readonly at: Instant;
+  readonly build: string | null;
+  readonly profile: DocumentProfile;
+  readonly title: string | null;
+  readonly pages: number | null;
+  readonly chain: ChainShown | null;
+  readonly noChain: NoChain | null;
+  readonly cap: AsData<Cap> | null;
+  readonly tier: Tier | null;
+  readonly machineRead: boolean;
+  readonly counts: AsData<Counters>;
+  readonly words: { readonly read: number; readonly total: number | null };
+  readonly encoding: AsData<TextEncodingRead> | null;
+  readonly dialect: AsData<Dialect> | null;
+  readonly totals: Pick<DocumentTotals, "paragraphs" | "rows" | "setAside"> | null;
+  readonly compared: AsData<ProvenanceCompared> | null;
+  readonly asked: ReadingAsked | null;
+};
+
+/** What is said of a document's text: the document; its capture and size, `null` where it was not captured; where its
+ *  text stands; the releases of the holds that once stood on its file, each with its reasons, none for most, which
+ *  whoever shows its text shows beside it; a request to read it again that is not finished, `null` for none; and its
+ *  reading as far as it has come, `null` while it waits, is held or was not captured. While a document is read for the
+ *  first time its counts, words and chain are of what has landed; one that was refused whole has what its bytes were
+ *  told to be, and no chain. */
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+export type TextShown = {
+  readonly document: InformationId;
+  readonly capture: Sha256Hex | null;
+  readonly bytes: number | null;
+  readonly state: TextState;
+  readonly releases: readonly AsData<HoldRelease>[];
+  readonly again: Again | null;
+  readonly reading: ReadingHeld | null;
+};
+
+/** Takes a document, and answers where its text stands and its reading. Admitted to a member's session and to the
+ *  assistant. */
+// canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+// canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
+export declare const textOf: Op<{ readonly document: string }, TextShown, ArgumentsMalformed | DocumentUnknown, "look">;
+
+/** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` documents, and returns where each one's
+ *  text stands, with the releases of its file's holds, in the order asked, or `null` for one the call may not see or
+ *  that is not held; more than that is a defect and throws. It is for a search, whose answer says of each document how
+ *  far it was searched, and for whoever shows a passage. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+export declare const textStatesOf: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly (Pick<TextShown, "state" | "releases"> | null)[];
+
+// ---- what was not read ----
+
+/** Why something of a document that was read is not in its text, or is there in part: a page, with the ladder's code,
+ *  its worker's own code for a refusal, and whether a later reading may read it (`owed`); a page read in part, with
+ *  how many of its pictures stand unread, and whether under four-fifths of its words were legible or some characters
+ *  could not be decoded; a part, by its reader's code; or the rest of a document whose reader failed part way. */
+// canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
+// canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
+// canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+// canon:r90enf — A region read below the floor is undetermined, and its text is discarded
+// canon:66ax1y — What an OpenDocument reader does not open, stated
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type UnreadItem =
+  | {
+      readonly of: "page";
+      readonly page: number;
+      readonly why: PageUnread | "no-pdf-worker";
+      readonly refusal: ForeignCode | null;
+      readonly owed: boolean;
+    }
+  | {
+      readonly of: "page_in_part";
+      readonly page: number;
+      readonly unreadPictures: number;
+      readonly partlyLegible: boolean;
+      readonly undecoded: boolean;
+    }
+  | {
+      readonly of: "part";
+      readonly code: Unread["code"];
+      readonly part: string | null;
+      readonly at: AsData<Extent> | null;
+      readonly detail: Unread["detail"];
+      readonly count: number | null;
+    }
+  | { readonly of: "rest"; readonly code: "reader-ended" | ForeignCode };
+
+/** The document's reading was refused whole, so it has no text; `textOf` says why. */
+export type TextNotRead = "text_not_read";
+/** Nothing of the document is read yet; it is asked for again once a reading has begun. */
+export type TextWaiting = "text_waiting";
+/** Why a document in use has no text to answer from: refused whole, still waiting, or a source never captured. */
+export type NoText = TextNotRead | TextWaiting | NothingCaptured;
+
+/** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, in the
+ *  document's order. Of a document whose state is `whole` it lists at most pages with pictures unread beside their
+ *  text. Admitted to a member's session and to the assistant. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
+export declare const unreadOf: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<UnreadItem>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  "look"
+>;
+
+/** One page's account, without its text: who produced it, its characters and glyphs, the digest of its text, what
+ *  could not be decoded, and how legible it was; and, for a page an OCR engine read, whether the file it was cut from
+ *  was held to its digest then, `null` for any other. */
+// canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+// canon:w6j6ej — A reading names the version of the PDF worker that read it
+export type PageShown = AsData<PageRecord> & { readonly digestChecked: boolean | null };
+
+/** Takes a document, a position (or `null`) and a limit, and answers its pages' accounts, in order; none for a
+ *  document without pages. Admitted to a member's session and to the assistant. */
+// canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+// canon:7kjcr1 — Reading provenance
+export declare const pagesOf: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<PageShown>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  "look"
+>;
+
+/** One reading a document has had: its id, when it ended, its build, its chain, how whole it was (`stated`, refused
+ *  whole), how it compares with the one before it, who asked for it and why, and the programs and engines it was made
+ *  with; an attempt that ended in nothing is among them, with why and with those it was tried with, and took no
+ *  reading's place. */
+// canon:7kjcr1 — Reading provenance
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+export type ReadingPast = Pick<ReadingHeld, "reading" | "at" | "build" | "chain" | "counts" | "compared" | "asked"> & {
+  readonly complete: TextComplete | "stated";
+  readonly producers: readonly AsData<PageProducer>[];
+  readonly why: AsData<StatedWhy> | null;
+  readonly current: boolean;
+};
+
+/** Takes a document, a position (or `null`) and a limit, and answers every distinct reading it has had, newest first.
+ *  The text of a past reading is not kept: a digest of it, by page, says whether it was the same. A reading made
+ *  before its provenance was recorded says that it is undetermined. Admitted to a member's session and to the
+ *  assistant. */
+// canon:7kjcr1 — Reading provenance
+// canon:bjba2f — The index holds the text of the capture's current chain only
+export declare const readingsOf: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<ReadingPast>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
+  "look"
+>;
+
+// ---- reading the text ----
+
+/** A unit's number in its document's current reading. It names no order across documents. */
+export type UnitNumber = Branded<number, "UnitNumber">;
+
+/** One unit of a document's text as it is read: its number; what it is and whether its text is the document's own or
+ *  what the file carries beside it; its place, which a citation names; its text, never cut; what stands before a seam
+ *  and is not in it; whether the file hides it; a heading's level; the table cell it stands in; where in the body a
+ *  unit outside it hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as
+ *  text; and whether a machine read it from a picture. */
+// canon:3qg8af — Indexed unit
+// canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
+// canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
+// canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit
+// canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:rz3asb — A unit with no visible character is not a unit
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type UnitShown = {
+  readonly unit: UnitNumber;
+  readonly kind: UnitKind;
+  readonly says: "document" | "envelope";
+  readonly place: AsData<Extent>;
+  readonly text: string;
+  readonly lead: string;
+  readonly hidden: boolean;
+  readonly level: number | null;
+  readonly cell: AsData<Extent> | null;
+  readonly anchor: AsData<Extent> | null;
+  readonly lineRows: readonly number[] | null;
+  readonly producers: readonly AsData<PageProducer>[];
+  readonly machineRead: boolean;
+};
+
+/** The most of a document one answer to the assistant holds, whatever it asks: of `readText`, the units of `pages`
+ *  pages of a document with pages, and `units` of any other; of `cellsIn`, `cells`; of every other read here that is
+ *  of one document and paged, `items`; and of any of them no more than `characters` of what the document says, one
+ *  item at least. An answer that ends early says where to read on. */
+// canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
+export declare const ASSISTANT_READS: {
+  readonly pages: 5;
+  readonly units: 200;
+  readonly cells: 2_000;
+  readonly items: 50;
+  readonly characters: 30_000;
+};
+
+/** The place given is none that `found/passages` can read; the detail carries its finding. */
+export type PlaceMalformed = "place_malformed";
+/** The place lies outside the document, or is of a kind this document does not have; the detail carries
+ *  `found/passages`' finding, with the figure it lies outside. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PlaceOutside = "place_outside";
+/** Why a place in a document is refused. */
+export type PlaceRefused = PlaceMalformed | PlaceOutside;
+/** What the detail of a `PlaceRefused` carries. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PlaceFinding = {
+  readonly bounds: AsData<ExtentUnreadable | Exclude<ExtentBounds, { readonly ok: true }>>;
+};
+
+/** Takes a document, where to begin (the start, after a position, or at a place in it) and a limit, and answers its
+ *  units in the document's order, with whether more of it is still to be read and the releases of its file's holds. An
+ *  answer ends early rather than carry more text than one answer holds, and holds one unit at least. Admitted to a
+ *  member's session and to the assistant. */
+// canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+// canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
+// canon:w68hrt — Document text is visible to members only, and the public checking surface never reads it
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+export declare const readText: Op<
+  {
+    readonly document: string;
+    readonly from: null | { readonly after: string } | { readonly place: JsonValue };
+    readonly limit: number;
+  },
+  AcquisitionPage<UnitShown> & {
+    readonly stillReading: boolean;
+    readonly releases: readonly AsData<HoldRelease>[];
+  },
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PositionMalformed,
+  "look"
+>;
+
+/** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` units, each named by its document and
+ *  number, and returns each in the order asked, or `null` for one whose document the call may not see, is out of use,
+ *  or has been read again since; more than that is a defect and throws. It is for a search, which holds addresses and
+ *  no text. */
+// canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
+export declare const unitsNamed: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  units: readonly { readonly document: Id<string>; readonly unit: UnitNumber }[],
+) => readonly (UnitShown | null)[];
+
+/** Takes a document, a page and a position (or `null`) with a limit, and answers the lines an OCR engine read there,
+ *  each with the engine's confidence or "none" and the rectangle of the page image it came from; none for a page no
+ *  engine read. Admitted to a member's session and to the assistant. */
+// canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
+// canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
+// canon:vvz646 — Text below the OCR floor is never indexed
+export declare const linesOf: Op<
+  { readonly document: string; readonly page: number; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<AsData<OcrLine>>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PositionMalformed,
+  "look"
+>;
+
+// ---- what a document holds beside its text ----
+
+/** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
+ *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
+ *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`). `envelope`: a tracked
+ *  change, a comment, a hidden slide or shape, or a slide's notes, with its author and date as the file states them.
+ *  `active`: a part that could act if the file were opened, found and never run. */
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
+// canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
+// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
+// canon:vkfdk1 — What the envelope adds
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
+export type BesideItem =
+  | {
+      readonly of: "table";
+      readonly place: AsData<Extent>;
+      readonly rows: number | null;
+      readonly columns: number | null;
+    }
+  | { readonly of: "image"; readonly place: AsData<Extent>; readonly digest: Sha256Hex | null }
+  | { readonly of: "name"; readonly name: string; readonly place: AsData<Extent> }
+  | {
+      readonly of: "link";
+      readonly from: AsData<Extent> | null;
+      readonly partition: "anchor" | "intra" | "deferred" | "refused" | "undetermined";
+      readonly target: string | null;
+      readonly to: AsData<Extent> | null;
+      readonly why: string | null;
+    }
+  | {
+      readonly of: "envelope";
+      readonly item: "tracked-change" | "comment" | "speaker-note" | "hidden-slide" | "hidden-shape";
+      readonly change: "insertion" | "deletion" | null;
+      readonly place: AsData<Extent> | null;
+      readonly at: AsData<Extent> | null;
+      readonly author: string | null;
+      readonly date: string | null;
+      readonly text: string | null;
+    }
+  | { readonly of: "active"; readonly kind: string; readonly part: string | null; readonly unread: boolean };
+
+/** Takes a document, which kind of thing to list, a position (or `null`) and a limit, and answers what the file says
+ *  of itself, `null` where it says nothing or that was not looked at; whether things of that kind were looked for,
+ *  `false` meaning not looked and never none present; and the things, in the document's order. Admitted to a member's
+ *  session and to the assistant. */
+// canon:8k2bkb — The forms content takes
+// canon:66ax1y — What an OpenDocument reader does not open, stated
+// canon:2j973e — A container's extents have three states, and are never zero
+export declare const besideText: Op<
+  {
+    readonly document: string;
+    readonly what: BesideItem["of"];
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  AcquisitionPage<BesideItem> & {
+    readonly properties: AsData<DocumentProperties> | null;
+    readonly lookedFor: boolean;
+  },
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  "look"
+>;
+
+// ---- what a document says ----
+
+/** One thing a document's reader found in it: its kind; the key its source gives it, which stays the same from one
+ *  fetch to the next; the document's own words for it; its named facts; every place it was read at, none where the
+ *  container gives none; and whether a machine read any of that text from a picture, so that it is never shown as the
+ *  publisher's writing. It is carried as it appears, and says nothing of who or what it is. */
+// canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type Named = {
+  readonly kind: string;
+  readonly key: string | null;
+  readonly label: string | null;
+  readonly facts: Readonly<Record<string, JsonValue>>;
+  readonly places: readonly AsData<Extent>[];
+  readonly machineRead: boolean;
+};
+
+/** Why a document's reader found nothing to list: its kind has no reader; the reader ran and failed; the active
+ *  profiles lack the words it reads by; or too much of the text is undetermined to read honestly. A reader that ran
+ *  and found nothing says so by an empty list and none of these. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "text_undetermined" | "no_text";
+
+/** Takes a document, a position (or `null`) and a limit, and answers what the reader of its kind found: the kind of
+ *  document, the facts of the document whole and whether a machine read any of the text they rest on; why nothing was
+ *  read, `null` where it was; whether the reader was given part of the text alone; and what it names, in the order
+ *  read. None of it is a finding: a register is a reading. Admitted to a member's session and to the assistant. */
+// canon:wwq7da — Reading
+// canon:2dec2a — A reading is a form content takes, not what content is
+// canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
+// canon:teq1en — A content type is a recognizer plus three functions: read, assess change, name connections
+// canon:r41vrc — A budget and a financial report are two types of content, each with its reader
+export declare const contentOf: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<Named> & {
+    readonly type: string | null;
+    readonly facts: Readonly<Record<string, JsonValue>>;
+    readonly factsMachineRead: boolean;
+    readonly why: ContentUnread | null;
+    readonly ofPart: boolean;
+  },
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  "look"
+>;
+
+/** A document that names what was asked: the document, how much of it was read, `null` while it is being read for the
+ *  first time; what it names, with whether a machine read that from a picture, and the first place; and whether that
+ *  name has been resolved to an entity here, which happens only for a part somebody opened, cited or asked for. */
+// canon:9h9mg8 — From readings to entities
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type DocumentNaming = {
+  readonly document: InformationId;
+  readonly complete: TextComplete | null;
+  readonly named: Omit<Named, "facts" | "places">;
+  readonly place: AsData<Extent> | null;
+  readonly resolved: boolean;
+};
+
+/** Takes a key as a source gives it, or a name, a position (or `null`) and a limit, and answers the documents whose
+ *  readings name it, newest first: a key exactly; a name by all its words, in one name, whatever their case. What a
+ *  machine proposed and what a member stated are never among them. It counts nothing, and never says that no other
+ *  document names it: one not listed may be unread, or read in part. Admitted to a member's session and to the
+ *  assistant. */
+// canon:9h9mg8 — From readings to entities
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:m3nb22 — A count is a disclosure
+export declare const documentsNaming: Op<
+  {
+    readonly names: { readonly key: string } | { readonly label: string };
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  AcquisitionPage<DocumentNaming>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+
+// ---- interpreting a part ----
+
+/** The id of a member's request to interpret a part: prefix `PART`, opaque. It is registered with the record as a row
+ *  kind, so that what is drawn for the request can name it, and resolves for a call that sees the document and all the
+ *  request was for. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export declare const PART_ASK_ID: IdKind<"PART">;
+
+/** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates
+ *  or files it found and of how many names it resolved (`null` for the other kinds), which may be none; or it could
+ *  not be done, with why: the document has no text (`no_text`), or no longer has that place since it was read again
+ *  (`place_gone`), or the code of the package that said so. One not done is tried again whenever somebody opens,
+ *  cites or asks for the part again. */
+export type InterpretStands =
+  | { readonly stands: "waiting" }
+  | { readonly stands: "done"; readonly found: number; readonly resolved: number | null }
+  | { readonly stands: "not_done"; readonly why: "no_text" | "place_gone" | ForeignCode };
+
+/** One reason a part was interpreted: a member's request, with who, when, the question and project it was for, and,
+ *  where the part was proposed to them, the proposal and how they took it up; or a finding that cites the part. A
+ *  reason is given whole, and only to a call that sees all of it: the question and the project both, or the finding.
+ *  To any other nothing of it is given, not who asked nor when. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type InterpretedFor =
+  | {
+      readonly how: "asked";
+      readonly ask: Id<"PART">;
+      readonly by: Actor;
+      readonly at: Instant;
+      readonly for: Purpose;
+      readonly from: { readonly proposal: WorkProposalId; readonly uptake: ReadingUptake } | null;
+    }
+  | { readonly how: "cited"; readonly finding: Id<string> };
+
+/** A part of a document that is interpreted, or is to be: its place; how each kind stands that the part can have; and
+ *  the reasons the call may see.
+ *
+ *  That a part is interpreted is told to whoever sees the document, and with it that somebody opened it, cited it or
+ *  asked for it. Who, and for what, is told by a visible reason alone. A part a member only opened, and one interpreted
+ *  for a question, a project or a finding the call may not see, both give no reason, and nothing tells the two apart.
+ *  Dates are never drawn for an opening, so they would: `dates` is among the kinds only for a call that sees a request
+ *  or a finding they were drawn for, and each date is given to `substrate/time` with every request and finding it was
+ *  drawn for, which answers it only to a call that sees one of them.
+ *
+ *  Names, dates and an agenda's files are each tied to a passage, and none can be cited before the document's first
+ *  reading has ended (`citedFacts`); so until then these kinds wait, and `cells` alone does not. When a document is
+ *  read again, each part interpreted is interpreted once more from the new reading, for the reasons it already has, on
+ *  the pages that were read again; meanwhile it reads `waiting`. What was drawn from the earlier reading stays where it
+ *  is held, at the passage it was drawn from, and is moved nowhere. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:fycvfs — A project's interest in material is a property of the project
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+// canon:9h9mg8 — From readings to entities
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export type InterpretedPart = {
+  readonly part: AsData<Extent>;
+  readonly kinds: readonly { readonly kind: InterpretKind; readonly state: InterpretStands }[];
+  readonly for: readonly InterpretedFor[];
+};
+
+/** Takes a document, a position (or `null`) and a limit, and answers the parts of it that are interpreted, in the
+ *  document's order: what the document's page states. None is an intended state. Admitted to a member's session and to
+ *  the assistant. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:1q6wfe — That not all content is interpreted is stated in the intake contract as a choice, not an optimization
+export declare const interpretedParts: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<InterpretedPart>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
+  "look"
+>;
+
+/** Takes a document and a part of it a member has open, and has it interpreted where it is not yet, answering how it
+ *  stands. What is kept is that the part is interpreted, and never that it was opening it that had it so, nor who
+ *  opened it. It carries no rung, on the ground of machinery: a screen calls it as it shows the part. Admitted to a
+ *  member's session. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+// canon:x2ecqv — A member's own search, view or read is not an observation
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export declare const openPart: Op<
+  { readonly document: string; readonly part: JsonValue },
+  InterpretedPart,
+  ArgumentsMalformed | NotASession | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused,
+  "authored"
+>;
+
+/** Takes a document, a part of it (the whole, where that is what is named) and what it is for, and asks for the part
+ *  to be interpreted, as the member's act, answering it. A long part is interpreted in the background. Of a document
+ *  still being read for the first time, all but its cells waits until that reading ends. Admitted to a session of a
+ *  member who holds contribute. Rung: reversible. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+// canon:9h9mg8 — From readings to entities
+export declare const interpretPart: Op<
+  { readonly document: string; readonly part: JsonValue; readonly for: Purpose },
+  InterpretedPart,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | PurposeUnknown,
+  "authored"
+>;
+
+/** Takes the handle, the context of the call that cited it, or of the citing package's own scheduled call that hands it
+ *  over later, a document, the part cited and the finding that cites it, already committed with its edge to the
+ *  document, and keeps that the part is to be interpreted, its dates included; or refuses.
+ *
+ *  Whoever records a citation keeps it as owed in the commit that records it, calls this after that commit, and calls
+ *  again until it is answered, so none is lost with a call that was. Once answered, the interpreting is owed here: it
+ *  waits while the document is held or not read, and goes on when that ends. Called again for the same finding and part
+ *  it adds nothing, and has tried again what is `not_done`. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:p832q6 — No transaction spans two scopes
+export declare const interpretCited: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  cited: { readonly document: Id<string>; readonly part: Extent; readonly finding: Id<string> },
+) => Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>;
+
+/** A part proposed for interpreting without any machine model: its place, and the words of the question or project
+ *  found there. It is a proposal, worked out as it is asked for and kept nowhere, and is interpreted only once a
+ *  member asks for that part. What a model proposes comes through `proposeReading`. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+export type PartProposed = {
+  readonly part: AsData<Extent>;
+  readonly words: readonly string[];
+  readonly interpreted: boolean;
+};
+
+/** Answers the words a question or a project states itself in, for a call that may see it, or `null` where the call
+ *  may not or they cannot be read. */
+export type PurposeWordsReader = (ctx: CallContext, purpose: Purpose) => readonly string[] | null;
+/** A reader of those words is already registered. */
+export type PurposeWordsRegistered = "purpose_words_registered";
+/** Takes the handle and the reader the package that keeps questions and projects offers, and registers it; there is
+ *  one. Until it is, `proposedParts` refuses. */
+export declare const registerPurposeWords: (
+  acquiring: Acquiring,
+  reader: PurposeWordsReader,
+) => Outcome<true, PurposeWordsRegistered>;
+/** The words of the question or project cannot be read. */
+export type WordsUnreadable = "words_unreadable";
+
+/** Takes a document, a question or project, a position (or `null`) and a limit, and answers the parts of the document
+ *  that hold its words, those that hold the most first. No machine model is asked, and nothing is kept of the asking.
+ *  Admitted to a member's session. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:x2ecqv — A member's own search, view or read is not an observation
+export declare const proposedParts: Op<
+  { readonly document: string; readonly for: Purpose; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<PartProposed>,
+  | ArgumentsMalformed
+  | NotASession
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PurposeUnknown
+  | WordsUnreadable
+  | PositionMalformed,
+  "look"
+>;
+
+/** The part is not interpreted: nobody has opened it, cited it or asked for it. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+export type PartNotInterpreted = "part_not_interpreted";
+/** The part is no range of a sheet and no table of a word-processing document. A table on a PDF's page is not one: its
+ *  text is the page's. */
+// canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
+export type NotCells = "not_cells";
+/** The file could not be read for its cells; the detail carries its reader's code. */
+export type CellsUnreadable = "cells_unreadable";
+
+/** One cell: its row and column as the sheet numbers them; its text, a formula's being the value the file last kept,
+ *  or `null` with why it is undetermined; what it is where that is not text or a number as written, with what the
+ *  file stores; and its formula, `null` for none. No formula is worked out here. */
+// canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
+// canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
+// canon:mnhdeq — Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined
+export type CellShown = {
+  readonly row: number;
+  readonly column: number;
+  readonly text: string | null;
+  readonly undetermined: CellUndeterminedCode | null;
+  readonly kind: CellKind | null;
+  readonly stored: string | null;
+  readonly formula: string | null;
+};
+
+/** Takes a document, an interpreted part of it that is a range or a table, and the row to begin at (or `null`), and
+ *  answers its cells row by row, empty ones left out, with the row to read on from, `null` after the last. One answer
+ *  to a member holds at most `limit.reading.answer_cells` of `found/runtime-limits`. The cells are read from the
+ *  captured file each time and never stored, and no row is taken for a header. Admitted to a member's session and to
+ *  the assistant. */
+// canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
+// canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
+export declare const cellsIn: Op<
+  { readonly document: string; readonly part: JsonValue; readonly fromRow: number | null },
+  { readonly cells: readonly CellShown[]; readonly nextRow: number | null },
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | PartNotInterpreted
+  | NotCells
+  | CellsUnreadable
+  | FilesUnavailable,
+  "look"
+>;
+
+// ---- reading again ----
+
+/** What of a document is read again. `unread`: the pages a later reading may read and none has. `pages`: these pages,
+ *  each a picture, by the OCR worker, what an engine or a model read of them being replaced. `whole`: all of it, by
+ *  today's readers, keeping what an engine or a model read of its pictures. */
+// canon:r1hpby — Pages the OCR worker did not reach are read on a later request, which asks only for those
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+export type RereadWhat =
+  | { readonly again: "unread" }
+  | { readonly again: "pages"; readonly pages: readonly number[] }
+  | { readonly again: "whole" };
+
+/** That a member was shown what a reading again would take, as an opaque value to give back as they ask for it. It is
+ *  of that document, those pages and that reading alone. */
+export type CostSeen = Branded<string, "CostSeen">;
+
+/** What a reading again would take: the pages it reads, and how many of them the OCR worker is asked for, one call
+ *  each; about how many seconds, `null` until this copy has measured one; whether passages cited from the document
+ *  could then be marked as resting on an earlier reading (`stales`); and the value to give back. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export type RereadCost = {
+  readonly pages: number;
+  readonly ocrPages: number;
+  readonly about: number | null;
+  readonly stales: boolean;
+  readonly seen: CostSeen;
+};
+
+/** The copy has no OCR worker, and pages were asked for that only it reads. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+export type NoOcrWorker = "no_ocr_worker";
+/** Nothing of the document is owed a later reading. */
+export type NothingUnread = "nothing_unread";
+/** A page asked for is one the document does not have. */
+export type PageAbsent = "page_absent";
+/** A page asked for is no picture: its text is its own, or is there and could not be decoded. */
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+export type PageNotAPicture = "page_not_a_picture";
+/** The document is being read, for the first time or again; it is asked for once that ends. */
+export type ReadingUnderWay = "reading_under_way";
+/** The document changed since the cost was shown, so the value given back is not of what would be done now. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+export type CostChanged = "cost_changed";
+
+/** Why a reading again cannot begin, whoever asks. */
+export type RereadRefused = NoOcrWorker | NothingUnread | PageAbsent | PageNotAPicture | ReadingUnderWay;
+
+/** Takes a document and what of it to read again, and answers what that would take, or why it would be refused; it
+ *  begins nothing. Admitted to a member's session. */
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+export declare const rereadCost: Op<
+  { readonly document: string; readonly what: RereadWhat },
+  RereadCost,
+  ArgumentsMalformed | NotASession | DocumentUnknown | DocumentNotInUse | NothingCaptured | RereadRefused,
+  "look"
+>;
+
+/** Takes a document, what of it to read again, the value that says its cost was shown and a reason, and asks for the
+ *  reading, answering where the text then stands. It goes on in the background.
+ *
+ *  Pages read again take the place of those pages alone, each as it lands. A whole reading waits beside the one held,
+ *  which is searched and read until the new one has landed to its end and then gives way to it in one step; one that
+ *  is refused, or fails, changes nothing, so a document is never emptied by being read again. The new reading has its
+ *  own chain; content that rests on the old one is marked as doing so, moved nowhere, and still resolves. What parts
+ *  were interpreted, and what members stated, follow as `InterpretedPart` and `StatedReading` say. Who asked, when, why
+ *  and under which engine is kept, a failed attempt's too, and told to whoever sees the document (`readingsOf`).
+ *
+ *  Admitted to a session of a member who holds contribute, at the reasoned rung. No machine asks for one, and nothing
+ *  here reads a document again by itself, for a better reader or for anything else but a step that failed. */
+// canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+// canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
+// canon:bjba2f — The index holds the text of the capture's current chain only
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:322252 — Each later merge composes from the per-page statement the earlier merge made
+// canon:tkrg69 — Calibration is the content axis's staleness rule
+// canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
+export declare const readAgain: Op<
+  {
+    readonly document: string;
+    readonly what: RereadWhat;
+    readonly seen: string;
+    readonly reason: string;
+  },
+  TextShown,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NothingCaptured
+  | RereadRefused
+  | CostChanged
+  | WordsMalformed,
+  "authored"
+>;
+
+// ---- a page transcribed by a model ----
+
+/** What a transcription is asked for: the document, its pages, the project it is for, `null` for none, and the account
+ *  that is to pay, as the assistant's packages name one. */
+export type TranscriptionAsk = {
+  readonly document: Id<string>;
+  readonly pages: readonly number[];
+  readonly project: Id<string> | null;
+  readonly account: string;
+};
+
+/** One page's picture, as it is given to a transcriber: the page, and its pixels as a picture file. */
+// canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
+export type PagePicture = {
+  readonly page: number;
+  readonly bytes: Uint8Array;
+  readonly mediaType: "image/png" | "image/jpeg";
+};
+
+/** The transcriber `slice/assistant` offers. `quote` judges an ask in the member's own call, without a picture:
+ *  whether a model may be asked, by this member, for this project, on this account, and what it would cost, as that
+ *  package states it; or its code. `transcribe` is given the pictures and nothing else of the document, in the
+ *  scheduler's call, judges the ask anew, and answers the model's name and version with each page's text as the model
+ *  gave it, or its code and whether trying again may succeed. */
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export type Transcriber = {
+  readonly quote: (ctx: CallContext, ask: TranscriptionAsk) => Promise<Outcome<JsonValue, ForeignCode>>;
+  readonly transcribe: (
+    ctx: CallContext,
+    ask: TranscriptionAsk & { readonly member: Actor },
+    pictures: readonly PagePicture[],
+  ) => Promise<
+    Outcome<
+      {
+        readonly model: string;
+        readonly version: string;
+        readonly pages: readonly { readonly page: number; readonly text: string }[];
+      },
+      ForeignCode,
+      { readonly again: boolean }
+    >
+  >;
+};
+
+/** A transcriber is already registered. */
+export type TranscriberRegistered = "transcriber_registered";
+/** Takes the handle and the transcriber, and registers it; there is one. Until it is, every transcription is
+ *  refused. */
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+export declare const registerTranscriber: (
+  acquiring: Acquiring,
+  transcriber: Transcriber,
+) => Outcome<true, TranscriberRegistered>;
+
+/** No transcriber is registered: this copy has no assistant. */
+export type NoTranscriber = "no_transcriber";
+/** A page asked for has text already, its own or an engine's or a model's; the OCR worker reads first where there is
+ *  one. */
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+export type PageHasText = "page_has_text";
+/** The project is not one the caller has joined: one that does not exist and one they may not see answer alike. */
+export type ProjectNotJoined = "project_not_joined";
+
+/** Takes a document, pages of it, a project (or `null`) and an account, and answers what having a model transcribe
+ *  them would take, as the assistant's package states it, with the value to give back; or why it would be refused, by
+ *  a code here or by that package's own. Nothing is sent. Admitted to a member's session. */
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+export declare const transcriptionCost: Op<
+  {
+    readonly document: string;
+    readonly pages: readonly number[];
+    readonly project: string | null;
+    readonly account: string;
+  },
+  { readonly pages: number; readonly quote: JsonValue; readonly seen: CostSeen },
+  | ArgumentsMalformed
+  | NotASession
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | NoTranscriber
+  | PageAbsent
+  | PageNotAPicture
+  | PageHasText
+  | ProjectNotJoined
+  | ReadingUnderWay
+  | ForeignCode,
+  "look"
+>;
+
+/** Takes the same with the value that says its cost was shown, and has a model transcribe the pages, answering where
+ *  the text then stands. The pictures of those pages leave the team for the account's provider, which cannot be taken
+ *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until
+ *  that model's accuracy is measured. A page the model gave nothing for stays unread. No answer here names the
+ *  project; the reason is told to whoever
+ *  sees the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
+// canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
+// canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export declare const transcribePages: Op<
+  {
+    readonly document: string;
+    readonly pages: readonly number[];
+    readonly project: string | null;
+    readonly account: string;
+    readonly seen: string;
+    readonly reason: string;
+  },
+  TextShown,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | NoTranscriber
+  | PageAbsent
+  | PageNotAPicture
+  | PageHasText
+  | ProjectNotJoined
+  | ReadingUnderWay
+  | CostChanged
+  | WordsMalformed
+  | ForeignCode,
+  "authored"
+>;
+
+// ---- readings a machine proposes, and readings members state ----
+
+/** One thing proposed or stated as named in a document: its kind; its key, where the document gives an identifier; its
+ *  label; the place it is named at; the words there, exactly as the document has them; and its facts. */
+// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+export type NameStated = {
+  readonly kind: string;
+  readonly key: string | null;
+  readonly label: string | null;
+  readonly place: JsonValue;
+  readonly quote: string;
+  readonly facts: Readonly<Record<string, JsonValue>>;
+};
+
+/** One cell of a table proposed: its row and column from 1, how many of each it spans, and its text. */
+export type TableCellStated = {
+  readonly row: number;
+  readonly column: number;
+  readonly rows: number;
+  readonly columns: number;
+  readonly text: string;
+};
+
+/** What a reading apart from the document's own says of it. `names`: what it names. `table`: how the text in a
+ *  rectangle of a page stands as a table, each cell's words being the page's own. `cleaned`: the text of a place
+ *  cleaned or normalized, which is a further derivation: it is never shown as the document's words, never quoted as
+ *  them, and never a transcription. */
+// canon:0z3x76 — What the assistant may propose in extraction
+// canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export type ReadingContent =
+  | { readonly of: "names"; readonly names: readonly NameStated[] }
+  | {
+      readonly of: "table";
+      readonly place: JsonValue;
+      readonly rows: number;
+      readonly columns: number;
+      readonly cells: readonly TableCellStated[];
+    }
+  | { readonly of: "cleaned"; readonly place: JsonValue; readonly text: string };
+
+/** Parts of a document proposed for interpreting, for a question or project, each with the words there that bear on it,
+ *  exactly as the document has them. None is interpreted until a member accepts it. */
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+export type PartsToInterpret = {
+  readonly of: "parts";
+  readonly for: Purpose;
+  readonly parts: readonly { readonly part: JsonValue; readonly quote: string }[];
+};
+
+/** What is proposed of a document beyond what its readers found: the document; the program that read it, by its
+ *  function and version, `null` for a member's own proposal; and what it proposes. Passages worth citing are proposed
+ *  to `slice/content`, and connections to the packages that hold those. */
+// canon:0z3x76 — What the assistant may propose in extraction
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export type ReadingProposal = {
+  readonly document: string;
+  readonly machine: { readonly function: string; readonly version: string } | null;
+  readonly proposes: ReadingContent | PartsToInterpret;
+};
+
+/** What the work asks: the document; the part to read, `null` for all of it; what is sought; and what it is for, which
+ *  parts to interpret need and the others may leave `null`. */
+export type ReadingWork = {
+  readonly document: string;
+  readonly part: JsonValue;
+  readonly seeks: ReadingProposal["proposes"]["of"];
+  readonly for: Purpose | null;
+};
+
+/** The kind of work whose results `proposeReading` receives; accepting one vouches for no statement. */
+export declare const READING_WORK: WorkKind<ReadingWork, ReadingProposal>;
+
+/** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
+ *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
+ *  assistant by starting a run; nothing here starts one. Admitted to a session of a member who holds contribute. Rung:
+ *  reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:0z3x76 — What the assistant may propose in extraction
+export declare const askForReading: Op<
+  ReadingWork,
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | PurposeUnknown
+  | RouteAbsent
+  | ForeignCode,
+  "authored"
+>;
+
+/** The most things one proposal, or one reading a member states, names. */
+export declare const NAMES_MAX: 200;
+/** The most cells one proposed table has. */
+export declare const TABLE_CELLS_MAX: 2_000;
+/** The longest cleaned text one proposal carries, in characters. */
+export declare const CLEANED_MAX: 20_000;
+/** The most parts one proposal names for interpreting. */
+export declare const PARTS_MAX: 50;
+
+/** Why names proposed or stated are refused. */
+export type NamesRefused =
+  /** It names nothing, or more than `NAMES_MAX`; or one thing in it has neither a key nor a label, or a text that is
+   *  blank or longer than 2,000 characters. */
+  | "names_malformed"
+  /** It offers a grade, which is computed and never taken. */
+  // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+  | "grade_offered"
+  /** The words given are not the document's own at the place named, letter for letter. */
+  // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+  | "quote_not_there"
+  /** A key is not in the words given, so it is no identifier the document states. */
+  // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+  | "key_not_in_quote";
+
+/** Why what a proposal holds is refused: as names are, a table's cells and a part's words being held to the document's
+ *  as a name's are; or for one of these. */
+export type ContentRefused =
+  | NamesRefused
+  /** The table has no cell or more than `TABLE_CELLS_MAX`, or two of its cells overlap or one stands outside it; the
+   *  detail names the cell. */
+  | "table_malformed"
+  /** The program that proposes a table has no live calibration of its version, so it may claim no structure. */
+  // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
+  | "table_engine_unmeasured"
+  /** The cleaned text is blank or longer than `CLEANED_MAX`. */
+  | "cleaned_malformed"
+  /** It names no part to interpret, or more than `PARTS_MAX`, or says neither question nor project. */
+  | "parts_malformed";
+
+/** The assistant's call names no program that read the document, or a member's names one. */
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export type ProgramMisstated = "program_misstated";
+
+/** What a name in a reading earns: `B` where the document's words hold an identifier, `C` for a name; never `A`, and
+ *  never what anybody offered. */
+// canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+export type NameGrade = "B" | "C";
+
+/** Receives what a machine or a member proposes of a document, and holds it apart from every reading, under its own new
+ *  id: nothing counts it, searches it or resolves what it names. It is labeled a machine's where the call is the
+ *  assistant's, whatever it says of itself, and never otherwise. Its chain is the document's with the machine's step
+ *  after it, whose cap is never above the document's. It answers what each name earns, none for the other contents.
+ *  Admitted to a member's session and to the assistant. */
+// canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:0z3x76 — What the assistant may propose in extraction
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export declare const proposeReading: Op<
+  Proposed<ReadingProposal>,
+  ProposalHeld & { readonly grades: readonly NameGrade[] },
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | ContentRefused
+  | ProgramMisstated
+  | PurposeUnknown,
+  "propose"
+>;
+
+/** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
+ *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
+ *  said, and which run never, whoever asks. The request it answers is given to who made that request. */
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
+  readonly by: Actor | null;
+  readonly grades: readonly NameGrade[];
+  readonly cap: AsData<Cap> | null;
+};
+
+/** Takes a request and a document, each `null` for any, a position and a limit, and answers the proposals not yet
+ *  decided whose document the call may see and use, newest first. Parts proposed for a question or project are left
+ *  out, unsaid, for a call that does not see all they are for. Admitted to a member's session and to the assistant. */
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export declare const openReadingProposals: Op<
+  OpenProposalsAsked & { readonly document: string | null },
+  AcquisitionPage<ReadingProposed>,
+  ArgumentsMalformed | DocumentUnknown | PositionMalformed,
+  "look"
+>;
+
+/** How a member took a proposal up. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type ReadingUptake = Uptake<ReadingProposal>["uptake"];
+
+/** A stated reading's id, opaque. */
+export type StatedReadingId = Branded<string, "StatedReadingId">;
+
+/** What stands behind something a member put their name to: the document's words, with the grade a name earns or the
+ *  cap its chain computes, where a machine proposed it and it was taken as proposed; or else the member's own word. */
+// canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+// canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+export type Stands<Earned> = ({ readonly on: "text" } & Earned) | { readonly on: "member" };
+
+/** A reading a member put their name to: the document; who and when; what it says of the document, each with what
+ *  stands behind it and whether the document's current reading still has the words it was held to at that place
+ *  (`still`, `null` where nothing is read there now); how a proposal was taken up, with the program that proposed it,
+ *  `null` for one the member stated by themselves; and what they gave to justify it. It is held beside the document's
+ *  own reading, never in it, and is labeled wherever it is shown. A document read again changes nothing in it and
+ *  moves no place: `still` then says which words are no longer there. */
+// canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
+export type StatedReading = {
+  readonly stated: StatedReadingId;
+  readonly document: InformationId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly holds:
+    | {
+        readonly of: "names";
+        readonly names: readonly (NameStated & {
+          readonly stands: Stands<{ readonly grade: NameGrade }>;
+          readonly still: boolean | null;
+        })[];
+      }
+    | (Exclude<ReadingContent, { readonly of: "names" }> & {
+        readonly stands: Stands<{ readonly cap: AsData<Cap> | null }>;
+        readonly still: boolean | null;
+      });
+  readonly from: {
+    readonly proposal: WorkProposalId;
+    readonly uptake: ReadingUptake;
+    readonly machine: ReadingProposal["machine"];
+  } | null;
+  readonly justification: string | null;
+  readonly withdrawn: { readonly at: Instant; readonly reason: string } | null;
+};
+
+/** What accepting a proposal made: the member's stated reading; or, of parts to interpret, those parts, each asked for
+ *  as the member's own act. */
+export type ReadingTaken =
+  | { readonly taken: "stated"; readonly reading: StatedReading }
+  | { readonly taken: "parts"; readonly parts: readonly InterpretedPart[] };
+
+/** No proposal of that id waits to be decided, or it is of a document, or for a question or project, the call may not
+ *  see; they answer alike. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, a table or a cleaned text
+ *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
+ *  interpreted as though the member had asked (`interpretPart`). It answers what it made. A document read again since
+ *  keeps the proposal only where its words stand where they stood. Admitted to a session of a member who holds
+ *  contribute, at the reversible rung. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+// canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+export declare const acceptReading: Op<
+  Acceptance<ReadingProposal>,
+  ReadingTaken,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ProposalUnknown
+  | DocumentNotInUse
+  | PlaceRefused
+  | ContentRefused
+  | PurposeUnknown,
+  "authored"
+>;
+
+/** Takes a proposal and a reason, and ends it untaken, the act kept. Admitted to a session of a member who holds
+ *  contribute, at the reasoned rung. */
+export declare const declineReading: Op<
+  { readonly proposal: string; readonly reason: string },
+  { readonly declined: WorkProposalId },
+  ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | WordsMalformed,
+  "authored"
+>;
+
+/** Takes a document, what the member says it names and what justifies it, such as an interview with an authority, and
+ *  holds it as their assertion, answering it: its standing is theirs, never this copy's. Its quotes are held to the
+ *  document's words as a proposal's are. Admitted to a session of a member who holds contribute, at the reasoned rung,
+ *  the justification being the reason. */
+// canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+export declare const stateReading: Op<
+  { readonly document: string; readonly names: readonly NameStated[]; readonly justification: string },
+  StatedReading,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | NamesRefused
+  | WordsMalformed,
+  "authored"
+>;
+
+/** The caller has no stated reading of that id. */
+export type StatedUnknown = "stated_unknown";
+/** Takes a stated reading of the caller's and a reason, and withdraws it; it stays readable, marked. Names already
+ *  resolved from it stay with `substrate/entities`, where each can be disputed. Admitted to a member's session, at the
+ *  reasoned rung. */
+export declare const withdrawStated: Op<
+  { readonly stated: string; readonly reason: string },
+  StatedReading,
+  ArgumentsMalformed | NotASession | StatedUnknown | WordsMalformed,
+  "authored"
+>;
+
+/** Takes a document, a position (or `null`) and a limit, and answers the readings members stated of it, newest first,
+ *  those withdrawn included. Admitted to a member's session and to the assistant. */
+// canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
+export declare const statedReadings: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<StatedReading>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
+  "look"
+>;
+
+// ---- two captures of one address ----
+
+/** What changed between two documents of one address, by layers, each settling the question where it can: the
+ *  verdict; whether it is meaningful, `null` where nothing may be claimed; how significant; the changes, each of the
+ *  one catalog with its details; what connects; what was confirmed unchanged, a change elsewhere notwithstanding; the
+ *  kind of document; the pages whose text differs, `null` where the documents have none or that cannot be said; why;
+ *  where the reasoning stopped, and its trail. Two readings made by different readers are said to be so
+ *  (`readersDiffer`), since a difference may then be the readers'. */
+// canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
+// canon:f39rqx — How change is assessed, layer by layer
+// canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
+// canon:6ktk56 — A confirmation survives a change: on a list, what did not move is still reported
+// canon:w40nt5 — An outcome is graded once as significant, a notice or routine, and whether it is meaningful is derived from that grade
+// canon:6c70ab — When the stack was only likely, the answer is "undetermined"
+// canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
+export type ChangeShown = {
+  readonly verdict: ChangeVerdict;
+  readonly meaningful: boolean | null;
+  readonly significance: Significance | null;
+  readonly changes: readonly {
+    readonly type: string;
+    readonly significance: Significance;
+    readonly detail: Readonly<Record<string, JsonValue>>;
+  }[];
+  readonly connections: readonly AsData<Connection>[];
+  readonly confirmed: { readonly kind: Confirmation["kind"]; readonly detail: JsonValue } | null;
+  readonly type: string | null;
+  readonly pages: readonly number[] | null;
+  readonly why: ChangeWhy;
+  readonly typeWhy: AssessmentWhy | null;
+  readonly stoppedAt: Layer;
+  readonly trail: readonly {
+    readonly layer: Layer;
+    readonly note: TrailNote;
+    readonly detail: Readonly<Record<string, JsonValue>>;
+  }[];
+  readonly readersDiffer: boolean;
+};
+
+/** The two documents are not of one address. */
+export type AddressesDiffer = "addresses_differ";
+
+/** Takes two documents of one address, the earlier first, and answers what changed between them, worked out now and
+ *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in
+ *  use. The same bytes need no reading. Of different bytes, one whose reading was refused whole, as a kind with no
+ *  reader, is compared by its bytes alone, and the difference is told as one nobody could read; one being read again
+ *  is compared by the reading held; and one never read to its end is refused until it is. Whoever watches the address
+ *  records what was observed. Admitted to a member's session, to the assistant and to the scheduler. */
+// canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
+// canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
+// canon:yf46t8 — Two captures are compared by evidentiary digest only when both normalize under the same handler, key and version, with certainty
+// canon:gan5m1 — An unrecognized document gets the conservative handler, which reports any difference
+// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+export declare const compareCaptures: Op<
+  { readonly before: string; readonly after: string },
+  ChangeShown,
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NothingCaptured
+  | TextWaiting
+  | ReadingUnderWay
+  | AddressesDiffer
+  | FilesUnavailable,
+  "look"
+>;
+
+// ---- for what cites a document ----
+
+/** What a citation's place is judged against, and its content's address is taken from: the document's capture; its
+ *  current reading; the facts of its container; and its chain, `null` for one with no text. */
+// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+// canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text
+// canon:2j973e — A container's extents have three states, and are never zero
+export type CitedFacts = {
+  readonly capture: Sha256Hex;
+  readonly reading: ReadingId;
+  readonly facts: DocumentFacts;
+  readonly chain: Chain | null;
+};
+
+/** Takes the handle and a document, and returns what a citation of it is judged against, or refuses. Until a
+ *  document's first reading has ended it refuses `ReadingUnderWay`, since the chain, and with it the address of every
+ *  passage, is not yet the document's; while one is read again the reading held answers. Internal: it applies no
+ *  sight and does not ask whether the document is in use, for `slice/content`, which answers the record's passage
+ *  reader after the record applied both. */
+// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export declare const citedFacts: (
+  acquiring: Acquiring,
+  document: Id<string>,
+) => Outcome<CitedFacts, NoText | ReadingUnderWay>;
+
+/** The passage holds more text than one answer carries; the detail says how many characters. */
+export type PassageOver = "passage_over";
+/** The place is cited as bytes, such as a picture, and has no text of its own. */
+// canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
+export type PlaceNotText = "place_not_text";
+
+/** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the
+ *  envelope's; the cap its chain computes there; and whether a machine read any of it. */
+export type PassageText = {
+  readonly reading: ReadingId;
+  readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[];
+  readonly cap: Cap | null;
+  readonly machineRead: boolean;
+};
+
+/** Takes the handle, the call's context, a document and a place in it, and returns the text there in the document's
+ *  current reading, or refuses. A rectangle of a page gives the lines or words the reading places inside it, and where
+ *  it places none, the whole page's text, which `parts` says by its place. */
+// canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
+// canon:wmpx5f — A one-figure summary of a mixed document takes its weakest page, and is only a floor
+export declare const passageText: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+) => Outcome<
+  PassageText,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver,
+  { readonly characters?: number } & Partial<PlaceFinding>
+>;
+
+/** Takes the handle, and returns the reader `substrate/ties` is given (`registerTextReader`) of whether a document's
+ *  text holds a value exactly as written: `null` where its text is not read to its end and what is read does not hold
+ *  it, or some of it is unread. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const textReader: (acquiring: Acquiring) => TextReader;
+
+// ---- the slots that follow a reading ----
+
+/** One unit as the text index is given it. */
+// canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
+export type UnitIndexed = {
+  readonly unit: UnitNumber;
+  readonly kind: UnitKind;
+  readonly says: "document" | "envelope";
+  readonly place: Extent;
+  readonly text: string;
+  readonly lead: string;
+  readonly hidden: boolean;
+};
+
+/** The text index as `slice/find` offers it. Each function joins the transaction given and awaits nothing; a throw
+ *  undoes the batch, which is tried again. `take` is given units of a reading as they land, at most
+ *  `limit.reading.batch_units` at once. `drop` is given units that are gone. `current` says which one reading of a
+ *  document a search answers from this commit on, or `null` for none, as while it is out of use: units of any other
+ *  are answered by no search. */
+// canon:88715r — The index is maintained in the same write that changes what it indexes
+// canon:bjba2f — The index holds the text of the capture's current chain only
+// canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
+// canon:sp4px8 — The text index is kept inside the protected store
+export type TextIndex = {
+  readonly take: (tx: Transaction, document: Id<string>, reading: ReadingId, units: readonly UnitIndexed[]) => void;
+  readonly drop: (tx: Transaction, document: Id<string>, units: readonly UnitNumber[]) => void;
+  readonly current: (tx: Transaction, document: Id<string>, reading: ReadingId | null) => void;
+};
+/** A text index is already registered. */
+export type TextIndexRegistered = "text_index_registered";
+/** Takes the handle and the text index, and registers it; there is one. */
+// canon:88715r — The index is maintained in the same write that changes what it indexes
+export declare const registerTextIndex: (acquiring: Acquiring, index: TextIndex) => Outcome<true, TextIndexRegistered>;
+
+/** What reading a document serves now: a project's open gap, an aspiration in force, or neither. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export type Serves = "objective_gap" | "aspiration" | null;
+/** Answers what reading a document serves now, for the order of work alone: no answer here tells it. */
+export type WorkOrder = (document: Id<string>) => Serves;
+/** A reader of what work serves is already registered. */
+export type WorkOrderRegistered = "work_order_registered";
+/** Takes the handle and the reader the package that keeps objectives and aspirations offers, and registers it; there is
+ *  one. Until it is, no document serves either, and what has waited longest goes first. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export declare const registerWorkOrder: (acquiring: Acquiring, order: WorkOrder) => Outcome<true, WorkOrderRegistered>;
+
+/** That a document's current reading is another than it was: the one before, `null` for a first, and the one now, each
+ *  with its chain; and the pages it differs on, `null` where the document has none or all may differ. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:10xrxj — Reading a capture again under a different chain yields new content, and the earlier is marked stale
+export type ReadingChanged = {
+  readonly document: Id<string>;
+  readonly capture: Sha256Hex;
+  readonly before: { readonly reading: ReadingId; readonly chain: Chain | null } | null;
+  readonly now: { readonly reading: ReadingId; readonly chain: Chain | null };
+  readonly pages: readonly number[] | null;
+};
+/** What `slice/content` does as a document's reading changes: it marks what rests on the earlier chain. It joins the
+ *  transaction in which the change is made and awaits nothing; a throw undoes the change, which is tried again. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export type ReadingListener = (tx: Transaction, changed: ReadingChanged) => void;
+/** A reading listener is already registered. */
+export type ReadingListenerRegistered = "reading_listener_registered";
+/** Takes the handle and the listener, and registers it; there is one. Every other package follows `readingsAfter`. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+export declare const registerReadingListener: (
+  acquiring: Acquiring,
+  listener: ReadingListener,
+) => Outcome<true, ReadingListenerRegistered>;
+
+/** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
+export type AcquisitionFeedPosition = Branded<number, "AcquisitionFeedPosition">;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the readings that ended
+ *  since, in order, with the position to read on from: the document, its current reading, `null` where its reading
+ *  was refused whole, and the one it took the place of, `null` for none. It is for the packages that act on what a
+ *  document says. Internal: it applies no sight, and a document in it may be out of use by the time it is read. */
+export declare const readingsAfter: (
+  acquiring: Acquiring,
+  after: AcquisitionFeedPosition | null,
+  limit: number,
+) => {
+  readonly readings: readonly {
+    readonly position: AcquisitionFeedPosition;
+    readonly document: Id<string>;
+    readonly reading: ReadingId | null;
+    readonly before: ReadingId | null;
+    readonly at: Instant;
+  }[];
+  readonly next: AcquisitionFeedPosition | null;
+};
+
+/** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
+ *  ground and the member, and removes all that is held here of it, leaving a tombstone for each table: its text and
+ *  that text's place in the index, its readings past and present, what they name, proposals and stated readings with
+ *  their quotes, and what was interpreted. It is given to capture's `registerDocumentForgetter`, where a refusal is
+ *  thrown, so that nothing is removed. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export declare const forgetText: (
+  acquiring: Acquiring,
+  tx: Transaction,
+  document: Id<string>,
+  ground: ExpungeGround,
+  by: Actor,
+) => Outcome<true, GroundIncomplete>;
+
+/** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's
+ *  `textStates` asks for it, in the order given: the capture, when the record first held it so far as the call may
+ *  see, and whether a reading of it is held, since every attempt at a text leaves one. */
+// canon:t3e882 — A subject with no recorded look has three possible causes, read in order
+export declare const captureAsked: (
+  acquiring: Acquiring,
+  ctx: CallContext,
+  captures: readonly Sha256Hex[],
+) => readonly SubjectAsked<CaptureSubject>[];
+
+// ---- how faithful an engine is ----
+
+/** A calibration's id kind: prefix `CAL`, opaque. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export declare const CALIBRATION_ID: IdKind<"CAL">;
+/** A calibration's id. */
+export type CalibrationId = Id<"CAL">;
+
+/** How a calibration stands to the one it took the place of: the engine measures `worse`, `better` or the `same`; or
+ *  the two cannot be compared (`incomparable`), as where their probes differ. A letter lost, or undetermined where
+ *  there was one, is worse. */
+export type Drift = "worse" | "better" | "same" | "incomparable";
+
+/** A dated measurement of how faithful one engine at one version is: when; the letter its measurer gave it, `null`
+ *  for an honest undetermined; the probe, its inputs and its scores; the decision the measurement was made for;
+ *  whether its figure across documents is accuracy or agreement between engines; who recorded it, as the system saw
+ *  them; the one it took the place of, with the drift; and the one that took its, `null` while it is live. */
+// canon:8yraw6 — Calibration
+// canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
+// canon:cqntre — A calibration's letter is recorded by whoever measured it, never computed from its scores
+// canon:8g2e71 — A step's fidelity is measured only where it informs a material decision, and each calibration names that decision
+// canon:gfgrvv — A fidelity figure across many documents is agreement between engines, not accuracy, unless it says accuracy
+// canon:bjhded — An engine has one live calibration; a later one supersedes it and the earlier stays in the record
+export type Calibration = {
+  readonly calibration: CalibrationId;
+  readonly engine: string;
+  readonly version: string;
+  readonly at: Instant;
+  readonly letter: CapLetter | null;
+  readonly probe: string;
+  readonly inputs: JsonValue;
+  readonly scores: JsonValue;
+  readonly figures: "accuracy" | "agreement";
+  readonly decision: string;
+  readonly by: Actor;
+  readonly recorded: Instant;
+  readonly supersedes: { readonly calibration: CalibrationId; readonly drift: Drift } | null;
+  readonly supersededBy: CalibrationId | null;
+};
+
+/** How long after its last measurement an engine's next is owed: thirty days, chosen and not measured. */
+// canon:cpp0gx — An engine never probed is due at once; otherwise a probe is due within a fixed interval of the last
+export declare const PROBE_CADENCE_DAYS: 30;
+
+/** An engine whose measuring the team turned on: its version; the probe; since when it is owed, `null` while it is
+ *  not: at once for one never measured, else `PROBE_CADENCE_DAYS` after the last or earlier by a signal; and the
+ *  signals not yet answered. */
+// canon:cpp0gx — An engine never probed is due at once; otherwise a probe is due within a fixed interval of the last
+// canon:80avd5 — A signal that an engine may have changed can bring the next probe forward, and nothing else
+// canon:153d8a — The recalibration consumer never manufactures a measurement
+// canon:aqe6nw — What a consumer costs a team
+export type CalibratedEngine = {
+  readonly engine: string;
+  readonly version: string;
+  readonly probe: string;
+  readonly owedSince: Instant | null;
+  readonly nextDue: Instant;
+  readonly signals: readonly { readonly source: string; readonly at: Instant; readonly probeBy: Instant }[];
+};
+
+/** Takes an engine (or `null` for all), a position (or `null`) and a limit, and answers its calibrations, newest
+ *  first, and the engines whose measuring is on. Admitted to a member's session. */
+// canon:8yraw6 — Calibration
+export declare const calibrations: Op<
+  { readonly engine: string | null; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<Calibration> & { readonly engines: readonly CalibratedEngine[] },
+  ArgumentsMalformed | NotASession | PositionMalformed,
+  "look"
+>;
+
+/** Takes the handle, an engine and a version, and returns the engine's live calibration where it is of that version,
+ *  or `null`, never the nearest. The ladder reads it for an engine it met, and the composition root for the
+ *  spreadsheet engine's agreement. */
+// canon:23q1dy — Asking which calibration is live for an engine version answers that calibration or nothing, never the nearest
+// canon:bjhded — An engine has one live calibration; a later one supersedes it and the earlier stays in the record
+export declare const liveCalibration: (acquiring: Acquiring, engine: string, version: string) => Calibration | null;
+
+/** The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are
+ *  empty; the detail names the field. */
+// canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
+export type MeasurementMalformed = "measurement_malformed";
+/** The letter is none of the capture scale's, nor `null`. */
+export type LetterMalformed = "letter_malformed";
+/** The measurement is dated later than now, or earlier than the one that is live. */
+export type MeasurementMisdated = "measurement_misdated";
+/** The call asks that grades already given be changed, up or down, which no calibration does. */
+// canon:hbnqn7 — Recording a calibration re-grades nothing, in either direction
+export type CannotRegrade = "cannot_regrade";
+
+/** Takes a measurement somebody made, and records it as the engine's live calibration, answering it with how many of
+ *  the documents the caller may see rest on the one it took the place of, where it is worse. It changes no chain, cap
+ *  or grade given before, in either direction; what is read from then on carries it. It answers the engine's signals
+ *  given up to the instant it was made, and none given later, since it measured the engine as it was before them; and
+ *  it turns its measuring on where it was off. Admitted to a session of a member who holds contribute, at the
+ *  reasoned rung, the decision being the reason: provisional, while which capability it needs is open. */
+// canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
+// canon:hbnqn7 — Recording a calibration re-grades nothing, in either direction
+// canon:bjhded — An engine has one live calibration; a later one supersedes it and the earlier stays in the record
+// canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
+// canon:8arjxb — The capability needed for the provenance and calibration acts
+// canon:80avd5 — A signal that an engine may have changed can bring the next probe forward, and nothing else
+export declare const recordCalibration: Op<
+  {
+    readonly engine: string;
+    readonly version: string;
+    readonly at: string;
+    readonly letter: string | null;
+    readonly probe: string;
+    readonly inputs: JsonValue;
+    readonly scores: JsonValue;
+    readonly figures: "accuracy" | "agreement";
+    readonly decision: string;
+    readonly regrade?: JsonValue;
+  },
+  { readonly calibration: Calibration; readonly restingOnWorse: number },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | MeasurementMalformed
+  | LetterMalformed
+  | InstantMalformed
+  | MeasurementMisdated
+  | CannotRegrade,
+  "authored"
+>;
+
+/** Takes an engine, its version and its probe, and turns the engine's measuring on, or off for a `null` probe,
+ *  answering how it stands. Until a team does this nothing is owed and nothing wakes for it. Admitted to a session of
+ *  a member who holds contribute, at the reversible rung; provisional as `recordCalibration` is. */
+// canon:aqe6nw — What a consumer costs a team
+// canon:cpp0gx — An engine never probed is due at once; otherwise a probe is due within a fixed interval of the last
+// canon:8arjxb — The capability needed for the provenance and calibration acts
+export declare const measureEngine: Op<
+  { readonly engine: string; readonly version: string; readonly probe: string | null },
+  CalibratedEngine | null,
+  ArgumentsMalformed | NotASession | CapabilityMissing | MeasurementMalformed,
+  "authored"
+>;
+
+/** The engine's measuring is not on. */
+export type EngineUnmeasured = "engine_unmeasured";
+/** A signal carries a letter or scores, which only a measurement does. */
+// canon:80avd5 — A signal that an engine may have changed can bring the next probe forward, and nothing else
+export type SignalNotMeasurement = "signal_not_measurement";
+
+/** Takes an engine, where it was announced that the engine may have changed, and by when to measure it (`null` for
+ *  now), and brings its next measurement forward to then, never back. Admitted to a session of a member who holds
+ *  contribute, on the ground that it records an observation; provisional as `recordCalibration` is. */
+// canon:80avd5 — A signal that an engine may have changed can bring the next probe forward, and nothing else
+// canon:8arjxb — The capability needed for the provenance and calibration acts
+export declare const signalEngine: Op<
+  {
+    readonly engine: string;
+    readonly source: string;
+    readonly probeBy: string | null;
+    readonly letter?: JsonValue;
+    readonly scores?: JsonValue;
+  },
+  CalibratedEngine,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | MeasurementMalformed
+  | InstantMalformed
+  | EngineUnmeasured
+  | SignalNotMeasurement,
+  "authored"
+>;
+
+/** A document whose text rests on a calibration a worse one took the place of: the document, both calibrations, and
+ *  the letter each gave. Its own chain and cap stand as they were. */
+// canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
+export type RestsOnWorse = {
+  readonly document: InformationId;
+  readonly engine: string;
+  readonly was: { readonly calibration: CalibrationId; readonly letter: CapLetter | null };
+  readonly now: { readonly calibration: CalibrationId; readonly letter: CapLetter | null };
+};
+
+/** Takes an engine (or `null` for all), a position (or `null`) and a limit, and answers the documents that rest on a
+ *  measurement since found worse, worked out as it is read. A document read again, or whose engine is measured better
+ *  again, is no longer one. Admitted to a member's session. */
+// canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
+// canon:tkrg69 — Calibration is the content axis's staleness rule
+export declare const restingOnWorse: Op<
+  { readonly engine: string | null; readonly after: string | null; readonly limit: number },
+  AcquisitionPage<RestsOnWorse>,
+  ArgumentsMalformed | NotASession | PositionMalformed,
+  "look"
+>;
+
+// ---- what members are told ----
+
+/** What an item about a reading says: that it finished, or stopped, with all its text read, in part or refused, and
+ *  whether pictures stand unread beside the text; and that somebody asked for it, that it took long, or that it stopped
+ *  short. */
+// canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+export type ReadingItemCode =
+  | "read_whole"
+  | "read_in_part"
+  | "holds_no_text"
+  | "not_read"
+  | "pictures_unread"
+  | "asked"
+  | "took_long"
+  | "stopped_short";
+/** What an item about a calibration says: that an engine measures worse than the documents that rest on it say, by
+ *  which measurement. */
+// canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
+export type CalibrationItemCode = "engine_measures_worse" | "by_measurement";
+
+/** The kinds of item acquisition puts before members, for the composition root to bind to the catalog.
+ *
+ *  A Noticed item once a reading ends, or stops for good, that a member asked for; or a document's first reading that
+ *  went on for more than ten minutes, or, however soon, stopped short: refused whole, but for an archive, whose files
+ *  are documents of their own; or ended with pages that a later reading may read, as where there is no OCR worker, or
+ *  with the rest of it lost. It is told to the member who asked, or who brought the document in, alone, and only while
+ *  they may see it. A first reading that ends soon and stops at nothing raises none.
+ *
+ *  A To-do for each engine that measures worse, whose instances are the documents that rest on the earlier
+ *  measurement and that the member may see, addressed to nobody yet. `readAgain` is offered; it leaves by the general
+ *  "resolve", and by itself once no document rests on it. A member who sees none of them is told nothing. */
+// canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export declare const ACQUISITION_ITEMS: readonly [ItemKind<ReadingItemCode>, ItemKind<CalibrationItemCode>];

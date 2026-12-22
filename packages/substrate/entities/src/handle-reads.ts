@@ -10,6 +10,8 @@ import type {
   Entity,
   EntityId,
   EntityUnknown,
+  Page,
+  PositionMalformed,
   RelationId,
   RelationKind,
   ResolutionFeedPosition,
@@ -19,8 +21,10 @@ import { strongestAfter } from "./reads.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reachOf } from "./relations.ts";
 import { EntitiesState, text } from "./state.ts";
-import { CHANGE } from "./tables.ts";
+import { CHANGE, ENTITY } from "./tables.ts";
 
+/** The most entities one page of the listing holds. */
+const LISTED_MAX = 1000;
 /** How many feed rows are read from storage at a time. */
 const FEED_BATCH = 500;
 
@@ -99,6 +103,27 @@ export function resolutionsChangedAfter(
     position = Number(last.position);
   }
   return { entities: [...seen], next: consumed === null ? null : (consumed as ResolutionFeedPosition) };
+}
+
+/** Every entity in the order of its id's text, a page after the entity named: an entity is seen by every call. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+export function entitiesListed(
+  entities: Entities,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+): Outcome<Page<Entity>, ArgumentsMalformed | PositionMalformed> {
+  const state = EntitiesState.of(entities);
+  if (!Number.isInteger(limit) || limit < 1 || limit > LISTED_MAX) return refuse("arguments_malformed");
+  if (after !== null && entityIdOf(after) === null) return refuse("position_malformed");
+  const ids = state
+    .rows(sql`SELECT id FROM ${ENTITY} WHERE id > ${after ?? ""} ORDER BY id LIMIT ${limit + 1}`)
+    .map((row) => text(row.id));
+  const page = ids.slice(0, limit);
+  return accept({
+    items: entitiesOf(state, ctx, page),
+    next: ids.length > limit ? (page[page.length - 1] ?? null) : null,
+  });
 }
 
 export function entityKinds(entities: Entities): {

@@ -37,6 +37,7 @@ import type {
   Actor,
   Clock,
   MeaningScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -94,6 +95,7 @@ import {
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import { inForce as inForceImpl, inForceResolver as inForceResolverImpl } from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
+import { NORMS_READINGS as NORMS_READINGSImpl } from "./src/readings.ts";
 import { normOf as normOfImpl, normsOfKinds as normsOfKindsImpl, portionOf as portionOfImpl } from "./src/reads.ts";
 import {
   judgeCited as judgeCitedImpl,
@@ -138,6 +140,12 @@ export type FactId = Id<"NRF">;
  *  three id kinds and its dependencies. The norm bundle type (`NORM_BUNDLE`) is declared to `kernel/record` with it. */
 // canon:j3f7kz — A norm is team-wide, and public law is shared by every project
 export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = NORMS_PACKAGEImpl;
+
+/** What norms' rows name, for an export: no file, text or history, stated for each table, since a passage names a
+ *  document by its id and never by its bytes. The composition root registers it with the package that exports the
+ *  record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const NORMS_READINGS: OwnerReadings = NORMS_READINGSImpl;
 
 /** The norm's record bundle type, `norm`, named by `NORM_ID`: given by the composition root to `kernel/record`'s
  *  `bindRecordPackage` when it binds the core. A norm bundle holds its declaration, but for the kind's detail, which
@@ -481,7 +489,8 @@ export const registerCommitmentsReader: (norms: Norms, reader: CommitmentsReader
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A citation, reason, statement or search place is blank or past its limit; the detail names it. */
+/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line; the
+ *  detail names it. */
 export type TextMalformed = "text_malformed";
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
 export type DateMalformed = "date_malformed";

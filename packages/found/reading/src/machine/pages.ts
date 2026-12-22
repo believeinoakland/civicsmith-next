@@ -64,12 +64,19 @@ const rangeStep = (range: RangeAt, encrypted: boolean): Reading["at"] =>
 
 // ---- pages read ----
 
-/** Why a page is unread, or `null` where it is read or has nothing on it. */
-function unreadOf(page: LadderPage, ocr: boolean): PageUnread | null {
+/** Why a page is unread, or `null` where it is read or has nothing on it. `given` is why the PDF worker, where it was
+ *  asked, gave no text of it. */
+function unreadOf(
+  page: LadderPage,
+  ocr: boolean,
+  given: PdfWorkerAnswer["pages"][number]["unread"] = null,
+): PageUnread | null {
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
   const asPicture = ocr ? "not-reached" : "no-ocr-worker";
   if (picturePages([page]).length > 0) return asPicture;
   if (glyphs(page.text) > 0) return null;
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  if (given === "page-over-bound" && !isBarePicture(page)) return given;
   if (page.undetermined.some((mark) => mark.reason === "page-unreadable")) return "page-unreadable";
   if (page.undetermined.some(isUndecoded)) return "undecoded";
   return isBarePicture(page) ? asPicture : null;
@@ -383,10 +390,10 @@ function landHand(
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
-      unread: (page) => unreadOf(page, reading.told.workers.ocr),
+      unread: (page) => unreadOf(page, reading.told.workers.ocr, refused.get(page.page)),
       // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       refusal: ({ page, undetermined }) =>
-        answer === null || won.has(page) || !undetermined.some(isUndecoded)
+        answer === null || won.has(page) || (refused.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))
           ? null
           : answer.ok
             ? (refused.get(page) ?? null)
@@ -445,7 +452,8 @@ function takeEncrypted(
       unread: ({ page, text }) => {
         if (glyphs(text) > 0) return null;
         if (!whys.has(page)) return "worker-failed";
-        return whys.get(page) === "page-unreadable" ? "page-unreadable" : "encrypted";
+        const why = whys.get(page);
+        return why === "page-unreadable" || why === "page-over-bound" ? why : "encrypted";
       },
       refusal: ({ page }) => (whys.has(page) ? (whys.get(page) ?? null) : "page-not-answered"),
     },

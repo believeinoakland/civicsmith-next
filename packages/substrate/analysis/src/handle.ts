@@ -1,4 +1,4 @@
-// The slot a higher package fills at startup, and what analysis offers through its handle: the reads of the packages
+// The slots higher packages fill at startup, and what analysis offers through its handle: the reads of the packages
 // above (grade facts, stalings) and the sources the slots of lower packages are filled with.
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import { validAt } from "@civicsmith/found-civil-time";
@@ -18,6 +18,7 @@ import type {
   SlotClosed,
   Staled,
   StalePosition,
+  SuggestionsReader,
   TableKey,
   Vintage,
 } from "../contract.ts";
@@ -33,6 +34,13 @@ export function registerHypothesisTest(analysis: Analysis, test: HypothesisTest)
   const state = AnalysisState.of(analysis);
   if (state.served || state.hypothesis !== null) return refuse("slot_closed");
   state.hypothesis = test;
+  return accept(true);
+}
+
+export function registerSuggestionsReader(analysis: Analysis, reader: SuggestionsReader): Outcome<true, SlotClosed> {
+  const state = AnalysisState.of(analysis);
+  if (state.served || state.suggestions !== null) return refuse("slot_closed");
+  state.suggestions = reader;
   return accept(true);
 }
 

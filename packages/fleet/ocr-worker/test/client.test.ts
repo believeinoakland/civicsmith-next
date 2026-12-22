@@ -27,6 +27,7 @@ const reading: PageReading = {
   ...who,
   page: 3,
   kind: "page",
+  digestChecked: true,
   lines: [
     {
       text: "one",
@@ -106,8 +107,13 @@ test("an answer of another build and engine is taken as it is", async () => {
     },
     "frame-too-large": { width: 9, height: 9, size: 2, bound: 1, key: "limit.ocr.frame_bytes" },
     "frame-too-long": { width: 9, height: 1, bound: 8 },
-    "nothing-read": { kind: "picture", dropped: { blank: 1, unanchored: 2 }, notes: ["orientation-undetermined"] },
-    "not-legible": { kind: "page", legibility: { words: 9, read: 1 }, notes: [] },
+    "nothing-read": {
+      kind: "picture",
+      digestChecked: true,
+      dropped: { blank: 1, unanchored: 2 },
+      notes: ["orientation-undetermined"],
+    },
+    "not-legible": { kind: "page", digestChecked: false, legibility: { words: 9, read: 1 }, notes: [] },
     "reading-failed": { stage: "image", error: "Error", detail: "" },
   };
   for (const [code, more] of Object.entries(refusals)) {
@@ -156,6 +162,7 @@ test("an answer that is not one of the contract's, or is about another page, is 
     // canon:e9kdw0 — A chain, never a token
     ["an engine with no version", { ...reading, engine: { ...who.engine, version: "" } }],
     ["no measurement for its letter", { ...reading, measuredBy: "" }],
+    ["no word on whether the digest was checked", { ...reading, digestChecked: undefined }],
     ["a note not in the contract", { ...reading, notes: ["fine"] }],
     ["a refusal not in the contract", { ok: false, code: "constructor", ...who }],
     [

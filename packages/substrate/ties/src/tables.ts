@@ -150,6 +150,23 @@ export const DERIVATION = table(
   ]),
 );
 
+/** Every derivation through an entity, in the order made (`position`), one that found no pair included: whose call made
+ *  it, of what class and for which run (`null` for none); the documents it considered (as JSON), strongest first; the
+ *  pairs and the bound; whether the bound or a document not in use cut it; the strongest connection found with its two
+ *  ends (as JSON, `null` where it found none); and when. It names documents and no text of theirs, so a document's
+ *  purge leaves it. */
+// canon:arfq6z — What each level's looks record
+export const DERIVATION_MADE = table(
+  "derivation_made",
+  "exported",
+  "append-only",
+  ["position"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, entity TEXT NOT NULL, made_by TEXT NOT NULL, class TEXT NOT NULL, run TEXT, documents TEXT NOT NULL, pairs INTEGER NOT NULL, bound INTEGER NOT NULL, over_bound INTEGER NOT NULL, not_in_use INTEGER NOT NULL, strongest TEXT, made_at TEXT NOT NULL)`,
+  ]),
+);
+
 /** How far the consumer has read entities' feed of changed resolutions. */
 export const FEED = table(
   "feed",
@@ -169,5 +186,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   THEME,
   PLACEMENT,
   DERIVATION,
+  DERIVATION_MADE,
   FEED,
 ]);

@@ -716,6 +716,19 @@ export declare const fetchAddress: (
   bounds: FetchBounds,
 ) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)>;
 
+/** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
+ *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
+ *  the act that directs it of the order's own address alone. It sends nothing, books no admission, keeps no browser
+ *  and records nothing, so it may be called inside a transaction; and it opens no login, so `login_unreadable` shows
+ *  only at the fetch. It promises nothing of the fetch itself, which is judged again when it is made. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:f5meeh — Fetching is governed by policy, never by the caller
+export declare const judgeOrder: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+) => Outcome<true, Exclude<OrderCode, LoginUnreadable>>;
+
 /** Answers the other public addresses by which the publisher itself serves the record at an address, best first; none
  *  where it knows none. It makes them from what the system knows of the publisher's own interfaces. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
@@ -1111,10 +1124,10 @@ export type HandOver = {
 /** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
 export type HandOverAbsent = "hand_over_absent";
 
-/** Takes fetch's handle, the open transaction of the commit that captures the bytes, which it joins, the call's
+/** Takes fetch's handle, the open transaction of the commit that begins the bytes' upload, which it joins, the call's
  *  context, a ticket from outside, the means and the account the member states, and spends the ticket, returning what
- *  the capture is to record; or refuses. It is spent once, in the session of the member who began it, and only if the
- *  commit lands. */
+ *  the capture is to record once the bytes are in; or refuses, before any are sent. It is spent once, in the session of
+ *  the member who began it, and only if the commit lands. The upload may outlast the ticket. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export declare const takeHandOver: (
@@ -1140,9 +1153,9 @@ export type ArchiveSaving = { readonly on: boolean; readonly setBy: Actor | null
 export declare const archiveSaving: Op<Record<never, never>, ArchiveSaving, ArgumentsMalformed, "look">;
 
 /** Takes on or off, sets it for the team, and answers it; every earlier setting is kept. Turned off, it ends every save
- *  still owed by the setting alone, and none of those a member asked for; turned on, it asks for none of what was
- *  captured before. It stops no member asking for one capture (`requestArchiveSave`), and changes no timestamp.
- *  Admitted to an administrator's session. */
+ *  still owed by the setting alone, and none of those a member asked for, and each capture's record says so from then on
+ *  (`team_turned_off`); turned on, it asks for none of what was captured before. It stops no member asking for one
+ *  capture (`requestArchiveSave`), and changes no timestamp. Admitted to an administrator's session. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 export declare const setArchiveSaving: Op<
@@ -1227,12 +1240,14 @@ export type AttestationAttempt = TimestampHeld | ArchiveCopyHeld | AttestationFa
 export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
 
 /** Why no archive save is asked of a capture that could have one: its member declined at every act that captured it;
- *  or nobody asked for one, and an act that left it to the team's setting found it off, or it was turned off before
- *  the archive was asked (`team_off`). Or why it can have none: it only ever was received, was fetched signed in, came
- *  from an archive, was cut from a container, whose own save stands for it, or was made or obtained in person. */
+ *  or nobody asked for one, and an act that left it to the team's setting found it off (`team_off`); or the setting was
+ *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
+ *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
+ *  none: it only ever was received, was fetched signed in, came from an archive, was cut from a container, whose own
+ *  save stands for it, or was made or obtained in person. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 export type NoArchiveSave =
-  "declined" | "team_off" | "received" | "signed_in" | "from_archive" | "unpacked" | "in_person";
+  "declined" | "team_off" | "team_turned_off" | "received" | "signed_in" | "from_archive" | "unpacked" | "in_person";
 
 /** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
  *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. The text is `kernel/grammar`'s
@@ -1256,8 +1271,10 @@ export type TeamReceipt = {
 export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha256Hex };
 
 /** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed; why
- *  no archive save is asked, or `null`; whether it is co-attested, which takes both a timestamp and an archive's copy,
- *  held over the capture itself or over one container it was cut from; the team's signed receipts of a copy fetched
+ *  no archive save is asked, or `null`, as while one is owed or held; when the team's setting ended the save that was
+ *  owed, `null` but for `team_turned_off`, and unmoved when the setting is turned on again; whether it is co-attested,
+ *  which takes both a timestamp and an archive's copy, held over the capture itself or over one container it was cut
+ *  from; the team's signed receipts of a copy fetched
  *  from an archive; and, for a file cut from a captured archive, each container's own, which it carries unchanged,
  *  nearest first, with whether that container is co-attested.
  *
@@ -1271,6 +1288,7 @@ export type Attestations = {
   readonly attempts: readonly AttestationAttempt[];
   readonly owed: readonly ("timestamp" | "archive_save" | "signed_receipt")[];
   readonly noArchiveSave: NoArchiveSave | null;
+  readonly archiveSaveEnded: Instant | null;
   readonly coAttested: boolean;
   readonly signedReceipts: readonly TeamSignature[];
   readonly carried: readonly {
@@ -1364,8 +1382,8 @@ export type NotArchivable = "not_archivable";
 
 /** Takes a capture and asks a public archive now to copy its address, answering how that came out. It publishes that
  *  someone is interested in the address, which cannot be taken back; the request says nothing of the team or the
- *  member. One declined at the capture, or not asked because the team's setting was off, may be asked here. Admitted
- *  to a member's session. */
+ *  member. One declined at the capture, or not made because the team's setting was off or was turned off, may be asked
+ *  here. Admitted to a member's session. */
 // canon:a91wgz — Document
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export declare const requestArchiveSave: Op<

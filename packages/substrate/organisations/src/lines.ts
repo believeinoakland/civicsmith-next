@@ -12,7 +12,7 @@ import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } 
 import { must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, RUN } from "./tables.ts";
+import { LINE, LINE_WITHDRAWAL, MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, RUN } from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
 /** Why a line's fields are refused, as `recordLine` refuses them. */
@@ -250,44 +250,57 @@ export type Holding = {
   readonly machine: boolean;
 };
 
-/** Holds a line, in the transaction given, and answers its id; the machine's runs over lines are marked due. */
+/** Holds a line, in the transaction given, a member's declared tie among the ties and any other among the lines, and
+ *  answers its id; the machine's runs over it are marked due. */
+// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Actor): LineId {
   const id = must(allocateId(tx, LINE_ID, state.year(), null), "a line's id") as LineId;
+  if ("member" in line.from) {
+    runIn(
+      tx,
+      sql`INSERT INTO ${MEMBER_TIE} (id, kind, from_member, to_entity, capacity, valid, basis, assertion, attribution, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.member}, ${line.to}, ${line.capacity}, ${JSON.stringify(line.valid)}, ${JSON.stringify(line.basis)}, ${JSON.stringify(line.assertion)}, ${line.attribution}, ${by}, ${state.now()})`,
+    );
+    markDue(tx, state.nowMs(), ["tie-matches"]);
+    return id;
+  }
   const bound = (side: HeldValidity["valid"]["from"]) => (isObject(side) ? side.event : null);
   const document = "passage" in line.basis ? line.basis.passage.document : null;
   const sourceKey =
     "sourceRow" in line.basis ? `${line.basis.sourceRow.system}\u0000${line.basis.sourceRow.key}` : null;
   const form = Object.keys(line.basis)[0] ?? "testimony";
-  const fromEntity = "entity" in line.from ? line.from.entity : null;
-  const fromMember = "member" in line.from ? line.from.member : null;
   runIn(
     tx,
-    sql`INSERT INTO ${LINE} (id, kind, from_entity, from_member, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, attribution, machine, author, made_at) VALUES (${id}, ${line.kind}, ${fromEntity}, ${fromMember}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.attribution}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
+    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
   );
-  markDue(tx, state.nowMs(), fromMember === null ? ["interest-checks"] : ["tie-matches"]);
+  markDue(tx, state.nowMs(), ["interest-checks"]);
   return id;
 }
 
-/** A line's row by its id from outside, whoever may see it, or `null`. */
+/** A line's row by its id from outside, a declared tie's included, whoever may see it, or `null`. */
 export function lineRow(state: OrgState, id: unknown): Row | null {
   if (typeof id !== "string") return null;
-  return state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${id}`)[0] ?? null;
+  return (
+    state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${id}`)[0] ??
+    state.rows(sql`SELECT * FROM ${MEMBER_TIE} WHERE id = ${id}`)[0] ??
+    null
+  );
 }
 
-/** A line's withdrawal, or `null`. */
+/** Whether a line's row is a member's declared tie, whose rows alone hold a member. */
+export const isTie = (row: Row): boolean => row.from_member !== undefined;
+
+/** A line's withdrawal, by its row, or `null`. */
 export function withdrawalOf(
   state: OrgState,
-  line: string,
+  line: Row,
 ): { readonly by: Actor; readonly at: Instant; readonly reason: string } | null {
-  const [row] = state.rows(sql`SELECT * FROM ${LINE_WITHDRAWAL} WHERE line = ${line}`);
+  const table = isTie(line) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
+  const [row] = state.rows(sql`SELECT * FROM ${table} WHERE line = ${text(line.id)}`);
   return row === undefined
     ? null
     : { by: text(row.author) as Actor, at: text(row.made_at) as Instant, reason: text(row.reason) };
 }
-
-/** Whether a row is a member's declared tie. */
-export const isTie = (row: Row): boolean => row.from_member !== null;
 
 /** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
  *  administrators; any other line only where the call sees the document its passage lies in and every event bounding
@@ -315,12 +328,12 @@ export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "tie
     valid,
     basis: json<LineBasis>(row.basis),
     assertion: json<Grade>(row.assertion),
-    ends: row.ends === null ? null : json<EndGrades>(row.ends),
+    ends: isTie(row) || row.ends === null ? null : json<EndGrades>(row.ends),
     attribution: textOrNull(row.attribution) as Attribution | null,
     machineWritten: Number(row.machine) === 1,
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
-    withdrawn: withdrawalOf(state, id),
+    withdrawn: withdrawalOf(state, row),
   } as Line;
 }
 
@@ -346,7 +359,7 @@ export function linesAt(
           );
   const out: (Line & { readonly seq: number })[] = [];
   for (const row of rows) {
-    if (isTie(row) || !(kinds as readonly string[]).includes(text(row.kind))) continue;
+    if (!(kinds as readonly string[]).includes(text(row.kind))) continue;
     const line = lineView(state, ctx, row, "no ties");
     if (line === null || (!withdrawn && line.withdrawn !== null)) continue;
     if (out.length === limit) return { lines: out, more: true };
@@ -360,9 +373,7 @@ export const bare = ({ seq: _seq, ...line }: Line & { readonly seq: number }): L
 
 /** Withdraws a line, the withdrawal kept with its author, in one transaction; the machine's runs are marked due. */
 export function holdWithdrawal(state: OrgState, tx: Transaction, row: Row, reason: string, by: Actor): void {
-  must(
-    append(tx, LINE_WITHDRAWAL, { line: text(row.id), reason, author: by, made_at: state.now() }),
-    "a line's withdrawal",
-  );
+  const table = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
+  must(append(tx, table, { line: text(row.id), reason, author: by, made_at: state.now() }), "a line's withdrawal");
   markDue(tx, state.nowMs(), isTie(row) ? ["tie-matches"] : ["interest-checks"]);
 }

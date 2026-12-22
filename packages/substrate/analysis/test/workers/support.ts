@@ -168,6 +168,7 @@ import {
   declareTable,
   occurrenceEvidence,
   registerHypothesisTest,
+  registerSuggestionsReader,
   rosterSource,
   type SheetEngine,
   startAnalysis,
@@ -319,6 +320,8 @@ export type HeldCapture = {
 export type Fakes = {
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** The members who switched the assistant's suggestions on; none until a case adds one. */
+  readonly suggesting: Set<string>;
   /** The captures the reader answers, by their address, each to a call that may see its document. */
   readonly captures: Map<string, HeldCapture>;
   /** Whether the caller holds contribute, by caller. */
@@ -362,6 +365,8 @@ export type Options = {
   readonly passageReader?: boolean;
   /** Leaves the hypothesis test unfilled. */
   readonly hypothesisTest?: boolean;
+  /** Leaves the reader of members' suggestions unfilled. */
+  readonly suggestionsReader?: boolean;
   /** The spreadsheet worker given, or none. */
   readonly sheets?: SheetEngine | null;
   /** Runs once analysis has started, before any call, with its start. */
@@ -565,6 +570,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerProceedingReader(obligations, () => false));
   const fakes: Fakes = {
     hypotheses: new Set(),
+    suggesting: new Set(),
     captures: new Map(),
     contributors: new Set(),
     missingPassages,
@@ -611,6 +617,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
   const analysis = value(startAnalysis(start));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, (id) => fakes.hypotheses.has(id)));
+  if (options.suggestionsReader !== false)
+    value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
   value(registerBindingResolver(money, bindingResolver(analysis)));
   value(registerRosterSource(organisations, "analysis", rosterSource(analysis)));

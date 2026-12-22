@@ -47,6 +47,7 @@ import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
 import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
+  factRow,
   factView,
   linkSourceToPersonRun,
   personFactsOfRun,
@@ -69,7 +70,7 @@ import {
   staffingAtRun,
   structureAtRun,
 } from "./structure.ts";
-import { IDENTITY_CLAIM, PERSON_FACT } from "./tables.ts";
+import { IDENTITY_CLAIM } from "./tables.ts";
 import {
   attestTiesRun,
   declareTieRun,
@@ -113,8 +114,8 @@ export function startOrganisations(
       return row !== undefined && claimSeen(state, ctx, row);
     }),
     registerRowKind(state.record, D.PERSON_FACT_ID, (id, ctx) => {
-      const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${id}`);
-      return row !== undefined && factView(state, ctx, row) !== null;
+      const held = factRow(state, id);
+      return held !== null && factView(state, ctx, held.row) !== null;
     }),
   ];
   for (const row of rowKinds)
