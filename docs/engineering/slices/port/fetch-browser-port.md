@@ -88,7 +88,7 @@ Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `n
 | Item | Change | Why | Contracts that use it |
 |---|---|---|---|
 | `Body.next` | may refuse `browser_down`, with its fault | V7 | none by name in a contract; `intake/capture` and `slice/public-read` read bodies in their code |
-| `Mandate`, `BrowserFault`, `BrowserRefusal`, `fetchAddress`, `renderPage` | comments alone | V12, V7, V13, V2, V9 | `intake/capture`, and those that use `FetchRefusal` |
+| `Mandate`, `BrowserFault`, `BrowserRefusal`, `fetchAddress`, `renderPage` | comments alone | V12, V7, V13, V2, V9 | `slice/import` alone (`FetchRefusal`) |
 | `fleet/browser`: `BodyEnd`; `PlainAnswer`, `Fetched` | new; a body's error carries it as its `cause` | V7 | `intake/fetch` |
 | `fleet/browser`: `Unreachable`, `NoAnswer` | comments: no connection in time is the first | V8 | `intake/fetch` |
 
