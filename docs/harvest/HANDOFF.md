@@ -9,19 +9,24 @@ Brought up to date late on 22 December 2026, with the substrate complete and the
 
 **Bob, 22 December, on how to work:** no test is run unnecessarily, ever (the building skill's "Tests"; CI now tests only what a pull request changed and what depends on it, and nothing after a merge); the coordinating session does its reading, joining and merging in workers, which write reports to files and return a few lines, so it never compacts.
 
-**Running, each pushed when it stops** (worktrees under `/home/user/wt/`):
+**Running when this was written (05:35 UTC, 22 December), in the porting session before yours** ("the runner"). Each is a workflow of its own; those marked * merge themselves through a worker. The runner stays open until they finish and messages you as each one merges. Do not start work on their branches while it runs; if it has gone silent for an hour, take over from the branches on origin.
 
-| Work | Branches | Then |
+| Work | Branches | What is left |
 |---|---|---|
-| Fleet workers: pdf, ocr, sheet, file-scanner (contract, port, blind check, fixes) | `claude/fleet-pdf`, `-ocr`, `-sheet`, `-scanner`, from `claude/fleet` | integrate on `claude/fleet`, one pull request, §6 item 312. `fleet/agent` waits for `slice/assistant`'s and `slice/ai-accounts`' contracts |
-| Document readers: contracts for DOCX, PPTX, ODT, ODP, web pages, plain text, `found/reading` | `claude/found-readers` | port by the units its notes recommend |
-| Kernel changes, `BELOW.md` wave 1, six units | `claude/below-record`, `-store`, `-run`, `-secrets`, `-work`, `-provenance` | integrate together, one pull request, notices closed; then wave 2 (`BELOW.md`'s last three sections) |
-| Contracts of `slice/basis` and `slice/case-document` | `claude/slices-contracts-a` | blind check |
-| Canon folds for item 311 | `claude/canon-slices` | pull request |
+| Kernel changes of `BELOW.md`, wave 1, then wave 2 * | `claude/below`, `claude/below2`, units `claude/below2-*` | pull requests, one for each wave |
+| Document readers and `found/reading` * | `claude/found-readers`, units `claude/readers-*` | one pull request |
+| Contracts of `slice/basis` and `slice/case-document` * | `claude/slices-contracts-a` | one pull request; then their code |
+| Fleet workers: pdf, ocr, sheet, file-scanner | `claude/fleet-*` | the runner starts a worker to integrate them on `claude/fleet` and merge; §6 item 312 to be written then |
+| Canon entries for the 36 packages (#129) * | `claude/canon-slices` | merging |
 
-**Next:** wave 2; then the contracts level by level from level 0 (`intake/fetch`, `slice/looks`, `slice/bias`, `slice/export`, `slice/ai-accounts`, `slice/guides` still to write), each round checked blind; then their code. Any choice found later that changes what members see is added to `SUMMARY.md` and brought to Bob (item 309). Owed before the assistant's level: packages for the first test gate and the service that publishes the list of AIs (`SURVEY.md`, last paragraph).
+**Next, yours to start:**
+1. **The slices' level 0 contracts,** as soon as `claude/below` has merged: `../engineering/slices/workflows/level0-contracts.json` holds the six units. Put your scratchpad path and your commit trailer in it, make the worktrees it names from `origin/main` (the units' and `contracts-l0`), then `python3 docs/engineering/substrate/workflows/mk.py docs/engineering/substrate/workflows/level.js <args.json> <scratchpad>/l0.js contracts-l0 "The slices' level 0 contracts"`, and run Workflow with that `scriptPath`.
+2. The code of `slice/basis` and `slice/case-document`; then levels 1 and 2 of `SURVEY.md` (contracts, then code), each batch by one workflow that merges itself (`level.js`: `units` or `stages`, `before`, `integrate`).
+3. `fleet/agent` and `fleet/ai-tester` after `slice/ai-accounts`' and `slice/assistant`'s contracts; `found/ai-gate`, `dist/ai-list` (canon `yjrk1d`, `fk82ka`).
 
-**Lessons.** Check "complete" against the canon's package list and each package's own notes, not the handoff: two foundations were reported complete that were not. New code has always been larger than the old, so size a package by that.
+Every contract follows `../engineering/slices/contracts/RULES.md`: nothing the canon calls for is put off by a session (Bob, §6 item 313: "You don't say what get's built first, I do."), and all AI provider support goes in at once, subscription keys as well as API keys. Bob has been asked, in the discussion session, about files no scanner can clear (`57ccjg`), a released file's use (`f37tfh`), who takes over a paused sweep, a withheld source at grade D (`qbvmsv`), and the rest of `SUMMARY.md`. The next free §6 number is 314 (tell the discussion session first; 312 is the porting session's).
+
+**Lessons.** A pull request opened from a session subscribes it to notices: unsubscribe from those that merge themselves, since each notice costs context. Check "complete" against the canon's package list and each package's own notes, not the handoff: two foundations were reported complete that were not. New code has always been larger than the old, so size a package by that.
 
 ## Now (22 December 2026, later): the substrate is complete; the foundations lack the fleet workers
 

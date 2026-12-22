@@ -255,7 +255,7 @@ I have not guessed at any of these. The lane's figures were read on 17-21 Octobe
 - **Q10. Is a new version a suggestion the machine may make (`vdg7nx`)?** `bce683`: "A machine may only add a suggested version". Recommend yes, as a proposal to `slice/inquiry`; close `vdg7nx`.
 - **Q11. A standing check over a project (`wndgsn`).** `fxg4qc` allows AI without a member's act only for a standing question and exploring. Recommend not building it; a member starts each check.
 - **Q12. The surface for starting and reviewing a run (`145c0n`).** The panel (`jyarfw`), Ask (`m8aegh`) and `dgrs2v` now cover it. Recommend closing it in favor of those, with proposals reviewed on their own subject's screen.
-- **Q13. First connections built.** `mcrxm7` makes keys sufficient; the journey offers a subscription first. Recommend Cloudflare's built-in AI and keys first, subscriptions when a plan's terms are confirmed (§5).
+- **Q13. First connections built.** `mcrxm7` makes keys sufficient; the journey offers a subscription first. Recommend Cloudflare's built-in AI and keys first, subscriptions when a plan's terms are confirmed (§5). **Overturned by Bob, 22 December 2026 (§6 item 313): subscriptions, keys and the built-in AI all go into the first build together.**
 - **Q14. The lease's size, in bytes and money.** Set by measurement on the new worker.
 
 ### For Bob
