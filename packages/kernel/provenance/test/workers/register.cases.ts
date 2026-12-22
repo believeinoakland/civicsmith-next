@@ -4,7 +4,7 @@ import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { deleteBundle, promote } from "@civicsmith/kernel-record";
 import { parseStoreName, purge, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { homesOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
+import { homesOf, type Part, partsHeld, registerBytes, registeredHomes } from "../../contract.ts";
 import {
   ANNS,
   attribution,
@@ -79,6 +79,7 @@ export const Cases = casesObject({
       const held = capture(w, bytes);
       deleted(w, held.document, held.version);
       assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "home_unresolved" });
+      assert.deepEqual(registeredHomes(w.provenance, bytes), homed(held.document));
       assert.deepEqual(registerUnder(w, bytes), { ok: false, code: "home_held" });
     },
 
@@ -89,6 +90,7 @@ export const Cases = casesObject({
     const held = capture(w, bytes);
     value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: held.document }));
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "unregistered" });
+    assert.deepEqual(registeredHomes(w.provenance, bytes), { home: "unregistered" });
     assert.deepEqual(value(registerUnder(w, bytes)), { registered: "home" });
   },
 
@@ -169,11 +171,13 @@ export const Cases = casesObject({
     const bytes = digest("damaged");
     damaged(w, "register", { capture: bytes, document: "", project: null, at: "x" });
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+    assert.deepEqual(registeredHomes(w.provenance, bytes), { home: "undetermined", reason: "row_unreadable" });
     const held = digest("held and damaged");
     const { document } = capture(w, held);
     damaged(w, "register", { capture: held, document: "", project: null, at: "x" });
     damaged(w, "register", { capture: held, document: "DOC-2026-0404", project: null, at: "x" });
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, held), { ...homed(document), unresolved: 2 });
+    assert.deepEqual(registeredHomes(w.provenance, held), { ...homed(document, id("DOC-2026-0404")), unresolved: 1 });
   },
 
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers

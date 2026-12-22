@@ -1,0 +1,571 @@
+// Helpers shared by the cases run in workerd: the store over the case's own object; authority, credentials, instance
+// and the scheduler started as the composition root starts them; this package over them, with fakes of what reaches
+// outside; and members, projects and accounts made through the contracts.
+import assert from "node:assert/strict";
+import {
+  AUTHORITY_PACKAGE,
+  type Cover,
+  claim,
+  createProject,
+  custodyReader,
+  deactivateMember,
+  enroll,
+  hiddenReader,
+  installClaim,
+  inviteMember,
+  inviteToProject,
+  joinedReader,
+  joinProject,
+  type ProjectId,
+  type ProjectName,
+  type ProjectSight,
+  projectReader,
+  registerKeepAway,
+  registerMemberSecrets,
+  registerPauseReader,
+  type SightCode,
+  startAuthority,
+} from "@civicsmith/kernel-authority";
+import {
+  bindSecretsPackage,
+  CREDENTIALS_PACKAGE,
+  mintAiCredential,
+  openRun,
+  type ResolveCode,
+  registerQuestionCheck,
+  runBearers,
+  type SealedSecret,
+  sealedSecrets,
+  signIn,
+  startCredentials,
+} from "@civicsmith/kernel-credentials";
+import { type Id, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { INSTANCE_PACKAGE, startInstance } from "@civicsmith/kernel-instance";
+import {
+  type Answer,
+  admitCaller,
+  bindOpsPackage,
+  type CallContext,
+  call,
+  createOps,
+  type Nature,
+  type Op,
+  registerAssistantGate,
+  registerClassResolver,
+  registerSightProducer,
+} from "@civicsmith/kernel-ops";
+import {
+  type AlarmHost,
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  type Actor,
+  bindPackage,
+  openStore,
+  parseActor,
+  parsePackageName,
+  parseStoreName,
+  purge,
+  read,
+  registerHoldCheck,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
+import {
+  AI_ACCOUNTS_PACKAGE,
+  AI_SIGN_IN_OPEN_PURPOSE,
+  AI_SIGN_IN_PURPOSE,
+  type AiAccount,
+  type AiAccountsReach,
+  type AiPlanId,
+  type AiTester,
+  accountsForWork,
+  type CallMade,
+  type Chosen,
+  type ConnectionGiven,
+  connectAccount,
+  type KeyPlace,
+  keepAwayReader,
+  type OwnerGiven,
+  type Recipient,
+  type SendToService,
+  type SignedList,
+  type SignInGiven,
+  startAiAccounts,
+  suggestionsReader,
+  switchAccount,
+  type UseAsked,
+  type UseHoldId,
+} from "../../contract.ts";
+import { KEYS, listOf, NORTH } from "./lists.ts";
+import { type ListKey, listKey } from "./signing.ts";
+
+export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
+  if (!outcome.ok) assert.fail(`refused with ${outcome.code} ${JSON.stringify(outcome)}`);
+  return outcome.value;
+}
+export function refusedWith<T, C extends string, D extends object>(
+  outcome: Outcome<T, C, D>,
+  code: string,
+  label?: string,
+): Refusal {
+  assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
+  return outcome as unknown as Refusal;
+}
+type Refusal = { readonly [detail: string]: unknown };
+
+export const actor = (name: string): Actor => value(parseActor(name));
+export const at = (ms: number): Instant => instantAt(ms, "millisecond");
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+export const PASSWORD = "a long enough password";
+export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
+export const OTHER_QUESTION = "QUES-2026-zyxwvuts87654321" as Id<string>;
+/** A key no table, answer or log may ever hold. */
+export const PLANTED = "sk-planted-0123456789";
+const SCHEDULER = { credential: "the scheduler's own" };
+const ONE_TIME = "the one-time password of the install";
+
+type Provider = {
+  /** What the next finish or renewal gives, or refuses with. */
+  gives: SignInGiven | "provider_unavailable" | "sign_in_refused_by_provider" | "sign_in_waiting";
+  opens: boolean;
+  /** The code the member types on the provider's page, where it asks for one. */
+  codeToType: string | null;
+  readonly heard: string[];
+};
+
+export type World = Awaited<ReturnType<typeof world>>;
+
+export async function world(
+  state: DurableObjectState,
+  options: {
+    readonly list?: object | string | null;
+    readonly signedBy?: ListKey;
+    readonly reach?: Partial<AiAccountsReach>;
+    readonly sealKey?: unknown;
+    /** The founder's session, where the copy was set up already and starts again over the same store. */
+    readonly session?: string;
+  } = {},
+) {
+  let now = Date.UTC(2026, 11, 22, 18, 0);
+  const clock = { now: () => now };
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const name = value(parseStoreName("oakland-team"));
+  const store = value(openStore(state.storage, name, clock, randomness));
+  value(registerHoldCheck(store, async () => false));
+  const ops = createOps<ResolveCode, SightCode>(clock);
+
+  const authority = value(
+    startAuthority(
+      value(bindPackage(store, AUTHORITY_PACKAGE)),
+      value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
+      clock,
+      randomness,
+    ),
+  );
+  const credentialsStore = value(bindPackage(store, CREDENTIALS_PACKAGE));
+  const credentials = value(
+    startCredentials(
+      credentialsStore,
+      value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
+      clock,
+      randomness,
+      "an operator's token of these cases only",
+      "sealKey" in options ? options.sealKey : "a seal key of these cases only, long enough",
+    ),
+  );
+  value(
+    startInstance(
+      value(bindPackage(store, INSTANCE_PACKAGE)),
+      value(bindOpsPackage(ops, INSTANCE_PACKAGE)),
+      async () => [],
+    ),
+  );
+  let alarm: number | null = null;
+  const alarmHost: AlarmHost = {
+    get: async () => alarm,
+    set: async (when) => {
+      alarm = when;
+    },
+    remove: async () => {
+      alarm = null;
+    },
+  };
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      SCHEDULER,
+      clock,
+      alarmHost,
+      value(bindPackage(store, SCHEDULER_PACKAGE)),
+      60_000,
+    ),
+  );
+
+  // ---- what reaches outside ----
+  const keys = new Map<string, string>();
+  const gateway = { answers: true, takes: true, removed: [] as string[] };
+  const provider: Provider = {
+    gives: { gives: "token", token: `${PLANTED}-token-1`, ends: at(now + 8 * HOUR) },
+    opens: true,
+    codeToType: null,
+    heard: [],
+  };
+  const given = () =>
+    typeof provider.gives === "string"
+      ? ({ ok: false, code: provider.gives } as const)
+      : ({ ok: true, value: provider.gives } as const);
+  const published: { list: SignedList | null } = { list: null };
+  const sent: Parameters<SendToService>[0][] = [];
+  const service = { receives: true };
+  const tests = {
+    started: [] as Parameters<AiTester["start"]>[0][],
+    stopped: [] as string[],
+    starts: true,
+    reads: null as Awaited<ReturnType<AiTester["read"]>>,
+  };
+  const reach: AiAccountsReach = {
+    keys: {
+      put: async (place, key) => {
+        if (!gateway.answers) return { ok: false, code: "key_store_unavailable" };
+        if (!gateway.takes) return { ok: false, code: "key_refused" };
+        keys.set(place, key);
+        return { ok: true, value: true };
+      },
+      held: async (place) => (gateway.answers ? keys.has(place) : null),
+      remove: async (place) => {
+        if (!gateway.answers) return { ok: false, code: "key_store_unavailable" };
+        gateway.removed.push(place);
+        keys.delete(place);
+        return { ok: true, value: true };
+      },
+    },
+    signIns: {
+      open: async () =>
+        provider.opens
+          ? {
+              ok: true,
+              value: {
+                page: "https://north.example.com/sign-in",
+                codeToType: provider.codeToType,
+                lapses: at(now + 10 * MINUTE),
+                keep: `${PLANTED}-keep`,
+              },
+            }
+          : { ok: false, code: "provider_unavailable" },
+      finish: async (_plan, keep, code) => {
+        provider.heard.push(`finish ${keep} ${code}`);
+        return given();
+      },
+      renew: async (_plan, token) => {
+        provider.heard.push(`renew ${token}`);
+        const next = given();
+        return !next.ok && next.code === "sign_in_waiting"
+          ? { ok: false, code: "provider_unavailable" }
+          : (next as never);
+      },
+    },
+    references: async ({ store: where, name: which }) =>
+      where === "vault"
+        ? { ok: true, value: { reveal: () => `${PLANTED}-${which}` } }
+        : { ok: false, code: "reference_unreachable" },
+    fetchList: async () => published.list,
+    tester: {
+      start: async (test) => {
+        if (!tests.starts) return { ok: false, code: "tester_unavailable" };
+        tests.started.push(test);
+        return { ok: true, value: true };
+      },
+      read: async () => tests.reads,
+      stop: async (test) => {
+        tests.stopped.push(test);
+      },
+    },
+    send: async (what) => {
+      if (!service.receives) return false;
+      sent.push(what);
+      return true;
+    },
+    ...options.reach,
+  };
+
+  const key = await listKey();
+  const shippedList =
+    options.list === null
+      ? { text: "", signature: "" }
+      : await (options.signedBy ?? key).sign(options.list ?? listOf());
+  const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
+  const secrets = value(
+    bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [AI_SIGN_IN_PURPOSE, AI_SIGN_IN_OPEN_PURPOSE]),
+  );
+  const root = value(
+    startAiAccounts({
+      store: own,
+      ops: value(bindOpsPackage(ops, AI_ACCOUNTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, AI_ACCOUNTS_PACKAGE)),
+      secrets,
+      confirmPassword: credentials.confirmPassword,
+      clock,
+      randomness,
+      reach,
+      joined: joinedReader(authority.root),
+      hidden: hiddenReader(authority.root),
+      projects: projectReader(authority.root),
+      custody: custodyReader(authority.root),
+      adapters: [
+        { name: "north", version: 3 },
+        { name: "south", version: 1 },
+        { name: "cloud", version: 1 },
+      ],
+      listKeys: [key.line],
+      shippedList,
+    }),
+  );
+  const seam = accountsForWork(root);
+
+  // ---- the rest of the composition root ----
+  value(
+    registerClassResolver(ops, async (presented) =>
+      presented === SCHEDULER
+        ? {
+            ok: true,
+            value: { caller: actor("machine:scheduler"), class: "scheduler", actsFor: null, session: null },
+          }
+        : credentials.resolver(presented),
+    ),
+  );
+  value(registerSightProducer(ops, authority.sight));
+  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerKeepAway(authority.root, keepAwayReader(root)));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  value(registerQuestionCheck(credentials.root, async (_ctx, item) => item === QUESTION));
+  const desk = value(
+    bindOpsPackage(ops, {
+      name: value(parsePackageName("@civicsmith/desk")),
+      scope: "head",
+      tables: [],
+      idKinds: [],
+      dependsOn: [AUTHORITY_PACKAGE, CREDENTIALS_PACKAGE, INSTANCE_PACKAGE, AI_ACCOUNTS_PACKAGE].map((one) => one.name),
+    }),
+  );
+  await startScheduler(scheduler);
+
+  const admit = async (credential: unknown): Promise<CallContext> => value(await admitCaller(ops, credential));
+  async function act<A, T extends JsonValue, C extends string, N extends Nature>(
+    credential: unknown,
+    op: Op<A, T, C, N>,
+    args: A,
+  ): Promise<Outcome<Answer<T, N>, string>> {
+    return call(desk, await admit(credential), op, args) as Promise<Outcome<Answer<T, N>, string>>;
+  }
+  async function done<A, T extends JsonValue, C extends string>(
+    credential: unknown,
+    op: Op<A, T, C, "authored">,
+    args: A,
+  ): Promise<T> {
+    return (value(await act(credential, op, args)) as { readonly written: T }).written;
+  }
+  async function look<A, T extends JsonValue, C extends string>(
+    credential: unknown,
+    op: Op<A, T, C, "look">,
+    args: A,
+  ): Promise<T> {
+    return value(await act(credential, op, args)) as T;
+  }
+
+  const signedIn = async (handle: string) => (await done(undefined, signIn, { handle, password: PASSWORD })).session;
+  if (options.session === undefined) {
+    value(installClaim(authority.root, ONE_TIME));
+    await done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+  }
+  /** The founder, an administrator. */
+  let fay = options.session ?? (await signedIn("fay"));
+
+  async function member(handle: string): Promise<string> {
+    const made = await done(fay, inviteMember, {
+      cover: `cover of ${handle}` as Cover,
+      capabilities: ["contribute", "create_projects"],
+    });
+    await done(undefined, enroll, { invitation: made.secret, handle, password: PASSWORD });
+    return signedIn(handle);
+  }
+  const project = async (owner: string, called: string, sight: ProjectSight = "discoverable"): Promise<ProjectId> =>
+    (await done(owner, createProject, { name: called as ProjectName, sight })).project;
+  async function join(where: ProjectId, owner: string, handle: string, session: string) {
+    await done(owner, inviteToProject, { project: where, member: actor(handle) });
+    await done(session, joinProject, { project: where });
+  }
+
+  /** Connects an account by a key and turns it on, unless a case says otherwise. */
+  async function account(
+    session: string,
+    owner: OwnerGiven,
+    given: {
+      readonly plan?: AiPlanId;
+      readonly name?: string;
+      readonly given?: ConnectionGiven;
+      readonly told?: readonly Recipient[];
+      readonly on?: boolean;
+    } = {},
+  ): Promise<AiAccount> {
+    const made = await done(session, connectAccount, {
+      owner,
+      plan: given.plan ?? KEYS,
+      name: given.name ?? "An account",
+      password: PASSWORD,
+      given: given.given ?? { way: "key", key: PLANTED },
+      told: given.told ?? [NORTH],
+    });
+    return given.on === false ? made : done(session, switchAccount, { account: made.account, on: true });
+  }
+
+  /** A run's bearer for a member, over a question or a project. */
+  async function assistant(session: string, over?: ProjectId): Promise<string> {
+    const credential = await done(session, mintAiCredential, { principal: "self", scope: "look", days: 30 });
+    const run = await done(session, openRun, {
+      credential: credential.id,
+      context: over === undefined ? { kind: "question", item: QUESTION } : { kind: "project", item: over },
+    });
+    return value(runBearers(credentials.root).issue(run.id)).bearer;
+  }
+
+  let acts = 0;
+  /** What a member's own question asks for, changed as a case says. */
+  const asked = (who: string, change: Partial<UseAsked> = {}): UseAsked => {
+    acts += 1;
+    return {
+      for: actor(who),
+      act: `act-${acts}`,
+      part: "ask",
+      use: change.part ?? "ask",
+      project: null,
+      agreed: [],
+      instead: null,
+      room: { tokens: 1000, calls: 2 },
+      ...change,
+    } as UseAsked;
+  };
+  const choose = async (session: unknown, ask: UseAsked) => seam.choose(await admit(session), ask);
+
+  let calls = 0;
+  /** A call reported under a hold, changed as a case says. */
+  const made = (hold: UseHoldId, change: Partial<CallMade> = {}): CallMade => {
+    calls += 1;
+    return {
+      hold,
+      call: `call-${calls}`,
+      at: at(now),
+      metered: { input: 100, output: 50, cache_read: null, cache_write: null, cache_write_long: null, search: null },
+      cost: null,
+      answeredBy: null,
+      ended: "answered",
+      charged: "account",
+      ...change,
+    };
+  };
+  /** Chooses for a member's question, makes one call and ends the step. */
+  async function used(session: string, who: string, change: Partial<CallMade> = {}, ask: Partial<UseAsked> = {}) {
+    const chosen: Chosen = value(await choose(session, asked(who, ask)));
+    value(seam.count(made(chosen.hold, change)));
+    seam.end(chosen.hold);
+    return chosen;
+  }
+
+  /** Everything this package's tables hold, as text. */
+  const everything = (): string =>
+    JSON.stringify(
+      AI_ACCOUNTS_PACKAGE.tables.map((table) => [table.name, value(read(own, sql`SELECT * FROM ${table}`))]),
+      (_key, held) => (typeof held === "bigint" ? String(held) : held),
+    );
+
+  /** Alters rows as no call through a contract does: a setting that no longer reads, and what is sealed. */
+  function spoil(what: "keep_away" | "sealed"): void {
+    const [where, by, from] =
+      what === "keep_away"
+        ? ([own, AI_ACCOUNTS_PACKAGE, "team_setting"] as const)
+        : ([credentialsStore, CREDENTIALS_PACKAGE, "sealed_secrets"] as const);
+    const table = by.tables.find((one) => String(one.name) === from);
+    assert.ok(table !== undefined);
+    const statement =
+      what === "keep_away"
+        ? sql`UPDATE ${table} SET value = ${"{"} WHERE name = ${"kept_away"}`
+        : sql`UPDATE ${table} SET subject = ${"another"}`;
+    const producedBy = { component: by.name, version: "0" };
+    value(
+      transact(where, { producedBy, actor: actor("intruder") }, (tx) => {
+        value(run(tx, statement));
+        return { ok: true, value: true } as const;
+      }),
+    );
+  }
+
+  return {
+    spoil,
+    get fay() {
+      return fay;
+    },
+    /** Passes longer than a session lasts unused, and signs the founder in again. */
+    later: async (ms: number) => {
+      now += ms;
+      fay = await signedIn("fay");
+    },
+    ops,
+    root,
+    seam,
+    keys,
+    gateway,
+    provider,
+    published,
+    key,
+    sent,
+    service,
+    tests,
+    admit,
+    act,
+    done,
+    look,
+    member,
+    signedIn,
+    project,
+    join,
+    account,
+    assistant,
+    asked,
+    choose,
+    made,
+    used,
+    everything,
+    suggests: suggestionsReader(root),
+    kept: keepAwayReader(root),
+    scheduler: SCHEDULER,
+    now: () => now,
+    pass: (ms: number) => {
+      now += ms;
+    },
+    alarm: () => alarm,
+    /** Passes time and fires the alarm. */
+    fire: async (after = 0) => {
+      now += after;
+      const report = await fire(scheduler);
+      assert.deepEqual(report.threw, []);
+      return report.ran.map(String);
+    },
+    /** What is sealed for this package and not destroyed. */
+    sealed: (): readonly SealedSecret[] => sealedSecrets(secrets).filter((secret) => secret.destroyed === null),
+    purge: async (bundle: ProjectId) => value(await purge(store, name, { form: "bundle", bundle })),
+    /** Deactivates a member, by the founder. */
+    leave: (handle: string) => done(fay, deactivateMember, { member: actor(handle), reason: null }),
+    place: (one: AiAccount): KeyPlace => {
+      assert.ok(one.place !== null);
+      return one.place;
+    },
+  };
+}
