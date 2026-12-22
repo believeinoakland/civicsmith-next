@@ -8,6 +8,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  CitationRefused,
   DocumentId,
   DocumentUnknown,
   EntityId,
@@ -20,6 +21,7 @@ import type {
   SpaceUnknown,
   TextMalformed,
 } from "../contract.ts";
+import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdentifier } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldEntity, identifierOf } from "./registry.ts";
@@ -88,7 +90,13 @@ export async function addIdentifierRun(
   given: unknown,
 ): Answer<
   { readonly entity: EntityId; readonly identifier: SchemeIdentifier },
-  ArgumentsMalformed | DocumentUnknown | EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld
+  | ArgumentsMalformed
+  | CitationRefused
+  | DocumentUnknown
+  | EntityUnknown
+  | SpaceUnknown
+  | IdentifierUnrecognized
+  | IdentifierHeld
 > {
   const args = parseAddIdentifier(given);
   if (!args.ok) return args;
@@ -97,6 +105,9 @@ export async function addIdentifierRun(
   const basis = passageOrNone(args.value.basis);
   if (period === undefined || basis === undefined) return refuse("arguments_malformed");
   if (basis !== null && !state.sees(ctx, basis.document as DocumentId)) return refuse("document_unknown");
+  const judged = await judgeCited(state, ctx, [basis]);
+  if (!judged.ok) return judged;
+  const unchecked = judged.value[0] === true ? 1 : 0;
   type Code = EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld;
   type Added = { readonly entity: EntityId; readonly identifier: SchemeIdentifier };
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx): Outcome<Added, Code> => {
@@ -117,11 +128,14 @@ export async function addIdentifierRun(
     const cited = basis === null ? null : canonicalJson(basis as unknown as JsonValue);
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
     );
     return accept({
       entity,
-      identifier: identifierOf({ space: recognized.space, normal: recognized.normal, valid, basis: cited }, () => true),
+      identifier: identifierOf(
+        { space: recognized.space, normal: recognized.normal, valid, basis: cited, unchecked },
+        () => true,
+      ),
     });
   });
 }

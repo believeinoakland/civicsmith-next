@@ -1,7 +1,7 @@
-// Starting analysis: the calculation registered as a row kind with `kernel/record` and as a record type with
-// `kernel/dimension`, its three consumers with `kernel/scheduler`, every op provided, and its handle made.
+// Starting analysis: the calculation registered as a row kind with `kernel/record`, and as a record type and to a
+// search with `kernel/dimension`, its three consumers with `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
-import type { JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
   type DryRunMismatch,
@@ -25,6 +25,7 @@ import {
 } from "./calculations.ts";
 import { declareTableRun, readTableRun, tableValidOnRun } from "./datasets.ts";
 import * as D from "./declare.ts";
+import { CALCULATION_TYPE, findDeclaration } from "./find.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -49,9 +50,6 @@ type Run = (
   given: unknown,
 ) => Promise<Outcome<JsonValue, string, OffendingItems>>;
 
-/** The record type a calculation is cited and graded as. */
-const CALCULATION_TYPE = "calculation" as ObjectTypeName;
-
 /** Takes what analysis is given and starts it. A calculation is a row kind whose resolver answers it only to a call
  *  that may see it whole, so a leg citing one resolves only for who may see every input it names. Each handler marks
  *  analysis as serving, closing its slot, and runs its op's parser first. */
@@ -73,6 +71,7 @@ export function startAnalysis(
     recordTypes: [CALCULATION_TYPE],
     relationshipKinds: [],
     neighbours: null,
+    find: findDeclaration(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   for (const consumer of [patternsConsumer(state), ingestConsumer(state), stalenessConsumer(state)]) {

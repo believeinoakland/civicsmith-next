@@ -1,0 +1,192 @@
+// The readers authority gives other packages, in workerd: the project fence, a project's owners, the caller's position,
+// every project for the scheduler, who keeps custody, and whether the caller is the founder.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  agreeOwner,
+  custodyReader,
+  deactivateMember,
+  deactivateProject,
+  endorseAdministrator,
+  founderReader,
+  inviteToProject,
+  type ProjectId,
+  positionReader,
+  projectFence,
+  projectLister,
+  projectReader,
+  type Remark,
+  removeParticipant,
+  setProjectSight,
+  stepDown,
+} from "../../contract.ts";
+import { actor, PASSWORD, refusedWith, value, world } from "./support.ts";
+
+const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
+const reason = "agreed at the meeting" as Remark;
+
+/** A copy with the founder `fay`, and the members `ann` (who creates projects), `bea` and `cal`; `ann`'s hidden
+ *  project, which `bea` has joined and `cal` is invited to; and her discoverable one, which nobody else is in. */
+async function team(state: DurableObjectState) {
+  const w = world(state);
+  await w.founded();
+  await w.member("ann", ["contribute", "create_projects"]);
+  await w.member("bea");
+  await w.member("cal");
+  const hidden = await w.project("ann", "Hidden", null);
+  await w.joined(hidden, "ann", "bea");
+  await w.done("session:ann", inviteToProject, { project: hidden, member: actor("cal") });
+  const open = await w.project("ann", "Open", "discoverable");
+  return { w, hidden, open };
+}
+
+export const Cases = casesObject({
+  // canon:6c8cbn — A project is discoverable or hidden, and nothing else
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "the fence is open for a project the caller sees in full or could find, and fenced for a hidden one as for no project":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const fence = projectFence(w.root);
+      const judged = async (credential?: string) => {
+        const ctx = await w.admit(credential);
+        return [hidden, open, NOWHERE].map((project) => fence(ctx, project));
+      };
+      for (const credential of ["session:ann", "session:bea", "scheduler", "operator", `ai:bea:project:${hidden}`])
+        assert.deepEqual(await judged(credential), ["open", "open", "fenced"], credential);
+      // The founder administers; an invited member sees only the skeleton; an assistant over a question sees no project.
+      for (const credential of ["session:fay", "session:cal", "ai:bea:question:QUES-2026-abcdefgh12345678", "ai-team"])
+        assert.deepEqual(await judged(credential), ["fenced", "open", "fenced"], credential);
+      assert.deepEqual(await judged(), ["fenced", "fenced", "fenced"], "nobody outside the team learns of a project");
+      const cal = await w.admit("session:cal");
+      await w.done("session:ann", setProjectSight, { project: open, sight: "hidden", reason: null });
+      assert.equal(fence(cal, open), "fenced", "the setting is read at each call of the fence");
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  "a project kept from AI is fenced to an assistant though anyone could find it, and all are while the limit is unread":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const fence = projectFence(w.root);
+      const run = await w.admit(`ai:bea:project:${hidden}`);
+      const bea = await w.admit("session:bea");
+      assert.equal(fence(run, open), "open");
+      w.limit.away = { team: false, projects: [open] };
+      assert.equal(fence(run, open), "fenced");
+      assert.equal(fence(run, hidden), "open");
+      assert.equal(fence(bea, open), "open", "a member is not touched");
+      for (const away of [null, { team: true, projects: [] }]) {
+        w.limit.away = away;
+        assert.deepEqual([fence(run, open), fence(run, hidden)], ["fenced", "fenced"]);
+      }
+    },
+
+  // canon:8xk4ea — Ownership is a set of joined participants
+  // canon:vabm8t — The rescue needs every owner inactive, never just one
+  "a project's owners are read with those still active, and an id that names no project has none to read": async (
+    state,
+  ) => {
+    const { w, hidden } = await team(state);
+    const owners = projectReader(w.root);
+    assert.deepEqual(owners(hidden), { owners: ["ann"], active: ["ann"] });
+    await w.done("session:ann", agreeOwner, { project: hidden, member: actor("bea"), reason });
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    assert.deepEqual(owners(hidden), { owners: ["ann", "bea"], active: ["bea"] });
+    for (const id of [NOWHERE, "QUES-2026-abcdefgh12345678" as Id<string>]) assert.equal(owners(id), null);
+  },
+
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+  "a position is what the caller takes part as, so custody of a discoverable project is no position in it": async (
+    state,
+  ) => {
+    const { w, hidden, open } = await team(state);
+    const position = positionReader(w.root);
+    const judged = async (credential?: string) => {
+      const ctx = await w.admit(credential);
+      return [hidden, open, NOWHERE].map((project) => position(ctx, project));
+    };
+    assert.deepEqual(await judged("session:ann"), ["owner", "owner", null]);
+    assert.deepEqual(await judged("session:bea"), ["joined", "uninvited", null]);
+    assert.deepEqual(await judged("session:cal"), ["invited", "uninvited", null]);
+    const fay = await w.admit("session:fay");
+    assert.ok(fay.sight.projects.includes(open), "her sight holds it in full");
+    assert.deepEqual(await judged("session:fay"), ["uninvited", "uninvited", null]);
+    for (const credential of ["scheduler", "operator"])
+      assert.deepEqual(await judged(credential), ["uninvited", "uninvited", null], credential);
+    // canon:86wenk — An AI credential sees no more than the one it acts for
+    assert.deepEqual(await judged(`ai:ann:project:${hidden}`), ["joined", null, null], "never its member's ownership");
+    assert.deepEqual(await judged(`ai:fay:project:${open}`), [null, null, null]);
+    assert.deepEqual(await judged("bare:ann"), [null, null, null]);
+    assert.deepEqual(await judged(), [null, null, null]);
+    const dan = await w.member("dan");
+    assert.deepEqual(await judged(`session:${dan}`), [null, "uninvited", null]);
+    // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+    const bea = await w.admit("session:bea");
+    await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
+    assert.equal(position(bea, hidden), null);
+  },
+
+  // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+  // canon:m3nb22 — A count is a disclosure
+  "the scheduler alone pages through every project, hidden and closed ones included": async (state) => {
+    const { w, hidden, open } = await team(state);
+    const list = projectLister(w.root);
+    const closed = await w.project("ann", "Closed", null);
+    await w.done("session:ann", deactivateProject, { project: closed, reason: null });
+    const clock = await w.admit("scheduler");
+    const every = [hidden, open, closed].sort();
+    const first = value(list(clock, null, 2));
+    assert.deepEqual(first, {
+      projects: every.slice(0, 2).map((project) => ({ project, active: project !== closed })),
+      limit: 2,
+      more: true,
+      after: every[1],
+    });
+    const rest = value(list(clock, first.after, 2));
+    assert.deepEqual([rest.projects.map((p) => p.project), rest.more], [every.slice(2), false]);
+    assert.deepEqual(value(list(clock, every[2] ?? null, 10_000)), {
+      projects: [],
+      limit: 500,
+      more: false,
+      after: null,
+    });
+    for (const credential of ["session:fay", "operator", `ai:ann:project:${hidden}`, undefined])
+      refusedWith(list(await w.admit(credential), null, 2), "not_the_scheduler", credential);
+    for (const limit of [0, -1, 1.5, Number.NaN]) assert.throws(() => list(clock, null, limit), TypeError);
+  },
+
+  "custody is read as it stands: the active administrators, and the founder, who may administer no longer": async (
+    state,
+  ) => {
+    const w = world(state);
+    const custody = custodyReader(w.root);
+    assert.deepEqual(custody(), { administrators: [], founder: null }, "before the claim");
+    await w.founded();
+    await w.member("gus");
+    assert.deepEqual(custody(), { administrators: ["fay"], founder: "fay" });
+    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
+    assert.deepEqual(custody(), { administrators: ["fay", "gus"], founder: "fay" });
+    await w.done("session:fay", stepDown, { password: PASSWORD });
+    assert.deepEqual(custody(), { administrators: ["gus"], founder: "fay" });
+    await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
+    assert.deepEqual(custody(), { administrators: ["gus"], founder: null });
+  },
+
+  // canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+  "only the founder's own active session is the founder": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("gus");
+    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
+    const founder = founderReader(w.root);
+    const fay = await w.admit("session:fay");
+    assert.equal(founder(fay), true);
+    for (const credential of ["session:gus", "ai:fay", "bare:fay", "operator", "scheduler", undefined])
+      assert.equal(founder(await w.admit(credential)), false, credential);
+    await w.done("session:fay", stepDown, { password: PASSWORD });
+    assert.equal(founder(fay), true, "whether or not she administers");
+    await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
+    assert.equal(founder(fay), false);
+  },
+});

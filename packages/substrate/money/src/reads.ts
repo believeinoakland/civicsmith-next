@@ -1,9 +1,10 @@
 // The reads of facts: one fact with its adjustments beside it, an entity's facts, the facts read from a passage, and
 // for the packages above, one fact and a party's facts. Every read answers facts the call may see, never a total.
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { extentCovers, readExtent } from "@civicsmith/found-passages";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import type {
   AccountingPeriod,
   FactRead,
@@ -136,13 +137,12 @@ export async function moneyOfRun(
   });
 }
 
-/** Whether a fact's passage lies in the one asked: the same document, and the whole document asked or the same
- *  extent. A narrower extent within another is not placed until passages can be compared. */
-function liesIn(source: FactSource, asked: { readonly document: string; readonly extent: JsonValue }): boolean {
+/** Whether a fact's passage lies in the one asked: of the same document, and the same extent or one inside it. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+function liesIn(source: FactSource, asked: CitedPassage): boolean {
   if (!("passage" in source) || source.passage.document !== asked.document) return false;
-  const extent = asked.extent as { readonly kind?: unknown };
-  if (extent.kind === "document") return true;
-  return canonicalJson(source.passage.extent as JsonValue) === canonicalJson(asked.extent);
+  const [outer, inner] = [readExtent(asked.extent), readExtent(source.passage.extent)];
+  return outer.ok && inner.ok && extentCovers(outer.extent, inner.extent);
 }
 
 /** The standing facts whose source lies in a passage, for the slice that reads documents. */
@@ -162,7 +162,7 @@ export async function factsFromPassageRun(
   if (!state.sees(ctx, asked.document)) return refuse("passage_unknown");
   const ids = state
     .rows(sql`SELECT * FROM ${FACT} WHERE source_document = ${asked.document} ORDER BY id`)
-    .filter((row) => liesIn(json<FactSource>(row.source), asked as never))
+    .filter((row) => liesIn(json<FactSource>(row.source), asked))
     .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
     .map((row) => text(row.id) as MoneyFactId);
   return accept({ facts: ids.slice(0, limit), more: ids.length > limit });

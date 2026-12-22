@@ -157,19 +157,25 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what obligations is given; registers its relationship kinds with `kernel/dimension` (`owes`, `owed_to` and
  *  `holds_power`, evidenced and graded; `met_by` and `used_in`, derived, each re-derived on request; hub bound 1,000)
- *  and its read, so an office's powers are walked by the one exploration; registers its obligations with
- *  `kernel/record` as a row kind, held to a call only where the call may see what it rests on, and keeps at its one
- *  write site the rules the record's gate keeps for a bundle (one home for an obligation, no amount held on one, a
- *  transition never rewritten, "in force" never stored), since a row never passes the gate; registers the consumer
- *  `obligation-transitions` with `kernel/scheduler` (it derives each adopted obligation's occurrences as of the
- *  firing's instant within its budget and appends a transition only where the state differs from the last recorded,
- *  idempotently; an event trigger's events it reads through `substrate/time`'s `eventsConcerning`, the first
- *  `EVENTS_CONCERNING_MAX` of the kind concerning the trigger's entity by their whens, undated last, so an event past
- *  that cut gets no transition, no "Noticed" and no live deadline from it, while members' reads, paged by window, still
- *  derive it, and `occurrencesOf` states the cut as `transitions` unread); registers its work kinds (a proposed obligation, a proposed power) with `kernel/work`; provides every op
- *  below; and returns the handle, or refuses. Called once, at startup. */
+ *  and its read, so an office's powers are walked by the one exploration, and with its record type, `obligation`, what
+ *  it answers to a search under its own sight, over each obligation's current version: the fields it declares there;
+ *  the words of the act, the clause named, the source and the exceptions; the entities it names; the documents it rests
+ *  on, its source's among them; the days it stands, from its adoption to its withdrawal, a withdrawn one answered with
+ *  that date; and which obligations cite a passage in their own right. One look goes through at most 1,000 obligations
+ *  the call may see, and says so where it was cut; registers its obligations with `kernel/record` as a row kind, held
+ *  to a call only where the call may see what it rests on, and keeps at its one write site the rules the record's gate
+ *  keeps for a bundle (one home for an obligation, no amount held on one, a transition never rewritten, "in force"
+ *  never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with
+ *  `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant within its budget
+ *  and appends a transition only where the state differs from the last recorded, idempotently; an event trigger's
+ *  events it reads through `substrate/time`'s `eventsConcerning`, the first `EVENTS_CONCERNING_MAX` of the kind
+ *  concerning the trigger's entity by their whens, undated last, so an event past that cut gets no transition, no
+ *  "Noticed" and no live deadline from it, while members' reads, paged by window, still derive it, and `occurrencesOf`
+ *  states the cut as `transitions` unread); registers its work kinds (a proposed obligation, a proposed power) with
+ *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:6jqt37 — Whether an obligation is in force is derived, never stored
 export const startObligations: (
@@ -240,8 +246,18 @@ export const registerOccurrenceEvidence: (
   source: OccurrenceEvidence,
 ) => Outcome<true, SlotClosed | SourceNameTaken> = registerOccurrenceEvidenceImpl;
 
-/** What a trigger source is asked: the obligation, and the inclusive local days of the window derived over. */
-export type TriggerAsk = { readonly obligation: ObligationId; readonly from: string; readonly to: string };
+/** What a trigger source is asked: the obligation; the inclusive local days of the window derived over; and, where a
+ *  recorded change of an occurrence's state is judged, the reference of the one item that change was recorded from
+ *  (`null` otherwise). Asked for one item, the source answers that item whatever its date is now, or none where the
+ *  call may not see it, and the window, which is then every day, narrows nothing: an item's date may have moved since
+ *  the change was recorded. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export type TriggerAsk = {
+  readonly obligation: ObligationId;
+  readonly from: string;
+  readonly to: string;
+  readonly ref: Id<string> | null;
+};
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
  *  placed nowhere) and its label. */
@@ -251,8 +267,8 @@ export type TriggerItem = {
   readonly label: string | null;
 };
 
-/** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or refuses
- *  with its owner's code. */
+/** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or the one
+ *  item asked for, or refuses with its owner's code. */
 export type TriggerSource = (ctx: CallContext, ask: TriggerAsk) => Outcome<readonly TriggerItem[], ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what a trigger of kind `source` reads; one per
@@ -285,8 +301,9 @@ export const registerProceedingReader: (
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. An obligation, a match, a transition or a use's link naming a hypothesis anywhere is
- *  refused (`HypothesisCited`); until the test is filled, every such write is refused (`HypothesesUnreadable`). */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. An obligation, a match, a
+ *  transition or a use's link naming a hypothesis anywhere is refused (`HypothesisCited`); until the test is filled,
+ *  every such write is refused (`HypothesesUnreadable`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (obligations: Obligations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -446,11 +463,26 @@ export type ObligationFields = {
   readonly focus: Id<string> | null;
 };
 
-/** One version of an obligation: its number (1 is its adoption), its fields, the reason for a revision (`null` for
- *  the first), who made it and when. Every version is kept. */
+/** A passage admitted though the record could not tell, when it was cited, whether it lies within its document: the
+ *  passage, and that this is undetermined, at the level of content, since the record's passage reader could not tell.
+ *  Never read as lying within, nor as not. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type PassageUndetermined = {
+  readonly passage: CitedPassage;
+  readonly within: "undetermined";
+  readonly level: "content";
+  readonly why: "reader_cannot_tell";
+};
+
+/** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
+ *  record could not place when each was first cited (none where it could place every one), with, on the first version of
+ *  one adopted from a proposal, the passage the proposal was read from where it could not be placed; the reason for a
+ *  revision (`null` for the first), who made it and when. Every version is kept. */
 export type ObligationVersion = {
   readonly version: number;
   readonly fields: ObligationFields;
+  readonly passagesUndetermined: readonly PassageUndetermined[];
   readonly reason: string | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -536,8 +568,14 @@ export type PortionUnknown = "portion_unknown";
 export type ClauseUnknown = "clause_unknown";
 /** A norm committed to is named for a source other than a contract's clause. */
 export type CommitmentRefused = "commitment_refused";
-/** A passage lies in no document the call's sight may see. */
+/** A passage lies in no document the call's sight may see, or its document does not hold it. */
 export type PassageUnknown = "passage_unknown";
+/** A document newly cited, for a passage or as the matter, is not released for use; the detail names it. What was cited
+ *  before its release was withdrawn stays held and read, and a revision may keep it. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type DocumentNotInUse = "document_not_in_use";
+/** No passage can be judged yet: the record has no passage reader. */
+export type PassagesUnreadable = "passages_unreadable";
 /** An event named is unknown, or the call's sight may not see it. */
 export type EventUnknown = "event_unknown";
 /** A money fact cited is not held, or the call's sight may not see it. */
@@ -574,8 +612,12 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  `clauseAt`), its obligor to be one who may owe it (an office or a body, a body acting for one through a line
  *  `substrate/organisations` holds or a source its public body issued, a person only under a held law or order, unless
  *  the norms core answers that it does not bind them; where it answers undetermined, the default for a law, the
- *  obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with
- *  why), its trigger to be readable, and no field to hold an amount. Written at one site, checked at the record's gate. */
+ *  obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with why),
+ *  its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
+ *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
+ *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 // canon:bkq93g — There is one obligation object, and no second home for the same idea exists anywhere
 // canon:t9agf2 — Law, courts and time attach to an obligation without a new object; money and events supply facts it cites or is matched to
@@ -596,6 +638,8 @@ export const declareObligation: Op<
   | ClauseUnknown
   | CommitmentRefused
   | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
   | FactUnknown
   | AmountHeld
   | RecurrenceMalformed
@@ -612,7 +656,8 @@ export const declareObligation: Op<
  *  whole is checked again as at its declaration, and every earlier version is kept. The obligor is judged again on
  *  the day of the revision too, so a person's obligation under a law the norms core has since answered is a benchmark
  *  for them is refused `obligor_refused` whatever the revision changes; it can be withdrawn, or revised to name
- *  another obligor. */
+ *  another obligor. A passage or a matter's document the version before cites already is not asked of the record again:
+ *  only a new citation is. */
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
   { readonly obligation: ObligationId; readonly version: number },
@@ -631,6 +676,8 @@ export const reviseObligation: Op<
   | ClauseUnknown
   | CommitmentRefused
   | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
   | FactUnknown
   | AmountHeld
   | RecurrenceMalformed
@@ -1147,15 +1194,30 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
+/** An obligations proposal held and not yet decided: what every open proposal says, and those of the passages it cites or
+ *  was read from that the record could not place when it was sent (none where it could place every one). */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
+  readonly passagesUndetermined: readonly PassageUndetermined[];
+};
+
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A source still a proposal in the norms is held only as a proposal here, and its uptake
- *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. */
+ *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. The passages it cites are
+ *  asked of the record as a declaration's are, one it cannot place stated with the open proposal, and again when it is
+ *  taken up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | PassageUnknown | NormUnknown | ClauseUnknown | EntityUnknown,
+  | ArgumentsMalformed
+  | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
+  | NormUnknown
+  | ClauseUnknown
+  | EntityUnknown,
   "propose"
 > = proposeToObligationsImpl;
 
@@ -1167,7 +1229,7 @@ export const proposeToObligations: Op<
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openObligationsProposals: Op<
   OpenProposalsAsked,
-  Page<OpenProposal<ObligationsProposal>>,
+  Page<OpenObligationsProposal>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openObligationsProposalsImpl;
@@ -1198,6 +1260,8 @@ export const acceptObligationsProposal: Op<
   | ClauseUnknown
   | CommitmentRefused
   | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
   | FactUnknown
   | AmountHeld
   | RecurrenceMalformed

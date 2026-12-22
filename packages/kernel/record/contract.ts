@@ -28,6 +28,8 @@ import type {
   BoundStore,
   Clock,
   EveryScopeDeclaration,
+  ExpungeGround,
+  GroundIncomplete,
   PackageDeclaration,
   PackageName,
   Randomness,
@@ -43,10 +45,13 @@ import {
   cascade as cascadeImpl,
   recordReevaluation as recordReevaluationImpl,
 } from "./src/cascade.ts";
+import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
 import { registerCheck as registerCheckImpl } from "./src/checks.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
+import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
 import {
   readFile as readFileImpl,
+  readOwnFile as readOwnFileImpl,
   registerFileReferences as registerFileReferencesImpl,
 } from "./src/file-references.ts";
 import { focusOf as focusOfImpl, registerFocusReader as registerFocusReaderImpl } from "./src/focus.ts";
@@ -65,6 +70,7 @@ import {
   registerProjectReader as registerProjectReaderImpl,
   registerTeamReader as registerTeamReaderImpl,
 } from "./src/kernel.ts";
+import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
 import {
   openProjector as openProjectorImpl,
   projectedBundle as projectedBundleImpl,
@@ -74,7 +80,6 @@ import {
   annotationsOf as annotationsOfImpl,
   bundleHistory as bundleHistoryImpl,
   changesAfter as changesAfterImpl,
-  changesForProjection as changesForProjectionImpl,
   dependentsOf as dependentsOfImpl,
   readBundle as readBundleImpl,
 } from "./src/reads.ts";
@@ -109,9 +114,9 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  commit); base coherence; and a mechanical write changing only its operation's fields. Required edges, being a
  *  type's, are checks its owner registers. Every guarantee the store states about a bundle is enforced here, on the
  *  write side, whatever gate the producing surface ran first. Every registration (packages, the team reader, the
- *  project reader, the use reader, the passage reader, the readers of a type's files' references and of its focus, the
- *  projector, checks, audit checks, edge kinds, row kinds and mechanical operations) is made at startup: once the
- *  record has served a read or a write, one is a defect and throws. */
+ *  project reader, the use reader, the passage reader, the newer documents' reader, the readers of a type's files'
+ *  references and of its focus, the projector, checks, audit checks, edge kinds, row kinds and mechanical operations)
+ *  is made at startup: once the record has served a read or a write, one is a defect and throws. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -124,10 +129,11 @@ export const createRecord: (clock: Clock, randomness: Randomness) => RecordKerne
 
 /** What the record declares to the store, which the composition root binds with `bindEveryScope`: its name, its one
  *  set of tables (bundles, their versions and texts, edges, annotations, deletions, the change feed and the key its
- *  positions are read under, the restrictions of team-wide bundles and their releases, and the ids of the bundles held
- *  and of those a purge cleared), kept in each scope, and no id kind. A purge clears them all but the key and the ids
- *  it cleared, which hold no content: a reader of the feed then keeps its place, and a projection learns what to drop.
- *  The handles that binding returns are the ones `bindRecordPackage` takes. */
+ *  positions are read under, the cascades set off, the restrictions of team-wide bundles and their releases, and the
+ *  ids of the bundles held and of those a purge cleared), kept in each scope, and no id kind. A purge clears them all
+ *  but the key and the ids it cleared, which hold no content: a reader of the feed then keeps its place, and a
+ *  projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, which name it alone,
+ *  for the scopes still to replay them. The handles that binding returns are the ones `bindRecordPackage` takes. */
 // canon:s12nnt — The record keeps one set of bundle tables in each scope
 export const RECORD_PACKAGE: EveryScopeDeclaration = RECORD_PACKAGEImpl;
 
@@ -288,18 +294,52 @@ export const registerPassageReader: (
   reader: PassageReader,
 ) => Outcome<true, PassageReaderRegistered> = registerPassageReaderImpl;
 
-/** What a passage read answers: the document, the version judged (the one it was cited from, or the live one), whether
- *  that version holds the extent (`null` for cannot tell), and the document's newest capture later than the version
- *  judged with whether it holds the extent, or `null` while none is held. A capture is a live version written by a
- *  revision or an accretion that changed the files of the live version before it, or which of them is the captured
- *  original; a state change, a re-evaluation or a migration captures nothing. A newer capture not released for use is
- *  named and not read: whether it holds the extent is `null`. */
+/** Answers the documents captured at the address of the document given, or through an archive of that address, after
+ *  it, newest first; none where its address's history was read and holds no later one; or `null` when that history
+ *  cannot be read. Each capture of an address with different bytes is a document of its own, so a later version of the
+ *  document given is never an answer. Read at each use, never kept by the record, which applies the call's sight to
+ *  what it names. Any other answer, and a throw, is read as `null`. */
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+export type NewerDocumentsReader = (document: Id<string>) => readonly Id<string>[] | null;
+
+/** A reader of newer documents is already registered. */
+export type NewerDocumentsReaderRegistered = "newer_documents_reader_registered";
+
+/** Takes the record kernel and the reader the package that keeps each address's captures offers (`intake/capture`), and
+ *  registers it; there is one. Called once by the composition root, at startup, so a passage's read says whether a
+ *  newer document of its address holds it without the record importing that package. Until one is registered, no
+ *  address's history is read, and no read says that nothing newer is held (`PassageRead.historyRead`). */
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+export const registerNewerDocumentsReader: (
+  record: RecordKernel,
+  reader: NewerDocumentsReader,
+) => Outcome<true, NewerDocumentsReaderRegistered> = registerNewerDocumentsReaderImpl;
+
+/** The newest document captured after another at its address that the call's sight may see: its id, its live version,
+ *  and whether that version holds the passage read (`null` when the passage reader cannot tell, and when the document
+ *  is not released for use, which is named and not read). */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+export type NewerDocument = {
+  readonly document: Id<string>;
+  readonly version: VersionKey;
+  readonly holds: boolean | null;
+};
+
+/** What a passage read answers: the document, the version judged (the one it was cited from, or the live one), whether
+ *  that version holds the extent (`null` for cannot tell), the newest later document of its address (`null` when none
+ *  is named), and whether that address's history was read. Only a `null` with the history read says that the call may
+ *  see no newer capture; a later version of the document itself is none, and is not told of. */
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+// canon:pr6j14 — "No newer version" is said only where the version history was read
 export type PassageRead = {
   readonly document: Id<string>;
   readonly version: VersionKey;
   readonly holds: boolean | null;
-  readonly newer: { readonly version: VersionKey; readonly holds: boolean | null } | null;
+  readonly newer: NewerDocument | null;
+  readonly historyRead: boolean;
 };
 
 /** The passage lies in no document the call's sight may see: no bundle of that id is held where the hold is or in a
@@ -311,9 +351,10 @@ export type PassageUnknown = "passage_unknown";
 /** No passage reader is registered, so no passage can be judged; nothing is answered. */
 export type PassagesUnreadable = "passages_unreadable";
 /** The document is held and the caller may see it, and the version judged is not released for use (`UseReader`), so no
- *  passage of it is read or newly cited; the detail says why, and names the newest later capture as `PassageRead` does,
- *  so that a fact already held on that version still says whether one holds its passage. Judged after the sight, so a
- *  document the caller may not see is refused `passage_unknown`. */
+ *  passage of it is read or newly cited; the detail says why, and names the newest later document of its address, and
+ *  whether that address's history was read, as `PassageRead` does, so that a fact already held on that version still
+ *  says whether a newer capture holds its passage. Judged after the sight, so a document the caller may not see is
+ *  refused `passage_unknown`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 
@@ -321,7 +362,8 @@ export type DocumentNotInUse = "document_not_in_use";
  *  the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
  *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
  *  `readBundle` applies it, a restriction included; then whether the version cited is released for use; then the
- *  passage reader judges that version and, when one is held and released, the newest later capture. A fact already
+ *  passage reader judges that version and, when one is held and released, the newest later document of its address
+ *  (`registerNewerDocumentsReader`), looked for and its sight applied as the document's are. A fact already
  *  held on the document is its owner's to answer, and is not refused for the document's use. A document held in
  *  another project's scope is reached only through a hold opened on that project, and a project-scoped hold not opened
  *  on one reaches none, as `readBundle` does. Writes nothing. */
@@ -338,7 +380,11 @@ export const readPassage: (
   Outcome<
     PassageRead,
     PassageUnknown | PassagesUnreadable | DocumentNotInUse,
-    { readonly heldFor?: ForeignCode | UsesUnreadable; readonly newer?: PassageRead["newer"] }
+    {
+      readonly heldFor?: ForeignCode | UsesUnreadable;
+      readonly newer?: PassageRead["newer"];
+      readonly historyRead?: boolean;
+    }
   >
 > = readPassageImpl;
 
@@ -592,8 +638,8 @@ export type FileReferencesRegistered = "file_references_registered";
 
 /** Takes a package's hold, one of its own bundle types and the reader of what that type's files name, and registers
  *  it; there is one for each type. Called at startup. From then on `readFile` gives a file of the type only to a call
- *  that sees everything the file names. Until one is registered, the type's files other than its document are given
- *  only through its owner's own hold (`FilesUndeclared`). */
+ *  that sees everything the file names. Until one is registered, no file of the type but its document is given, through
+ *  its owner's hold or any other (`FilesUndeclared`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const registerFileReferences: (
@@ -607,8 +653,7 @@ export const registerFileReferences: (
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type FileWithheld = "file_withheld";
-/** The owner of the bundle's type has not said what the type's files name, so none but its document is given through
- *  another package's hold. The owner reads its own, whose names it knows, and answers for what it shows of them. */
+/** The owner of the bundle's type has not said what the type's files name, so none but its document is given. */
 export type FilesUndeclared = "files_undeclared";
 
 /** Takes a package's hold, the call's context, a bundle's id and a path, and returns the inline file's text with its
@@ -628,6 +673,22 @@ export const readFile: (
   { readonly file: InlineFile; readonly text: string },
   BundleUnknown | FileUnknown | FileLarge | FileWithheld | FilesUndeclared
 > = readFileImpl;
+
+/** Takes the hold of the package that owns the bundle's type, the call's context, a bundle's id and a path, and returns
+ *  the inline file's text with its digest, whatever the file names, or refuses. For an owner whose answers leave out,
+ *  name by name, what the call may not see, and whose revisions carry the whole file forward: it returns what the call
+ *  may not see, so the owner never answers its text as it is. It refuses a type whose owner has not said what its files
+ *  name (`registerFileReferences`), as `readFile` does. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const readOwnFile: (
+  hold: RecordHold,
+  ctx: CallContext,
+  bundle: Id<string>,
+  path: string,
+) => Outcome<
+  { readonly file: InlineFile; readonly text: string },
+  BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
+> = readOwnFileImpl;
 
 /** One revision of a bundle, as its history holds it: the version, the version it replaced (or `null` at creation),
  *  how it was written, its actor and the actor's class, its instant, its files, and the path of the one of them stated
@@ -675,14 +736,26 @@ export type Branch = {
   readonly at: Instant;
 };
 
+/** An expunging of a bundle's history (`expungeHistory`), as its tombstone holds it: the version removed (`null` for
+ *  every version), the ground, the member and the instant; never the content. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type ExpungedEntry = {
+  readonly version: VersionKey | null;
+  readonly ground: ExpungeGround;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
- *  `null` while it is live), its release (or `null` while none is recorded), and the position to read the next page
- *  after; or refuses as `readBundle` does, except that a deleted bundle the context may see is answered: a restricted
- *  bundle's history, after its deletion too, is seen only as the bundle was. A release names only the projects the
- *  reader sees. Facts only: why the team has the bundle is answered from what it holds. */
+ *  `null` while it is live), its release (or `null` while none is recorded), what an expunging removed of its history,
+ *  and the position to read the next page after; or refuses as `readBundle` does, except that a deleted bundle the
+ *  context may see is answered, its versions expunged or not: a restricted bundle's history, after its deletion too, is
+ *  seen only as the bundle was. A release names only the projects the reader sees. Facts only: why the team has the
+ *  bundle is answered from what it holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const bundleHistory: (
   hold: RecordHold,
   ctx: CallContext,
@@ -696,6 +769,7 @@ export const bundleHistory: (
     readonly branches: readonly Branch[];
     readonly deletion: DeletionEntry | null;
     readonly release: ReleaseEntry | null;
+    readonly expunged: readonly ExpungedEntry[];
     readonly next: number;
   },
   BundleUnknown
@@ -1083,9 +1157,9 @@ export type BaseUnknown = "base_unknown";
 /** The new version holds no large file at the path of its captured original, as the write states it or as the version
  *  it starts from did. */
 export type CaptureUnknown = "capture_unknown";
-/** The migration names another file as the captured original, or gives that file other bytes: a new capture is a
- *  revision or an accretion, so that every passage cited from an earlier version is told of it. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+/** The migration names another file as the captured original, or gives that file other bytes: a migration captures
+ *  nothing. */
+// canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
 export type CaptureMoved = "capture_moved";
 /** The accretive write changes or removes something already held, or names another file as the captured original. */
 // canon:m3y9mz — Accretive adds need no base check
@@ -1278,8 +1352,9 @@ export type ReasonMissing = "reason_missing";
  *  (`jppjc8` over `gse9ge`'s protection, which the flag keeps): it does not refuse the retirement, which, when every
  *  live citer is out of the caller's sight, lands, and each such citer held where the hold is is flagged in the same
  *  commit, with the cause `source_status` and the retired bundle as its source, so that those who see it re-evaluate
- *  what it rests on. One held in another team-wide scope is not flagged by that commit, as a cascade's dependents held
- *  in another scope are not; its retired citation still reads as retired. */
+ *  what it rests on. One held in another scope is not flagged by that commit, as a cascade's dependents held in another
+ *  scope are not: every retirement in a team-wide scope is kept in the feed of cascades (`cascadesSetOff`), whose
+ *  replay there flags it. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -1362,6 +1437,69 @@ export const deleteBundle: (
   deletion: Deletion,
 ) => Outcome<Deleted, BundleUnknown | TypeNotOwned | ReasonMissing | BaseStale, { readonly live?: VersionKey }> =
   deleteBundleImpl;
+
+// ---- expunging a bundle's history ----
+
+/** Every version the bundle has had, and every annotation it held with its answer. */
+export type EveryVersion = "every";
+
+/** An expunging of a bundle's history asked for: the bundle, the versions to remove, and the ground. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type HistoryExpunging = {
+  readonly bundle: Id<string>;
+  readonly versions: readonly VersionKey[] | EveryVersion;
+  readonly ground: ExpungeGround;
+};
+
+/** What an expunging of a bundle's history answers: the bundle, and the digests of the large files the versions removed
+ *  held that no version left of it holds, whose bytes the caller then removes from the store of captured files, once it
+ *  has seen that no other document is of them (`kernel/store`'s `deleteFile`). */
+export type HistoryExpunged = {
+  readonly landed: "history_expunged";
+  readonly bundle: Id<string>;
+  readonly largeFiles: readonly Sha256Hex[];
+};
+
+/** The expunging is not a member's own act: the context's class is not the interface's. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type ExpungingUnauthored = "expunging_unauthored";
+/** The versions named are none, or one of them is not held of this bundle, which the detail names; or every version was
+ *  asked for, and neither a version nor an annotation of the bundle is left. */
+export type VersionUnknown = "version_unknown";
+/** The live version, or every version of a live bundle, was asked for. A live version is first replaced by a revision,
+ *  and a live bundle first removed by a gated deletion, whose cascade flags what rests on it; the same transaction may
+ *  hold both. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type VersionLive = "version_live";
+/** The bundle is held in the published scope, whose past editions stand; a later edition states the correction. */
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export type EditionsStand = "editions_stand";
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and an expunging, and removes, in that transaction, those versions of the bundle from its history
+ *  with every text no version left holds, leaving a tombstone for each removal; or refuses, and writes nothing. Asked
+ *  for every version, it removes the bundle's annotations and their answers too. What names the bundle and holds none
+ *  of its content stays: its deletion entry with the reason given for it, its restriction and release, which still say
+ *  who sees its history, and its rows of the feeds. An annotation made on a live bundle is not of one version and is
+ *  not removed with one. The caller's own op admits the act and asks first whether a litigation hold covers the bundle,
+ *  which nothing here asks: under a hold the confidential ground waits for its release, and the caller refuses it; the
+ *  other three grounds proceed, and the caller records the hold on the act, for which the tombstone has no place. What
+ *  other packages hold of the bundle each expunges itself, in the same transaction where it is in the same scope. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export const expungeHistory: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  expunging: HistoryExpunging,
+) => Outcome<
+  HistoryExpunged,
+  BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand | GroundIncomplete | VersionUnknown | VersionLive,
+  { readonly version?: VersionKey }
+> = expungeHistoryImpl;
 
 // ---- annotations ----
 
@@ -1544,7 +1682,8 @@ export type ReevaluationFlag = {
  *  team-wide scope, which its commit cannot flag and which it names so that the event is not silent for them, only
  *  those the caller may see; and the project scopes whose dependents it read, which are the hold's own project when the
  *  hold is opened on one and none otherwise: a dependent held in any other project's scope is neither flagged nor
- *  named. */
+ *  named. A cascade set off in a team-wide scope reaches the dependents held in every other scope through the feed that
+ *  keeps it (`cascadesSetOff`). */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Cascaded = {
   readonly flagged: readonly Id<string>[];
@@ -1559,8 +1698,9 @@ export type Cascaded = {
  *  is that the caller may see; a row of a row kind another package registered that its owner's resolver answers held
  *  and seen under the call's context; or any row of a kind the hold's own package registered, which its owner names
  *  whether or not the call sees it, since an act on what the caller sees, or a purge, can leave a moved row seen
- *  through nothing the caller sees. Otherwise it refuses and nothing is flagged. Which cause fits which source is the
- *  caller's to say: the record judges none. */
+ *  through nothing the caller sees. Otherwise it refuses and nothing is flagged. Set off in a team-wide scope, it is
+ *  kept in that scope's feed of cascades in the same commit, whether or not anything was flagged. Which cause fits
+ *  which source is the caller's to say: the record judges none. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
@@ -1572,6 +1712,68 @@ export const cascade: (
   ctx: CallContext,
   event: CascadeEvent,
 ) => Outcome<Cascaded, BundleUnknown> = cascadeImpl;
+
+/** A position in one scope's feed of cascades, read back only for that scope. Positions only increase, and none is
+ *  given again after a purge. */
+export type CascadePosition = Branded<number, "CascadePosition">;
+
+/** A cascade as a team-wide scope's feed keeps it: the scope, its position there, the event and the instant it was set
+ *  off. */
+export type CascadeSetOff = {
+  readonly scope: Exclude<Scope, "project">;
+  readonly position: CascadePosition;
+  readonly event: CascadeEvent;
+  readonly at: Instant;
+};
+
+/** The caller's sight is not every project. A cascade's source may be out of a narrower sight, and one passed over
+ *  would be silent where it was to be replayed. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type CascadesUnsighted = "cascades_unsighted";
+
+/** Takes a package's hold, the call's context, a team-wide scope, a position to read after (`null` for the start) and a
+ *  limit, and returns the cascades set off in that scope, in the order they committed, with the position to read the
+ *  next page after (the one given, when none is returned); or refuses. Every cascade is there, whether or not it
+ *  flagged anything: one set off by `cascade`, by a gated deletion, by an annotation's substantive answer, and by a
+ *  retirement, whose cause is `source_status`. The packages that own what other scopes hold read it from the scheduler,
+ *  each keeping its own position, and replay each one there (`replayCascade`). A cascade set off in a project's scope
+ *  is in no feed: nothing held elsewhere cites into one. */
+// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+// canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+// canon:tnxf4b — The removal of cited material is never silent
+export const cascadesSetOff: (
+  hold: RecordHold,
+  ctx: CallContext,
+  scope: Exclude<Scope, "project">,
+  after: CascadePosition | null,
+  limit: number,
+) => Outcome<
+  { readonly cascades: readonly CascadeSetOff[]; readonly next: CascadePosition | null },
+  CascadesUnsighted
+> = cascadesSetOffImpl;
+
+/** The scope's feed holds no such cascade at that position: it was never there, or a purge of the whole store cleared
+ *  it. */
+export type CascadeUnknown = "cascade_unknown";
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a cascade another scope's feed gave, and flags every bundle held where the hold is with a live or
+ *  severed edge to its source, one hop and no further, as `cascade` would; returns the bundles flagged, or refuses. The
+ *  source, which the feed vouches for, need not be held any longer. A bundle this cascade already flagged is not
+ *  flagged again, re-evaluated since or not, so a replay repeated changes nothing; nor is one that did not cite the
+ *  source when the cascade was set off, created since or revised since to cite it. Where the version it had then was
+ *  expunged, what it cited cannot be told, and it is flagged. Replayed where it was set off it flags nothing, and a
+ *  replay is itself in no feed. */
+// canon:cqpe2q — A cascade flags every direct dependent
+// canon:byg757 — A cascade goes one hop
+// canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+// canon:tnxf4b — The removal of cited material is never silent
+export const replayCascade: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  cascade: CascadeSetOff,
+) => Outcome<{ readonly flagged: readonly Id<string>[] }, CascadesUnsighted | CascadeUnknown> = replayCascadeImpl;
 
 /** The bundle carries no re-evaluation flag. */
 export type NotFlagged = "not_flagged";
@@ -1609,10 +1811,11 @@ export const agedFlags: (
 
 // ---- the change feed ----
 
-/** A position in a scope's change feed, read back only by the read that gave it. `changesForProjection`'s positions
- *  only increase, and none is given again after a purge or an expunging removes the change that held it, so a reader
- *  misses no later change. `changesAfter`'s are opaque, made under a key the scope keeps, so that no two of them tell
- *  how many changes lie between them: a reader passes one back and orders nothing by them. */
+/** A change's position in a scope's change feed, as the read that gave it shows it. None is given again after a purge
+ *  or an expunging removes the change that held it, so a reader misses no later change. `changesAfter`'s are opaque,
+ *  made under a key the scope keeps, so that no two of them tell how many changes lie between them: a reader passes one
+ *  back to that read and orders nothing by them. A projector's only increase, and are read back nowhere: it keeps a
+ *  place's own (`ProjectorPosition`). */
 export type FeedPosition = Branded<number, "FeedPosition">;
 
 /** What a change did to its bundle. */
@@ -1661,20 +1864,6 @@ export const changesAfter: (
   limit: number,
   ctx: CallContext,
 ) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesAfterImpl;
-
-/** Takes a package's hold, a position to read after (`null` for the start) and a limit, and returns every change in
- *  the hold's scope in the order they committed, each with its bundle's whole restriction, with the position to read
- *  the next page after; its positions only increase. A purged bundle's changes are gone from it, and only a projector
- *  is told of the purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself,
- *  such as a projection into another scope, which carries each change's restriction; never for what a member is shown.
- *  The feed is how anything is projected into another scope. */
-// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const changesForProjection: (
-  hold: RecordHold,
-  after: FeedPosition | null,
-  limit: number,
-) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesForProjectionImpl;
 
 // ---- the projector ----
 
@@ -1727,8 +1916,9 @@ export type Projected = BundleChanged | BundlePurged | RowsExpunged;
 /** Takes a projector, a place, a position to read after (`null` for the start) and a limit, and returns what happened
  *  there since: purges and expungings first, so that nothing removed waits behind a long feed, then changes in the order
  *  they committed; with the position to read the next page after. A purged bundle's changes are never given after its
- *  purge. Internal, as `changesForProjection` is: it returns what a caller may not see, for a consumer that applies
- *  sight itself to all it answers. */
+ *  purge. Internal: it returns what a caller may not see, for a consumer that applies sight itself to all it answers;
+ *  never for what a member is shown. No other read gives a feed whole: a package that follows one scope's changes reads
+ *  `changesAfter` under its call's context, the scheduler's seeing every project. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

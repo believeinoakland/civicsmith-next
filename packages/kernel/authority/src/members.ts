@@ -4,6 +4,7 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
+  AdministratorNeedsVote,
   Confirmation,
   Cover,
   Expertise,
@@ -12,11 +13,13 @@ import type {
   InvitationId,
   InvitationMade,
   InvitationSecret,
+  MemberAbsent,
   MemberFacts,
   NotAnAdministrator,
   NotASession,
   ProjectId,
   RosterEntry,
+  StatusUnchanged,
   WorkingCapability,
 } from "../contract.ts";
 import * as args from "./args.ts";
@@ -33,6 +36,7 @@ import {
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
+import { mustBeSeen, pausesOf } from "./pauses.ts";
 import { inFull, seenBy } from "./seen.ts";
 import { CLAIM, EXPERTISE, HOSTING, INVITATIONS, MEMBER_EVENTS, MEMBERS, PARTICIPANTS } from "./tables.ts";
 import { HANDLE_MAX, nameKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
@@ -239,6 +243,9 @@ function rosterOf(auth: Authority, reader: MemberRow): readonly RosterEntry[] {
 
 // ---- the ops ----
 
+/** The codes a deactivation refuses with before what pauses is read. */
+type DeactivationCode = NotASession | NotAnAdministrator | MemberAbsent | AdministratorNeedsVote | StatusUnchanged;
+
 export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | null {
   // The custodial acts the operator's class reaches are recorded as the operator's; any other caller must be an
   // administrator's session.
@@ -408,19 +415,40 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
     }) ??
     // canon:szpcqh — A member is never deleted
     // canon:gxq6jx — Deactivating an administrator needs the removal vote
-    provide(pkg, H.deactivateMember, args.memberAndReason, (ctx, { member, reason }) => {
-      const by = custodial(ctx);
+    // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+    provide(pkg, H.deactivateMember, args.deactivationArgs, async (ctx, { member, reason, seen }) => {
+      const judge = (): Outcome<Actor, DeactivationCode> => {
+        const by = custodial(ctx);
+        if (!by.ok) return by;
+        const target = auth.member(member);
+        if (target === null) return refuse("member_absent");
+        if (target.administrator) return refuse("administrator_needs_vote");
+        return target.active ? by : refuse("status_unchanged");
+      };
+      const before = judge();
+      if (!before.ok) return before;
+      const first = await pausesOf(auth, ctx, member);
+      if (!first.ok) return first;
+      if (mustBeSeen(first.value) && seen !== first.value.seen) return refuse("pauses_unseen");
+      // The readers answer in turn, so what one keeps may change while the other answers: a second reading that agrees
+      // shows that nothing did.
+      const pauses = await pausesOf(auth, ctx, member);
+      if (!pauses.ok) return pauses;
+      if (pauses.value.seen !== first.value.seen) return refuse("pauses_unseen");
+      // The caller and the member are judged again, since either may have changed while the readers answered.
+      const by = judge();
       if (!by.ok) return by;
-      const target = auth.member(member);
-      if (target === null) return refuse("member_absent");
-      if (target.administrator) return refuse("administrator_needs_vote");
-      if (!target.active) return refuse("status_unchanged");
       return auth.write(by.value, (tx) => {
         // The instant lets credentials refuse what it issued the member before, presented or not meanwhile.
         exec(tx, sql`UPDATE ${MEMBERS} SET active = 0, deactivated_at = ${auth.now()} WHERE member = ${member}`);
         recordEvent(auth, tx, member, "deactivated", by.value, reason);
-        return accept({ member });
+        return accept({ member, pauses: pauses.value });
       });
+    }) ??
+    provide(pkg, H.memberPauses, args.memberArg, async (ctx, { member }) => {
+      const by = custodial(ctx);
+      if (!by.ok) return by;
+      return auth.member(member) === null ? refuse("member_absent") : pausesOf(auth, ctx, member);
     }) ??
     provide(pkg, H.reactivateMember, args.memberArg, (ctx, { member }) => {
       const admin = auth.administrator(ctx);

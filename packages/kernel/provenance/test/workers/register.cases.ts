@@ -80,7 +80,7 @@ export const Cases = casesObject({
       assert.deepEqual(registerUnder(w, bytes), { ok: false, code: "home_held" });
     },
 
-  // canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
+  // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
   "bytes whose home was purged register afresh": async (s) => {
     const w = await world(s);
     const bytes = digest("minutes");
@@ -169,7 +169,7 @@ export const Cases = casesObject({
     assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
   },
 
-  // canon:tm1shf — A revision is not refused, a purged home registers afresh, and only proven moves are repaired
+  // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
   // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
   "a revision stating other parts is answered as a revision, and the parts it states are the parts read": async (s) => {
     const w = await world(s);

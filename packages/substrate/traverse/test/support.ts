@@ -69,6 +69,8 @@ export type Held = {
   readonly cites?: readonly string[];
   readonly project?: string;
   readonly derivation?: Derivation;
+  /** The inquiry that holds a hunch, in which alone it is answered. */
+  readonly inquiry?: string;
   /** Held at all times: answered timeless, its validity stating no bound. */
   readonly timeless?: boolean;
 };
@@ -125,11 +127,12 @@ function answered(owner: Owner, item: Held, undetermined: boolean): Relationship
     grounds: { basis: { cites: (item.cites ?? []).map(id) }, grade, ...(ends === undefined ? {} : { ends }) },
     undeterminedAt: undetermined,
     ...(item.derivation === undefined ? {} : { derivation: item.derivation }),
+    ...(item.inquiry === undefined ? {} : { inquiry: id(item.inquiry) }),
   };
 }
 
 /** A fake owner's read: the relationships it holds at the node, of the kinds asked, holding or undetermined at the
- *  moment, that the call's sight allows; a hub where a kind's set passes its bound; pages of at most its page size. */
+ *  moment, that the call's sight allows, hunches only of the inquiry asked; a hub where a kind's set passes its bound; pages of at most its page size. */
 function readOf(owner: Owner, log: NeighboursAsk[]) {
   return (ctx: CallContext, ask: NeighboursAsk): Outcome<unknown, never> => {
     log.push(ask);
@@ -140,6 +143,7 @@ function readOf(owner: Owner, log: NeighboursAsk[]) {
     const matching: Relationship[] = [];
     for (const item of owner.holds) {
       if (!asked.includes(kind(item.kind)) || (item.from !== ask.node && item.to !== ask.node)) continue;
+      if (item.inquiry !== undefined && item.inquiry !== ask.inquiry) continue;
       if (item.project !== undefined && sight !== "all" && !sight.includes(id(item.project))) continue;
       const holds =
         ask.at === null || item.timeless === true

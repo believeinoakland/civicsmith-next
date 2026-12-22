@@ -72,14 +72,17 @@ export const NODES_MAX: 5000 = NODES_MAXImpl;
 
 /** A walk as asked: the node it starts from; the node it must end at, or `null` to answer every path within the
  *  depth; the kinds it walks, or `null` for every registered kind; the moment every hop must hold at, which is always
- *  stated (a walk is never of "now"); and its depth, or `null` for the default. */
+ *  stated (a walk is never of "now"); its depth, or `null` for the default; and the inquiry it is walked in, absent or
+ *  `null` for none, the only one whose hunches it walks. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 export type WalkAsk = {
   readonly from: Id<string>;
   readonly to: Id<string> | null;
   readonly kinds: readonly RelationshipKindName[] | null;
   readonly at: Instant;
   readonly depth: number | null;
+  readonly inquiry?: Id<string> | null;
 };
 
 // ---- what is answered ----
@@ -154,7 +157,8 @@ export type Truncation = {
  *  timeless hops holds always and comes first, and one whose start is not settled comes last), then the hops' ids,
  *  which is a fact-based order and never a score; for a walk with an end, whether a path reaches it (`true`; an end that is the start is
  *  reached in no hop, with no path), none does (`false`), or none was found where the look was not complete, a bound
- *  having truncated it, a hub left a kind unexpanded or no kind being walked, so that its absence is undetermined
+ *  having truncated it, a hub left a kind unexpanded, no kind being walked, or a
+ *  hunch kind asked by name being left out for want of an inquiry, so that its absence is undetermined
  *  (`null`); where none was found, the level it was looked for at (the record's meaning, as of the moment, to the
  *  depth) and never more; the hubs met; the truncation, or `null`; the nodes at the depth that were not expanded, of
  *  which nothing further is said; how many nodes were visited, as the call's sight allows; and the moment and depth
@@ -186,7 +190,8 @@ export type ArgumentsMalformed = "arguments_malformed";
 
 /** Takes the handle, the call's context and a walk, walks it breadth first through each owner's read, page by page to
  *  the end of each node's set within its kind's hub bound, and answers it, or refuses with traverse's code, the
- *  registry's or an owner's. A hunch kind is not walked: the read carries no inquiry it could be walked in. Every
+ *  registry's or an owner's. A hunch is walked only in the inquiry the walk names, as its owner answers it to a caller
+ *  who may see that inquiry; outside one, no hunch kind is walked. Every
  *  preset is this walk over its owner's kind set. Synchronous: it reads only through the owners' reads. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
@@ -213,6 +218,7 @@ export const explore: Op<
     readonly kinds: readonly string[] | null;
     readonly at: string;
     readonly depth: number | null;
+    readonly inquiry?: string | null;
   },
   Walked,
   ArgumentsMalformed | DepthOver | KindUnregistered | AnswerNonconforming | ForeignCode,

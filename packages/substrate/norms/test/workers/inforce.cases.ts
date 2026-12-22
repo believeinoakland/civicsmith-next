@@ -170,7 +170,7 @@ export const Cases = casesObject({
       const n = await norm(w, { citation: "Harbour notice 9", period: period(doc, "2020-01-01", null) }, doc);
       const repealer = await norm(w, { citation: "Harbour notice 10" }, amendingDoc);
       const repeal = value(
-        writeRelation(w.layers.law, w.ctx.ann, {
+        await writeRelation(w.layers.law, w.ctx.ann, {
           kind: roleKinds(w.norms).repeals as never,
           from: { norm: repealer.id, path: null },
           to: { norm: n.id, path: null },
@@ -191,7 +191,7 @@ export const Cases = casesObject({
       assert.deepEqual(at(w, n, "2024-07-01").reason, { boundNotStated: "end" });
       const later = await event(w, null);
       value(
-        writeRelation(w.layers.law, w.ctx.ann, {
+        await writeRelation(w.layers.law, w.ctx.ann, {
           kind: roleKinds(w.norms).amends as never,
           from: { norm: repealer.id, path: null },
           to: { norm: n.id, path: null },
@@ -278,7 +278,7 @@ export const Cases = casesObject({
     await portion(w, policy, "1");
     const ends = await event(w, "2023-01-01");
     const held = value(
-      writeOverride(w.layers.policies, w.ctx.ann, {
+      await writeOverride(w.layers.policies, w.ctx.ann, {
         by: { norm: policy.id, path: "1" as never },
         target: { norm: target.id, path: "2" as never },
         until: { event: ends.id },
@@ -303,7 +303,7 @@ export const Cases = casesObject({
     await portion(w, unsure, "1");
     await portion(w, target, "3");
     value(
-      writeOverride(w.layers.policies, w.ctx.ann, {
+      await writeOverride(w.layers.policies, w.ctx.ann, {
         by: { norm: unsure.id, path: "1" as never },
         target: { norm: target.id, path: "3" as never },
         until: { event: ends.id },
@@ -336,7 +336,7 @@ export const Cases = casesObject({
       );
       await portion(w, policy, "1");
       value(
-        writeOverride(w.layers.policies, w.ctx.ann, {
+        await writeOverride(w.layers.policies, w.ctx.ann, {
           by: { norm: policy.id, path: "1" as never },
           target: { norm: target.id, path: "2" as never },
           until: { revision: true },
@@ -406,7 +406,7 @@ export const Cases = casesObject({
     const n = await norm(w, { citation: "Harbour notice 30", period: period(doc, "2020-01-01", "2040-12-31") }, doc);
     const amending = await norm(w, { citation: "Harbour notice 31" });
     const amendment = value(
-      writeRelation(w.layers.law, w.ctx.ann, {
+      await writeRelation(w.layers.law, w.ctx.ann, {
         kind: roleKinds(w.norms).amends as never,
         from: { norm: amending.id, path: null },
         to: { norm: n.id, path: null },
@@ -449,7 +449,7 @@ export const Cases = casesObject({
       );
       const amending = await norm(w, { citation: "Harbour notice 21" });
       const amendment = value(
-        writeRelation(w.layers.law, w.ctx.ann, {
+        await writeRelation(w.layers.law, w.ctx.ann, {
           kind: roleKinds(w.norms).amends as never,
           from: { norm: amending.id, path: null },
           to: { norm: n.id, path: null },

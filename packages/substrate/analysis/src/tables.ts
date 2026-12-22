@@ -22,9 +22,10 @@ const table = (
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
  *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
  *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
- *  key and vintage (as JSON) and the table that superseded it; for a frozen table of uses, the events it rests on and
- *  its grades (as JSON); its focus; who declared it and when. One key may be declared more than once, from captures
- *  of the same bytes, so a table is seen through any declaration the call may see; its rows are held once. */
+ *  key and vintage (as JSON); for a frozen table of uses, the events it rests on and its grades (as JSON); its focus;
+ *  who declared it and when. One key may be declared more than once, from captures of the same bytes, so a table is
+ *  seen through any declaration the call may see; its rows are held once. Which declaration supersedes which is read
+ *  from their vintages under the call's sight, never stored, since one the call may not see supersedes nothing for it. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table(
@@ -33,15 +34,14 @@ export const DATA_TABLE = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL, capture TEXT NOT NULL, extent TEXT NOT NULL, document TEXT, grade TEXT NOT NULL, columns TEXT NOT NULL, header TEXT NOT NULL, rows INTEGER NOT NULL, bytes INTEGER NOT NULL, undetermined_count INTEGER NOT NULL, undetermined TEXT NOT NULL, vintage_key TEXT, vintage TEXT, superseded_by TEXT, uses TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL, capture TEXT NOT NULL, extent TEXT NOT NULL, document TEXT, grade TEXT NOT NULL, columns TEXT NOT NULL, header TEXT NOT NULL, rows INTEGER NOT NULL, bytes INTEGER NOT NULL, undetermined_count INTEGER NOT NULL, undetermined TEXT NOT NULL, vintage_key TEXT, vintage TEXT, uses TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_vintage ON ${t} (vintage_key, seq)`,
     sql`CREATE INDEX ${t}_by_key ON ${t} (key, seq)`,
   ]),
 );
 
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,
- *  its cells (as JSON, `null` for an empty or undetermined cell) and the entities its roster columns resolved to (as
- *  JSON, or `null`). */
+ *  and its cells (as JSON, `null` for an empty or undetermined cell). */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 export const TABLE_ROW = table(
   "table_row",
@@ -49,25 +49,41 @@ export const TABLE_ROW = table(
   "append-only",
   ["data_table", "seq"],
   created((t) => [
-    sql`CREATE TABLE ${t} (data_table TEXT NOT NULL, seq INTEGER NOT NULL, row INTEGER NOT NULL, cells TEXT NOT NULL, resolved TEXT)`,
+    sql`CREATE TABLE ${t} (data_table TEXT NOT NULL, seq INTEGER NOT NULL, row INTEGER NOT NULL, cells TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_row ON ${t} (data_table, row)`,
   ]),
 );
 
-/** Every money binding a member adopted: its key, its table, its roles (as JSON), who adopted it and when. */
+/** The entities a roster's row names, by its roles (as JSON), as one declaration of the table resolved them on its own
+ *  vintage's first day: another declaration of the same bytes holds its own, so neither tells of the other. */
+// canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export const ROSTER_MATCH = table(
+  "roster_match",
+  "exported",
+  "append-only",
+  ["declaration", "seq"],
+  created((t) => [sql`CREATE TABLE ${t} (declaration INTEGER NOT NULL, seq INTEGER NOT NULL, resolved TEXT NOT NULL)`]),
+);
+
+/** Every adoption of a money binding: the binding's key, the table's declaration it was adopted over, whose sight it
+ *  follows, its table, its roles (as JSON), who adopted it and when. One key may be adopted over several declarations
+ *  of the same bytes, each answered only to who may see its own. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const MONEY_BINDING = table(
   "money_binding",
   "exported",
   "append-only",
-  ["key"],
+  ["key", "declaration"],
   created((t) => [
-    sql`CREATE TABLE ${t} (key TEXT NOT NULL, data_table TEXT NOT NULL, roles TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (key TEXT NOT NULL, declaration INTEGER NOT NULL, data_table TEXT NOT NULL, roles TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
   ]),
 );
 
-/** Every member's request to write money facts from a table: its key, binding, the rows asked (as JSON, `null` for
- *  every row) and the reason, who asked and when, how far the consumer has come through the rows (`next`, an index
+/** Every member's request to write money facts from a table: its key, binding, the table's declarations the binding was
+ *  adopted over (`adopted`) and the facts are written from (`declaration`), both of which a caller must see, the rows
+ *  asked (as JSON, `null` for every row) and the reason, who asked and when, how far the consumer has come through the rows (`next`, an index
  *  into them) out of how many, and whether every row has been tried. */
 // canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
 export const INGEST = table(
@@ -76,7 +92,7 @@ export const INGEST = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, binding TEXT NOT NULL, rows TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, next INTEGER NOT NULL, total INTEGER NOT NULL, done INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, binding TEXT NOT NULL, adopted INTEGER NOT NULL, declaration INTEGER NOT NULL, rows TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, next INTEGER NOT NULL, total INTEGER NOT NULL, done INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_pending ON ${t} (done, seq)`,
   ]),
 );
@@ -93,7 +109,7 @@ export const INGEST_OUTCOME = table(
 
 /** Every calculation: its id, numbered in the order made; its engine, kind, question, terms, period, inputs, recipe,
  *  workbook, threshold, method and method note; its result key, results, target reading and grade facts (as JSON) and
- *  when they were computed; its status; its acceptance; its focus; who made it and when. */
+ *  when they were computed; its status as last recomputed, whether it is stale being its stalings' to say; its acceptance; its focus; who made it and when. */
 // canon:9kdg28 — Calculation
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
 export const CALCULATION = table(
@@ -102,7 +118,7 @@ export const CALCULATION = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, seq)`,
   ]),
 );
@@ -133,8 +149,11 @@ export const CALC_EVIDENCE = table(
   ]),
 );
 
-/** Every staling, numbered in the order marked: the calculation, the input whose fingerprint changed, and when. A
- *  calculation is marked once. */
+/** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose
+ *  fingerprint changed, and when; and, where a table superseded what it was computed over, the two declarations, the
+ *  one superseded and the one superseding, both `null` for any other change. A calculation is marked once for each such
+ *  cause, and is stale to a call only by a cause whose declarations the call may see. */
+// canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const STALED = table(
   "staled",
@@ -142,7 +161,8 @@ export const STALED = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, calculation TEXT NOT NULL UNIQUE, input TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, calculation TEXT NOT NULL, input TEXT NOT NULL, superseded INTEGER, superseding INTEGER, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_calculation ON ${t} (calculation, seq)`,
   ]),
 );
 
@@ -270,7 +290,7 @@ export const WORKBOOK_BINDING = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, calculation TEXT NOT NULL, sheet TEXT NOT NULL, range TEXT NOT NULL, source TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, calculation TEXT NOT NULL, sheet TEXT NOT NULL, range TEXT NOT NULL, source TEXT NOT NULL, passages_undetermined TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn TEXT)`,
     sql`CREATE INDEX ${t}_by_workbook ON ${t} (calculation, seq)`,
   ]),
 );
@@ -327,6 +347,7 @@ export const SUGGESTIONS = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   TABLE_ROW,
+  ROSTER_MATCH,
   MONEY_BINDING,
   INGEST,
   INGEST_OUTCOME,

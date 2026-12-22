@@ -223,9 +223,9 @@ export const Cases = casesObject({
     const n = await released(w, whole(doc), { detail: { lone: whole(hidden), words: "kept" } });
     const law = await norm(w, { kind: "ordinance", citation: "P.E.B.L. § 12" });
     const kinds = roleKinds(w.norms) as Record<string, string>;
-    const relation = (ctx = w.ctx.bo) =>
+    const relation = async (ctx = w.ctx.bo) =>
       value(
-        writeRelation(w.layers.policies, ctx, {
+        await writeRelation(w.layers.policies, ctx, {
           kind: kinds.implements as never,
           from: { norm: n.id, path: null },
           to: { norm: law.id, path: null },
@@ -236,7 +236,7 @@ export const Cases = casesObject({
           proposal: null,
         }),
       );
-    assert.deepEqual(relation().detail, { from: { lone: null, words: "kept" }, to: law.detail });
+    assert.deepEqual((await relation()).detail, { from: { lone: null, words: "kept" }, to: law.detail });
     const board = await entity(w);
     const actDoc = captured(w);
     const resolution = await norm(w, { issuer: { entity: board }, citation: "Res. 7" }, actDoc);

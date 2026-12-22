@@ -19,7 +19,13 @@
       "path": "../../found/passages"
     },
     {
+      "path": "../../found/query"
+    },
+    {
       "path": "../../found/runtime-limits"
+    },
+    {
+      "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/dimension"

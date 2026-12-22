@@ -5,5 +5,6 @@ workersSuite(new URL("./workers/registry.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/relations.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/identifiers.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/resolve.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/citing.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/reads.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/handle.cases.ts", import.meta.url));

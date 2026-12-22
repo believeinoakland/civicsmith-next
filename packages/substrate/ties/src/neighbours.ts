@@ -39,7 +39,7 @@ function afterCursor(
 
 /** The documents a connection rests on: those its passages lie in, and the documents at its ends where its kind is
  *  read from them. */
-function citesOf(connection: Connection): Id<string>[] {
+export function citesOf(connection: Connection): Id<string>[] {
   const documents = connection.cites.map((cited) => cited.document as Id<string>);
   if (connection.kind === "mentioned_together" || connection.kind === "shared_identifier")
     documents.push(connection.from, connection.to);
@@ -67,22 +67,20 @@ export function relationshipOf(connection: Connection, name: RelationshipKindNam
   };
 }
 
-/** The placements of one standing with the node at an end (a document placed, or the theme), as relationships from the
- *  document to the theme: membership graded at D on its placer's word, a hunch ungraded. */
+/** The memberships with the node at an end (a document placed, or the theme), as relationships from the document to the
+ *  theme, graded at D on the placer's word. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
-// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 function placements(
   state: TiesState,
   ctx: CallContext,
   node: string,
-  standing: "member" | "hunch",
   name: RelationshipKindName,
   at: boolean,
   memo: Map<string, boolean>,
 ): Relationship[] {
   return state
     .rows(
-      sql`SELECT theme, target_key, document, placed_by FROM ${PLACEMENT} WHERE (document = ${node} OR theme = ${node}) AND standing = ${standing} AND ended IS NULL ORDER BY seq`,
+      sql`SELECT theme, target_key, document, placed_by FROM ${PLACEMENT} WHERE (document = ${node} OR theme = ${node}) AND standing = 'member' AND ended IS NULL ORDER BY seq`,
     )
     .filter((row) => state.sees(ctx, text(row.document), memo))
     .map((row) => ({
@@ -94,7 +92,7 @@ function placements(
       valid: UNDATED,
       grounds: {
         basis: { cites: [text(row.document) as Id<string>] },
-        grade: standing === "member" ? testimony(text(row.placed_by) as Actor) : null,
+        grade: testimony(text(row.placed_by) as Actor),
       },
       undeterminedAt: at,
     }));
@@ -110,8 +108,11 @@ function setOf(
   at: boolean,
   memo: Map<string, boolean>,
 ): Relationship[] {
-  if (kind === "theme_member") return placements(state, ctx, node, "member", name, at, memo);
-  if (kind === "theme_hunch") return placements(state, ctx, node, "hunch", name, at, memo);
+  if (kind === "theme_member") return placements(state, ctx, node, name, at, memo);
+  // A proposed placement belongs to no inquiry, and a hunch is walked only in its own, so none is answered.
+  // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+  // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+  if (kind === "theme_hunch") return [];
   const connections =
     kind === "source_link"
       ? linksWith(state, ctx, node, memo)

@@ -4,9 +4,11 @@ import type { Validity } from "@civicsmith/found-civil-time";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId as allocate, append, parseActor, type Row, sql } from "@civicsmith/kernel-store";
-import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import type { PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
+import type { CitationRefused, PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
+import { citePassage, documentsInUse } from "./citations.ts";
 import {
   oneOf,
   PERSON_FACT_ID,
@@ -38,7 +40,7 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
     kind: text(row.kind) as PersonFactKind,
     value: text(row.value),
     valid: valid as AsJson<Validity>,
-    cites: json<CitedPassage>(row.cites),
+    cites: json<HeldPassage>(row.cites),
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
     withdrawn:
@@ -76,15 +78,15 @@ export async function recordPersonFactRun(
   | "vocabulary_unknown"
   | "text_malformed"
   | "validity_malformed"
-  | "passage_unknown"
+  | CitationRefused
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
   const args = parsePersonFact(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const cites = passage(args.value.cites);
-  if (cites === null) return refuse("arguments_malformed");
+  const stated = passage(args.value.cites);
+  if (stated === null) return refuse("arguments_malformed");
   const person = entityAt(state, ctx, args.value.person);
   if (person === null || person.kind !== "person") return refuse("entity_refused");
   if (!oneOf(PERSON_FACT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
@@ -93,11 +95,15 @@ export async function recordPersonFactRun(
   const valid = judgeValidity(state, ctx, args.value.valid);
   // A person fact's validity is bounded by dates alone; an event names no person fact's bound.
   if (typeof valid === "string" || valid.events.length > 0) return refuse("validity_malformed");
-  if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
+  const cited = await citePassage(state.record, ctx, stated);
+  if (!cited.ok) return cited;
+  const cites = cited.value;
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
   const kind = args.value.kind;
   return inTransaction(state, ctx, (tx) => {
+    const used = documentsInUse(state.record, ctx, [cites.document]);
+    if (!used.ok) return used;
     const id = must(allocate(tx, PERSON_FACT_ID, state.year(), null), "a person fact's id") as PersonFactId;
     runIn(
       tx,

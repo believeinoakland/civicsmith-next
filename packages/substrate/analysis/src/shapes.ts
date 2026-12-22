@@ -1,5 +1,6 @@
 // The shapes read from outside (a passage, an id, a member's text, plain JSON) and the limits on what a member writes.
 // Pure: nothing here reads storage, the clock or the profiles.
+import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 
@@ -77,32 +78,14 @@ export function stringsIn(value: unknown, out: string[] = [], depth = 0): string
   return out;
 }
 
-/** The kinds of extent the passage grammar names. */
-const EXTENT_KINDS: ReadonlySet<string> = new Set([
-  "document",
-  "pdf-page",
-  "sheet-cell",
-  "sheet-range",
-  "slide-shape",
-  "doc-para",
-  "doc-table",
-  "image",
-  "doc-part",
-  "envelope",
-]);
-
-/** A passage from outside, or `null`: a document's id and an extent naming one of the grammar's kinds with a form a
- *  person reads, kept as given. Whether the call may see the document is asked of the record. */
-// canon:ca9j12 — An extent names its kind and carries a form a person can read
+/** A passage from outside, or `null`: a document's id and an extent `found/passages` reads. Whether the call may see
+ *  the document, and whether it holds the extent, is asked of the record. */
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value) || !keysAre(value, ["document", "extent"])) return null;
   const document = idText(value.document);
-  const extent = value.extent;
-  if (document === null || !isObject(extent)) return null;
-  if (typeof extent.kind !== "string" || !EXTENT_KINDS.has(extent.kind)) return null;
-  if (typeof extent.ref !== "string" || extent.ref.trim().length === 0) return null;
-  const json = asJson(extent);
-  return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
+  if (document === null) return null;
+  const read = readExtent(value.extent);
+  return read.ok ? ({ document, extent: read.extent } as unknown as CitedPassage) : null;
 }
 
 /** A whole number from 1 to the most one page answers, or `null`. */

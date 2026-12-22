@@ -1,0 +1,321 @@
+// The feed of cascades set off in a scope, and their replay in another scope, which the commit that set them off could
+// not reach.
+import assert from "node:assert/strict";
+import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import { type PackageStore, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  addressAnnotation,
+  agedFlags,
+  annotate,
+  type CascadeSetOff,
+  cascade,
+  cascadesSetOff,
+  changeState,
+  deleteBundle,
+  expungeHistory,
+  onProject,
+  type Promoted,
+  promote,
+  type RecordHold,
+  recordReevaluation,
+  replayCascade,
+  type StateName,
+} from "../../contract.ts";
+import {
+  bindTerms,
+  caseStore,
+  cites,
+  documentOf,
+  inline,
+  inTx,
+  PROJECT_B,
+  refusedWith,
+  value,
+  type World,
+  world,
+  writeNote,
+} from "./support.ts";
+
+/** A bundle of the type given citing the source, written through the hold as the caller who sees every project. */
+function citing(w: World, store: PackageStore, hold: RecordHold, type: string, source: string, status = "confirmed") {
+  return value(
+    inTx(store, (tx) =>
+      promote(hold, tx, w.ctx.operator, {
+        target: { create: type as ObjectTypeName, year: 2026, slug: null },
+        writer: { writer: "authored" },
+        files: [inline("bundle.md", documentOf(type, { references: [cites(source, status)] }))],
+        resolves: [],
+      }),
+    ),
+  ) as Promoted;
+}
+
+const feedOf = (w: World, scope: CascadeSetOff["scope"] = "corpus") =>
+  value(cascadesSetOff(w.notes, w.ctx.scheduler, scope, null, 100)).cascades;
+
+/** Replays each cascade given, one transaction each, and returns what each flagged. */
+const replay = (w: World, store: PackageStore, hold: RecordHold, cascades: readonly CascadeSetOff[]) =>
+  cascades.map((one) => value(inTx(store, (tx) => replayCascade(hold, tx, w.ctx.scheduler, one))).flagged);
+
+const flagsOf = (w: World, hold: RecordHold) => {
+  w.clock.advance(1);
+  return agedFlags(hold, w.ctx.scheduler, 0, 0, 100).flags;
+};
+
+const setOff = (w: World, source: Id<string>) =>
+  value(inTx(w.notesStore, (tx) => cascade(w.notes, tx, w.ctx.ann, { cause: "source_status", source })));
+
+const remove = (w: World, landed: Promoted) =>
+  value(
+    inTx(w.notesStore, (tx) =>
+      deleteBundle(w.notes, tx, w.ctx.ann, { bundle: landed.bundle, base: landed.version, reason: "A duplicate." }),
+    ),
+  );
+
+export const Cases = casesObject({
+  // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
+  // canon:aef3q8 — What sets off a cascade
+  "every cascade set off in a team-wide scope is in its feed, by page, whether or not it flagged anything": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [status, annotated, retired, deleted] = [1, 2, 3, 4].map(() => value(writeNote(w)) as Promoted);
+    if (!status || !annotated || !retired || !deleted) assert.fail("four notes");
+    assert.deepEqual(setOff(w, status.bundle).flagged, []);
+    const note = value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, annotated.bundle, "Is this so?")));
+    w.clock.advance(5);
+    value(
+      inTx(w.notesStore, (tx) => addressAnnotation(w.notes, tx, w.ctx.ann, note.id, "It was not; corrected.", true)),
+    );
+    value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: retired.bundle,
+          base: retired.version,
+          to: "retired" as StateName,
+          reason: "It is withdrawn.",
+        }),
+      ),
+    );
+    remove(w, deleted);
+    const feed = feedOf(w);
+    assert.deepEqual(
+      feed.map(({ scope, event, at }) => [scope, event.cause, event.source, at]),
+      [
+        ["corpus", "source_status", status.bundle, "2026-12-21T09:30:00.250Z"],
+        ["corpus", "substantive_annotation", annotated.bundle, "2026-12-21T09:30:00.255Z"],
+        ["corpus", "source_status", retired.bundle, "2026-12-21T09:30:00.255Z"],
+        ["corpus", "gated_deletion", deleted.bundle, "2026-12-21T09:30:00.255Z"],
+      ],
+    );
+    const paged: CascadeSetOff[] = [];
+    let page = value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", null, 3));
+    while (page.cascades.length > 0) {
+      paged.push(...page.cascades);
+      page = value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", page.next, 3));
+    }
+    assert.deepEqual([paged, page.next], [feed, feed.at(-1)?.position ?? null]);
+    assert.deepEqual(value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", null, 0)), { cascades: [], next: null });
+    assert.deepEqual(feedOf(w, "meaning"), [], "a scope in which no package is bound");
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "the feed and a replay are only for a call that sees every project, and a project's cascades are in no feed": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const source = value(writeNote(w)) as Promoted;
+    setOff(w, source.bundle);
+    const [one] = feedOf(w);
+    if (one === undefined) assert.fail("the cascade is fed");
+    refusedWith(cascadesSetOff(w.notes, w.ctx.ann, "corpus", null, 10), "cascades_unsighted");
+    refusedWith(
+      inTx(caseStore(w), (tx) => replayCascade(w.cases, tx, w.ctx.ann, one)),
+      "cascades_unsighted",
+    );
+    const kase = citing(w, caseStore(w), w.cases, "case", source.bundle);
+    value(inTx(caseStore(w), (tx) => cascade(w.cases, tx, w.ctx.ann, { cause: "source_status", source: kase.bundle })));
+    for (const scope of ["head", "corpus", "meaning", "published"] as const) {
+      assert.equal(feedOf(w, scope).length, scope === "corpus" ? 1 : 0, scope);
+    }
+    assert.throws(
+      () => cascadesSetOff(w.notes, w.ctx.scheduler, "project" as CascadeSetOff["scope"], null, 10),
+      TypeError,
+    );
+  },
+
+  // canon:cqpe2q — A cascade flags every direct dependent
+  // canon:byg757 — A cascade goes one hop
+  // canon:75741y — Severing an edge discharges support, never connection
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a replay flags what rests on the source in the hold's scope, each project's apart, though the source is gone":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const b = onProject(w.casesHold, PROJECT_B);
+      const source = value(writeNote(w)) as Promoted;
+      const term = citing(w, terms.store, terms.hold, "term", source.bundle);
+      const far = citing(w, terms.store, terms.hold, "term", term.bundle);
+      const inA = citing(w, caseStore(w), w.cases, "case", source.bundle);
+      const severed = citing(w, caseStore(w), w.cases, "case", source.bundle, "severed");
+      const inB = citing(w, caseStore(w, PROJECT_B), b, "case", source.bundle);
+      assert.deepEqual(remove(w, source).unreached, [term.bundle]);
+      const feed = feedOf(w);
+      w.clock.advance(1000);
+      assert.deepEqual(replay(w, terms.store, terms.hold, feed), [[term.bundle]]);
+      assert.deepEqual(replay(w, caseStore(w), w.cases, feed), [[inA.bundle, severed.bundle].sort()]);
+      assert.deepEqual(
+        flagsOf(w, terms.hold).map((flag) => [flag.bundle, flag.setAt, flag.event, flag.later]),
+        [[term.bundle, "2026-12-21T09:30:01.250Z", { cause: "gated_deletion", source: source.bundle }, []]],
+      );
+      assert.ok(!flagsOf(w, terms.hold).some((flag) => flag.bundle === far.bundle));
+      assert.deepEqual(flagsOf(w, b), [], "another project's replay is its own");
+      assert.deepEqual(replay(w, caseStore(w, PROJECT_B), b, feed), [[inB.bundle]]);
+      assert.deepEqual([feedOf(w).length, feedOf(w, "meaning")], [1, []], "a replay is in no feed");
+    },
+
+  // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "a replay repeated flags nothing again, nor what was created since, nor anything where it was set off": async (s) => {
+    const w = await world(s);
+    const terms = bindTerms(w);
+    const source = value(writeNote(w)) as Promoted;
+    const beside = value(writeNote(w, { fields: { references: [cites(source.bundle)] } })) as Promoted;
+    const term = citing(w, terms.store, terms.hold, "term", source.bundle);
+    assert.deepEqual(setOff(w, source.bundle).flagged, [beside.bundle]);
+    w.clock.advance(1);
+    const after = citing(w, terms.store, terms.hold, "term", source.bundle);
+    const [first] = feedOf(w);
+    if (first === undefined) assert.fail("the cascade is fed");
+    assert.deepEqual(replay(w, terms.store, terms.hold, [first, first]), [[term.bundle], []]);
+    value(
+      inTx(terms.store, (tx) =>
+        recordReevaluation(terms.hold, tx, w.ctx.ann, term.bundle, term.version, "It still holds."),
+      ),
+    );
+    assert.deepEqual(replay(w, terms.store, terms.hold, [first]), [[]], "re-evaluated since");
+    assert.deepEqual(flagsOf(w, terms.hold), []);
+    assert.deepEqual(replay(w, w.notesStore, w.notes, [first]), [[]], "where it was set off");
+    setOff(w, source.bundle);
+    w.clock.advance(1);
+    setOff(w, source.bundle);
+    const [, second, third] = feedOf(w);
+    if (second === undefined || third === undefined) assert.fail("each cascade is fed");
+    assert.deepEqual(replay(w, terms.store, terms.hold, [second, third]), [
+      [term.bundle, after.bundle].sort(),
+      [term.bundle, after.bundle].sort(),
+    ]);
+    const flags = flagsOf(w, terms.hold);
+    assert.deepEqual(
+      flags.map((flag) => flag.later.map((one) => one.event)),
+      flags.map(() => [third.event]),
+      "two of one cause and source, replayed in one instant, are both read",
+    );
+  },
+
+  // canon:aef3q8 — What sets off a cascade
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a replay flags what cited the source when the cascade was set off, or may have, and not what was revised to since":
+    async (s) => {
+      const w = await world(s);
+      const { store, hold } = bindTerms(w);
+      const source = value(writeNote(w)) as Promoted;
+      const write = (references: readonly ReturnType<typeof cites>[], from: Promoted | null, base = from?.version) =>
+        value(
+          inTx(store, (tx) =>
+            promote(hold, tx, w.ctx.ann, {
+              target:
+                from === null || base === undefined
+                  ? { create: "term" as ObjectTypeName, year: 2026, slug: null }
+                  : { bundle: from.bundle, base },
+              writer: { writer: "authored" },
+              files: [inline("bundle.md", documentOf("term", { references }))],
+              resolves: [],
+            }),
+          ),
+        );
+      const cited = [cites(source.bundle)];
+      const later = write([], null) as Promoted;
+      const revised = write(cited, null) as Promoted;
+      const lost = write([], null) as Promoted;
+      const branched = write([], null) as Promoted;
+      const live = write([], branched) as Promoted;
+      assert.equal(write(cited, branched).landed, "diverged", "a kept branch cites it, and was never live");
+      w.clock.advance(1000);
+      setOff(w, source.bundle);
+      w.clock.advance(1000);
+      for (const [from, base] of [
+        [later, later.version],
+        [revised, revised.version],
+        [lost, lost.version],
+        [branched, live.version],
+      ] as const) {
+        assert.equal(write(cited, from, base).landed, "promoted");
+      }
+      value(
+        inTx(store, (tx) =>
+          expungeHistory(hold, tx, w.ctx.ann, {
+            bundle: lost.bundle,
+            versions: [lost.version],
+            ground: { ground: "unlawful_to_hold" },
+          }),
+        ),
+      );
+      assert.deepEqual(replay(w, store, hold, feedOf(w)), [[revised.bundle, lost.bundle].sort()]);
+    },
+
+  // canon:cqpe2q — A cascade flags every direct dependent
+  "a retirement in a team-wide scope is replayed to what cites the retired bundle in a project": async (s) => {
+    const w = await world(s);
+    const source = value(writeNote(w)) as Promoted;
+    const kase = citing(w, caseStore(w), w.cases, "case", source.bundle);
+    value(
+      inTx(w.notesStore, (tx) =>
+        changeState(w.notes, tx, w.ctx.ann, {
+          bundle: source.bundle,
+          base: source.version,
+          to: "retired" as StateName,
+          reason: "It is withdrawn.",
+        }),
+      ),
+    );
+    assert.deepEqual(replay(w, caseStore(w), w.cases, feedOf(w)), [[kase.bundle]]);
+    assert.deepEqual(
+      flagsOf(w, w.cases).map((flag) => [flag.bundle, flag.event]),
+      [[kase.bundle, { cause: "source_status", source: source.bundle }]],
+    );
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "only a cascade the feed holds is replayed; one outlives a purge of its source, and none is given its position again":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      value(registerHoldCheck(w.store, async () => false));
+      const name = value(parseStoreName("oakland-team"));
+      const source = value(writeNote(w)) as Promoted;
+      const term = citing(w, terms.store, terms.hold, "term", source.bundle);
+      setOff(w, source.bundle);
+      const [one] = feedOf(w);
+      if (one === undefined) assert.fail("the cascade is fed");
+      const forged = (over: Partial<CascadeSetOff>) =>
+        inTx(terms.store, (tx) => replayCascade(terms.hold, tx, w.ctx.scheduler, { ...one, ...over }));
+      refusedWith(forged({ event: { ...one.event, source: term.bundle } }), "cascade_unknown");
+      refusedWith(forged({ event: { ...one.event, cause: "date_moved" } }), "cascade_unknown");
+      refusedWith(forged({ position: 99 as CascadeSetOff["position"] }), "cascade_unknown");
+      refusedWith(forged({ scope: "head" }), "cascade_unknown", "a scope no package is bound in");
+      value(await purge(w.store, name, { form: "bundle", bundle: source.bundle }));
+      assert.deepEqual(replay(w, terms.store, terms.hold, feedOf(w)), [[term.bundle]]);
+      value(await purge(w.store, name, { form: "whole" }));
+      refusedWith(forged({}), "cascade_unknown", "a purge of the whole store clears the feed");
+      const again = value(writeNote(w)) as Promoted;
+      setOff(w, again.bundle);
+      const next = value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", one.position, 10)).cascades;
+      assert.deepEqual(
+        next.map((cascade) => cascade.event.source),
+        [again.bundle],
+        "a reader that kept its place misses no later one",
+      );
+    },
+});

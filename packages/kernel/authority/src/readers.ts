@@ -1,0 +1,124 @@
+// The readers the composition root gives other packages: a project's fence, owners and counsel mark, the caller's
+// position and whether they are the founder, every project for the scheduler, and who keeps custody. Each is read from
+// the record at every call.
+import type { Id } from "@civicsmith/kernel-grammar";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type {
+  AuthorityRoot,
+  CounselMatterReader,
+  CustodyReader,
+  FounderReader,
+  PositionReader,
+  ProjectFence,
+  ProjectId,
+  ProjectLister,
+  ProjectReader,
+} from "../contract.ts";
+import { Authority } from "./authority.ts";
+import { isCounselMatter } from "./marks.ts";
+import { accept, refuse } from "./outcome.ts";
+import { ownersOf, projectRow, seenBy } from "./seen.ts";
+import { MEMBERS, PROJECTS } from "./tables.ts";
+
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+function keptAway(auth: Authority, project: Id<string>): boolean {
+  const kept = auth.keepAway?.() ?? null;
+  return kept === null || kept.team || kept.projects.some((away) => away === project);
+}
+
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function projectFence(root: AuthorityRoot): ProjectFence {
+  const auth = Authority.of(root);
+  return (ctx, project) => {
+    if (ctx.class === "stranger") return "fenced";
+    const row = projectRow(auth, project);
+    if (row === null) return "fenced";
+    if (ctx.class === "assistant" && keptAway(auth, project)) return "fenced";
+    const { projects } = ctx.sight;
+    return row.sight === "discoverable" || projects === "all" || projects.includes(project) ? "open" : "fenced";
+  };
+}
+
+// canon:8xk4ea — Ownership is a set of joined participants
+export function projectReader(root: AuthorityRoot): ProjectReader {
+  const auth = Authority.of(root);
+  return (project) => {
+    if (projectRow(auth, project) === null) return null;
+    const owners = ownersOf(auth, project);
+    return { owners, active: owners.filter((owner) => auth.member(owner)?.active === true) };
+  };
+}
+
+// canon:xchknf — A member's position in a project
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export function positionReader(root: AuthorityRoot): PositionReader {
+  const auth = Authority.of(root);
+  return (ctx, project) => {
+    switch (ctx.class) {
+      case "interface": {
+        const session = auth.session(ctx);
+        return session.ok ? (seenBy(auth, session.value.member, project)?.position ?? null) : null;
+      }
+      // Its sight holds a project only where the member it acts for has joined it, so here sight is participation.
+      // canon:86wenk — An AI credential sees no more than the one it acts for
+      case "assistant":
+        return ctx.sight.projects !== "all" && ctx.sight.projects.includes(project) ? "joined" : null;
+      case "scheduler":
+      case "operator":
+        return projectRow(auth, project) === null ? null : "uninvited";
+      default:
+        return null;
+    }
+  };
+}
+
+/** The longest page of projects the lister answers. */
+const PAGE = 500;
+
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+export function projectLister(root: AuthorityRoot): ProjectLister {
+  const auth = Authority.of(root);
+  return (ctx, after, limit) => {
+    if (ctx.class !== "scheduler") return refuse("not_the_scheduler");
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new TypeError("authority: a page's limit is a whole number");
+    const applied = Math.min(limit, PAGE);
+    const rows = auth.rows(
+      sql`SELECT project, active FROM ${PROJECTS} WHERE project > ${after ?? ""} ORDER BY project LIMIT ${applied + 1}`,
+    );
+    const projects = rows
+      .slice(0, applied)
+      .map((row) => ({ project: row.project as ProjectId, active: Number(row.active) === 1 }));
+    return accept({
+      projects,
+      limit: applied,
+      more: rows.length > applied,
+      after: projects.at(-1)?.project ?? null,
+    });
+  };
+}
+
+export function custodyReader(root: AuthorityRoot): CustodyReader {
+  const auth = Authority.of(root);
+  return () => {
+    const founder = auth.one(sql`SELECT member FROM ${MEMBERS} WHERE founder = 1 AND active = 1`);
+    return { administrators: auth.administrators(), founder: founder === null ? null : (founder.member as Actor) };
+  };
+}
+
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+export function founderReader(root: AuthorityRoot): FounderReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    return session.ok && session.value.member.founder;
+  };
+}
+
+// An id that names no project is treated as a counsel matter, so a project cleared by a purge never opens what still
+// names it.
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export function counselMatterReader(root: AuthorityRoot): CounselMatterReader {
+  const auth = Authority.of(root);
+  return (project) => projectRow(auth, project) === null || isCounselMatter(auth, project);
+}
