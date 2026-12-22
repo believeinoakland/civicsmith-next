@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { scannerLimits, type Target, type Verdict } from "../../contract.ts";
+import { everyMakerStated } from "./makers.ts";
 import {
   bytesOf,
   EICAR,
@@ -234,7 +235,7 @@ export const Cases = casesObject({
     assert.deepEqual(await scanner.scan([target]), unavailable);
     const files = world(failing(env.FILES, /^clamav\/sets\//));
     assert.deepEqual(await files.scanner.scan([target]), unavailable);
-    const lists = world(failing(env.FILES, /^reputation\//)).scanner;
+    const lists = world(failing(env.FILES, /^reputation\//), { catalog: everyMakerStated }).scanner;
     assert.deepEqual(await lists.version(), unavailable);
     const tool = { tool: "google-web-risk", id: "t1", credentials: { api_key: "k" } };
     assert.deepEqual(await lists.checkAddress({ address: "https://example.org/", tool }), unavailable);

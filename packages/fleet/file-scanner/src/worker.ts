@@ -6,6 +6,7 @@ import { Container, ContainerProxy } from "@cloudflare/containers";
 import type { ContainerFetch, Deps, Tunnel, Wire } from "./deps.ts";
 import { handle } from "./handler.ts";
 import { mirrorTick } from "./mirror.ts";
+import { catalog } from "./tools/catalog.ts";
 
 // The platform finds it by name beside the classes that need it.
 export { ContainerProxy };
@@ -66,6 +67,7 @@ function instance(
 }
 
 const depsOf = (env: Env, ctx: ExecutionContext): Deps => ({
+  catalog,
   store: env.CAPTURES ?? null,
   scanner: instance(env.SCANNER, "scanner"),
   updater: instance(env.SCANNER, "signature-updater", { [UPDATER]: "1" }),

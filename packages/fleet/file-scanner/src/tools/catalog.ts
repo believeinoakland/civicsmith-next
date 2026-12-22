@@ -8,10 +8,10 @@ import type {
   RecipientCode,
   RefusedToolId,
   RefusedToolReason,
-  SampleSharing,
   Sent,
   Setting,
   SettingName,
+  SharingStatement,
   StatementCode,
   ToolCatalog,
   ToolEntry,
@@ -32,13 +32,20 @@ const HOST = setting("host");
 
 const own = (company: string | null, code: RecipientCode = "company"): Handling["recipient"] => ({ code, company });
 
+/**
+ * No statement of the maker's own is recorded, so the tool is held back. To offer it, read the maker's current page and
+ * put its value here with the page, the day and the page's own words: never a summary, a search result or an inference.
+ */
+const NOT_STATED: SharingStatement = { value: "not-stated" };
+
 /** A statement of a tool that is sent files. */
 const files = (
   recipient: Handling["recipient"],
   region: StatementCode,
   fileRetention: StatementCode,
   resultRetention: StatementCode,
-  more: { sharing?: SampleSharing; ownServers?: boolean; subProcessors?: Handling["subProcessors"] } = {},
+  sharing: SharingStatement,
+  more: { ownServers?: boolean; subProcessors?: Handling["subProcessors"] } = {},
 ): Handling => ({
   ownServers: false,
   sends: ["file-bytes"],
@@ -49,7 +56,7 @@ const files = (
   region,
   fileRetention,
   resultRetention,
-  sharing: "none",
+  sharing,
   ...more,
 });
 
@@ -59,9 +66,13 @@ const noFiles = (
   recipient: Handling["recipient"],
   region: StatementCode,
   resultRetention: StatementCode,
+  sharing: SharingStatement,
   ownServers: boolean,
   fileRetention: StatementCode = "no-file-sent",
-): Handling => ({ ...files(recipient, region, fileRetention, resultRetention, { ownServers }), sends: [sends] });
+): Handling => ({
+  ...files(recipient, region, fileRetention, resultRetention, sharing, { ownServers }),
+  sends: [sends],
+});
 
 type Common = "generic" | "transport" | "reach" | "hosts" | "regions" | "maxBytes" | "engines" | "credentials";
 type Given = Omit<ToolEntry, Common | "settings" | "privateMode"> &
@@ -126,7 +137,7 @@ const GOOGLE_LOGIN = "oauth2.googleapis.com";
 /** What a generic tool's administrator is asked, beside the tool's own settings. */
 const STATED = [HOST, setting("handling", { shape: "handling" })];
 
-const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
+const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
   scanii: {
     company: "Uva Software, LLC",
     product: "Scanii",
@@ -145,7 +156,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key", "api_secret"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("Uva Software, LLC"), "scanii-region", "scanii-files", "scanii-results", {
+    handling: files(own("Uva Software, LLC"), "scanii-region", "scanii-files", "scanii-results", NOT_STATED, {
       subProcessors: ["Amazon Web Services"],
     }),
     license: "scanii-key",
@@ -164,7 +175,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: METADEFENDER_ENGINES,
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", {
+    handling: files(own(OPSWAT), "not-stated", "metadefender-files", "metadefender-results", NOT_STATED, {
       subProcessors: "not-stated",
     }),
     privateMode: "metadefender-private",
@@ -184,7 +195,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [HOST],
     test: "eicar",
-    handling: files(own(null, "own-server"), "own-servers", "own-configuration", "own-configuration", {
+    handling: files(own(null, "own-server"), "own-servers", "own-configuration", "own-configuration", NOT_STATED, {
       ownServers: true,
     }),
     license: "own-license",
@@ -198,7 +209,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     transport: "icap",
     settings: [...STATED, setting("engines", { shape: "list" }), optional("service", "avscan"), optional("tls", "no")],
     test: "eicar",
-    handling: files(own(null, "own-server"), "not-stated", "not-stated", "not-stated"),
+    handling: files(own(null, "own-server"), "not-stated", "not-stated", "not-stated", NOT_STATED),
     license: "own-deployment",
     sources: [],
   },
@@ -213,9 +224,16 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["client_id", "client_secret"],
     settings: [setting("tenant_id"), setting("storage_account"), setting("container")],
     test: "eicar",
-    handling: files(own(MICROSOFT, "company-own-account"), "defender-region", "defender-files", "defender-results", {
-      ownServers: true,
-    }),
+    handling: files(
+      own(MICROSOFT, "company-own-account"),
+      "defender-region",
+      "defender-files",
+      "defender-results",
+      NOT_STATED,
+      {
+        ownServers: true,
+      },
+    ),
     license: "azure-by-volume",
     sources: ["https://learn.microsoft.com/en-us/azure/defender-for-cloud/on-upload-malware-scanning"],
   },
@@ -234,9 +252,8 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["client_id", "client_secret"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("Sophos Ltd"), "intelix-region", "intelix-files", "intelix-results", {
-      sharing: "maker-research",
-    }),
+    handling: files(own("Sophos Ltd"), "intelix-region", "intelix-files", "intelix-results", NOT_STATED),
+    // Its maker keeps malicious files, so once its statement is recorded the value is `maker-research`.
     license: "intelix-account",
     sources: ["https://www.sophos.com/en-us/legal/product-privacy-information/sophoslabs-intelix"],
   },
@@ -249,9 +266,16 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [REGION, setting("host", { onlyInRegion: "core" })],
     test: "macro-document",
-    handling: files(own(OPSWAT, "company-or-own-server"), "deep-cdr-region", "deep-cdr-files", "deep-cdr-results", {
-      subProcessors: "not-stated",
-    }),
+    handling: files(
+      own(OPSWAT, "company-or-own-server"),
+      "deep-cdr-region",
+      "deep-cdr-files",
+      "deep-cdr-results",
+      NOT_STATED,
+      {
+        subProcessors: "not-stated",
+      },
+    ),
     privateMode: "metadefender-private",
     license: "own-license",
     sources: [
@@ -267,7 +291,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_token"],
     settings: [HOST],
     test: "macro-document",
-    handling: files(own(null, "own-deployment"), "where-it-runs", "halo-files", "halo-results"),
+    handling: files(own(null, "own-deployment"), "where-it-runs", "halo-files", "halo-results", NOT_STATED),
     license: "halo-entitlement",
     sources: [
       "https://docs.glasswall.com/rest-api/about-glasswall-apis",
@@ -283,7 +307,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: ["joe-sandbox"],
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own("Joe Security LLC"), "not-stated", "joe-files", "joe-results"),
+    handling: files(own("Joe Security LLC"), "not-stated", "joe-files", "joe-results", NOT_STATED),
     privateMode: "joe-paid-edition",
     license: "joe-subscription",
     sources: ["https://joesecurity.org/joe-sandbox-cloud", "https://www.joesandbox.com/pdpp"],
@@ -298,7 +322,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("VMRay GmbH"), "vmray-region", "vmray-files", "vmray-results"),
+    handling: files(own("VMRay GmbH"), "vmray-region", "vmray-files", "vmray-results", NOT_STATED),
     license: "own-subscription",
     sources: ["https://www.vmray.com/?p=3550"],
   },
@@ -317,7 +341,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     // Windows 10, 64-bit.
     settings: [REGION, optional("environment_id", "160")],
     test: "eicar",
-    handling: files(own("CrowdStrike, Inc."), "falcon-region", "falcon-files", "falcon-results"),
+    handling: files(own("CrowdStrike, Inc."), "falcon-region", "falcon-files", "falcon-results", NOT_STATED),
     privateMode: "falcon-community-off",
     license: "own-subscription",
     sources: ["https://developer.crowdstrike.com/api-reference/collections/falconx-sandbox/"],
@@ -340,9 +364,14 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [REGION],
     test: "eicar",
-    handling: files(own("Palo Alto Networks, Inc."), "wildfire-region", "wildfire-files", "wildfire-results", {
-      sharing: "maker-research",
-    }),
+    handling: files(
+      own("Palo Alto Networks, Inc."),
+      "wildfire-region",
+      "wildfire-files",
+      "wildfire-results",
+      NOT_STATED,
+    ),
+    // Its maker keeps malicious files, so once its statement is recorded the value is `maker-research`.
     license: "wildfire-subscription",
     sources: [
       "https://docs.paloaltonetworks.com/wildfire/u-v/wildfire-whats-new/latest-wildfire-cloud-features/standalone-wildfire-api-subscription",
@@ -362,6 +391,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own("Cloudflare, Inc.", "company-own-account"),
       "cloudflare-region",
       "not-stated",
+      NOT_STATED,
       false,
     ),
     license: "cloudflare-token",
@@ -374,7 +404,15 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     hosts: ["webrisk.googleapis.com"],
     credentials: ["api_key"],
     test: "test-address",
-    handling: noFiles("hash-prefix", own("Google LLC"), "not-stated", "not-stated", false, "web-risk-files"),
+    handling: noFiles(
+      "hash-prefix",
+      own("Google LLC"),
+      "not-stated",
+      "not-stated",
+      NOT_STATED,
+      false,
+      "web-risk-files",
+    ),
     license: "google-project",
     sources: ["https://docs.cloud.google.com/web-risk/docs/overview", "https://cloud.google.com/web-risk/pricing"],
   },
@@ -385,7 +423,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["hec_token"],
     settings: [setting("host", { fallback: "8088" })],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
     license: "own-deployment",
     sources: [
       "https://help.splunk.com/en/splunk-enterprise/get-data-in/collect-http-event-data/use-curl-to-manage-http-event-collector-tokens-events-and-services",
@@ -404,6 +442,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own(MICROSOFT, "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
+      NOT_STATED,
       true,
     ),
     license: "own-deployment",
@@ -427,6 +466,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
       own("Google LLC", "company-own-account"),
       "own-workspace-region",
       "own-log-retention",
+      NOT_STATED,
       true,
     ),
     license: "own-deployment",
@@ -439,7 +479,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["api_key"],
     settings: [HOST, optional("index", "civicsmith-security-counts")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", true),
+    handling: noFiles("counts", own(null, "own-server"), "where-it-runs", "own-log-retention", NOT_STATED, true),
     license: "own-deployment",
     sources: ["https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk"],
   },
@@ -451,7 +491,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     transport: "syslog-tls",
     settings: STATED.map((s) => (s.name === "host" ? { ...s, fallback: "6514" } : s)),
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
     license: "own-deployment",
     sources: [],
   },
@@ -463,7 +503,7 @@ const OFFERED: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     credentials: ["token"],
     settings: [...STATED, optional("path", "/")],
     test: "zero-counts",
-    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", false),
+    handling: noFiles("counts", own(null, "own-server"), "not-stated", "not-stated", NOT_STATED, false),
     license: "own-deployment",
     sources: [],
   },
@@ -484,16 +524,31 @@ const REFUSED: Readonly<Record<RefusedToolId, RefusedToolReason>> = {
   "cloudflare-logpush": "names-requests",
 };
 
-// canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
-const HELD = ["trend-vision-one", "votiro", "checkpoint-threat-extraction"] as const;
+/** Tools with no adapter here, whose makers' statement of sample sharing was not found either. */
+const NO_ADAPTER = ["trend-vision-one", "votiro", "checkpoint-threat-extraction"] as const;
 
-export const catalog: ToolCatalog = {
+/** Every tool this scanner can call, offered or not. */
+export const entries: readonly ToolEntry[] = Object.entries(ENTRIES).map(([tool, given]) =>
+  entry({ tool: tool as OfferedToolId, ...given }),
+);
+
+/** A generic tool has no maker: it is offered to be stated, and `check.ts` calls it only once its administrator has. */
+const isOffered = ({ generic, handling }: ToolEntry): boolean => generic || handling.sharing.value !== "not-stated";
+
+/** The catalog of these entries. */
+// canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+export const catalogOf = (all: readonly ToolEntry[]): ToolCatalog => ({
   ok: true,
   readOn: READ_ON,
-  offered: Object.entries(OFFERED).map(([tool, given]) => entry({ tool: tool as OfferedToolId, ...given })),
+  offered: all.filter(isOffered),
   refused: Object.entries(REFUSED).map(([tool, reason]) => ({ tool: tool as RefusedToolId, reason })),
-  held: HELD.map((tool) => ({ tool, missing: "handling-not-stated" })),
-};
+  held: [...all.filter((t) => !isOffered(t)).map((t) => t.tool), ...NO_ADAPTER].map((tool) => ({
+    tool,
+    missing: "sharing-not-stated",
+  })),
+});
+
+export const catalog = catalogOf(entries);
 
 /** What each private mode adds to a call that carries a file. */
 export const PRIVATE_MODES: Readonly<Record<PrivateMode, Readonly<Record<string, string>>>> = {

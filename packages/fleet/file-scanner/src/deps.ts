@@ -1,6 +1,8 @@
 // What the scanner's code is handed by the Worker that runs it: the file store, the containers, the network, the clock
 // and randomness. The code under test is given others.
 
+import type { ToolCatalog } from "../contract.ts";
+
 /** A request to a container: its path, and a body streamed to it. */
 export type ContainerFetch = (
   path: string,
@@ -26,6 +28,8 @@ export interface Tunnel {
 }
 
 export interface Deps {
+  /** The outside tools offered, refused and held back. */
+  readonly catalog: ToolCatalog;
   readonly store: R2Bucket | null;
   /** The container that scans and checks signatures. */
   readonly scanner: ContainerFetch;
