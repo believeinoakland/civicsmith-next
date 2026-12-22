@@ -9,6 +9,12 @@
 // image, whose build is its own. Every refusal is a returned code, and nothing here carries a sentence a person
 // reads. An instant is ISO 8601 text, in UTC.
 
+import { browserImpl } from "./src/client.ts";
+import { browserConfigurationImpl, browserLimitsImpl, browserNoticesImpl } from "./src/limits.ts";
+import { laterVersionImpl } from "./src/presenting.ts";
+import { memberSecretImpl, secretMakingsImpl } from "./src/secret.ts";
+import { signInViewImpl } from "./src/view.ts";
+
 // ---- what a member is told first ----
 
 /** What a member is told before anything of a sign-in is first kept for them. */
@@ -16,10 +22,13 @@ export type BrowserNotice =
   /** The browser's program is software Civicsmith wrote. */
   | "written-by-civicsmith"
   /** Whoever controls the team's hosting account could replace it with a program that reads sign-ins. */
-  | "replaceable-by-hosting-account";
+  | "replaceable-by-hosting-account"
+  /** The page a member signs in through is Civicsmith's own, and a Civicsmith changed to do so could read a sign-in as
+   *  it is made. */
+  | "readable-by-changed-civicsmith";
 
 /** Every such notice, in the order told. */
-export declare const browserNotices: readonly BrowserNotice[];
+export const browserNotices: readonly BrowserNotice[] = browserNoticesImpl;
 
 // ---- names ----
 
@@ -63,7 +72,7 @@ export type Presenting = { readonly identification: string | null; readonly hint
  *  same. False where either has no identification. It knows no browser by name, so it never takes a phone's for a
  *  laptop's. Pure. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-export declare const laterVersion: (before: Presenting, now: Presenting) => boolean;
+export const laterVersion: (before: Presenting, now: Presenting) => boolean = laterVersionImpl;
 
 // ---- the browser not answering ----
 
@@ -109,11 +118,13 @@ export type Unanswered =
  *  in whatever form numbers can write one. The container resolves each name itself, judges every address it gives,
  *  connects to the very address it judged, and does so again for each connection, so a name that changes its answer
  *  gains nothing. A part refused so is `blocked`; a document is refused whole. */
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type PrivateAddress = "private-address";
-/** The address is not `https`. A browser here asks for no other, whether told to, redirected or led by a page, a
- *  sign-in included; nothing is sent, and the main program is not asked. A part refused so is `blocked`. */
-// canon:f79d4s — Fetches are of public hosts over https only
+/** The address is not `https`, in a member's place or a sign-in, where nothing a site knows a member by may cross a
+ *  connection that is not protected; or, in no one's browser, is neither `https` nor `http`. So it is whether the
+ *  address was told, redirected to or led to by a page; nothing is sent, and the main program is not asked. A part
+ *  refused so is `blocked`. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type NotHttps = "not-https";
 /** The host could not be reached, its certificate did not hold, or the connection failed before an answer began. */
 export type Unreachable = "unreachable";
@@ -122,7 +133,7 @@ export type NoAnswer = "no-answer";
 
 // ---- a plain request, with no browser ----
 
-/** One request, as it goes out: its address, `https`, or `http` where the caller asks a timestamp authority; its
+/** One request, as it goes out: its address, `https`, or `http` where a site or a timestamp authority offers no other; its
  *  method; every header it carries; its body, `null` for none; and how long to wait for an answer to begin. */
 export type PlainRequest = {
   readonly address: string;
@@ -186,9 +197,10 @@ export type Load = {
  *
  *  `rule` is asked of every request before it leaves, redirects and parts included. One not ruled on within
  *  `browserLimits.rulingMs`, or whose ruling throws, is stopped. What a page could send without being held so (a
- *  socket, a call to another browser, a page fetched ahead, a report sent once it has gone) it is kept from. The wait a
- *  host's pace asks of a request may be spent inside its ruling: `rulingMs` is longer than any such wait, and no other
- *  time allowed runs meanwhile.
+ *  socket, a call to another browser, a page fetched ahead, a report sent once it has gone) it is kept from. What a
+ *  browser asks another origin's host before some requests (`OPTIONS`) is not ruled on apart: it leaves once its request
+ *  was let go, for the same address, as part of it. The wait a host's pace asks of a request may be spent inside its
+ *  ruling: `rulingMs` is longer than any such wait, and no other time allowed runs meanwhile.
  *
  *  `answered` is told what each host answered, as it answers, so that a host that refuses is left alone from then on.
  *  The status and its `retry-after` are all it is told. */
@@ -203,9 +215,13 @@ export type Oversight = {
 // ---- a visit ----
 
 /** What is visited, and how. `document`: the bytes the source serves at the address. `part`: the same for something the
- *  page at `page` loads, asked for as that page would ask. `rendered`: the page as a visitor's browser shows it. The
- *  address is `https`. `as` is what makes the visit signed in: an opening, which names the member and the place; `null`
- *  for a visit in no one's browser.
+ *  page at `page` loads, asked for as that page would ask. `rendered`: the page as a visitor's browser shows it. `as`
+ *  is what makes the visit signed in: an opening, which names the member and the place; `null` for a visit in no one's
+ *  browser.
+ *
+ *  The address is `https`; or, in no one's browser, `http` where the site offers no other, which the caller finds and
+ *  the browser does not try. An answer to an `http` address, a part's among them, came over a connection that is not
+ *  protected: anyone on the way could have changed it unseen.
  *
  *  `presenting` is what the member's browser presents now; a place presents as `Remembered.presents` says. `headers`
  *  are sent with the first request beside the browser's own, for asking only what has changed or the rest of a body;
@@ -249,7 +265,8 @@ export type Observed = {
 };
 
 /** A document or a part, whatever its status, a refusal of the source's among them. A body that breaks off, or passes
- *  `mostBytes` on the way, ends in an error, never short. */
+ *  `mostBytes` on the way, ends in an error, never short; but where a source states no length and says that it closes
+ *  its connection to end an answer, or ends one in no other way, a break and an end are the same to every browser. */
 export type Fetched = {
   readonly ok: true;
   readonly what: "document" | "part";
@@ -263,10 +280,11 @@ export type Fetched = {
 export type RenderEnded = "settled" | "settled-with-open-requests" | "timed-out";
 
 /** A page as rendered: what was observed of the document it began as or moved to; the document after rendering, as
- *  UTF-8 bytes, `null` where the source refused; how the wait ended; whether it asks for a password, which is seen from
- *  its fields and never from its words; the engine's own name and version; the window, language and time zone it was
- *  shown in, each `null` where the browser did not say; and every origin that supplied its data or ran its code, `null`
- *  where the browser could not say. */
+ *  UTF-8 bytes, `null` where the source refused, which a status of 400 or more says, or gave a file in place of a page,
+ *  which any other says; how the wait ended; whether it asks for a password, which is seen from its fields and never
+ *  from its words; the engine's own name and version; the window, language and time zone it was shown in, each `null`
+ *  where the browser did not say; and every origin that supplied its data or ran its code, `null` where the browser could
+ *  not say. */
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
 export type RenderedPage = {
   readonly ok: true;
@@ -321,30 +339,33 @@ export type SecretMaking = "pbkdf2-sha256-600000";
 /** Every way there has been, the one to use first. A way once released stays here: a page that finds `SecretOther`
  *  makes the secret in each earlier way from the password in hand, and mends it with `changeSecret`, so that a new way
  *  loses no one their sign-ins. */
-export declare const secretMakings: readonly SecretMaking[];
+export const secretMakings: readonly SecretMaking[] = secretMakingsImpl;
 
 /** Takes a member's Civicsmith password, exactly as they give it to sign in, the name of their browser and the way, and
  *  returns their secret: the way's name, a dot, and as base64url text the 32 bytes that PBKDF2 with SHA-256 derives in
  *  that many rounds, its salt this package's own label with the way and the name. No other use of the password has that
  *  salt, what the main program keeps to check it by included, so neither tells the other. It is slow by design, and is
  *  for the member's page: a Worker allows no more than 100,000 rounds. */
-export declare const memberSecret: (from: {
+export const memberSecret: (from: {
   readonly password: string;
   readonly owner: OwnerName;
   readonly making: SecretMaking;
-}) => Promise<MemberSecret>;
+}) => Promise<MemberSecret> = memberSecretImpl;
 
 /** Leave to use what is remembered at one place of one member's, for `browserLimits.openingMs`. It is made for one act
  *  of the member's, or for a direction of theirs to an assistant that is still being carried out, and only by a call
  *  that carries the member's secret. It is never renewed, and never made because a page was opened, stays open or came
- *  back: a direction that outlasts it asks the member's page again. A visit begun in time goes on to its end. It holds
- *  nothing that opens anything without this program, which destroys its own half when the opening ends. */
+ *  back. A direction that outlasts it asks the member's page again, and that page, while the member is signed in and the
+ *  direction still runs, makes the next with the secret it holds and asks the member nothing: the time an opening lasts
+ *  is never met as another sign-in. A visit begun in time goes on to its end. It holds nothing that opens anything
+ *  without this program, which destroys its own half when the opening ends. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Opening = Named<"opening">;
 
 /** What is held was sealed with another secret of this member's: their password was changed, or set anew, since.
- *  `changeSecret` with the earlier one mends it; without that nothing opens it again, and the member forgets it and
- *  signs in afresh. */
+ *  `changeSecret` with the earlier one mends it, and nothing is lost. Without that, as when the password was forgotten,
+ *  nothing opens it again: every remembered site and every saved password is lost, and the member forgets them and signs
+ *  in afresh. */
 export type SecretOther = "secret-other";
 
 /** How a member is known to a site: by what it set when they signed in on its `page`; by a name and password it asks
@@ -473,6 +494,9 @@ export type SignInShown =
   | { readonly shows: "box"; readonly host: string; readonly saved: boolean }
   | { readonly shows: "key"; readonly host: string }
   | { readonly shows: "cannot"; readonly why: CannotGive }
+  /** The site's page asks something in a box of the browser's own, in the site's words, for a yes or a no, or for words;
+   *  and waits, and is not shown, until the member answers. */
+  | { readonly shows: "question"; readonly asks: "yes-or-no" | "words"; readonly text: string }
   /** A page or part of it was not opened: the main program stopped it, it is not `https`, or its host is not public or
    *  can't be reached. */
   | { readonly shows: "not-opened"; readonly why: Stopped | NotHttps | PrivateAddress | Unreachable | NoAnswer }
@@ -513,6 +537,8 @@ export type SignInAct =
   /** Answer the browser's own box, or give a key. */
   | { readonly act: "answer-box"; readonly name: string; readonly password: string }
   | { readonly act: "give-key"; readonly header: string; readonly key: string }
+  /** Answer what the site's page asks in a box: yes or no, and, where it asks for words and the answer is yes, the words. */
+  | { readonly act: "answer"; readonly yes: boolean; readonly text: string }
   /** Say that they are signed in, and whether to save the name and password they gave, so that they can be filled in
    *  when the site asks again. For a box or a key, what they gave is what is remembered. */
   | { readonly act: "done"; readonly savePassword: boolean }
@@ -552,7 +578,7 @@ export type SignInPage = {
  *  so no password, code, key or picture passes the main program in the open, and none can be in its logs or its record.
  *  It is no guard against a main program changed to read them: that program serves the member's page and carries the
  *  agreeing of the key, and neither side can tell who answered. */
-export declare const signInView: (page: SignInPage) => SignInView;
+export const signInView: (page: SignInPage) => SignInView = signInViewImpl;
 
 // ---- the client the main program uses ----
 
@@ -676,7 +702,7 @@ export type Browser = {
 };
 
 /** The browser behind `binding`. A copy with none has no binding: every method then answers `browser-absent`. */
-export declare const browser: (binding: BrowserBinding | null | undefined) => Browser;
+export const browser: (binding: BrowserBinding | null | undefined) => Browser = browserImpl;
 
 // ---- the limits ----
 
@@ -712,7 +738,7 @@ export type BrowserLimits = {
  *  seconds to start and 120 idle; 15 seconds to rest and 12 for a ruling; 15 minutes for an opening and 20 for a
  *  sign-in; 10 minutes for a joining and 5 to come back; 10 MiB at a place. A browser already installed may be another
  *  build: its own are what `version` says. */
-export declare const browserLimits: BrowserLimits;
+export const browserLimits: BrowserLimits = browserLimitsImpl;
 
 // ---- what an installation gives the browser ----
 
@@ -745,4 +771,4 @@ export type BrowserConfiguration = {
 };
 
 /** The browser's configuration, for the programs that bundle and install it. It names no copy's resource. */
-export declare const browserConfiguration: BrowserConfiguration;
+export const browserConfiguration: BrowserConfiguration = browserConfigurationImpl;

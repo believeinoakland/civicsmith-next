@@ -3,12 +3,19 @@
   "compilerOptions": {
     "outDir": "../dist/test",
     "rootDir": ".",
-    "types": ["node"]
+    "types": ["@cloudflare/workers-types", "node"]
   },
   "include": ["."],
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../src"
+    },
+    {
+      "path": "../container"
     }
-  ]
+  ],
+  "exclude": ["workers"]
 }
