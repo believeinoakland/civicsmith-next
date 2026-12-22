@@ -27,6 +27,8 @@ import type {
   CorpusScope,
   ExpungeGround,
   GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -254,10 +256,11 @@ export type LookId = Branded<string, "LookId">;
 /** A recorded look as a caller may see it. `by` and `class` are who looked. `endsRun` marks the row that sums up a run
  *  at one level (`endRunLooks`). `revisits` counts the routine revisits that repeated the row and wrote none of their
  *  own, and `lastSeen` is when the latest of them was made, `null` when there were none. `purged` lists each capture
- *  and each document the row names that has been purged since: the row is never rewritten for it. */
+ *  and each document the row names that has been purged since, for a read with no member behind it: such a row is
+ *  withheld from every member, and is never rewritten. */
 // canon:5hfczm — What a row of the log carries
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
-// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type Look = {
   readonly id: LookId;
   readonly at: Instant;
@@ -294,14 +297,14 @@ export type AuthorityRegistered = "authority_registered";
  *  look names: the documents of its authority, its subject and its result, a capture's being the document that is its
  *  home when the look was recorded. A row that sums up a run is seen when the call may see the run and one of its looks
  *  at that level, and is read from those of them it may see. A document removed by a gated deletion counts as seen by a
- *  call that may see its history. A purged one counts as seen where it was open to the whole team when it was purged,
- *  and withholds the look where it was not. A stranger sees no look. A look a
+ *  call that may see its history. A purged one withholds the look from every member, open to the whole team before or
+ *  not; only a read with no member behind it sees the look, marked (`Look.purged`). A stranger sees no look. A look a
  *  caller may not see is answered everywhere below as though it had not been recorded: every list, latest look, date,
  *  count and cause is computed from the looks the caller may see, and no read says that anything was left out. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 // canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export declare const registerAuthority: (
   looks: Looks,
   kind: ActAuthorityKind,
@@ -784,16 +787,18 @@ export type NothingToExpunge = "nothing_to_expunge";
 /** Takes a lead or a look the caller may read and a ground, and expunges the words it then keeps through
  *  `kernel/store`, leaving a tombstone and never the words, as the act of a named member in their own session. The rows
  *  that say who looked, when, why and what the look found stay, since the log loses a row only to a purge of the whole
- *  store. A reason for sharing written after a lead's words were expunged is expunged by calling again. Admits the
- *  interface alone. Rung: irreversible. */
+ *  store. A reason for sharing written after a lead's words were expunged is expunged by calling again. The words
+ *  belong to no bundle, so the litigation hold is asked of the whole store: while any stands, or it cannot be told, the
+ *  confidential ground is refused. Admits the interface alone. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const expungeWords: Op<
   { readonly item: WordsItem; readonly ground: ExpungeGround },
   { readonly expunged: true },
-  ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete,
+  ArgumentsMalformed | LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | HoldInPlace | HoldUnknown,
   "authored"
 >;
 

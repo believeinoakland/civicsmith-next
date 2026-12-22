@@ -150,6 +150,7 @@ export const INSTANCE_READINGS: OwnerReadings = Object.freeze({
     [PROFILES_TABLE.name]: SAYS_NOTHING,
     [ZONES_TABLE.name]: SAYS_NOTHING,
     [FISCAL_YEARS_TABLE.name]: SAYS_NOTHING,
+    [DESCRIPTIONS_TABLE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });
