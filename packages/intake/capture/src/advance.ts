@@ -2,8 +2,10 @@
 // step ends in a commit that says what comes next, so that a run stopped anywhere is taken up from the last one.
 
 import type { FormatKey } from "@civicsmith/found-formats";
+import { asksPassword } from "@civicsmith/found-html-capture";
 import {
   armAttestations,
+  type BrowserFault,
   type Explained,
   type FetchRefusal,
   type FromArchive,
@@ -16,6 +18,7 @@ import {
   type RenderLoad,
   renderPage,
   type SignIn,
+  type SourcePlace,
   type Through,
   type Validators,
   type Visit,
@@ -27,6 +30,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import { appendLook, type LookAuthority, type LookGiven } from "@civicsmith/slice-looks";
 import type {
   AlreadyHeld,
+  CaptureRequest,
   Completeness,
   InformationId,
   NotCaptured,
@@ -41,10 +45,19 @@ import { arrive, askFor, type Filing, fileArrival } from "./filing.ts";
 import { forRequest, keep, nameFiles, type Piece, readHeld, TERM_MS, unname } from "./keep.ts";
 import { isShell, LARGEST, PAGE_READ_MAX, pageText, shownBy } from "./kinds.ts";
 import { must } from "./outcome.ts";
-import { giveUpParts, isPlanned, type Loaded, type PartsWork, remake, startParts, takeParts } from "./parts.ts";
+import {
+  giveUpParts,
+  isLoadOf,
+  isPlanned,
+  type Loaded,
+  type PartsWork,
+  remake,
+  startParts,
+  takeParts,
+} from "./parts.ts";
 import { endRequest, orderFor, requestRow } from "./requests.ts";
 import { documentRow, limitedTo } from "./sight.ts";
-import { type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
+import { browserAgain, type CaptureState, idOf, noteChanged, runIn } from "./state.ts";
 import { ARRIVAL, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { type Over, overCode, type Partly, type Taken, takeIn } from "./take.ts";
 import { json, jsonOrNull, textOrNull, written } from "./values.ts";
@@ -66,6 +79,9 @@ type Found = {
   readonly made: FetchMade;
   readonly transport: Transport;
   readonly servedBy: string;
+  /** Whether any of it came over an unprotected connection, and the place it was fetched signed in at. */
+  readonly unprotected: boolean;
+  readonly place: SourcePlace | null;
   readonly validators: Validators;
   readonly visit: Visit;
   /** How a rendering ended, what it was made with, and what the page loaded; and what the source sent for it. */
@@ -93,7 +109,7 @@ export type Work =
   | { readonly stage: "render" | "file"; readonly found: Found }
   | PartsWork;
 
-/** How far one call takes a request: until when, with what login, and whether it is the very call that names the
+/** How far one call takes a request: until when, how signed in, and whether it is the very call that names the
  *  address, or one whose caller is answered. */
 export type Going = {
   readonly until: number;
@@ -182,6 +198,7 @@ function leave(
     readonly until?: number | null;
     readonly tries?: number;
     readonly outstanding?: number;
+    readonly browser?: BrowserSaid;
   },
 ): boolean {
   const due = then.due === undefined ? state.now() + TERM_MS : then.due;
@@ -189,7 +206,7 @@ function leave(
   return (
     runIn(
       tx,
-      sql`UPDATE ${REQUEST} SET work = ${work === null ? null : written(work)}, due = ${due}, mark = ${kept ? mark : null}, state = ${then.state ?? String(row.state)}, until_ms = ${then.until ?? null}, tries = ${then.tries ?? Number(row.tries)}, outstanding = ${then.outstanding ?? Number(row.outstanding)} WHERE request = ${String(row.request)} AND mark = ${mark} RETURNING request`,
+      sql`UPDATE ${REQUEST} SET work = ${work === null ? null : written(work)}, due = ${due}, mark = ${kept ? mark : null}, state = ${then.state ?? String(row.state)}, until_ms = ${then.until ?? null}, tries = ${then.tries ?? Number(row.tries)}, outstanding = ${then.outstanding ?? Number(row.outstanding)}, browser_said = ${then.browser ?? null} WHERE request = ${String(row.request)} AND mark = ${mark} RETURNING request`,
     ).length > 0
   );
 }
@@ -201,7 +218,7 @@ function wait(
   step: Step,
   work: Work,
   until: number | null,
-  more: { readonly tries?: number; readonly outstanding?: number } = {},
+  more: { readonly tries?: number; readonly outstanding?: number; readonly browser?: BrowserSaid } = {},
 ): "stop" {
   const { state, row, going } = step;
   const asks = work.stage !== "file";
@@ -226,6 +243,9 @@ function wait(
   });
   return "stop";
 }
+
+/** What the team's browser said where it could not carry a request. */
+type BrowserSaid = NonNullable<CaptureRequest["browser"]>;
 
 /** Has what is made of a document looked at again at the consumer's next run. */
 export const deriveSoon = (state: CaptureState, tx: Transaction, document: string): void =>
@@ -269,12 +289,14 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   const { body, observed } = served;
   const from = resumed !== null && body.begins === resumed.partly.bytes ? resumed.partly : null;
   let lost: "broke" | "over" | null = null;
+  let stopped: BrowserFault | null = null;
   const took = await takeIn(
     state,
     async () => {
       const next = await body.next();
       if (next.ok) return next.value;
       lost = next.code === "body_too_large" ? "over" : "broke";
+      if (next.code === "browser_down") stopped = next.fault;
       return "interrupted";
     },
     {
@@ -309,6 +331,7 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
       ? { stage: "fetch", body: { partly: took.partly, etag } }
       : { stage: "fetch", whole: true };
     const tries = Number(row.tries);
+    if (stopped !== null) return wait(step, left, browserAgain(state, stopped), { browser: "browser_down" });
     if (took.why === "interrupted" && !(strong && tries < AGAIN_AFTER.length))
       return again(step, left, { reason: "unreachable", status: observed.status });
     if (work.whole === true && took.why === "time")
@@ -316,6 +339,13 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
     return wait(step, left, null, took.why === "interrupted" ? { tries: tries + 1 } : {});
   }
   if (!takes(row, took.format)) return notTaken(step, took.format, observed.status);
+  // What a source serves signed in was judged so by fetch, which knows the member's browser.
+  const led =
+    served.through.route === "archive"
+      ? [order.address, served.through.original]
+      : [observed.requested, observed.servedFrom];
+  if (going.signIn === null && took.text !== null && isElsewhere(led[0], led[1]) && asksPassword(took.text))
+    return signInAsked(step, served.through.route, observed.status);
   const found: Found = {
     taken: took.took,
     name: nameOf(observed),
@@ -324,6 +354,8 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
     made: served.made,
     transport: transportOf(served.through, observed),
     servedBy: observed.servedBy,
+    unprotected: observed.unprotected,
+    place: served.made.signedInAs === null ? null : (order.signIn?.place ?? null),
     validators: served.validators,
     visit: served.visit,
     rendered: null,
@@ -333,6 +365,28 @@ async function fetched(step: Step, work: Extract<Work, { readonly stage: "fetch"
   keepWork(step, { stage: "render", found });
   return "on";
 }
+
+/** Whether a redirect led from an address to another page than the one asked for: one that only changes the scheme, a
+ *  leading "www", a slash or an index page's name, or adds a query, leads to the same. */
+export function isElsewhere(asked: string | undefined, served: string | undefined): boolean {
+  const page = (address: string | undefined): string => {
+    const [, host = "", path = ""] = /^[a-z]+:\/\/(?:www\.)?([^/?#]*)([^?#]*)/i.exec(address ?? "") ?? [];
+    return `${host.toLowerCase()}${path.replace(/\/(?:index\.[a-z]+)?$/i, "")}`;
+  };
+  return page(asked) !== page(served);
+}
+
+/** Ends a request whose source answered with a page that asks for a sign-in in the document's place. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+const signInAsked = (step: Step, route: Through["route"], status: number): "stop" =>
+  ended(step, {
+    ...NOTHING,
+    why: "source_refused",
+    reason: "login",
+    status,
+    tried: [{ route, outcome: "source_refused", at: step.state.instant() }],
+    next: [{ step: "sign_in" }, { step: "own_browser" }, { step: "upload" }, { step: "records_request" }],
+  });
 
 /** Whether the act that asked takes a file of the format found: any, where it names none. */
 // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
@@ -398,7 +452,8 @@ const transportOf = (through: Through, observed: Observed): Transport => ({
 });
 
 /** What the source gave with the newest copy held of an address, so that an unchanged one is not sent again. A copy
- *  got signed in, one rendered, and one whose address was cut back say nothing of what the source serves anyone. */
+ *  got signed in, one rendered, and one whose address was cut back say nothing of what the source serves anyone; and one
+ *  that came unprotected is asked for whole, since the source may offer better by now. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function validatorsFor(
   state: CaptureState,
@@ -408,7 +463,7 @@ function validatorsFor(
   const [newest] = versionsOf(arrivals.filter((row) => row.served_by === "publisher"));
   if (newest === undefined || limitedTo(state, newest.document) !== null) return null;
   const row = state.row(
-    sql`SELECT a.etag, a.last_modified, d.page FROM ${ARRIVAL} a JOIN ${DOCUMENT} d ON d.document = a.document WHERE a.document = ${newest.document} AND a.address_key = ${keyOf(address)} AND a.served_by = 'publisher' AND a.signed_in = 0 AND a.confirmed = 'same_bytes' AND (a.etag IS NOT NULL OR a.last_modified IS NOT NULL) ORDER BY a.turn DESC LIMIT 1`,
+    sql`SELECT a.etag, a.last_modified, d.page FROM ${ARRIVAL} a JOIN ${DOCUMENT} d ON d.document = a.document WHERE a.document = ${newest.document} AND a.address_key = ${keyOf(address)} AND a.served_by = 'publisher' AND a.signed_in = 0 AND a.unprotected = 0 AND a.confirmed = 'same_bytes' AND (a.etag IS NOT NULL OR a.last_modified IS NOT NULL) ORDER BY a.turn DESC LIMIT 1`,
   );
   if (row === null || jsonOrNull<{ rendered: unknown }>(row.page)?.rendered) return null;
   return {
@@ -431,14 +486,14 @@ const LOADED_AS: Readonly<Record<string, Loaded["kind"]>> = {
 // canon:v4374t — A shell is recognized and not captured as evidence
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
-  const { state, ctx, order } = step;
+  const { state, ctx, order, going } = step;
   const { taken } = found;
   const shell = taken.page?.shell === true;
   const work: Work = { stage: "render", found };
   const loads: Loaded[] = [];
   let unkept = false;
   const take = async (load: RenderLoad): Promise<void> => {
-    if (load.kind.toLowerCase() === "document" && keyOf(load.address) === keyOf(order.address)) return;
+    if (load.kind.toLowerCase() === "document" && isLoadOf(load, order.address)) return;
     const kind = LOADED_AS[load.kind.toLowerCase()] ?? "other";
     let held: Piece | null = null;
     if (load.outcome === "completed" && load.bytes !== null && load.bytes.length > 0) {
@@ -446,13 +501,12 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
       if (capture === "files_unavailable") unkept = true;
       else held = { capture, bytes: load.bytes.length };
     }
-    loads.push({ address: load.address, kind, outcome: load.outcome, status: load.status, held, at: state.instant() });
+    const { address, addressSha256 } = load;
+    loads.push({ address, addressSha256, kind, outcome: load.outcome, status: load.status, held, at: state.instant() });
   };
   const page = await renderPage(state.given.fetching, ctx, order, found.visit, take);
   if (!page.ok) {
     switch (page.code) {
-      case "render_waits":
-        return wait(step, work, Date.parse(page.until));
       case "visit_over": {
         const visit = await openVisit(state.given.fetching, ctx, order, found.visit);
         if (!visit.ok) return refusedVisit(step, work, visit);
@@ -461,10 +515,8 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
       }
       case "host_held":
         return wait(step, work, Date.parse(page.until));
-      case "requests_spent":
-        return wait(step, work, null);
-      case "render_unavailable":
       case "render_empty":
+      case "private_address":
         return unrendered(step, found, shell, page.code);
       case "source_refused":
       case "source_failed":
@@ -477,6 +529,8 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
   }
   if (unkept) return unavailable(step, work);
   const { document } = page.value;
+  if (going.signIn === null && page.value.asksPassword && (shell || isElsewhere(order.address, page.value.servedFrom)))
+    return signInAsked(step, found.through.route, found.transport.status);
   const text = document.length <= PAGE_READ_MAX ? pageText(document, "utf-8") : null;
   if (text === null || isShell(text, order.address)) return unrendered(step, found, shell, "render_empty");
   const capture = await keep(state, document, holderOf(step));
@@ -493,6 +547,7 @@ async function rendered(step: Step, found: Found): Promise<Next | OrderCode> {
       page: { charset: "utf-8", shell: false },
     },
     mediaType: "text/html; charset=utf-8",
+    unprotected: found.unprotected || page.value.unprotected,
     rendered: {
       ended,
       hostAlone: hostAlone === true,
@@ -546,12 +601,16 @@ async function filed(step: Step, found: Found): Promise<Next> {
     came: "fetched",
     parent: null,
     signedIn,
+    place: found.place,
+    unprotected: found.unprotected,
     member,
     evidence: "document",
     // canon:pbcnpm — Grade B is the bytes as fetched, hashed at receipt, with locator and instant
     // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
     letter:
-      archived === null ? { letter: "B", by: null, rests: "fetched" } : { letter: "C", by: null, rests: "archived" },
+      archived === null
+        ? { letter: fetchedLetter(found.unprotected), by: null, rests: "fetched" }
+        : { letter: "C", by: null, rests: "archived" },
     weighing: weighingOf(row, member),
     purpose: purposeOf(row),
     asker: member,
@@ -608,6 +667,10 @@ async function filed(step: Step, found: Found): Promise<Next> {
   await armAttestations(state.given.fetching);
   return done.more ? "on" : "stop";
 }
+
+/** The letter of a copy fetched from its source: what came unprotected earns no more than an archive's copy. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+const fetchedLetter = (unprotected: boolean): "B" | "C" => (unprotected ? "C" : "B");
 
 /** What a request's filing came to, as its row keeps it. */
 export type Filed = { readonly how: "captured" | "already_held"; readonly confirmed: AlreadyHeld["confirmed"] | null };
@@ -704,7 +767,9 @@ async function saidUnchanged(
         note: null,
         parent: null,
         signedIn: made.signedInAs !== null,
-        letter: { letter: "B", by: null, rests: "fetched" },
+        place: null,
+        unprotected: observed.unprotected,
+        letter: { letter: fetchedLetter(observed.unprotected), by: null, rests: "fetched" },
         transport: transportOf(through, observed),
         validators: null,
         member: made.onBehalfOf,
@@ -820,8 +885,18 @@ function refusedFetch(step: Step, work: Work, refused: FetchRefusal & Explained)
   const { tried, next } = refused;
   const base = { ...NOTHING, tried, next: next as readonly NextStep[] };
   switch (refused.code) {
-    case "requests_spent":
+    case "browser_down":
+      return wait(step, work, browserAgain(step.state, refused.fault), { browser: refused.code });
+    case "browser_full":
+      return wait(step, work, Date.parse(refused.until), { browser: refused.code });
+    case "sign_in_asked":
+      // The source was asked and let nobody in: the request waits for its member to sign in anew.
+      step.state.write(step.ctx.caller, (tx) =>
+        look(step, tx, lookedOf({ ...base, why: "source_refused", reason: "login" })),
+      );
       return wait(step, work, null);
+    case "private_address":
+      return ended(step, { ...base, why: refused.code });
     case "body_too_large":
       return overLimit(step, { over: "archive", limit: refused.limitBytes }, refused.statedBytes);
     case "drive_not_a_document":
@@ -898,7 +973,6 @@ export function refusedVisit(
     }
     return "stop";
   }
-  if (refused.code === "requests_spent") return wait(step, work, null);
   return refusedFetch(step, work, { ...refused, tried: [], next: [] } as FetchRefusal & Explained);
 }
 
@@ -973,14 +1047,14 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
     return "stop";
   }
   const end = await takeParts(state, ctx, order, work, going.until, holderOf(step));
-  const { work: left, outstanding, wait: later, refused } = end;
+  const { work: left, outstanding, wait: later, browser, refused } = end;
   if (refused !== undefined) {
     // What came before the refusal stays taken up.
     const now = { ...step, row: { ...step.row, outstanding } };
     keepWork(now, left);
     return refusedOrder(now, left, refused);
   }
-  if (outstanding > 0) return wait(step, left, later, { outstanding });
+  if (outstanding > 0) return wait(step, left, later, { outstanding, ...(browser === undefined ? {} : { browser }) });
   state.write(null, (tx) => {
     if (!leave(step, tx, null, { due: null, outstanding: 0, state: "captured" })) return;
     unname(tx, holderOf(step));

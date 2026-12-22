@@ -4,7 +4,7 @@
 
 **Done.** The 16 points of `browser.md`; `http` where a site offers nothing better; the day-end timestamp; what `intake-next.md` §3 asks of fetch; the 26 open notices. `kernel/ops` reads the three hints and `found/html-capture` tells whether a page asks for a password.
 
-**`intake/capture` doesn't compile against this** (13 places in its code, others in its tests), so `ci` fails until it follows. No error is in another package, but the 15 that import capture fail with it. Merge the two together. A trial merge with `claude/s-capture2` conflicts in one place, `fetching.ts` at the archive fallback: take this branch's side, which holds the same change.
+`intake/capture` follows it on this branch ("The landing", below).
 
 ## Tests
 - **Now 203 pass in fetch,** 76 in `kernel/ops`, 100 in `html-capture`. Every new refusal code has a case, and the changed tables one from their earlier shape.
@@ -32,6 +32,8 @@ Users by contract: `intake/capture`, `intake/file-safety` (`ActiveMemberReader` 
 | `kernel/ops` `CallContext.browserHints`, `BrowserHint`, `DoorRequest.browserHints`; `html-capture` `asksPassword` | new | composition root; capture |
 
 ## What `intake/capture` must change
+Done, all nine, as "The landing" says.
+
 1. `SignIn` in `captureAddress`, `requestCapture`, `retryCaptureRequest` and `declare.ts`' parser: `{ place: { site, whose }, secret, chargeShown }` from outside, and an opening from the assistant's run. The secret goes in no row, queue or log. `needs_login` also covers `opening_over`, `not_remembered`, `secret_other` and `sign_in_asked`.
 2. `NotCapturedReason`: `RenderUnavailable` out; `BrowserDown`, `BrowserFull`, `PrivateAddress` in. A request that met the first two waits (`browser_full.until`; for `browser_down` a while) and is no `brought_nothing` and no failed look.
 3. `requests_spent` (`advance.ts` 432, 789, 867; `parts.ts` 237, 251), `render_waits` and `render_unavailable` (422, 434) are gone. An invocation at its limit now meets `browser_down`, `unreachable`.
@@ -99,3 +101,40 @@ Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `n
 **Seen on the way, not changed:** a body of no stated size that passes its bound in a visit is ended by the container as broken off, so signed in it reads as `body_interrupted` and not `body_too_large`.
 
 **Question.** Should `kernel/ops` let a refusal carry when to ask again and what is wrong with the browser? *Recommend:* yes, as two optional fields of a refusal's detail, in a change of its own, since every package has that contract. Until then a member whose sign-in is refused is told only that the browser is full or down.
+
+## The landing
+22 December 2026, with `main` at pull request 236. The one conflict (`fetching.ts`, the archive fallback) took this branch's side. `intake/capture` had to follow for anything above it to compile, so its nine points and the one under "Fixes" are done here; `intake/sources` changed in its tests' setup alone. The tests of fetch (216), sources and capture pass, and 9 capture cases are new (`connections.cases.ts`); capture's own copy of the runtime's old browser gave way to fetch's stand-in.
+
+**Contract changes of `intake/capture`**
+
+| Item | Change |
+|---|---|
+| `captureAddress`, `retryCaptureRequest` | `signIn` is `MemberSignIn`: the place, the secret, the charge shown |
+| `requestCapture` | `signIn` is `RunSignIn`: the place and the opening made for the run |
+| `GradeNote` | `owed` gains `day_end_timestamp`; `unprotected` is new, and such a copy is C |
+| `CaptureRequest`, `GoingOn` | `browser` is new: `browser_down` or `browser_full`, where it waits for that |
+| `NotCaptured` | `why` and `reason` gain `private_address`; `reason` loses `render_unavailable`; `target` may be `null` where the browser did not say |
+
+**Left for others**
+- Whoever keeps the assistant's runs (`slice/assistant`) puts the opening into `request_capture`'s arguments itself. The model names the place; what the shape says of the opening is "unchanged".
+- `slice/operations`, `slice/following`: a request that waits for the browser records no look. A sweep's screen reads why from `CaptureRequest.browser`.
+- `kernel/ops` letting a refusal carry when to ask again (the question under "Fixes"): a change of its own.
+- `dmsfv8` still says "https only", against `f79d4s`: to be folded as recommended above.
+- `fleet/browser`: a signed-in body over its bound reads as broken off ("Seen on the way", above).
+- Open notices of `intake/capture` that this did not meet: `nb5abmewa`, `n5ndkr1cg`, `nbf4gs1x5`, `ncw04agy2`, `netf56ty0`, `n2bsyxe0g`, `n6bceydwf`, `naamt1d8e`, `nqd8e3ae0`, `nw3emg05r`, `nz804h01d`, `n9166e0p6`. Four came to fetch since, and ask nothing of it: `n37zx3whf`, `ny0y3s61z`, `nzmhpt65e`, `nqcfyb57q`.
+
+Text for a harvest map §6 item: **What the code of fetch over the team's own browser decided** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/fetch-browser-port.md`).
+
+- (a) *An address given as `https` is never asked over `http`.* *Tradeoff:* a member who types `https` for a site that has none is refused.
+- (b) *A site offers no `https` where no connection is made in time, its certificate doesn't hold, or it leads back to `http`.* *Tradeoff:* one failed try each time.
+- (c) *One `http` step on the way makes the whole copy unprotected, and its letter C.* *Tradeoff:* a lower letter for some sound copies; the same bytes fetched later over `https` earn B.
+- (d) *A page that came over `https` takes no part over `http`.* *Tradeoff:* a missing picture.
+- (e) *A signed-in call opens its place for each fetch and closes it once the body is read.* *Tradeoff:* two more calls for each part.
+- (f) *An opening belongs to one run, member and place.* *Tradeoff:* one more table.
+- (g) *A member who left loses their remembered sign-ins at the consumer's next wake,* or at once where whoever deactivates calls `forgetMemberSignIns`. *Tradeoff:* a short delay without that call.
+- (h) *Each member states a source's charge for themselves.* *Tradeoff:* one may not know what another stated.
+- (i) *A capture that finds the browser down waits,* 5 minutes, or an hour where somebody must set it up first, without end, and says so. It is no failed look. *Tradeoff:* in a copy with no browser, requests wait until they are withdrawn.
+- (j) *A page asking for a password is a refusal only where a redirect led to another page, or a page built in the browser came to it.* A change of scheme, of a leading "www", of a slash or an index page's name is no other page. *Tradeoff:* a real page that a redirect led to, with a sign-in box on it, is refused until its own address is named; and one that asks for the name first is captured.
+- (k) *What was fetched unprotected is asked for whole each time,* never "only if changed", so that a site which gains `https` raises the letter. *Tradeoff:* more bytes from such sites.
+- (l) *A redacted copy counts as given by a person where its original was, or the archive that was cut from,* and where that can no longer be told. *Tradeoff:* a second timestamp that may not be needed.
+- (m) *The place a document was fetched signed in at is kept in a table that never leaves in an export.* *Tradeoff:* a copy made from an export can't forget it.

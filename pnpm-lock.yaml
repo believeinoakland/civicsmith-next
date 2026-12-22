@@ -768,6 +768,9 @@ importers:
         specifier: workspace:*
         version: link:../../slice/looks
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -927,6 +930,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch

@@ -1,5 +1,6 @@
 // The internet as the cases know it: what each address answers, and every request that reached it. An address nothing
 // answers for cannot be reached.
+import type { BodyEnd } from "@civicsmith/fleet-browser";
 import type { Header, IncomingAnswer, Network, OutgoingRequest, Unanswered } from "@civicsmith/intake-fetch";
 import type { TestClock } from "./time.ts";
 
@@ -8,11 +9,15 @@ export type Page = {
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array | readonly (string | Uint8Array)[] | null;
-  /** The body breaks off after the last piece. */
-  readonly breaks?: true;
+  /** The body ends early after the last piece: the source broke it off, or the browser stopped. */
+  readonly breaks?: BodyEnd;
+  /** The page asks for a password in a field of its own, as the browser sees it. */
+  readonly asksPassword?: true;
 };
 
-export type Sent = OutgoingRequest & { readonly at: number; readonly withinMs: number };
+/** What a request left by: the main program's own network, or the team's browser, with no page or as one. */
+export type By = "own" | "send" | "visit";
+export type Sent = OutgoingRequest & { readonly at: number; readonly withinMs: number; readonly by: By };
 
 type Answers = Page | Unanswered["unanswered"] | ((request: Sent) => Page | Unanswered["unanswered"]);
 
@@ -20,7 +25,14 @@ const bytes = (piece: string | Uint8Array): Uint8Array =>
   typeof piece === "string" ? new TextEncoder().encode(piece) : piece;
 
 export type Internet = {
+  /** The main program's own network, which asks the team's own hosts alone. */
   readonly network: Network;
+  /** Asks an address, by the way given. */
+  ask(
+    request: OutgoingRequest,
+    withinMs: number,
+    by: By,
+  ): Promise<(IncomingAnswer & Pick<Page, "asksPassword">) | Unanswered["unanswered"]>;
   readonly sent: Sent[];
   /** Has an address, or every address a pattern matches, answer so; the latest said stands. */
   on(address: string | RegExp, answers: Answers): void;
@@ -44,27 +56,36 @@ export function internet(clock: TestClock): Internet {
     on: (address, answers) => void pages.unshift({ address, answers }),
     asked: () => net.sent.map(({ address }) => address),
     network: async (request, withinMs) => {
-      const sent = { ...request, at: clock.now(), withinMs };
+      const got = await net.ask(request, withinMs, "own");
+      return typeof got === "string" ? { unanswered: got } : got;
+    },
+    ask: async (request, withinMs, by) => {
+      const sent = { ...request, at: clock.now(), withinMs, by };
       const found = pages.find(({ address }) =>
         typeof address === "string" ? address === request.address : address.test(request.address),
       );
       const answers = typeof found?.answers === "function" ? found.answers(sent) : (found?.answers ?? "unreachable");
       if (answers !== "requests_spent") net.sent.push(sent);
       await net.waits;
-      if (typeof answers === "string") return { unanswered: answers };
-      const { status = 200, headers = {}, body = null, breaks } = answers;
+      if (typeof answers === "string") return answers;
+      const { status = 200, headers = {}, body = null, breaks, asksPassword } = answers;
       const pieces = body === null ? null : Array.isArray(body) ? body : [body as string | Uint8Array];
       return {
         status,
         headers: Object.entries(headers).map(([name, value]) => ({ name, value })),
-        body: pieces === null ? null : arriving(pieces.map(bytes), breaks === true, () => void net.dropped++),
-      } satisfies IncomingAnswer;
+        body: pieces === null ? null : arriving(pieces.map(bytes), breaks ?? null, () => void net.dropped++),
+        ...(asksPassword === undefined ? {} : { asksPassword }),
+      } satisfies IncomingAnswer & Pick<Page, "asksPassword">;
     },
   };
   return net;
 }
 
-function arriving(pieces: readonly Uint8Array[], breaks: boolean, dropped: () => void): AsyncIterable<Uint8Array> {
+function arriving(
+  pieces: readonly Uint8Array[],
+  breaks: BodyEnd | null,
+  dropped: () => void,
+): AsyncIterable<Uint8Array> {
   return {
     [Symbol.asyncIterator]: () => {
       let next = 0;
@@ -72,7 +93,7 @@ function arriving(pieces: readonly Uint8Array[], breaks: boolean, dropped: () =>
         next: async () => {
           const value = pieces[next++];
           if (value !== undefined) return { done: false, value };
-          if (breaks) throw new Error("the connection was lost");
+          if (breaks !== null) throw new Error("the connection was lost", { cause: breaks });
           return { done: true, value: undefined };
         },
         return: async () => {

@@ -1,7 +1,7 @@
 // What a page, a request and a document say once something behind them stops, changes or goes: parts given up, an end
 // told once, a letter kept, a verdict not guessed, and nothing told by a position.
 import assert from "node:assert/strict";
-import { supplySourceLogin, withdrawSourceLogin } from "@civicsmith/intake-fetch";
+import { withdrawSourceLogin } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { looksUnder } from "@civicsmith/slice-looks";
@@ -50,11 +50,14 @@ import {
   HOUR,
   html,
   id,
+  isSigned,
   MINUTE,
   NOTHING,
+  openedFor,
   PAGE,
   refusedWith,
   rowsOf,
+  signedInAt,
   stand,
   TIPS,
   value,
@@ -88,19 +91,11 @@ function slowPage(w: World, images: number): void {
 }
 
 const LOGIN_WANTED = { status: 401, headers: { "www-authenticate": "Basic" } };
-const isSigned = ({ headers }: { readonly headers: readonly { readonly name: string }[] }) =>
-  headers.some(({ name }) => name === "authorization");
-/** A member signed in for real, and a login of theirs for the site. */
+/** A member signed in for real, and at the site. */
 async function signedIn(w: World) {
   const fay = await w.founder();
   await w.capture(fay, `${SITE}/other`);
-  const { id: login } = await w.done(fay, supplySourceLogin, {
-    host: "records.example.gov",
-    whose: "own",
-    login: { kind: "password", name: "ann", password: "opens" },
-    charge: null,
-  });
-  return { fay, login, signIn: { login, chargeShown: null } };
+  return { fay, signIn: await signedInAt(w, fay) };
 }
 
 /** What an act says that takes every format, and whose looks have not failed. */
@@ -192,7 +187,7 @@ export const Cases = casesObject({
     const { fay, signIn } = await signedIn(w);
     const { run, ctx } = await w.runFor(fay);
     stand(w, "run", run, "fay");
-    w.net.on(PAGE, (request) => (isSigned(request) ? "requests_spent" : LOGIN_WANTED));
+    w.net.on(PAGE, LOGIN_WANTED);
     const asking = { address: PAGE, page: "as_served" } as const;
     const asked = await w.done(ctx, requestCapture, { ...asking, signIn: null });
     await w.settle();
@@ -202,11 +197,15 @@ export const Cases = casesObject({
       told.ended.map((one) => [one.request, one.state]),
       [[asked.request, "refused"]],
     );
-    refusedWith(await w.ask(ctx, requestCapture, { ...asking, signIn }), "login_not_directed");
+    stand(w, "run", run, "fay", { directsLogin: () => true });
+    const opened = { ...asking, signIn: await openedFor(w, fay, run, signIn) };
+    stand(w, "run", run, "fay");
+    refusedWith(await w.ask(ctx, requestCapture, opened), "login_not_directed");
     assert.deepEqual(ended(), told);
     stand(w, "run", run, "fay", { directsLogin: () => true });
     const from = w.clock.now();
-    const again = await w.done(ctx, requestCapture, { ...asking, signIn });
+    // The source knows the member's browser no more.
+    const again = await w.done(ctx, requestCapture, opened);
     assert.deepEqual([again.request, again.state], [asked.request, "needs_login"]);
     const expires = Date.parse(again.expires ?? "") - DAY;
     assert.ok(from <= expires && expires <= w.clock.now(), again.expires ?? "never");
@@ -224,13 +223,13 @@ export const Cases = casesObject({
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   "a login refused once the document is in leaves it held, and what is left waits for another": async (state, env) => {
     const w = await world(state, env);
-    const { fay, login, signIn } = await signedIn(w);
+    const { fay, signIn } = await signedIn(w);
     w.net.on(PAGE, (request) => {
       if (!isSigned(request)) return LOGIN_WANTED;
       w.net.waits = (async () => {
         await null;
         w.net.waits = null;
-        await w.done(fay, withdrawSourceLogin, { login });
+        await w.done(fay, withdrawSourceLogin, signIn.place);
       })();
       return { headers: HTML, body: html('<img src="/a.png">') };
     });
