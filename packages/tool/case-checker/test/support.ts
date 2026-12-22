@@ -26,6 +26,7 @@ import {
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
+  type CaseDay,
   type CaseDocument,
   type CaseFileEntry,
   type CaseLeg,
@@ -37,6 +38,7 @@ import {
   calculationResults,
   caseFilePath,
   chainFacts,
+  type EarlierTimestamp,
   type LensStatement,
   lensFingerprint,
   MANIFEST_PATH,
@@ -338,24 +340,29 @@ export const minutes = (over: Partial<Document> = {}): Material =>
     ],
     ...over,
   });
-/** The minutes as handed over by a source the case does not name, given what vouches for them. */
+/** A day by itself, as a case may state one. */
+export const day = (written: string): CaseDay => written as CaseDay;
+/** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them. They held
+ *  nothing to clean. */
 export const unnamedMinutes = (
   attestations: Extract<Material, { readonly source: UnnamedSource }>["attestations"],
+  earlierTimestamp: EarlierTimestamp = "none",
 ): Material => {
   const withheld = { withheld: true, reason: "They fear for their job" } as const;
   return {
-    is: "document",
+    is: "member_document",
     sha256: MINUTES,
     document: MINUTES_ID as Id<string>,
     title: "Minutes of the Port Board",
-    text: MINUTES_TEXT,
-    custody: [{ who: withheld, did: "handed it over", day: "2024-03-04" }],
-    travels: { as: "whole", container: null },
+    text: null,
+    custody: [{ who: withheld, did: "handed it over", day: day("2024-03-05") }],
+    travels: { as: "cleaned_copy", copy: MINUTES, nothingToClean: true },
     author: { named: "City Clerk" },
-    source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: "2024-03-04" }] },
+    source: { ...withheld, receipts: [{ fingerprint: digest("a receipt"), day: day("2024-03-05") }] },
     origin: null,
     archivedCopy: null,
     attestations,
+    earlierTimestamp,
   };
 };
 export const leaseDocument = (over: Partial<Document> = {}): Material =>
@@ -642,6 +649,7 @@ export const workbook = (
   workbook: {
     copy: SHEET,
     original: SUPPLIED_SHEET,
+    nothingToClean: false,
     bindings: [
       { sheet: "Paid", range: "B2:B4", input: "rents", inputRange: "C2:C4", agreed: true },
       { sheet: "Paid", range: "C1", input: "rate", inputRange: null, agreed: true },

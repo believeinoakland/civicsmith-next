@@ -30,7 +30,7 @@ import {
 } from "./progress.ts";
 import { type Called, judgeSignature, signaturesOf } from "./signatures.ts";
 import { collect } from "./sources.ts";
-import { judgeToken } from "./timestamps.ts";
+import { firstDayOf, judgeToken } from "./timestamps.ts";
 
 type Judge = (bytes: Uint8Array) => Judged | Promise<Judged>;
 
@@ -77,7 +77,7 @@ class Subject {
         is: "token",
         attestations: material.attestations.flatMap((one, at) =>
           one.by === "timestamp" && one.token === entry.sha256
-            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day } : one.at) }]
+            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? one.day : one.at, firstDayOf(material)) }]
             : [],
         ),
       });

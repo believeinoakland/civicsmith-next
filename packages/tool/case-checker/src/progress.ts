@@ -37,7 +37,7 @@ export type Judged =
       readonly is: "token";
       readonly attestations: readonly {
         readonly at: number;
-        readonly why: "malformed" | "other_bytes" | "other_time" | null;
+        readonly why: "malformed" | "other_bytes" | "other_time" | "tells_the_hour" | null;
       }[];
     };
 

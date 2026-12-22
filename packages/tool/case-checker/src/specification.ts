@@ -18,6 +18,8 @@ A case file carries one edition of a published case, with its evidence, so that 
 - **Digest:** the SHA-256 of some bytes, as 64 lower-case hexadecimal characters. The digest of a text is that of its UTF-8.
 - **Canonical JSON:** JSON with the keys of every object in order of their UTF-16 code units, no white space outside strings, and strings and numbers as JavaScript's \`JSON.stringify\` writes them. A field with no value is written \`null\` and never left out, unless this document says that it may be.
 - **Instant:** a moment in UTC, \`YYYY-MM-DDTHH:MM:SSZ\` or \`YYYY-MM-DDTHH:MM:SS.sssZ\`.
+- **Day:** a day of the calendar by UTC, \`YYYY-MM-DD\`.
+- **Moment:** an instant, or a day alone. The day says that it was some time on that day. A case gives it where the instant would show when material from an unnamed source came in, by falling on the same day.
 - **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-7h3k9m2x5q8d4w6r\` or \`INQ-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
 - **Place:** a position in a list, counted from 0. Parts and editions are counted from 1.
 - **Path of a field:** the names from the top down, joined by periods, a place in brackets: \`findings[0].strength\`.
@@ -70,7 +72,7 @@ A part's \`bytes\` is the sum of its files' sizes. Its \`sha256\` is the digest 
 | \`calculations/inputs/<digest>\` | a table or a figure (section 8) | for each input carried, and for the readings of a recipe's identifiers where every input is |
 | \`calculations/workbooks/<digest>\` | a workbook's cleaned copy | for each calculation by workbook |
 
-No other file is in a case file. The original of something that does not travel whole, its text, and a workbook as it was supplied are never in one, under any path.
+No other file is in a case file. The original of something that does not travel whole, its text, and a workbook as it was supplied are never in one, under any path; but a file that held nothing to clean is its own cleaned copy, and stands at that path alone.
 
 ## 5. The case document
 
@@ -94,9 +96,9 @@ The facts have exactly the fields below; a text that lacks one, or has another, 
 | \`risk\` | \`file_freely\`, \`file_with_caution\`, \`not_without_counsel\` or \`undetermined\` |
 | \`stakes\` | \`team\` and \`matter\`, each \`{says, since}\` or null |
 | \`relatedWork\` | a list of \`{team, title, address}\` |
-| \`previous\` | the edition before, or null: \`{edition, document, preparedAt, title, findings}\`, each finding \`{inquiry, claim, role, strength}\`. A title, claim, role or strength that a court order withholds is \`{withheldBy: {case, entry}}\` |
+| \`previous\` | the edition before, or null: \`{edition, document, preparedAt, title, findings}\`, each finding \`{inquiry, claim, role, strength}\`. A title, claim, role or strength that a court order withholds is \`{withheldBy: {case, entry}}\`. One that was published and since deleted for cause is \`{edition, document, deletedBy: {case, entry}}\`: its number, the digest of its case document, and the docket entry that says why |
 | \`publisher\` | a credit |
-| \`preparedAt\` | an instant |
+| \`preparedAt\` | a moment, as is everything else a case says was \`at\`, \`since\`, \`declaredAt\`, \`acceptedAt\`, \`asOf\` or \`lastLooked\` |
 | \`statementWriter\` | \`{by, from}\`, \`from\` being \`draft\` or \`publishing\`; or \`{undetermined: true}\` |
 | \`acknowledgments\` | \`read\`, a list of \`{by, at}\`; \`leftOut\`, the counts \`writer\`, \`publisher\` and \`undetermined\`; and \`draft\`, \`{tiedBy, at}\` or null |
 | \`statements\` | \`says\`, \`why_this_subject\`, \`scope\`, \`left_out\`, \`acknowledgment\` and \`what_changed\`, each a list of sentences |
@@ -150,14 +152,16 @@ A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\
 
 \`{is, sha256, document, title, text, custody, travels, author, source, origin, archivedCopy, attestations}\`.
 
-- \`is\` is \`document\`, \`photo\`, \`member_document\` or \`observation\`, a member's own account, which has no author, source, origin or archived copy.
+- \`is\` is \`document\`, \`photo\`, \`member_document\` or \`observation\`, a member's own account, which has no author, origin or archived copy, and whose \`source\` is null unless it relays somebody who asked not to be named.
 - \`sha256\` is the digest of its original, \`document\` its id, and \`text\` the digest of its extracted text, null unless it travels whole with one.
 - \`custody\` is a list of \`{who, did, at}\`, \`who\` being \`{named}\`, \`{member}\` with a credit, \`{withheld: true, reason}\` or \`unrecorded\`.
-- \`travels\` is \`{as: "whole", container}\`; \`{as: "photo_copy", copy, pixels, covered}\`; \`{as: "cleaned_copy", copy}\`; \`{as: "fingerprint"}\`; or \`{as: "passages_only", citedAs, access, howToRead}\`, for a standard whose text may not be published.
+- \`travels\` is \`{as: "whole", container}\`; \`{as: "photo_copy", copy, pixels, covered}\`; \`{as: "cleaned_copy", copy, nothingToClean}\`; \`{as: "fingerprint"}\`; or \`{as: "passages_only", citedAs, access, howToRead}\`, for a standard whose text may not be published. \`nothingToClean\` is true where the document held no hidden details, and then, and only then, \`copy\` is \`sha256\`: the file is its own copy.
 - \`author\` is \`{named}\`, \`{undetermined: true, asOf, basis}\` or withheld as above; \`source\` is \`{named, basis}\`, \`{named, basis: "already_public", citation}\` or withheld.
 - \`attestations\` is a list by who vouches: \`{by: "member", at, credit, signed}\`, \`signed\` being \`{statement, signature}\` or null; \`{by: "timestamp", authority, at, token}\`; \`{by: "archive", locator, at}\`; \`{by: "project", at}\`; or \`{by: "team"}\`.
 
-**Where the source is withheld,** the case tells of when by the day alone, written \`YYYY-MM-DD\`, by UTC. \`source\` is \`{withheld: true, reason, receipts}\`, \`receipts\` being a list of \`{fingerprint, day}\`: the receipt of each time the source handed the document to the team, and the day it came in; it is empty for a source who came another way. \`origin\` and \`archivedCopy\` are null. \`custody\` is a list of \`{who, did, day}\`, \`day\` being null where the time is not known. Each attestation has \`day\` where it would have \`at\`, and so does an undetermined \`author\`, where it would have \`asOf\`.
+**Where the source is withheld,** the case tells of when by the day alone. The material is a \`photo\`, a \`member_document\` or an \`observation\`, never something the publisher fetched. \`source\` is \`{withheld: true, reason, receipts}\`, \`receipts\` being a list of \`{fingerprint, day}\`: the receipt of each time the source handed the document to the team, and the day it came in; it is empty for a source who came another way. A receipt's id never stands in a case, since with it anyone could try each instant of the day until one gave the fingerprint. For an observation \`source\` is \`{withheld: true, reason}\`: whoever it relays is not named. \`origin\` and \`archivedCopy\` are null, and no attestation is by an archive, whose address tells the time. \`custody\` is a list of \`{who, did, day}\`, \`day\` being null where the time is not known. Each attestation has \`day\` where it would have \`at\`, and so does an undetermined \`author\`, where it would have \`asOf\`.
+
+A timestamp's token tells its own time to the second. So the only one such material carries is one the team asked for after the day had ended, at an hour that is the same for every file. It proves that the bytes existed by then, and not that they came in on the day stated, which is the team's word. \`earlierTimestamp\` is \`left_out\` where the team holds an earlier one, which would tell the hour, and otherwise \`none\`. The service that gave the earlier one has seen the digest at that hour.
 
 **A photo's copy is verified by its picture.** \`pixels\` is the digest of these bytes: the text \`civicsmith-pixels/1\`, a newline, the width, \`x\`, the height, and a newline, then the picture's samples. The picture is upright, as a JPEG's own orientation has it, and as it is stored for a PNG. Its samples are red, green and blue, 8 bits each, rows from the top; a gray picture has each value three times. The file's own digest, \`copy\`, only informs: the same picture in another file is not a difference, and a checker says that the bytes are others.
 
@@ -180,7 +184,7 @@ The first three are all by one key, that of the owner who published. The last is
 
 The team's public page lists its keys. A key that is in the file and not on a list taken since the case was published is a stranger's. The file cannot show whether a key since revoked signed before or after.
 
-**The text of a finding,** \`finding.json\`, is canonical JSON and a newline, with \`format\`, \`inquiry\`, \`question\`, \`version\`, \`claim\` and \`againstOffice\` as the chain has them; \`falsifier\`, \`{stated}\` or \`{none, acceptedAt}\`; \`legs\`, each as \`target\`, \`role\` and \`ground\`, with \`version\` and \`passages\` for one on content; and \`grounds\`, each as \`label\`, \`at\` and \`statement\`. So the same finding has the same text in every case it is in.
+**The text of a finding,** \`finding.json\`, is canonical JSON and a newline, with \`format\`, \`inquiry\`, \`question\`, \`version\`, \`claim\` and \`againstOffice\` as the chain has them; \`falsifier\`, \`{stated}\` or \`{none, acceptedOn}\`; \`legs\`, each as \`target\`, \`role\` and \`ground\`, with \`version\` and \`passages\` for one on content; and \`grounds\`, each as \`label\`, \`on\` and \`statement\`. \`acceptedOn\` and \`on\` are the days of what the chain gives as \`acceptedAt\` and \`at\`. So the same finding has the same text in every case it is in.
 
 ## 7. Passages
 
@@ -221,7 +225,7 @@ A \`rect\` is \`[least x, least y, greatest x, greatest y]\`. A cell is written 
 
 **\`resultKey\`** is the digest of the canonical JSON of \`{inputs, method_version, recipe}\`, \`inputs\` holding each input's digest by its name, or \`not_carried\`.
 
-**A workbook** is \`{copy, original, bindings, results, recompute, checks}\`. A binding is \`{sheet, range, input, inputRange, agreed}\`: a rectangle of the workbook's cells, and the input it is tied to. Of a table, \`inputRange\` is a range of the same size in which the names of the fields are row 1 and the first field is column A. Each cell must be its source's: numbers by exact decimal value, text exactly. \`results\` is a list of \`{sheet, cell, value}\`, the cells the case reads its results from and what the file holds there. \`recompute\` says what making the formulas again found when the case was prepared: \`{at, outcome, engine}\`, or \`{at, outcome: "not_recomputed_here", why}\`. A checker that does not run a workbook's formulas says so. \`checks\` is a list of \`{outcome, at}\`, each check a second member made: \`agrees\`, \`disagrees\` or \`could_not_check\`. It is empty where none was made, which is no fault. A kind, a method note and a check are the team's own statements, and no checker can confirm them.
+**A workbook** is \`{copy, original, nothingToClean, bindings, results, recompute, checks}\`, the third true where it held no hidden details, and then, and only then, \`copy\` is \`original\`. A binding is \`{sheet, range, input, inputRange, agreed}\`: a rectangle of the workbook's cells, and the input it is tied to. Of a table, \`inputRange\` is a range of the same size in which the names of the fields are row 1 and the first field is column A. Each cell must be its source's: numbers by exact decimal value, text exactly. \`results\` is a list of \`{sheet, cell, value}\`, the cells the case reads its results from and what the file holds there. \`recompute\` says what making the formulas again found when the case was prepared: \`{at, outcome, engine}\`, or \`{at, outcome: "not_recomputed_here", why}\`. A checker that does not run a workbook's formulas says so. \`checks\` is a list of \`{outcome, at}\`, each check a second member made: \`agrees\`, \`disagrees\` or \`could_not_check\`. It is empty where none was made, which is no fault. A kind, a method note and a check are the team's own statements, and no checker can confirm them.
 
 ## 9. The complete edition
 
@@ -239,10 +243,10 @@ For each finding of the chain a checker answers one of three things. **Recreated
    - \`file_missing\`: a file the case needs is not listed;
    - \`file_differs\`: a file's digest is not the one the case document states;
    - \`file_unexplained\`: a file is listed that the case document gives no reason for;
-   - \`original_listed\`: the original, or the text, of something that does not travel whole is listed, or a workbook as it was supplied.
+   - \`original_listed\`: the original, or the text, of something that does not travel whole is listed, or a workbook as it was supplied, but for the copy of a file that held nothing to clean.
 3. **Signatures** hold, as section 6 says.
 4. **Passages** are where they are said to be, and each address is the passage's own.
-5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated, or falls on the day stated where the source is withheld. \`openssl ts -verify -token_in\` checks that its authority signed it.
+5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated, or falls on the day stated where only a day is. A token of an unnamed source's material that falls on the day it came in, or before, tells the hour, and is a fault whatever is stated of it. \`openssl ts -verify -token_in\` checks that its authority signed it.
 6. **Calculations** made again give what is stated. One that the case itself says \`differs\` is said to differ, and is no fault of the findings on it.
 7. **Grades.** Each finding's strength, worked out by section 12 from the facts of the chain, is the one stated.
 8. **The publication checks** of section 11 find nothing.
@@ -250,7 +254,7 @@ For each finding of the chain a checker answers one of three things. **Recreated
 
 A fault of one finding, of one of its legs, or of the evidence it rests on counts against it and every finding that rests on it, and no other. A fault of the case as a whole counts against every finding. A leg on another published edition is as strong as that edition states; whoever wants to confirm it checks that edition's case file, whose manifest has the digest given. A document that is not included, once fetched, is confirmed by its digest and completes a finding recreated in part.
 
-What a checker cannot do is said and is not counted: whether the extracted text is what the original says, whether an archive's copy is there, and whether the case still stands, which the team's docket says.
+What a checker cannot do is said and is not counted: whether the extracted text is what the original says, whether an archive's copy is there, whether an earlier timestamp is held as the case says, and whether the case still stands, which the team's docket says. An edition may be withdrawn, or deleted from the publisher's own copy where a court orders it or its material is unlawful to hold. The docket then says so and gives the edition's number, and the digest of its case document stays published. Its case file checks as it did before. That it can no longer be had from the publisher is no fault of it.
 
 ## 11. The publication checks, \`civicsmith-checks/1\`
 
@@ -271,13 +275,14 @@ These are judged from the case document alone. The sentence checks read English.
 | \`material_unlisted\` | a leg, or a calculation's input, rests on a document the case does not list; or a standard, an occurrence or a connection names none |
 | \`passage_misstated\` | under a relied-on finding a leg on content quotes nothing; or no passage is the one its target addresses, one is of another capture, or an address is not the passage's own |
 | \`material_not_presentable\` | a relied-on finding rests on something that travels as its fingerprint; something fetched travels as a copy; something carried whole is quoted and has no text; or something travels as passages only and may not |
-| \`original_carried\` | a photo or a member's document travels as it was taken in; or what does not travel whole is carried in another way, as an input, a result or a workbook's cells, or the digest of its text is stated |
+| \`original_carried\` | a photo or a member's document travels as it was taken in, unless it held nothing to clean and that is said; or what does not travel whole is carried in another way, as an input, a result or a workbook's cells, or the digest of its text is stated |
 | \`standard_text_carried\` | a standard whose text is not free travels whole or as a copy |
 | \`standard_passage_unrelied\` | words of such a standard are quoted that no finding relies on |
 | \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body |
 | \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg |
 | \`calculation_incomplete\` | a calculation does not state what it needs to be made again, or leaves its question or a part of its terms or of its method note blank |
 | \`custody_incomplete\` | a hop of custody is not recorded, or a name or a reason in the evidence is blank |
+| \`hour_told\` | something tells the hour that material from an unnamed source came in: an instant on a day that its receipts, its custody or the publisher's record of it gives, or for an observation the day its author gives; a time of day of one of the publisher's own acts within a day of that; a timestamp of anything else dated on such a day, or an archive's address that gives a time on one; a timestamp of the material dated on the day it first came in or before; such a day with a time of day in what the case says of the material, or a time of day in what a hop did. Or, in any case, a receipt's id. What \`previous\` states, words quoted from a document, a table's cells and what others did are not judged |
 | \`calculation_undisclosed\` | a relied-on calculation differs or is unbound and does not say so in words |
 | \`searched_inconsistent\` | what is said of a search is not what its counts give |
 | \`lens_inconsistent\` | a bias statement applied is not printed, the fingerprint is not that of those printed, or some are printed with no set adopted |
@@ -296,7 +301,7 @@ These need the publisher's record. The publisher's copy judged them before the c
 
 ## 12. The grading method
 
-What a leg's own facts do not say is taken from where the case document does: whether it is a member's account (\`is\` is \`observation\`), whether its source is withheld, and how the member who vouches for it is credited, from the documents it rests on; and what it inherits, from the finding or the edition it rests on. A leg that rests on a document the case does not list has no letter.
+What a leg's own facts do not say is taken from where the case document does: whether it is a member's account (\`is\` is \`observation\`), whether its source, or whoever an account relays, is withheld, and how the member who vouches for it is credited, from the documents it rests on; and what it inherits, from the finding or the edition it rests on. A leg that rests on a document the case does not list has no letter.
 
 **Weighing the case under another lens** changes only the statements applied to its legs, and grades again. It weighs the analysis there is. It cannot write the analysis another lens would have written.
 

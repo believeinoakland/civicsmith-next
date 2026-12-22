@@ -127,13 +127,17 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
   }
 
   const given = new Set(supplied);
-  for (const { sha256: material, travels, origin, archivedCopy, attestations } of document.materials) {
+  for (const one of document.materials) {
+    const { sha256: material, travels, origin, archivedCopy, attestations } = one;
     const findings = whose.material(material);
     // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
     if ((travels.as === "fingerprint" || travels.as === "passages_only") && !given.has(material))
       tell({ missing: { code: "not_included", wanted: material, origin, archivedCopy } }, findings);
     if (travels.as === "whole" && travels.container !== null)
       tell({ unconfirmed: { code: "container_not_opened", material, container: travels.container } }, findings);
+    // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+    if ("earlierTimestamp" in one && one.earlierTimestamp === "left_out")
+      tell({ unconfirmed: { code: "earlier_timestamp_left_out", material } }, findings);
     for (const [attestation, { by }] of attestations.entries())
       if (by === "archive") tell({ unconfirmed: { code: "archive_not_visited", material, attestation } }, findings);
   }

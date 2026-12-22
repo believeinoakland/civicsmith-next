@@ -374,13 +374,17 @@ export type Difference =
   /** A photo's carried copy is a picture other than the one the case states, or is no picture that can be read. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | { readonly code: "picture_differs"; readonly material: Sha256Hex; readonly why: "other_pixels" | "not_a_picture" }
-  /** A timestamp is not one that can be read, is for other bytes, or gives another time than the case states. */
+  /** A timestamp is not one that can be read, is for other bytes, or gives another time than the case states; or it is of
+   *  an unnamed source's material and its own time falls on or before the first day that came in, whatever day the case
+   *  states for it, so that it tells the hour. What the case itself states that tells the hour is `hour_told`, a
+   *  publication check. */
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | {
       readonly code: "timestamp_differs";
       readonly material: Sha256Hex;
       readonly attestation: number;
-      readonly why: "malformed" | "other_bytes" | "other_time";
+      readonly why: "malformed" | "other_bytes" | "other_time" | "tells_the_hour";
     }
   /** A calculation does not recompute as the case states it. The case may state (`CaseCalculation.recomputed`) that it
    *  `differs`, which covers its results, the engine's refusal of it, or a binding that is itself stated not to agree;
@@ -530,11 +534,16 @@ export type Unconfirmed =
       readonly material: Sha256Hex;
       readonly attestation: number;
     }
+  /** The case says that the team holds an earlier timestamp of an unnamed source's material, and leaves it out because it
+   *  would tell the hour that came in. It is the team's word: nothing in the file shows it, and nor does anything show
+   *  that a timestamp the case carries was asked for after that day and not at the material's arrival late in it. */
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  | { readonly code: "earlier_timestamp_left_out"; readonly material: Sha256Hex }
   /** A public archive is said to hold a copy, at an address the checker does not visit. */
   | { readonly code: "archive_not_visited"; readonly material: Sha256Hex; readonly attestation: number };
 
 /** A leg that rests on another published edition: which leg, what it rests on, and what the case states of that
- *  edition. The checker stops there and says nothing of it. Whoever wants to confirm it checks that edition's own case
+ *  edition. The checker stops there and says nothing of it, not even whether its team has since deleted it. Whoever wants to confirm it checks that edition's own case
  *  file, whose `manifest` digest and finding's strength must be these. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 export type RestsOnEdition = {
@@ -603,10 +612,14 @@ export type CalculationCheck = {
  *  here is of the altered text given, not of the one listed, and `differs` says so.
  *
  *  It is plain data, and holds nothing the case file does not. It gives no verdict on the case and no strength for it.
- *  It cannot say that this is the latest edition, or that the case has not been withdrawn: the team's docket says. */
+ *  It cannot say that this is the latest edition, or that the case has not been withdrawn, or the edition deleted for
+ *  cause from the team's own copy: the team's docket says. An edition since deleted is checked as it was before, by
+ *  whoever holds its case file, and its key stays on the team's public page, so its deletion never makes it look
+ *  forged. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:5ph26k — A case has no strength of its own
 // canon:renb8p — Recreating is not endorsing
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type CaseCheck = {
   readonly checker: CheckerVersions;
   readonly team: TeamSlug;
@@ -791,11 +804,9 @@ export const reweigh: (
 
 /** The opening is of another team, case, edition or project than the case document given beside it. */
 export type OpeningOtherCase = "opening_other_case";
-/** The signed case does not name the line's record; the detail numbers the line from zero. A case names what stands in a
- *  field of its facts that gives an id: itself, a finding or question, a document, a calculation, a standard, a duty, an
- *  end of a connection, a case or finding cited, or an order's case. Those are what `slice/publication` answers that an
- *  edition names, by which a week is opened. An id in words that somebody wrote, a title or a sentence, names nothing;
- *  nor is the project's own id a record, since no line of a seal names the project. */
+/** The signed case does not name the line's record; the detail numbers the line from zero. What a case names is what
+ *  `slice/case-document`'s `recordsNamed` gives, by which `slice/publication` answers and a week is opened, but for the
+ *  project's own id, since no line of a seal names the project. */
 export type RecordNotInCase = "record_not_in_case";
 
 /** What no answer about an opening shows, whatever agrees, always every one of them:
@@ -957,7 +968,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  It prints each finding's result first, then each calculation's, then what differs, what is missing and where to find
  *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
  *  rests on, and always that recreating is not endorsing, whether the
- *  keys were compared with the team's, and that the docket says whether the case still stands. Under a lens it always
+ *  keys were compared with the team's, and that the docket says whether the case still stands, or was withdrawn or
+ *  deleted. Under a lens it always
  *  prints the limit. For each seal it prints that it agrees or what does not, then each line it opens, and after
  *  the last seal, always, every one of `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on
  *  one line: `check`, `parts`, `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed
