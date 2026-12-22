@@ -1,6 +1,7 @@
 // Powers read as the instruments that grant them, the events members link to them as uses, and money set against an
 // obligation.
 import assert from "node:assert/strict";
+import { writeOverride } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
@@ -20,10 +21,12 @@ import {
   entity,
   event,
   fields,
+  inForceNorm,
   looked,
   norm,
   page,
   payment,
+  portion,
   refusedWith,
   value,
   type World,
@@ -250,4 +253,38 @@ export const Cases = casesObject({
         "not_set_against",
       );
     },
+  // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "a power whose granting portion another norm overrides on the date is not held then, nor undetermined": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const target = await inForceNorm(w, { citation: "Harbour notice 11" });
+    await portion(w, target, "2");
+    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21" });
+    await portion(w, order, "1");
+    const power = await declared(
+      w,
+      fields(clerk, target, {
+        modality: "power",
+        performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
+        source: { kind: "norm", norm: target.id, path: "2" },
+      }),
+    );
+    const before = await looked(w, powersOf, { office: clerk, at: "2026-03-01" });
+    assert.deepEqual(
+      before.powers.map((one) => one.obligation),
+      [power],
+    );
+    value(
+      writeOverride(w.policies, w.ctx.ann, {
+        by: { norm: order.id, path: "1" as never },
+        target: { norm: target.id, path: "2" as never },
+        until: { revision: true },
+        cites: order.held.state === "text" ? (order.held.text[0] as never) : (null as never),
+        reason: "The standing order displaces the notice's paragraph 2.",
+      }),
+    );
+    const read = await looked(w, powersOf, { office: clerk, at: "2026-03-01" });
+    assert.deepEqual([read.powers, read.undetermined], [[], []]);
+  },
 });

@@ -49,3 +49,23 @@ On `k7jj2s`, with `--take`: `ndrnrq8tv` (`jmqmm2`, six kinds; CLAUDE.md now says
 2. Technical, `smaexf`: recommend contracts add a synchronous `periodOf(contracts, ctx, contract)`; `InForceRead`'s period is then never `null`.
 3. Technical, `2y8h8x`: norms' `Commitment.clause.instrument` is an `InstrumentKey`, not contracts' `ContractInstrument`, so a commitment under an unpublished instrument is not answered. Recommend norms widen it.
 4. Technical, `hq9mq7`: whether a `body` with no sector held is public; followed the old reading (yes).
+
+## Fixes (from the blind verification, `obligations-verify.md`)
+
+Fixed 14, rejected 0; V15 partly already met (`arisingIn`'s `proceedings_unreadable` is tested at `slots.cases.ts`, matters case). These supersede decisions 2 and 6 above.
+
+- **V1 fixed:** each transition records what its state rests on (`rests`: trigger source, governing match's event or money facts, counted evidence and its ask); `transitionsOf`, `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and `occurrencesOf(...).transitions` answer a transition only where the call may see all of it and the events and norms its in-force answer names (`src/rests.ts`); tested with a restricted payment, a withheld request and withheld evidence.
+- **V2 fixed:** `stateKnownOn` answers `null` for a well-formed key with nothing recorded; `occurrence_unknown` only for a malformed key; tested.
+- **V3 fixed:** `owes`, `owed_to` and `holds_power` hold from adoption to withdrawal (instant, UTC), not timeless; undetermined while no end is stated (item 286); tested before adoption, while standing, after withdrawal and at no moment.
+- **V4 fixed:** an overridden granting portion is neither held nor undetermined on the date; contract doc says so; tested with a policy override.
+- **V5 fixed (contract change):** `ObligationsProposal.fields.source` is `ProposedSource`, which adds `{ kind: "norm_proposal", proposal, path }`; held as a proposal, taken up as the norm that proposal was adopted as, refused `norm_unknown` while still proposed; tested.
+- **V6 fixed:** a revision by one who may not see the stored focus keeps it (no refusal, no erasure); contract's `ObligationFields` doc says so; tested.
+- **V7 fixed (stated limit):** `commitmentsReader`'s contract doc states that a clause of an unpublished instrument is not answered (norms' `Commitment` needs an `InstrumentKey`; question 3 above stands); tested with a Water Board clause.
+- **V8 fixed (stated limit):** `Match` doc states the item-296 limit (period `null` and no dated event: placed nowhere, `match_undated`; no `undated` list in contracts); tested with a fiscal label money holds undetermined.
+- **V9 fixed:** the consumer records nothing for a withdrawn obligation, and the feed drops a withdrawn obligation's transitions, as live deadlines do; tested.
+- **V10 fixed:** a position naming a transition the call may not see is refused `position_malformed`; tested.
+- **V11 fixed:** transitions are read a batch of 200 at a time by obligation, occurrence or state, stopping at the page or the day; live deadlines take the last transition per occurrence in SQL, joined to standing obligations; the commitments reader looks obligations up by a new `commits_to` column.
+- **V12 fixed:** a person is an obligor only where norms' `binds` answers `binds` for the law and the person today (issued, adopted, imposed, incorporated); undetermined or benchmark is refused; tested with an imposition.
+- **V13 fixed:** the contract header names six source kinds.
+- **V14 fixed:** the three doc comments name their refusals by type, not by code.
+- **V15 fixed:** cases now produce `evidence_read`, `source_changed` and `matched` in the same second as the last transition (cause now compares the match the last transition rested on, not instants); sight of every transition read; `registration_refused` with `kernelCode` for `dimension` (`dimension_registered`) and `scheduler` (`consumer_name_taken`); the V3 to V6 paths.

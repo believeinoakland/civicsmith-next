@@ -34,18 +34,20 @@ export function markDue(tx: Transaction): void {
 }
 
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis, and the focus: a project the member may see. */
+ *  hypothesis, and the focus: a project the member may see, or the focus a revision keeps unseen. */
 export async function judgeForWrite(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
   words: readonly string[],
+  kept: string | null = null,
 ): Promise<{ readonly ok: true; readonly value: ObligationFields } | { readonly ok: false; readonly code: FieldCode }> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return refuse(fence);
   const judged = await judgeFields(state, ctx, value);
   if (!judged.ok) return judged;
-  if (judged.value.focus !== null && !seesProject(ctx, judged.value.focus)) return refuse("arguments_malformed");
+  const focus = judged.value.focus;
+  if (focus !== null && focus !== kept && !seesProject(ctx, focus)) return refuse("arguments_malformed");
   return judged;
 }
 
@@ -62,7 +64,7 @@ export function holdObligation(
   const at = state.now();
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${ctx.caller}, ${at}, ${clause}, ${from?.request ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.request ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
   );
   must(
     append(tx, VERSION, {
@@ -100,7 +102,9 @@ export async function declareRun(
   return held.ok ? accept({ obligation: held.value, version: 1 as const }) : held;
 }
 
-/** Takes an obligation, the fields that change and a reason, and holds its next version, every earlier kept. */
+/** Takes an obligation, the fields that change and a reason, and holds its next version, every earlier kept. A focus
+ *  the reviser may not see was withheld from them, so it is kept as it is, whatever the revision says of it. */
+// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 export async function reviseRun(
   state: ObligationsState,
   ctx: CallContext,
@@ -120,7 +124,10 @@ export async function reviseRun(
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
   if (withdrawalOf(held.row) !== null) return refuse("obligation_withdrawn");
-  const judged = await judgeForWrite(state, ctx, { ...fieldsOf(held), ...changes }, [reason]);
+  const stored = fieldsOf(held);
+  const unseen = stored.focus !== null && !seesProject(ctx, stored.focus) ? stored.focus : null;
+  const merged = { ...stored, ...changes, ...(unseen === null ? {} : { focus: unseen }) };
+  const judged = await judgeForWrite(state, ctx, merged, [reason], unseen);
   if (!judged.ok) return judged;
   const fields = judged.value;
   const id = text(held.row.id) as ObligationId;
@@ -139,7 +146,7 @@ export async function reviseRun(
     );
     runIn(
       tx,
-      sql`UPDATE ${OBLIGATION} SET version = ${version}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)} WHERE id = ${id}`,
+      sql`UPDATE ${OBLIGATION} SET version = ${version}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo} WHERE id = ${id}`,
     );
     markDue(tx);
     return accept(true);

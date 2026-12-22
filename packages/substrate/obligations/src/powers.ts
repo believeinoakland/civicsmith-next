@@ -25,7 +25,9 @@ const USE_KINDS: ReadonlySet<string> = new Set(["discretion", "waiver", "assessm
 const HELD_USES_MAX = 5000;
 
 /** Takes an office and a date, and answers the powers it holds then, with those whose instrument's force is
- *  undetermined apart: read from the powers held with the office as obligor alone. */
+ *  undetermined apart, and none whose instrument is not in force or overridden then: read from the powers held with
+ *  the office as obligor alone. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:yjypnv — Powers are never read by walking reporting lines as if they were delegation
 // canon:hsx9r2 — The system never answers "within powers" or "not within powers"
@@ -62,8 +64,10 @@ export async function powersRun(
       inForce,
       uses: useCount(state, ctx, text(held.row.id)),
     };
+    // A granting portion another norm overrides on the date is displaced then, as one not in force is: neither held
+    // nor undetermined.
     if (!("answer" in inForce) || inForce.answer.answer === "in_force") powers.push(read);
-    else if (inForce.answer.answer !== "not_in_force") undetermined.push(read);
+    else if (inForce.answer.answer === "undetermined") undetermined.push(read);
   }
   return accept({ powers, undetermined });
 }

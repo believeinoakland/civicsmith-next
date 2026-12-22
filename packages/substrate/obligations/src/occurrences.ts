@@ -44,6 +44,7 @@ import { parseArising, parseMatch, parseOccurrences } from "./declare.ts";
 import { hypothesisFence, judgeMatter } from "./fields.ts";
 import { fieldsOf, type Held, inForceOn, matterKey, periodOf, seenHeld } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { matchRests, type Rests, transitionSight } from "./rests.ts";
 import {
   addDays,
   dayBand,
@@ -365,12 +366,20 @@ export function transitionOf(row: Record<string, unknown>): Transition {
   };
 }
 
-/** An occurrence's recorded transitions, in the order recorded. */
-export function transitionsFor(state: ObligationsState, obligation: string, key: string): readonly Transition[] {
+/** An occurrence's recorded transitions that the call may see, in the order recorded. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function transitionsFor(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  key: string,
+): readonly Transition[] {
+  const seen = transitionSight(state, ctx);
   return state
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order`,
     )
+    .filter(seen)
     .map(transitionOf);
 }
 
@@ -421,13 +430,14 @@ export function deriveOccurrence(
   trigger: OccurrenceTrigger,
   asOf: Instant,
   inForce: InForceRead,
-): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[] } {
+): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
   const key = occurrenceKey(obligation, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger);
   const match = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null = null;
   let met: AsJson<DateTime> | null = null;
+  let counted: Rests["evidence"] = null;
   if (match !== null) {
     if (match.exception !== null) state_ = { state: "discharged", reason: null };
     else {
@@ -446,6 +456,11 @@ export function deriveOccurrence(
     if (measured !== undefined) {
       state_ = metState(measured.when, due, dueReason);
       met = measured.when;
+      counted = {
+        source: measured.source,
+        calculation: measured.calculation,
+        ask: { obligation: obligation as ObligationId, version, occurrence: key, trigger, due: due as never },
+      };
     }
   }
   if (state_ === null) {
@@ -490,9 +505,14 @@ export function deriveOccurrence(
       match,
       evidence,
       derivation,
-      transitions: transitionsFor(state, obligation, key),
+      transitions: transitionsFor(state, ctx, obligation, key),
     },
     unread,
+    rests: {
+      triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
+      match: matchRests(match),
+      evidence: counted,
+    },
   };
 }
 
@@ -512,7 +532,11 @@ export async function deriveAll(
   to: string,
   asOf: Instant,
   period: ContractPeriod | null,
-): Promise<{ readonly occurrences: readonly Occurrence[]; readonly unread: readonly SourceUnread[] }> {
+): Promise<{
+  readonly occurrences: readonly Occurrence[];
+  readonly unread: readonly SourceUnread[];
+  readonly rests: ReadonlyMap<string, Rests>;
+}> {
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
@@ -521,16 +545,16 @@ export async function deriveAll(
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
   const unreadAll: SourceUnread[] = [...unread];
-  const keys = new Set<string>();
+  const rests = new Map<string, Rests>();
   for (const trigger of items) {
     if (afterWithdrawal(trigger, withdrawnAt)) continue;
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce);
-    if (keys.has(one.occurrence.key)) continue;
-    keys.add(one.occurrence.key);
+    if (rests.has(one.occurrence.key)) continue;
+    rests.set(one.occurrence.key, one.rests);
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, unread: unreadAll };
+  return { occurrences, unread: unreadAll, rests };
 }
 
 /** The default window's first day: a year before the obligation's adoption. */

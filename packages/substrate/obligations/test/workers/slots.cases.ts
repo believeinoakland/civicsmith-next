@@ -2,7 +2,7 @@
 // packages; the obligations arising in a matter; and obligations as the one exploration walks them.
 import assert from "node:assert/strict";
 import { derivedRelationshipId, neighbours, rederive } from "@civicsmith/kernel-dimension";
-import { whomItBinds } from "@civicsmith/substrate-norms";
+import { recordImposition, whomItBinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   arisingIn,
@@ -35,6 +35,7 @@ import {
   entity,
   event,
   fields,
+  inForceNorm,
   looked,
   norm,
   page,
@@ -69,6 +70,29 @@ export const Cases = casesObject({
     assert.deepEqual(TRANSITION_CAUSES, ["first_derived", "due_passed", "matched", "evidence_read", "source_changed"]);
     assert.equal(OBLIGATIONS_PACKAGE.scope, "meaning");
     assert.equal(OBLIGATIONS_WORK_KINDS.length, 2);
+  },
+
+  "a start the dimension registry or the scheduler refuses names that kernel and its code": async (s) => {
+    let dimension: ReturnType<typeof startObligations> | null = null;
+    let scheduler: ReturnType<typeof startObligations> | null = null;
+    await world(s, {
+      before: (_o, start, fresh) => {
+        dimension = startObligations({ ...start, record: fresh.record() });
+        scheduler = startObligations({ ...start, record: fresh.record(), dimension: fresh.dimension() });
+      },
+    });
+    assert.deepEqual(dimension, {
+      ok: false,
+      code: "registration_refused",
+      kernel: "dimension",
+      kernelCode: "dimension_registered",
+    });
+    assert.deepEqual(scheduler, {
+      ok: false,
+      code: "registration_refused",
+      kernel: "scheduler",
+      kernelCode: "consumer_name_taken",
+    });
   },
 
   "the slots take one filler, or one per name, and close at the first call obligations serves": async (s) => {
@@ -121,6 +145,15 @@ export const Cases = casesObject({
     const doc = captured(w);
     const law = await norm(w, { period: STATED("2020-01-01", "2026-06-30", doc) });
     const owed = await norm(w, { citation: "P.E.B.L. § 13" });
+    // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+    const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+    await wrote(w, recordImposition, {
+      norm: law.id,
+      body: filer,
+      by: { norm: statute.id, path: null },
+      cites: statute.held.state === "text" ? statute.held.text[0] : null,
+      reason: "The Act binds each licensee to the bylaw.",
+    });
     const bound = await declared(w, fields(filer, law));
     const owedTo = await declared(w, fields(await entity(w), owed, { obligee: filer }));
     const read = (date: string) => value(bindingReader(w.obligations)(w.ctx.ann, filer, day(date) as never));
@@ -148,6 +181,20 @@ export const Cases = casesObject({
       fields(hauler, standard, { source: { kind: "clause", clause, contract }, commitsTo: standard.id }),
     );
     await declared(w, fields(hauler, standard));
+    // The stated limit: a clause of a contract whose body publishes no number has no instrument key to carry.
+    const water = await contractClause(w, "the Ellery Water Board agreement for the Harbour Road main");
+    assert.deepEqual(water.clause.instrument, { key: "unpublished_at_source", contract: water.contract });
+    const unkeyed = await declared(
+      w,
+      fields(hauler, standard, {
+        source: { kind: "clause", clause: water.clause, contract: water.contract },
+        commitsTo: standard.id,
+      }),
+    );
+    assert.equal(
+      (await looked(w, readObligation, { obligation: unkeyed, at: "2026-03-01" })).fields.commitsTo,
+      standard.id,
+    );
     const commitments = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
     assert.equal(commitments.length, 1);
     assert.deepEqual(commitments[0]?.contract, contract);
@@ -286,7 +333,27 @@ export const Cases = casesObject({
       page_(use.id, at).items.map((r) => [r.kind, r.from, r.to]),
       [[kinds.usedIn, power, use.id]],
     );
+    // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+    const standing = page_(group, "2026-03-10T00:00:00Z").items;
+    assert.deepEqual(
+      standing.map((r) => [r.kind, r.undeterminedAt, r.valid.valid.from, r.valid.valid.to]),
+      [[kinds.owedTo, true, "2026-03-09T16:00:00Z", null]],
+      "while it stands, no end is stated",
+    );
+    assert.equal(standing[0]?.timeless, undefined);
+    assert.deepEqual(page_(group, "2026-03-01T00:00:00Z").items, [], "not yet adopted then");
+    w.clock.set(Date.parse("2026-03-12T16:00:00Z"));
     await wrote(w, withdrawObligation, { obligation: duty, reason: "repealed" });
-    assert.deepEqual(page_(group).items, [], "a withdrawn obligation is no longer walked");
+    assert.deepEqual(page_(group, "2026-03-13T00:00:00Z").items, [], "a withdrawn obligation no longer stands");
+    assert.deepEqual(
+      page_(group, "2026-03-11T00:00:00Z").items.map((r) => [r.kind, r.undeterminedAt, r.valid.valid.to]),
+      [[kinds.owedTo, false, "2026-03-12T16:00:00Z"]],
+      "it stood before its withdrawal",
+    );
+    assert.deepEqual(
+      page_(group).items.map((r) => r.kind),
+      [kinds.owedTo],
+      "asked at no moment, it stood at some",
+    );
   },
 });

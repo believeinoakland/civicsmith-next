@@ -2,6 +2,7 @@
 // matches that govern them.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { factOf } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   matchOccurrence,
@@ -510,4 +511,35 @@ export const Cases = casesObject({
     const read = byRef(await occurrences(w, id));
     assert.deepEqual(Object.keys(read).sort(), [e.req1, e.req2].sort());
   },
+  // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
+  // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
+  "a payment whose accounting period money holds undetermined, on no dated event, is placed nowhere: the match is undated":
+    async (s) => {
+      // A jurisdiction whose profiles state no fiscal year, so a label naming no body is placed nowhere.
+      const w = await world(s, { profile: ({ fiscal_year: _years, ...rest }) => rest as never });
+      const clerk = await entity(w);
+      const vendor = await entity(w, "institution", "Harbour Waste Co.");
+      const n = await norm(w);
+      const term = await payment(w, clerk, vendor, "$5,000.00");
+      const id = await declared(
+        w,
+        fields(clerk, n, { performance: { act: "pay the hauler", moneyFacts: [term], reaches: [] } }),
+      );
+      const fact = await payment(w, clerk, vendor, "$5,000.00", [], false, {
+        period: null,
+        fiscal: { label: "FY2026", body: null },
+      });
+      assert.equal(value(factOf(w.money, w.ctx.ann, fact)).period.period, null, "money holds its period undetermined");
+      const key = (await occurrences(w, id)).occurrences[0]?.key;
+      await wrote(w, matchOccurrence, {
+        obligation: id,
+        occurrence: key,
+        event: null,
+        exception: null,
+        payment: [fact],
+        reason: "the warrant",
+      });
+      const read = (await occurrences(w, id)).occurrences[0] as Occurrence;
+      assert.deepEqual([read.state, read.reason, read.met], ["undetermined", "match_undated", null]);
+    },
 });

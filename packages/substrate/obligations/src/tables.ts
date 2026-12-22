@@ -15,7 +15,7 @@ const table = (
 ) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
 
 /** Every obligation: its id; its current version; the columns its reads look it up by (modality, obligor, obligee,
- *  enforcer and the matter, kept to the current version); who adopted it, when and the clause they named; the
+ *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named; the
  *  proposal it was adopted from, with who proposed it, whether the machine did and why; and its withdrawal. */
 // canon:bkq93g — There is one obligation object, and no second home for the same idea exists anywhere
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
@@ -24,11 +24,12 @@ export const OBLIGATION = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, version INTEGER NOT NULL, modality TEXT NOT NULL, obligor TEXT NOT NULL, obligee TEXT, enforcer TEXT, matter TEXT, adopted_by TEXT NOT NULL, adopted_at TEXT NOT NULL, clause TEXT NOT NULL, proposal TEXT, proposed_by TEXT, proposed_machine INTEGER, proposed_why TEXT, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, version INTEGER NOT NULL, modality TEXT NOT NULL, obligor TEXT NOT NULL, obligee TEXT, enforcer TEXT, matter TEXT, commits_to TEXT, adopted_by TEXT NOT NULL, adopted_at TEXT NOT NULL, clause TEXT NOT NULL, proposal TEXT, proposed_by TEXT, proposed_machine INTEGER, proposed_why TEXT, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_obligor ON ${t} (obligor, id)`,
     sql`CREATE INDEX ${t}_by_obligee ON ${t} (obligee, id)`,
     sql`CREATE INDEX ${t}_by_enforcer ON ${t} (enforcer, id)`,
     sql`CREATE INDEX ${t}_by_matter ON ${t} (matter, id)`,
+    sql`CREATE INDEX ${t}_by_commits_to ON ${t} (commits_to, id)`,
   ]),
 );
 
@@ -59,8 +60,9 @@ export const MATCH = table(
 );
 
 /** Every recorded change of an occurrence's state, appended by the consumer alone and never rewritten: the obligation
- *  and occurrence, the state, the instant derived as of, when it was recorded, its cause, the occurrence's trigger and
- *  the derivation (each as JSON), and the system actor that recorded it. Its order of writing is the feeds' order. */
+ *  and occurrence, the state, the instant derived as of, when it was recorded, its cause, the occurrence's trigger, the
+ *  derivation and what the state rests on beyond the obligation (the governing match's event or money facts, the
+ *  measured evidence that counted; each as JSON), and the system actor that recorded it. Its order of writing is the feeds' order. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
@@ -69,7 +71,7 @@ export const TRANSITION = table(
   "append-only",
   ["obligation", "occurrence", "state", "as_of"],
   created((t) => [
-    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, occurrence TEXT NOT NULL, state TEXT NOT NULL, as_of TEXT NOT NULL, recorded_at TEXT NOT NULL, cause TEXT NOT NULL, trigger TEXT NOT NULL, derivation TEXT NOT NULL, author TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, occurrence TEXT NOT NULL, state TEXT NOT NULL, as_of TEXT NOT NULL, recorded_at TEXT NOT NULL, cause TEXT NOT NULL, trigger TEXT NOT NULL, derivation TEXT NOT NULL, rests TEXT NOT NULL, author TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (obligation, occurrence)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state)`,
   ]),

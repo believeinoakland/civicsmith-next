@@ -1,6 +1,7 @@
 // The acts on obligations: a member declares one, adopting it naming the clause; revises and withdraws it; and reads the
 // generic obligation a profile's deadline gives.
 import assert from "node:assert/strict";
+import { recordImposition } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareObligation,
@@ -17,9 +18,11 @@ import {
   declared,
   entity,
   fields,
+  inForceNorm,
   line,
   looked,
   norm,
+  PROJECT_A,
   page,
   payment,
   RULE,
@@ -184,8 +187,19 @@ export const Cases = casesObject({
       const declare = (over: Record<string, unknown>, n = ordinance) =>
         act(w, declareObligation, { fields: fields(clerk, n, over), clause: CLAUSE });
       value(await declare({ obligor: council }));
-      // A person bound by an ordinance.
-      value(await declare({ obligor: filer }));
+      // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+      refusedWith(await declare({ obligor: filer }), "obligor_refused", "a person a law does not bind");
+      // A person bound by an ordinance a held law imposes on them by name.
+      const bylaw = await inForceNorm(w);
+      const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+      await wrote(w, recordImposition, {
+        norm: bylaw.id,
+        body: filer,
+        by: { norm: statute.id, path: null },
+        cites: statute.held.state === "text" ? statute.held.text[0] : null,
+        reason: "The Act binds each licensee to the bylaw.",
+      });
+      value(await declare({ obligor: filer }, bylaw));
       refusedWith(await declare({ obligor: filer }, policy), "obligor_refused", "a person under a policy");
       refusedWith(await declare({ obligor: await entity(w, "parcel", "Lot 9") }), "obligor_refused");
       refusedWith(await declare({ obligor: hauler }), "obligor_refused", "acting for no one");
@@ -341,6 +355,37 @@ export const Cases = casesObject({
     refusedWith(await ask({ norm: "STD-2026-nothing" }), "norm_unknown");
     value(
       await act(w, proposeFromRule, { office: clerk, rule: RULE, norm: n.id, source: "requests" }, w.ctx.assistant),
+    );
+  },
+  // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+  "a revision by one who may not see the project named as focus keeps that focus, and says nothing of it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const group = await entity(w, "movement", "The group");
+    const n = await norm(w);
+    const id = await declared(w, fields(clerk, n, { focus: PROJECT_A }));
+    const focus = async () =>
+      (await looked(w, readObligation, { obligation: id, at: "2026-03-01" }, w.ctx.ada)).fields.focus;
+    assert.deepEqual(
+      await wrote(
+        w,
+        reviseObligation,
+        { obligation: id, changes: { observers: [group] }, reason: "they watch" },
+        w.ctx.bo,
+      ),
+      { obligation: id, version: 2 },
+    );
+    assert.equal(await focus(), PROJECT_A);
+    value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }, w.ctx.bo));
+    assert.equal(await focus(), PROJECT_A, "a focus withheld from the reviser is not erased");
+    value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }));
+    assert.equal(await focus(), null, "one who may see it may change it");
+    refusedWith(
+      await act(w, reviseObligation, { obligation: id, changes: { focus: PROJECT_A }, reason: "r" }, w.ctx.bo),
+      "arguments_malformed",
+      "a project the reviser may not see is not theirs to name",
     );
   },
 });

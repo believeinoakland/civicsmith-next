@@ -115,15 +115,18 @@ export function bindingReader(obligations: Obligations): BindingReader {
 }
 
 /** The reader the norms core's `registerCommitmentsReader` is filled with: each standing obligation under a contract's
- *  clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it. A clause
- *  whose instrument is unpublished at source has no key the core's commitment can carry, and is not answered. */
+ *  clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it, read by the
+ *  norm it commits to. A clause whose instrument is unpublished at source has no key the core's commitment can carry,
+ *  and is not answered: the limit the contract states. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   const state = ObligationsState.of(obligations);
   return (ctx, norm: NormId) => {
     const served = state.serve();
     const out: Commitment[] = [];
-    for (const row of served.rows(sql`SELECT id FROM ${OBLIGATION} WHERE withdrawn_at IS NULL ORDER BY id`)) {
+    for (const row of served.rows(
+      sql`SELECT id FROM ${OBLIGATION} WHERE commits_to = ${norm} AND withdrawn_at IS NULL ORDER BY id`,
+    )) {
       const held = seenHeld(served, ctx, row.id);
       if (held === null) continue;
       const one = commitmentOf(served, ctx, fieldsOf(held), norm);

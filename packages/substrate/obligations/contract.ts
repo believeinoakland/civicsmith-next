@@ -2,8 +2,9 @@
 // prohibition or a power, who owes it and to whom, what it owes, the authority it rests on at its version, what sets
 // it running, its due date's basis, its exceptions, its enforcer and observers, the matter it arises in and the
 // statuses others reported for it. An obligation is held only by a member's act, adopting it from its source and
-// naming the clause; its source is one of five kinds: a held norm, a court's source, measured practice, a dependency,
-// or a contract's clause, cited by instrument key, version and section path. Occurrences are derived on read, as of a
+// naming the clause; its source is one of six kinds: a held norm, a court's source, a grand jury's or an audit's
+// recommendation, measured practice, a dependency, or a contract's clause, cited by instrument key, version and section
+// path. Occurrences are derived on read, as of a
 // date the caller names; each change of an occurrence's state is recorded, append-only, in this package's own scope.
 // It reads organisations for the obligor, the norms core for authority, contracts for clauses, time for events and
 // due dates, and money for the facts a pay obligation cites, each through what they publish; measured evidence, the
@@ -39,7 +40,7 @@ import type {
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { CommitmentsReader, InForceAnswer, NormId, Norms } from "@civicsmith/substrate-norms";
+import type { CommitmentsReader, InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
 import {
@@ -254,7 +255,7 @@ export type ProceedingReader = (ctx: CallContext, proceeding: EntityId) => boole
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
  *  with a reader over `substrate/judgments`' `proceedingOf`; obligations imports not judgments, which sits beside it
  *  at level 4. Until it is filled, an obligation or a read naming a proceeding as its matter is refused
- *  `proceedings_unreadable`; one naming a document is not. */
+ *  (`ProceedingsUnreadable`); one naming a document is not. */
 export const registerProceedingReader: (
   obligations: Obligations,
   reader: ProceedingReader,
@@ -265,7 +266,7 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
  *  `slice/inquiry`'s test. An obligation, a match, a transition or a use's link naming a hypothesis anywhere is
- *  refused `hypothesis_cited`; until the test is filled, such writes are refused `hypotheses_unreadable`. */
+ *  refused (`HypothesisCited`); until the test is filled, every such write is refused (`HypothesesUnreadable`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (obligations: Obligations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -281,7 +282,9 @@ export const bindingReader: (obligations: Obligations) => BindingReader = bindin
 /** Takes the handle, and answers the reader `substrate/norms`' `registerCommitmentsReader` is filled with: for a norm,
  *  each standing obligation whose source is a contract's clause and which commits its obligor to that norm, as a
  *  commitment under the contract (the contract, the clause, the obligor as the party, the clause's passage), never as
- *  the norm binding the party. */
+ *  the norm binding the party. Its limit: a clause whose instrument is unpublished at source has no instrument key,
+ *  which the core's `Commitment` requires, so such an obligation is not answered here; it is read through
+ *  `obligationsOf` and `readObligation`. */
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 
@@ -393,7 +396,7 @@ export type Matter = { readonly proceeding: EntityId } | { readonly document: Do
  *  it commits the obligor to (`null` otherwise); trigger; due date's basis; exceptions; enforcer; who observes it; the
  *  matter it arises in; the statuses others reported; for a power, the instrument of delegation held (`null`
  *  otherwise); for the body's own review of a policy, the policy reviewed (`null` otherwise); and the project it names
- *  as its focus, shown only to who may see the project. */
+ *  as its focus, shown only to who may see the project, and kept as it is by a revision of one who may not. */
 // canon:0kgfp0 — An obligation holds its modality, obligor, obligee, performance, source, trigger, exceptions, enforcer, observers, matter and reported statuses
 // canon:ye4epm — Obligor
 // canon:v7cjrj — Obligee
@@ -715,7 +718,13 @@ export type DueRead = AsJson<DueAnswer>;
  *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
  *  obligation, to the money facts that discharge it, which records the discharge and dates it by the facts' own
  *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
- *  earlier one, which is kept. */
+ *  earlier one, which is kept.
+ *
+ *  A money fact is dated by the first dated event it concerns, else by its own accounting period. Its limit: where
+ *  money holds that period undetermined (`MoneyFact.period.period` is `null`) and it concerns no dated event, the
+ *  payment is placed nowhere, and the occurrence it matches reads undetermined for want of a date (`match_undated`).
+ *  A debt fact on no dated event has no row in a debt instrument's schedule, and `substrate/contracts` offers no list
+ *  of such facts, so nothing here dates it from a schedule. */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
@@ -862,7 +871,13 @@ export const matchOccurrence: Op<
 
 /** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day
  *  (or `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or
- *  before that day, in the order recorded. */
+ *  before that day, in the order recorded. A transition is answered only to a call that may see all it rests on: the
+ *  obligation, the occurrence's trigger, the governing match's event or money facts, the measured evidence that counted
+ *  and the events and norms its source's in-force answer names; the consumer derives with every project in sight, and
+ *  what rests on confidential material or a project's own thinking is withheld, never a public document because a
+ *  hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an
+ *  occurrence's `transitions`. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const transitionsOf: Op<
   {
@@ -878,7 +893,8 @@ export const transitionsOf: Op<
 > = transitionsOfImpl;
 
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
- *  recorded as known on that day (the latest transition recorded on or before it), or `null` when none was recorded.
+ *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
+ *  when none was recorded, an occurrence just derived included.
  *  Read by `slice/action`, whose plan step in a project waits on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
@@ -895,8 +911,9 @@ export type OverduePosition = Branded<number, "OverduePosition">;
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
- *  position to read after. A position this package did not make is refused `position_malformed`, a limit out of range
- *  `arguments_malformed`. Read by the slice that shows "Noticed". */
+ *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
+ *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed. Read by the slice
+ *  that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export const overdueNoticed: (
   obligations: Obligations,
@@ -982,7 +999,7 @@ export type PowerRead = {
 export type NotAnOffice = "not_an_office";
 
 /** Takes an office and a calendar date, and answers the powers it holds on that date, with those whose instrument's
- *  force is undetermined apart. Read from the powers held with that office as obligor, never by walking reporting
+ *  force is undetermined apart; one whose instrument is not in force or is overridden on that date is not held then. Read from the powers held with that office as obligor, never by walking reporting
  *  lines as if they were delegation. */
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:yjypnv — Powers are never read by walking reporting lines as if they were delegation
@@ -1073,20 +1090,28 @@ export const heldUses: (
 
 // ---- what the assistant proposes ----
 
+/** A proposal's source: one an obligation holds, or a norm still a proposal in the norms core, by that proposal
+ *  (`substrate/norms`' `ProposalId`, of a proposed norm) and the portion's path, or `null` for the whole. */
+// canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
+export type ProposedSource =
+  | ObligationSource
+  | { readonly kind: "norm_proposal"; readonly proposal: ProposalId; readonly path: PortionPath | null };
+
 /** What the assistant proposes in obligations, labeled as its own until a member adopts it: an obligation or a power
  *  read from a charter, a code, a contract, an order or a budget, the clause it names, the passage it was read from and
  *  why. A proposal is never an obligation until a member adopts it, naming the clause as their own or as edited. */
 // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
 export type ObligationsProposal = {
-  readonly fields: ObligationFields;
+  readonly fields: Omit<ObligationFields, "source"> & { readonly source: ProposedSource };
   readonly clause: string;
   readonly from: CitedPassage;
   readonly why: string;
 };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart, labeled, until a member's
- *  act decides; a source still a proposal in the norms is held only as a proposal here. */
+ *  act decides; a source still a proposal in the norms is held only as a proposal here, and its uptake takes the norm
+ *  that proposal was adopted as, or is refused while it is still a proposal. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,

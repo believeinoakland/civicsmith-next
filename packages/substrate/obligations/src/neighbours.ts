@@ -1,6 +1,8 @@
 // Obligations as the one exploration walks them: who owes each obligation and holds each power, to whom each is owed
-// (evidenced by the member's adoption, graded as their testimony), and, derived on request, the events a member matched
+// (evidenced by the member's adoption, graded as their testimony, holding from the adoption to any withdrawal), and, derived on request, the events a member matched
 // to an occurrence and the events a member linked to a power, each as known on the date asked.
+
+import { type Validity, validAt } from "@civicsmith/found-civil-time";
 import {
   derivedRelationshipId,
   type Grade,
@@ -11,7 +13,7 @@ import {
   type Relationship,
   type RelationshipId,
 } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -42,6 +44,29 @@ function cites(held: Held): readonly Id<string>[] {
   return [...out] as Id<string>[];
 }
 
+/** When an obligation stands: from its adoption to its withdrawal, or with no end stated while it stands, read in
+ *  UTC to the second. */
+const standingOf = (held: Held): Validity => ({
+  valid: {
+    from: text(held.row.adopted_at),
+    to: held.row.withdrawn_at === null ? null : text(held.row.withdrawn_at),
+    precision: "instant",
+    zone: "UTC",
+  },
+});
+
+/** Whether an obligation stands at the moment asked, or may: `null` where it does not (adopted later, or withdrawn by
+ *  then); `true` where whether it stands is undetermined (no end is stated while it stands). Asked at no moment, every
+ *  obligation stood at some moment. */
+// canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
+function standsAt(held: Held, at: Instant | null): { readonly undetermined: boolean } | null {
+  if (at === null) return { undetermined: false };
+  const answer = validAt(standingOf(held), at.replace(/\.\d{3}Z$/, "Z"));
+  if (answer === "in") return { undetermined: false };
+  if (answer === "out" || "refused" in answer) return null;
+  return { undetermined: true };
+}
+
 /** A relationship an adoption evidences, holding while the obligation stands. */
 function adopted(
   state: ObligationsState,
@@ -49,7 +74,8 @@ function adopted(
   held: Held,
   from: string,
   to: string,
-) {
+  undetermined: boolean,
+): Relationship {
   const name = state.names()[kind];
   return {
     id: `${text(held.row.id)}:${name}` as RelationshipId,
@@ -57,11 +83,10 @@ function adopted(
     to: to as Id<string>,
     kind: name,
     owner: PACKAGE_NAME,
-    valid: { valid: { from: null, to: null } },
+    valid: standingOf(held),
     grounds: { basis: { cites: cites(held) }, grade: testimony(text(held.row.adopted_by)) },
-    undeterminedAt: false,
-    timeless: true as const,
-  } satisfies Relationship;
+    undeterminedAt: undetermined,
+  };
 }
 
 /** A derived relationship, as of the instant. */
@@ -111,23 +136,31 @@ function usedIn(state: ObligationsState, ctx: CallContext, power: string, asOf: 
   return out;
 }
 
-/** Every relationship at a node the call may see, as known at the instant. */
-function relationshipsAt(state: ObligationsState, ctx: CallContext, node: string, asOf: string): Relationship[] {
+/** Every relationship at a node the call may see, holding or undetermined at the moment asked (any moment where
+ *  `null`), the derived ones as known at the instant. */
+function relationshipsAt(
+  state: ObligationsState,
+  ctx: CallContext,
+  node: string,
+  at: Instant | null,
+  asOf: string,
+): Relationship[] {
   const out: Relationship[] = [];
-  const standing = (held: Held | null): held is Held => held !== null && held.row.withdrawn_at === null;
-  const ofObligation = (held: Held) => {
+  const ofObligation = (held: Held | null) => {
+    if (held === null) return;
+    const stands = standsAt(held, at);
+    if (stands === null) return;
     const fields = fieldsOf(held);
     const id = text(held.row.id);
-    out.push(adopted(state, fields.modality === "power" ? "holdsPower" : "owes", held, fields.obligor, id));
-    if (fields.obligee !== null) out.push(adopted(state, "owedTo", held, id, fields.obligee));
+    const kind = fields.modality === "power" ? "holdsPower" : "owes";
+    out.push(adopted(state, kind, held, fields.obligor, id, stands.undetermined));
+    if (fields.obligee !== null) out.push(adopted(state, "owedTo", held, id, fields.obligee, stands.undetermined));
     for (const [event, by] of metBy(state, ctx, id, asOf)) out.push(derived(state, "metBy", id, event, asOf, by));
     if (fields.modality === "power")
       for (const [event, by] of usedIn(state, ctx, id, asOf)) out.push(derived(state, "usedIn", id, event, asOf, by));
   };
-  if (node.startsWith("DUT-")) {
-    const held = seenHeld(state, ctx, node);
-    if (standing(held)) ofObligation(held);
-  } else {
+  if (node.startsWith("DUT-")) ofObligation(seenHeld(state, ctx, node));
+  else {
     const ids = new Set<string>();
     for (const row of state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE obligor = ${node} OR obligee = ${node}`))
       ids.add(text(row.id));
@@ -135,10 +168,7 @@ function relationshipsAt(state: ObligationsState, ctx: CallContext, node: string
       ids.add(text(row.obligation));
     for (const row of state.rows(sql`SELECT DISTINCT obligation FROM ${USE_LINK} WHERE event = ${node}`))
       ids.add(text(row.obligation));
-    for (const id of [...ids].sort()) {
-      const held = seenHeld(state, ctx, id);
-      if (standing(held)) ofObligation(held);
-    }
+    for (const id of [...ids].sort()) ofObligation(seenHeld(state, ctx, id));
   }
   return out.filter((one) => one.from === node || one.to === node);
 }
@@ -153,7 +183,7 @@ export function neighboursOf(
   ask: NeighboursAsk,
 ): Outcome<NeighboursPage, ForeignCode> {
   const asOf = ask.at ?? state.now();
-  const items = relationshipsAt(state, ctx, ask.node, asOf)
+  const items = relationshipsAt(state, ctx, ask.node, ask.at, asOf)
     .filter((one) => ask.kinds === null || ask.kinds.includes(one.kind))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   if (items.length > HUB_BOUND) return accept({ items: [], next: null, hub: { setSize: items.length } });

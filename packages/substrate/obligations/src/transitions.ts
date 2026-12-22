@@ -20,9 +20,10 @@ import { parseTransitions } from "./declare.ts";
 import { fieldsOf, heldIds, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
-import { RUN, TRANSITION } from "./tables.ts";
+import { OBLIGATION, RUN, TRANSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -38,30 +39,53 @@ const PHASE = 40;
 /** The most transitions `overdueNoticed` answers at once. */
 const NOTICED_MAX = 500;
 
-/** Why a state changed, from the last recorded and what is derived now. */
+/** How many recorded changes a read takes from storage at once while it fills a page with those the call may see. */
+const BATCH = 200;
+
+/** Why a state changed, from the last recorded (its state and what it rested on) and what is derived now: a match is
+ *  the cause where the governing match differs from the one the last change rested on, whatever second it was made in. */
 // canon:35b01g — Transition, of an occurrence
-function causeOf(last: Transition | undefined, now: Occurrence): TransitionCause {
+function causeOf(
+  last: { readonly state: string; readonly rests: Rests } | undefined,
+  now: Occurrence,
+  rests: Rests,
+): TransitionCause {
   if (last === undefined) return "first_derived";
-  if (now.match !== null && now.match.at > last.at) return "matched";
-  if (now.match === null && (now.state === "met" || now.state === "met_late")) return "evidence_read";
+  if (rests.match !== null && !sameMatch(rests.match, last.rests.match)) return "matched";
+  if (rests.evidence !== null && (now.state === "met" || now.state === "met_late")) return "evidence_read";
   if (last.state === "pending" && now.state === "overdue") return "due_passed";
   return "source_changed";
 }
 
-/** Derives one obligation's occurrences as of the firing's instant and appends a transition for each whose state
- *  differs from the last recorded. A firing repeated appends nothing more. Occurrences whose trigger source could not
- *  be read are not derived, so nothing is recorded for them. */
+/** The last change recorded for an occurrence, whoever may see it: its state and what it rested on. */
+function lastRecorded(
+  state: ObligationsState,
+  obligation: string,
+  key: string,
+): { readonly state: string; readonly rests: Rests } | undefined {
+  const [row] = state.rows(
+    sql`SELECT state, rests FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order DESC LIMIT 1`,
+  );
+  return row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
+}
+
+/** Derives one standing obligation's occurrences as of the firing's instant and appends a transition for each whose
+ *  state differs from the last recorded, with what that state rests on. A firing repeated appends nothing more. A
+ *  withdrawn obligation is no longer adopted, so nothing more is recorded for it. Occurrences whose trigger source
+ *  could not be read are not derived, so nothing is recorded for them. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+// canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 async function recordFor(state: ObligationsState, ctx: CallContext, id: string, asOf: Instant): Promise<void> {
   const held = seenHeld(state, ctx, id);
-  if (held === null) return;
+  if (held === null || held.row.withdrawn_at !== null) return;
   const derived = await deriveAll(state, ctx, held, windowStart(state, held), dayOf(state, asOf), asOf, null);
   const at = state.now();
   inTransaction(state, ctx, (tx) => {
     for (const occurrence of derived.occurrences) {
-      const last = occurrence.transitions.at(-1);
+      const last = lastRecorded(state, id, occurrence.key);
       if (last !== undefined && last.state === occurrence.state) continue;
+      const rests = derived.rests.get(occurrence.key) as Rests;
       must(
         append(tx, TRANSITION, {
           obligation: id,
@@ -69,9 +93,10 @@ async function recordFor(state: ObligationsState, ctx: CallContext, id: string, 
           state: occurrence.state,
           as_of: asOf,
           recorded_at: at,
-          cause: causeOf(last, occurrence),
+          cause: causeOf(last, occurrence, rests),
           trigger: JSON.stringify(occurrence.trigger),
           derivation: JSON.stringify(occurrence.derivation),
+          rests: JSON.stringify(rests),
           author: ctx.caller,
         }),
         "a transition",
@@ -133,22 +158,36 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
   };
 }
 
-/** Whether the call may see the obligation a transition belongs to, memoised for one read. */
-function seenBy(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
-  const memo = new Map<string, boolean>();
-  return (obligation) => {
-    let seen = memo.get(obligation);
-    if (seen === undefined) {
-      seen = seenHeld(state, ctx, obligation) !== null;
-      memo.set(obligation, seen);
+/** Reads recorded changes in write order after a position, a batch at a time, keeping those the filter takes, until
+ *  the page holds one more than its limit or the rows end; a filter that answers `"stop"` ends the read. */
+function scan(
+  state: ObligationsState,
+  after: number,
+  limit: number,
+  batch: (after: number) => readonly Record<string, unknown>[],
+  take: (row: Record<string, unknown>) => boolean | "stop",
+): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  let from = after;
+  for (;;) {
+    const rows = batch(from);
+    for (const row of rows) {
+      const taken = take(row);
+      if (taken === "stop") return out;
+      if (taken) out.push(row);
+      if (out.length > limit) return out;
     }
-    return seen;
-  };
+    const last = rows.at(-1);
+    if (rows.length < BATCH || last === undefined) return out;
+    from = Number(last.write_order);
+  }
 }
 
 /** Takes an obligation (or every one the call may see), an occurrence's key (or every one), a day (or every one), a
- *  position and a limit, and answers a page of the transitions recorded on or before that day, in the order recorded. */
+ *  position and a limit, and answers a page of the transitions recorded on or before that day that the call may see,
+ *  in the order recorded. Read from storage a batch at a time, by obligation and occurrence where named. */
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export async function transitionsRun(
   state: ObligationsState,
   ctx: CallContext,
@@ -164,13 +203,21 @@ export async function transitionsRun(
   if (a.after !== null && (!/^(0|[1-9]\d{0,15})$/.test(a.after) || !Number.isSafeInteger(after)))
     return refuse("position_malformed");
   if (a.obligation !== null && seenHeld(state, ctx, a.obligation) === null) return refuse("obligation_unknown");
-  const seen = seenBy(state, ctx);
-  const rows = state
-    .rows(sql`SELECT * FROM ${TRANSITION} WHERE write_order > ${after} ORDER BY write_order`)
-    .filter((row) => a.obligation === null || text(row.obligation) === a.obligation)
-    .filter((row) => a.occurrence === null || text(row.occurrence) === a.occurrence)
-    .filter((row) => a.knownOn === null || dayOf(state, text(row.recorded_at)) <= a.knownOn)
-    .filter((row) => seen(text(row.obligation)));
+  const seen = transitionSight(state, ctx);
+  const obligation = a.obligation;
+  const occurrence = a.occurrence;
+  const batch = (from: number) =>
+    obligation === null
+      ? state.rows(
+          sql`SELECT * FROM ${TRANSITION} WHERE write_order > ${from} AND (${occurrence} IS NULL OR occurrence = ${occurrence}) ORDER BY write_order LIMIT ${BATCH}`,
+        )
+      : state.rows(
+          sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND (${occurrence} IS NULL OR occurrence = ${occurrence}) AND write_order > ${from} ORDER BY write_order LIMIT ${BATCH}`,
+        );
+  // Rows are recorded in time order, so the first recorded after the day ends the read.
+  const rows = scan(state, after, limit, batch, (row) =>
+    a.knownOn !== null && dayOf(state, text(row.recorded_at)) > a.knownOn ? "stop" : seen(row),
+  );
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return accept({
@@ -179,7 +226,8 @@ export async function transitionsRun(
   });
 }
 
-/** The state recorded as known on a day: the latest transition recorded on or before it, or `null`. */
+/** The state recorded as known on a day that the call may see: the latest such transition recorded on or before it,
+ *  or `null` where none was recorded (for an occurrence just derived too). */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export function stateKnownOnRead(
@@ -192,17 +240,36 @@ export function stateKnownOnRead(
   if (!isCalendarDateText(day)) return refuse("date_malformed");
   if (seenHeld(state, ctx, obligation) === null) return refuse("obligation_unknown");
   if (!isKey(occurrence)) return refuse("occurrence_unknown");
-  const rows = state.rows(
-    sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} ORDER BY write_order`,
-  );
-  if (rows.length === 0) return refuse("occurrence_unknown");
-  const known = rows.filter((row) => dayOf(state, text(row.recorded_at)) <= day).at(-1);
+  const seen = transitionSight(state, ctx);
+  const known = state
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} ORDER BY write_order`,
+    )
+    .filter((row) => dayOf(state, text(row.recorded_at)) <= day && seen(row))
+    .at(-1);
   return accept(known === undefined ? null : transitionOf(known));
 }
 
-/** The transitions to overdue recorded after the position that the call may see, each once, with the position to read
- *  after: the feed the slice that shows "Noticed" reads. */
+/** Whether an obligation is withdrawn, memoised for one read. */
+function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
+  const memo = new Map<string, boolean>();
+  return (obligation) => {
+    let withdrawn = memo.get(obligation);
+    if (withdrawn === undefined) {
+      const [row] = state.rows(sql`SELECT withdrawn_at FROM ${OBLIGATION} WHERE id = ${obligation}`);
+      withdrawn = row === undefined || row.withdrawn_at !== null;
+      memo.set(obligation, withdrawn);
+    }
+    return withdrawn;
+  };
+}
+
+/** The transitions to overdue of adopted obligations recorded after the position that the call may see, each once,
+ *  with the position to read after: the feed the slice that shows "Noticed" reads. A position is one this read made
+ *  for a call that may see it, so one naming a transition the call may not see is refused as one this package did not
+ *  make. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function overdueNoticedRead(
   state: ObligationsState,
   ctx: CallContext,
@@ -213,17 +280,23 @@ export function overdueNoticedRead(
   "arguments_malformed" | "position_malformed"
 > {
   if (pageLimit(limit, NOTICED_MAX) === null) return refuse("arguments_malformed");
+  const seen = transitionSight(state, ctx);
   if (after !== null) {
     if (!Number.isSafeInteger(after) || after < 0) return refuse("position_malformed");
-    const made = state.rows(
-      sql`SELECT 1 AS made FROM ${TRANSITION} WHERE write_order = ${after} AND state = 'overdue'`,
-    );
-    if (made.length === 0) return refuse("position_malformed");
+    const [made] = state.rows(sql`SELECT * FROM ${TRANSITION} WHERE write_order = ${after} AND state = 'overdue'`);
+    if (made === undefined || !seen(made)) return refuse("position_malformed");
   }
-  const seen = seenBy(state, ctx);
-  const rows = state
-    .rows(sql`SELECT * FROM ${TRANSITION} WHERE state = 'overdue' AND write_order > ${after ?? 0} ORDER BY write_order`)
-    .filter((row) => seen(text(row.obligation)));
+  const withdrawn = withdrawnBy(state);
+  const rows = scan(
+    state,
+    after ?? 0,
+    limit - 1,
+    (from) =>
+      state.rows(
+        sql`SELECT * FROM ${TRANSITION} WHERE state = 'overdue' AND write_order > ${from} ORDER BY write_order LIMIT ${BATCH}`,
+      ),
+    (row) => !withdrawn(text(row.obligation)) && seen(row),
+  );
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return accept({
@@ -232,29 +305,31 @@ export function overdueNoticedRead(
   });
 }
 
-/** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation the call may
- *  see whose last recorded transition leaves it pending, overdue or undetermined, with what its due date is counted
- *  from, read from the recorded transitions alone. */
+/** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
+ *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition, with what
+ *  its due date is counted from, read from the recorded transitions alone: the last of each occurrence, picked in
+ *  storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function liveDeadlinesRead(
   state: ObligationsState,
   ctx: CallContext,
 ): Outcome<readonly LiveDeadline[], ForeignCode> {
-  const last = new Map<string, Record<string, unknown>>();
-  for (const row of state.rows(sql`SELECT * FROM ${TRANSITION} ORDER BY write_order`))
-    last.set(`${text(row.obligation)} ${text(row.occurrence)}`, row);
+  const seen = transitionSight(state, ctx);
   const out: LiveDeadline[] = [];
   const fieldsByObligation = new Map<string, ReturnType<typeof fieldsOf> | null>();
-  for (const row of last.values()) {
+  for (const row of state.rows(
+    sql`SELECT t.*, MAX(t.write_order) AS last FROM ${TRANSITION} AS t JOIN ${OBLIGATION} AS o ON o.id = t.obligation WHERE o.withdrawn_at IS NULL GROUP BY t.obligation, t.occurrence ORDER BY t.obligation, t.occurrence`,
+  )) {
     const state_ = text(row.state);
     if (state_ !== "pending" && state_ !== "overdue" && state_ !== "undetermined") continue;
     const obligation = text(row.obligation);
     if (!fieldsByObligation.has(obligation)) {
       const held = seenHeld(state, ctx, obligation);
-      fieldsByObligation.set(obligation, held === null || held.row.withdrawn_at !== null ? null : fieldsOf(held));
+      fieldsByObligation.set(obligation, held === null ? null : fieldsOf(held));
     }
     const fields = fieldsByObligation.get(obligation);
-    if (fields === null || fields === undefined) continue;
+    if (fields === null || fields === undefined || !seen(row)) continue;
     const ask = askOf(fields, json<OccurrenceTrigger>(row.trigger));
     if (ask !== null) out.push({ deadline: text(row.occurrence), ask });
   }

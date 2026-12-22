@@ -1,5 +1,6 @@
 // What the assistant proposes, held apart and labeled until a member adopts it as their own.
 import assert from "node:assert/strict";
+import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptObligationsProposal, proposeToObligations, readObligation } from "../../contract.ts";
 import {
@@ -111,7 +112,7 @@ export const Cases = casesObject({
     // What only a member's adoption judges is judged then: a proposal resting on a held source is kept.
     value(
       await propose({
-        obligor: await entity(w, "person", "A Person"),
+        obligor: await entity(w, "office", "Harbour Master"),
         due: { basis: "rule", rule: "none", office: null },
       }),
     );
@@ -151,4 +152,54 @@ export const Cases = casesObject({
     );
     refusedWith(await act(w, acceptObligationsProposal, { request: requestId(7), taken: {} }), "arguments_malformed");
   },
+  // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
+  // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+  "a proposal resting on a norm still proposed is held as a proposal, and taken up only as the norm it was adopted as":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const doc = captured(w);
+      const proposedNorm = {
+        norm: {
+          citation: "P.E.B.L. § 30",
+          kind: "ordinance",
+          issuer: { name: "Port Ellery Selectboard" },
+          text: [page(doc)],
+          why: "The minutes cite it.",
+          project: null,
+        },
+      };
+      const proposed = value(
+        await act(w, proposeToNorms, { request: requestId(41), proposal: proposedNorm }, w.ctx.assistant),
+      ).proposal;
+      const proposal = (source: unknown) => ({
+        fields: fields(clerk, n, { source }),
+        clause: "§ 30: the clerk files the return",
+        from: page(doc),
+        why: "the bylaw proposed says so",
+      });
+      const pending = { kind: "norm_proposal", proposal: proposed, path: null };
+      value(
+        await act(w, proposeToObligations, { request: requestId(1), proposal: proposal(pending) }, w.ctx.assistant),
+      );
+      const take = () => act(w, acceptObligationsProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+      refusedWith(await take(), "norm_unknown", "its source is still a proposal");
+      value(
+        await act(w, acceptNormsProposal, {
+          request: requestId(41),
+          taken: { uptake: "as_proposed" },
+          declaration: null,
+          reason: "We hold them to it.",
+        }),
+      );
+      const adopted = value(await act(w, readProposal, { proposal: proposed })).adoptedAs;
+      const made = value(await take()).written.obligation;
+      const read = await looked(w, readObligation, { obligation: made, at: "2026-03-01" });
+      assert.deepEqual(read.fields.source, { kind: "norm", norm: adopted, path: null });
+      const propose = (source: unknown) =>
+        act(w, proposeToObligations, { request: requestId(2), proposal: proposal(source) }, w.ctx.assistant);
+      refusedWith(await propose({ ...pending, proposal: "STDP-2026-9999" }), "norm_unknown");
+      refusedWith(await propose({ ...pending, colour: 1 }), "arguments_malformed");
+    },
 });

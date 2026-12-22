@@ -5,12 +5,14 @@ import { factsDue } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
+  type MeasuredEvidence,
   matchOccurrence,
   type ObligationId,
   type OccurrenceKey,
   type OverduePosition,
   occurrencesOf,
   overdueNoticed,
+  reviseObligation,
   stateKnownOn,
   type Transition,
   transitionsOf,
@@ -19,6 +21,7 @@ import {
 import {
   act,
   at,
+  day,
   declared,
   entity,
   event,
@@ -26,6 +29,7 @@ import {
   fireOnce,
   looked,
   norm,
+  payment,
   refusedWith,
   value,
   type World,
@@ -48,16 +52,21 @@ async function twoDuties(w: World) {
   return { clerk, n, early, late };
 }
 
-const all = async (w: World, over: Record<string, unknown> = {}) =>
+const all = async (w: World, over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
   (
-    await looked(w, transitionsOf, {
-      obligation: null,
-      occurrence: null,
-      knownOn: null,
-      after: null,
-      limit: 500,
-      ...over,
-    })
+    await looked(
+      w,
+      transitionsOf,
+      {
+        obligation: null,
+        occurrence: null,
+        knownOn: null,
+        after: null,
+        limit: 500,
+        ...over,
+      },
+      ctx,
+    )
   ).items;
 
 export const Cases = casesObject({
@@ -141,14 +150,21 @@ export const Cases = casesObject({
       stateKnownOn(w.obligations, w.ctx.ann, "DUT-x" as ObligationId, key, "2026-03-05"),
       "obligation_unknown",
     );
-    refusedWith(
-      stateKnownOn(
-        w.obligations,
-        w.ctx.ann,
-        early as ObligationId,
-        `OCC-${"0".repeat(32)}` as OccurrenceKey,
-        "2026-03-05",
+    assert.equal(
+      value(
+        stateKnownOn(
+          w.obligations,
+          w.ctx.ann,
+          early as ObligationId,
+          `OCC-${"0".repeat(32)}` as OccurrenceKey,
+          "2026-03-05",
+        ),
       ),
+      null,
+      "an occurrence with nothing recorded",
+    );
+    refusedWith(
+      stateKnownOn(w.obligations, w.ctx.ann, early as ObligationId, "OCC-x" as OccurrenceKey, "2026-03-05"),
       "occurrence_unknown",
     );
   },
@@ -262,5 +278,170 @@ export const Cases = casesObject({
       assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.ann)), []);
       // Time reads them through its slot, and none refused.
       assert.deepEqual(value(await act(w, factsDue, { after: null, limit: 10 }, w.ctx.ada)).read.refused, []);
+    },
+  // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+  "an occurrence just derived, with nothing recorded yet, is known as nothing": async (s) => {
+    const w = await world(s);
+    const { early } = await twoDuties(w);
+    const key = (
+      await looked(w, occurrencesOf, { obligation: early, asOf: "2026-03-01T16:00:00Z", from: null, to: null })
+    ).occurrences[0]?.key as OccurrenceKey;
+    assert.equal(value(stateKnownOn(w.obligations, w.ctx.ann, early as ObligationId, key, "2026-03-01")), null);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+  // canon:35b01g — Transition, of an occurrence
+  "a recorded change is answered only to a call that may see what it rests on: the match and the trigger": async (
+    s,
+  ) => {
+    const w = await world(s);
+    at(w, "2026-03-01T16:00:00Z");
+    const clerk = await entity(w);
+    const vendor = await entity(w, "institution", "Harbour Waste Co.");
+    const n = await norm(w);
+    const term = await payment(w, clerk, vendor, "$5,000.00");
+    const pay = await declared(
+      w,
+      fields(clerk, n, { performance: { act: "pay the hauler", moneyFacts: [term], reaches: [] } }),
+    );
+    await fireOnce(w);
+    const key = (await all(w, { obligation: pay }))[0]?.occurrence as OccurrenceKey;
+    // Paid from a document restricted to project A, which Ann sees and Bo does not; matched in the same second as the
+    // last recorded change.
+    const paid = await event(w, "payment", "2026-02-25", []);
+    const fact = await payment(w, clerk, vendor, "$5,000.00", [paid.id], true);
+    await wrote(w, matchOccurrence, {
+      obligation: pay,
+      occurrence: key,
+      event: null,
+      exception: null,
+      payment: [fact],
+      reason: "the warrant",
+    });
+    await fireOnce(w);
+    assert.deepEqual(
+      (await all(w, { obligation: pay })).map((t) => [t.state, t.cause]),
+      [
+        ["pending", "first_derived"],
+        ["met", "matched"],
+      ],
+    );
+    assert.deepEqual(
+      (await all(w, { obligation: pay }, w.ctx.bo)).map((t) => t.state),
+      ["pending"],
+      "the payment Bo may not see is not shown through what was recorded",
+    );
+    const known = (ctx = w.ctx.ann) => value(stateKnownOn(w.obligations, ctx, pay as ObligationId, key, "2026-03-01"));
+    assert.equal(known()?.state, "met");
+    assert.equal(known(w.ctx.bo)?.state, "pending");
+    at(w, "2026-03-04T16:00:00Z");
+    const read = (ctx = w.ctx.ann) =>
+      looked(w, occurrencesOf, { obligation: pay, asOf: "2026-03-04T16:00:00Z", from: null, to: null }, ctx);
+    const bo = (await read(w.ctx.bo)).occurrences[0];
+    assert.deepEqual([bo?.state, bo?.match], ["overdue", null]);
+    assert.deepEqual(
+      bo?.transitions.map((t) => t.state),
+      ["pending"],
+    );
+    assert.deepEqual(
+      (await read()).occurrences[0]?.transitions.map((t) => t.state),
+      ["pending", "met"],
+    );
+    // A request Bo may not see triggers a duty to respond; what is recorded of it is withheld from him.
+    w.fakes.requests = [{ ref: "REQ-1" as never, when: day("2026-02-02") as never, label: "request 1" }];
+    w.fakes.withheldFrom.add("bo");
+    const respond = await declared(w, fields(clerk, n, { trigger: { kind: "source", source: "requests" } }));
+    await fireOnce(w);
+    assert.deepEqual(
+      (await all(w, { obligation: respond })).map((t) => t.state),
+      ["overdue"],
+    );
+    assert.deepEqual(await all(w, { obligation: respond }, w.ctx.bo), []);
+    const feed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
+    assert.deepEqual(
+      feed.items.map((t) => t.obligation),
+      [respond],
+    );
+    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 500)).items, []);
+    assert.deepEqual(
+      value(liveDeadlines(w.obligations)(w.ctx.ann)).map((one) => one.deadline),
+      [(await all(w, { obligation: respond }))[0]?.occurrence],
+    );
+    assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
+    // A position naming a transition Bo may not see is not one made for him.
+    refusedWith(overdueNoticed(w.obligations, w.ctx.bo, feed.next, 500), "position_malformed");
+    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, feed.next, 500)).items, []);
+  },
+
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  // canon:35b01g — Transition, of an occurrence
+  "the causes: measured evidence came to count, or the source changed what is derived; evidence out of sight withholds the change":
+    async (s) => {
+      const w = await world(s);
+      const { early, late } = await twoDuties(w);
+      await fireOnce(w);
+      const key = (await all(w, { obligation: early }))[0]?.occurrence as OccurrenceKey;
+      const measured: MeasuredEvidence = {
+        calculation: "CAL-2026-0001" as never,
+        when: day("2026-02-20") as never,
+        grade: { scale: "capture", letter: "B" } as never,
+        current: true,
+      };
+      w.fakes.evidence = new Map([[key, [measured]]]);
+      w.fakes.withheldFrom.add("bo");
+      // No act marks the consumer due; its next pass is an interval on.
+      at(w, "2026-03-01T17:00:01Z");
+      await fireOnce(w);
+      assert.deepEqual(
+        (await all(w, { obligation: early })).map((t) => [t.state, t.cause]),
+        [
+          ["pending", "first_derived"],
+          ["met", "evidence_read"],
+        ],
+      );
+      assert.deepEqual(
+        (await all(w, { obligation: early }, w.ctx.bo)).map((t) => t.state),
+        ["pending"],
+        "the evidence Bo may not see is not shown through what was recorded",
+      );
+      at(w, "2026-03-22T16:00:00Z");
+      await fireOnce(w);
+      assert.equal((await all(w, { obligation: late })).at(-1)?.state, "overdue");
+      await wrote(w, reviseObligation, {
+        obligation: late,
+        changes: { due: { basis: "window", date: day("2026-04-30") } },
+        reason: "the team's own date",
+      });
+      await fireOnce(w);
+      assert.deepEqual(
+        (await all(w, { obligation: late })).map((t) => [t.state, t.cause]),
+        [
+          ["pending", "first_derived"],
+          ["overdue", "due_passed"],
+          ["pending", "source_changed"],
+        ],
+      );
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a withdrawn obligation is no longer adopted: nothing more is recorded for it, and its overdue leaves the feed":
+    async (s) => {
+      const w = await world(s);
+      const { early, late } = await twoDuties(w);
+      await fireOnce(w);
+      await wrote(w, withdrawObligation, { obligation: early, reason: "repealed" });
+      at(w, "2026-03-22T16:00:00Z");
+      await fireOnce(w);
+      assert.deepEqual(
+        (await all(w, { obligation: early })).map((t) => t.state),
+        ["pending"],
+      );
+      assert.deepEqual(
+        value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items.map((t) => t.obligation),
+        [late],
+      );
+      await wrote(w, withdrawObligation, { obligation: late, reason: "repealed" });
+      assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items, []);
     },
 });

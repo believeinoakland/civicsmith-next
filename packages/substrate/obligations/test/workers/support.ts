@@ -9,6 +9,7 @@ import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdi
 import {
   bindDimensionPackage,
   createDimensions,
+  type DimensionHold,
   type DimensionsReader,
   dimensionsReader,
 } from "@civicsmith/kernel-dimension";
@@ -107,6 +108,7 @@ import {
   declareNorm,
   holdPortion,
   type KindRegistration,
+  type LayerHold,
   type LayerRegistration,
   NORM_BUNDLE,
   NORMS_PACKAGE,
@@ -196,12 +198,24 @@ type Jurisdiction = ReturnType<Parameters<typeof startEntities>[3]>;
 /** The zone Port Ellery's profile holds. */
 export const ZONE = "America/Halifax";
 
-/** The test profile Port Ellery, with one more rule a body owes: a reply in 28 calendar days. */
+/** The test profile Port Ellery, with a second contracts source whose body the profile marks as publishing no
+ *  contract numbers. */
 export function portEllery(): Profile {
   const id = profileId("test-port-ellery");
   const held = id === null ? null : get(id);
   if (held === null) assert.fail("the test profile is held");
-  return structuredClone(held);
+  const profile = structuredClone(held);
+  (profile.standard_sources as JsonValue[]).push({
+    source: "Ellery Water Board agreements",
+    kind: "contract",
+    issuer: "Ellery Water Board",
+    level: "city",
+    key: "water-board",
+    cite: { re: "\\bEllery\\s+Water\\s+Board\\s+agreement\\b", flags: "i" },
+    publication: { published: false, basis: "TEST" },
+    basis: "TEST",
+  });
+  return profile;
 }
 
 function jurisdiction(...profiles: Profile[]): Jurisdiction {
@@ -299,7 +313,13 @@ export type Fakes = {
   requests: readonly TriggerItem[] | string;
   /** What the evidence source `analysis` answers, by occurrence key, or a refusal code. */
   evidence: ReadonlyMap<string, readonly MeasuredEvidence[]> | string;
+  /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
+   *  see. */
+  readonly withheldFrom: Set<string>;
 };
+
+/** Makes holds for obligations in kernels where it has registered nothing yet. */
+export type Fresh = { readonly record: () => RecordHold; readonly dimension: () => DimensionHold };
 
 /** Everything a case starts from. */
 export type World = {
@@ -317,16 +337,21 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** The policies layer's hold, which writes an override. */
+  readonly policies: LayerHold;
 };
 
 export type Options = {
+  /** Changes the test profile before the world reads it. */
+  readonly profile?: (profile: Profile) => Profile;
   /** Leaves these slots unfilled. */
   readonly hypothesisTest?: boolean;
   readonly proceedingReader?: boolean;
   readonly triggerSource?: boolean;
   readonly evidence?: boolean;
-  /** Runs once obligations has started, before any call. */
-  readonly before?: (obligations: Obligations, start: ObligationsStart) => void;
+  /** Runs once obligations has started, before any call, with what makes a fresh record hold and a fresh dimension
+   *  hold for obligations, in which it has registered nothing. */
+  readonly before?: (obligations: Obligations, start: ObligationsStart, fresh: Fresh) => void;
 };
 
 /** Binds every package as the composition root would and starts obligations. */
@@ -369,7 +394,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
-  const current = jurisdiction(portEllery());
+  const current = jurisdiction((options.profile ?? ((p: Profile) => p))(portEllery()));
   const entities = value(
     startEntities(
       value(bindPackage(store, ENTITIES_PACKAGE)),
@@ -470,7 +495,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
-  for (const layer of [LAW, POLICIES, JUDGMENTS]) value(registerLayer(norms, layer));
+  value(registerLayer(norms, LAW));
+  const policies = value(registerLayer(norms, POLICIES));
+  value(registerLayer(norms, JUDGMENTS));
   value(openNorms(norms));
   const start: ObligationsStart = {
     store: value(bindPackage(store, OBLIGATIONS_PACKAGE)),
@@ -489,7 +516,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const obligations = value(startObligations(start));
-  const fakes: Fakes = { hypotheses: new Set(), proceedings: new Map(), requests: [], evidence: new Map() };
+  const fakes: Fakes = {
+    hypotheses: new Set(),
+    proceedings: new Map(),
+    requests: [],
+    evidence: new Map(),
+    withheldFrom: new Set(),
+  };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(obligations, (id) => fakes.hypotheses.has(id)));
   if (options.proceedingReader !== false)
     value(
@@ -500,21 +533,25 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     );
   if (options.triggerSource !== false)
     value(
-      registerTriggerSource(obligations, "requests", () =>
+      registerTriggerSource(obligations, "requests", (ctx) =>
         typeof fakes.requests === "string"
           ? { ok: false, code: fakes.requests as ForeignCode }
-          : { ok: true, value: fakes.requests },
+          : { ok: true, value: fakes.withheldFrom.has(ctx.caller) ? [] : fakes.requests },
       ),
     );
   if (options.evidence !== false)
     value(
-      registerOccurrenceEvidence(obligations, "analysis", (_ctx, ask) =>
+      registerOccurrenceEvidence(obligations, "analysis", (ctx, ask) =>
         typeof fakes.evidence === "string"
           ? { ok: false, code: fakes.evidence as ForeignCode }
-          : { ok: true, value: fakes.evidence.get(ask.occurrence) ?? [] },
+          : { ok: true, value: fakes.withheldFrom.has(ctx.caller) ? [] : (fakes.evidence.get(ask.occurrence) ?? []) },
       ),
     );
-  options.before?.(obligations, start);
+  const fresh: Fresh = {
+    record: () => value(bindRecordPackage(createRecord(clock, randomness), stores.meaning, OBLIGATIONS_PACKAGE, [])),
+    dimension: () => value(bindDimensionPackage(createDimensions(), OBLIGATIONS_PACKAGE)),
+  };
+  options.before?.(obligations, start, fresh);
   value(registerBindingReader(organisations, bindingReader(obligations)));
   value(registerCommitmentsReader(norms, commitmentsReader(obligations)));
   value(registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)));
@@ -559,6 +596,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    policies,
   };
 }
 
@@ -711,6 +749,18 @@ export async function norm(w: World, over: Record<string, unknown> = {}, restric
   });
 }
 
+/** Declares a norm as `norm` does, its text and its period read from one fresh document that states it in force from
+ *  2020 through 2030; answers it. */
+export async function inForceNorm(w: World, over: Record<string, unknown> = {}): Promise<Norm> {
+  const doc = captured(w);
+  const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
+  return norm(w, {
+    held: { state: "text", text: [page(doc)] },
+    period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
+    ...over,
+  });
+}
+
 /** Holds a portion of the norm at the path, its passage the norm's first text passage. */
 export async function portion(w: World, n: Norm, path: string): Promise<void> {
   const first = n.held.state === "text" ? n.held.text[0] : undefined;
@@ -732,7 +782,7 @@ export async function event(w: World, kind: string, date: unknown, concerns: rea
 }
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
- *  asked), concerning what is given; answers its id. */
+ *  asked), concerning what is given, in March 2026's accounting period or the one given; answers its id. */
 export async function payment(
   w: World,
   payer: string,
@@ -740,6 +790,7 @@ export async function payment(
   figure = "$1,000.00",
   concerns: readonly string[] = [],
   restricted = false,
+  period: unknown = { period: day("2026-03-01"), fiscal: null },
 ): Promise<MoneyFactId> {
   const side = (entity: string) => ({
     stated: true,
@@ -757,7 +808,7 @@ export async function payment(
       stage: "paid",
       adjusts: null,
       basis: "cash",
-      period: { period: day("2026-03-01"), fiscal: null },
+      period,
       debtPart: null,
       payer: side(payer),
       payee: side(payee),
@@ -771,15 +822,18 @@ export async function payment(
   ).fact;
 }
 
-/** A contract entity with its record, its terms held from a fresh document and one clause at 4.2; answers the
- *  contract and the clause's reference. */
-export async function contractClause(w: World): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
+/** A contract entity with its record, its terms held from a fresh document (under the citation given, by default one
+ *  whose number is published) and one clause at 4.2; answers the contract and the clause's reference. */
+export async function contractClause(
+  w: World,
+  citation = "Port Ellery Contract No. 2025-031",
+): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
   const made = await entity(w, "contract", "Harbour waste franchise");
   await wrote(w, recordContract, { contract: made, kind: "franchise" });
   const doc = captured(w);
   await wrote(w, holdTerms, {
     contract: made,
-    citation: "Port Ellery Contract No. 2025-031",
+    citation,
     text: [page(doc, 3)],
     amendedBy: null,
     follows: null,
