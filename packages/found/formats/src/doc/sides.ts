@@ -15,17 +15,26 @@ export type Side = Range & {
   readonly kind: Extract<UnitKind, "footnote" | "endnote" | "comment" | "header" | "footer" | "text-box">;
   readonly name: string;
   readonly anchor: number | null;
+  /** Where the mark of the drawing it is in stands, and whether the file hides that drawing; for a text box. */
+  readonly mark: number | null;
+  readonly gone: boolean;
   readonly author: string | null;
   readonly initials: string | null;
   readonly date: string | null;
 };
 
-/** Words a shape draws as a picture, a watermark's. */
-export type DrawnWords = { readonly name: string; readonly words: string; readonly anchor: number | null };
+/** Words a shape draws as a picture, a watermark's; `mark` is its own place, and `gone` tells that the file hides it. */
+export type DrawnWords = {
+  readonly name: string;
+  readonly words: string;
+  readonly anchor: number | null;
+  readonly mark: number | null;
+  readonly gone: boolean;
+};
 
 /** What the file says of a drawing for those who cannot see it: the drawing's place in the body, or the header or footer
  * it is in and that one's place. */
-export type Described = { readonly words: string; readonly anchor: number | null; readonly beside: string | null };
+export type Described = Omit<DrawnWords, "name"> & { readonly beside: string | null };
 
 export type Sides = {
   readonly footnotes: readonly Side[];
@@ -43,7 +52,7 @@ export type Sides = {
   readonly pictureAt: (cp: number) => boolean | undefined;
 };
 
-const none = { author: null, initials: null, date: null } as const;
+const none = { author: null, initials: null, date: null, mark: null, gone: false } as const;
 
 /** The notes of one kind: each by its mark in the body and its text's range. */
 async function notesOf(
@@ -97,6 +106,7 @@ async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> 
     const time = dates !== null && 18 * n + 4 <= dates.length ? dates.subarray(18 * n) : null;
     return {
       ...range,
+      ...none,
       kind: "comment",
       name: `comment ${n + 1}`,
       anchor: n < marks.count ? marks.cp(n) : null,
@@ -221,14 +231,19 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
   };
   const anchorOf = (shape: number): number | null => inBody.get(shape) ?? headerOf(shape)?.anchor ?? null;
 
+  const markOf = (shape: number): number | null => inBody.get(shape) ?? inHeaders.get(shape) ?? null;
+  const hides = new Set((art?.shapes ?? []).filter((s) => s.hidden).map((s) => s.id));
+
   const boxes: Side[] = [];
   for (const [table, story] of [
     ["boxTexts", stories.boxes],
     ["headerBoxTexts", stories.headerBoxes],
   ] as const) {
     if (story.from === story.to) continue;
-    const box = (range: Range, anchor: number | null): void => {
-      boxes.push({ ...range, ...none, kind: "text-box", name: `text box ${boxes.length + 1}`, anchor });
+    const box = (range: Range, shape: number | null): void => {
+      const name = `text box ${boxes.length + 1}`;
+      const placed = shape === null ? { anchor: null } : { anchor: anchorOf(shape), mark: markOf(shape) };
+      boxes.push({ ...range, ...none, kind: "text-box", name, ...placed, gone: shape !== null && hides.has(shape) });
     };
     // Word 6 ties a box to its place through its frame, which is not read: its boxes' words are given together.
     if (fib.old) {
@@ -237,16 +252,16 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
     }
     const text = placesOf(await streams.table(fib, table), BOX_BYTES);
     for (const [n, range] of ranges(streams, fib, text.count, text.cp, story).entries())
-      if (range.to > range.from) box(range, anchorOf(text.record(n).getUint32(14, true)));
+      if (range.to > range.from) box(range, text.record(n).getUint32(14, true));
   }
   const drawn: DrawnWords[] = [];
   const described: Described[] = [];
-  for (const { id, words, description, group } of art?.shapes ?? []) {
+  for (const { id, words, description, group, hidden: gone } of art?.shapes ?? []) {
     // A shape in a group is placed as the group is.
     const placed = group?.id ?? id;
-    const anchor = anchorOf(placed);
-    if (words !== null) drawn.push({ name: `drawn text ${drawn.length + 1}`, words, anchor });
-    if (description !== null) described.push({ words: description, anchor, beside: headerOf(placed)?.name ?? null });
+    const at = { anchor: anchorOf(placed), mark: markOf(placed), gone };
+    if (words !== null) drawn.push({ name: `drawn text ${drawn.length + 1}`, words, ...at });
+    if (description !== null) described.push({ words: description, ...at, beside: headerOf(placed)?.name ?? null });
   }
 
   const shapeAt = new Map([...inBody, ...inHeaders].map(([shape, cp]) => [cp, shape]));

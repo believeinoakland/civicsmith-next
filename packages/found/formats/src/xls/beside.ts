@@ -25,6 +25,9 @@ export type SheetLinks = {
   readonly outside: Outside;
 };
 
+/** Where something is drawn: the cell its corner stands in, null for none, and whether the file hides it. */
+type Drawn = { readonly at: At | null; readonly hidden: boolean };
+
 export type Beside = SheetLinks & {
   readonly notes: readonly SheetNote[];
   /** The words of text boxes, and what the file says of a picture or another drawing, in the drawing's order. */
@@ -32,9 +35,10 @@ export type Beside = SheetLinks & {
     readonly kind: "text-box" | "picture-text";
     readonly text: string;
     readonly at: At | null;
+    readonly hidden: boolean;
   }[];
-  /** The words of each chart that shows any, null for one of more than may be kept. */
-  readonly charts: readonly (string | null)[];
+  /** The words of each chart that shows any, null for one of more than may be kept, and where it is drawn. */
+  readonly charts: readonly ({ readonly text: string | null } & Drawn)[];
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
   readonly tables: readonly { readonly name: string; readonly range: string }[];
   /** Shapes that may hold words and that are not opened: those of the older form. */
@@ -47,6 +51,7 @@ export type Beside = SheetLinks & {
 
 // What an object is, as its record says (MS-XLS 2.5.143).
 const NOTE = 0x19;
+const CHART = 5;
 // The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
 const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
 
@@ -111,24 +116,27 @@ export async function besideOf(
 ): Promise<Beside | DocumentRefusal> {
   const { texts } = book;
   const { biff8 } = texts;
-  const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null }[] = [];
-  const charts: (string | null)[] = [];
+  const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null; hidden: boolean }[] = [];
+  const charts: ({ text: string | null } & Drawn)[] = [];
   const together = new Gathered();
-  const endChart = (chart: Chart): void => {
+  const endChart = (chart: Chart, on: Drawn): void => {
     broken += chart.broken;
     const text = chart.words(together);
     if (text === "") return;
     taken.keep(text);
-    charts.push(text);
+    charts.push({ text, ...on });
   };
   // A sheet that is a chart alone has the chart's records for its own. Of the charts in a sheet one's records follow
   // another's, so what one gathers is let go before the next begins, and a file of many holds one.
   const plot = sheet.kind === "chart" ? new Chart(texts) : null;
-  const drawn: { number: number; chart: Chart | null } = { number: -1, chart: null };
+  const nowhere: Drawn = { at: null, hidden: false };
+  const drawn: { number: number; chart: Chart | null; on: Drawn } = { number: -1, chart: null, on: nowhere };
   const chartOf = (number: number): Chart => {
     if (drawn.chart !== null && drawn.number === number) return drawn.chart;
-    if (drawn.chart !== null) endChart(drawn.chart);
+    if (drawn.chart !== null) endChart(drawn.chart, drawn.on);
     drawn.number = number;
+    // A chart's records follow those of the object that draws it.
+    drawn.on = object?.type === CHART ? { at: object.at, hidden: object.hidden } : nowhere;
     drawn.chart = new Chart(texts);
     return drawn.chart;
   };
@@ -145,9 +153,11 @@ export async function besideOf(
   let anchor: At | null = null;
   // What the drawing says of the shape whose object comes next.
   let said: string | null = null;
+  // Whether that shape is hidden.
+  let gone = false;
   // The last record that is not one going on: what goes on after another than a drawing's is none of the drawing.
   let before = 0;
-  let object: { readonly type: number; readonly id: number; readonly at: At | null } | null = null;
+  let object: ({ readonly type: number; readonly id: number } & Drawn) | null = null;
   const drawing = new Drawing({
     anchor(row, column) {
       anchor = row < gridRows(texts) && column < GRID_COLUMNS ? { row, column } : null;
@@ -155,6 +165,9 @@ export async function besideOf(
     said(text) {
       if (text === null) broken++;
       else said = text;
+    },
+    hides(hidden) {
+      gone = hidden;
     },
   });
   const header = (kind: "header" | "footer", told: { readonly text: string | null } | null): void => {
@@ -206,10 +219,10 @@ export async function besideOf(
           return biff8 && DRAWN.has(before) ? drawing.push(data).then(() => undefined) : undefined;
         case ID.obj:
           if (biff8) {
-            object = { type: u16(data, 4), id: u16(data, 6), at: anchor };
+            object = { type: u16(data, 4), id: u16(data, 6), at: anchor, hidden: gone };
             if (said !== null && object.type !== NOTE && visible(said)) {
               taken.keep(said);
-              shapes.push({ kind: "picture-text", text: said, at: anchor });
+              shapes.push({ kind: "picture-text", text: said, at: anchor, hidden: gone });
             }
             said = null;
           } else if (WORDED.has(u16(data, 4))) unopened++;
@@ -222,7 +235,8 @@ export async function besideOf(
               words.set(object.id, [...(words.get(object.id) ?? []), lines(text)]);
             } else if (visible(text)) {
               taken.keep(text);
-              shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at: object?.at ?? null });
+              const { at, hidden } = object ?? nowhere;
+              shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at, hidden });
             }
             return undefined;
           });
@@ -267,7 +281,8 @@ export async function besideOf(
       return undefined;
     },
   );
-  for (const chart of [plot, drawn.chart]) if (chart !== null) endChart(chart);
+  if (plot !== null) endChart(plot, nowhere);
+  if (drawn.chart !== null) endChart(drawn.chart, drawn.on);
   if (taken.refusal !== null) return taken.refusal;
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;

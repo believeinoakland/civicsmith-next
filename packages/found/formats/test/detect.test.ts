@@ -228,8 +228,8 @@ test("an office file from before 2007 is told by what it holds, whatever is decl
   await is(holds("WordDocument"), "application/msword", known("doc", "parts", "same"));
   await is(holds("WordDocument"), "application/vnd.ms-excel", known("doc", "parts", "other"));
   await is(holds("WordDocument"), null, known("doc", "parts"));
-  await is(holds("Workbook"), "application/vnd.ms-excel", unread("legacy-excel", "parts", "same"));
-  await is(holds("Book"), "application/msword", unread("legacy-excel", "parts", "other"));
+  await is(holds("Workbook"), "application/vnd.ms-excel", known("xls", "parts", "same"));
+  await is(holds("Book"), "application/msword", known("xls", "parts", "other"));
   await is(holds("PowerPoint Document"), null, unread("legacy-powerpoint", "parts"));
   await is(holds("__properties_version1.0"), "application/msword", unread("legacy-office", "parts", "other"));
 });

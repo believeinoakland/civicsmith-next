@@ -422,6 +422,8 @@ test("every part beside the body is units of its own kind, named alone in its pa
     ["body", "1", "Kept on", "-"],
     ["body", "2", "noted", "-"],
     ["body", "3", "end", "-"],
+    // A line above the notes that its author wrote words for.
+    ["footnote", "word/footnotes.xml|footnote -1", "---", "-"],
     ["footnote", "word/footnotes.xml|footnote 2", "Cost:\t$5", "0.1"],
     ["footnote", "word/footnotes.xml|footnote 3", "Same", "0.2"],
     ["tracked-deletion", "word/footnotes.xml|\u00b62 run 4", "$4", "0.1"],

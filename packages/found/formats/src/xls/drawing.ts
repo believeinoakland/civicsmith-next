@@ -10,7 +10,13 @@ const BSE = 0xf007;
 const CLIENT_ANCHOR = 0xf010;
 const PROPERTIES = 0xf00b;
 const PROPERTY_BYTES = 6;
-// Of a shape's properties, what is said of it for those who cannot see it; and the most bytes of it that are read.
+// A group of shapes, whose first stands for the whole of it, and a shape.
+const GROUP = 0xf003;
+const SHAPE = 0xf004;
+// Of a shape's properties, the flags that hide it and say that this is stated.
+const FLAGS = 0x03bf;
+const HIDDEN = 0x20002;
+// What is said of it for those who cannot see it; and the most bytes of it that are read.
 const DESCRIPTION = 0x0381;
 const MAX_DESCRIPTION = 1 << 18;
 const BSE_BYTES = 36;
@@ -39,6 +45,8 @@ export interface DrawingTold {
   anchor?(row: number, column: number): void;
   /** What is said of a shape, given before its anchor; null where it is there and cannot be read. */
   said?(text: string | null): void;
+  /** Whether the file hides the shape in hand, or a group it is in, given as it begins and again where it says so. */
+  hides?(hidden: boolean): void;
   picture?(extension: string, packed: boolean): PictureTaker;
 }
 
@@ -54,6 +62,14 @@ export class Drawing {
   private skip = 0;
   private body: { left: number; readonly after: number; readonly to: PictureTaker } | null = null;
 
+  // How many bytes were pushed, and where among them the bytes gathered in `room` began.
+  private pushed = 0;
+  private begun = 0;
+  // Where a group ends whose first shape is still to come, or is in hand; and the end of the hidden groups.
+  private group: number | null = null;
+  private leads: number | null = null;
+  private hiddenTo = 0;
+
   constructor(told: DrawingTold) {
     this.told = told;
   }
@@ -65,6 +81,7 @@ export class Drawing {
 
   async push(piece: Uint8Array): Promise<void> {
     let rest = piece;
+    this.pushed += piece.length;
     while (this.room !== null) {
       const { room } = this;
       const own = rest.subarray(0, room.length - this.filled);
@@ -73,12 +90,13 @@ export class Drawing {
       if (this.filled < room.length) return;
       rest = rest.subarray(own.length);
       this.room = null;
-      await this.read(room);
+      await this.read(room, this.begun);
     }
-    await this.read(rest);
+    await this.read(rest, this.pushed - rest.length);
   }
 
-  private async read(b: Uint8Array): Promise<void> {
+  /** Reads bytes that begin `start` bytes into the drawing. */
+  private async read(b: Uint8Array, start: number): Promise<void> {
     let at = 0;
     while (at < b.length) {
       if (this.skip > 0) {
@@ -100,11 +118,12 @@ export class Drawing {
         }
         continue;
       }
-      const next = this.record(b, at);
+      const next = this.record(b, at, start);
       if (next === null) {
         this.room = new Uint8Array(this.need);
         this.room.set(b.subarray(at));
         this.filled = b.length - at;
+        this.begun = start + at;
         return;
       }
       at = next;
@@ -118,14 +137,22 @@ export class Drawing {
   }
 
   /** Reads the record that begins at `at`, and answers where the next thing does; null where more bytes are needed. */
-  private record(b: Uint8Array, at: number): number | null {
+  private record(b: Uint8Array, at: number, start: number): number | null {
     if (!this.holds(b, at, at + HEADER)) return null;
     const kind = u16(b, at);
     const type = u16(b, at + 2);
     const size = u32(b, at + 4);
     const from = at + HEADER;
     // A record that holds records is entered.
-    if ((kind & 0xf) === 0xf) return from;
+    if ((kind & 0xf) === 0xf) {
+      if (type === GROUP) this.group = start + from + size;
+      if (type === SHAPE) {
+        this.leads = this.group;
+        this.group = null;
+        this.told.hides?.(start + at < this.hiddenTo);
+      }
+      return from;
+    }
     if (type === BSE && size >= BSE_BYTES) {
       if (!this.holds(b, at, from + BSE_BYTES)) return null;
       // After its figures come the picture's name, then the picture, which is a record of its own.
@@ -167,6 +194,11 @@ export class Drawing {
    * for that follow the table, `long` bytes of them, in its order. The rest of them pass, whatever they hold. */
   private describe(table: Uint8Array, long: number): void {
     this.skip = long;
+    for (let i = 0; i < table.length; i += PROPERTY_BYTES)
+      if (u16(table, i) === FLAGS && (u32(table, i + 2) & HIDDEN) === HIDDEN) {
+        if (this.leads !== null) this.hiddenTo = Math.max(this.hiddenTo, this.leads);
+        this.told.hides?.(true);
+      }
     let before = 0;
     for (let i = 0; i < table.length; i += PROPERTY_BYTES) {
       const id = u16(table, i);

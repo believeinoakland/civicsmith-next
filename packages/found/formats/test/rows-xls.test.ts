@@ -176,6 +176,7 @@ test("a chart's words and what is said of a picture are units of their own, and 
           records: [
             num(0, 0, 1),
             ...shape(1, 8, 2, 1, "A map of the trails"),
+            ...shape(2, 5, 4, 2),
             cat(X.bof(0x20), ...chart, X.EOF),
             cat(X.bof(0x20), rec(0x1002), X.EOF),
           ],
@@ -197,11 +198,44 @@ test("a chart's words and what is said of a picture are units of their own, and 
     [
       [false, null],
       [false, "S!B3"],
-      [false, null],
+      [false, "S!C5"],
       [true, null],
     ],
   );
   assert.deepEqual(read.unread, []);
+});
+
+// canon:vkfdk1 — What the envelope adds
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("what a hidden shape or one of a hidden group shows is hidden, and a symbol font's characters are counted", async () => {
+  const inner = (id: number, hidden: boolean): Uint8Array =>
+    cat(art(2, 0xf00a, 8, u32(id, 0)), ...(hidden ? [art(0x13, 0xf00b, 6, u16(0x3bf), u32(0x20002))] : []));
+  const one = (id: number, hidden = false): Uint8Array => {
+    const own = inner(id, hidden);
+    return cat(art(0xf, 0xf004, own.length), own);
+  };
+  const given = (id: number, words: string): Uint8Array[] => [object(id, BOX), ...worded(words)];
+  // The group's own shape stands first in it, and every shape is followed by its object.
+  const [first, member, after] = [one(2, true), one(3), one(4)];
+  const pieces = [
+    [one(1, true), given(1, "hidden itself")],
+    [cat(art(0xf, 0xf003, first.length + member.length), first), [object(2, 0)]],
+    [member, given(3, "in a hidden group")],
+    [after, given(4, "shown \uf0fe")],
+  ] as const;
+  const records = (size: number): Uint8Array[] => pieces.flatMap(([drawing, rest]) => [...cut(drawing, size), ...rest]);
+  for (const size of [8000, 1]) {
+    const read = await whole(X.xls({ sheets: [{ name: "S", records: [num(0, 0, 1), ...records(size)] }] }), "xls");
+    assert.deepEqual(
+      read.units.slice(1).map((u) => [u.text, u.hidden]),
+      [
+        ["hidden itself", true],
+        ["in a hidden group", true],
+        ["shown \uf0fe", false],
+      ],
+    );
+    assert.deepEqual(read.unread, [unreadOf("symbols-unread", { part: "Workbook/S", count: 1 })]);
+  }
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -311,7 +345,7 @@ test("a chart of more words than may be kept, and a table whose name cannot be r
   const table = rec(0x0872, cat(u16(0x0872, 0, 0, 9, 0, 1), u16(5), new Uint8Array(20)));
   const bytes = X.xls({ sheets: [{ name: "S", records: [num(0, 0, 1), chart, table] }] });
   const read = await whole(bytes, "xls");
-  const over = unreadOf("part-unreadable", { part: "Workbook/S", detail: "over-limit", count: 1 });
+  const over = unreadOf("part-unreadable", { part: "Workbook/S", detail: "over-limit" });
   assert.deepEqual(read.unread, [over]);
   assert.equal(read.units.length, 1);
   const { unread } = await structureOf(bytes, "xls");

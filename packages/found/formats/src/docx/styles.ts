@@ -19,6 +19,9 @@ export type ListIn = { readonly list: string; readonly level: number | null; rea
 /** A heading's level from 1, `null` for a document's title, which has none. */
 export type Heading = { readonly level: number | null };
 
+/** The list that is none: it takes a paragraph out of its style's. */
+const NO_LIST = "0";
+
 type Style = {
   name: string | null;
   basedOn: string | null;
@@ -74,13 +77,13 @@ export class Styles {
   }
 
   /** The list a paragraph is in: what it states itself, and for what it does not, what its style does; and the style
-   * that names the list, where the paragraph does not. */
+   * that names the list, where the paragraph does not. Null for none, stated or not. */
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   listOf(style: string | null, own: ListPlace | null): ListIn | null {
     const at = style ?? this.usual;
     const by = own?.list === undefined || own.list === null ? this.lists.of(at) : null;
     const list = own?.list ?? by?.value ?? null;
-    if (list === null) return null;
+    if (list === null || list === NO_LIST) return null;
     return { list, level: own?.level ?? this.levels.of(at)?.value ?? null, by: by?.id ?? null };
   }
 

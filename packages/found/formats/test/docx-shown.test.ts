@@ -162,6 +162,37 @@ test("a number that cannot be told is stated and never guessed, and a bullet is 
   }
 });
 
+test("a paragraph said to be in no list wants for no number, in a document that defines no list either", async () => {
+  const { unread } = await read(docx(p(list(0), r("a"))));
+  assert.deepEqual(unread, []);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("what a form's drop-down list shows is read as its field's text, where the file writes it nowhere else", async () => {
+  const mark = (type: string, inner = ""): string =>
+    `<w:r><w:fldChar w:fldCharType="${type}">${inner}</w:fldChar></w:r>`;
+  const code = '<w:r><w:instrText xml:space="preserve"> FORMDROPDOWN </w:instrText></w:r>';
+  const field = (choice: string, result = ""): string =>
+    mark(
+      "begin",
+      `<w:ffData><w:ddList>${choice}<w:listEntry w:val="Yes"/><w:listEntry w:val="No"/></w:ddList></w:ffData>`,
+    ) +
+    code +
+    result +
+    mark("end");
+  const body = [
+    field('<w:result w:val="1"/><w:default w:val="0"/>'),
+    field('<w:default w:val="1"/>'),
+    field(""),
+    field('<w:result w:val="1"/>', mark("separate") + r("Written")),
+  ];
+  const { units } = await read(docx(body.map((f) => p("", r("Agreed: "), f, r("."))).join("")));
+  assert.deepEqual(
+    units.map((u) => u.text),
+    ["Agreed: No.", "Agreed: No.", "Agreed: Yes.", "Agreed: Written."],
+  );
+});
+
 test("a start of its own is where a list begins a level each time, and where a level not yet used stands", async () => {
   const levels = abstract(0, level(0, "decimal", "%1."), level(1, "decimal", "%1.%2"));
   const begins = (n: number, at: number): string =>

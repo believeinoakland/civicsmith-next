@@ -100,7 +100,7 @@ test("a file another program wrote is read whole: its body in order, then each k
     units.filter((u) => u.anchor !== null).map((u) => `${u.kind} ${refOf(u.anchor)}`),
     ["footnote ¶4", "footnote ¶4", "endnote ¶4", "comment ¶7", "text-box ¶24", "tracked-deletion ¶5"],
   );
-  assert.deepEqual(await unreadOf(WRITTEN), ["picture-unread WordDocument ¶25"]);
+  assert.deepEqual(await unreadOf(WRITTEN), ["picture-unread WordDocument ¶25", "hidden-words-kept WordDocument ¶9"]);
 });
 
 // canon:vkfdk1 — What the envelope adds
@@ -492,6 +492,7 @@ test("a paragraph is hidden where every word of it is, by its runs' own word or 
     units.map((u) => u.hidden),
     [true, false, true, true, false, false, true, true, false, false],
   );
+  assert.deepEqual(await unreadOf(bytes), ["hidden-words-kept WordDocument ¶2"]);
 });
 
 test("a heading is told by its own level, its style's or its style's base, in any language, and never by its looks", async () => {
@@ -612,6 +613,27 @@ test("a paragraph's number in a list is what stands before it, and one that cann
     ["1.", "(a)", "(b)", "1.1", "2.", "(a)", "", "7.", "8.", "", "", "", "9.", ""],
   );
   assert.deepEqual(await unreadOf(bytes), ["list-numbers-unread WordDocument 2"]);
+  // A paragraph whose end is deleted is one with the next, and takes no number of its own.
+  const joined = D.doc({
+    ...spec,
+    stories: {
+      body: [inList(1, 0, "one"), { ...inList(1, 0, "two"), markProperties: D.DELETED }, inList(1, 0, "three")],
+    },
+  }).bytes;
+  assert.deepEqual(
+    (await read(joined, "doc")).units.map((u) => u.lead),
+    ["1.", "", "2."],
+  );
+  assert.deepEqual(await unreadOf(joined), ["list-numbers-unread WordDocument 1"]);
+  // Beside the body no number is given, and each is stated; a bullet is none.
+  const noted = [inList(1, 0, "in a note"), inList(2, 0, "a bullet"), inList(0, 0, "in none"), p("")];
+  const n = lengthOf(...noted.slice(0, 3));
+  const beside = D.doc({
+    ...spec,
+    stories: { body: [p("Body")], footnotes: noted },
+    tables: { ...spec.tables, footnoteMarks: plc([1, 5], [0, 0]), footnoteTexts: plc([0, n, n + 1]) },
+  }).bytes;
+  assert.deepEqual(await unreadOf(beside), ["list-numbers-unread WordDocument 1"]);
   const cut = D.doc({ ...spec, tables: { ...spec.tables, listUses: uses.slice(0, 50) } });
   assert.deepEqual(await unreadOf(cut.bytes), ["part-malformed 1Table", "list-numbers-unread WordDocument 12"]);
 });
@@ -868,17 +890,24 @@ const record = (type: number, data: readonly number[], instance = 0, version = 0
 const holder = (type: number, ...inside: number[][]): number[] => record(type, inside.flat(), 0, 15);
 const shape = (
   id: number,
-  { words, says, picture }: { words?: string; says?: string; picture?: true } = {},
+  {
+    words,
+    says,
+    picture,
+    hidden,
+    all,
+  }: Partial<{ words: string; says: string; picture: true; hidden: true; all: true }> = {},
 ): number[] => {
   const long: [number, number[]][] = [];
   if (words !== undefined) long.push([0xc0 | 0x8000, [...wide(words), 0, 0]]);
   if (says !== undefined) long.push([0x381 | 0x8000, [...wide(says), 0, 0]]);
-  const all: [number, number][] = [
+  const own: [number, number][] = [
     ...(picture ? [[0x4104, 1] as [number, number]] : []),
+    ...(hidden ? [[0x3bf, 0x20002] as [number, number]] : []),
     ...long.map(([i, b]) => [i, b.length] as [number, number]),
   ];
-  const properties = [...all.flatMap(([i, v]) => [...u16(i), ...u32(v)]), ...long.flatMap(([, b]) => b)];
-  return holder(0xf004, record(0xf00a, u32(id, 0), 1, 2), record(0xf00b, properties, all.length, 3));
+  const properties = [...own.flatMap(([i, v]) => [...u16(i), ...u32(v)]), ...long.flatMap(([, b]) => b)];
+  return holder(0xf004, record(0xf00a, u32(id, all ? 5 : 0), 1, 2), record(0xf00b, properties, own.length, 3));
 };
 const PNG = noise(90, 4);
 const png = (instance = 0x6e0): number[] =>
@@ -1110,6 +1139,83 @@ test("the words a watermark draws and those of each box are units of their own, 
   );
   // A box is no picture, so its paragraph wants for nothing.
   assert.deepEqual(await unreadOf(bytes), []);
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("what is drawn where the text shows nothing is hidden: by its shape, its group, its mark or a deletion", async () => {
+  const boxes = [p("In a deleted box"), p("In a hidden box"), p("Shown ", ["in part", D.hidden()])];
+  const [a, b, c] = [1, 2, 3].map((n) => lengthOf(...boxes.slice(0, n))) as [number, number, number];
+  const box = (id: number): number[] => [...new Array(14).fill(0), ...u32(id), ...u32(0)];
+  const inline = [
+    ...u32(68 + shape(1, { says: "In line" }).length),
+    ...u16(68, 0x64),
+    ...new Array(60).fill(0),
+    ...shape(1, { says: "In line" }),
+  ];
+  const drawn = (...more: number[]): D.RunSpec => ["\u0008", [...D.SPECIAL, ...more]];
+  const groupIn = holder(0xf003, shape(30, { hidden: true }), holder(0xf003, shape(31), shape(32, { says: "Deep" })));
+  const header = [p("Head", drawn(...D.hidden())), p("")];
+  const h = lengthOf(...header);
+  const { bytes } = D.doc({
+    stories: {
+      body: [
+        // The marks stand at 1 to 7.
+        p("x", drawn(...D.DELETED), drawn(), drawn(), drawn(), drawn(...D.hidden()), drawn(), [
+          "\u0001",
+          [...D.pictureAt(0), ...D.hidden()],
+        ]),
+        p("last"),
+      ],
+      headers: [...header, p("")],
+      boxes: [...boxes, p("")],
+    },
+    tables: {
+      headerTexts: u32(0, 0, 0, 0, 0, 0, 0, 0, h, h, h, h, h, h + 1),
+      sections: plc([0, 14], new Array(12).fill(0xff)),
+      drawings: drawings(
+        [],
+        [
+          shape(9, { all: true }),
+          shape(10),
+          shape(11, { hidden: true }),
+          shape(12),
+          groupIn,
+          shape(13, { says: "By its mark" }),
+          shape(14, { says: "Shown" }),
+        ],
+        [shape(20, { all: true }), shape(21, { says: "In the header" })],
+      ),
+      shapes: plc([1, 2, 3, 4, 5, 6, 14], mark(10), mark(11), mark(12), mark(30), mark(13), mark(14)),
+      headerShapes: plc([4, h], mark(21)),
+      boxTexts: plc([0, a, b, c, c + 1], box(10), box(11), box(12), box(0)),
+    },
+    streams: { Data: Uint8Array.from([...inline, ...new Array(4100).fill(0)]) },
+  });
+  const { units } = await read(bytes, "doc");
+  assert.deepEqual(
+    units.map((u) => [line(u), refOf(u.anchor), u.hidden]),
+    [
+      ["body ¶1: x", null, false],
+      ["body ¶2: last", null, false],
+      ["header section 1 header: Head", null, false],
+      ["text-box text box 1: In a deleted box", "¶1", true],
+      ["text-box text box 2: In a hidden box", "¶1", true],
+      ["text-box text box 3: Shown in part", "¶1", false],
+      ["picture-text ¶1 (picture): In line", "¶1", true],
+      ["picture-text ¶1 (picture) #2: By its mark", "¶1", true],
+      ["picture-text ¶1 (picture) #3: Shown", "¶1", false],
+      ["picture-text ¶1 (picture) #4: Deep", "¶1", true],
+      ["picture-text section 1 header (drawing): In the header", null, true],
+    ],
+  );
+  assert.deepEqual(await unreadOf(bytes), ["hidden-words-kept WordDocument text box 3"]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("characters of a symbol font written among the words stay there, and are counted", async () => {
+  const { bytes } = body(p("\uf0fe agreed"));
+  assert.deepEqual(await linesOf(bytes), ["body ¶1: \uf0fe agreed"]);
+  assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 1"]);
 });
 
 // ---- what is embedded, and what can act ----
@@ -1357,7 +1463,11 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
     units.slice(2, 5).map((u) => u.cell?.ref),
     ["table 1, A1", "table 1, A1", "table 1, C1"],
   );
-  assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 1", "list-numbers-unread WordDocument 2"]);
+  assert.deepEqual(await unreadOf(bytes), [
+    "symbols-unread WordDocument 1",
+    "list-numbers-unread WordDocument 2",
+    "hidden-words-kept WordDocument ¶2",
+  ]);
   const macros = D.doc({ ...spec, tables: { oldMacros: [1, 0] } });
   assert.ok((await unreadOf(macros.bytes)).includes("part-not-opened WordDocument"));
   const seen = { parts: ["WordDocument"], modules: [], autoRun: [], suspicious: [], events: [] };
@@ -1473,7 +1583,10 @@ test("Word 95's text of two bytes a character is read in its code page, and stat
   assert.deepEqual(await linesOf(file(0x0411, { pieces: [{ to: 3 }, { to: 9 }] }, true)), wanted);
   assert.deepEqual(await linesOf(file(0x0409, { tables: { fonts: D.fonts(0, 128) } })), wanted);
   assert.deepEqual(await linesOf(file(0x0409)), ["body ¶1: \ufffd x\ufffd", "body ¶2: abc\ufffd"]);
-  assert.deepEqual(await unreadOf(file(0x0409)), ["part-partly-decoded WordDocument 3"]);
+  assert.deepEqual(await unreadOf(file(0x0409)), [
+    "part-partly-decoded WordDocument 3",
+    "hidden-words-kept WordDocument ¶2",
+  ]);
 });
 
 // ---- refusals and damage ----
@@ -1505,7 +1618,7 @@ test("a file that cannot be read is refused by why", async () => {
   broken[clx] = 9;
   const long = readBounds.office.structural_part_bytes;
   const cases: [string, Uint8Array, unknown][] = [
-    ["a workbook", ole({ Workbook: noise(5000) }).bytes, refusal("format-differs", "legacy-excel")],
+    ["a workbook", ole({ Workbook: noise(5000) }).bytes, refusal("format-differs", "xls")],
     ["another program's", ole({ Contents: noise(5000) }).bytes, refusal("format-differs", "legacy-office")],
     ["words", new TextEncoder().encode("plain words"), refusal("format-differs", "no-evidence")],
     ["a web page", new TextEncoder().encode("<html><p>x"), refusal("format-differs", "html")],

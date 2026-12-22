@@ -169,7 +169,16 @@ type OpenBox = {
 };
 /** An element that links while it is open, `spot` null for one that proved no link. */
 type OpenLink = { readonly name: string; readonly spot: OpenSpot | null };
-type OpenField = { readonly at: Spot | null; readonly code: Kept; told: boolean };
+type OpenField = {
+  readonly at: Spot | null;
+  readonly code: Kept;
+  told: boolean;
+  /** The drop-down list of a form's field, null for a field without one; and whether the field's text shows anything. */
+  list: OpenChoice | null;
+  shown: boolean;
+};
+/** A drop-down list as it is read: the place of the entry chosen, from zero, and the entry once it is met. */
+type OpenChoice = { chosen: number | null; usual: number; readonly entries: string[] };
 
 const NOWHERE = -1;
 
@@ -526,6 +535,8 @@ export class StoryReader {
     }
     const { para } = this;
     if (para === null) return;
+    const field = this.fields.at(-1);
+    if (field !== undefined && isVisible(text)) field.shown = true;
     this.gathered.text(text.length);
     para.text.add(text);
     this.showsIn(para, text);
@@ -770,6 +781,16 @@ export class StoryReader {
         this.bookmarks.set(owned(mark), { piece: this.piece, para: para?.number ?? this.count, run: null });
         break;
       }
+      case "ddList": {
+        const field = this.fields.at(-1);
+        if (field !== undefined) field.list = { chosen: null, usual: 0, entries: [] };
+        break;
+      }
+      case "result":
+      case "default":
+      case "listEntry":
+        this.choice(name, attrs.get("val") ?? "");
+        break;
       case "footnoteReference":
         this.mark("footnote", attrs.get("id"));
         break;
@@ -948,11 +969,24 @@ export class StoryReader {
     return acts.url === null ? null : { url: acts.url, anchor: null };
   }
 
-  /** A field's code stands between its beginning and its separator, or its end where it has no result. */
+  /** Takes what a form's drop-down list states: its entries, and which of them is chosen, or else is so at first. */
+  private choice(name: string, value: string): void {
+    const list = this.fields.at(-1)?.list;
+    if (list === null || list === undefined) return;
+    if (name === "listEntry") {
+      this.gathered.object();
+      this.gathered.text(value.length);
+      list.entries.push(owned(value));
+    } else if (/^\d{1,9}$/.test(value)) list[name === "result" ? "chosen" : "usual"] = Number(value);
+  }
+
+  /** A field's code stands between its beginning and its separator, or its end where it has no result. A form's list
+   * shows the entry chosen, which most programs write nowhere else. */
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   private field(part: string | null): void {
     if (part === "begin") {
       this.gathered.object();
-      this.fields.push({ at: this.here(), code: new Kept(), told: false });
+      this.fields.push({ at: this.here(), code: new Kept(), told: false, list: null, shown: false });
       return;
     }
     const field = this.fields.at(-1);
@@ -965,6 +999,9 @@ export class StoryReader {
         this.links.push({ at: field.at, rid: null, url: link.url, anchor: link.anchor });
       }
     }
-    if (part === "end") this.fields.pop();
+    if (part !== "end") return;
+    this.fields.pop();
+    const { list, shown } = field;
+    if (list !== null && !shown) this.put(list.entries[list.chosen ?? list.usual] ?? "");
   }
 }

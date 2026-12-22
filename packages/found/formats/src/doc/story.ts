@@ -9,7 +9,7 @@ import type { TableRead, Unread } from "../../contract.ts";
 import { Kept } from "../docx/kept.ts";
 import { type Action, actionOfField, linkOfField } from "../docx/story.ts";
 import type { Gathered } from "../office/parts.ts";
-import { isVisible } from "../units.ts";
+import { type HiddenWords, isVisible, symbolsIn } from "../units.ts";
 import { NO_CHARACTER } from "./charset.ts";
 import type { Range } from "./fib.ts";
 import { MAIN_STREAM } from "./names.ts";
@@ -30,9 +30,11 @@ export type Paragraph = {
   readonly list: number | null;
   readonly level: number | null;
   readonly numbered: boolean | null;
-  /** Whether it has words and shows none of them, and whether its mark is hidden too: it then takes no number. */
-  readonly hidden: boolean;
+  /** How much of its words is hidden, and whether its mark is too: one all hidden then takes no number. */
+  readonly hidden: HiddenWords;
   readonly endHidden: boolean;
+  /** Whether its mark was deleted with changes tracked: as the text now stands, it and the next are one. */
+  readonly endDeleted: boolean;
 };
 
 /** A tracked change: whose, by a number in the file's list, when, in the file's form, and its words. */
@@ -60,9 +62,11 @@ export type Story = {
   readonly objects: ReadonlyMap<number, number>;
   /** Paragraphs that show no word and hold a picture, or a drawing, by the drawing's place. */
   readonly pictured: readonly { readonly at: number; readonly drawings: readonly number[] | null }[];
+  /** The marks of pictures and drawings that the text does not show: deleted with changes tracked, or hidden. */
+  readonly unseen: ReadonlySet<number>;
   /** Where a field begins that nothing ends; what follows it is read as text. */
   readonly unended: readonly number[];
-  /** How many characters are a symbol font's own, which stand for no text. */
+  /** How many characters are a symbol font's own, which stand for no text; one written among the words stays there. */
   readonly symbols: number;
   readonly held: { readonly objects: number; readonly chars: number };
 };
@@ -145,6 +149,9 @@ export class StoryReader {
   private shown = new Map<string, Pick<Run, "hidden" | "style">>();
   private picture = false;
   private drawings: number[] = [];
+  /** The paragraph's marks of pictures and drawings, each with what its run says. */
+  private marks: { readonly cp: number; readonly run: Run }[] = [];
+  private readonly unseen = new Set<number>();
 
   /** `sections` are the places where a section of the body ends. */
   constructor(styles: DocStyles, gathered: Gathered, sections: ReadonlySet<number> = new Set()) {
@@ -176,6 +183,7 @@ export class StoryReader {
       pictures: this.pictures,
       objects: this.objects,
       pictured: this.pictured,
+      unseen: this.unseen,
       unended: this.unended,
       symbols: this.symbols,
       held: this.held,
@@ -228,6 +236,10 @@ export class StoryReader {
         if (!run.special) return;
         // A drawing is found by its own place, and what else its mark may lead to is no picture; so with a field's marks.
         if (code === PICTURE || run.object) this.used(run, cp);
+        if (!run.data) {
+          this.gathered.object();
+          this.marks.push({ cp, run });
+        }
         if (code === DRAWING) this.drawings.push(cp);
         // The same mark carries what a form's field or a link holds beside its words.
         else if (!run.data) this.picture = true;
@@ -314,6 +326,7 @@ export class StoryReader {
       this.gathered.text(words.length);
     }
     this.words.add(words);
+    this.symbols += symbolsIn(words);
     if (isVisible(words)) this.shown.set(`${run.hidden} ${run.style}`, run);
   }
 
@@ -365,10 +378,27 @@ export class StoryReader {
     const cell = this.tables.cellAt(depth);
     if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
     const { style, outline, list, level, numbered } = marked;
-    const hidden =
-      this.shown.size > 0 && [...this.shown.values()].every((r) => this.styles.hidden(r.hidden, r.style, style));
+    const hidden = this.styles.hides(this.shown.values(), style);
+    const endDeleted = run?.deleted ?? false;
     const endHidden = run !== null && this.styles.hidden(run.hidden, run.style, style);
-    this.paragraphs.push({ end, text: words, style, outline, cell, list, level, numbered, hidden, endHidden });
+    this.paragraphs.push({
+      end,
+      text: words,
+      style,
+      outline,
+      cell,
+      list,
+      level,
+      numbered,
+      hidden,
+      endHidden,
+      endDeleted,
+    });
+    for (const { cp, run: of } of this.marks) {
+      if (!of.deleted && !this.styles.hidden(of.hidden, of.style, style)) continue;
+      this.holds();
+      this.unseen.add(cp);
+    }
     this.ends.push(end);
     if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
       this.holds();
@@ -384,6 +414,7 @@ export class StoryReader {
     this.shown = new Map();
     this.picture = false;
     this.drawings = [];
+    this.marks = [];
   }
 
   // ---- fields ----
@@ -445,13 +476,15 @@ export class StoryReader {
       const more = added.get(at) ?? { words: new Kept(), shown: [] };
       added.set(at, more);
       more.words.add(said);
+      this.symbols += symbolsIn(said);
       if (isVisible(said)) more.shown.push(run);
     }
     for (const [at, { words, shown }] of added) {
       const known = this.paragraphs[at];
       if (known === undefined) continue;
-      const hides = shown.every((r) => this.styles.hidden(r.hidden, r.style, known.style));
-      const hidden = shown.length === 0 ? known.hidden : hides && (known.hidden || !isVisible(known.text));
+      const more = this.styles.hides(shown, known.style);
+      const hidden =
+        shown.length === 0 ? known.hidden : !isVisible(known.text) || more === known.hidden ? more : "part";
       this.paragraphs[at] = { ...known, text: known.text + words.text(), hidden };
     }
     for (const [change, kept] of changed) {

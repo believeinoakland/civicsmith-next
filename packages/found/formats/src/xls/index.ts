@@ -5,7 +5,7 @@
 // Every sheet stands in the one stream, so each is a part of its own by its name (`Workbook/Budget`): no storage of a
 // compound file holds a `/`, and nor does a sheet's name.
 
-import type { SheetFacts } from "@civicsmith/found-passages";
+import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import type {
   ActivePart,
   DocumentLink,
@@ -22,15 +22,16 @@ import { pathOf } from "../ole/index.ts";
 import { readSummary } from "../ole/properties.ts";
 import type { CompoundFile, OfficeOpened, Section } from "../reader.ts";
 import { cellPlace, RowBlocks, type RowCell, usedRange } from "../rows/blocks.ts";
-import { Hand, lostPart, refusesPart, rowSections, Taken } from "../rows/held.ts";
+import { Hand, lostPart, refusesPart, rowSections, symbolsOf, Taken } from "../rows/held.ts";
 import { placeOfReference, SheetNames } from "../rows/names.ts";
 import { noteOfEnvelope } from "../rows/structure.ts";
 import { insideLink } from "../rows/xlsx.ts";
-import { type Element, PartPlaces, rowsPlace, unread } from "../units.ts";
+import { type Element, PartPlaces, rowsPlace, stating, unread } from "../units.ts";
 import { type Beside, besideOf } from "./beside.ts";
 import { definedNames, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
 import { type Survey, survey, walkCells } from "./cells.ts";
 import { bookOf, codeOf, copiesOf, objectsOf, streamsOf } from "./file.ts";
+import type { At } from "./formula.ts";
 import { outsideOf, type SheetLink } from "./hyperlink.ts";
 import { Pictures } from "./pictures.ts";
 
@@ -144,12 +145,12 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
           }),
         ),
         ...beside.shapes.map(
-          ({ kind, text, at }): Element => ({
+          ({ kind, text, at, hidden: own }): Element => ({
             kind,
             place: places.place(part, `${name} ${kind === "text-box" ? "text box" : "picture"}`),
             text,
-            hidden,
-            anchor: at === null ? null : cellPlace(name, at.row + 1, at.column + 1),
+            hidden: hidden || own,
+            anchor: cellOf(name, at),
           }),
         ),
         ...beside.headers.map(
@@ -160,11 +161,13 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
             hidden,
           }),
         ),
-        ...beside.charts.flatMap((text): Element[] =>
-          text === null ? [] : [{ kind: "graphic-text", place: places.place(part, `${name} chart`), text, hidden }],
-        ),
+        ...beside.charts.flatMap(({ text, at, hidden: own }): Element[] => {
+          if (text === null) return [];
+          const place = places.place(part, `${name} chart`);
+          return [{ kind: "graphic-text", place, text, hidden: hidden || own, anchor: cellOf(name, at) }];
+        }),
       ];
-      return { ok: true, elements, unread: unreadBeside(beside, part) };
+      return { ok: true, elements, unread: [...unreadBeside(beside, name, part), ...symbolsOf(part, elements)] };
     },
   });
 
@@ -206,7 +209,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       if (read === null) continue;
       const beside = await besideOf(book, sheet, taken, pictures.old, breathe);
       if (!("notes" in beside)) return beside;
-      missing.push(...unreadBeside(beside, part));
+      missing.push(...unreadBeside(beside, name, part));
       if (beside.unnamed > 0) missing.push(unread("part-not-opened", { part, count: beside.unnamed }));
       for (const table of beside.tables) {
         defined.add(table.name.toLowerCase());
@@ -285,15 +288,24 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
 const reached = (targets: readonly string[], part: string): ActivePart[] =>
   targets.map((target) => ({ kind: "external", link: { part, type: "SupBook", target } }));
 
+/** The cell something is drawn at, or null for none. */
+const cellOf = (sheet: string, at: At | null): Extent | null =>
+  at === null ? null : cellPlace(sheet, at.row + 1, at.column + 1);
+
 /** What of a sheet's shapes, notes and links was not read. */
-function unreadBeside(beside: Beside, part: string): Unread[] {
+function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   const notes: Unread[] = [];
   const { copied, lost, rough } = beside.outside;
   const unopened = beside.unopened + copied;
   if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
   if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));
-  const over = beside.charts.filter((words) => words === null).length;
-  if (over > 0) notes.push(unread("part-unreadable", { part, detail: "over-limit", count: over }));
+  const over = beside.charts.filter(({ text }) => text === null);
+  notes.push(
+    ...stating(
+      "part-unreadable",
+      over.map(({ at }) => ({ part, at: cellOf(name, at), detail: "over-limit" })),
+    ),
+  );
   const broken = beside.broken + beside.linksLost + lost;
   if (broken > 0) notes.push(unread("part-malformed", { part, count: broken }));
   return notes;

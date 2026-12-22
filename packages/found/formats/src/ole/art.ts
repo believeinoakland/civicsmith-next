@@ -19,14 +19,21 @@ const PROPERTIES: ReadonlySet<number> = new Set([0xf00b, 0xf121, 0xf122]);
 const DRAWN_WORDS = 0xc0;
 const PICTURE = 0x104;
 const DESCRIPTION = 0x381;
+/** Flags of a shape: that it is hidden, and that this is stated. */
+const FLAGS = 0x3bf;
+const HIDDEN = 0x20002;
+/** The flag of the shape that stands for the whole of a drawing, whose members are in no group. */
+const PATRIARCH = 4;
 
 /** A shape: its number, the words it draws as a picture (a watermark's), what the file says of it for those who cannot
- * see it, whether it shows a picture, and the shape that places its group, null for one in none. */
+ * see it, whether it shows a picture, whether the file hides it or a group it is in, and the shape that places the
+ * outermost of its groups, null for one in none. */
 export type Shape = {
   readonly id: number;
   readonly words: string | null;
   readonly description: string | null;
   readonly picture: boolean;
+  readonly hidden: boolean;
   readonly group: Shape | null;
 };
 
@@ -53,7 +60,7 @@ export function artOf(b: Uint8Array, gap = 0): Art | null {
   for (let at = 0; at + HEADER <= b.length; ) {
     const end = at + HEADER + u32(b, at + 4);
     if (end > b.length) return null;
-    open.push({ from: at, to: end, shape: null, group: { leader: null } });
+    open.push({ from: at, to: end, shape: null, group: { leader: null, within: null } });
     at = end + gap;
   }
   open.reverse();
@@ -71,22 +78,37 @@ export function artOf(b: Uint8Array, gap = 0): Art | null {
       }
       at = end;
       if (type === SHAPE) {
-        const drawn: Drawn = { id: 0, words: null, description: null, picture: false, group: group.leader };
+        const drawn: Drawn = {
+          ...{ id: 0, words: null, description: null, picture: false, hidden: false, patriarch: false },
+          group: group.leader ?? group.within,
+        };
         group.leader ??= drawn;
         shapes.push(drawn);
         inside.push({ from, to: end, shape: drawn, group });
       } else if (type === STORE_ENTRY) stored.push(...entryAt(b, from, end));
       else if ((head & 0xf) === 0xf)
-        inside.push({ from, to: end, shape, group: type === GROUP ? { leader: null } : group });
-      else if (type === SHAPE_ID && shape !== null) shape.id = u32(b, from);
-      else if (PROPERTIES.has(type) && shape !== null) propertiesOf(b.subarray(from, end), head >>> 4, shape);
+        inside.push({ from, to: end, shape, group: type === GROUP ? { leader: null, within: group.leader } : group });
+      else if (type === SHAPE_ID && shape !== null) {
+        shape.id = u32(b, from);
+        shape.patriarch = (u32(b, from + 4) & PATRIARCH) !== 0;
+      } else if (PROPERTIES.has(type) && shape !== null) propertiesOf(b.subarray(from, end), head >>> 4, shape);
       else if (isBlip(type)) stored.push({ at: from - HEADER, length: end - from + HEADER, delayed: false, name: "" });
     }
     // One by one, since a file may hold more than a call takes arguments.
     for (const one of inside.reverse()) open.push(one);
   }
-  // A group is placed in the text by its first shape, which holds nothing itself.
-  for (const { picture, group } of shapes) if (picture && group !== null) group.picture = true;
+  // A group is placed in the text by its first shape, which holds nothing itself and stands before all that is in it.
+  for (const shape of shapes) {
+    const { group } = shape;
+    if (group === null) continue;
+    if (group.patriarch) {
+      shape.group = null;
+      continue;
+    }
+    shape.hidden ||= group.hidden;
+    shape.group = group.group ?? group;
+    if (shape.picture) shape.group.picture = true;
+  }
   return sound ? { shapes, stored } : null;
 }
 
@@ -95,13 +117,15 @@ type Drawn = {
   words: string | null;
   description: string | null;
   picture: boolean;
-  readonly group: Drawn | null;
+  hidden: boolean;
+  patriarch: boolean;
+  group: Drawn | null;
 };
 type Holder = {
   readonly from: number;
   readonly to: number;
   readonly shape: Drawn | null;
-  readonly group: { leader: Drawn | null };
+  readonly group: { leader: Drawn | null; readonly within: Drawn | null };
 };
 
 /** What stands from `at` to `end` of a stream in records of a drawing: its shapes read, and its pictures by where they
@@ -158,6 +182,7 @@ function propertiesOf(b: Uint8Array, count: number, shape: Drawn): void {
     const value = u32(b, 6 * i + 2);
     const number = id & 0x3fff;
     if (number === PICTURE && value !== 0) shape.picture = true;
+    if (number === FLAGS && (value & HIDDEN) === HIDDEN) shape.hidden = true;
     // A long value stands after all the properties, in their order.
     if ((id & 0x8000) === 0) continue;
     const words = long + value <= b.length ? wide(b.subarray(long, long + value)) || null : null;

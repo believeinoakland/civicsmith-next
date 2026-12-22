@@ -28,8 +28,6 @@ type Abstract = { readonly levels: Map<number, Level>; is: string | null; as: st
 type Override = { start: number | null; level: Level | null };
 type List = { readonly id: string; abstract: string | null; readonly overrides: Map<number, Override> };
 
-/** The list that is none: it takes a paragraph out of its style's. */
-const NO_LIST = "0";
 const LEVELS = 9;
 /** The most characters of a number: one longer is no number a reader would know a clause by. */
 const NUMBER_CHARS = 256;
@@ -105,10 +103,9 @@ export class Numbering {
     return list;
   }
 
-  /** The number of the next paragraph, in the document's order: empty for one in no list or marked by a bullet, null
+  /** The number of the next paragraph, in the document's order: empty for one marked by a bullet, null
    * where it cannot be told. `by` is the style that puts it in the list, which may name its level. */
   next({ list: named, level: stated, by }: ListIn): string | null {
-    if (named === NO_LIST) return "";
     const place = this.placed({ list: named, level: stated, by });
     if (place === null) return null;
     const { list, id, at, level, own } = place;
@@ -133,7 +130,6 @@ export class Numbering {
 
   /** Whether a paragraph so placed has a number, for one that is not counted here: so too where it cannot be told. */
   numbers(one: ListIn): boolean {
-    if (one.list === NO_LIST) return false;
     const own = this.placed(one)?.own;
     return own === undefined || (own.format !== "bullet" && own.text !== "");
   }

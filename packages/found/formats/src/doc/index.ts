@@ -15,6 +15,7 @@ import type {
   MacroUnread,
   Unread,
 } from "../../contract.ts";
+import type { Numbering } from "../docx/numbering.ts";
 import { outsideLink } from "../office/links.ts";
 import { Gathered } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
@@ -23,7 +24,19 @@ import { embeddedLink, kindOf } from "../ole/embedded.ts";
 import { type OleEntry, pathOf } from "../ole/index.ts";
 import { readSummary } from "../ole/properties.ts";
 import type { CompoundFile, CompoundReader, OfficeOpened, SectionRead } from "../reader.ts";
-import { type Element, isVisible, PartPlaces, paraPlace, refused, unread } from "../units.ts";
+import {
+  type Element,
+  type HiddenWords,
+  hiddenKept,
+  isVisible,
+  numbersUnread,
+  PartPlaces,
+  paraPlace,
+  refused,
+  stating,
+  symbolsUnread,
+  unread,
+} from "../units.ts";
 import { FIB_BYTES, type Fib, fibOf, type Range } from "./fib.ts";
 import { textsOf, timeOf } from "./lists.ts";
 import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
@@ -106,6 +119,10 @@ class Doc {
   /** The storages of what other programs made. */
   private readonly objects: readonly OleEntry[];
   private known: Omit<Read, "paragraphs"> | null = null;
+  /** The lists as they stand before any is counted, for the paragraphs that are not. */
+  private listed: { readonly numbering: Numbering | null } | null = null;
+  /** The marks of pictures that a header or a footer does not show, by the header's place. */
+  private readonly unseen = new Map<number, ReadonlySet<number>>();
 
   constructor(file: CompoundFile, streams: Streams, fib: Fib, text: DocText, styles: DocStyles, sides: Sides) {
     this.file = file;
@@ -161,9 +178,9 @@ class Doc {
       ({ drawings }) => drawings === null || drawings.some((cp) => this.sides.pictureAt(cp) ?? this.sides.art === null),
     );
     return [
-      ...(story.symbols === 0 ? [] : [unread("symbols-unread", { part: MAIN_STREAM, count: story.symbols })]),
+      ...symbolsUnread(MAIN_STREAM, story.symbols),
       ...story.unended.map((at) => unread("markup-unterminated", { part: MAIN_STREAM, at: place(at) })),
-      ...listed(
+      ...stating(
         "picture-unread",
         pictured.map(({ at }) => ({ part: MAIN_STREAM, at: place(at) })),
       ),
@@ -176,11 +193,11 @@ class Doc {
     const shown = new Map([...story.objects].map(([number, at]) => [`_${number}`, at]));
     const absent = [...shown].filter(([name]) => !held.has(name));
     return [
-      ...listed(
+      ...stating(
         "part-unreadable",
         absent.map(([name, at]) => ({ part: `${OBJECT_POOL}/${name}`, at: place(at), detail: "part-absent" })),
       ),
-      ...listed(
+      ...stating(
         "part-not-opened",
         this.objects.map((o) => {
           const at = shown.get(o.name);
@@ -215,17 +232,20 @@ class Doc {
     for (const one of this.settled(stated)) notes.push(one);
     const elements: Element[] = [];
     let unnumbered = 0;
-    for (const [
-      para,
-      { text, cell, style, outline, hidden, endHidden, list, level, numbered },
-    ] of paragraphs.entries()) {
-      // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown.
-      const named = hidden && endHidden ? null : this.styles.listOf(style, list, level);
-      // The list of number 0 is none.
-      const of = named?.list === "0" ? null : named;
-      const number = (numbered ?? this.styles.numbers(style)) ? null : of === null ? "" : (numbering?.next(of) ?? null);
+    const parted: number[] = [];
+    for (const [para, paragraph] of paragraphs.entries()) {
+      const { text, cell, style, outline, endHidden, endDeleted, list, level } = paragraph;
+      const hidden = paragraph.hidden === "all";
+      // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown and one whose
+      // end is deleted, which is one with the next as the text now stands.
+      const of = hidden && endHidden ? null : this.styles.listOf(style, list, level);
+      let number: string | null = "";
+      if (this.numberedByWord6(paragraph)) number = null;
+      else if (of !== null && !endDeleted) number = numbering?.next(of) ?? null;
+      else if (of !== null && numbering?.numbers(of) !== false) number = null;
       if (!isVisible(text)) continue;
       if (number === null) unnumbered++;
+      if (paragraph.hidden === "part") parted.push(para);
       // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
       const element = { place: paraPlace(para), text, hidden, lead: number ?? "" };
       const heading = cell === null ? this.styles.heading(style, outline) : null;
@@ -234,9 +254,37 @@ class Doc {
       else elements.push({ kind: "body", ...element });
     }
     // canon:8ghvb1 — Undetermined is a first-class answer
-    if (unnumbered > 0) notes.push(unread("list-numbers-unread", { part: MAIN_STREAM, count: unnumbered }));
+    notes.push(...numbersUnread(MAIN_STREAM, unnumbered));
+    notes.push(...hiddenKept(MAIN_STREAM, parted.length, (k) => paraPlace(parted[k] ?? 0)));
     const count = paragraphsOf(story, notes);
     return { ok: true, elements, unread: notes, ...(count === null ? {} : { paragraphs: count }) };
+  }
+
+  /** Whether Word 6 numbers a paragraph, by itself or by its style. */
+  private numberedByWord6({ numbered, style }: Paragraph): boolean {
+    return numbered ?? this.styles.numbers(style);
+  }
+
+  /** How many of these paragraphs beside the body show words and have a number in a list, one that cannot be told of
+   * among them. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  private async numbersIn(paragraphs: readonly Paragraph[]): Promise<number> {
+    let count = 0;
+    for (const one of paragraphs) {
+      if (!isVisible(one.text)) continue;
+      const of = this.styles.listOf(one.style, one.list, one.level);
+      if (this.numberedByWord6(one)) count++;
+      else if (of !== null) {
+        if (this.listed === null) {
+          const stated = this.streams.unread.length;
+          this.listed = { numbering: await numberingOf(this.streams, this.fib) };
+          // What is wrong with the lists is said with the body, which counts by them.
+          this.settled(stated);
+        }
+        if (this.listed.numbering?.numbers(of) !== false) count++;
+      }
+    }
+    return count;
   }
 
   /** The pieces of one kind of text beside the body, then the deletions in them and what is said of their pictures. */
@@ -249,9 +297,15 @@ class Doc {
     const notes: Unread[] = [];
     const places = new PartPlaces();
     const drawn = this.drawings();
+    const parted: Extent[] = [];
+    let unnumbered = 0;
     for (const side of sides) {
-      const { name, kind, text, hidden, anchor, story, unread: here } = await this.side(side, body);
+      const { name, kind, text, words, anchor, story, paragraphs, unread: here } = await this.side(side, body);
       const place = places.place(MAIN_STREAM, name);
+      // A box is hidden with its drawing, or with the mark it hangs from.
+      const hidden = words === "all" || side.gone || (side.mark !== null && (await this.isUnseen(side.mark, body)));
+      if (words === "part" && !hidden) parted.push(place);
+      unnumbered += await this.numbersIn(paragraphs);
       elements.push({ kind, place, text, hidden, anchor });
       for (const { change, text: words } of story.changes)
         if (change === "deletion")
@@ -261,16 +315,18 @@ class Doc {
             text: words,
             anchor,
           });
-      for (const { kind: of, words } of await this.inPictures(story, drawn))
+      for (const { kind: of, words, hidden: unseen } of await this.inPictures(story, drawn))
         after.push({
           kind: of,
+          hidden: unseen,
           place: places.place(MAIN_STREAM, `${name} (${of === "text-box" ? "drawn text" : "picture"})`),
           text: words,
           anchor,
         });
       for (const one of here) notes.push(one);
     }
-    notes.push(...this.settled(stated));
+    notes.push(...this.settled(stated), ...numbersUnread(MAIN_STREAM, unnumbered));
+    notes.push(...hiddenKept(MAIN_STREAM, parted.length, (k) => parted[k] ?? null));
     return { ok: true, elements: [...elements, ...after], unread: notes };
   }
 
@@ -279,12 +335,15 @@ class Doc {
     const read = await this.read(side);
     const place = new PartPlaces().place(MAIN_STREAM, side.name);
     const shown = read.paragraphs.filter((p) => p.text !== "");
+    const said = new Set(shown.filter((p) => isVisible(p.text)).map((p) => p.hidden));
+    const words: HiddenWords = said.size === 1 ? ([...said][0] ?? "none") : said.size === 0 ? "none" : "part";
     return {
       ...side,
       place,
       story: read.story,
+      paragraphs: read.paragraphs,
       text: shown.map((p) => p.text).join("\n"),
-      hidden: shown.some((p) => p.hidden) && shown.every((p) => p.hidden || !isVisible(p.text)),
+      words,
       anchor: this.bodyPlace(body, side.anchor),
       unread: [...read.unread, ...this.unreadIn(read.story, () => place)],
     };
@@ -299,20 +358,35 @@ class Doc {
 
   /** The words that the pictures in a story's text draw, and what the file says of each, and where it stands. One that
    * is damaged is stated. */
-  private async inPictures(
-    story: Story,
-    drawings: Drawings,
-  ): Promise<readonly { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[]> {
-    const found: { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[] = [];
+  private async inPictures(story: Story, drawings: Drawings): Promise<readonly InPicture[]> {
+    const found: InPicture[] = [];
     for (const [offset, at] of story.pictures) {
       const held = await this.inText(offset, drawings);
       if (held === null) this.lostDrawing();
-      for (const { words, description } of held?.shapes ?? []) {
-        if (words !== null) found.push({ at, kind: "text-box", words });
-        if (description !== null) found.push({ at, kind: "picture-text", words: description });
+      for (const { words, description, hidden: own } of held?.shapes ?? []) {
+        const hidden = own || story.unseen.has(at);
+        if (words !== null) found.push({ at, kind: "text-box", words, hidden });
+        if (description !== null) found.push({ at, kind: "picture-text", words: description, hidden });
       }
     }
     return found;
+  }
+
+  /** Whether what hangs from a drawing's mark is not shown: the mark is hidden, or deleted with changes tracked. */
+  // canon:vkfdk1 — What the envelope adds
+  private async isUnseen(mark: number, body: Story): Promise<boolean> {
+    if (mark < this.fib.stories.body.to) return body.unseen.has(mark);
+    const header = this.sides.headers.find((h) => mark >= h.from && mark < h.to);
+    if (header === undefined) return false;
+    let known = this.unseen.get(header.from);
+    if (known === undefined) {
+      const stated = this.streams.unread.length;
+      known = (await this.read(header)).story.unseen;
+      // What of the header is not read is said with it.
+      this.settled(stated);
+      this.unseen.set(header.from, known);
+    }
+    return known.has(mark);
   }
 
   private lostDrawing(): void {
@@ -334,22 +408,27 @@ class Doc {
       const place = places.place(MAIN_STREAM, nameOf(para));
       return [{ kind: "tracked-deletion", place, text, anchor: paraPlace(para) }];
     });
-    const drawn = this.sides.drawn.map(
-      ({ name, words, anchor }): Element => ({
+    const drawn: Element[] = [];
+    for (const { name, words, anchor, mark, gone } of this.sides.drawn)
+      drawn.push({
         kind: "text-box",
         place: places.place(MAIN_STREAM, name),
         text: words,
         anchor: this.bodyPlace(story, anchor),
-      }),
-    );
+        hidden: gone || (mark !== null && (await this.isUnseen(mark, story))),
+      });
     const pictured = (await this.inPictures(story, this.drawings())).map((p) => ({ ...p, anchor: p.at, beside: null }));
-    const drawings = this.sides.described.map((d) => ({ ...d, kind: "picture-text" as const }));
-    const described = [...pictured, ...drawings].map(({ kind, anchor, words, beside }): Element => {
+    const drawings = [];
+    for (const { words, anchor, beside, mark, gone } of this.sides.described) {
+      const hidden = gone || (mark !== null && (await this.isUnseen(mark, story)));
+      drawings.push({ kind: "picture-text" as const, words, anchor, beside, hidden });
+    }
+    const described = [...pictured, ...drawings].map(({ kind, anchor, words, beside, hidden }): Element => {
       const at = this.bodyPlace(story, anchor);
       const name = beside ?? (at?.kind === "doc-para" ? nameOf(at.para) : MAIN_STREAM);
       // Named apart from what the header's own section names, whose pictures stand in its text.
       const what = kind === "text-box" ? "drawn text" : beside === null ? "picture" : "drawing";
-      return { kind, place: places.place(MAIN_STREAM, `${name} (${what})`), text: words, anchor: at };
+      return { kind, place: places.place(MAIN_STREAM, `${name} (${what})`), text: words, anchor: at, hidden };
     });
     return { ok: true, elements: [...deleted, ...drawn, ...described], unread: this.settled(stated) };
   }
@@ -631,6 +710,13 @@ const TEMPLATE = 1;
 /** What one reading may still take of the drawings that stand in the text: what is kept of them, against the office
  * limits, and the bytes they may be of. */
 type Drawings = { readonly gathered: Gathered; bytes: number };
+/** What a picture in the text says: words it draws, or what the file says of it; and whether the text shows it. */
+type InPicture = {
+  readonly at: number;
+  readonly kind: "text-box" | "picture-text";
+  readonly words: string;
+  readonly hidden: boolean;
+};
 type InText = Art & { readonly bare: Omit<Picture, "stream"> | null; readonly unknown: boolean };
 
 // What the head of a picture in the text says of what follows it: a metafile by any of its ways to measure, this the
@@ -643,13 +729,6 @@ const BITMAP_AT = 0x2c;
 const BITMAP = 0x20;
 const DRAWN = 0x64;
 const LINKED = 0x66;
-
-/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count. */
-function listed(code: Unread["code"], all: readonly Partial<Unread>[]): readonly Unread[] {
-  const most = readBounds.reading.piece_units.standard;
-  const each = all.slice(0, most).map((one) => unread(code, one));
-  return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
-}
 
 /** Whether a text is cut short; a field nothing ends is not, though it is stated by the same code. */
 const brokeOff = (read: readonly Unread[]): boolean =>

@@ -68,9 +68,6 @@ type SideRead = {
   readonly paragraphs: readonly Paragraph[];
 };
 
-/** The notes Word writes to draw the line above notes, which are no one's words. */
-const SEPARATOR = /^(?:separator|continuationSeparator|continuationNotice)$/;
-
 const malformed = (part: string): PartRefused => ({ ok: false, code: "part-malformed", part, detail: null });
 
 const bodyPlace = ({ para, run }: Spot): Extent => paraPlace(para, run);
@@ -332,7 +329,7 @@ export const openDocx: OfficeReader = async (file) => {
       const parted: Extent[] = [];
       const elements = story.pieces.flatMap((piece, k): Element[] => {
         const place = at[k];
-        if (place === undefined || SEPARATOR.test(piece.type ?? "")) return [];
+        if (place === undefined) return [];
         const words = styles.styles.hidden(piece.shows);
         if (words === "part") parted.push(place);
         const { text } = piece;
