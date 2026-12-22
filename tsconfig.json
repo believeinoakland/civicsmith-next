@@ -270,6 +270,9 @@
     },
     {
       "path": "packages/slice/determinations/test"
+    },
+    {
+      "path": "packages/slice/action/test"
     }
   ]
 }

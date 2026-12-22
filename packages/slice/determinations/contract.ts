@@ -5,8 +5,8 @@
 // whether it was put right), what a later act cured, and a team's record of what changed for the better.
 //
 // The machine sets what a norm requires beside what was done, and never says which outcome that is. Nothing here holds
-// a significance, a severity, a priority or a score, joins the outcomes of several norms into one, or adds amounts
-// that were computed to amounts that a member assessed. What to do about a breach is `slice/action`'s; how an office is
+// a significance, a severity, a priority or a score, joins the outcomes of several norms into one, or adds amounts that
+// were computed to amounts that a member assessed. What to do about a breach is `slice/action`'s; how an office is
 // pressed through stages is `slice/escalation`'s. It lives in the meaning scope.
 //
 // Each record here names the project it was made in, and is seen by those who may see that project's thinking and by
@@ -70,6 +70,7 @@ import type {
 import type { FindingRole } from "@civicsmith/slice-case-document";
 import type { Contents, ContentUnknown, NotCitableNow, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions, SideName, SideShown } from "@civicsmith/slice-contradiction";
+import type { TeamText } from "@civicsmith/slice-find";
 import type { AcceptedWorkFacts, ImportedFindingRef, Importing, NotAccepted } from "@civicsmith/slice-import";
 import type {
   Inquiries,
@@ -123,6 +124,12 @@ export type SuccessId = Id<"GAIN">;
 /** The types of its three bundles, each with one state. An action, an escalation or a plan cites one by an edge, so
  *  that whatever moves it reaches them. */
 export declare const DETERMINATIONS_TYPES: readonly BundleType[];
+
+/** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, whom a
+ *  consequence reached in words, and a success record's statement. A person a document names is found through the
+ *  document. */
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
+export declare const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[];
 
 /** Determinations' handle, given by the composition root to the packages that depend on it. */
 export type Determinations = Branded<object, "Determinations">;
@@ -220,8 +227,8 @@ export type DeterminationsConsumer = "determination-standing";
  *  its producer of items; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup.
  *
- *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member who
- *  holds contribute and has joined the record's project. None admits a caller with no credential. */
+ *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
+ *  who holds contribute and has joined the record's project. None admits a caller with no credential. */
 // canon:6yerxn — A member takes every act that commits the team
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
@@ -706,9 +713,9 @@ export declare const askForComparison: Op<
   ActRefused | EventUnknown | EntityUnknown | NotAnOffice | NormUnknown | PortionUnknown | TooMany | ForeignCode,
   "authored"
 >;
-/** Takes a comparison and holds it apart, labeled the machine's where the assistant sent it. It is no determination, and
- *  a row against a norm that does not bind reads `below_benchmark` here as everywhere. Admitted to a member's session
- *  and to the assistant. */
+/** Takes a comparison and holds it apart, labeled the machine's where the assistant sent it. It is no determination,
+ *  and a row against a norm that does not bind reads `below_benchmark` here as everywhere. Admitted to a member's
+ *  session and to the assistant. */
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -740,8 +747,8 @@ export declare const openComparisons: Op<
 >;
 /** The comparison is not held, was set aside, or names something the call may not see; all alike. */
 export type ComparisonUnknown = "comparison_unknown";
-/** Takes a comparison and why, or `null`, and sets it aside for good. A determination takes one up by naming it, and the
- *  record keeps which. Rung: terminal. */
+/** Takes a comparison and why, or `null`, and sets it aside for good. A determination takes one up by naming it, and
+ *  the record keeps which. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export declare const setComparisonAside: Op<
   SettingAside,
@@ -1024,8 +1031,8 @@ export type CureShown = {
   readonly ended: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly stands: boolean;
 };
-/** The determination given as the cure does not find its act compliant with that norm, is of another office's act, or is
- *  of an act that did not come after the breach; the detail says which. */
+/** The determination given as the cure does not find its act compliant with that norm, is of another office's act,
+ *  or is of an act that did not come after the breach; the detail says which. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export type NotACure = "not_a_cure";
 /** The breach has a cure standing for that norm. */
@@ -1084,12 +1091,12 @@ export type SuccessAsked = {
 /** Nothing shows what changed. */
 // canon:fnwdmj — Success record
 export type SuccessUnshown = "success_unshown";
-/** Everything given to show what brought the change about is the team's own act, or nothing is given. The order of events
- *  may still be told, as `sequence`. */
+/** Everything given to show what brought the change about is the team's own act, or nothing is given. The order of
+ *  events may still be told, as `sequence`. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 export type CauseOwnActOnly = "cause_own_act_only";
-/** Whether what is given is the team's own act can't be told now, since no reader of the team's acts is registered or it
- *  could not read. */
+/** Whether what is given is the team's own act can't be told now, since no reader of the team's acts is registered
+ *  or it could not read. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 export type OwnActsUnreadable = "own_acts_unreadable";
 /** No success record has the id, or the call may not see it. */
@@ -1267,10 +1274,11 @@ export declare const expungeFromDeterminations: Op<
 
 /** What an item about a determination says: why it reads undetermined. */
 export type LookAgainCode = Unsettled;
-/** The kind of item determinations puts before members, for the composition root to bind to the catalog: a To-do for each
- *  determination that came to read undetermined, once for each time, to the member who made it or last looked at it
- *  again, and to the project's owners once that member has left the project. It is seen only by who may see the
- *  determination, and leaves by `reevaluate` or `supersede`. What only stirred is shown on the page and raises none. */
+/** The kind of item determinations puts before members, for the composition root to bind to the catalog: a To-do for
+ *  each determination that came to read undetermined, once for each time, to the member who made it or last looked
+ *  at it again, and to the project's owners once that member has left the project. It is seen only by who may see
+ *  the determination, and leaves by `reevaluate` or `supersede`. What only stirred is shown on the page and raises
+ *  none. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export declare const DETERMINATIONS_ITEMS: readonly [ItemKind<LookAgainCode>];
