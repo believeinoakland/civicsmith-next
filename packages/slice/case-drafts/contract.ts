@@ -55,6 +55,7 @@ import type {
   ProjectScope,
   ProjectScopes,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -1539,9 +1540,10 @@ export type DraftStandsElsewhere = "draft_stands_elsewhere";
 /** The draft is not the one named for that edition. */
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
 export type DraftNamedElsewhere = "draft_named_elsewhere";
-/** Takes the handle, an owner's context, a project, a draft as it was read, and the case and edition being prepared
+/** Takes the handle, the open transaction of the act that prepares the case, in that project's scope, an owner's
+ *  context, a project, a draft as it was read, and the case and edition being prepared
  *  from it, and records that this member named the draft as that case's, and when; or refuses. It is the publisher's
- *  own act, made within the act that prepares the case, whose document states the link.
+ *  own act: the naming and the prepared case, whose document states the link, stand together or not at all.
  *
  *  The edition is the one the draft stands for (`DraftStands`): the next of the case it names; or, for a draft of a new
  *  case, the first of a case with none published, whose id the preparing package has just given. A draft meant for
@@ -1552,8 +1554,10 @@ export type DraftNamedElsewhere = "draft_named_elsewhere";
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export declare const nameDraft: (
   drafts: CaseDrafts,
+  tx: Transaction,
   ctx: CallContext,
   project: Id<string>,
   draft: CaseDraftId,
