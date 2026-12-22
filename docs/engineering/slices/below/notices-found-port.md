@@ -17,7 +17,8 @@
 | `found/runtime-limits` `BoundNames` for `pdf` | new row `range_links`, 65,536 | `found/formats-pdf`; the 8 other contracts that use `BoundKey` type-check unchanged |
 | `found/reading` `PieceAnswer.structure`, `StructureStep` (new), `ReadingStep`, `ReadingAnswer`, `LocalStep`, `ReadingPiece.structure` (new), `StructureRead` (new), `FirstFacts` (`structure` and `structureRefused` gone) | a document's structure comes in pieces | none in a contract: `intake/acquisition` drives these and is not written yet |
 | `found/redaction` `too_large` | comment: also a file holding more beside its text than can be held at once, which it always refused | none changes |
-| `found/jurisdictions` `rereadDue` | comment: answers of a guide too | `substrate/time` (nothing to do); `slice/guides` should show the date, which stands in each of `bases` |
+| `found/jurisdictions` `rereadDue` | comment: answers of a guide too | `substrate/time` (nothing to do); `slice/guides` shows the date (see Landing) |
+| `slice/guides` `ProfileGuide` | `confirmBy` in each of `bases`, required, `null` where a profile names no date | none in code; the screen that shows a guide |
 
 **Tests.** No old test was ported: the old code has none of this. Added 6: 3 in images (all failed before), 2 in formats-pdf, 1 in jurisdictions; 1 extended in ocr-worker (failed before). None dropped. Passing: images 122, formats-pdf 215, jurisdictions 232, ocr-worker 48, reading 132. The 60 type-checks of `formats-pdf`'s users pass. Packages with only a retitled citation were not run.
 
@@ -30,7 +31,7 @@
 
 **Question, technical, `eesct0`:** an older result "joins once it has been scored again" at the newer gate version, but `measure` refuses a set of another version, and says `version_other`. *Recommend:* settle it with the next `GATE_VERSION`, which should say which older sets it still scores. Nothing is lost before then. No question for Bob.
 
-**Seen, not changed:** stale citation titles in `found/id-spaces` (`s08k24`) and `found/readers-civic` (`x05tda`), for their next change. `claude/new5` makes the same retitling in `file-scanner`.
+**Seen:** stale citation titles in `found/id-spaces` (`s08k24`) and `found/readers-civic` (`x05tda`), corrected at the landing. `claude/new5` made the same retitling in `file-scanner`.
 
 ## Every notice
 
@@ -128,3 +129,21 @@ The blind check's eight findings (`notices-found-verify.md`): **eight fixed, non
 3. In LibreOffice's and Office's files the forms are those published; no file saved by either was opened here.
 
 **Tests.** Added 8: 2 in images, 2 in formats-pdf, 3 in reading, 1 row in runtime-limits' table. In `found/reading`, six tests that read the old shape now read the piece's `structure`; what they assert is unchanged. Passing: images 124, formats-pdf 217, reading 135, runtime-limits 25. All 73 type-checks of what uses `found/runtime-limits` pass.
+
+## Landing
+
+Main merged in with no conflict, and no package was changed by both sides, so none of the tests above was run again. The whole tree type-checks. Of the 66 notices in the table, 62 were still open and are closed with this pull request; four (`n18naqzy1`, `nbsknnvft`, `nfza5k09p`, `njqbyymfk`) had been closed already. None is left.
+
+**Changed at the landing,** since the report asks it of another package and `vh1bas` settles it: `slice/guides` gives, beside the basis of each profile that gives a guide, the date that profile says to confirm it by. Before, it dropped the date, so nobody would have seen that Oakland's consent decree guide is to be confirmed by 22 March 2027. Two of its cases were extended; its 101 tests pass. The six stale citations in `found/readers-civic` and the two in `found/id-spaces` have their entries' present titles; comments only, so their tests were not run.
+
+**Left open:**
+- `intake/acquisition`, when written: answer the step `structure`, store `ReadingPiece.structure` from every piece, and keep a range's `links`.
+- `slice/case-preparation`, when written: `cleanDocument` writes a date the format requires as 1 January 1980.
+- `eesct0`, technical, for the coordinator: the question above.
+- No file saved by Office or LibreOffice was opened, before or after cleaning.
+
+No question is Bob's, so there is no `FOR-BOB-notices-found.md`.
+
+## For harvest map §6
+
+**The open notices of the foundations and four fleet workers** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243, in the order of item 354; `../engineering/slices/below/notices-found-port.md`). (a) *A date that an office format requires is written in a cleaned copy as 1 January 1980* (item 343; `tk2hrm`, `k8jkfx`). *Tradeoff:* a false date, plainly so, against a file Office may call damaged. (b) *The start and due dates a member set on a slide comment's task stay in a cleaned copy.* *Tradeoff:* a start date could be the day itself. (c) *The files attached to a whole PDF come with the range that reads its first page, and count toward the 65,536 links at which a range ends* (`8gthb9`). *Tradeoff:* that range is slower where there are many. (d) *What a document holds beside its text is read in pieces, after the text where one piece doesn't hold it all.* *Tradeoff:* in a document of over 4,096 such items its facts are known later, against text searchable sooner. (e) *A redacted copy is still proved with everything the file holds in hand at once.* *Tradeoff:* a file of very many changes can't be redacted, against a copy that can't be proved. (f) *Oakland's consent decree guide is to be confirmed by 22 March 2027,* three months after it was read, and a guide's answer shows that date with each profile's basis (`vh1bas`). *Tradeoff:* an earlier rereading, against a stale statement. (g) *The validator checks the form of that date, not that a guide with a dated event has one,* which it can't tell from free text; a test asks it of the shipped guides. *Tradeoff:* a profile from elsewhere could omit it. No canon change.
