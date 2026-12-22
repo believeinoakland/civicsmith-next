@@ -137,8 +137,11 @@ export function shapesReader(
 const CODE = /&(?:&|"[^"]*"|K(?:[0-9A-Fa-f]{6}|\d\d[+-]\d{3})|\d+|[A-Za-z])/g;
 
 /** A header's or footer's own words, a line for each of its sides that has any. */
-export function headerText(written: string): string {
-  return decodeEscapes(written)
+export const headerText = (written: string): string => headerWords(decodeEscapes(written));
+
+/** The same of one whose characters are all written as themselves. */
+export function headerWords(written: string): string {
+  return written
     .replace(CODE, (code) => (code === "&&" ? "&" : /^&[LCR]$/.test(code) ? "\n" : ""))
     .split("\n")
     .map((side) => side.trim())

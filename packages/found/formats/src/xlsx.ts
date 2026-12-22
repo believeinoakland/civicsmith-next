@@ -158,7 +158,9 @@ function attrOfPrefix(attrs: readonly Attr[], local: string): string | null {
 
 /* The built-in number formats that are dates or date-times (ECMA-376 18.8.30, the East Asian locales' too); 18-21,
    32-35 and 45-47 carry only a time and stay numbers. */
-const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
+export const BUILTIN_DATE_FORMATS = new Set([
+  14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58,
+]);
 
 /** A custom format code's kind: `date` when it carries a year, a day or a month, `time` when only time tokens, else
  * null. Quoted text, escapes, fills, colours and conditions are not tokens; `m` is a minute after an hour or before a

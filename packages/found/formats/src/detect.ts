@@ -91,8 +91,12 @@ export function tellCompound(ole: Ole): Named {
 const same = (a: Named, b: Named): boolean =>
   "format" in a ? "format" in b && a.format === b.format : "unread" in b && a.unread === b.unread;
 
-const agrees = (found: Named, declared: Named | null): DeclaredAgrees =>
-  declared === null ? "none" : same(found, declared) ? "same" : "other";
+// A file too old or too damaged for its format's reader is still what it was declared to be.
+const agrees = (found: Named, declared: Named | null): DeclaredAgrees => {
+  if (declared === null) return "none";
+  const legacy = legacyOf(declared);
+  return same(found, declared) || (legacy !== null && same(found, { unread: legacy })) ? "same" : "other";
+};
 
 /** Tells what a file is. */
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second

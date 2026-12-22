@@ -1,4 +1,4 @@
-// The cells of an extent: a whole delimited file, or a sheet's range of an XLSX or ODS workbook, read to the end.
+// The cells of an extent: a whole delimited file, or a sheet's range of an XLSX, ODS or XLS workbook, read to the end.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
@@ -8,6 +8,7 @@ import type {
   CellsRefusal,
   CellsRefused,
   CellUndetermined,
+  SheetFormat,
   TypedCell,
 } from "../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS, type Rect, range } from "./address.ts";
@@ -15,6 +16,7 @@ import { readDelimited } from "./delimited.ts";
 import { walkOds } from "./ods.ts";
 import { openWorkbook, overLimit } from "./package.ts";
 import type { WalkedCell } from "./sheet.ts";
+import { isCompound, readXlsSheet } from "./xls/workbook.ts";
 import { readXlsxBook, readXlsxSupport, walkXlsxSheet } from "./xlsx.ts";
 
 /** Gathers the walked cells inside a rectangle into rows, bounded by the table's cell limit. */
@@ -44,7 +46,7 @@ class Gather {
       this.typed.push({ row: c.row, column: c.column, kind: c.kind, stored: c.stored });
   }
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-  finish(format: "xlsx" | "ods"): CellsRead | CellsRefusal {
+  finish(format: Exclude<SheetFormat, "delimited">): CellsRead | CellsRefusal {
     const bound = readBounds.table.cells;
     if (this.over) return overLimit(bound.key, bound.standard, this.count);
     const numbers = [...this.byRow.keys()].sort((a, b) => a - b);
@@ -97,6 +99,17 @@ export async function readCells(
   const rect = extent.range === null ? { r1: 1, c1: 1, r2: GRID_ROWS, c2: GRID_COLUMNS } : range(extent.range);
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   if (rect === null) return refused("range-invalid", extent.range);
+  if (isCompound(bytes)) {
+    const gather = new Gather(rect);
+    const read = await readXlsSheet(
+      bytes,
+      extent.sheet,
+      (c) => gather.add(c),
+      () => gather.over,
+    );
+    if (!read.ok) return read;
+    return read.sheets === null ? gather.finish("xls") : refused("sheet-absent", extent.sheet, read.sheets);
+  }
   const opened = await openWorkbook(bytes);
   if (!("container" in opened)) return opened;
   const gather = new Gather(rect);
