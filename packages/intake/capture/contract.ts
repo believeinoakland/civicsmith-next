@@ -89,6 +89,7 @@ import type {
   Provenance,
 } from "@civicsmith/kernel-provenance";
 import type {
+  BundleType,
   EdgeKind,
   ProjectReader,
   ProjectsUnreadable,
@@ -112,6 +113,7 @@ import type {
   HoldAnswer,
   HoldInPlace,
   HoldUnknown,
+  OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -120,6 +122,109 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { ApplicationShell, FrontierSource, Looks, UnderAct } from "@civicsmith/slice-looks";
+import {
+  asideActsOf as asideActsOfImpl,
+  corroborationOf as corroborationOfImpl,
+  originReader as originReaderImpl,
+  recordSourceStatus as recordSourceStatusImpl,
+  stateContentHash as stateContentHashImpl,
+} from "./src/acts.ts";
+import { captureUnder as captureUnderImpl } from "./src/asking.ts";
+import { useJudged as useJudgedImpl } from "./src/consumers.ts";
+import { cutPaidAddress as cutPaidAddressImpl, registerPaidReader as registerPaidReaderImpl } from "./src/cut.ts";
+import {
+  abandonUpload as abandonUploadImpl,
+  addCaptureAccount as addCaptureAccountImpl,
+  answerSuggestion as answerSuggestionImpl,
+  approveRedaction as approveRedactionImpl,
+  archiveEntries as archiveEntriesImpl,
+  askForCapture as askForCaptureImpl,
+  beginUpload as beginUploadImpl,
+  CAPTURE_PACKAGE as CAPTURE_PACKAGEImpl,
+  captureAccounts as captureAccountsImpl,
+  captureAddress as captureAddressImpl,
+  captureRequests as captureRequestsImpl,
+  classifyLink as classifyLinkImpl,
+  corroborateCopy as corroborateCopyImpl,
+  declareOrigin as declareOriginImpl,
+  expungeDocument as expungeDocumentImpl,
+  fileOnItsOwn as fileOnItsOwnImpl,
+  finishUpload as finishUploadImpl,
+  flagForRedaction as flagForRedactionImpl,
+  heldAt as heldAtImpl,
+  heldCaptures as heldCapturesImpl,
+  heldDocument as heldDocumentImpl,
+  heldSuggestions as heldSuggestionsImpl,
+  limitedDocuments as limitedDocumentsImpl,
+  linksOf as linksOfImpl,
+  linkVerdicts as linkVerdictsImpl,
+  observationsOf as observationsOfImpl,
+  openToTeam as openToTeamImpl,
+  openUploads as openUploadsImpl,
+  partsOf as partsOfImpl,
+  passOverCandidates as passOverCandidatesImpl,
+  putUploadPart as putUploadPartImpl,
+  recordUncaptured as recordUncapturedImpl,
+  redactDocument as redactDocumentImpl,
+  redactionsOf as redactionsOfImpl,
+  releaseDocuments as releaseDocumentsImpl,
+  repeatsOf as repeatsOfImpl,
+  requestCapture as requestCaptureImpl,
+  restoreDocuments as restoreDocumentsImpl,
+  retireDocument as retireDocumentImpl,
+  retryCaptureRequest as retryCaptureRequestImpl,
+  reviewForRelease as reviewForReleaseImpl,
+  setAsideDocuments as setAsideDocumentsImpl,
+  suggestHeldCapture as suggestHeldCaptureImpl,
+  takeOverCaptureRequest as takeOverCaptureRequestImpl,
+  wantSuggestions as wantSuggestionsImpl,
+  weighDocument as weighDocumentImpl,
+  withdrawCaptureRequest as withdrawCaptureRequestImpl,
+} from "./src/declare.ts";
+import { companionOf as companionOfImpl, digestsOf as digestsOfImpl } from "./src/derive.ts";
+import {
+  documentsGone as documentsGoneImpl,
+  expungedUnderHold as expungedUnderHoldImpl,
+  holdersOf as holdersOfImpl,
+  registerDocumentForgetter as registerDocumentForgetterImpl,
+} from "./src/expunge.ts";
+import { filesArrived as filesArrivedImpl } from "./src/feed.ts";
+import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierImpl } from "./src/frontier.ts";
+import { arrivalsOf as arrivalsOfImpl, transportOf as transportOfImpl } from "./src/held.ts";
+import {
+  CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
+  INFORMATION_ID as INFORMATION_IDImpl,
+  INFORMATION as INFORMATIONImpl,
+} from "./src/ids.ts";
+import { CAPTURE_ITEMS as CAPTURE_ITEMSImpl } from "./src/items.ts";
+import { UPLOAD_PART_BYTES as UPLOAD_PART_BYTESImpl } from "./src/keep.ts";
+import { CAPTURE_LIMITS as CAPTURE_LIMITSImpl } from "./src/kinds.ts";
+import { CAPTURE_READINGS as CAPTURE_READINGSImpl } from "./src/readings.ts";
+import {
+  admitImported as admitImportedImpl,
+  admitPulled as admitPulledImpl,
+  waitingFiles as waitingFilesImpl,
+} from "./src/received.ts";
+import {
+  registerNamedRequests as registerNamedRequestsImpl,
+  registerRunReader as registerRunReaderImpl,
+  requestsEnded as requestsEndedImpl,
+  requestsToPause as requestsToPauseImpl,
+  requestsUnder as requestsUnderImpl,
+} from "./src/requests.ts";
+import {
+  FETCHED_CEILING as FETCHED_CEILINGImpl,
+  gradeOf as gradeOfImpl,
+  newerDocuments as newerDocumentsImpl,
+  RECEIVED_CEILING as RECEIVED_CEILINGImpl,
+  rawFiles as rawFilesImpl,
+  registerContested as registerContestedImpl,
+  registerFileUse as registerFileUseImpl,
+  registerWatchedReader as registerWatchedReaderImpl,
+} from "./src/slots.ts";
+import { startCapture as startCaptureImpl } from "./src/start.ts";
+import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggestions.ts";
+import { CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl, WORDS_MAX as WORDS_MAXImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -128,7 +233,12 @@ import type { ApplicationShell, FrontierSource, Looks, UnderAct } from "@civicsm
  *  made of held captures and the requests are never exported; every other table is, or is stated as derived. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
-export declare const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope>;
+export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURE_PACKAGEImpl;
+
+/** What capture's exported rows name, for an export: each file a document holds, as a captured file. Its other rows name
+ *  nothing a check follows. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const CAPTURE_READINGS: OwnerReadings = CAPTURE_READINGSImpl;
 
 /** Capture's handle, given by the composition root to the packages that depend on capture. */
 export type Capturing = Branded<object, "Capturing">;
@@ -207,13 +317,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startCapture: (
+export const startCapture: (
   start: CaptureStart,
 ) => Outcome<
   Capturing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly code?: string }
->;
+> = startCaptureImpl;
 
 // ---- the information document ----
 
@@ -222,7 +332,7 @@ export declare const startCapture: (
  *  slug is still read as valid, and none is written so. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const INFORMATION_ID: IdKind<"INFO">;
+export const INFORMATION_ID: IdKind<"INFO"> = INFORMATION_IDImpl;
 /** An information document's id. */
 export type InformationId = Id<"INFO">;
 
@@ -231,7 +341,8 @@ export type InformationId = Id<"INFO">;
  *  read what the document is through this contract, never from its front matter. */
 // canon:91feyk — Capture
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const INFORMATION: { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> };
+export const INFORMATION: BundleType & { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> } =
+  INFORMATIONImpl;
 
 /** Where a document stands. `collected`: held, vouched for by nobody. `verified`: released by a member. `retired`:
  *  kept and no longer cited. It moves in that order alone, each move a member's act. */
@@ -267,7 +378,7 @@ export type Purpose = { readonly question: Id<string> | null; readonly project: 
 export type PurposeUnknown = "purpose_unknown";
 
 /** The longest words a member writes with any act here, in characters. */
-export declare const WORDS_MAX: 2000;
+export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 /** Words are blank or longer than `WORDS_MAX`. */
 export type WordsMalformed = "words_malformed";
 
@@ -286,11 +397,11 @@ export type DocumentNotInUse = "document_not_in_use";
 /** The most a fetched capture earns: B. */
 // canon:pbcnpm — Grade B is the bytes as fetched, hashed at receipt, with locator and instant
 // canon:gz47p3 — No surface displays the top capture grade for a direct capture
-export declare const FETCHED_CEILING: "B";
+export const FETCHED_CEILING: "B" = FETCHED_CEILINGImpl;
 /** The most a member may write for material that was received, or made in person: B. */
 // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
-export declare const RECEIVED_CEILING: "B";
+export const RECEIVED_CEILING: "B" = RECEIVED_CEILINGImpl;
 /** The letter a member may write for material that was received, or made in person. */
 // canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
 export type ReceivedLetter = Exclude<CaptureLetter, "A">;
@@ -364,11 +475,11 @@ export type GradeNote = {
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
-export declare const gradeOf: (
+export const gradeOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<GradeNote, DocumentUnknown>;
+) => Outcome<GradeNote, DocumentUnknown> = gradeOfImpl;
 
 // ---- how a capture came out ----
 
@@ -520,7 +631,7 @@ export type CaptureLimits = Readonly<Record<SizedKind, number>> & {
 
 /** The limits, frozen, for the screen that states them before a file is added. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-export declare const CAPTURE_LIMITS: CaptureLimits;
+export const CAPTURE_LIMITS: CaptureLimits = CAPTURE_LIMITSImpl;
 
 // ---- capturing an address ----
 
@@ -565,7 +676,7 @@ export type PageAs = "as_served" | "as_seen";
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const captureAddress: Op<
+export const captureAddress: Op<
   {
     readonly address: string;
     readonly page: PageAs;
@@ -577,7 +688,7 @@ export declare const captureAddress: Op<
   CaptureOutcome,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
   "authored"
->;
+> = captureAddressImpl;
 
 /** What another package's act asks captured: the address; the act that directs it, whose owner answers fetch what it
  *  covers; the authority the look is recorded under; how a page is captured; the weighing, `null` where no member gave
@@ -602,17 +713,17 @@ export type StandingOrder = {
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-export declare const captureUnder: (
+export const captureUnder: (
   capturing: Capturing,
   ctx: CallContext,
   order: StandingOrder,
-) => Promise<Outcome<CaptureOutcome, AddressCode | OrderCode>>;
+) => Promise<Outcome<CaptureOutcome, AddressCode | OrderCode>> = captureUnderImpl;
 
 // ---- requests to capture ----
 
 /** A capture request's id kind: prefix `CREQ`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const CAPTURE_REQUEST_ID: IdKind<"CREQ">;
+export const CAPTURE_REQUEST_ID: IdKind<"CREQ"> = CAPTURE_REQUEST_IDImpl;
 /** A capture request's id. */
 export type CaptureRequestId = Id<"CREQ">;
 
@@ -681,7 +792,7 @@ export type RequestUnknown = "request_unknown";
 // canon:y550ez — Add
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:q719ej — Standing intent
-export declare const askForCapture: Op<
+export const askForCapture: Op<
   {
     readonly address: string;
     readonly page: PageAs;
@@ -692,7 +803,7 @@ export declare const askForCapture: Op<
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
   "authored"
->;
+> = askForCaptureImpl;
 
 /** The assistant's credential is for no run. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
@@ -714,17 +825,17 @@ export type RunMissing = "run_missing";
 // canon:5h729s — Let the assistant request captures while it works
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
-export declare const requestCapture: Op<
+export const requestCapture: Op<
   { readonly address: string; readonly page: PageAs; readonly signIn: SignIn | null },
   CaptureRequest,
   ArgumentsMalformed | RunMissing | AddressCode | OrderCode,
   "propose"
->;
+> = requestCaptureImpl;
 
 /** The position given is not one this read made. */
 export type PositionMalformed = "position_malformed";
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
-export declare const CAPTURE_PAGE_MAX: 200;
+export const CAPTURE_PAGE_MAX: 200 = CAPTURE_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more
  *  that the call may see follows. It is filled with what the call may see, and says nothing of what it passed over. */
 // canon:m3nb22 — A count is a disclosure
@@ -738,12 +849,12 @@ export type CapturePage<T> = { readonly items: readonly T[]; readonly next: stri
 // canon:y550ez — Add
 // canon:5h729s — Let the assistant request captures while it works
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export declare const captureRequests: Op<
+export const captureRequests: Op<
   { readonly which: "open" | "refused" | "all"; readonly after: string | null; readonly limit: number },
   CapturePage<CaptureRequest>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = captureRequestsImpl;
 
 /** The request is not one this act fits as it stands. */
 export type RequestStanding = "request_standing";
@@ -755,33 +866,33 @@ export type RequestStanding = "request_standing";
  *  contribute. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:y550ez — Add
-export declare const retryCaptureRequest: Op<
+export const retryCaptureRequest: Op<
   { readonly request: string; readonly signIn: SignIn | null },
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | RequestUnknown | RequestStanding | OrderCode,
   "authored"
->;
+> = retryCaptureRequestImpl;
 
 /** Takes a request of the member's own, or of a run that works for them, and stops what it has not done. What it
  *  captured stays as it is, and says what is missing. Admitted to a member's session. */
 // canon:nnapet — The store is accretive
-export declare const withdrawCaptureRequest: Op<
+export const withdrawCaptureRequest: Op<
   { readonly request: string },
   CaptureRequest,
   ArgumentsMalformed | NotASession | RequestUnknown | RequestStanding,
   "authored"
->;
+> = withdrawCaptureRequestImpl;
 
 /** Takes a request paused because its member left, and takes it over: from then on it is the caller's own, presents
  *  as them, and goes on. The record keeps who asked first. It never passes to anyone by itself. Admitted to a
  *  session of a member who holds contribute. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const takeOverCaptureRequest: Op<
+export const takeOverCaptureRequest: Op<
   { readonly request: string },
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | RequestUnknown | RequestStanding | OrderCode,
   "authored"
->;
+> = takeOverCaptureRequestImpl;
 
 /** The readers of the named requests another package keeps, which direct fetches as an act of the same kind as this
  *  package's: what one authorizes, as `intake/fetch` asks it, and whether the call may see it. */
@@ -799,10 +910,10 @@ export type NamedRequestsRegistered = "named_requests_registered";
  *  by no one. */
 // canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export declare const registerNamedRequests: (
+export const registerNamedRequests: (
   capturing: Capturing,
   readers: NamedRequestReaders,
-) => Outcome<true, NamedRequestsRegistered>;
+) => Outcome<true, NamedRequestsRegistered> = registerNamedRequestsImpl;
 
 /** Answers the member a run works for, where the call may see that run, and `null` otherwise, which withholds it. Read
  *  at each use. */
@@ -814,7 +925,8 @@ export type RunReaderRegistered = "run_reader_registered";
 /** Takes the handle and the reader the package that runs the assistant offers, and registers it; there is one. Until
  *  it is registered, no member sees a run's request. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export declare const registerRunReader: (capturing: Capturing, reader: RunReader) => Outcome<true, RunReaderRegistered>;
+export const registerRunReader: (capturing: Capturing, reader: RunReader) => Outcome<true, RunReaderRegistered> =
+  registerRunReaderImpl;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type CaptureFeedPosition = Branded<number, "CaptureFeedPosition">;
@@ -825,7 +937,7 @@ export type CaptureFeedPosition = Branded<number, "CaptureFeedPosition">;
  *  each keeps its own position, so each end is told it once. Internal: it applies no sight. */
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-export declare const requestsEnded: (
+export const requestsEnded: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
   limit: number,
@@ -838,7 +950,7 @@ export declare const requestsEnded: (
     readonly document: InformationId | null;
   }[];
   readonly next: CaptureFeedPosition | null;
-};
+} = requestsEndedImpl;
 
 /** Takes the handle, an act, a position (or `null`) and a limit, and returns the requests its orders made, newest
  *  first, for the package that keeps the act, which shows them only to those who may see it. None is stopped here:
@@ -846,25 +958,25 @@ export declare const requestsEnded: (
  *  no sight. */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-export declare const requestsUnder: (
+export const requestsUnder: (
   capturing: Capturing,
   act: DirectingAct,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<CaptureRequest>, PositionMalformed>;
+) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = requestsUnderImpl;
 
 /** Takes the handle, the call's context, a member, a position (or `null`) and a limit, and returns that member's
  *  requests that would pause if they left the team now, as `captureRequests` would tell the call of them once paused,
  *  for the screen shown before a member is removed. Nothing says that any was left out. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:m3nb22 — A count is a disclosure
-export declare const requestsToPause: (
+export const requestsToPause: (
   capturing: Capturing,
   ctx: CallContext,
   member: Actor,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<CaptureRequest>, PositionMalformed>;
+) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = requestsToPauseImpl;
 
 // ---- a file a member brings ----
 
@@ -926,7 +1038,7 @@ export type FileStated = {
 };
 
 /** The size of each part of an upload but its last: 8 MiB. */
-export declare const UPLOAD_PART_BYTES: 8_388_608;
+export const UPLOAD_PART_BYTES: 8_388_608 = UPLOAD_PART_BYTESImpl;
 /** An upload's id, its member's own and no credential. */
 export type UploadId = Branded<string, "UploadId">;
 /** An upload in progress: its id, the file's stated name and size, how many parts are held, and when it is dropped
@@ -959,7 +1071,7 @@ export type ArrivalMalformed = ObservationMalformed;
 // canon:tyq3dm — Only a signed-in member uploads
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-export declare const beginUpload: Op<
+export const beginUpload: Op<
   FileStated,
   UploadOpen,
   | ArgumentsMalformed
@@ -975,7 +1087,7 @@ export declare const beginUpload: Op<
   | LimitRefused
   | FilesUnavailable,
   "authored"
->;
+> = beginUploadImpl;
 
 /** No upload of the caller's own is open under that id. */
 export type UploadUnknown = "upload_unknown";
@@ -987,12 +1099,12 @@ export type PartMalformed = "part_malformed";
  *  refused with it and dropped; a kind that only the whole shows is judged by `finishUpload`. Admitted to a member's
  *  session. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
-export declare const putUploadPart: Op<
+export const putUploadPart: Op<
   { readonly upload: string; readonly index: number; readonly bytes: Uint8Array },
   UploadOpen,
   ArgumentsMalformed | NotASession | UploadUnknown | PartMalformed | OverLimit | FilesUnavailable,
   "authored"
->;
+> = putUploadPartImpl;
 
 /** Not every part has come. */
 export type UploadIncomplete = "upload_incomplete";
@@ -1014,7 +1126,7 @@ export type HeldOpenly = "held_openly";
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
-export declare const finishUpload: Op<
+export const finishUpload: Op<
   { readonly upload: string },
   Captured | AlreadyHeld,
   | ArgumentsMalformed
@@ -1029,30 +1141,30 @@ export declare const finishUpload: Op<
   | HeldOpenly
   | FilesUnavailable,
   "authored"
->;
+> = finishUploadImpl;
 
 /** Takes nothing, and answers the caller's own uploads in progress. Admitted to a member's session. */
-export declare const openUploads: Op<
+export const openUploads: Op<
   Record<never, never>,
   readonly UploadOpen[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = openUploadsImpl;
 
 /** Takes an upload of the caller's own and drops it with its parts. Admitted to a member's session. */
-export declare const abandonUpload: Op<
+export const abandonUpload: Op<
   { readonly upload: string },
   { readonly dropped: true },
   ArgumentsMalformed | NotASession | UploadUnknown,
   "authored"
->;
+> = abandonUploadImpl;
 
 /** Takes an address, or a description where there is none, why the source cannot be captured, a weighing and what it
  *  is for, and records the source as a document that holds no bytes, at grade C: a citation, which is never
  *  released. Admitted to a session of a member who holds contribute. */
 // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
-export declare const recordUncaptured: Op<
+export const recordUncaptured: Op<
   {
     readonly source: { readonly address: string } | { readonly words: string };
     readonly why: string;
@@ -1062,7 +1174,7 @@ export declare const recordUncaptured: Op<
   { readonly document: InformationId; readonly grade: GradeNote },
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | WordsMalformed | PurposeUnknown,
   "authored"
->;
+> = recordUncapturedImpl;
 
 // ---- material another package brings ----
 
@@ -1079,7 +1191,7 @@ export type WaitingFiles = {
 /** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
  *  other. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-export declare const waitingFiles: (capturing: Capturing) => WaitingFiles;
+export const waitingFiles: (capturing: Capturing) => WaitingFiles = waitingFilesImpl;
 
 /** What a member pulls from the inbox: the waiting file's digest and size; the name and media type its sender gave
  *  it; the id of the receipt the sender was given; their note, kept as their words; the letter the member puts on
@@ -1108,7 +1220,7 @@ export type FileNotWaiting = "file_not_waiting";
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
 // canon:p832q6 — No transaction spans two scopes
-export declare const admitPulled: (
+export const admitPulled: (
   capturing: Capturing,
   tx: Transaction,
   ctx: CallContext,
@@ -1125,7 +1237,7 @@ export declare const admitPulled: (
   | OverLimit
   | LimitRefused
   | HeldOpenly
->;
+> = admitPulledImpl;
 
 /** Takes the handle, the context of a member's call, what provenance is to record of another team's edition, a file
  *  of it as its bytes arrive, its name, its media type and the capture letter the edition states for it (`null` for
@@ -1133,7 +1245,7 @@ export declare const admitPulled: (
  *  when a file over its limit was stopped. For the package that imports a published case. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-export declare const admitImported: (
+export const admitImported: (
   capturing: Capturing,
   ctx: CallContext,
   observed: ImportedEdition,
@@ -1147,7 +1259,7 @@ export declare const admitImported: (
     NotASession | CapabilityMissing | AssistantCapture | ArrivalMalformed | OverLimit | FilesUnavailable,
     { readonly bytes?: number }
   >
->;
+> = admitImportedImpl;
 
 // ---- what was limited to named projects ----
 
@@ -1197,12 +1309,12 @@ export type LimitedDocument = {
  *  see, newest first. To anyone else none of them exists, here or in any count. Admitted to a member's session. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:wtjztg — The evidence stays shared, with named exceptions
-export declare const limitedDocuments: Op<
+export const limitedDocuments: Op<
   { readonly after: string | null; readonly limit: number },
   CapturePage<LimitedDocument>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = limitedDocumentsImpl;
 
 /** The document is open to the team. */
 export type NotLimited = "not_limited";
@@ -1217,7 +1329,7 @@ export type NotTheReceiver = "not_the_receiver";
  *  member who brought it in, in their session; or, once they have left the team, to an owner of one of its
  *  projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const openToTeam: Op<
+export const openToTeam: Op<
   { readonly documents: readonly string[]; readonly reason: string },
   readonly ItemOutcome<
     { readonly opened: readonly InformationId[] },
@@ -1225,7 +1337,7 @@ export declare const openToTeam: Op<
   >[],
   ArgumentsMalformed | NotASession | WordsMalformed,
   "authored"
->;
+> = openToTeamImpl;
 
 // ---- what the record holds of a document ----
 
@@ -1295,35 +1407,35 @@ export type HeldDocument = {
 };
 
 /** Takes a document, and answers what the record holds of it. Admitted to a member's session and to the assistant. */
-export declare const heldDocument: Op<
+export const heldDocument: Op<
   { readonly document: string },
   HeldDocument,
   ArgumentsMalformed | DocumentUnknown,
   "look"
->;
+> = heldDocumentImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the documents the call may see that repeat it, as
  *  `digestsOf` says, newest first, whatever has become of any of them. Admitted to a member's session and to the
  *  assistant. */
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
 // canon:bav9kq — Material held for a stated reason stays held with the reason, never silently parked and never deleted
-export declare const repeatsOf: Op<
+export const repeatsOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   CapturePage<InformationId>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
->;
+> = repeatsOfImpl;
 
 /** Takes a document's classification and criticality and why, and gives it that weighing, keeping every one before
  *  it. Admitted to a session of a member who holds contribute. */
 // canon:yyjr09 — Classify material as fact, analysis or judgment
 // canon:rwrmga — Every submission carries its classification and its criticality
-export declare const weighDocument: Op<
+export const weighDocument: Op<
   { readonly document: string; readonly weighing: Weighing; readonly reason: string },
   { readonly document: InformationId; readonly weighing: WeighingHeld },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | WordsMalformed,
   "authored"
->;
+> = weighDocumentImpl;
 
 /** One document of an address or of a digest: its id and capture; the instant the source first served it and the last
  *  it was seen to, which for an archive's copy are when the archive took it; whether the publisher served it, an
@@ -1350,7 +1462,7 @@ export type AddressVersion = {
 // canon:02fp31 — See the versions the record holds of one address
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:m3nb22 — A count is a disclosure
-export declare const heldAt: Op<
+export const heldAt: Op<
   {
     readonly at: { readonly address: string } | { readonly capture: string };
     readonly after: string | null;
@@ -1359,7 +1471,7 @@ export declare const heldAt: Op<
   CapturePage<AddressVersion>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = heldAtImpl;
 
 /** Takes the handle, and returns the reader `kernel/record` asks which documents the source served at a document's
  *  address after it last served that one, the last served first; `null` where the address's history cannot be read, as
@@ -1373,7 +1485,8 @@ export declare const heldAt: Op<
 // canon:pr6j14 — "No newer version" is said only where the version history was read
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const newerDocuments: (capturing: Capturing) => (document: Id<string>) => readonly Id<string>[] | null;
+export const newerDocuments: (capturing: Capturing) => (document: Id<string>) => readonly Id<string>[] | null =
+  newerDocumentsImpl;
 
 /** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, a
  *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
@@ -1393,12 +1506,12 @@ export type ObservationNoted = {
  *  member's session and to the assistant. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
-export declare const observationsOf: Op<
+export const observationsOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   CapturePage<ObservationNoted>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
->;
+> = observationsOfImpl;
 
 /** What was observed as a capture was fetched, kept whole so that a standard web archive file could be written of it
  *  later: the route; the headers sent, with whether a member's browser was presented and never what it said; each
@@ -1420,11 +1533,11 @@ export type Transport = {
 /** Takes the handle, the call's context and a document, and returns what was observed at each fetch of it that has a
  *  receipt, oldest first, or refuses. None for what was not fetched. */
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
-export declare const transportOf: (
+export const transportOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<readonly Transport[], DocumentUnknown>;
+) => Outcome<readonly Transport[], DocumentUnknown> = transportOfImpl;
 
 // ---- a page's parts, and the page as it looked ----
 
@@ -1449,12 +1562,12 @@ export type PagePart = {
 /** Takes a page's document, a position (or `null`) and a limit, and answers its parts in the order the page names
  *  them. Admitted to a member's session and to the assistant. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
-export declare const partsOf: Op<
+export const partsOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   CapturePage<PagePart>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
->;
+> = partsOfImpl;
 
 /** The page holds no such part. */
 export type PartUnknown = "part_unknown";
@@ -1464,12 +1577,12 @@ export type PartUnknown = "part_unknown";
  *  and its letter. Admitted to a session of a member who holds contribute. */
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
-export declare const fileOnItsOwn: Op<
+export const fileOnItsOwn: Op<
   { readonly page: string; readonly part: string; readonly weighing: Weighing },
   Captured | AlreadyHeld,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | PartUnknown,
   "authored"
->;
+> = fileOnItsOwnImpl;
 
 /** The copy is not made yet: the document has only now come into use. */
 export type NotDerivedYet = "not_derived_yet";
@@ -1492,11 +1605,12 @@ export type Companion = {
  *  held out of use is named as unavailable, whatever it was when the copy was made. */
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const companionOf: (
+export const companionOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Promise<Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | FilesUnavailable>>;
+) => Promise<Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | FilesUnavailable>> =
+  companionOfImpl;
 
 // ---- an archive's files ----
 
@@ -1562,7 +1676,7 @@ export type NotAnArchive = "not_an_archive";
 // canon:2r9zeb — Archive
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
 // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
-export declare const archiveEntries: Op<
+export const archiveEntries: Op<
   {
     readonly document: string;
     readonly state: EntryState["entry"] | null;
@@ -1577,7 +1691,7 @@ export declare const archiveEntries: Op<
   },
   ArgumentsMalformed | DocumentUnknown | NotAnArchive | PositionMalformed,
   "look"
->;
+> = archiveEntriesImpl;
 
 // ---- comparing two copies ----
 
@@ -1611,11 +1725,11 @@ export type DocumentDigests = {
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m3nb22 — A count is a disclosure
-export declare const digestsOf: (
+export const digestsOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<DocumentDigests, DocumentUnknown | DocumentNotInUse | NotDerivedYet>;
+) => Outcome<DocumentDigests, DocumentUnknown | DocumentNotInUse | NotDerivedYet> = digestsOfImpl;
 
 /** The document's structured content, or its text, was hashed: which it was, and the digest. */
 // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
@@ -1625,13 +1739,13 @@ export type ContentHash = { readonly of: "dataset" | "text"; readonly digest: Sh
  *  a member's context, a document and the digest of the normalized dataset it yielded, or of its canonical text
  *  where it yielded none, and states it on the document; or refuses. */
 // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
-export declare const stateContentHash: (
+export const stateContentHash: (
   capturing: Capturing,
   tx: Transaction,
   ctx: CallContext,
   document: Id<string>,
   hash: ContentHash,
-) => Outcome<true, DocumentUnknown | DocumentNotInUse>;
+) => Outcome<true, DocumentUnknown | DocumentNotInUse> = stateContentHashImpl;
 
 // ---- the links a page carries ----
 
@@ -1697,12 +1811,12 @@ export type PageLink = {
  *  Admitted to a member's session and to the assistant. */
 // canon:6ptqqv — Whether a deferred link's target is held is decided at read time
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
-export declare const linksOf: Op<
+export const linksOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   CapturePage<PageLink>,
   ArgumentsMalformed | DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PositionMalformed,
   "look"
->;
+> = linksOfImpl;
 
 /** The page carries no link at that place. */
 export type LinkUnknown = "link_unknown";
@@ -1710,22 +1824,22 @@ export type LinkUnknown = "link_unknown";
 /** Takes a page's document and a link's place, and answers every verdict given on it, oldest first, leaving out one
  *  that rests on a capture the caller may not see. Admitted to a member's session and to the assistant. */
 // canon:59fezs — Verdicts are dated and appended, never overwritten
-export declare const linkVerdicts: Op<
+export const linkVerdicts: Op<
   { readonly document: string; readonly index: number },
   readonly VerdictGiven[],
   ArgumentsMalformed | DocumentUnknown | NotAPage | LinkUnknown,
   "look"
->;
+> = linkVerdictsImpl;
 
 /** Takes a page's document, a link's place, whether it is furniture and why, and says so in place of the system's
  *  word, which is kept. Admitted to a session of a member who holds contribute. */
 // canon:07z5wt — Site furniture is a classification on a link, never a deletion
-export declare const classifyLink: Op<
+export const classifyLink: Op<
   { readonly document: string; readonly index: number; readonly furniture: boolean; readonly reason: string },
   Furniture,
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotAPage | LinkUnknown | WordsMalformed,
   "authored"
->;
+> = classifyLinkImpl;
 
 /** Answers whether an address was watched from one instant to another with no change found, or `null` when that cannot
  *  be told. It is never asked of a document whose address was cut back, which is no link's target. */
@@ -1736,10 +1850,10 @@ export type WatchedReaderRegistered = "watched_reader_registered";
 /** Takes the handle and the reader the package that watches addresses offers, and registers it; there is one. Until
  *  it is, no verdict rests on watching. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
-export declare const registerWatchedReader: (
+export const registerWatchedReader: (
   capturing: Capturing,
   reader: WatchedReader,
-) => Outcome<true, WatchedReaderRegistered>;
+) => Outcome<true, WatchedReaderRegistered> = registerWatchedReaderImpl;
 
 /** Takes the handle, and returns the links channel of the log's frontier at the document level: every address a held
  *  page in use links to, with that page, as the call may see it. Startup registers it with the log.
@@ -1752,7 +1866,7 @@ export declare const registerWatchedReader: (
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 // canon:xaka4d — The references of every document are held as edges between documents
-export declare const linkFrontier: (capturing: Capturing) => FrontierSource;
+export const linkFrontier: (capturing: Capturing) => FrontierSource = linkFrontierImpl;
 
 /** Takes the handle, and returns the adjacency channel of the log's frontier at the document level: every address that
  *  a public archive's index lists in the folder a held document came from, with that document, as the call may see it.
@@ -1765,7 +1879,7 @@ export declare const linkFrontier: (capturing: Capturing) => FrontierSource;
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
-export declare const adjacentFrontier: (capturing: Capturing) => FrontierSource;
+export const adjacentFrontier: (capturing: Capturing) => FrontierSource = adjacentFrontierImpl;
 
 // ---- captures still held ----
 
@@ -1806,7 +1920,7 @@ export type HeldCapture = {
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
 // canon:sng8c3 — Held captures
 // canon:m3nb22 — A count is a disclosure
-export declare const heldCaptures: Op<
+export const heldCaptures: Op<
   {
     readonly of: { readonly member: Actor } | { readonly project: string } | { readonly question: string } | null;
     readonly which: "held" | "set_aside";
@@ -1816,7 +1930,7 @@ export declare const heldCaptures: Op<
   CapturePage<HeldCapture>,
   ArgumentsMalformed | PurposeUnknown | PositionMalformed,
   "look"
->;
+> = heldCapturesImpl;
 
 /** The document is not at `collected`; the items name each. */
 export type NotCollected = "not_collected";
@@ -1832,22 +1946,22 @@ export type NotAside = "not_aside";
 // canon:bav9kq — Material held for a stated reason stays held with the reason, never silently parked and never deleted
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
 // canon:c6h4j6 — From the list a member acts on several captures together, and nothing is ticked in advance
-export declare const setAsideDocuments: Op<
+export const setAsideDocuments: Op<
   { readonly documents: readonly string[]; readonly reason: string },
   { readonly documents: readonly InformationId[] },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotCollected | AsideAlready | WordsMalformed,
   "authored"
->;
+> = setAsideDocumentsImpl;
 
 /** Takes documents set aside and one reason, and restores them all, or none, keeping the act they undo. Admitted to
  *  a session of any member who holds contribute, whoever set them aside. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
-export declare const restoreDocuments: Op<
+export const restoreDocuments: Op<
   { readonly documents: readonly string[]; readonly reason: string },
   { readonly documents: readonly InformationId[] },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotAside | WordsMalformed,
   "authored"
->;
+> = restoreDocumentsImpl;
 
 /** One set-aside or restore of a document captured for a question: the document, which act, by whom, when and why. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -1863,13 +1977,13 @@ export type AsideAct = {
  *  and restore of a document captured for it, oldest first, for the question's own history; or refuses. A document
  *  the call may not see is left out. It counts no disagreement and proposes no outcome. */
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
-export declare const asideActsOf: (
+export const asideActsOf: (
   capturing: Capturing,
   ctx: CallContext,
   question: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<AsideAct>, PurposeUnknown | PositionMalformed>;
+) => Outcome<CapturePage<AsideAct>, PurposeUnknown | PositionMalformed> = asideActsOfImpl;
 
 /** Answers whether a document is contested, as in an unresolved contradiction, or `null` when that cannot be told. */
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
@@ -1879,10 +1993,10 @@ export type ContestedReaderRegistered = "contested_reader_registered";
 /** Takes the handle and the reader the package that keeps contradictions offers, and registers it; there is one.
  *  Until it is, whether a document is contested cannot be told, and none is released with others. */
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
-export declare const registerContested: (
+export const registerContested: (
   capturing: Capturing,
   reader: ContestedReader,
-) => Outcome<true, ContestedReaderRegistered>;
+) => Outcome<true, ContestedReaderRegistered> = registerContestedImpl;
 
 // ---- releasing a document ----
 
@@ -1911,7 +2025,7 @@ export type ReleaseCaution =
 // canon:1h6m8e — Release a captured document: vouch for it
 // canon:e74h97 — Releasing crucial or contested material requires the reviewer to verify its co-attestations first
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
-export declare const reviewForRelease: Op<
+export const reviewForRelease: Op<
   { readonly document: string },
   {
     readonly held: HeldDocument;
@@ -1924,7 +2038,7 @@ export declare const reviewForRelease: Op<
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
->;
+> = reviewForReleaseImpl;
 
 /** The document's letter is below B. */
 // canon:dv0gxq — Release requires Grade B or better on every attesting document
@@ -1975,7 +2089,7 @@ export type ReleaseGiven = {
 // canon:hj42e9 — AI may assist a review, and a release is made by and recorded as a member
 // canon:jxh2ye — Documents alike in trustworthiness may be released as a batch, each with its own release
 // canon:dv0gxq — Release requires Grade B or better on every attesting document
-export declare const releaseDocuments: Op<
+export const releaseDocuments: Op<
   {
     readonly documents: readonly { readonly document: string; readonly seen: ReviewSeen | null }[];
     readonly reason: string;
@@ -1984,7 +2098,7 @@ export declare const releaseDocuments: Op<
   readonly ItemOutcome<ReleaseGiven, ReleaseCode>[],
   ArgumentsMalformed | NotASession | CapabilityMissing | WordsMalformed | BatchUnacknowledged,
   "authored"
->;
+> = releaseDocumentsImpl;
 
 /** The document is not released. */
 export type NotVerified = "not_verified";
@@ -1994,7 +2108,7 @@ export type NotVerified = "not_verified";
  *  holds contribute. */
 // canon:d44hbf — An information item's states
 // canon:gse9ge — Retirement is refused while a live edge cites the item
-export declare const retireDocument: Op<
+export const retireDocument: Op<
   { readonly document: string; readonly reason: string },
   { readonly document: InformationId; readonly state: InformationState },
   | ArgumentsMalformed
@@ -2005,7 +2119,7 @@ export declare const retireDocument: Op<
   | RetirementCited
   | WordsMalformed,
   "authored"
->;
+> = retireDocumentImpl;
 
 // ---- a held capture that may bear on a question ----
 
@@ -2030,7 +2144,7 @@ export type SuggestionDismissed = "suggestion_dismissed";
  *  for something else. Admitted to the assistant, for what its run may see. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
-export declare const suggestHeldCapture: Op<
+export const suggestHeldCapture: Op<
   {
     readonly document: string;
     readonly question: string;
@@ -2040,18 +2154,18 @@ export declare const suggestHeldCapture: Op<
   HeldSuggestion,
   ArgumentsMalformed | DocumentUnknown | NotCollected | PurposeUnknown | WordsMalformed | SuggestionDismissed,
   "propose"
->;
+> = suggestHeldCaptureImpl;
 
 /** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. It is read
  *  only where the question is worked, never during a signing or a publication, which its reader sees to. Admitted to
  *  a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
-export declare const heldSuggestions: Op<
+export const heldSuggestions: Op<
   { readonly question: string },
   readonly HeldSuggestion[],
   ArgumentsMalformed | NotASession | PurposeUnknown,
   "look"
->;
+> = heldSuggestionsImpl;
 
 /** The suggestion does not stand, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
@@ -2060,30 +2174,30 @@ export type SuggestionUnknown = "suggestion_unknown";
  *  question. Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept,
  *  by no name. Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
-export declare const answerSuggestion: Op<
+export const answerSuggestion: Op<
   { readonly suggestion: string; readonly taken: boolean },
   { readonly ended: true },
   ArgumentsMalformed | NotASession | SuggestionUnknown,
   "authored"
->;
+> = answerSuggestionImpl;
 
 /** Takes whether the member wants suggestions of held captures, for themselves alone. Admitted to a member's
  *  session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
-export declare const wantSuggestions: Op<
+export const wantSuggestions: Op<
   { readonly wanted: boolean },
   { readonly wanted: boolean },
   ArgumentsMalformed | NotASession,
   "authored"
->;
+> = wantSuggestionsImpl;
 
 /** Takes the handle, and returns how many suggestions were taken up and how many dismissed, naming nobody and
  *  nothing. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
-export declare const suggestionsAnswered: (capturing: Capturing) => {
+export const suggestionsAnswered: (capturing: Capturing) => {
   readonly taken: number;
   readonly dismissed: number;
-};
+} = suggestionsAnsweredImpl;
 
 // ---- what a member says of a document ----
 
@@ -2093,19 +2207,20 @@ export type SystemUnknown = "system_unknown";
 /** Takes a document, the system it comes from and why the member says so, and declares it, dated and theirs; the
  *  latest governs, and none is removed. Admitted to a session of a member who holds contribute. */
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
-export declare const declareOrigin: Op<
+export const declareOrigin: Op<
   { readonly document: string; readonly system: string; readonly reason: string },
   { readonly document: InformationId; readonly system: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | SystemUnknown | WordsMalformed,
   "authored"
->;
+> = declareOriginImpl;
 
 /** Takes the handle, and returns the reader `substrate/ties` asks for a document's origin system: the latest
  *  member's declaration; else the system its addresses name by themselves, where they name one; else `null`. */
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
-export declare const originReader: (
+export const originReader: (
   capturing: Capturing,
-) => (ctx: CallContext, document: Id<string>) => { readonly origin: string } | { readonly origin: null };
+) => (ctx: CallContext, document: Id<string>) => { readonly origin: string } | { readonly origin: null } =
+  originReaderImpl;
 
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
@@ -2118,22 +2233,22 @@ export type NotPosted = "not_posted";
  *  corroboration, and never co-attestation. Admitted to a session of a member who holds contribute. */
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
-export declare const corroborateCopy: Op<
+export const corroborateCopy: Op<
   { readonly held: string; readonly posted: string; readonly reason: string },
   { readonly held: InformationId; readonly posted: InformationId },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotInHand | NotPosted | WordsMalformed,
   "authored"
->;
+> = corroborateCopyImpl;
 
 /** Takes the handle, the call's context and a document, and returns the edges that corroborate it, for
  *  `kernel/provenance`'s `weightOf`, from the documents the call may see; or refuses. */
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
-export declare const corroborationOf: (
+export const corroborationOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<readonly CorroboratingEdge[], DocumentUnknown>;
+) => Outcome<readonly CorroboratingEdge[], DocumentUnknown> = corroborationOfImpl;
 
 /** The caller did not capture the document, nor was it captured for them. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -2155,22 +2270,22 @@ export type CaptureAccount = {
  *  statement of the two, and the key, and adds it beside the capture, for good. Attested. Admitted to the session of
  *  the member who captured it. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-export declare const addCaptureAccount: Op<
+export const addCaptureAccount: Op<
   { readonly document: string; readonly words: string; readonly signature: string; readonly key: SigningKey },
   CaptureAccount,
   ArgumentsMalformed | NotASession | DocumentUnknown | NotTheCapturer | WordsMalformed | SignatureRefused,
   "authored"
->;
+> = addCaptureAccountImpl;
 
 /** Takes a document, and answers the signed accounts of its capture, oldest first. Admitted to a member's session. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:a91wgz — Document
-export declare const captureAccounts: Op<
+export const captureAccounts: Op<
   { readonly document: string },
   readonly CaptureAccount[],
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
->;
+> = captureAccountsImpl;
 
 // ---- redaction ----
 
@@ -2265,12 +2380,12 @@ export type Redactor = (
 /** Takes a document, places that may need redacting, each with its class and why, and flags them as candidates, for
  *  a member to look at: nothing is removed. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
-export declare const flagForRedaction: Op<
+export const flagForRedaction: Op<
   { readonly document: string; readonly removals: readonly Removal[] },
   { readonly flagged: number },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | WordsMalformed,
   "propose"
->;
+> = flagForRedactionImpl;
 
 /** A redaction's id. */
 export type RedactionId = Branded<string, "RedactionId">;
@@ -2318,7 +2433,7 @@ export type CopyRefused = {
  *  was refused, `null` where it was not. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
-export declare const redactionsOf: Op<
+export const redactionsOf: Op<
   { readonly document: string },
   {
     readonly candidates: readonly (Removal & { readonly candidate: number; readonly byAssistant: boolean })[];
@@ -2327,17 +2442,17 @@ export declare const redactionsOf: Op<
   },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
->;
+> = redactionsOfImpl;
 
 /** Takes a flagged document and candidates a member looked at and will not redact, and passes them over. Admitted to
  *  a session of a member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
-export declare const passOverCandidates: Op<
+export const passOverCandidates: Op<
   { readonly document: string; readonly candidates: readonly number[] },
   { readonly passed: number },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown,
   "authored"
->;
+> = passOverCandidatesImpl;
 
 /** The document holds no bytes. */
 export type NothingCaptured = "nothing_captured";
@@ -2353,7 +2468,7 @@ export type CopyUnchanged = "copy_unchanged";
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
-export declare const redactDocument: Op<
+export const redactDocument: Op<
   {
     readonly document: string;
     readonly removals: readonly Removal[];
@@ -2376,7 +2491,7 @@ export declare const redactDocument: Op<
   | CopyUnchanged
   | FilesUnavailable,
   "authored"
->;
+> = redactDocumentImpl;
 
 /** What becomes of an original once its redacted copy is approved. */
 // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
@@ -2424,7 +2539,7 @@ export type CustodyUnproven = "custody_unproven";
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const approveRedaction: Op<
+export const approveRedaction: Op<
   {
     readonly redaction: string;
     readonly original: OriginalKept;
@@ -2446,7 +2561,7 @@ export declare const approveRedaction: Op<
   | HoldUnknown
   | WordsMalformed,
   "authored"
->;
+> = approveRedactionImpl;
 
 // ---- expunging ----
 
@@ -2494,7 +2609,7 @@ export type HolderTold = { readonly member: Actor } | { readonly ownersOf: reado
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const expungeDocument: Op<
+export const expungeDocument: Op<
   { readonly document: string; readonly ground: ExpungeGround; readonly reason: string },
   DocumentExpunged,
   | ArgumentsMalformed
@@ -2506,14 +2621,14 @@ export declare const expungeDocument: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeDocumentImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
  *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, for
  *  the package that keeps the holds, which alone can tell the hold's placer and the administrators. Internal: it
  *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungedUnderHold: (
+export const expungedUnderHold: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
   limit: number,
@@ -2527,7 +2642,7 @@ export declare const expungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: CaptureFeedPosition | null;
-};
+} = expungedUnderHoldImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document removed,
  *  in order: whether it was expunged, or was an original given up for its redacted copy; on what ground, by whom and
@@ -2543,7 +2658,7 @@ export declare const expungedUnderHold: (
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export declare const documentsGone: (
+export const documentsGone: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
   limit: number,
@@ -2561,7 +2676,7 @@ export declare const documentsGone: (
     } | null;
   }[];
   readonly next: CaptureFeedPosition | null;
-};
+} = documentsGoneImpl;
 
 /** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` counts
  *  them, each with who is told of it. It is for `intake/sources`, when what it removes may be held here too. Internal:
@@ -2569,10 +2684,10 @@ export declare const documentsGone: (
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export declare const holdersOf: (
+export const holdersOf: (
   capturing: Capturing,
   capture: Sha256Hex,
-) => readonly { readonly document: InformationId; readonly tell: HolderTold }[];
+) => readonly { readonly document: InformationId; readonly tell: HolderTold }[] = holdersOfImpl;
 
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
  *  of the removal and the member whose act it is. It awaits nothing; a throw undoes the whole removal. An original
@@ -2590,11 +2705,11 @@ export type DocumentForgetterUnexpected = "document_forgetter_unexpected";
  *  a document or gives an original up, in the order of `CaptureStart.forgetters`, so that nothing outlives what it was
  *  drawn from. While any package named there has registered none, no document is removed: the act throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const registerDocumentForgetter: (
+export const registerDocumentForgetter: (
   capturing: Capturing,
   owner: PackageName,
   forget: DocumentForgetter,
-) => Outcome<true, DocumentForgetterRegistered | DocumentForgetterUnexpected>;
+) => Outcome<true, DocumentForgetterRegistered | DocumentForgetterUnexpected> = registerDocumentForgetterImpl;
 
 // ---- for the packages above ----
 
@@ -2605,7 +2720,8 @@ export declare const registerDocumentForgetter: (
  *  (`uses_unreadable`). */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const registerFileUse: (capturing: Capturing, reader: UseReader) => Outcome<true, UseReaderRegistered>;
+export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outcome<true, UseReaderRegistered> =
+  registerFileUseImpl;
 
 /** One arrival of a document, whether it brought the document in or was a second sighting of it: when; the member who
  *  brought it or whom the fetch presented as, `null` where no member stood behind it; how it came, `cited` being a
@@ -2639,7 +2755,7 @@ export type Arrived = {
  *  in no answer of this package's. Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[];
+export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
 
 /** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
  *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and
@@ -2672,18 +2788,18 @@ export type FileArrived = {
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
 // canon:vpss8v — Capture is unconditional: the bytes are hashed, stored and receipted at once
-export declare const filesArrived: (
+export const filesArrived: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
   limit: number,
-) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null };
+) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null } = filesArrivedImpl;
 
 /** Takes the handle and documents whose files' use was judged anew, and sees that what waits on it is made, or
  *  withheld, at the consumer's next run. It keeps no answer: whether a document is in use is asked of the record at
  *  each use. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void;
+export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = useJudgedImpl;
 
 /** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context,
  *  a document and how its source now stands, and records that beside the document's own state; and, where it changed
@@ -2693,13 +2809,13 @@ export declare const useJudged: (capturing: Capturing, documents: readonly Id<st
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
-export declare const recordSourceStatus: (
+export const recordSourceStatus: (
   capturing: Capturing,
   tx: Transaction,
   ctx: CallContext,
   document: Id<string>,
   status: SourceStatus["status"],
-) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown>;
+) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = recordSourceStatusImpl;
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
  *  account-gated service, as that member marked it, or `null` when that cannot be told, which lowers that arrival too.
@@ -2716,10 +2832,8 @@ export type PaidReaderRegistered = "paid_reader_registered";
  *  there is one. Until it is, an arrival fetched signed in, or in a browser signed in, is lowered, and no other. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
-export declare const registerPaidReader: (
-  capturing: Capturing,
-  reader: PaidReader,
-) => Outcome<true, PaidReaderRegistered>;
+export const registerPaidReader: (capturing: Capturing, reader: PaidReader) => Outcome<true, PaidReaderRegistered> =
+  registerPaidReaderImpl;
 
 /** The address a paid result is to be kept under is not the captured one cut back: it is of another host, or its path
  *  is not where the captured one's begins, or something follows its path; or one was given where there is nothing to
@@ -2759,7 +2873,7 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  look belong to no document a hold could be asked of. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const cutPaidAddress: (
+export const cutPaidAddress: (
   capturing: Capturing,
   tx: Transaction,
   hold: HoldAnswer,
@@ -2767,7 +2881,8 @@ export declare const cutPaidAddress: (
   document: Id<string>,
   arrived: Instant,
   keep: string | null,
-) => Outcome<AddressKept, DocumentUnknown | NotTheCapturer | AddressNotCut | HoldInPlace | HoldUnknown>;
+) => Outcome<AddressKept, DocumentUnknown | NotTheCapturer | AddressNotCut | HoldInPlace | HoldUnknown> =
+  cutPaidAddressImpl;
 
 /** The captured files as they are, whether or not they may be used. It is the one way their bytes leave this
  *  package. `size` answers a file's size, and `read` a range of its bytes, one past the end cut there, of any file the
@@ -2789,7 +2904,7 @@ export type FileAbsent = "file_absent";
  *  other; every other package reads captured bytes through that one, which answers only for a file it has released. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
-export declare const rawFiles: (capturing: Capturing) => RawFiles;
+export const rawFiles: (capturing: Capturing) => RawFiles = rawFilesImpl;
 
 // ---- what members are told ----
 
@@ -2829,8 +2944,8 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export declare const CAPTURE_ITEMS: readonly [
+export const CAPTURE_ITEMS: readonly [
   ItemKind<CaptureEndedCode>,
   ItemKind<RequestPausedCode>,
   ItemKind<BytesHeldCode>,
-];
+] = CAPTURE_ITEMSImpl;
