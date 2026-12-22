@@ -50,7 +50,7 @@ for (const form of FORMS) {
     ];
     const ai = provider(form, (_, call) => answers[call] ?? { text: "{}" });
     const { tester, found } = world(ai);
-    await tester.start({ ...asked(form, only("explore")), key: null, own: small() });
+    await tester.start({ ...asked(form, only("explore")), withKey: false, own: small() });
     const { holds } = await found();
     const replies = holds?.runs.map(({ replies: [first] }) => first) ?? [];
     assert.deepEqual(
@@ -70,7 +70,7 @@ for (const form of FORMS) {
   test(`${form}: what a provider does not state is not known, and never nothing`, async () => {
     const ai = provider(form, () => ({ text: "{}", uncounted: true }));
     const { tester, found } = world(ai);
-    await tester.start({ ...asked(form), key: null, own: small() });
+    await tester.start({ ...asked(form), withKey: false, own: small() });
     const { holds, spent } = await found();
     assert.deepEqual([holds?.runs[0]?.replies[0]?.input, holds?.runs[0]?.replies[0]?.output], [null, null]);
     assert.deepEqual(spent, { calls: 4, tokens: 0, callsWithoutTokens: 4, money: [], callsWithoutMoney: 4 });
@@ -80,7 +80,7 @@ for (const form of FORMS) {
 test("a model's own reasoning goes back with its call, and the field that asks for it is dropped where it is refused", async () => {
   const takes = provider("openai-responses");
   const first = world(takes);
-  await first.tester.start({ ...asked(takes.form, only("explore")), key: null, own: small() });
+  await first.tester.start({ ...asked(takes.form, only("explore")), withKey: false, own: small() });
   await first.found();
   const later = takes.heard.find(({ results }) => results > 0);
   assert.ok(JSON.stringify(later?.body.input).includes("thought-"));
@@ -93,7 +93,7 @@ test("a model's own reasoning goes back with its call, and the field that asks f
         }),
   );
   const second = world(refuses);
-  await second.tester.start({ ...asked(refuses.form, only("explore")), key: null, own: small() });
+  await second.tester.start({ ...asked(refuses.form, only("explore")), withKey: false, own: small() });
   const { measure } = await second.found();
   assert.equal(measure.parts.explore?.unfinished, 0);
 });

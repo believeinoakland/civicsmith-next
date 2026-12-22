@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { type Account, servedBy } from "./account.ts";
 import type { Catalog } from "./catalog.ts";
 import type { Days, Stretch } from "./days.ts";
-import { instantOf } from "./days.ts";
+import { DAY_MS, instantOf } from "./days.ts";
 import {
   atLeast,
   type Decimal,
@@ -21,7 +21,7 @@ import {
   ZERO,
 } from "./money.ts";
 import type { AiState } from "./state.ts";
-import { AI_CALL, USE_HOLD } from "./tables.ts";
+import { ACCOUNT, AI_CALL, USE_HOLD } from "./tables.ts";
 
 /** What a limit is counted in: tokens, calls, or one currency. */
 type Unit = "tokens" | "calls" | { readonly currency: string };
@@ -91,12 +91,15 @@ type Used = {
   readonly heldRoom: Decimal;
 };
 
+/** Whose use is added up: one account's, or that of every account on one plan. */
+type Whose = { readonly account?: C.AiAccountId | null; readonly plan?: C.AiPlanId | null };
+
 /** What of a limit is used in a stretch of time, by one member or by everyone. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 function usedOf(
   state: AiState,
-  account: C.AiAccountId,
-  limit: C.AccountLimit,
+  { account = null, plan = null }: Whose,
+  limit: Pick<C.AccountLimit, "covers" | "amount">,
   { begins, ends }: Stretch,
   member: Actor | null,
 ): Used {
@@ -108,14 +111,14 @@ function usedOf(
     currency !== null
       ? sumCosts(
           state.rows(
-            sql`SELECT cost, COUNT(*) AS n FROM ${AI_CALL} WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends}
+            sql`SELECT cost, COUNT(*) AS n FROM ${AI_CALL} WHERE account IN (SELECT account FROM ${ACCOUNT} WHERE account = ${account} OR plan = ${plan}) AND ms >= ${begins} AND ms < ${ends}
               AND (${use} IS NULL OR use = ${use}) AND (${member} IS NULL OR member = ${member}) AND currency = ${currency} GROUP BY cost`,
           ),
         )
       : decimal(
           Number(
             state.row(
-              sql`SELECT COUNT(*) AS calls, COALESCE(SUM(tokens), 0) AS tokens FROM ${AI_CALL} WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends}
+              sql`SELECT COUNT(*) AS calls, COALESCE(SUM(tokens), 0) AS tokens FROM ${AI_CALL} WHERE account IN (SELECT account FROM ${ACCOUNT} WHERE account = ${account} OR plan = ${plan}) AND ms >= ${begins} AND ms < ${ends}
                 AND (${use} IS NULL OR use = ${use}) AND (${member} IS NULL OR member = ${member})`,
             )?.[unit === "calls" ? "calls" : "tokens"] ?? 0,
           ),
@@ -129,7 +132,7 @@ function usedOf(
   const silent = new Set<string>();
   if (unit !== "calls")
     for (const row of state.rows(
-      sql`SELECT hold, COUNT(*) AS n FROM ${AI_CALL} WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends}
+      sql`SELECT hold, COUNT(*) AS n FROM ${AI_CALL} WHERE account IN (SELECT account FROM ${ACCOUNT} WHERE account = ${account} OR plan = ${plan}) AND ms >= ${begins} AND ms < ${ends}
         AND (${use} IS NULL OR use = ${use}) AND (${member} IS NULL OR member = ${member})
         AND ((${currency} IS NULL AND tokens IS NULL) OR (${currency} IS NOT NULL AND currency IS NOT ${currency})) GROUP BY hold`,
     )) {
@@ -143,7 +146,7 @@ function usedOf(
   if (isUntold) unstatedRoom = plus(unstatedRoom, left());
   const heldRoom = state
     .rows(
-      sql`SELECT * FROM ${USE_HOLD} WHERE account = ${account} AND ended_at IS NULL AND lapses_ms > ${state.nowMs()}
+      sql`SELECT * FROM ${USE_HOLD} WHERE account IN (SELECT account FROM ${ACCOUNT} WHERE account = ${account} OR plan = ${plan}) AND ended_at IS NULL AND lapses_ms > ${state.nowMs()}
         AND (${use} IS NULL OR use = ${use}) AND (${member} IS NULL OR member = ${member})`,
     )
     .filter((row) => !silent.has(String(row.hold)))
@@ -172,7 +175,7 @@ export function against(
 ): Against {
   const used = usedOf(
     state,
-    held.account,
+    { account: held.account },
     limit,
     days.around(state.nowMs(), limit.per),
     limit.counts === "each_member" ? member : null,
@@ -191,7 +194,7 @@ function usedAs(
   member: Actor | null,
 ): { readonly used: C.LimitUsed; readonly total: Decimal } {
   const unit = unitOf(limit.amount);
-  const { known, unstated, unstatedRoom } = usedOf(state, held.account, limit, period, member);
+  const { known, unstated, unstatedRoom } = usedOf(state, { account: held.account }, limit, period, member);
   return {
     used: {
       used: amountOf(known, unit),
@@ -240,6 +243,69 @@ function standingOf(
 
 export const standingsOf = (state: AiState, catalog: Catalog, held: Account, days: Days): readonly C.LimitStanding[] =>
   held.limits.map((limit) => standingOf(state, catalog, held, limit, days));
+
+// ---- a provider's free amount ----
+
+/** The day the provider counts by, whatever the team's own zone. */
+const utcDayOf = (ms: number): Stretch => {
+  const begins = Math.floor(ms / DAY_MS) * DAY_MS;
+  return { begins, ends: begins + DAY_MS };
+};
+
+/** Whether a limit is one that lets an account be paid for: no use of the account goes past it. */
+export const isWhole = (limit: C.AccountLimit): boolean =>
+  limit.covers === "all" && limit.counts === "everyone" && limit.does === "stop" && limit.amount.in === "money";
+
+/** What the plan of an account gives for nothing each day, with what is used of it, or `null` where it gives none. */
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+function freeUsed(state: AiState, catalog: Catalog, held: Account) {
+  const fact = catalog.plan(held.plan)?.freeEachDay ?? null;
+  if (fact === null || !fact.known) return null;
+  const most = fact.value;
+  const amount: C.Amount = { in: "money", most };
+  const day = utcDayOf(state.nowMs());
+  return { most, day, used: usedOf(state, { plan: held.plan }, { covers: "all", amount }, day, null) };
+}
+
+const goesPast = (held: Account): boolean => held.paysPastFree !== null && held.limits.some(isWhole);
+
+/** What is left of the free amount where that is all an account may use, as a limit stands; `null` where nothing holds
+ *  it to that. */
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export function freeLeft(
+  state: AiState,
+  catalog: Catalog,
+  held: Account,
+): (Against & { readonly currency: string; readonly until: Instant }) | null {
+  const free = goesPast(held) ? null : freeUsed(state, catalog, held);
+  if (free === null) return null;
+  const { most, day, used } = free;
+  const top = decimal(most.amount);
+  const counted = plus(used.known, used.unstatedRoom);
+  return {
+    isReached: atLeast(counted, top),
+    free: lessOrZero(lessOrZero(top, counted), used.heldRoom),
+    currency: most.currency,
+    until: instantOf(day.ends),
+  };
+}
+
+/** The free amount of an account as it is answered. */
+export function freeOf(state: AiState, catalog: Catalog, held: Account): C.FreeAmount | null {
+  const free = freeUsed(state, catalog, held);
+  if (free === null) return null;
+  const { most, day, used } = free;
+  const { known, unstated, unstatedRoom } = used;
+  const unit = { currency: most.currency };
+  return {
+    most,
+    used: amountOf(known, unit),
+    unstated: unstated === 0 ? null : { calls: unstated, counted: amountOf(unstatedRoom, unit) },
+    ends: instantOf(day.ends),
+    agreed: held.paysPastFree,
+    goesPast: goesPast(held),
+  };
+}
 
 /** A member's budgets on an account: the limits on each member's use that stop it, with what is left of each to
  *  them. */

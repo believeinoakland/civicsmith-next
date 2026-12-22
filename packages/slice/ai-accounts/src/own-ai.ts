@@ -1,5 +1,6 @@
 // A team's own AI, which the list does not name: what an administrator states of it, its test in the locked container,
 // and the results sent or kept.
+import type { KeyholderLimit } from "@civicsmith/fleet-keyholder";
 import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -24,7 +25,7 @@ import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put } from "./state.ts";
 import { GONE_MODEL, OWN_AI, OWN_AI_TEST } from "./tables.ts";
 import { NO_USE } from "./totals.ts";
-import { ADDRESS_MAX, PARTS } from "./words.ts";
+import { ADDRESS_MAX, isTold, PARTS } from "./words.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 type Admin = NotASession | NotAnAdministrator;
@@ -175,7 +176,14 @@ function typicalOf(views: readonly AiView[], own: C.OwnAi, part: C.AiPart): Know
 }
 
 type TestCode =
-  C.ArgumentsMalformed | Admin | PasswordWrong | SignInPaused | C.AiUnknown | C.TestRunning | C.TesterUnavailable;
+  | C.ArgumentsMalformed
+  | Admin
+  | PasswordWrong
+  | SignInPaused
+  | C.AiUnknown
+  | C.LimitsNotTold
+  | C.TestRunning
+  | C.TesterUnavailable;
 
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
@@ -187,6 +195,7 @@ export async function startTest(
     readonly parts: readonly C.AiPart[];
     readonly withKey: boolean;
     readonly ceiling: C.Money;
+    readonly limitsTold: readonly KeyholderLimit[];
     readonly password: string;
   },
 ): Answer<{ readonly test: C.AiTest; readonly give: C.SecretForm | null }, TestCode> {
@@ -196,6 +205,7 @@ export async function startTest(
   if (new Set(parts).size !== parts.length || !isAbove(decimal(ceiling.amount), ZERO))
     return refuse("arguments_malformed");
   if (ownRow(state, ai) === null) return refuse("ai_unknown");
+  if (withKey && !isTold("key", args.limitsTold)) return refuse("limits_not_told");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
   const row = ownRow(state, ai);

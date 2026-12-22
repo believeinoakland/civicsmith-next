@@ -53,6 +53,7 @@ export type Account = {
   readonly openProjects: Instant | null;
   readonly openMembers: Instant | null;
   readonly limits: readonly C.AccountLimit[];
+  readonly paysPastFree: C.FreeAmount["agreed"];
   readonly ais: readonly C.AiId[] | null;
   readonly warning: { readonly version: string; readonly by: Actor; readonly at: Instant } | null;
   readonly stop: C.AccountStop | null;
@@ -108,6 +109,7 @@ function accountOf(state: AiState, row: Row): Account {
     openProjects: textOrNull(row.open_projects),
     openMembers: textOrNull(row.open_members),
     limits: json(row.limits),
+    paysPastFree: jsonOrNull(row.pays_past_free),
     ais: jsonOrNull(row.ais),
     warning: jsonOrNull(row.warning),
     stop: jsonOrNull(row.stop),
@@ -344,6 +346,7 @@ export const wholeOf = (
   catalog: Catalog,
   held: Account,
   limits: readonly C.LimitStanding[],
+  free: C.FreeAmount | null,
 ): C.AiAccount => ({
   ...lineOf(catalog, held),
   way: held.way,
@@ -362,6 +365,7 @@ export const wholeOf = (
     members: openFor(state, held, "members") !== null,
   },
   limits,
+  free,
   warningAccepted: held.warning,
   stopped: held.stop,
   health: healthOf(held, state.nowMs()),

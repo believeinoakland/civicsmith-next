@@ -9,7 +9,7 @@ import { type Account, accountsBeyondTeam, liveAccounts, ownersList, servedBy } 
 import { askedToday } from "./acts.ts";
 import { type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { DAY_MS, type Days, daysFor, instantOf } from "./days.ts";
-import { isReached, limitKey, standingsOf } from "./limits.ts";
+import { freeLeft, freeOf, isReached, limitKey, standingsOf } from "./limits.ts";
 import { objectionsTo } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
@@ -63,6 +63,10 @@ function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account)
         };
     }
   }
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  const free = freeOf(state, catalog, held);
+  if (free !== null && freeLeft(state, catalog, held)?.isReached === true)
+    yield { about: "free_amount_used", account, free };
   if (held.connection === "refused") yield { about: "reconnect", account, since: held.refusedAt ?? held.connected };
   if (held.health?.state === "no_credit") yield { about: "no_credit", account, since: held.health.since };
   const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
