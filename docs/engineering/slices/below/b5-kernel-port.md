@@ -14,8 +14,8 @@ Branch `claude/s-b5-kernel`. Every row still "To do" under "From the intake cont
 Final counts, all passing: provenance 109, record 184, credentials 127, ops 72, store 157.
 - The whole tree type-checks; Biome is clean on the changed folders. `ci` runs the dependents' tests.
 - Store: one old case used "derived" as an unknown kind and failed. I corrected it and reran that file alone; the package's other 154 had passed. Credentials' last case was added after its full run, and only its file was rerun.
-- Old tests (the tally's 13): kept 10, in 8 cases; dropped 3 (coarser steps, which are gone; a count lost inside a sign-in, which is now one transaction; `securityLevel`, now the item).
-- Added: provenance 13, credentials 4 more, record 2, ops 1; store 2 extended. Replaced: provenance's case that a restricted home refuses every second one, which T1 reverses. No other assertion was weakened.
+- Old tests (the tally's 13): kept 10, in 9 cases; dropped 3 (coarser steps, which are gone; a count lost inside a sign-in, which is now one transaction; `securityLevel`, now the item).
+- Added: provenance 13, credentials 3 more, record 2, ops 1; store 2 extended. Replaced: provenance's case that a restricted home refuses every second one, which T1 reverses. No other assertion was weakened.
 
 ## Contract changes and their users
 | Item | Change | Users |
