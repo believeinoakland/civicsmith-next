@@ -77,6 +77,7 @@ import {
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
 import {
   type ClauseRef,
+  CONTRACT_BUNDLE,
   CONTRACTS_PACKAGE,
   type Contracts,
   holdClause,
@@ -429,7 +430,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     startContracts(
       value(bindPackage(store, CONTRACTS_PACKAGE)),
       value(bindOpsPackage(ops, CONTRACTS_PACKAGE)),
-      value(bindRecordPackage(kernel, stores.meaning, CONTRACTS_PACKAGE, [])),
+      value(bindRecordPackage(kernel, stores.meaning, CONTRACTS_PACKAGE, [CONTRACT_BUNDLE])),
       value(bindDimensionPackage(dimensions, CONTRACTS_PACKAGE)),
       entities,
       () => current,
@@ -717,13 +718,9 @@ export async function portion(w: World, n: Norm, path: string): Promise<void> {
   await wrote(w, holdPortion, { norm: n.id, path, passage: first, requires: [] });
 }
 
-/** Holds an event of the kind given, attested by Ann's testimony stating the date given (or none). */
-export async function event(
-  w: World,
-  kind: string,
-  date: string | null,
-  concerns: readonly string[] = [],
-): Promise<Event> {
+/** Holds an event of the kind given, attested by Ann's testimony stating the date given (a day, a date-time, or
+ *  none). */
+export async function event(w: World, kind: string, date: unknown, concerns: readonly string[] = []): Promise<Event> {
   return wrote(w, holdEvent, {
     kind,
     status: "scheduled",

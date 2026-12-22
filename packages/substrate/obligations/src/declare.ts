@@ -21,6 +21,7 @@ import {
   type Proposed,
   parseWorkRequestId,
   type WorkKind,
+  type WorkRequestIdMalformed,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -302,13 +303,16 @@ export function parseProposed(input: unknown): Outcome<Proposed<C.ObligationsPro
   return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.ObligationsProposal } };
 }
 
-/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
-export function parseAcceptance(input: unknown): Outcome<Acceptance<C.ObligationsProposal>, C.ArgumentsMalformed> {
+/** Reads an acceptance from outside: the request whose proposal is taken up, in the form `kernel/work` makes, and how. */
+export function parseAcceptance(
+  input: unknown,
+): Outcome<Acceptance<C.ObligationsProposal>, C.ArgumentsMalformed | WorkRequestIdMalformed> {
   if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
     return { ok: false, code: "arguments_malformed" };
   const request = parseWorkRequestId(input.request);
+  if (!request.ok) return request;
   const taken = input.taken;
-  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
+  if (!isObject(taken)) return { ok: false, code: "arguments_malformed" };
   if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
     return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
   if (

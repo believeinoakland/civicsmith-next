@@ -10,6 +10,7 @@ import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts"
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, inForceOn, latestLinks, periodOf, seenHeld, useCount } from "./held.ts";
+import { dayOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { dayBand, isCalendarDateText, memberText, pageLimit, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -50,7 +51,7 @@ export async function powersRun(
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const withdrawn = held.row.withdrawn_at;
-    if (withdrawn !== null && text(withdrawn).slice(0, 10) <= args.value.at) continue;
+    if (withdrawn !== null && dayOf(state, text(withdrawn)) <= args.value.at) continue;
     const fields = fieldsOf(held);
     const inForce = inForceOn(state, ctx, fields, args.value.at, await periodOf(state, ctx, fields));
     const read: PowerRead = {

@@ -20,7 +20,7 @@ import { parseTransitions } from "./declare.ts";
 import { fieldsOf, heldIds, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isCalendarDateText, json, pageLimit, text } from "./shapes.ts";
+import { isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { RUN, TRANSITION } from "./tables.ts";
 
@@ -117,7 +117,7 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
         if (id <= cursor) continue;
         if (done > 0 && served.nowMs() - startMs > BUDGET_MS) return { endedRows: false };
         done += 1;
-        await recordFor(served, ctx, id, began);
+        await recordFor(served, ctx, id, secondOf(Date.parse(began)) as Instant);
         inTransaction(served, ctx, (tx) => {
           runIn(tx, sql`UPDATE ${RUN} SET cursor = ${id} WHERE one = 1`);
           return accept(true);

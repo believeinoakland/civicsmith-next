@@ -1,0 +1,292 @@
+// Starting obligations; the slots it declares, closed at the first call it serves; what it offers the slots of lower
+// packages; the obligations arising in a matter; and obligations as the one exploration walks them.
+import assert from "node:assert/strict";
+import { derivedRelationshipId, neighbours, rederive } from "@civicsmith/kernel-dimension";
+import { whomItBinds } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  arisingIn,
+  bindingReader,
+  commitmentsReader,
+  linkUse,
+  MODALITIES,
+  matchOccurrence,
+  OBLIGATIONS_PACKAGE,
+  OBLIGATIONS_WORK_KINDS,
+  OCCURRENCE_STATES,
+  obligationKinds,
+  occurrencesOf,
+  readObligation,
+  registerHypothesisTest,
+  registerOccurrenceEvidence,
+  registerProceedingReader,
+  registerTriggerSource,
+  SOURCE_KINDS,
+  startObligations,
+  TRANSITION_CAUSES,
+  withdrawObligation,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  contractClause,
+  day,
+  declared,
+  entity,
+  event,
+  fields,
+  looked,
+  norm,
+  page,
+  refusedWith,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+const STATED = (from: string, to: string, doc: string) => ({
+  start: { stated: true, date: day(from), cites: page(doc) },
+  end: { stated: true, date: day(to), cites: page(doc) },
+});
+
+export const Cases = casesObject({
+  "obligations registers once: a second start is refused, naming the kernel package that refused it": async (s) => {
+    let again: ReturnType<typeof startObligations> | null = null;
+    await world(s, {
+      before: (_o, start) => {
+        again = startObligations(start);
+      },
+    });
+    assert.deepEqual(again, {
+      ok: false,
+      code: "registration_refused",
+      kernel: "record",
+      kernelCode: "row_kind_taken",
+    });
+    assert.deepEqual(MODALITIES, ["duty", "prohibition", "power"]);
+    assert.deepEqual(SOURCE_KINDS, ["norm", "court", "recommendation", "practice", "dependency", "clause"]);
+    assert.deepEqual(OCCURRENCE_STATES, ["met", "met_late", "overdue", "pending", "discharged", "undetermined"]);
+    assert.deepEqual(TRANSITION_CAUSES, ["first_derived", "due_passed", "matched", "evidence_read", "source_changed"]);
+    assert.equal(OBLIGATIONS_PACKAGE.scope, "meaning");
+    assert.equal(OBLIGATIONS_WORK_KINDS.length, 2);
+  },
+
+  "the slots take one filler, or one per name, and close at the first call obligations serves": async (s) => {
+    const w = await world(s, {
+      before: (o) => {
+        refusedWith(
+          registerHypothesisTest(o, () => false),
+          "slot_closed",
+        );
+        refusedWith(
+          registerProceedingReader(o, () => false),
+          "slot_closed",
+        );
+        refusedWith(
+          registerTriggerSource(o, "requests", () => ({ ok: true, value: [] })),
+          "source_name_taken",
+        );
+        refusedWith(
+          registerTriggerSource(o, "Not Words", () => ({ ok: true, value: [] })),
+          "source_name_taken",
+        );
+        refusedWith(
+          registerOccurrenceEvidence(o, "analysis", () => ({ ok: true, value: [] })),
+          "source_name_taken",
+        );
+        value(registerTriggerSource(o, "filings", () => ({ ok: true, value: [] })));
+      },
+    });
+    // The first call served closes the slots.
+    refusedWith(await act(w, readObligation, { obligation: "DUT-x", at: "2026-03-01" }), "obligation_unknown");
+    refusedWith(
+      registerTriggerSource(w.obligations, "more", () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
+    refusedWith(
+      registerOccurrenceEvidence(w.obligations, "more", () => ({ ok: true, value: [] })),
+      "slot_closed",
+    );
+    const kinds = obligationKinds(w.obligations);
+    assert.deepEqual(Object.keys(kinds).sort(), ["holdsPower", "metBy", "owedTo", "owes", "usedIn"]);
+  },
+
+  // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+  // canon:f85s4t — Every fact about a person lives with its one owner
+  "organisations reads what binds a person through obligations' reader: in force or undetermined on the date": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const filer = await entity(w, "person", "A Filer");
+    const doc = captured(w);
+    const law = await norm(w, { period: STATED("2020-01-01", "2026-06-30", doc) });
+    const owed = await norm(w, { citation: "P.E.B.L. § 13" });
+    const bound = await declared(w, fields(filer, law));
+    const owedTo = await declared(w, fields(await entity(w), owed, { obligee: filer }));
+    const read = (date: string) => value(bindingReader(w.obligations)(w.ctx.ann, filer, day(date) as never));
+    assert.deepEqual(
+      read("2026-03-01"),
+      [
+        { obligation: bound, as: "obligor" },
+        { obligation: owedTo, as: "obligee" },
+      ].sort((a, b) => (a.obligation < b.obligation ? -1 : 1)),
+    );
+    assert.deepEqual(read("2026-07-01"), [{ obligation: owedTo, as: "obligee" }], "no longer in force");
+    await wrote(w, withdrawObligation, { obligation: owedTo, reason: "repealed" });
+    assert.deepEqual(read("2026-07-01"), []);
+  },
+
+  // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
+  // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
+  "the norms core reads commitments made to a norm under contracts through obligations' reader": async (s) => {
+    const w = await world(s);
+    const hauler = await entity(w, "office", "Harbour Master");
+    const standard = await norm(w, { citation: "P.E.B.L. § 20" });
+    const { contract, clause } = await contractClause(w);
+    await declared(
+      w,
+      fields(hauler, standard, { source: { kind: "clause", clause, contract }, commitsTo: standard.id }),
+    );
+    await declared(w, fields(hauler, standard));
+    const commitments = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
+    assert.equal(commitments.length, 1);
+    assert.deepEqual(commitments[0]?.contract, contract);
+    assert.deepEqual(commitments[0]?.clause, clause);
+    assert.equal(commitments[0]?.party, hauler);
+    const whom = await looked(w, whomItBinds, { norm: standard.id });
+    assert.ok(Array.isArray(whom.commitments) && whom.commitments.length === 1);
+  },
+
+  "the obligations arising in matters, with their occurrences, all met only when every one is": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const report = captured(w);
+    const proceeding = await entity(w, "proceeding", "In re Harbour");
+    w.fakes.proceedings.set(proceeding, []);
+    const one = await declared(w, fields(clerk, n, { matter: { document: report } }));
+    const two = await declared(w, fields(clerk, n, { matter: { proceeding } }));
+    const hiddenNorm = await norm(w, { kind: "policy", citation: "Policy 9" }, true);
+    await declared(w, fields(clerk, hiddenNorm, { matter: { document: report } }));
+    const asOf = "2026-03-09T16:00:00Z";
+    const read = (ctx = w.ctx.ann) =>
+      looked(w, arisingIn, { matters: [{ document: report }, { proceeding }], asOf }, ctx);
+    const first = await read();
+    assert.equal(first.obligations.length, 3);
+    assert.equal(first.allMet, false);
+    assert.equal(first.partial, false);
+    const bo = await read(w.ctx.bo);
+    assert.equal(bo.obligations.length, 2);
+    assert.equal(bo.partial, true);
+    const answer = await event(w, "communication", "2026-02-20");
+    for (const id of [one, two]) {
+      const key = (await looked(w, occurrencesOf, { obligation: id, asOf, from: null, to: null })).occurrences[0]?.key;
+      await wrote(w, matchOccurrence, {
+        obligation: id,
+        occurrence: key,
+        event: answer.id,
+        exception: null,
+        payment: null,
+        reason: "answered",
+      });
+    }
+    assert.equal((await read(w.ctx.bo)).allMet, true);
+    assert.equal((await read()).allMet, false, "the hidden one is not met");
+    const ask = (matters: unknown) => act(w, arisingIn, { matters, asOf });
+    refusedWith(await ask(Array.from({ length: 201 }, () => ({ document: report }))), "matters_over");
+    refusedWith(await ask([{ capture: report }]), "arguments_malformed");
+    refusedWith(await ask([{ proceeding: clerk }]), "matter_unknown");
+    refusedWith(await ask([{ document: "DOC-2026-nothing" }]), "matter_unknown");
+    refusedWith(await act(w, arisingIn, { matters: [], asOf: "today" }), "date_malformed");
+    assert.deepEqual(value(await ask([])), { obligations: [], allMet: false, partial: false });
+    const u = await world(s, { proceedingReader: false });
+    refusedWith(await act(u, arisingIn, { matters: [{ proceeding }], asOf }), "proceedings_unreadable");
+  },
+
+  // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  "the one exploration walks who owes, who holds a power, to whom, and the events matched and used": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const group = await entity(w, "movement", "The group");
+    const n = await norm(w);
+    const duty = await declared(w, fields(clerk, n, { obligee: group }));
+    const power = await declared(w, fields(clerk, n, { modality: "power" }));
+    const kinds = obligationKinds(w.obligations);
+    const page_ = (node: string, at: string | null = null) =>
+      value(
+        neighbours(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, {
+          node: node as never,
+          kinds: null,
+          at: at as never,
+          after: null,
+          limit: 100,
+        }),
+      );
+    const fromClerk = page_(clerk);
+    assert.deepEqual(
+      fromClerk.items.map((r) => [r.kind, r.from, r.to]).sort(),
+      [
+        [kinds.owes, clerk, duty],
+        [kinds.holdsPower, clerk, power],
+      ].sort(),
+    );
+    assert.deepEqual(
+      page_(group).items.map((r) => [r.kind, r.from, r.to]),
+      [[kinds.owedTo, duty, group]],
+    );
+    assert.equal(fromClerk.items[0]?.grounds.grade?.scale, "testimony");
+    const answer = await event(w, "communication", "2026-02-20");
+    const use = await event(w, "waiver", "2026-02-21");
+    const key = (
+      await looked(w, occurrencesOf, { obligation: duty, asOf: "2026-03-09T16:00:00Z", from: null, to: null })
+    ).occurrences[0]?.key;
+    await wrote(w, matchOccurrence, {
+      obligation: duty,
+      occurrence: key,
+      event: answer.id,
+      exception: null,
+      payment: null,
+      reason: "answered",
+    });
+    value(await act(w, linkUse, { obligation: power, event: use.id, linked: true, reason: "r" }));
+    const at = "2026-03-10T00:00:00Z";
+    const met = page_(answer.id, at).items;
+    assert.deepEqual(
+      met.map((r) => [r.kind, r.from, r.to]),
+      [[kinds.metBy, duty, answer.id]],
+    );
+    const derivation = met[0]?.derivation;
+    assert.ok(derivation !== undefined);
+    assert.equal(met[0]?.id, derivedRelationshipId(kinds.metBy, duty as never, answer.id as never, derivation));
+    assert.deepEqual(
+      value(
+        rederive(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, {
+          kind: kinds.metBy,
+          from: duty as never,
+          to: answer.id as never,
+          derivation,
+        }),
+      ),
+      met[0],
+    );
+    assert.equal(
+      value(
+        rederive(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, {
+          kind: kinds.metBy,
+          from: duty as never,
+          to: answer.id as never,
+          derivation: { ...derivation, asOf: "2026-03-01T00:00:00Z" },
+        }),
+      ),
+      null,
+      "not yet matched then",
+    );
+    assert.deepEqual(
+      page_(use.id, at).items.map((r) => [r.kind, r.from, r.to]),
+      [[kinds.usedIn, power, use.id]],
+    );
+    await wrote(w, withdrawObligation, { obligation: duty, reason: "repealed" });
+    assert.deepEqual(page_(group).items, [], "a withdrawn obligation is no longer walked");
+  },
+});

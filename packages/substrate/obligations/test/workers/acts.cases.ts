@@ -1,0 +1,346 @@
+// The acts on obligations: a member declares one, adopting it naming the clause; revises and withdraws it; and reads the
+// generic obligation a profile's deadline gives.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  declareObligation,
+  proposeFromRule,
+  readObligation,
+  reviseObligation,
+  withdrawObligation,
+} from "../../contract.ts";
+import {
+  act,
+  captured,
+  contractClause,
+  day,
+  declared,
+  entity,
+  fields,
+  line,
+  looked,
+  norm,
+  page,
+  payment,
+  RULE,
+  refusedWith,
+  STATUS,
+  sector,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
+
+const CLAUSE = "§ 12(1): answer within the rule's days";
+
+export const Cases = casesObject({
+  // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
+  "a declaration is the member's adoption: version 1, with who, when and the clause": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const made = await wrote(w, declareObligation, { fields: fields(clerk, n), clause: `  ${CLAUSE} ` });
+    assert.equal(made.version, 1);
+    assert.match(made.obligation, /^DUT-/);
+    const read = await looked(w, readObligation, { obligation: made.obligation, at: "2026-03-01" });
+    assert.deepEqual(read.adoption, { by: "ann", at: "2026-03-09T16:00:00Z", clause: CLAUSE });
+    assert.equal(read.proposedBy, null);
+    assert.equal(read.withdrawn, null);
+    assert.equal(read.versions.length, 1);
+    assert.deepEqual(read.fields, fields(clerk, n));
+  },
+
+  // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
+  "only a member in their own session declares, revises or withdraws": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const id = await declared(w, fields(clerk, n));
+    const declare = { fields: fields(clerk, n), clause: CLAUSE };
+    refusedWith(await act(w, declareObligation, declare, w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, declareObligation, declare, w.ctx.assistant), "assistant_fenced");
+    refusedWith(
+      await act(w, reviseObligation, { obligation: id, changes: {}, reason: "r" }, w.ctx.sessionless),
+      "not_a_member",
+    );
+    refusedWith(await act(w, withdrawObligation, { obligation: id, reason: "r" }, w.ctx.sessionless), "not_a_member");
+  },
+
+  "a declaration is refused for each fault of its arguments and fields, writing nothing": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const doc = captured(w);
+    const hidden = captured(w, true);
+    const declare = (over: Record<string, unknown>, clause = CLAUSE, ctx = w.ctx.ann) =>
+      act(w, declareObligation, { fields: fields(clerk, n, over), clause }, ctx);
+    refusedWith(await act(w, declareObligation, { fields: fields(clerk, n) }), "arguments_malformed");
+    refusedWith(await declare({}, "  "), "text_malformed");
+    refusedWith(await declare({ extra: 1 }), "arguments_malformed");
+    refusedWith(await declare({ modality: "permission" }), "vocabulary_unknown");
+    refusedWith(await declare({ source: { kind: "custom" } }), "vocabulary_unknown");
+    refusedWith(await declare({ trigger: { kind: "whenever" } }), "vocabulary_unknown");
+    refusedWith(await declare({ trigger: { kind: "event", eventKind: "party", entity: clerk } }), "vocabulary_unknown");
+    refusedWith(await declare({ due: { basis: "stated", date: null } }), "vocabulary_unknown");
+    refusedWith(await declare({ trigger: { kind: "date", date: day("2026-02-30") } }), "date_malformed");
+    refusedWith(
+      await declare({ performance: { act: " ", moneyFacts: [], reaches: [] } }),
+      "text_malformed",
+      "an act's words",
+    );
+    refusedWith(await declare({ obligee: "ENT-2026-nothing" }), "entity_unknown");
+    refusedWith(await declare({ source: { kind: "norm", norm: "STD-2026-nothing", path: null } }), "norm_unknown");
+    refusedWith(await declare({ source: { kind: "court", norm: n.id, path: null } }), "norm_unknown", "an ordinance");
+    refusedWith(await declare({ source: { kind: "norm", norm: n.id, path: "9.9" } }), "portion_unknown");
+    refusedWith(await declare({ commitsTo: n.id }), "commitment_refused");
+    refusedWith(
+      await declare({ source: { kind: "recommendation", cites: page(hidden), by: null } }, CLAUSE, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await declare({ exceptions: [{ words: "an exempt record", cites: page(hidden) }] }, CLAUSE, w.ctx.bo),
+      "passage_unknown",
+    );
+    refusedWith(
+      await declare({ performance: { act: "pay", moneyFacts: ["MNY-2026-nothing"], reaches: [] } }),
+      "fact_unknown",
+    );
+    refusedWith(
+      await declare({ performance: { act: "pay", moneyFacts: [], reaches: [], amount: "$5" } }),
+      "amount_held",
+    );
+    refusedWith(await declare({ exceptions: [{ words: "w", cites: page(doc), total: 3 }] }), "amount_held");
+    refusedWith(
+      await declare({
+        trigger: { kind: "recurrence", rrule: "FREQ=HOURLY", start: day("2026-01-01"), zone: "America/Halifax" },
+      }),
+      "recurrence_malformed",
+    );
+    refusedWith(await declare({ due: { basis: "rule", rule: "no_such_rule", office: null } }), "rule_unknown");
+    refusedWith(await declare({ reported: [{ status: "done", cites: page(doc) }] }), "status_unknown");
+    refusedWith(await declare({ matter: { document: hidden } }, CLAUSE, w.ctx.bo), "matter_unknown");
+    refusedWith(await declare({ matter: { proceeding: clerk } }), "matter_unknown");
+    w.fakes.hypotheses.add("HYP-2026-0001");
+    refusedWith(
+      await declare({ performance: { act: "see HYP-2026-0001", moneyFacts: [], reaches: ["HYP-2026-0001"] } }),
+      "hypothesis_cited",
+    );
+    refusedWith(await declare({}, "under HYP-2026-0001"), "hypothesis_cited", "in the clause named");
+    w.fakes.hypotheses.clear();
+    refusedWith(await declare({ focus: "PRJ-2026-0009" }), "arguments_malformed", "a project the member may not see");
+    // Each control lands.
+    value(
+      await declare({
+        reported: [{ status: STATUS, cites: page(doc) }],
+        exceptions: [{ words: "w", cites: page(doc) }],
+      }),
+    );
+    w.fakes.proceedings.set(clerk, []);
+    value(await declare({ matter: { proceeding: clerk } }));
+    value(await declare({ matter: { document: doc }, focus: "PRJ-2026-0001" }));
+  },
+
+  "until the proceeding reader and the hypothesis test are registered, such writes are refused": async (s) => {
+    const w = await world(s, { proceedingReader: false });
+    const clerk = await entity(w);
+    const n = await norm(w);
+    refusedWith(
+      await act(w, declareObligation, { fields: fields(clerk, n, { matter: { proceeding: clerk } }), clause: CLAUSE }),
+      "proceedings_unreadable",
+    );
+    value(
+      await act(w, declareObligation, {
+        fields: fields(clerk, n, { matter: { document: captured(w) } }),
+        clause: CLAUSE,
+      }),
+    );
+    const u = await world(s, { hypothesisTest: false });
+    refusedWith(
+      await act(u, declareObligation, { fields: fields(await entity(u), await norm(u)), clause: CLAUSE }),
+      "hypotheses_unreadable",
+    );
+  },
+
+  // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
+  // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+  // canon:qv4qky — A private body acting for government may owe a duty
+  // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
+  // canon:tc1fjg — An organization's own policy is tracked as an obligation only where it acts for a public body; otherwise it is a norm, measured on its own terms
+  "who may owe: an office or a public body; a person under a law; a private body acting for one, with its enforcer":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const council = await entity(w, "body", "Selectboard");
+      await sector(w, council, "government");
+      const hauler = await entity(w, "institution", "Harbour Waste Co.");
+      await sector(w, hauler, "company");
+      const filer = await entity(w, "person", "A Filer");
+      const ordinance = await norm(w);
+      const policy = await norm(w, {
+        kind: "policy",
+        citation: "Harbour Waste Co. Policy 3",
+        issuer: { entity: hauler },
+      });
+      const declare = (over: Record<string, unknown>, n = ordinance) =>
+        act(w, declareObligation, { fields: fields(clerk, n, over), clause: CLAUSE });
+      value(await declare({ obligor: council }));
+      // A person bound by an ordinance.
+      value(await declare({ obligor: filer }));
+      refusedWith(await declare({ obligor: filer }, policy), "obligor_refused", "a person under a policy");
+      refusedWith(await declare({ obligor: await entity(w, "parcel", "Lot 9") }), "obligor_refused");
+      refusedWith(await declare({ obligor: hauler }), "obligor_refused", "acting for no one");
+      refusedWith(
+        await declare({ obligor: hauler, actingFor: council, enforcer: clerk }),
+        "obligor_refused",
+        "no line",
+      );
+      await line(w, "contracts_with", council, hauler);
+      refusedWith(await declare({ obligor: hauler, actingFor: council }), "enforcer_missing");
+      value(await declare({ obligor: hauler, actingFor: council, enforcer: clerk }));
+      refusedWith(
+        await declare({ obligor: hauler, actingFor: council, enforcer: clerk }, policy),
+        "obligor_refused",
+        "its own policy",
+      );
+      const board = await entity(w, "institution", "Water Board");
+      await sector(w, board, "company");
+      const issued = await norm(w, { citation: "P.E.B.L. § 14", issuer: { entity: council } });
+      // The source its public body issued ties it.
+      value(await declare({ obligor: board, actingFor: council, enforcer: clerk }, issued));
+    },
+
+  // canon:1gj7km — A contract an obligation arises under is held in the contracts dimension, and the obligation cites it
+  // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
+  // canon:r0sppm — A debt instrument is a contract; its authorization stays a norm
+  "a clause's obligation cites the clause as contracts fixes it, and may commit its obligor to a norm": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const { contract, clause } = await contractClause(w);
+    const source = { kind: "clause", clause, contract };
+    value(await act(w, declareObligation, { fields: fields(clerk, n, { source, commitsTo: n.id }), clause: CLAUSE }));
+    refusedWith(
+      await act(w, declareObligation, {
+        fields: fields(clerk, n, { source: { ...source, clause: { ...clause, path: "9.9" } } }),
+        clause: CLAUSE,
+      }),
+      "clause_unknown",
+    );
+    refusedWith(
+      await act(w, declareObligation, {
+        fields: fields(clerk, n, { source: { ...source, contract: clerk } }),
+        clause: CLAUSE,
+      }),
+      "clause_unknown",
+      "not the named contract's",
+    );
+    refusedWith(
+      await act(w, declareObligation, {
+        fields: fields(clerk, n, { source, commitsTo: "STD-2026-nothing" }),
+        clause: CLAUSE,
+      }),
+      "norm_unknown",
+    );
+  },
+
+  // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+  "a pay obligation cites money facts and holds no amount": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const vendor = await entity(w, "institution", "Vendor");
+    const n = await norm(w);
+    const fact = await payment(w, clerk, vendor);
+    const id = await declared(
+      w,
+      fields(clerk, n, { performance: { act: "pay the fee", moneyFacts: [fact], reaches: [] } }),
+    );
+    const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
+    assert.deepEqual(read.fields.performance.moneyFacts, [fact]);
+    assert.ok(!JSON.stringify(read).includes("1,000"));
+  },
+
+  "a revision holds the next version, checked again, every earlier kept": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const group = await entity(w, "movement", "The group");
+    const n = await norm(w);
+    const id = await declared(w, fields(clerk, n));
+    const revised = await wrote(w, reviseObligation, {
+      obligation: id,
+      changes: { obligee: group },
+      reason: " owed to the group ",
+    });
+    assert.deepEqual(revised, { obligation: id, version: 2 });
+    const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
+    assert.equal(read.version, 2);
+    assert.equal(read.fields.obligee, group);
+    assert.deepEqual(
+      read.versions.map((v) => [v.version, v.reason, v.fields.obligee]),
+      [
+        [1, null, null],
+        [2, "owed to the group", group],
+      ],
+    );
+    refusedWith(
+      await act(w, reviseObligation, { obligation: id, changes: { colour: 1 }, reason: "r" }),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, reviseObligation, { obligation: id, changes: {}, reason: " " }), "text_malformed");
+    refusedWith(
+      await act(w, reviseObligation, { obligation: id, changes: { obligee: "ENT-2026-nothing" }, reason: "r" }),
+      "entity_unknown",
+    );
+    refusedWith(
+      await act(w, reviseObligation, { obligation: "DUT-x", changes: {}, reason: "r" }),
+      "obligation_unknown",
+    );
+    await wrote(w, withdrawObligation, { obligation: id, reason: "repealed" });
+    refusedWith(await act(w, reviseObligation, { obligation: id, changes: {}, reason: "r" }), "obligation_withdrawn");
+  },
+
+  "a withdrawal keeps the obligation, shown withdrawn with who, when and why": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const id = await declared(w, fields(clerk, n));
+    refusedWith(await act(w, withdrawObligation, { obligation: id, reason: "" }), "text_malformed");
+    refusedWith(await act(w, withdrawObligation, { obligation: "DUT-x", reason: "r" }), "obligation_unknown");
+    refusedWith(await act(w, withdrawObligation, { obligation: id }), "arguments_malformed");
+    const done = await wrote(w, withdrawObligation, { obligation: id, reason: "the ordinance was repealed" });
+    const withdrawn = { by: "ann", at: "2026-03-09T16:00:00Z", reason: "the ordinance was repealed" };
+    assert.deepEqual(done, { obligation: id, withdrawn });
+    assert.deepEqual((await looked(w, readObligation, { obligation: id, at: "2026-03-10" })).withdrawn, withdrawn);
+    refusedWith(await act(w, withdrawObligation, { obligation: id, reason: "again" }), "obligation_withdrawn");
+  },
+
+  // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
+  "a profile's deadline gives a generic obligation for a member to adopt, and writes nothing": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const court = await norm(w, { kind: "court", citation: "In re Harbour, 2025" });
+    const proposed = await looked(w, proposeFromRule, { office: clerk, rule: RULE, norm: n.id, source: "requests" });
+    assert.equal(proposed.rule, RULE);
+    assert.equal(proposed.fields.obligor, clerk);
+    assert.deepEqual(proposed.fields.trigger, { kind: "source", source: "requests" });
+    assert.deepEqual(proposed.fields.due, { basis: "rule", rule: RULE, office: clerk });
+    assert.deepEqual(proposed.fields.source, { kind: "norm", norm: n.id, path: null });
+    const fromCourt = await looked(w, proposeFromRule, {
+      office: clerk,
+      rule: RULE,
+      norm: court.id,
+      source: "requests",
+    });
+    assert.equal(fromCourt.fields.source.kind, "court");
+    value(await act(w, declareObligation, { fields: proposed.fields, clause: CLAUSE }));
+    const ask = (over: Record<string, unknown>) =>
+      act(w, proposeFromRule, { office: clerk, rule: RULE, norm: n.id, source: "requests", ...over });
+    refusedWith(await ask({ source: "Not Words" }), "arguments_malformed");
+    refusedWith(await ask({ office: "ENT-2026-nothing" }), "entity_unknown");
+    refusedWith(await ask({ rule: "no_such_rule" }), "rule_unknown");
+    refusedWith(await ask({ norm: "STD-2026-nothing" }), "norm_unknown");
+    value(
+      await act(w, proposeFromRule, { office: clerk, rule: RULE, norm: n.id, source: "requests" }, w.ctx.assistant),
+    );
+  },
+});

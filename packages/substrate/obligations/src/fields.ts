@@ -409,8 +409,8 @@ export function readFields(value: unknown): ObligationFields | ShapeCode {
   };
 }
 
-/** The refusal of a value from outside that names a hypothesis, or of a hypothesis test not yet registered; `null`
- *  where neither. */
+/** The refusal of a value from outside that names a hypothesis anywhere, in a text too, or of a hypothesis test not
+ *  yet registered; `null` where neither. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export function hypothesisFence(
   state: ObligationsState,
@@ -418,9 +418,9 @@ export function hypothesisFence(
 ): "hypothesis_cited" | "hypotheses_unreadable" | null {
   const test = state.slots.hypothesis;
   if (test === null) return "hypotheses_unreadable";
-  return stringsIn(values).some((value) => idText(value) !== null && test(value as Id<string>))
-    ? "hypothesis_cited"
-    : null;
+  // A member's words may name one among others, so each word of a text is asked as well as the text whole.
+  const named = stringsIn(values).flatMap((value) => [value, ...value.split(/[^A-Za-z0-9_-]+/)]);
+  return named.some((value) => idText(value) !== null && test(value as Id<string>)) ? "hypothesis_cited" : null;
 }
 
 /** Every passage the fields cite in their own right (a recommendation's, practice's, a commitment's, an exception's, a

@@ -76,7 +76,10 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId }, FieldCode | "not_a_member" | "proposal_unknown"> {
+): Answer<
+  { readonly obligation: ObligationId },
+  FieldCode | "not_a_member" | "proposal_unknown" | "work_request_id_malformed"
+> {
   const args = parseAcceptance(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -92,7 +95,7 @@ export async function acceptRun(
   const clause = memberText(content.clause);
   if (clause === null) return refuse("text_malformed");
   if (passage(content.from) === null || memberText(content.why) === null) return refuse("arguments_malformed");
-  const fields = await judgeForWrite(state, ctx, content.fields);
+  const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
   if (!fields.ok) return fields;
   const from = { request, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
   const made = inTransaction(state, ctx, (tx) => {

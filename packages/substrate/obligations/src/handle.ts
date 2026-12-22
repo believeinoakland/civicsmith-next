@@ -1,7 +1,6 @@
 // The slots higher packages fill at startup, the reads obligations offers the packages above through its handle, and
 // what it offers the slots of lower packages: organisations' binding reader, the norms core's commitments reader and
 // time's live deadlines.
-import { localDay } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -23,6 +22,7 @@ import type {
   TriggerSource,
 } from "../contract.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
+import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead } from "./reads.ts";
@@ -105,7 +105,7 @@ export function bindingReader(obligations: Obligations): BindingReader {
       const held = seenHeld(served, ctx, row.id);
       if (held === null) continue;
       const withdrawn = held.row.withdrawn_at;
-      if (withdrawn !== null && (localDay(text(withdrawn), served.zone()) as string) <= day) continue;
+      if (withdrawn !== null && dayOf(served, text(withdrawn)) <= day) continue;
       const read = inForceOn(served, ctx, fieldsOf(held), day, null);
       if (!("answer" in read) || (read.answer.answer !== "in_force" && read.answer.answer !== "undetermined")) continue;
       out.push({ obligation: text(row.id) as never, as: text(row.obligor) === person ? "obligor" : "obligee" });

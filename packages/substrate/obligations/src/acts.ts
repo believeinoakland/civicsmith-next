@@ -8,7 +8,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type { ObligationFields, ObligationId, RuleProposal, Withdrawal } from "../contract.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
-import { FIELD_KEYS, type FieldCode, judgeFields, ruleHeld } from "./fields.ts";
+import { FIELD_KEYS, type FieldCode, hypothesisFence, judgeFields, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
@@ -33,12 +33,16 @@ export function markDue(tx: Transaction): void {
   );
 }
 
-/** Judges the fields as a declaration holds them, and the focus: a project the member may see. */
+/** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
+ *  hypothesis, and the focus: a project the member may see. */
 export async function judgeForWrite(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
+  words: readonly string[],
 ): Promise<{ readonly ok: true; readonly value: ObligationFields } | { readonly ok: false; readonly code: FieldCode }> {
+  const fence = hypothesisFence(state, words);
+  if (fence !== null) return refuse(fence);
   const judged = await judgeFields(state, ctx, value);
   if (!judged.ok) return judged;
   if (judged.value.focus !== null && !seesProject(ctx, judged.value.focus)) return refuse("arguments_malformed");
@@ -90,7 +94,7 @@ export async function declareRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const clause = memberText(args.value.clause);
   if (clause === null) return refuse("text_malformed");
-  const judged = await judgeForWrite(state, ctx, args.value.fields);
+  const judged = await judgeForWrite(state, ctx, args.value.fields, [clause]);
   if (!judged.ok) return judged;
   const held = inTransaction(state, ctx, (tx) => accept(holdObligation(state, tx, ctx, judged.value, clause, null)));
   return held.ok ? accept({ obligation: held.value, version: 1 as const }) : held;
@@ -116,7 +120,7 @@ export async function reviseRun(
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
   if (withdrawalOf(held.row) !== null) return refuse("obligation_withdrawn");
-  const judged = await judgeForWrite(state, ctx, { ...fieldsOf(held), ...changes });
+  const judged = await judgeForWrite(state, ctx, { ...fieldsOf(held), ...changes }, [reason]);
   if (!judged.ok) return judged;
   const fields = judged.value;
   const id = text(held.row.id) as ObligationId;
