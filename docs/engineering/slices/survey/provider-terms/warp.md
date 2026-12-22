@@ -257,7 +257,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** teams of ten or more engineers
 
-  > Teams of 10+ engineers can get personalized help plus free Factories credits* to get started
+  > Teams of 10+ engineers can get personalized help plus free Factories credits* to get started Schedule a 30 min call with a Factories specialist Schedule session *based on team size and pilot scope
 
   Open Source, https://www.warp.dev/open-source, no date shown; read 22 December 2026. Covers: credits for Factories.
 

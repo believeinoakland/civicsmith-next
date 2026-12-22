@@ -77,7 +77,7 @@ Kinds of account: individual subscription (Free, Google AI Plus, Pro, Ultra); te
 
 — Antigravity: Authenticate, https://antigravity.google/docs/install/, undated page, read 22 December 2026. Antigravity: what the program shows about the plan.
 
-> "Supported authentication methods include: - Logging in with your Google account to Gemini Code Assist. - Using an API key with Gemini Developer API. - Using an API key with Vertex AI GenAI API."
+> "Supported authentication methods include: […] Logging in with your Google account to Gemini Code Assist. […] Using an API key with Gemini Developer API. […] Using an API key with Vertex AI GenAI API."
 
 — Gemini CLI: License, Terms of Service, and Privacy Notices, https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md, undated, read 22 December 2026. Gemini CLI: credentials.
 
@@ -105,9 +105,9 @@ Lifetime of the Antigravity and Gemini CLI sign-in token: not found in the parts
 
 ### API account
 
-> "Starting May 28, 2026, all new API keys created in Google AI Studio are automatically created as auth keys. […] Bound directly to a Google Cloud service account. When you use an authorization key, your requests are processed under the identity of that bound service account"
+> "Bound directly to a Google Cloud service account. When you use an authorization key, your requests are processed under the identity of that bound service account […] Starting May 28, 2026, all new API keys created in Google AI Studio are automatically created as auth keys."
 
-— Using Gemini API keys, https://aistudio.google.com/docs/api-key, undated page, read 22 December 2026. Gemini API: kind of key. In the page the second passage defines "Authorization (auth) keys" and stands before the first.
+— Using Gemini API keys, https://aistudio.google.com/docs/api-key, undated page, read 22 December 2026. Gemini API: kind of key. The first passage defines "Authorization (auth) keys".
 
 > "Never check API keys into source control systems like Git. […] Do not hardcode API keys directly in web or mobile apps. Keys compiled in client-side code can be extracted by users. To secure client-side apps, run a backend proxy server to make the actual API calls."
 
@@ -476,7 +476,7 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 > "If Customer is a U.S. city, county, or state government entity, then this Agreement will be silent regarding governing law and venue. […] WILL BE GOVERNED BY CALIFORNIA LAW, EXCLUDING THAT STATE'S CONFLICT OF LAWS RULES"
 
-— Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Governing law. The second passage applies to customers other than the government entities named in the first part of section 14.12.
+— Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Governing law. The second passage applies where neither of the two United States government-entity clauses applies.
 
 
 ## I. Registration or approval
@@ -497,13 +497,13 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 — Using Gemini API keys, https://aistudio.google.com/docs/api-key, undated page, read 22 December 2026. Gemini API account, unpaid.
 
-> "Most individual Google accounts (free and paid) don't require a Google Cloud"
+> "Most individual Google accounts (free and paid) don't require a Google Cloud project for authentication. However, you'll need to set a Google Cloud project when you meet at least one of the following conditions: […] You are using a company, school, or Google Workspace account. […] You are using a Gemini Code Assist license from the Google Developer Program."
 
-— Gemini CLI authentication, https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx, undated, read 22 December 2026. Gemini CLI signed in with an individual account; the sentence in the source continues "project for authentication, but you'll need to set one when you meet at least one of the following conditions".
+— Gemini CLI authentication, https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx, undated, read 22 December 2026. Gemini CLI signed in with a Google account; further conditions follow in the source.
 
-> "your organization’s administrator must give your account access before you can sign"
+> "If you use Antigravity through a Gemini Enterprise subscription, your organization’s administrator must give your account access before you can sign in."
 
-— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Antigravity through Gemini Enterprise (sentence continues "in").
+— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Antigravity, enterprise accounts.
 
 
 ## J. Enforcement

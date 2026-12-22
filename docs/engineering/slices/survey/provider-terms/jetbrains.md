@@ -10,8 +10,8 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 |---|---|---|---|
 | JetBrains Air Platform Terms of Service | https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/ | version 3.1, effective December 15, 2026 | full |
 | JetBrains Products Acceptable Use Policy | https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/ | version 2.2, effective December 2, 2025 | full |
-| JetBrains User Agreement | https://www.jetbrains.com/legal/docs/toolbox/user/ | version 2.0, effective April 16, 2025 | part (sections 1 to 6) |
-| Product Data Collection and Usage Notice | https://www.jetbrains.com/legal/docs/terms/product_data_collection/ | version 1.6, last updated July 7, 2026 | part (sections 1 to 3) |
+| JetBrains User Agreement | https://www.jetbrains.com/legal/docs/toolbox/user/ | version 2.0, effective April 16, 2025 | full |
+| Product Data Collection and Usage Notice | https://www.jetbrains.com/legal/docs/terms/product_data_collection/ | version 1.6, last updated July 7, 2026 | full |
 | JetBrains AI Service Providers | https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-providers/ | last update December 14, 2026 | full |
 
 - **Applies to:** every account
@@ -58,7 +58,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: care of credentials.
 
-- Form, making, lifetime and storage of a Junie token or key: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement (part). The Junie documentation was not read (see L).
+- Form, making, lifetime and storage of a Junie token or key: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement. The Junie documentation was not read (see L).
 
 ## C. Use through other software
 
@@ -98,7 +98,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: agents run in the provider's cloud.
 
-- Junie run on a server or by a script: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement (part).
+- Junie run on a server or by a script: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement.
 
 ## D. Who may use it
 
@@ -288,11 +288,17 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: governing law.
 
-- Zero-retention offer: not addressed in: Air Platform Terms, Product Data Collection and Usage Notice (part), Service Providers.
+- **Applies to:** every account
+
+  > The collected data remains stored within the European Economic Area (EEA).
+
+  Product Data Collection and Usage Notice, https://www.jetbrains.com/legal/docs/terms/product_data_collection/, version 1.6, last updated July 7, 2026; read 22 December 2026. Covers: location of the collected product data.
+
+- Zero-retention offer: not addressed in: Air Platform Terms, Product Data Collection and Usage Notice, Service Providers.
 
 ## I. Registration or approval
 
-- Registration of a client id, or approval by JetBrains for a route: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement (part).
+- Registration of a client id, or approval by JetBrains for a route: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement.
 
 - **Applies to:** every account
 
@@ -313,6 +319,12 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
   > We will make a reasonable effort to notify You via the email address specified in Your JetBrains Account or in JetBrains Console, as applicable, thirty (30) days prior to termination of these Terms in the events specified in Sections 8c(iii) and 8c(iv) above, in which case You will be entitled to a refund as described in Section 8b(ii). In the event of termination for cause specified in Sections 8c(i)-(ii) or 8c(v), We will make reasonable efforts to notify You three (3) days prior to termination of these Terms. In the event of termination for cause specified in Sections 8c(vi), We are entitled to terminate the Terms immediately without prior notice.
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: notice of termination.
+
+- **Applies to:** program
+
+  > (a) You materially breached this Agreement and failed to remedy the breach within thirty (30) days of written notice;
+
+  JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025; read 22 December 2026. Covers: termination of the program licence.
 
 - **Applies to:** every account
 
@@ -348,5 +360,5 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 ## L. Documents not read, and why
 
-- Junie documentation (junie.jetbrains.com): refused by this session's network settings, not by the provider. AI pricing page (https://www.jetbrains.com/store/ai/) and open-source programme page (https://www.jetbrains.com/community/opensource/): the reply held no readable text without running the page's scripts. Non-profit page address tried: 404. Service territory list, Data Processing Addendum, Privacy Notice, purchase terms, Air and AI product documentation: not opened. User Agreement sections 7 onward and Notice sections after 3: not read in full.
+- Junie documentation (junie.jetbrains.com): refused by this session's network settings, not by the provider. AI pricing page (https://www.jetbrains.com/store/ai/) and open-source programme page (https://www.jetbrains.com/community/opensource/): the reply held no readable text without running the page's scripts. Non-profit page address tried: 404. Service territory list, Data Processing Addendum, Privacy Notice, purchase terms, Air and AI product documentation: not opened.
 
