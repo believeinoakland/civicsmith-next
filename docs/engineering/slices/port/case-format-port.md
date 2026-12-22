@@ -40,7 +40,7 @@ Those of `kernel/ops`, `kernel/record`, the grammar and the store's file kinds c
 - **A register's row whose file isn't in the case is unconfirmed, not missing,** as no supplied file could complete it. *Tradeoff:* the finding reads "Recreated", with the limit said beside it.
 
 ## Questions
-- **For Bob, `tk2hrm` with `wbh9js`.** A case published on the day an unnamed source's material came in shows, by its own publishing time, that the material was in by then. *Recommend:* warn before signing and let the member wait a day. *Now:* nothing stops or warns.
+- **Decided when landed (below, 1), `tk2hrm` with `wbh9js`.** A case published on the day an unnamed source's material came in shows, by its own publishing time, that the material was in by then. *Recommend:* warn before signing and let the member wait a day. *Now:* nothing stops or warns.
 - **Technical, `t5w5rx` with `mtb4xp`.** A court may order one document deleted, and only a whole edition can be. *Recommend and built:* withhold the document at once, and let the owner delete each edition that carries it.
 - **Technical, `mtb4xp`.** Cloudflare can restore a Durable Object to an earlier point (about 30 days, not verified here), so what was deleted may be recoverable that long. *Recommend:* say so to the owner.
 
@@ -91,3 +91,35 @@ The three changed packages, run once, all passing. `slice/public-read` and the o
 ### What others must know
 - **`slice/case-preparation`:** gives a function for `extract_misstated`; sorts `materials` by digest where any source is withheld; puts a document with a withheld hop in the by-day form; tells a member whose material has an older id to capture it again.
 - **`substrate/obligations` and `substrate/traverse`:** a connection derived from obligations gives an instant as its as-of date, and `traverse` accepts one. A leg on it can't be published until it is made with a day, which both already accept.
+
+## Landing, 22 December 2026
+`origin/main` merged with no conflict. The tree typechecks. No test was run again: beside this branch, `main` changed only the wording and one type of `kernel/store`'s contract, and what changed here is a contract with no code.
+
+**Changed here.** `slice/import`'s contract takes the deletion its own document foresaw (`import.md`, "Comes with"): `PublisherMove` gains `deleted`, `PublisherStanding` gains `deleted`, and an acceptance is raised as `deleted_by_publisher`. This team's copy stays. A docket item's code, `entry_deletion`, came by itself.
+
+### Left for other packages
+| Package | Change |
+|---|---|
+| `slice/publication`, with `slice/docket`'s code | `slice/docket`'s contract merged meanwhile, and asks for more than is built here: the copy a docket entry carries deleted while the entry stands (`{copyOf}`; `t5w5rx`), and what a deletion would still leave elsewhere. Its form names several editions, where an entry here deletes one, so it places one entry for each |
+| `slice/inquiry` | A leg on an edition deleted: a condition beside `edition_withdrawn`, and what the leg counts for once the edition's text is gone |
+| `substrate/obligations` | Nothing must change. A caller who wants a leg that can be published names a day |
+| `slice/content`, `slice/case-preparation`, `slice/registers`, the edge | As listed above under each "What others must know" |
+
+Two more notices were read and need no work: `ns610tk33` and `nqn19fnfg`, `m7q03v`'s list of what hangs on the alarm, which gained two lines of `slice/import`'s.
+
+### Text for a harvest map §6 item
+"**The form of a published case, fixed before the first is signed; an edition deleted for cause; what content asks of the form** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/case-format-port.md`)." Every decision listed there stands with its tradeoff. The chief ones:
+
+1. **A case published on the day an unnamed source's material came in** (`tk2hrm`, `wbh9js`): the page says when it was published, so it shows that the material was in by then. The publisher is warned before signing, and can set the edition to publish the next day (`rab5ae`); nothing is refused. `slice/case-preparation` shows it. *Tradeoff:* a publisher in a hurry can go on, and a reader then learns the latest hour it could have come. The page's time is a rule of the public frame, and a refusal could hold back an urgent case.
+2. **Another document whose timestamp or archive address would tell the hour is refused with the case** (`tk2hrm`). *Tradeoff:* it needs a later timestamp or save, or goes without.
+3. **The team's own acts are judged within a day of the material's,** as clocks and zones differ. *Tradeoff:* some times are cut to days that needn't be.
+4. **Material that would tell the hour by its id or by its place in a list:** an opaque id, and all material in the order of its digests. *Tradeoff:* what was taken in under an older id is captured again before it is published.
+5. **One entry deletes one whole edition** (`mtb4xp`, `t5w5rx`). An order to delete one document withholds it at once everywhere, and the owner then deletes each edition that carries it. *Tradeoff:* three editions with one picture need three signatures, and an edition goes whole for one document.
+6. **A new edition that shares a file with one being destroyed waits** until that is done. *Tradeoff:* some minutes.
+7. **Digests, paths and finding keys of a deleted edition stay in internal rows,** never shown, so that a holder of a file can be told that the team published it. *Tradeoff:* a finding's key is made of words.
+8. **The owner is told that Cloudflare may be able to restore what was deleted for a time** (about 30 days, not verified). *Tradeoff:* a deletion that isn't final at once, said plainly.
+9. **A register's row whose file isn't in the case is unconfirmed, not missing** (`razm7v`). *Tradeoff:* the finding reads "Recreated", with the limit beside it.
+10. **An imported edition that its publisher deleted stays here,** marked, and its acceptance is raised as after a withdrawal (`mtb4xp`). *Tradeoff:* a team may go on holding what is unlawful to possess until a member expunges it; whoever accepted or watches is told.
+
+### For Bob
+Nothing to ask. Decision 1 changes what a publisher sees, and is told to him in a line.
