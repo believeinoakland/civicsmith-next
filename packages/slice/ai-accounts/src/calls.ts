@@ -14,7 +14,7 @@ import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openSignIn, secretId } from "./outside.ts";
-import { actsFor, ownerOf } from "./owners.ts";
+import { actsFor, namedTo, ownerOf } from "./owners.ts";
 import { keptNow, putChange } from "./settings.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
@@ -339,14 +339,15 @@ export function end(state: AiState, hold: C.UseHoldId): void {
 
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+// canon:m8v6tg — A refusal never names a project the caller cannot see
 export function costOf(state: AiState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
   const rows = state.rows(
-    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
-      FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, c.cost, c.currency ORDER BY first, c.account, c.ai`,
+    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, h.member AS member, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
+      FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, h.member, c.cost, c.currency ORDER BY first, c.account, c.ai`,
   );
   return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => ({
     account: row.account as C.AiAccountId,
-    payer: ownerOf(String(row.owner)),
+    payer: namedTo(state, textOrNull<Actor>(row.member), ownerOf(String(row.owner))),
     ai: row.ai as C.AiId,
     totals,
   }));

@@ -64,3 +64,32 @@ No package but `dist/ai-list` uses `slice/ai-accounts`, and none uses `dist/ai-l
 2. **For Bob, `qbsdjh`: does the lender's own work in that project count against their loan's limit?** *Recommended and followed:* no; it is their account, and the limit is on teammates.
 3. **Technical, `g9d4dd` and `1yvbjm`:** `1yvbjm` still says that a member's account is used "only for the member's own questions". *Recommended:* add "and, where they lend an API account, a project's work". Limits 4 and 77 of `../contracts/ai-accounts.md` are out of date too.
 4. **Technical, `avjdqm`:** it doesn't say what a lent account that its lender switched off does. *Followed:* it counts as not lent, since nobody in the project can turn it on.
+
+## Fixes
+
+The verifier's findings (`ai-join-verify.md`): **12 fixed, none rejected.** Every new case was seen to fail on the code before the fixes.
+
+| Finding | Result | Why |
+|---|---|---|
+| V1 | Fixed | Whose an account is decides, not its list. In a ranking the team's account stays the team's though a member added it to their own list, and another project's comes after this project's |
+| V2 | Fixed | Signing in to an account in a provider's program ends its loans in the same transaction, and so does a list that makes its plan no API one. The account's owner sees it in their history |
+| V3 | Fixed | An objection is shown before the statement for a group, and each statement's objection is told as an item of its own |
+| V4 | Fixed | The newest test that any marks could judge replaces an older one, whether or not a mark is set now; one cut short replaces only another such |
+| V5 | Fixed | By the same rule: each part's test is kept by itself, and exploring is judged beside the newest investigating at each look |
+| V6 | Fixed | An account's limits and all its loans' are in one currency, whichever is set first. Found beside it and fixed: a limit in another currency than the plan's free amount, which were mixed in the same way |
+| V7 | Fixed | A connection's test is held to the free amount and to the owner's own limits that stop. The old behaviour with a provider's limit or an empty credit stays |
+| V8 | Fixed | A test asked to stop stays `stopping` until it is read, so what it found and spent is kept |
+| V9 | Fixed | `payer` is left out of the refusal, and is `null` in `costOf`, where it is a project hidden from the member. The account's id, which names nothing, stays |
+| V10 | Fixed | An exploring pass counts as rated, though it waits for investigating. So an older failed exploring test no longer speaks in place of a newer pass, as in `slice/ai-accounts` |
+| V11 | Fixed | The statement says that it is made again if the account comes to serve more people, and the group's is true of an account one person connected and lends |
+| V12 | Fixed | Both comments are wrapped as the rest |
+
+**Contract changes**, all in `slice/ai-accounts`. `dist/ai-list` is the only package whose contract uses this one, and it uses none of these items.
+
+| Item | Change | Why |
+|---|---|---|
+| `AccountsForWork.chooseToTest` | May refuse `limit_reached`, `free_amount_used`, `room_taken`, `money_not_measurable` | V7 |
+| `AccountsForWork.costOf` | `payer` may be `null` | V9 |
+| `ChooseDetail`, `OpeningGiven`, `AiAccount`, `OwnAi`, `AiTest`, `stopTest`, `lendAccount`, `reconnectAccount`, `rankAccounts`, `TeamBeforeProject`, `MoneyNotMeasurable` | Words alone | They say what the fixes do |
+
+**Tests:** 11 new cases in `slice/ai-accounts` and one in `dist/ai-list`, which now has marks for exploring. No case or assertion was changed or taken out. Both packages pass, but for the `dist/ai-list` case that needs `ssh-keygen`, which this machine lacks, so it was skipped.

@@ -18,6 +18,7 @@ import { AI_LIST_ROUTES, askChallenge, listActs, listSource, SEALED_MAX, sendToS
 import { RESULT, SEALED, TABLES } from "../../src/tables.ts";
 import {
   ai,
+  allAtEighty,
   type Bench,
   bench,
   type Changed,
@@ -29,6 +30,7 @@ import {
   from,
   KEYS,
   listing,
+  MARKS,
   measured,
   NORTH,
   own,
@@ -805,6 +807,36 @@ export const Cases = casesObject({
     assert.equal((await standing(made))?.standing, "listed");
     value(await made.keeper.recordResult(own("run-3", { day: from("2026-12-22"), parts: { ask: did(1, 100) } })));
     assert.equal((await standing(made))?.because, "failed_retest");
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+  "an AI that passed in exploring and fails it in a new test is marked, and one that never passed it is not": async (
+    state,
+  ) => {
+    const made = await listing(state, { ...MARKS, gate: { ...MARKS.gate, explore: allAtEighty("explore") } });
+    const test = async (run: string, day: string, investigate: number, explore: number) =>
+      value(
+        await made.keeper.recordResult(
+          own(run, {
+            day: from(day),
+            parts: only({ investigate: did(investigate, 100), explore: did(explore, 100) }),
+          }),
+        ),
+      );
+    const exploring = async () => (await made.list()).ais[0]?.parts.explore;
+    await test("run-1", "2026-12-18", 10, 10);
+    await test("run-2", "2026-12-19", 10, 95);
+    // It passed, and waits for investigating: what an older test found of it stands no more.
+    assert.equal((await exploring())?.because, "after_investigating");
+    await test("run-3", "2026-12-20", 95, 10);
+    assert.equal((await standing(made))?.standing, "listed");
+    await test("run-4", "2026-12-21", 95, 95);
+    assert.equal((await exploring())?.verdict, "passes");
+    await test("run-5", "2026-12-22", 95, 10);
+    assert.equal((await exploring())?.verdict, "not_suitable");
+    const held = await standing(made);
+    assert.deepEqual([held?.standing, held?.because], ["watch", "failed_retest"]);
   },
 
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part

@@ -14,6 +14,7 @@ import type * as C from "../contract.ts";
 import { accountsOnPlan, putAccount } from "./account.ts";
 import { DAY_MS } from "./days.ts";
 import { readAiList } from "./list.ts";
+import { endLoansBy } from "./loans.ts";
 import { mark, putMark, setMark } from "./marks.ts";
 import { TEAM } from "./owners.ts";
 import { utf8 } from "./platform.ts";
@@ -108,7 +109,8 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
 /** What an administrator stated of an AI, as its row keeps it. */
 export type OwnStated = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
 
-/** What tests measured of a team's own AI: the newest of them and its day, and of each part the newest that rated it. */
+/** What tests measured of a team's own AI: the newest of them and its day, and of each part the newest that could rate
+ *  it, by whatever marks, or else the newest there is. */
 export type OwnMeasured = {
   readonly test: C.AiTestId;
   readonly day: C.Day;
@@ -280,6 +282,7 @@ export async function takeList(state: AiState, given: C.SignedList, source: "fet
         ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0, warned = excluded.warned`,
     );
     put(sql`DELETE FROM ${GONE_MODEL}`);
+    endLoansBy(state, put, next.plans, MACHINE);
   });
   giveBuiltIn(state);
 }

@@ -124,7 +124,7 @@ function* ofList(state: AiState, catalog: Catalog, accounts: readonly Account[])
 function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttention> {
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   for (const { account, generation, opening } of objectionsTo(state, owner))
-    yield { about: "objection", item: itemOf(["objection", account, generation]), account, opening };
+    yield { about: "objection", item: itemOf(["objection", account, generation, opening.for]), account, opening };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   for (const left of ownersList(state, owner).left)

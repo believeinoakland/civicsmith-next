@@ -749,8 +749,9 @@ export type RemovedAccount = {
 
 /** What the AI of an account was told first and what came of it: when; whom the account was said to serve; the
  *  statement; the AI's reply, cut at 10,000 characters, `null` where it gave none; and whether it objected. A reply is
- *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried the
- *  statement, it is of the first that brought an objection, or else of the first that brought a reply. */
+ *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried a
+ *  statement, it is of one that brought an objection; else of one that carried the statement for a group; and of
+ *  several such, of the first that brought a reply. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type OpeningGiven = Opening & {
   readonly sent: Instant;
@@ -774,7 +775,7 @@ export type FreeAmount = LimitUsed & {
  *  holds its key; `keyDue` is the place a key is still to be entered, by the form or in the gateway's own dashboard,
  *  which while an account is connected again is not the place it serves from. `federated` is the name of the account
  *  the deployment calls it by. `opening` is what its AI was told since it was last connected, `null` until a call
- *  was made, and the statement for a group where both were. `connectedBy` is `null` for the built-in AI's account
+ *  was made. `connectedBy` is `null` for the built-in AI's account
  *  that a team is given. `endsAt` is when a sign-in or a token that the keyholder holds ends by itself, `null` where
  *  it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's. It
@@ -916,7 +917,8 @@ export const connectAccount: Op<
 > = OPS.connectAccount.op;
 
 /** Takes an account, the caller's password, what they were told of the way and how it is to be connected now, and
- *  replaces what it presents, its settings, limits and place in every list unchanged. A key is waited for in `keyDue`,
+ *  replaces what it presents, its settings, limits and place in every list unchanged. Signed in to in a provider's
+ *  program, it can be lent no more, so its loans end. A key is waited for in `keyDue`,
  *  a place of its own, and what the account presented before serves, if it still does, until `confirmKeyEntered`. Its
  *  AI is told anew how it is used. A session's act. */
 // canon:7gsw18 — Connect an AI
@@ -1182,11 +1184,12 @@ export type PaymentNotTold = "payment_not_told";
 /** The account is not lent to that project. */
 export type NotLent = "not_lent";
 
-/** Takes an API account of the caller's own, a project they have joined, their limit on what it spends there, and
- *  that they were told they pay for their teammates' work; and lends it: it stands last on the project's list and
- *  pays for that project's work, by the limit and by every limit the account has, for as long as the caller is in
- *  the project and the account is on. Any of the project's owners may move it or take it off. Lent again, it takes
- *  the limit given; its place is kept, or, where it was taken off, it is last again. For the lender's own work it
+/** Takes an API account of the caller's own, a project they have joined, their limit on what it spends there, and that
+ *  they were told they pay for their teammates' work; and lends it: it stands last on the project's list and pays for
+ *  that project's work, by the limit and by every limit the account has, for as long as the caller is in the project
+ *  and the account is on. Any of the project's owners may move it or take it off. Lent again, it takes the limit given;
+ *  its place is kept, or, where it was taken off, it is last again. A loan ends by itself once the account may be lent
+ *  no more: it is signed in to in a provider's program, or a list changes its plan's kind. For the lender's own work it
  *  stays their own. Its AI is told anew where it was told that it serves one member. A session's act. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -1251,17 +1254,19 @@ export const orderAccounts: Op<
   "authored"
 > = OPS.orderAccounts.op;
 
-/** The ranking puts one of the team's accounts before a project's, which would move a project's cost to the team. */
+/** The ranking puts one of the team's accounts before a project's, which would move a project's cost to the team. The
+ *  team's that the caller added to their own list is the team's still. */
 // canon:mpg6yx — A member can rank the AI accounts available to them
 export type TeamBeforeProject = "team_before_project";
 
 /** Takes accounts available to the caller, in the order they would have them used, or `null` for the usual one: their
  *  own, the team's, and those of any project they have joined, which count in that project's work alone. It stands for
  *  every act until it is changed, and nobody is asked of it again. A member's own go anywhere, in the order given; the
- *  accounts of one project, or of the team, keep the order their owner declared, whatever is given. One left out, or
- *  connected later, stands where the usual order has it: a project's right after the last of that project's given, or
- *  first of all where none was, so a member who orders their own alone still has the project pay first; and their own
- *  before the team's. A session's act. */
+ *  accounts of one project, or of the team, keep the order their owner declared, whatever is given; and one of others'
+ *  that the caller added to their own list is not their own, so in a project's work it comes after that project's. One
+ *  left out, or connected later, stands where the usual order has it: a project's right after the last of that
+ *  project's given, or first of all where none was, so a member who orders their own alone still has the project pay
+ *  first; and their own before the team's. A session's act. */
 // canon:mpg6yx — A member can rank the AI accounts available to them
 // canon:g9d4dd — A member's own subscription serves only that member
 export const rankAccounts: Op<
@@ -1475,7 +1480,8 @@ export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
 /** The limit is in money, and the account's plan reports none and has no prices, or has them, for any AI the account
- *  serves, in another currency, or another of its limits is in another currency; or, to `choose`, a list taken since
+ *  serves, in another currency, or another of its limits, a loan's among them, or what its plan gives for nothing, is in
+ *  another currency; or, to `choose`, a list taken since
  *  left a limit that stops in that state. A limit in tokens or calls can be set. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type MoneyNotMeasurable = "money_not_measurable";
@@ -1921,7 +1927,7 @@ export const markAttentionSeen: Op<
 /** An AI a team brings itself: its name; its address; the model asked for; the adapter that speaks to it; who hosts
  *  it and who made it, in the administrator's words; the recipient members are told of, which `host` names to them;
  *  what the administrator states of each check and of its prices; and its test, `null` until one finished: the
- *  newest test and its day, and each part by the newest test that rated it, at the marks in force now. It is used
+ *  newest test and its day, and each part by the newest test that could rate it, at the marks in force now. It is used
  *  only for the parts it passed, under every check and choice a listed one is, and says that the team tested it. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
@@ -2035,11 +2041,12 @@ export const startTest: Op<
 export type TestNotKnown = "test_not_known";
 
 /** A test: the AI, who started it and when, its ceiling and the name the team agreed to; how far it is, `stopping`
- *  while the tester has not yet been reached to end it, so that it may still be spending; what it spent, of which
- *  calls under way count as ones whose cost is not known; why it ended before all was asked, or came to nothing;
- *  what its provider's AI was told first and answered, which is no approval, `null` where none was; what it found,
- *  by the marks in force when it ended; why its results are not sealed and so cannot be sent, `null` where they are
- *  or none were found; and whether they went to Civicsmith's service, `null` until an administrator says. */
+ *  while the tester has not yet been reached to end it and to say what became of it, so that it may still be spending;
+ *  what it spent, of which calls under way count as ones whose cost is not known; why it ended before all was asked, or
+ *  came to nothing; what its provider's AI was told first and answered, which is no approval, `null` where none was;
+ *  what it found, by the marks in force when it ended; why its results are not sealed and so cannot be sent, `null`
+ *  where they are or none were found; and whether they went to Civicsmith's service, `null` until an administrator
+ *  says. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -2085,7 +2092,8 @@ export const aiTestHolds: Op<
 > = OPS.aiTestHolds.op;
 
 /** Takes a running test and stops it. Where the tester could not be reached it is `stopping`: the end is asked for
- *  again until it is, and the test goes on meanwhile, to its ceiling at most. An administrator's act. */
+ *  again until it is, and the test goes on meanwhile, to its ceiling at most. One that was over already keeps what it
+ *  found. An administrator's act. */
 export const stopTest: Op<
   { readonly test: AiTestId },
   AiTest,
@@ -2266,11 +2274,13 @@ export type ChooseCode =
   | RecipientNotTold
   | PickNotOpen;
 
-/** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are
- *  who paid for the act so far, or the first; the limit reached, or when the provider's own or the free amount's day
- *  ends; who would pay next, and what the move would add; the recipient to be told of; and, by AI, why each is not
- *  offered. It says neither how much a limit is nor how much of it is used. */
+/** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are who
+ *  paid for the act so far, or the first, with no owner where that is a project hidden from the member since; the limit
+ *  reached, or when the provider's own or the free amount's day ends; who would pay next, and what the move would add;
+ *  the recipient to be told of; and, by AI, why each is not offered. It says neither how much a limit is nor how much
+ *  of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:m8v6tg — A refusal never names a project the caller cannot see
 export type ChooseDetail = {
   readonly account?: AiAccountId;
   readonly payer?: AccountOwner;
@@ -2488,13 +2498,29 @@ export type AccountsForWork = {
 
   /** Takes the call's context and an account its caller may set, on or off, and chooses it for one harmless call that
    *  tests its connection. What is kept from AI does not stop it, since it sends none of the team's material, and
-   *  neither does a provider's limit or an empty credit, which an answer clears. The call, once counted, is what the
-   *  account says it was last tested by. */
+   *  neither does a provider's limit or an empty credit, which an answer clears. Its owner's own limits that stop and
+   *  the built-in AI's free amount hold it as they hold any call. The call, once counted, is what the account says it
+   *  was last tested by. */
   // canon:7gsw18 — Connect an AI
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   readonly chooseToTest: (
     ctx: CallContext,
     account: AiAccountId,
-  ) => Promise<Outcome<Chosen, AccountCode | NotConnected | AccountStopped | NoAiOffered, ChooseDetail>>;
+  ) => Promise<
+    Outcome<
+      Chosen,
+      | AccountCode
+      | NotConnected
+      | AccountStopped
+      | NoAiOffered
+      | LimitReached
+      | FreeAmountUsed
+      | RoomTaken
+      | MoneyNotMeasurable,
+      ChooseDetail
+    >
+  >;
 
   /** Takes the call's context and the steps one act would take, each with how many of it, and answers one estimate for
    *  them all on the accounts that would serve them. It holds nothing. */
@@ -2552,12 +2578,11 @@ export type AccountsForWork = {
 
   /** Takes an open hold, the `connecting` that `credential` answered for the call, and what went wrong, and marks the
    *  account, so the next choice goes by it; what is said of an earlier connecting than the present is not taken of it,
-   *  a model gone aside. A refused credential
-   *  is told to the owners, and serves nothing until connected again; a limit ends at its instant, or after an hour
-   *  where none was stated; an empty credit is told to the owners and lasts until a call is answered, as a connection's
-   *  test is once they added some; a provider down is tried again after a minute; a model gone is not offered by any
-   *  account on the same plan, whoever's, until a newer list is taken or, for a team's own AI, an administrator saves
-   *  it again. A call answered since clears a limit or a fall. */
+   *  a model gone aside. A refused credential is told to the owners, and serves nothing until connected again; a limit
+   *  ends at its instant, or after an hour where none was stated; an empty credit is told to the owners and lasts until
+   *  a call is answered, as a connection's test is once they added some; a provider down is tried again after a minute;
+   *  a model gone is not offered by any account on the same plan, whoever's, until a newer list is taken or, for a
+   *  team's own AI, an administrator saves it again. A call answered since clears a limit or a fall. */
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   readonly trouble: (hold: UseHoldId, connecting: number, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
@@ -2567,12 +2592,13 @@ export type AccountsForWork = {
   readonly end: (hold: UseHoldId) => void;
 
   /** Takes an act's id, and answers what it took so far, by account and AI, for the record of the act and for the
-   *  member whose act it was. */
+   *  member whose act it was; `payer` is `null` where that is a project hidden from that member since. */
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
   readonly costOf: (act: string) => readonly {
     readonly account: AiAccountId;
-    readonly payer: AccountOwner;
+    readonly payer: AccountOwner | null;
     readonly ai: AiId;
     readonly totals: UseTotals;
   }[];

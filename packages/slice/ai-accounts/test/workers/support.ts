@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
 import { type ConnectionName, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
+import type { PassMarks } from "@civicsmith/found-ai-gate";
 import {
   AUTHORITY_PACKAGE,
   type Cover,
@@ -149,6 +150,8 @@ export async function world(
     /** When the copy starts, where it is not when every case does. */
     readonly now?: number;
     readonly sealKey?: unknown;
+    /** The marks in force, where they are not the tests' own for every part. */
+    readonly marks?: PassMarks;
     /** The purposes this package kept secrets for, where a case is of an earlier release. */
     readonly purposes?: readonly SecretPurpose[];
     /** The founder's session, where the copy was set up already and starts again over the same store. */
@@ -326,7 +329,7 @@ export async function world(
         { name: "south", version: 1 },
         { name: "cloud", version: 1 },
       ],
-      marks: MARKS,
+      marks: options.marks ?? MARKS,
       listKeys: [key.line],
       shippedList,
     }),

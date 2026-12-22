@@ -69,8 +69,11 @@ What a contributor must keep:
 - A cost, a token count or a fact nobody stated is never taken as zero or no.
 - No privacy check is required of a team by this code or by the list: a level that says nothing requires nothing.
 - A member's own account serves another member only by a loan that stands (`loanTo`), judged where an account is chosen and again at each call, and by that loan's limit.
+- An account that may be lent no more has its loans ended in the transaction that made it so: a sign-in in a program (`connect.ts`), a list that changes its plan (`takeList`).
+- Whose an account is decides who pays and where a ranking may put it, never the list it stands on.
+- What one step is held to in money is in one currency: an account's limits, its loans' and its plan's free amount.
 - A test the tester cannot be asked of is never taken as over (`followTest`): it may be spending. What it is to do next is its row's state, `running` or `stopping`.
-- What a test measured is kept, and judged at each look by the marks the package was started with, so new marks need no new test.
+- What a test measured is kept, of each part the newest that some marks could judge (`couldRate`), and judged at each look by the marks the package was started with, so new marks need no new test.
 
 ## Dependencies
 

@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { accountToSet, answered } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
 import { catalogNow } from "./catalog.ts";
-import { isMeasurable, isWellFormed, unitOf } from "./limits.ts";
+import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberOf, placeIn } from "./owners.ts";
 import { putChange } from "./settings.ts";
@@ -23,6 +23,11 @@ const lentOf = (row: Row): Lent => ({
   since: row.lent_at as Instant,
   limit: json(row.spends),
 });
+
+/** Whether an account on a plan of a kind, connected in a way, may be lent at all. */
+// canon:g9d4dd — A member's own subscription serves only that member
+const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
+  kind === "pay_per_use" && way !== "program";
 
 /** Whether a member may lend here at all now: they are active and have joined the project. */
 const isThere = (state: AiState, member: Actor, project: ProjectId): boolean =>
@@ -44,6 +49,14 @@ export function loansOf(state: AiState, { account, owner }: Account): readonly L
     .map(lentOf)
     .filter(({ project }) => isThere(state, owner.member, project));
 }
+
+/** The limit of every loan of an account, but one to `besides`; of one whose lender is away and may come back too. */
+export const loanAmounts = (state: AiState, account: C.AiAccountId, besides: string | null): readonly C.Amount[] =>
+  state
+    .rows(sql`SELECT * FROM ${LOAN} WHERE account = ${account} ORDER BY project`)
+    .map(lentOf)
+    .filter(({ project }) => project !== besides)
+    .map(({ limit }) => limit.amount);
 
 /** Whether a member's own account would serve this work as one lent, and so by the loan's limit. */
 export const isLentFor = (
@@ -73,12 +86,13 @@ export async function lendAccount(
   if (!place.ok) return place;
   const held = liveAccount(state, account);
   if (held === null) return refuse("account_absent");
-  // canon:g9d4dd — A member's own subscription serves only that member
-  const isApi = catalog.plan(held.plan)?.kind === "pay_per_use" && held.way !== "program";
-  if (held.owner.kind !== "member" || !isApi) return refuse("not_lendable");
+  if (held.owner.kind !== "member" || !isApi(catalog.plan(held.plan)?.kind, held.way)) return refuse("not_lendable");
   if (!toldTheyPay) return refuse("payment_not_told");
   if (!isWellFormed(limit.amount)) return refuse("limit_malformed");
-  if (!isMeasurable(catalog, held, unitOf(limit.amount))) return refuse("money_not_measurable");
+  // A teammate's step is held to the loan's limit and the account's own together.
+  const beside = [...held.limits.map((one) => one.amount), ...loanAmounts(state, account, project)];
+  if (!isMeasurable(catalog, held, unitOf(limit.amount)) || !isOneCurrency([limit.amount, ...beside]))
+    return refuse("money_not_measurable");
   const owner: C.AccountOwner = { kind: "project", project };
   const isListed = ownersList(state, owner).accounts.some((one) => one.account === account);
   const since = isListed ? (loanTo(state, held, project)?.since ?? state.now()) : state.now();
@@ -124,6 +138,35 @@ export function endLeftLoans(state: AiState, by: Actor): void {
     const held = liveAccount(state, String(row.account));
     if (held === null || loanTo(state, held, row.project as ProjectId) === null)
       state.write(by, (put) => dropLoan(put, String(row.account), String(row.project)));
+  }
+}
+
+/** Ends every loan of an account that may be lent no more, as it is connected another way or its plan changes, and says
+ *  so in its owner's history. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+// canon:g9d4dd — A member's own subscription serves only that member
+export function endUnlendable(
+  state: AiState,
+  put: Put,
+  { account, owner }: Pick<Account, "account" | "owner">,
+  kind: C.ListedPlan["kind"] | undefined,
+  way: C.ConnectWay,
+  by: Actor,
+): void {
+  if (isApi(kind, way)) return;
+  for (const { project } of state.rows(sql`SELECT project FROM ${LOAN} WHERE account = ${account} ORDER BY project`)) {
+    dropLoan(put, account, String(project));
+    putChange(state, put, owner, by, "loan_ended", account, null);
+  }
+}
+
+/** Ends every loan of an account whose plan a list just taken makes no API one. A plan it does not name is left be. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+export function endLoansBy(state: AiState, put: Put, plans: readonly C.ListedPlan[], by: Actor): void {
+  for (const row of state.rows(sql`SELECT DISTINCT account FROM ${LOAN} ORDER BY account`)) {
+    const held = liveAccount(state, String(row.account));
+    const plan = plans.find((one) => one.plan === held?.plan);
+    if (held !== null && plan !== undefined) endUnlendable(state, put, held, plan.kind, held.way, by);
   }
 }
 

@@ -374,9 +374,11 @@ function putRead(state: AiState, put: Put, row: Row, read: TestState | null): vo
     put(
       sql`UPDATE ${OWN_AI_TEST} SET spent = ${JSON.stringify(spent)}, disclosure = ${disclosure === null ? null : JSON.stringify(disclosure)} WHERE test = ${test}`,
     );
-  if (read === null || read.state === "unreachable") {
+  // Asked to stop, one that was over already keeps what it found, so nothing is said of it until it is read.
+  if (read?.state === "unreachable") return;
+  if (read === null) {
     if (isStopped) say("stopped", "stopped");
-    else if (read === null && state.nowMs() - Number(row.made_ms) >= STARTING) say("failed", "test_not_known");
+    else if (state.nowMs() - Number(row.made_ms) >= STARTING) say("failed", "test_not_known");
     return;
   }
   if (read.state === "found") return putFound(state, put, row, read.found);
@@ -385,6 +387,15 @@ function putRead(state: AiState, put: Put, row: Row, read: TestState | null): vo
     put(sql`UPDATE ${OWN_AI_TEST} SET parts_done = ${JSON.stringify(read.partsDone)} WHERE test = ${test}`);
     if (isStopped) say("stopped", "stopped");
   } else say(isStopped || read.because === "stopped" ? "stopped" : "failed", read.because);
+}
+
+/** Whether a test is one that marks can judge a part by, whatever marks are in force now: one cut short, or answered by
+ *  another model, says nothing against what an earlier one found, while one that waits for a mark, or for
+ *  investigating to pass, does. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+function couldRate(state: AiState, part: AiPart, test: NonNullable<OwnMeasured["tried"][AiPart]>): boolean {
+  const { because } = partsOf({ [part]: test }, state.given.marks)[part];
+  return because === null || because === "no_mark" || because === "after_investigating";
 }
 
 function putFound(state: AiState, put: Put, row: Row, found: Extract<TestState, { state: "found" }>["found"]): void {
@@ -410,9 +421,8 @@ function putFound(state: AiState, put: Put, row: Row, found: Extract<TestState, 
     const mine = measured.measure.parts[part];
     if (mine === undefined) continue;
     const next = { measure: { ...measured.measure, parts: { [part]: mine } }, day };
-    // A test cut short, or answered by another model, says nothing against what an earlier one found.
-    const isRated = partsOf({ ...before, [part]: next }, state.given.marks)[part].verdict !== "not_rated";
-    if (isRated || before[part] === undefined) tried[part] = next;
+    const held = before[part];
+    if (held === undefined || couldRate(state, part, next) || !couldRate(state, part, held)) tried[part] = next;
   }
   put(
     sql`UPDATE ${OWN_AI} SET result = ${JSON.stringify({ test, day, tried } satisfies OwnMeasured)} WHERE ai = ${own.ai ?? null}`,

@@ -27,7 +27,7 @@ import {
   stopTest,
   writeCheck,
 } from "../../contract.ts";
-import { found, measured, spent } from "./gate.ts";
+import { found, measured, NO_MARKS, spent } from "./gate.ts";
 import { BUILT_IN, dollars, from, LARGE, MET, PRICES, UNMET } from "./lists.ts";
 import { at, DAY, LIMITS, MINUTE, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
@@ -453,6 +453,68 @@ export const Cases = casesObject({
       const odd = await after(found(measured({ ask: 10 }), { measure: { version: 3 } as never }));
       assert.equal(odd.parts?.ask.verdict, "not_suitable");
     },
+
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+  "tests found before any mark was set are judged once one is, each part by the newest that could rate it": async (
+    state,
+  ) => {
+    const w = await world(state, { marks: NO_MARKS });
+    const { ai } = await saved(w);
+    const over = async (read: ReturnType<typeof found>) => {
+      await started(w, ai);
+      w.tests.reads = read;
+      await w.fire(MINUTE);
+    };
+    const resultIn = async (of: World) => {
+      const { entries } = await of.look(of.fay, aiCatalog, { project: null });
+      const held = entries.find((entry) => entry.ai.ai === ai)?.ai;
+      assert.ok(held !== undefined && "result" in held && held.result !== null);
+      return held.result.parts;
+    };
+    await over(found(measured({ ask: 10, draft: 10 }, 3)));
+    await over(found(measured({ ask: 10, draft: 10, check: 10 })));
+    await over(found(measured({ ask: 1 })));
+    await over(found(measured({ ask: 10, check: 1 }, 3)));
+    const before = await resultIn(w);
+    assert.deepEqual([before.ask.because, before.draft.because, before.check.because], Array(3).fill("no_mark"));
+    const after = await resultIn(await world(state, { session: w.fay }));
+    assert.deepEqual(
+      [after.ask.verdict, after.draft.verdict, after.check.verdict],
+      ["not_suitable", "passes", "passes"],
+    );
+  },
+
+  // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+  "exploring is judged beside the investigating the same test found": async (state) => {
+    const w = await world(state);
+    const own = await saved(w);
+    const after = async (tried: Parameters<typeof measured>[0]) => {
+      await started(w, own.ai);
+      w.tests.reads = found(measured(tried));
+      await w.fire(MINUTE);
+      const { entries } = await w.look(w.fay, aiCatalog, { project: null });
+      const held = entries.find((entry) => entry.ai.ai === own.ai)?.ai;
+      assert.ok(held !== undefined && "result" in held);
+      return [held.result?.parts.investigate.verdict, held.result?.parts.explore.verdict];
+    };
+    assert.deepEqual(await after({ investigate: 1, explore: 1 }), ["not_suitable", "not_suitable"]);
+    assert.deepEqual(await after({ investigate: 10, explore: 10 }), ["passes", "passes"]);
+    assert.deepEqual(await after({ explore: 1 }), ["passes", "not_suitable"]);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "a test over before it was stopped keeps what it found, though the tester did not say so at once": async (state) => {
+    const w = await world(state);
+    const { ai } = await saved(w);
+    const { test } = await started(w, ai);
+    w.tests.reads = { state: "unreachable" };
+    assert.equal((await w.done(w.fay, stopTest, { test })).state, "stopping");
+    w.tests.reads = found(measured({ ask: 10 }));
+    await w.fire(MINUTE);
+    const [over] = await w.look(w.fay, aiTests, {});
+    assert.deepEqual([over?.state, over?.spent, over?.parts?.ask.verdict], ["found", spent, "passes"]);
+  },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   "a test's estimate is of the items its parts ask, at the prices stated": async (state) => {

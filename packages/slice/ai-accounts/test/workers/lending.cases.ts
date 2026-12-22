@@ -7,9 +7,12 @@ import {
   aiAttention,
   aiChanges,
   aiUse,
+  beginSignIn,
   endLoan,
+  finishSignIn,
   type LoanLimit,
   lendAccount,
+  markAttentionSeen,
   myAi,
   type OwnerGiven,
   openingStatement,
@@ -17,18 +20,35 @@ import {
   ownersAi,
   rankAccounts,
   removeAccount,
+  type SignInShown,
+  setLimits,
   switchAccount,
   type UseAsked,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, dollars, from, NORTH, SEAT } from "./lists.ts";
-import { actor, at, DAY, refusedWith, value, world } from "./support.ts";
+import {
+  BUILT_IN,
+  byProgram,
+  CLOUD,
+  dollars,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  NORTH,
+  reached,
+  SEAT,
+  SMALL,
+  withAi,
+  withPlan,
+} from "./lists.ts";
+import { actor, at, DAY, LIMITS, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const calls = (most: number, per: LoanLimit["per"] = "day"): LoanLimit => ({ per, amount: { in: "calls", most } });
 
 /** The harbor project, which ann owns and bob and cyd joined, with bob's account lent to it. */
-async function lent(state: DurableObjectState, limit: LoanLimit = calls(2)) {
-  const w = await world(state);
+async function lent(state: DurableObjectState, limit: LoanLimit = calls(2), list: object = listOf()) {
+  const w = await world(state, { list });
   const [ann, bob, cyd] = [await w.member("ann"), await w.member("bob"), await w.member("cyd")];
   const project = await w.project(ann, "The Harbor");
   await w.join(project, ann, "bob", bob);
@@ -224,6 +244,71 @@ export const Cases = casesObject({
     refusedWith(await ask(ann, "ann"), "no_account");
   },
 
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  // canon:g9d4dd — A member's own subscription serves only that member
+  "a loan ends once the account is signed in to in its provider's program, and by a list that makes its plan a subscription":
+    async (state) => {
+      const ways = ["key", "program"] as const;
+      const list = withPlan(KEYS, { ways, signIn: byProgram("code-pasted") });
+      const { w, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(5), list);
+      value(await lend());
+      const { hold } = value(await ask(cyd, "cyd"));
+      const which = { for: { account }, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
+      const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
+      const { account: signed } = await w.done(bob, finishSignIn, { signIn, code: "c" });
+      assert.deepEqual([signed.way, signed.lentTo], ["program", []]);
+      refusedWith(await lend(), "not_lendable");
+      refusedWith(await ask(cyd, "cyd"), "no_account");
+      for (const by of [cyd, w.scheduler])
+        refusedWith(await w.seam.credential(await w.admit(by), hold), "account_absent");
+      assert.equal(value(await ask(bob, "bob")).account, account);
+      const ended = async () =>
+        (await w.look(bob, aiChanges, { of: OWN, after: null, limit: 20 })).changes.filter(
+          ({ what }) => what === "loan_ended",
+        ).length;
+      assert.equal(await ended(), 1);
+
+      const second = await w.account(bob, OWN, { name: "Another key" });
+      value(await lend({ account: second.account }));
+      assert.deepEqual(await listed(), [second.account]);
+      const next = withPlan(KEYS, { kind: "subscription" }, { ...list, number: list.number + 1 });
+      w.published.list = await w.key.sign(next);
+      await w.later(DAY);
+      await w.fire();
+      const [again, cyds] = [await w.signedIn("bob"), await w.signedIn("cyd")];
+      const { accounts } = await w.look(again, myAi, { project });
+      assert.deepEqual(
+        accounts.map((one) => one.lentTo),
+        [[], []],
+      );
+      refusedWith(await ask(cyds, "cyd"), "no_account");
+    },
+
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "a loan's limit is in one currency with the account's own limits, whichever is set first": async (state) => {
+    const unpriced = { plans: [reached(KEYS)] };
+    const list = withAi(LARGE, unpriced, withAi(SMALL, unpriced, withPlan(KEYS, { money: "reported" })));
+    const { w, ann, bob, account, lend } = await lent(state, calls(5), list);
+    const money = (amount: string, currency: string) =>
+      ({ per: "day", amount: { in: "money", most: { amount, currency } } }) as const;
+    const set = (...limits: readonly LoanLimit[]) => {
+      const whole = { covers: "all", counts: "everyone", does: "stop" } as const;
+      return w.act(bob, setLimits, { account, limits: limits.map((one) => ({ ...whole, ...one })) });
+    };
+    value(await set(money("3", "USD")));
+    refusedWith(await lend({ limit: money("5", "EUR") }), "money_not_measurable");
+    value(await lend({ limit: money("5", "USD") }));
+    refusedWith(await set(money("3", "EUR")), "money_not_measurable");
+    // The loan's own limit is replaced by the one given, and another project's is not.
+    value(await set());
+    value(await lend({ limit: money("5", "EUR") }));
+    const yard = await w.project(ann, "The Yard");
+    await w.join(yard, ann, "bob", bob);
+    refusedWith(await lend({ project: yard, limit: money("5", "USD") }), "money_not_measurable");
+    value(await lend({ project: yard, limit: calls(1) }));
+    value(await set(money("3", "EUR"), calls(9)));
+  },
+
   "an account removed is lent to nobody": async (state) => {
     const { w, bob, cyd, account, lend, ask } = await lent(state);
     value(await lend());
@@ -251,5 +336,42 @@ export const Cases = casesObject({
     assert.equal(await opening(), null);
     const [held] = (await w.look(bob, myAi, { project })).accounts;
     assert.deepEqual([held?.opening?.for, held?.opening?.sent], ["group_of_members", sent]);
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an objection to either statement is told, each once, and neither hides the other": async (state) => {
+    const { w, bob, project, lend, ask } = await lent(state);
+    const { hold } = value(await ask(bob, "bob"));
+    const say = (whom: "one_member" | "group_of_members", reply: string, objected: boolean) =>
+      value(w.seam.count(w.made(hold, { opening: { for: whom, reply, objected } })));
+    const told = async () =>
+      (await w.look(bob, aiAttention, {})).flatMap((one) => (one.about === "objection" ? [one] : []));
+    const shown = async () => (await w.look(bob, myAi, { project })).accounts[0]?.opening;
+    say("one_member", "Not for one.", true);
+    value(await lend());
+    say("group_of_members", "Fine", false);
+    const first = await told();
+    assert.deepEqual(
+      first.map(({ opening }) => [opening.for, opening.objected, opening.reply]),
+      [["one_member", true, "Not for one."]],
+    );
+    assert.deepEqual([(await shown())?.for, (await shown())?.objected], ["one_member", true]);
+    assert.equal(value(await w.seam.credential(await w.admit(bob), hold)).opening, null);
+    await w.done(bob, markAttentionSeen, { items: first.map(({ item }) => item) });
+    assert.deepEqual(await told(), []);
+    say("group_of_members", "Not for a group.", true);
+    assert.deepEqual(
+      (await told()).map(({ opening }) => [opening.for, opening.reply]),
+      [["group_of_members", "Not for a group."]],
+    );
+    assert.equal((await shown())?.reply, "Not for a group.");
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "the statement for a group is so of an account one person connected and lends, and of one made a second time": () => {
+    const statement = openingStatement("group_of_members");
+    assert.match(statement, /connected for their use, or one of them connected it/);
+    assert.match(statement, /and again if the account later comes to serve more people/);
+    assert.doesNotMatch(statement, /made once/);
   },
 });

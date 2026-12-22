@@ -122,3 +122,13 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
 
 /** Whether a project is, or must be taken to be, hidden. */
 export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
+
+/** An owner as a member may be told of one, or `null` where it is a project hidden from them; for no member's work, any
+ *  hidden one. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export const namedTo = (state: AiState, member: Actor | null, owner: AccountOwner): AccountOwner | null =>
+  owner.kind !== "project" ||
+  !isHidden(state, owner.project) ||
+  (member !== null && state.given.joined(owner.project, member) === true)
+    ? owner
+    : null;

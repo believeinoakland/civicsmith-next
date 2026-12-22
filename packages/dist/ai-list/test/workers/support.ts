@@ -201,14 +201,11 @@ export function own(run: string, { parts, version, ...given }: Changed = {}): Re
 
 /** Marks for the tests alone: a part passes at eight in ten in all it needs, and `explore` has no mark. */
 const AT_EIGHTY: Mark = { atLeast: 80, by: "share" };
+export const allAtEighty = (part: AiPart): { readonly [A in Ability]?: Mark } =>
+  Object.fromEntries(Object.keys(PART_NEEDS[part]).map((ability) => [ability, AT_EIGHTY]));
 export const MARKS: PassMarks = {
   version: "marks of the tests",
-  gate: Object.fromEntries(
-    AI_PARTS.filter((part) => part !== "explore").map((part) => [
-      part,
-      Object.fromEntries(Object.keys(PART_NEEDS[part]).map((ability) => [ability, AT_EIGHTY])),
-    ]),
-  ),
+  gate: Object.fromEntries(AI_PARTS.filter((part) => part !== "explore").map((part) => [part, allAtEighty(part)])),
   matters: { draft: { grounding: AT_EIGHTY } },
 };
 
@@ -239,7 +236,7 @@ export type Bench = {
 
 export async function bench(
   state: DurableObjectState,
-  given: { readonly hasKey?: boolean; readonly isShipped?: boolean } = {},
+  given: { readonly hasKey?: boolean; readonly isShipped?: boolean; readonly marks?: PassMarks } = {},
 ): Promise<Bench> {
   const key = await listKeyOf(await keyFile());
   assert.ok(key !== null);
@@ -280,7 +277,7 @@ export async function bench(
     },
     key: given.hasKey === false ? "list_key_absent" : key,
     shippedKeys: given.isShipped === true ? [`${key.line} list`] : [],
-    marks: MARKS,
+    marks: given.marks ?? MARKS,
     tellBob: async (mark) => {
       const { onTell, hears } = world;
       world.onTell = null;
@@ -331,8 +328,8 @@ export async function bench(
 }
 
 /** The service with its facts set and North Large admitted by Bob. */
-export async function listing(state: DurableObjectState): Promise<Bench> {
-  const made = await bench(state);
+export async function listing(state: DurableObjectState, marks: PassMarks = MARKS): Promise<Bench> {
+  const made = await bench(state, { marks });
   value(await made.keeper.setFacts(facts()));
   value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
   return made;

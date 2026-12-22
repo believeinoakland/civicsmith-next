@@ -47,13 +47,20 @@ function currencies(catalog: Catalog, held: Account): ReadonlySet<string> {
   return found;
 }
 
+/** Whether amounts are in one currency, or none is money: a step is held to one sum, and two are never added. */
+export const isOneCurrency = (amounts: readonly C.Amount[]): boolean =>
+  new Set(amounts.flatMap((amount) => (amount.in === "money" ? [amount.most.currency] : []))).size <= 1;
+
 /** Whether what an account spends can be told in a currency: its AIs' prices are all in it, or none has a price and its
- *  plan reports what each call cost. One AI priced in another would have its amounts held and shown as this one's. */
+ *  plan reports what each call cost; and what the plan gives for nothing is in no other. One AI priced in another would
+ *  have its amounts held and shown as this one's. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export function isMeasurable(catalog: Catalog, held: Account, unit: Unit): boolean {
   if (typeof unit === "string") return true;
   const plan = catalog.plan(held.plan);
   if (plan === null || plan.money === "none") return false;
+  const free = plan.freeEachDay;
+  if (free?.known === true && free.value.currency !== unit.currency) return false;
   const priced = currencies(catalog, held);
   return priced.size === 0 ? plan.money === "reported" : priced.size === 1 && priced.has(unit.currency);
 }

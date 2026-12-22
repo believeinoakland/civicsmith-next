@@ -24,14 +24,20 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
   const own: C.AccountOwner | null = member === null ? null : { kind: "member", member };
   const levels: readonly C.AccountOwner[] =
     own === null ? [TEAM] : [...(project === null ? [] : [{ kind: "project", project } as const]), own, TEAM];
-  // One that stands on two lists counts on the first.
+  const ranking = own === null ? null : (setting(state, own, "ranking")?.value ?? null);
+  // One that stands on two lists counts on the first; but in a ranking the team's, added to a member's own list, is the
+  // team's still, for whose an account is says who pays.
   const taken = new Set<string>();
   const groups = levels.map((owner) =>
     ownersList(state, owner).accounts.filter(
-      (held) => held.wasEverOn && isTheirs(held, owner, member) && !taken.has(held.account) && taken.add(held.account),
+      (held) =>
+        held.wasEverOn &&
+        isTheirs(held, owner, member) &&
+        (ranking === null || owner.kind !== "member" || held.owner.kind !== "team") &&
+        !taken.has(held.account) &&
+        taken.add(held.account),
     ),
   );
-  const ranking = own === null ? null : (setting(state, own, "ranking")?.value ?? null);
   if (own === null || ranking === null) return groups.flat();
 
   // The ranking says when each of the member's own is used, and when the turn is a project's or the team's; which of
@@ -52,9 +58,11 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
     if (ranking.includes(turn.held.account)) continue;
     turns.splice(placeFor(turn.level), 0, turn);
   }
-  // Taken in the usual order, the team's stand after the project's wherever the ranking has a turn of either.
-  const others = all.filter(({ level }) => level !== mine)[Symbol.iterator]();
-  return turns.map((turn) => (turn.level === mine ? turn : (others.next().value ?? turn)).held);
+  // Taken in the usual order, others' stand after the project's wherever the ranking has a turn of either: the team's,
+  // and another project's that the member added to their own list.
+  const isMine = ({ held }: Turn): boolean => sameOwner(held.owner, own);
+  const others = all.filter((turn) => !isMine(turn))[Symbol.iterator]();
+  return turns.map((turn) => (isMine(turn) ? turn : (others.next().value ?? turn)).held);
 }
 
 /** Whether an account on an owner's list counts there for a member's work. One lent to a project is still the lender's
@@ -63,12 +71,16 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
 const isTheirs = (held: Account, on: C.AccountOwner, member: Actor | null): boolean =>
   held.owner.kind !== "member" || on.kind !== "project" || (held.owner.member !== member && held.isOn);
 
-/** Whose an account counts as in a member's ranking, or `null` where it is not available to them. */
+/** Whose an account counts as in a member's ranking, or `null` where it is not available to them. Whose it is decides,
+ *  and not the list it stands on, since a member does not pay for one of others' that they added to their own. */
+// canon:mpg6yx — A member can rank the AI accounts available to them
 function standsAs(state: AiState, member: Actor, account: C.AiAccountId): "own" | "project" | "team" | null {
-  if (liveAccount(state, account) === null) return null;
-  const isOn = (owner: C.AccountOwner) => ownersList(state, owner).accounts.some((held) => held.account === account);
-  if (isOn({ kind: "member", member })) return "own";
-  if (isOn(TEAM)) return "team";
+  const held = liveAccount(state, account);
+  if (held === null) return null;
+  if (sameOwner(held.owner, { kind: "member", member })) return "own";
+  const isOn = (owner: C.AccountOwner) => ownersList(state, owner).accounts.some((one) => one.account === account);
+  if (held.owner.kind === "team") return isOn(TEAM) ? "team" : null;
+  if (isOn({ kind: "member", member })) return "project";
   const lists = state.rows(sql`SELECT owner FROM ${LISTED} WHERE account = ${account}`);
   const isTheirs = lists.some((row) => {
     const owner = ownerOf(String(row.owner));

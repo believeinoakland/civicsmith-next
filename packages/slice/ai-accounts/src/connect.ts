@@ -11,9 +11,9 @@ import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmi
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
-import { ACCOUNT_NAME_MAX, type Catalog, catalogNow, hasEnded } from "./catalog.ts";
+import { ACCOUNT_NAME_MAX, Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
-import { dropLoansOf } from "./loans.ts";
+import { dropLoansOf, endUnlendable } from "./loans.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   type Ended,
@@ -194,8 +194,11 @@ async function replaced(
   also: (put: Put) => void = () => undefined,
   what: "reconnected" | "key_entered" = "reconnected",
 ): Promise<{ readonly account: C.AiAccount; readonly before: C.AtProvider }> {
+  const kind = new Catalog(state).plan(held.plan)?.kind;
   change(state, ctx, held, what, { way: presents.way }, (put) => {
     putPresents(state, put, held.account, presents, ctx.caller);
+    // A key still to be entered changes nothing yet.
+    if (!("due" in presents)) endUnlendable(state, put, held, kind, presents.way, ctx.caller);
     putTold(state, put, ctx.caller, told);
     also(put);
   });

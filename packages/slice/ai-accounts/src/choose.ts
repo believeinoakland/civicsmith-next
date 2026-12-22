@@ -17,7 +17,7 @@ import { isLentFor, loanTo } from "./loans.ts";
 import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSession, keyOf, memberOf, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
+import { isSession, keyOf, memberOf, namedTo, ownerOf, ownersNow, placeIn, placeOf, sameOwner } from "./owners.ts";
 import { sequenceFor } from "./ranking.ts";
 import { keptNow, setting } from "./settings.ts";
 import { said, whole } from "./shapes.ts";
@@ -130,7 +130,7 @@ function pays(held: Account, { part, use }: Work): boolean {
 
 /** The room a step may take within what the limits that stop leave, or which limit leaves none. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-function roomFor(
+export function roomFor(
   { state, catalog, days }: Bench,
   held: Account,
   view: AiView,
@@ -271,18 +271,21 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
   // Who paid for the act so far, or who pays first where nothing of it was done yet.
   const from = before ?? first;
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if (!sameOwner(held.owner, from.owner) && !agreed.some((owner) => sameOwner(owner, held.owner)))
+  if (!sameOwner(held.owner, from.owner) && !agreed.some((owner) => sameOwner(owner, held.owner))) {
+    // canon:m8v6tg — A refusal never names a project the caller cannot see
+    const payer = namedTo(state, work.member, from.owner);
     return {
       ok: false,
       code: "payer_not_agreed",
       account: from.account,
-      payer: from.owner,
+      ...(payer === null ? {} : { payer }),
       next: {
         account: held.account,
         payer: held.owner,
         adds: estimateFor(state, catalog, view, held.plan, work.part),
       },
     };
+  }
   if (!isTold(state, work, held.owner, view.recipient))
     return {
       ok: false,

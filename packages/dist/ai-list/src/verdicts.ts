@@ -19,7 +19,13 @@ type Tried = Pick<Test, "measure" | "day">;
 export const NOT_TESTED: Results = partResultsApart({}, { version: "", gate: {}, matters: {} });
 
 export const isPass = ({ verdict }: PartResult): boolean => verdict === "passes" || verdict === "passes_with_limits";
-const isRated = (result: PartResult): boolean => isPass(result) || result.verdict === "not_suitable";
+/** Whether a test rated a part, judged by it alone. An exploring pass did, though it stands only beside
+ *  investigating's. */
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+const rated = (part: AiPart, test: PartTried, marks: PassMarks): boolean => {
+  const { verdict, because } = partResultsApart({ [part]: test }, marks)[part];
+  return verdict !== "not_rated" || because === "after_investigating";
+};
 
 const of =
   (source: Measure["source"], part: AiPart) =>
@@ -33,19 +39,16 @@ function chosen<T extends Tried>(
   tests: readonly T[],
   marks: PassMarks,
 ): { readonly [P in AiPart]?: PartTried & { readonly test: T } } {
-  const pick = (part: AiPart, beside: { readonly investigate?: PartTried } = {}) => {
+  const pick = (part: AiPart) => {
     const matters = tests.find(of("public_matters", part))?.measure ?? null;
     const all = tests
       .filter(of("invented", part))
       .map((test) => ({ test, measure: test.measure, day: test.day, matters }));
-    return all.find((one) => isRated(partResultsApart({ ...beside, [part]: one }, marks)[part])) ?? all[0];
+    return all.find((one) => rated(part, one, marks)) ?? all[0];
   };
-  const investigate = pick("investigate");
-  // Exploring is rated only beside investigating.
-  const beside = investigate === undefined ? {} : { investigate };
   return Object.fromEntries(
     AI_PARTS.flatMap((part) => {
-      const one = part === "investigate" ? investigate : pick(part, part === "explore" ? beside : {});
+      const one = pick(part);
       return one === undefined ? [] : [[part, one]];
     }),
   );
@@ -57,7 +60,8 @@ function chosen<T extends Tried>(
 export const ownVerdicts = (tests: readonly Tried[], marks: PassMarks): Results =>
   partResultsApart(chosen(tests, marks), marks);
 
-/** The parts that passed by the tests before and are not suitable since, each with the newest test, which found it so. */
+/** The parts that passed by the tests before and are not suitable since, each with the newest test, by which they
+ *  are not. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 export function failedParts(
   tests: readonly Test[],
@@ -69,7 +73,7 @@ export function failedParts(
     const spoke = tests.filter(
       (test) =>
         of("public_matters", part)(test) ||
-        (of("invented", part)(test) && isRated(partResultsApart({ [part]: { ...test, matters: null } }, marks)[part])),
+        (of("invented", part)(test) && rated(part, { ...test, matters: null }, marks)),
     );
     const [by, before] = spoke;
     if (by === undefined || before === undefined) return [];

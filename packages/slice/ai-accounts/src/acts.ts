@@ -11,7 +11,8 @@ import { catalogNow, giveBuiltIn } from "./catalog.ts";
 import { isWarningAccepted } from "./choose.ts";
 import { putTold } from "./connect.ts";
 import { daysFor } from "./days.ts";
-import { isMeasurable, isWellFormed, isWhole, limitKey, standingsOf, unitOf } from "./limits.ts";
+import { isMeasurable, isOneCurrency, isWellFormed, isWhole, limitKey, standingsOf, unitOf } from "./limits.ts";
+import { loanAmounts } from "./loans.ts";
 import { allowedAt } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden, isSession, keyOf, maySet, notAdministrator, placeIn, sameOwner, TEAM } from "./owners.ts";
@@ -256,12 +257,9 @@ export async function setLimits(
   if (!held.ok) return held;
   if (!limits.every(({ amount }) => isWellFormed(amount))) return refuse("limit_malformed");
   if (new Set(limits.map(limitKey)).size !== limits.length) return refuse("limits_alike");
-  const units = limits.map((limit) => unitOf(limit.amount)).filter((unit) => typeof unit !== "string");
-  // A step is held to one sum of money, and two currencies are never added, so one account's limits are in one.
-  if (
-    new Set(units.map((unit) => unit.currency)).size > 1 ||
-    !units.every((unit) => isMeasurable(catalog, held.value, unit))
-  )
+  // A teammate's step is held to a loan's limit beside these.
+  const amounts = [...limits.map((limit) => limit.amount), ...loanAmounts(state, account, null)];
+  if (!isOneCurrency(amounts) || !limits.every((limit) => isMeasurable(catalog, held.value, unitOf(limit.amount))))
     return refuse("money_not_measurable");
   change(state, ctx, held.value, "limits_set", { limits }, (put) =>
     put(sql`UPDATE ${ACCOUNT} SET limits = ${JSON.stringify(limits)} WHERE account = ${account}`),
