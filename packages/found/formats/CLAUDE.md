@@ -32,7 +32,6 @@ Two halves.
 - `src/cursor.ts`: `FORM` changes with any change to what a cursor keeps or to how a document is cut into units.
 - `src/office/`: parts read in pieces and scanned (`scan.ts` reads what a damaged part still holds; `src/xml.ts` is strict, for a workbook's cells), relationships, links, properties, what can act. A part that ends with its root element open is stated by `scanPart`. What a reader keeps is counted in a `Gathered` for each section, so a document read in pieces is refused where one read at once is; what a structure holds together is counted together.
 
-
 ## The readers
 
 - `src/docx/`: one pass over any Word part (`story.ts`), then the parts beside the body, the styles that make headings, tables and links. `src/pptx/`: `deck.ts` finds the slides in declared order and what hangs on each; a slide is scanned once, its text boxes and hidden shapes given with it.
