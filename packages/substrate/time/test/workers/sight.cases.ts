@@ -6,8 +6,7 @@ import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, judge } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  addParticipant,
+import { addParticipant,
   aliasAct,
   attest,
   chooseGoverning,
@@ -23,8 +22,7 @@ import {
   sequence,
   setStatus,
   setWhere,
-  splitEvent,
-} from "../../contract.ts";
+  splitEvent, timeline } from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -77,6 +75,40 @@ const MEETINGS = {
 } as const;
 
 export const Cases = casesObject({
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "the larger event an event was held within is shown only to a call that may see the attestation stating it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const session = await event(w, "meeting", "2026-11-01");
+    const first = await datedFact(w, document(w, true), "2026-11-01", "meeting", "B", 1);
+    const vote = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: { datedFact: first.id, passage: null },
+      where: null,
+      concerns: [],
+      within: session.id,
+    });
+    await wrote(w, attest, { event: vote.id, attestation: testimony("I was there.", "2026-11-01") });
+    const larger = async (ctx: CallContext) => value(await act(w, readEvent, { event: vote.id }, ctx)).within;
+    assert.deepEqual([await larger(w.ctx.ann), await larger(w.ctx.bo)], [session.id, null]);
+    const around = async (ctx: CallContext) =>
+      value(
+        await act(w, timeline, { over: [session.id], from: null, to: null, limit: 10 }, ctx),
+      ).whatTheyDid.map((one) => one.id as string);
+    assert.deepEqual([...(await around(w.ctx.ann))].sort(), [session.id, vote.id].sort());
+    assert.deepEqual(await around(w.ctx.bo), [session.id]);
+    // A relation Bo may see states it to him too.
+    const link = { from: vote.id, to: session.id, kind: "within", attestation: testimony("The clerk said so.") };
+    await wrote(w, relateEvents, link);
+    assert.equal(await larger(w.ctx.bo), session.id);
+    // Found to be one event, it lies in none: never in itself.
+    const merged = await wrote(w, mergeEvents, { keep: vote.id, absorb: session.id, reason: "One and the same." });
+    assert.equal(merged.event.within, null);
+  },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
   "every act on an event the call may not see is refused as unknown, and writes nothing": async (s) => {

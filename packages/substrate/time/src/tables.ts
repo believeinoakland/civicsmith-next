@@ -38,7 +38,7 @@ export const DATED_FACT = table(
   ]),
 );
 
-/** Every event: its id, kind, the event it is within, the event it was absorbed into (`null` while it stands), who held
+/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the event it was absorbed into (`null` while it stands), who held
  *  it and when. Its status and where are statements (`STATED`), its when derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
@@ -48,7 +48,7 @@ export const EVENT = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, within_by TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
   ]),
 );

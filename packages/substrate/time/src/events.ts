@@ -468,12 +468,17 @@ export function linkedEvents(
   return [...new Set(linked)].sort();
 }
 
-/** The larger event an event is within, as the call may see it: the event's own `within` (held with the event) where
- *  the call may see that event, else the latest standing `within` relation whose attestation the call may see;
- *  `null` where neither is. */
+/** The larger event an event is within, as the call may see it: the one held with the event, where the call may see both
+ *  that event and the attestation stating that this one lies in it; else the latest standing `within` relation whose
+ *  attestation the call may see; `null` where neither is. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function withinSeen(state: TimeState, ctx: CallContext, id: EventId, held: string | null): EventId | null {
-  if (held !== null && seenStanding(state, ctx, held) !== null) return held as EventId;
+function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
+  const [own] = state
+    .rows(
+      sql`SELECT e.within, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.id = ${id} AND e.within IS NOT NULL`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row) && seenStanding(state, ctx, row.within) !== null);
+  if (own !== undefined) return text(own.within) as EventId;
   const [inside] = state
     .rows(
       sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY r.seq DESC`,
@@ -482,11 +487,15 @@ function withinSeen(state: TimeState, ctx: CallContext, id: EventId, held: strin
   return inside === undefined ? null : (text(inside.to_event) as EventId);
 }
 
-/** The standing events said to be within an event: those held within it, and those a standing `within` relation
- *  places in it through an attestation the call may see; each once, in id order. */
+/** The standing events said to be within an event through an attestation the call may see: those held within it, and
+ *  those a standing `within` relation places in it; each once, in id order. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId): readonly EventId[] {
-  const held = state.rows(sql`SELECT id AS event FROM ${EVENT} WHERE within = ${event} AND absorbed_into IS NULL`);
+  const held = state
+    .rows(
+      sql`SELECT e.id AS event, a.form, a.passage, f.document AS fact_document FROM ${EVENT} e JOIN ${ATTESTATION} a ON a.id = e.within_by LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.within = ${event} AND e.absorbed_into IS NULL`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row));
   const related = state
     .rows(
       sql`SELECT r.from_event AS event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.to_event = ${event} AND r.kind = 'within' AND r.withdrawn_at IS NULL`,
@@ -548,7 +557,7 @@ export function eventView(
     .filter((part) => seen.has(text(part.attestation)))
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
-  const within = withinSeen(state, ctx, id, textOrNull(row.within));
+  const within = withinSeen(state, ctx, id);
   const status = statedSeen(state, ctx, id, "status");
   const where = statedSeen(state, ctx, id, "place");
   const aliases = [
@@ -563,7 +572,7 @@ export function eventView(
     where: where === null ? null : json<Where>(where),
     participants,
     concerns,
-    within: within === null ? null : (within as EventId),
+    within,
     attestations: rows.map((att) => attestationOf(att, governing)),
     aliases,
   };
@@ -577,17 +586,17 @@ export const isEventStatus = (value: string): value is EventStatus =>
 export const isRole = (value: string): value is Role => (ROLES as readonly string[]).includes(value);
 
 /** Holds a new event row in the transaction, its when rebuilt; returns its id. */
-export function holdEventRow(
-  state: TimeState,
-  tx: Transaction,
-  ctx: CallContext,
-  event: { readonly kind: EventKind; readonly within: EventId | null },
-  id: EventId,
-): void {
+export function holdEventRow(state: TimeState, tx: Transaction, ctx: CallContext, kind: EventKind, id: EventId): void {
   runIn(
     tx,
-    sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) VALUES (${id}, ${event.kind}, ${event.within}, ${null}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) VALUES (${id}, ${kind}, ${null}, ${ctx.caller}, ${state.now()})`,
   );
+}
+
+/** Holds the larger event an event is within, as the attestation states it, in place of the one held before. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function holdWithin(tx: Transaction, event: EventId, larger: EventId, attestation: string): void {
+  runIn(tx, sql`UPDATE ${EVENT} SET within = ${larger}, within_by = ${attestation} WHERE id = ${event}`);
 }
 
 /** Records what an attestation states of an event, its status, its where or both, as the latest statement of each. */

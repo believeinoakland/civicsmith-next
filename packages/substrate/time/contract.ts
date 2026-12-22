@@ -598,8 +598,8 @@ export type EventRelation = {
 
 /** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
  *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
- *  within, as the call may see it (held with the event where it sees that event, else by a `within` relation through
- *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. Its status and
+ *  within, as the call may see it (held with the event, where it sees that event and the attestation stating it, else
+ *  by a `within` relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. Its status and
  *  where are the latest an attestation the call may see states: a status only hidden attestations state is `null`,
  *  undetermined, and such a where reads as not known. */
 // canon:gg86z4 — Event
@@ -637,8 +637,8 @@ export type SplitEmpty = "split_empty";
 export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
 
 /** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it
- *  took place (or `null`), what the event concerns and the event it is within (or `null`), and holds the event as the
- *  member's act. No event is created only to join two readings or to stand for an aggregate. */
+ *  took place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation
+ *  states them, and holds the event as the member's act. No event is created only to join two readings or to stand for an aggregate. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export const holdEvent: Op<

@@ -48,6 +48,7 @@ import {
   holdAttestation,
   holdEventRow,
   holdStated,
+  holdWithin,
   hypothesisFence,
   isEventKind,
   isEventStatus,
@@ -194,8 +195,9 @@ export function holdEventNow(
   if (fence !== null) return fence;
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
-    holdEventRow(state, tx, ctx, { kind, within }, id);
+    holdEventRow(state, tx, ctx, kind, id);
     const first = holdAttestation(state, tx, ctx, id, attestation, unchecked);
+    if (within !== null) holdWithin(tx, id, within, first);
     holdStated(state, tx, ctx, id, first, { status, place: where });
     addConcerns(tx, id, first, concerns);
     rebuildWhen(state, tx, id);
@@ -594,6 +596,7 @@ export async function mergeEventsRun(
       sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
     );
     runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
+    runIn(tx, sql`UPDATE ${EVENT} SET within = NULL, within_by = NULL WHERE id = ${keep} AND within = ${absorb}`);
     runIn(tx, sql`UPDATE ${EVENT} SET within = ${keep} WHERE within = ${absorb}`);
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
@@ -651,7 +654,7 @@ export async function splitEventRun(
     const now = state.now();
     runIn(
       tx,
-      sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) SELECT ${id}, kind, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+      sql`INSERT INTO ${EVENT} (id, kind, within, within_by, absorbed_into, author, made_at) SELECT ${id}, kind, within, within_by, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
     );
     runIn(
       tx,
