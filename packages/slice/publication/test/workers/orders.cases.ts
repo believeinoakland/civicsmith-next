@@ -567,6 +567,36 @@ export const Cases = casesObject({
     assert.equal(anyFindingWithheld(w.publication), false);
   },
 
+  "an order over a whole edition, or its text, withholds what the next edition, already published, says of it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of, { title: "The first title" }));
+    w.clock.advance(1_000);
+    await publish(w, revised(w, of, { title: "The second title" }));
+    assert.ok((await shown(w)).includes("The first title"));
+    const second = () => value(publishedEdition(w.publication, at(of, 2)));
+    const paths = ["title", "findings[0].claim", "findings[0].role", "findings[0].strength"];
+    const parts: OrderedPart[] = [{ part: "edition" }, { part: "file", edition: 1, path: "case.md" }];
+    for (const [i, part] of parts.entries()) {
+      const by = { case: of, entry: await place(w, of, order("remove", [part])) };
+      const { document: its, standing } = second();
+      assert.equal(its.shown, "in_part");
+      assert.deepEqual(
+        standing.withheld.map((one) => [one.at, one.by]),
+        paths.map((path) => [`previous.${path}`, by]),
+      );
+      assert.equal(standing.stamps.length, i + 1);
+      const during = await shown(w);
+      assert.ok(!during.includes("The first title"));
+      assert.ok(during.includes("The second title"));
+      await place(w, of, unseal(by.entry));
+      assert.equal(second().document.shown, "whole");
+    }
+  },
+
   "an order over one file, by its path, is over that file; over a signed text, over all it says": async (
     state,
     env,

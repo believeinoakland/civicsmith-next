@@ -731,7 +731,8 @@ export type EntryDay = string;
  *  withholds it, from its own commit until it is ended, wherever the published record has it, in other editions and
  *  other cases too:
  *
- *  - `edition`: each edition its entry concerns, whole. What another edition carries or says as well stays there;
+ *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
+ *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
  *  - `material`: one document or observation, by its capture's digest: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, and each sentence that cites it, or a leg on it, and quotes it; and each table or figure a
@@ -739,7 +740,8 @@ export type EntryDay = string;
  *    results are its own, and are named as a part of their own. The words so withheld are withheld too wherever they
  *    are the whole of a field, as a `field`'s are, but for what the case's list of documents says of it (its title,
  *    where it came from, whose hands it was in), which may be as true of another document;
- *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text;
+ *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text,
+ *    and what the next edition says of it goes with it, as an `edition`'s does;
  *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
  *    writes one. Where it holds words somebody wrote, the same words are withheld wherever they are the whole of a
  *    field: a claim stated in the next edition, in what that edition says of this one, in another case that names the

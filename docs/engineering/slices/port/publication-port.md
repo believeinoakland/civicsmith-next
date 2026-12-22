@@ -68,7 +68,7 @@ Answers still awaited elsewhere that would change this package: destroying a fil
 
 ## Fixes
 
-22 December 2026, after the blind verification (`publication-verify.md`). 11 fixed; V9 and V12 are not, and wait on the coordinator. Every finding was checked against the canon and the contract. The tests of `slice/publication` (63) and `kernel/store` pass.
+22 December 2026, after the blind verification (`publication-verify.md`). 11 fixed here; V9 was fixed and V12 decided when the branch was integrated (`integration-slices-pub.md`). Every finding was checked against the canon and the contract. The tests of `slice/publication` (63) and `kernel/store` pass.
 
 | Finding | Result | Why |
 |---|---|---|

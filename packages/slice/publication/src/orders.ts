@@ -70,6 +70,10 @@ export function reachOf(
     return last.document;
   };
 
+  const isPublished = (ref: EditionRef): boolean =>
+    kernel.one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${ref.case} AND edition = ${ref.edition}`) !==
+    null;
+
   /** A field, with each file that says what it says. */
   const field = (ref: EditionRef, at: string): void => {
     const document = documentOf(ref);
@@ -138,10 +142,7 @@ export function reachOf(
     }
     for (const at of paths) field(ref, at);
     const next = { case: of, edition: edition + 1 };
-    if (
-      restated.length > 0 &&
-      kernel.one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${next.edition}`) !== null
-    ) {
+    if (restated.length > 0 && isPublished(next)) {
       const stated = documentOf(next).previous?.findings ?? [];
       // One already said to be withheld says no more than that.
       for (const { inquiry, at, of: said } of restated)
@@ -152,9 +153,27 @@ export function reachOf(
     sameWords(words);
   };
 
+  /** What the next edition says of one withheld whole, which is that one's own words again. */
+  const saidByTheNext = (edition: number): void => {
+    const next = { case: of, edition: edition + 1 };
+    if (!isPublished(next)) return;
+    const stated = documentOf(next).previous;
+    if (stated === null) throw new Error("publication: a later edition does not state the one before it");
+    const said: (readonly [string, unknown])[] = [["title", stated.title]];
+    for (const [i, { claim, role, strength }] of stated.findings.entries())
+      for (const [name, given] of Object.entries({ claim, role, strength }))
+        said.push([`findings[${i}].${name}`, given]);
+    // One already said to be withheld says no more than that.
+    for (const [at, given] of said)
+      if (!(typeof given === "object" && given !== null && "withheldBy" in given)) field(next, `previous.${at}`);
+  };
+
   switch (part.part) {
     case "edition":
-      for (const edition of concerned) reach({ reached: "edition", in: { case: of, edition } }, true);
+      for (const edition of concerned) {
+        reach({ reached: "edition", in: { case: of, edition } }, true);
+        if (!concerned.includes(edition + 1)) saidByTheNext(edition);
+      }
       break;
     case "material": {
       const { material } = part;
@@ -198,6 +217,7 @@ export function reachOf(
       const ref = { case: of, edition: part.edition };
       if (entry.is === "case_document" || entry.is === "complete_edition") {
         reach({ reached: "text", in: ref }, true);
+        saidByTheNext(part.edition);
         break;
       }
       const digest = text(file, "sha256") as Sha256Hex;
