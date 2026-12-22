@@ -1,11 +1,12 @@
-// The program's entry, read by the bundler alone. It has five doors. The main program reaches `MainProgram` through its
-// binding, the AI tester `Tester` through its own, the program host `ProgramSignIns`, and a program in one of its
-// containers `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default
-// export, which takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each
-// test's key, `Place` that of each place in the gateway's store, and `ProgramSignIn` that of each sign-in in a
-// provider's own program.
+// The program's entry, read by the bundler alone. It has five doors. The main program reaches `MainProgram` and
+// `Programs` through its bindings, the AI tester `Tester` through its own, and a provider's own program in its container
+// `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default export, which
+// takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each test's key, and
+// `Place` that of each place in the gateway's store. A sign-in in a provider's own program has two: `ProgramSignIn` keeps
+// it, and `ProgramContainer` has the container the program runs in.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import { answerPrograms, type ProgramRun, programRun } from "@civicsmith/fleet-provider-programs";
 import type {
   ConnectionName,
   ProgramSignInName,
@@ -28,8 +29,9 @@ import type {
   TestKeyObject,
 } from "./deps.ts";
 import { placeOver } from "./key-store.ts";
+import { machineOf } from "./machine.ts";
 import { answerMainProgram } from "./main-program.ts";
-import { answerProgram, answerProgramHost } from "./program-door.ts";
+import { answerProgram, keepingOver } from "./program-door.ts";
 import { programSignInOver } from "./program-sign-in.ts";
 import { providers } from "./providers.ts";
 import type { Bytes } from "./seal.ts";
@@ -44,8 +46,20 @@ export type Env = GivenSettings & {
   readonly TEST_KEYS?: DurableObjectNamespace<TestKey>;
   readonly PLACES?: DurableObjectNamespace<Place>;
   readonly PROGRAM_SIGN_INS?: DurableObjectNamespace<ProgramSignIn>;
+  readonly PROGRAM_CONTAINERS?: DurableObjectNamespace<ProgramContainer>;
+  /** The providers' own programs whose images were installed, as a JSON object of each one's version. */
+  readonly PROGRAMS?: string;
   readonly VERSION?: string;
 };
+
+declare global {
+  namespace Cloudflare {
+    /** What gives `ctx.exports` its type. */
+    interface GlobalProps {
+      mainModule: typeof import("./worker.ts");
+    }
+  }
+}
 
 const random = (length: number): Bytes => crypto.getRandomValues(new Uint8Array(length));
 
@@ -101,15 +115,26 @@ export class Tester extends WorkerEntrypoint<Env> {
   }
 }
 
-/** The program host's door. */
-export class ProgramSignIns extends WorkerEntrypoint<Env> {
+/** The main program's door to providers' own programs. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export class Programs extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
-    return answerProgramHost(depsOf(this.env), request);
+    const { PROGRAM_CONTAINERS: containers, PROGRAMS, VERSION } = this.env;
+    return answerPrograms(
+      {
+        build: VERSION || null,
+        whole: containers !== undefined && depsOf(this.env).installed.ok,
+        programs: PROGRAMS,
+        random,
+        reach: containers === undefined ? null : (signIn, asked) => containers.getByName(signIn).fetch(asked),
+      },
+      request,
+    );
   }
 }
 
-/** The door of a provider's own program, given to its container. The deployment names the program in `props`, which no
- *  caller can set. */
+/** The door of a provider's own program, given to its container by the object that started it, which names the program in
+ *  `props`: nothing in the container can. */
 export class ProgramDoor extends WorkerEntrypoint<Env, { readonly program: string }> {
   override fetch(request: Request): Promise<Response> {
     return answerProgram(depsOf(this.env), this.ctx.props.program, request);
@@ -238,6 +263,38 @@ export class ProgramSignIn extends DurableObject<Env> implements ProgramSignInOb
   }
   override alarm(): Promise<void> {
     return this.#kept.alarm();
+  }
+}
+
+/** The object of one sign-in's container, which starts the provider's own program and asks it for answers. */
+export class ProgramContainer extends DurableObject<Env> {
+  readonly #run: ProgramRun;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const deps = depsOf(env);
+    this.#run = programRun({
+      storage: ctx.storage,
+      machine: machineOf(ctx),
+      door: (program) => (deps.installed.ok ? ctx.exports.ProgramDoor({ props: { program } }) : null),
+      keeping: keepingOver(deps),
+      programs: env.PROGRAMS,
+      now: outside.now,
+      wait: (ms, over) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(resolve, ms);
+          over?.addEventListener("abort", () => clearTimeout(timer), { once: true });
+        }),
+      random,
+      later: (work) => ctx.waitUntil(work),
+    });
+  }
+
+  override fetch(request: Request): Promise<Response> {
+    return this.#run.fetch(request);
+  }
+  override alarm(): Promise<void> {
+    return this.#run.alarm();
   }
 }
 

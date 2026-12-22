@@ -2,6 +2,7 @@
 // it.
 
 import type { WorkerConfiguration } from "../contract.ts";
+import { RETURN_PATH } from "./wire.ts";
 
 export const workerConfiguration = Object.freeze({
   entrypoint: "MainProgram",
@@ -12,19 +13,23 @@ export const workerConfiguration = Object.freeze({
   testKeyClass: "TestKey",
   places: "PLACES",
   placeClass: "Place",
-  programSignInsEntrypoint: "ProgramSignIns",
-  programDoorEntrypoint: "ProgramDoor",
   programSignIns: "PROGRAM_SIGN_INS",
   programSignInClass: "ProgramSignIn",
+  programsEntrypoint: "Programs",
+  programs: "PROGRAMS",
+  programContainers: "PROGRAM_CONTAINERS",
+  programContainerClass: "ProgramContainer",
+  containers: Object.freeze({ schedulingPolicy: "durable-object", ssh: false }),
   sealingKey: "SEALING_KEY",
   clientSecrets: "CLIENT_SECRETS",
   address: "ADDRESS",
   returnTo: "RETURN_TO",
-  returnPath: "/return/",
+  returnPath: RETURN_PATH,
   registrations: "REGISTRATIONS",
   keyStore: "KEY_STORE",
   keyStoreToken: "KEY_STORE_TOKEN",
   version: "VERSION",
   invocationLogs: false,
+  compatibilityDate: "2026-12-01",
   compatibilityFlags: Object.freeze(["global_fetch_strictly_public"]),
 }) satisfies WorkerConfiguration;

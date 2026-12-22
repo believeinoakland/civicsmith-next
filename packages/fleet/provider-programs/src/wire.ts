@@ -1,9 +1,9 @@
-// How the three builds speak: the client to the Worker, and the Worker to the program host in a container. JSON both ways,
+// How the three builds speak: the client to the keyholder, and the keyholder to the program host in a container. JSON both ways,
 // except an answer under way, which is one JSON value to a line.
 
 import type { AnswerEvent, AnswerFailure, AnswerUse, Ask } from "../contract.ts";
 
-/** The client's requests to the Worker. */
+/** The client's requests to the keyholder. */
 export const PATHS = {
   version: "/version",
   open: "/sign-in/open",
@@ -16,7 +16,7 @@ export const PATHS = {
 
 export type Path = (typeof PATHS)[keyof typeof PATHS];
 
-/** The Worker's requests to the program host. */
+/** The keyholder's requests to the program host. */
 export const HOST = {
   health: "/health",
   open: "/open",
@@ -28,14 +28,14 @@ export const HOST = {
 } as const;
 
 export const HOST_PORT = 8080;
-/** The header by which a request to the program host shows that it is the Worker's. */
+/** The header by which a request to the program host shows that it is the keyholder's. */
 export const HOST_KEY_HEADER = "x-host-key";
 
-/** What the worker names a sign-in by: 16 bytes in base64url. */
+/** What the keyholder names a sign-in by: 16 bytes in base64url. */
 export const SIGN_IN = /^[\w-]{22}$/;
 
-/** What opens a sign-in's files at the keyholder, as `ProgramSignInRef` of `fleet/keyholder` has it. The host holds it
- *  for one request. */
+/** What opens a sign-in's files at the keyholder's door, as `SignInKept` of the contract has it. The host holds it for
+ *  one request. */
 export interface HostRef {
   readonly signIn: string;
   readonly member: string;

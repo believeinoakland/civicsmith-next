@@ -194,6 +194,10 @@ importers:
         version: 7.1.2
 
   packages/fleet/keyholder:
+    dependencies:
+      '@civicsmith/fleet-provider-programs':
+        specifier: workspace:*
+        version: link:../provider-programs
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -204,6 +208,9 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -265,10 +272,6 @@ importers:
         version: 7.1.2
 
   packages/fleet/provider-programs:
-    dependencies:
-      '@civicsmith/fleet-keyholder':
-        specifier: workspace:*
-        version: link:../keyholder
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*

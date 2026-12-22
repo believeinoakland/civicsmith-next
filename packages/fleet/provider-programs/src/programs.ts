@@ -1,7 +1,7 @@
 // The programs, as data: what the contract says of each, the size of its container, and how its image gets it. Pure, and
-// read on every side: by the client, by the Worker and in the container. How each is driven is an adapter's, in
-// `container/programs/`, and where each may go is the keyholder's `programReach`; a program added later is a row here
-// and there, and an adapter.
+// read on every side: by the client, by the keyholder and in the container. How each is driven is an adapter's, in
+// `container/programs/`, and where each may go is a row of `reach.ts`; a program added later is a row here and there, and
+// an adapter.
 
 import type { ProgramFacts, ProgramLimits } from "../contract.ts";
 

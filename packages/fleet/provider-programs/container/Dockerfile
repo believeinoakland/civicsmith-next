@@ -1,4 +1,4 @@
-# One image for each program, behind the Worker's `SignIn` class: the program host, and one provider's program as its
+# One image for each program, behind the class `programContainerClass` of `fleet/keyholder` names: the program host, and one provider's program as its
 # provider publishes it. Built for linux/amd64 from the package's folder, with the target its row in `src/programs.ts`
 # names as its source:
 #   docker build --platform linux/amd64 -f container/Dockerfile --target npm --build-arg PROGRAM=copilot .

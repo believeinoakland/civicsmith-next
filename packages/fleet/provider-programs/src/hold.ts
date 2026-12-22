@@ -1,70 +1,39 @@
 // One sign-in, in the Durable Object that is its own: whom it serves, and the container its program runs in. The files
 // the program keeps its sign-in in never come here, and neither does a request to its provider: both go between the
-// container and the keyholder, by a door the platform is given for it. The object passes on what names a sign-in there.
+// container and the keyholder's door, which the platform is given for it. The object passes on what names a sign-in there.
 
-import { type ProgramSignInName, type ProgramSignIns, programDoor } from "@civicsmith/fleet-keyholder";
 import type {
   AnswerEvent,
   AnswerFailure,
   Ask,
   AskCode,
+  ContainerDoor,
   FinishCode,
   Holder,
+  Machine,
   OpenCode,
+  ProgramId,
+  ProgramRunDeps,
   RefCode,
   RunCode,
+  SignInId,
+  SignInKept,
   SignInOpened,
 } from "../contract.ts";
 import { askBytes, programLimits, rowOf } from "./programs.ts";
-import {
-  HOST,
-  HOST_KEY_HEADER,
-  HOST_PORT,
-  type HostAsk,
-  type HostHealth,
-  type HostRef,
-  jsonLines,
-  read,
-} from "./wire.ts";
+import { programDoor } from "./reach.ts";
+import { HOST, HOST_KEY_HEADER, HOST_PORT, type HostAsk, type HostHealth, jsonLines, read } from "./wire.ts";
 
-/** The platform's container of a Durable Object, as far as it is used here. Of what the platform lets the owner of a
- *  container do, what would let it read a file there is left out: `exec` and the snapshots. */
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-export type Machine = Pick<
-  Container,
-  | "running"
-  | "images"
-  | "start"
-  | "monitor"
-  | "destroy"
-  | "getTcpPort"
-  | "interceptOutboundHttp"
-  | "interceptOutboundHttps"
-  | "setInactivityTimeout"
->;
-
-/** What the object works with, all of it handed in. */
-export interface HoldDeps {
-  readonly storage: Pick<DurableObjectStorage, "get" | "put" | "delete" | "setAlarm" | "deleteAll" | "deleteAlarm">;
-  readonly machine: Machine | undefined;
-  /** The keyholder's door for the container of `program`, which every request out of it passes; null where the
-   *  installation gave none. */
-  readonly door: (program: string) => Fetcher | null;
-  /** The keyholder, which keeps the files of the sign-ins. */
-  readonly keyholder: ProgramSignIns;
-  /** The version of the program installed; null when there is none. */
+/** What the object works with, all of it handed in: as the contract has it, with the installed version of each program
+ *  read, null for one that is not installed. */
+export type HoldDeps = Omit<ProgramRunDeps, "programs"> & {
   readonly installed: (program: string) => string | null;
-  readonly now: () => number;
-  /** Waits so long; when `over` is aborted, nobody waits any more, and no timer stays. */
-  readonly wait: (ms: number, over?: AbortSignal) => Promise<void>;
-  readonly random: (bytes: number) => Uint8Array;
-  readonly later: (work: Promise<unknown>) => void;
-}
+};
 
 /** What is kept of a sign-in here. Neither the member nor the holder is: only their digests. */
 interface Kept {
-  readonly signIn: string;
-  readonly program: string;
+  readonly signIn: SignInId;
+  readonly program: ProgramId;
   readonly member: string;
   readonly holder: string;
   readonly phase: "open" | "signed-in";
@@ -113,16 +82,11 @@ function same(a: string, b: string): boolean {
 }
 
 /** What names a sign-in to the keyholder and opens its files there. None of it is the provider's token. */
-const refOf = (kept: Kept, holder: string): HostRef & { readonly signIn: ProgramSignInName } => ({
-  signIn: kept.signIn as ProgramSignInName,
+const refOf = (kept: Kept, holder: string): SignInKept => ({
+  signIn: kept.signIn,
   member: kept.member,
-  holder,
+  holder: holder as Holder,
 });
-
-/** What a keyholder that did not do what it was asked comes to here: one that may answer later, or one that is not there
- *  or not installed whole. */
-const keyholderCode = (code: string): "container-unavailable" | "keyholder-missing" =>
-  code === "keyholder-unreachable" ? "container-unavailable" : "keyholder-missing";
 
 /** A ref as it is presented to the object. */
 export interface Presented {
@@ -186,12 +150,13 @@ export class Hold {
   // ---- signing in ----
 
   async open(
-    signIn: string,
-    program: string,
+    signIn: SignInId,
+    named: string,
     member: string,
   ): Promise<Omit<SignInOpened, "signIn"> | ReturnType<typeof no<OpenCode>>> {
-    const row = rowOf(program);
+    const row = rowOf(named);
     if (row === undefined) return no("program-unknown");
+    const { program } = row;
     if (this.deps.door(program) === null) return no("keyholder-missing");
     // Counted from before the program began to wait, so that it never lapses sooner than the member is told.
     const lapses = this.deps.now() + (row.signInMs ?? programLimits.signInMs);
@@ -209,14 +174,14 @@ export class Hold {
       const refused = await this.start(program);
       const begun =
         refused ??
-        (await this.deps.keyholder.begin({
+        (await this.deps.keeping.begin({
           ...refOf(kept, holder),
           program,
           code: row.signInEnds === "code-pasted",
         }));
       if (typeof begun === "string" || !begun.ok) {
         await this.halt();
-        return no(typeof begun === "string" ? begun : keyholderCode(begun.code));
+        return no(typeof begun === "string" ? begun : begun.code);
       }
       // Before the program is asked for its page: from here on there is something to erase.
       await this.deps.storage.put(KEPT, kept);
@@ -270,9 +235,9 @@ export class Hold {
   /** What a sign-in that no container can finish any more came to: the keyholder has its files only where it ended well,
    *  whether or not that was heard here. While the keyholder does not say, nothing of it is destroyed. */
   private async settle(kept: Kept): Promise<{ readonly ok: true } | ReturnType<typeof no<FinishCode>>> {
-    const stands = await this.deps.keyholder.state(kept.signIn as ProgramSignInName);
+    const stands = await this.deps.keeping.state(kept.signIn);
     if (this.gone) return no("sign-in-unknown");
-    if (!stands.ok && stands.code !== "program-sign-in-absent") return no(keyholderCode(stands.code));
+    if (!stands.ok && stands.code !== "sign-in-absent") return no(stands.code);
     if (stands.ok && stands.files) return this.signedIn(kept);
     await this.end();
     return no("sign-in-lapsed");
@@ -282,8 +247,8 @@ export class Hold {
    *  its own to judge. */
   private async lacksCode(kept: Kept): Promise<"code-needed" | "container-unavailable" | "keyholder-missing" | null> {
     if (rowOf(kept.program)?.signInEnds !== "code-pasted" || kept.codeTaken) return null;
-    const stands = await this.deps.keyholder.state(kept.signIn as ProgramSignInName);
-    if (!stands.ok) return stands.code === "program-sign-in-absent" ? "code-needed" : keyholderCode(stands.code);
+    const stands = await this.deps.keeping.state(kept.signIn);
+    if (!stands.ok) return stands.code === "sign-in-absent" ? "code-needed" : stands.code;
     if (!stands.code) return "code-needed";
     await this.deps.storage.put(KEPT, { ...kept, codeTaken: true } satisfies Kept);
     return null;
@@ -470,7 +435,7 @@ export class Hold {
    *  held nothing but for the length of a request. */
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   async tick(): Promise<void> {
-    const ending = await this.deps.storage.get<string>(ENDING);
+    const ending = await this.deps.storage.get<SignInId>(ENDING);
     if (this.taken()) {
       if (ending === undefined) return this.rest();
       // It is being erased, and this alarm is all that goes on with it should the object stop before that is done.
@@ -544,14 +509,14 @@ export class Hold {
 
   /** Has the program's container up and answering, or says why it is not. */
   private async start(
-    program: string,
+    program: ProgramId,
   ): Promise<Exclude<RunCode, "busy" | "program-unknown"> | "keyholder-missing" | null> {
     const machine = this.machine();
     const row = rowOf(program);
     const version = this.deps.installed(program);
     const image = machine.images[program];
     if (row === undefined || version === null || image === undefined) return "program-not-installed";
-    const door = this.deps.door(program);
+    const door: ContainerDoor | null = this.deps.door(program);
     if (door === null) return "keyholder-missing";
     if (machine.running && this.found !== null) return null;
     if (machine.running) {
@@ -675,10 +640,10 @@ export class Hold {
   // canon:9wkf8f — The member can disconnect at any time
   /** Has the keyholder erase what it keeps of a sign-in that is over, and then forgets it here too; or sets the alarm to
    *  ask again after so many milliseconds. */
-  private async erase(signIn: string, again: number): Promise<void> {
+  private async erase(signIn: SignInId, again: number): Promise<void> {
     if (this.machine().running) await this.halt();
-    const ended = await this.deps.keyholder.end(signIn as ProgramSignInName);
-    // One that is not there at all, or was never installed whole, may keep it still.
+    const ended = await this.deps.keeping.end(signIn);
+    // A keyholder that was not installed whole may keep it still.
     if (ended.ok) await this.clear();
     else await this.deps.storage.setAlarm(this.deps.now() + again);
   }
