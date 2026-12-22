@@ -192,7 +192,7 @@ export const Cases = casesObject({
   },
 
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-  // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
   "a redacted copy opened to the team states its original's digest, who made it and what was removed, and no more":
     async (s) => {
       const w = await world(s);

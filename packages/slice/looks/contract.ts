@@ -496,7 +496,7 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
  *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
  *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
- *  defect and throws. */
+ *  defect and throws, as is passing the context of a call made for a member who is away, which only reads. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
@@ -560,7 +560,7 @@ export type LookCut = { readonly address: string; readonly kept: string; readonl
  *  ground names each row by its key, beside the one that took its place. An answer asked of one bundle is a defect and
  *  throws, and so is a shorter address that is not the longer one cut back (`kernel/provenance`'s `isCutBack`). Internal: it applies no sight, and answers nothing of what it reached; whether somebody's public look at the
  *  address keeps it whole is the caller's to weigh first. It works only when the caller's transaction is open in the
- *  corpus scope: passing any other is a defect and throws. */
+ *  corpus scope: passing any other is a defect and throws, as is passing the context of a member who is away. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

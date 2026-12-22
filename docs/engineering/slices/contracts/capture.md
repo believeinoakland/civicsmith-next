@@ -51,12 +51,12 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 21. Words a member writes here are 2,000 characters at most. A page of any list holds 200 items.
 
 **Material limited to projects**
-22. * It can be limited only when it is brought in, at the upload or the pull. Forgetting to do so cannot be mended.
+22. * It is limited when it is brought in, or afterward by the member who brought it in, with the files cut from it and the open redacted copies made from any of them, while nothing outside the projects named rests on it (`72kdx3`, items 351 and 358). Something the member can't see may be what keeps it open: the refusal is then the same sentence, naming nothing (`qqns9h8cy`). An archive one file of which was published, or brought in by another member too, stays open whole.
 23. * A file the member says was published at an address, or fetched in their own browser, cannot be limited: that is a public source.
 24. * Limiting a file the record already holds openly is refused, and the member is told which document it is. Recording the arrival there would show the team who gave it. A file inside a limited archive that is held openly is named in the archive's own list and recorded nowhere else.
 25. * Two members who bring in the same confidential file have two documents of it, each with its own giver, projects and right to open it. Neither is told of the other unless they may see it. The same holds of one member who limits it to other projects a second time, or brings it in for the whole team.
 26. Opening an archive opens every file cut from it. One of its files may be opened alone, which tells the team the archive's name and giver; the member is shown that first.
-27. Nobody but the member who brought it in can open it, an owner or an administrator included, and once they have left nobody can (item 357 (c)). Handing it to another member of its projects first (`zfxwwe`) is not built yet.
+27. Nobody but the member who brought it in can open it, an owner or an administrator included, and once they have left nobody can (item 357 (c)), unless they handed it on first to another member who has joined one of its projects (`zfxwwe`). The giver takes nothing back. Who receives it is asked nothing and finds it among what is limited.
 28. A document whose bytes the team came to hold openly in the meantime is opened all the same (`72kdx3`), and the later of the two then stands under the earlier.
 29. A redacted copy of limited material is opened to the team only by whoever could open the material.
 30. A posted copy can be matched with a paper in hand only if Civicsmith fetched it, and it is open to the team: one a member only says was posted cannot corroborate.

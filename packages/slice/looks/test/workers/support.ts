@@ -204,6 +204,8 @@ const CALLERS = {
   dee: session("dee"),
   run1: assistant(over("RUN-1", "project", TIPS)),
   run2: assistant(over("RUN-2", "question", id("QST-1")), "nobody"),
+  // Ann, while she is away.
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   stranger: { caller: actor("stranger"), class: "stranger", actsFor: actor("nobody"), session: null },

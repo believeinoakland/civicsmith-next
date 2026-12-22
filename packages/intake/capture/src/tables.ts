@@ -19,7 +19,12 @@ type Kept = {
   readonly ofDocument?: boolean;
 };
 
-const table = (name: string, kept: Kept, statements: Migration["statements"]): TableDeclaration =>
+const table = (
+  name: string,
+  kept: Kept,
+  statements: Migration["statements"],
+  ...later: readonly Migration["statements"][]
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -29,7 +34,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
       exportClass: kept.exportClass,
       derivedFrom: kept.derivedFrom ?? [],
       bundleColumn: (kept.ofDocument ?? true) ? "document" : null,
-      migrations: created(statements),
+      migrations: created(statements, ...later),
     }),
     `the table ${name}`,
   );
@@ -37,19 +42,24 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
 // ---- documents ----
 
 /** Each document: its capture, or why there is none (a source with no address is then described by its name); what it came with, where it is of, what its bytes are, the document it was made from
- *  (`parent`, and `made` how), whether it came limited to projects and is so still, and how its source stands.
- *  `derive_due` is when what is made of it is next looked at. */
+ *  (`parent`, and `made` how), whether it is limited to projects now, and how its source stands. `held_by` is the
+ *  member who alone may open it, where that is not the one who brought it in (`holderOf`). `derive_due` is when what is made of it is next looked at. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
-export const DOCUMENT = table("document", { key: ["document"], exportClass: "exported" }, (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, name TEXT, name_from_address INTEGER NOT NULL, media_type TEXT, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, entered TEXT NOT NULL, sized TEXT, archive TEXT, page TEXT, evidence TEXT, brought_by TEXT NOT NULL, captured_by TEXT NOT NULL, parent TEXT, made TEXT, redacted TEXT, limited INTEGER NOT NULL, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, derive_due INTEGER)`,
-  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
-  sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
-  sql`CREATE INDEX ${t}_by_parent ON ${t} (parent)`,
-  sql`CREATE INDEX ${t}_by_limit ON ${t} (limited, seq)`,
-  sql`CREATE INDEX ${t}_by_due ON ${t} (derive_due) WHERE derive_due IS NOT NULL`,
-]);
+export const DOCUMENT = table(
+  "document",
+  { key: ["document"], exportClass: "exported" },
+  (t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, name TEXT, name_from_address INTEGER NOT NULL, media_type TEXT, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, entered TEXT NOT NULL, sized TEXT, archive TEXT, page TEXT, evidence TEXT, brought_by TEXT NOT NULL, captured_by TEXT NOT NULL, parent TEXT, made TEXT, redacted TEXT, limited INTEGER NOT NULL, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, derive_due INTEGER)`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
+    sql`CREATE INDEX ${t}_by_parent ON ${t} (parent)`,
+    sql`CREATE INDEX ${t}_by_limit ON ${t} (limited, seq)`,
+    sql`CREATE INDEX ${t}_by_due ON ${t} (derive_due) WHERE derive_due IS NOT NULL`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN held_by TEXT`],
+);
 
 /** Each arrival of a document, numbered within it: who brought it or whom the fetch presented as; how it came; the
  *  letter it earns by itself and what that rests on; the words a stranger sent with it; the address it came at; when
@@ -105,6 +115,25 @@ export const JUDGED = table(
     sql`CREATE UNIQUE INDEX ${t}_by_act ON ${t} (document, act)`,
   ],
 );
+
+/** Each time a document was limited to projects once it was held, opened to the team, or handed to another member who then
+ *  holds it (`to_member`), with the member's words. The projects are the record's to keep. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export const CONFIDED = table(
+  "confided",
+  { key: ["document", "turn"], exportClass: "exported", mode: "append-only" },
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, turn INTEGER NOT NULL, act TEXT NOT NULL, by_member TEXT NOT NULL, to_member TEXT, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_turn ON ${t} (document, turn)`,
+  ],
+);
+
+/** The documents of which something changed that a search tells of and that no write to their bundle reports, the one
+ *  that changed last at the end. */
+export const CHANGED = table("changed", { key: ["position"], exportClass: "never" }, (t) => [
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL UNIQUE)`,
+]);
 
 /** Every declaration of the system a document comes from; the latest governs. */
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
@@ -328,21 +357,27 @@ export const UPLOAD = table("upload", { key: ["upload"], exportClass: "never", o
 
 // ---- requests ----
 
-/** Each request to capture an address: who asked, what for, where it stands, what is left to do (`work`), when that is
+/** Each request to capture an address: who asked, what for, which formats another package's act takes and whether an
+ *  archive may be asked for it (`null` where it does not say), where it stands, what is left to do (`work`), when that is
  *  next due and whose claim it is; and how it ended first. `stood_at` is when it last came to a stand: its end, or
  *  the login it waits for. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:amzw46 — A claim carries its time and expires by itself
-export const REQUEST = table("request", { key: ["request"], exportClass: "never", ofDocument: false }, (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, request TEXT NOT NULL UNIQUE, address TEXT NOT NULL, address_key TEXT NOT NULL, address_cut INTEGER NOT NULL DEFAULT 0, asker TEXT NOT NULL, member TEXT, first_member TEXT, run TEXT, act_kind TEXT, act TEXT, look TEXT, page TEXT NOT NULL, weighing TEXT, question TEXT, project TEXT, archive_save TEXT NOT NULL, asked TEXT NOT NULL, begun INTEGER NOT NULL, signed INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, work TEXT, outstanding INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, document TEXT, outcome TEXT, refusal TEXT, until_ms INTEGER, expires INTEGER, due INTEGER, mark TEXT, answered INTEGER NOT NULL DEFAULT 0, ended TEXT, stood_at TEXT)`,
-  sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
-  sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
-  sql`CREATE INDEX ${t}_by_run ON ${t} (run, seq)`,
-  sql`CREATE INDEX ${t}_by_act ON ${t} (act_kind, act, seq)`,
-  sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  sql`CREATE INDEX ${t}_by_expiry ON ${t} (expires) WHERE expires IS NOT NULL`,
-]);
+export const REQUEST = table(
+  "request",
+  { key: ["request"], exportClass: "never", ofDocument: false },
+  (t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, request TEXT NOT NULL UNIQUE, address TEXT NOT NULL, address_key TEXT NOT NULL, address_cut INTEGER NOT NULL DEFAULT 0, asker TEXT NOT NULL, member TEXT, first_member TEXT, run TEXT, act_kind TEXT, act TEXT, look TEXT, page TEXT NOT NULL, weighing TEXT, question TEXT, project TEXT, archive_save TEXT NOT NULL, asked TEXT NOT NULL, begun INTEGER NOT NULL, signed INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, work TEXT, outstanding INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, document TEXT, outcome TEXT, refusal TEXT, until_ms INTEGER, expires INTEGER, due INTEGER, mark TEXT, answered INTEGER NOT NULL DEFAULT 0, ended TEXT, stood_at TEXT)`,
+    sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
+    sql`CREATE INDEX ${t}_by_run ON ${t} (run, seq)`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act_kind, act, seq)`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_expiry ON ${t} (expires) WHERE expires IS NOT NULL`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN formats TEXT`, sql`ALTER TABLE ${t} ADD COLUMN archives TEXT`],
+);
 
 /** The feed of requests that ended, in the order they did. */
 export const REQUEST_ENDED = table(
@@ -404,6 +439,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASKED_FOR,
   ASIDE,
   JUDGED,
+  CONFIDED,
+  CHANGED,
   ORIGIN,
   MATCHED,
   ACCOUNT,

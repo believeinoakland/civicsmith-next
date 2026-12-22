@@ -26,12 +26,12 @@ import type {
   UploadIncomplete,
   UploadUnknown,
 } from "../contract.ts";
-import { releaseJudge } from "./acts.ts";
 import { type Filing, fileArrival, weigh } from "./filing.ts";
 import { strongest } from "./grade.ts";
 import { fileHeldFrom, weighingOf } from "./held.ts";
 import { fileFor, hold, keep, loosen, type Piece, readHeld, unname } from "./keep.ts";
 import { shownBy } from "./kinds.ts";
+import { releaseJudge } from "./limited.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentRow, limitedTo, seenRow, sees } from "./sight.ts";
 import { type CaptureState, idOf, nextTurn, runIn } from "./state.ts";

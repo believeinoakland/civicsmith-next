@@ -284,7 +284,7 @@ export function buildChain(
     // One hop, whoever made the copy, and nothing of where the original came from: a reader of the copy may be one who
     // may not see the original.
     // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-    // canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+    // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
     case "redacted": {
       const { original, made, madeBy, madeAt, removed } = observed;
       const facts = {

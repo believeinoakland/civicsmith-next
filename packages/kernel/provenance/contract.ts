@@ -334,7 +334,7 @@ export type ServedWithPage = {
  *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
  *  be homed where more callers see it than see the original. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-// canon:8rmqvz — The unredacted original stays held under restricted handling, or is destroyed by recorded decision
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redacted = {
   readonly route: "redacted";
   readonly original: Sha256Hex;

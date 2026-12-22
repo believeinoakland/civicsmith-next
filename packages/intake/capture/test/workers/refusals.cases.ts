@@ -162,6 +162,8 @@ export const Cases = casesObject({
         weighing: null,
         purpose: NOTHING,
         archiveSave: "declined",
+        formats: null,
+        archives: "not_yet",
       }),
     );
     const document = outcome.outcome === "captured" ? outcome.document : assert.fail(outcome.outcome);

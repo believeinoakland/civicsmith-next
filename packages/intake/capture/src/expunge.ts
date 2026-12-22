@@ -34,7 +34,7 @@ import { viewOf } from "./bundle.ts";
 import { strongest } from "./grade.ts";
 import { forRequest, loosen, unname } from "./keep.ts";
 import { accept, refuse } from "./outcome.ts";
-import { documentRow, limitedTo, seenId } from "./sight.ts";
+import { documentRow, holderOf, limitedTo, seenId } from "./sight.ts";
 import { CaptureState, idOf, runIn } from "./state.ts";
 import {
   ARRIVAL,
@@ -118,6 +118,10 @@ export function expungeIn(
     ({ cutFrom, removals } = registered.value);
   }
 
+  // The packages above may still ask here what the document was, so its own rows go after theirs.
+  forgetDocument(fetching, tx, bundle);
+  for (const each of forget) each(tx, bundle, ground, ctx.caller);
+
   for (const file of runIn(tx, sql`SELECT capture FROM ${HELD_FILE} WHERE document = ${document}`))
     loosen(tx, String(file.capture));
   for (const file of runIn(tx, sql`SELECT digest FROM ${COMPANION} WHERE document = ${document}`))
@@ -133,8 +137,6 @@ export function expungeIn(
     sql`UPDATE ${REQUEST} SET work = NULL, outstanding = 0, due = NULL, mark = NULL WHERE document = ${document} RETURNING request`,
   ))
     unname(tx, forRequest(String(request.request)));
-  forgetDocument(fetching, tx, bundle);
-  for (const each of forget) each(tx, bundle, ground, ctx.caller);
 
   const holders = capture === null ? [] : holding(state, tx, capture);
   const waits =
@@ -284,13 +286,13 @@ export function documentsGone(capturing: Capturing, after: CaptureFeedPosition |
   return { gone, next: gone.at(-1)?.position ?? after };
 }
 
-/** Who is told that a document holds bytes removed elsewhere: whoever brought it in, or once they have left, the
- *  owners of the projects it is limited to, and for an open one the administrators. */
+/** Who is told that a document holds bytes removed elsewhere: whoever holds a limited one, or brought in an open one;
+ *  or once they have left, the owners of the projects it is limited to, and for an open one the administrators. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export function toldOf(state: CaptureState, row: Row): HolderTold {
-  const member = String(row.brought_by) as Actor;
-  if (state.given.activeMember(member) !== false) return { member };
   const limits = limitedTo(state, String(row.document));
+  const member = limits === null ? (String(row.brought_by) as Actor) : holderOf(row);
+  if (state.given.activeMember(member) !== false) return { member };
   return limits === null ? "administrators" : { ownersOf: limits };
 }
 
