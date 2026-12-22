@@ -17,16 +17,16 @@ import {
 
 const { piece_units, piece_bytes, window_bytes, pdf_range_bytes, ocr_pages } = readBounds.reading;
 
+const pieceBudget = { units: piece_units.standard, bytes: piece_bytes.standard } as const;
+
 function pieceFrom(stored: StoredPiece): ReadingPiece {
-  const { chain, first, classify, ...rest } = stored;
-  const structure = first?.structure ?? null;
+  const { chain, structure, classify, ...rest } = stored;
   return {
     ...rest,
     chain: chain === null ? null : chainFrom(chain),
-    first: first && {
-      ...first,
-      structure: structure && { ...structure, facts: factsFrom(structure.facts) },
-    },
+    structure: structure?.ok
+      ? { ...structure, end: structure.end && { ...structure.end, facts: factsFrom(structure.end.facts) } }
+      : structure,
     classify: classify && classifiableOf(stored.units, stored.pages, classify.scope),
   };
 }
@@ -61,7 +61,7 @@ const pieceStep = (reading: Reading, at: { readonly cursor: UnitsCursor | null; 
     format: reading.document.format,
     charset: reading.told.charset,
     cursor: at.cursor,
-    budget: { units: piece_units.standard, bytes: piece_bytes.standard },
+    budget: pieceBudget,
   } as const;
 };
 
@@ -71,6 +71,17 @@ function askAt(reading: Reading, at: At): ReadingStep {
       return { ask: "format", needs: { bytes: "ranges" }, declaredType: reading.told.declaredType };
     case "piece":
       return pieceStep(reading, at);
+    case "structure": {
+      if (reading.document === null || at.cursor === null) throw new Error("no more of a structure to ask for");
+      return {
+        ask: "structure",
+        needs: { bytes: "ranges" },
+        format: reading.document.format,
+        charset: reading.told.charset,
+        cursor: at.cursor,
+        budget: pieceBudget,
+      };
+    }
     case "pages":
       return {
         ask: "pages",

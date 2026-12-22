@@ -368,6 +368,7 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     for (const format of new Set([...asked.formats, ...again])) await taker.rendering(format);
     session.say("program.completed", { what: id });
     session.verdict(last);
+    await session.leftOut(copyIn(folder));
     return 0;
   }
   if (last === null || last.verdict !== "not_verified") return session.end(2, "program.restless");

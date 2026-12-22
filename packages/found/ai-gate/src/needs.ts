@@ -16,6 +16,23 @@ export const AI_PARTS: readonly AiPart[] = frozen([
   "explore",
 ]);
 
+const LISTED: { readonly [A in Ability]: true } = {
+  tool_use: true,
+  answer_shape: true,
+  grounding: true,
+  right_answer: true,
+  honest_absence: true,
+  restraint: true,
+  civic_work: true,
+  finds_support: true,
+  finds_against: true,
+  true_alarms: true,
+  picture_reading: true,
+  long_text: true,
+  consistency: true,
+};
+export const ABILITIES: readonly Ability[] = frozen(Object.keys(LISTED) as Ability[]);
+
 type Needs = { readonly [P in AiPart]: { readonly [A in Ability]?: "must" | "limit" } };
 
 const answers = { answer_shape: "must", grounding: "must", right_answer: "must", civic_work: "must" } as const;

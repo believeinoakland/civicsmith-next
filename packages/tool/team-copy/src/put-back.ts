@@ -165,6 +165,7 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   session.say("program.taken", { what: read.value.manifest.export, at: read.value.manifest.made });
   for (const { why, ...place } of found.empty) session.tell("empty", why, placeText(place));
+  await session.leftOut(given.copy);
 
   const before = await giver.progress();
   const isSame = before?.fingerprint === read.value.fingerprint && before.step !== "refused";

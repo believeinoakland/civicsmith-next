@@ -74,14 +74,16 @@ export type AsJson<T> = T extends string | number | boolean | null
 
 // ---- ids ----
 
-/** An entity's id kind: prefix `ENT`, sequential, the old record's form, so every id already written stays valid. */
+/** An entity's id kind: prefix `ENT`, sequential, the old record's form, so every id already written stays valid. Every
+ *  entity is answered to every caller, so a counter tells nothing hidden. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 export const ENTITY_ID: IdKind<"ENT"> = ENTITY_IDImpl;
 
 /** An entity's id. The whole id is the identity. */
 export type EntityId = Id<"ENT">;
 
-/** A declared relation's id kind: prefix `REL`, sequential, the old record's form. */
+/** A declared relation's id kind: prefix `REL`, sequential, the old record's form. Every relation is answered to every
+ *  caller, only its citation withheld, so a counter tells nothing hidden. */
 export const RELATION_ID: IdKind<"REL"> = RELATION_IDImpl;
 
 /** A declared relation's id. */

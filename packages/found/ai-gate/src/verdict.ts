@@ -9,6 +9,7 @@ import type {
   NotRated,
   PartMeasure,
   PartResult,
+  PartTried,
   PassMarks,
 } from "../contract.ts";
 import { AI_PARTS, PART_NEEDS } from "./needs.ts";
@@ -61,37 +62,52 @@ function rate(part: AiPart, measured: PartMeasure, whole: Measure, marks: PassMa
   return { verdict: limits.length > 0 ? "passes_with_limits" : "passes", limits, below, because: null };
 }
 
+function judge(part: AiPart, { measure, day, matters }: PartTried, marks: PassMarks): PartResult {
+  const own = measure.parts[part];
+  // Figures of invented items are never shown as those of real matters.
+  const there = (matters?.source === "public_matters" ? matters.parts[part]?.figures : undefined) ?? {};
+  if (own === undefined) return { ...NOT_TESTED, matters: there };
+  return {
+    ...rate(part, own, measure, marks, matters),
+    figures: own.figures,
+    matters: there,
+    tested: { version: measure.version, marks: marks.version, day },
+  };
+}
+const NOT_TESTED: PartResult = {
+  verdict: "not_tested",
+  limits: [],
+  below: [],
+  because: null,
+  figures: {},
+  matters: {},
+  tested: null,
+};
+
+const isPass = ({ verdict }: PartResult): boolean => verdict === "passes" || verdict === "passes_with_limits";
+
+export function partResultsApart(
+  tried: { readonly [P in AiPart]?: PartTried },
+  marks: PassMarks,
+): { readonly [P in AiPart]: PartResult } {
+  const results = Object.fromEntries(
+    AI_PARTS.map((part) => {
+      const test = tried[part];
+      return [part, test === undefined ? NOT_TESTED : judge(part, test, marks)];
+    }),
+  ) as { [P in AiPart]: PartResult };
+  // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+  if (!isPass(results.investigate) && isPass(results.explore))
+    results.explore = { ...results.explore, ...unrated("after_investigating") };
+  return results;
+}
+
 export function partResults(
   measured: Measure,
   marks: PassMarks,
   day: string,
   matters: Measure | null,
 ): { readonly [P in AiPart]: PartResult } {
-  const judge = (part: AiPart): PartResult => {
-    const own = measured.parts[part];
-    // Figures of invented items are never shown as those of real matters.
-    const there = (matters?.source === "public_matters" ? matters.parts[part]?.figures : undefined) ?? {};
-    if (own === undefined)
-      return {
-        verdict: "not_tested",
-        limits: [],
-        below: [],
-        because: null,
-        figures: {},
-        matters: there,
-        tested: null,
-      };
-    return {
-      ...rate(part, own, measured, marks, matters),
-      figures: own.figures,
-      matters: there,
-      tested: { version: measured.version, marks: marks.version, day },
-    };
-  };
-  const results = Object.fromEntries(AI_PARTS.map((part) => [part, judge(part)])) as { [P in AiPart]: PartResult };
-  // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-  const cleared = results.investigate.verdict === "passes" || results.investigate.verdict === "passes_with_limits";
-  if (!cleared && (results.explore.verdict === "passes" || results.explore.verdict === "passes_with_limits"))
-    results.explore = { ...results.explore, ...unrated("after_investigating") };
-  return results;
+  const test: PartTried = { measure: measured, day, matters };
+  return partResultsApart(Object.fromEntries(AI_PARTS.map((part) => [part, test])), marks);
 }

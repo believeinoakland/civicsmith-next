@@ -599,9 +599,10 @@ export async function detectorResultsRun(
   const limit = pageLimit(args.value.limit);
   const project = idText(args.value.project);
   if (limit === null || project === null) return refuse("arguments_malformed");
-  const after = args.value.after === null ? 0 : Number(args.value.after);
-  if (!Number.isSafeInteger(after) || after < 0) return refuse("position_malformed");
-  if (!seesProject(ctx, project)) return accept({ items: [], next: null, undetermined: 0 });
+  const { after } = args.value;
+  // A project the call may not see answers as one with nothing noticed, which no position is one of.
+  if (!seesProject(ctx, project))
+    return after === null ? accept({ items: [], next: null, undetermined: 0 }) : refuse("position_malformed");
   const passing = state
     .rows(sql`SELECT * FROM ${DETECTOR_RESULT} ORDER BY seq`)
     .filter((row) => {
@@ -614,12 +615,19 @@ export async function detectorResultsRun(
         return held !== null && factSeen(state, ctx, held);
       }),
     );
-  const shown = passing.filter((row) => row.undetermined === null && Number(row.seq) > after);
+  const noticed = passing.filter((row) => row.undetermined === null);
+  // A position is a result's own key, the digest of what the result says, never its number, which would tell how many
+  // were withheld before it.
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const from = after === null ? 0 : noticed.findIndex((row) => row.result_key === after) + 1;
+  if (after !== null && from === 0) return refuse("position_malformed");
+  const shown = noticed.slice(from);
   const page = shown.slice(0, limit);
   const last = page.at(-1);
   return accept({
     items: page.map((row) => json<Noticed>(row.noticed)),
-    next: shown.length > limit && last !== undefined ? String(last.seq) : null,
+    next: shown.length > limit && last !== undefined ? text(last.result_key) : null,
     undetermined: passing.filter((row) => row.undetermined !== null).length,
   });
 }

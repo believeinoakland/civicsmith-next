@@ -58,7 +58,9 @@ import {
   type MarkersEntry,
   makeManifest,
   manifestPart,
+  type OwnerLeavesOut,
   type PageEntry,
+  registerLeftOut,
   registerOwnerReadings,
   startExport,
   type TableStated,
@@ -216,6 +218,7 @@ export type Options = {
   readonly clock?: TestClock;
   readonly tables?: readonly TableDeclaration[];
   readonly readings?: readonly OwnerReadings[];
+  readonly leavesOut?: readonly OwnerLeavesOut[];
   /** The team's name, under which its files are held apart from another case's. */
   readonly name?: string;
   readonly files?: unknown;
@@ -277,6 +280,7 @@ export async function world(
   const exporting = value(startExport(start));
   for (const readings of options.readings ?? [EXPORT_READINGS, PROBE_READINGS])
     value(registerOwnerReadings(exporting, readings));
+  for (const leavesOut of options.leavesOut ?? []) value(registerLeftOut(exporting, leavesOut));
   const caller = value(
     bindOpsPackage(ops, {
       name: pkg("slice-test"),

@@ -2,31 +2,21 @@
 // and the host's built-in AI. Every name is made up. A list is signed by a throwaway key, as `ssh-keygen` would.
 import { providers } from "@civicsmith/fleet-keyholder";
 import { type ProgramFacts, programCatalog } from "@civicsmith/fleet-provider-programs";
+import { AI_PARTS as PARTS } from "@civicsmith/found-ai-gate";
 import type {
   AiId,
   AiList,
-  AiPart,
   AiPlanId,
   AiProviderId,
+  CheckAnswer,
   Fact,
   ListedAi,
   ListedPlan,
   Money,
   PriceLine,
 } from "../../contract.ts";
+import { result } from "./gate.ts";
 
-export const PARTS: readonly AiPart[] = [
-  "ask",
-  "draft",
-  "transcribe",
-  "check",
-  "interview",
-  "case_account",
-  "explain_rule",
-  "investigate",
-  "extract",
-  "explore",
-];
 const CHECKS = [
   "no_training",
   "no_human_reading",
@@ -53,7 +43,7 @@ export const NORTH = { provider: from<AiProviderId>("north"), host: from<AiProvi
 export const SOUTHERN = { provider: from<AiProviderId>("south"), host: from<AiProviderId>("west") };
 export const CLOUD = { provider: from<AiProviderId>("cloud"), host: from<AiProviderId>("cloud") };
 
-const stated = <T extends string | boolean | Money | readonly PriceLine[]>(value: T): Fact<T> => ({
+const stated = <T extends string | boolean | Money | CheckAnswer | readonly PriceLine[]>(value: T): Fact<T> => ({
   known: true,
   value,
   by: "provider",
@@ -61,6 +51,14 @@ const stated = <T extends string | boolean | Money | readonly PriceLine[]>(value
   read: from("2026-12-01"),
   quote: "as the page says",
 });
+/** The ways a check is answered. */
+export const MET: CheckAnswer = { met: "yes", exceptions: [] };
+export const UNMET: CheckAnswer = { met: "no", exceptions: [] };
+export const EXCEPTED: CheckAnswer = {
+  met: "with_exceptions",
+  exceptions: ["Staff may read what is reported as abuse."],
+};
+
 /** The first program of the catalog whose sign-in ends so. */
 export function programEnding(ends: ProgramFacts["signInEnds"]): ProgramFacts {
   const found = programCatalog.find((one) => one.signInEnds === ends);
@@ -118,7 +116,7 @@ export const reached = (
   plan: AiPlanId,
   prices: Reached["prices"] = { known: false },
   checks: Partial<Reached["checks"]> = {},
-): Reached => ({ plan, prices, checks: { ...each(CHECKS, stated(true)), ...checks } });
+): Reached => ({ plan, prices, checks: { ...each(CHECKS, stated(MET)), ...checks } });
 
 export function ai(given: Partial<ListedAi> & Pick<ListedAi, "ai">): ListedAi {
   return {
@@ -132,11 +130,7 @@ export function ai(given: Partial<ListedAi> & Pick<ListedAi, "ai">): ListedAi {
     plans: [reached(KEYS, stated(PRICES)), reached(SEAT), reached(PASS)],
     endsOn: { known: false },
     adapter: { name: "north", atLeast: 1, settings: { effort: "low" } },
-    parts: each(PARTS, {
-      verdict: "passes",
-      limits: [],
-      tested: { version: "gate-1", day: from("2026-11-15") },
-    }),
+    parts: each(PARTS, result("passes")),
     typical: each(PARTS, null),
     standing: listed,
     ...given,
@@ -215,4 +209,4 @@ export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listO
   ...list,
   plans: list.plans.map((held) => (held.plan === id ? { ...held, ...change } : held)),
 });
-export { byProgram, each, stated };
+export { byProgram, each, PARTS, stated };

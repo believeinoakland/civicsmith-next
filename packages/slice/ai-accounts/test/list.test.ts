@@ -2,17 +2,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { providers } from "@civicsmith/fleet-keyholder";
+import type { PartResult } from "@civicsmith/found-ai-gate";
 import { readAiList } from "../contract.ts";
 import {
   ai,
   BUILT_IN,
   byProgram,
   dollars,
+  EXCEPTED,
   FREE,
   HELD,
   KEYS,
   LARGE,
   listOf,
+  MET,
   PASS,
   plan,
   SEAT,
@@ -31,6 +34,7 @@ function text(change: (list: Json) => void = () => undefined): string {
 }
 const first = (list: Json, of: "plans" | "ais"): Json => (list[of] as Json[])[0] as Json;
 const checks = (list: Json): Json => ((first(list, "ais").plans as Json[])[0] as Json).checks as Json;
+const ask = (list: Json): Json => (first(list, "ais").parts as Json).ask as Json;
 const faultAt = (given: string) => {
   const read = readAiList(given);
   return read.ok ? "read" : [read.code, read.at];
@@ -50,6 +54,25 @@ test("a list that is missing something, or says what cannot be, is refused at th
     [(list) => delete (checks(list) as Json).no_training, "ais[0].plans[0].checks.no_training"],
     [(list) => delete (checks(list).no_training as Json).read, "ais[0].plans[0].checks.no_training.read"],
     [(list) => ((checks(list).no_training as Json).page = null), "ais[0].plans[0].checks.no_training.page"],
+    [(list) => ((checks(list).no_training as Json).quote = null), "ais[0].plans[0].checks.no_training.quote"],
+    [
+      (list) => ((checks(list).no_training as Json).value = { ...MET, exceptions: ["But for abuse."] }),
+      "ais[0].plans[0].checks.no_training.value.exceptions",
+    ],
+    [
+      (list) => ((checks(list).no_training as Json).value = { ...EXCEPTED, exceptions: [] }),
+      "ais[0].plans[0].checks.no_training.value.exceptions",
+    ],
+    [(list) => (ask(list).tested = null), "ais[0].parts.ask.tested"],
+    [
+      (list) => (ask(list).figures = { restraint: { met: 3, of: 2, low: 0, high: 1 } }),
+      "ais[0].parts.ask.figures.restraint",
+    ],
+    [
+      (list) => (ask(list).figures = { restraint: { met: 1, of: 2, low: 0.5, high: 0.4 } }),
+      "ais[0].parts.ask.figures.restraint.high",
+    ],
+    [(list) => delete ask(list).matters, "ais[0].parts.ask.matters"],
     [(list) => (first(list, "ais").model = "north-large-latest"), "ais[0].model"],
     [(list) => (((first(list, "ais").plans as Json[])[0] as Json).plan = "nobody's"), `ais.${LARGE}.plans`],
     [(list) => (first(list, "plans").provider = "nobody"), `plans.${KEYS}.provider`],
@@ -157,6 +180,30 @@ test("what a later list adds is passed over, and a trigger not known reads as an
   assert.deepEqual(
     read.value.ais[0],
     ai({ ai: LARGE, standing: { standing: "watch", from: "2026-12-01T00:00:00Z" as never, because: "other" } }),
+  );
+});
+
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("of a part's result, what a later gate adds is passed over where the part does not serve; a limit nobody here could name leaves the AI out", () => {
+  const with_ = (change: Json) => readAiList(text((list) => Object.assign(ask(list), change)));
+  const charm = { met: 1, of: 2, low: 0, high: 1 };
+  const of = (change: Json): Partial<PartResult> => {
+    const read = with_(change);
+    assert.ok(read.ok);
+    assert.deepEqual(read.value.unread, []);
+    return read.value.ais[0]?.parts.ask ?? {};
+  };
+  assert.deepEqual(of({ figures: { charm } }).figures, {});
+  assert.deepEqual(of({ verdict: "not_suitable", below: ["charm", "grounding"] }).below, ["grounding"]);
+  const unrated = of({ verdict: "not_rated", because: "a_later_reason" });
+  assert.deepEqual([unrated.verdict, unrated.because], ["not_rated", null]);
+  assert.equal(of({ verdict: "not_rated", because: "no_mark" }).because, "no_mark");
+  const read = with_({ verdict: "passes_with_limits", limits: ["charm"] });
+  assert.ok(read.ok);
+  assert.deepEqual(
+    read.value.unread.map(({ id, at }) => [id, at]),
+    [[LARGE, "ais[0].parts.ask.limits[0]"]],
   );
 });
 

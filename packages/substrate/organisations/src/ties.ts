@@ -13,6 +13,7 @@ import type {
   DisclosedTie,
   Line,
   LineId,
+  ProjectConcerns,
   ShownAs,
   TieAttestation,
   TieDisclosure,
@@ -359,17 +360,29 @@ function lineViewOfTie(state: OrgState, tie: Row): Pick<DisclosedTie, "kind" | "
   };
 }
 
-/** A match as held. */
-function noticedOf(row: Row): TieNoticed {
+/** A match as held, but its denominator, which each reader is given as they may see it. */
+function noticedOf(row: Row): Omit<TieNoticed, "denominator"> {
   return {
     project: text(row.project) as Id<string>,
     tie: text(row.tie) as LineId,
     member: text(row.member) as Actor,
     entity: text(row.entity) as EntityId,
     through: json<TieNoticed["through"]>(row.through),
-    denominator: text(row.denominator),
     at: text(row.made_at) as Instant,
   };
+}
+
+/** Every declared tie not withdrawn, in the order declared. */
+const standingTies = (state: OrgState): readonly Row[] =>
+  state.rows(sql`SELECT * FROM ${MEMBER_TIE} WHERE id NOT IN (SELECT line FROM ${MEMBER_TIE_WITHDRAWAL}) ORDER BY seq`);
+
+/** What a match was made against, as the call may see it now: how many ties of the member stand, and how many entities
+ *  and money facts of the project the call may see. */
+// canon:m3nb22 — A count is a disclosure
+// canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+function denominatorSeen(state: OrgState, ctx: CallContext, ties: number, concerns: ProjectConcerns | null): string {
+  const facts = (concerns?.moneyFacts ?? []).filter((fact) => factOf(state.money, ctx, fact).ok).length;
+  return `ties=${ties};entities=${concerns?.entities.length ?? 0};money_facts=${facts}`;
 }
 
 /** A page of what the machine noticed matching a member's standing ties: to that member and administrators alone,
@@ -386,21 +399,48 @@ export async function tieMatchesRun(
   const limit = pageLimit(args.value.limit);
   const member = memberNamed(ctx, args.value.member);
   if (limit === null || member === null) return refuse("arguments_malformed");
-  const after = args.value.after;
-  if (after !== null && !/^\d+$/.test(after)) return refuse("position_malformed");
-  if (state.slots.projects === null) return refuse("projects_unreadable");
-  if (!seesTiesOf(ctx, member)) return accept({ items: [], next: null });
+  const { after } = args.value;
+  const reader = state.slots.projects;
+  if (reader === null) return refuse("projects_unreadable");
+  // Another's ties answer as a member's who has none, whom no position is one of.
+  if (!seesTiesOf(ctx, member))
+    return after === null ? accept({ items: [], next: null }) : refuse("position_malformed");
+  // A match of a tie since withdrawn is held until the next pass, and is no longer one.
+  const standing = new Set(
+    standingTies(state)
+      .filter((tie) => text(tie.from_member) === member)
+      .map((tie) => text(tie.id)),
+  );
+  const seen = (row: Row): boolean => {
+    const { tie, project, through } = noticedOf(row);
+    if (!standing.has(tie)) return false;
+    return seesProject(ctx, project) && (!("vendor" in through) || factOf(state.money, ctx, through.vendor).ok);
+  };
+  const denominators = new Map<string, string>();
+  const denominatorOf = (project: Id<string>): string => {
+    const held = denominators.get(project) ?? denominatorSeen(state, ctx, standing.size, reader.concerns(ctx, project));
+    denominators.set(project, held);
+    return held;
+  };
+  // A position is a match's own key, which says what the match does, never its number, which would tell how many the
+  // machine noticed before it, other members' and hidden projects' among them.
+  // canon:m3nb22 — A count is a disclosure
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  const [made] =
+    after === null
+      ? []
+      : state.rows(sql`SELECT * FROM ${TIE_NOTICED} WHERE match_key = ${after} AND member = ${member}`).filter(seen);
+  if (after !== null && made === undefined) return refuse("position_malformed");
   const items: TieNoticed[] = [];
-  let last = 0;
+  let last: string | null = null;
   for (const row of state.rows(
-    sql`SELECT * FROM ${TIE_NOTICED} WHERE member = ${member} AND seq > ${after === null ? 0 : Number(after)} ORDER BY seq`,
+    sql`SELECT * FROM ${TIE_NOTICED} WHERE member = ${member} AND seq > ${Number(made?.seq ?? 0)} ORDER BY seq`,
   )) {
+    if (!seen(row)) continue;
+    if (items.length === limit) return accept({ items, next: last });
     const noticed = noticedOf(row);
-    if (!seesProject(ctx, noticed.project)) continue;
-    if ("vendor" in noticed.through && !factOf(state.money, ctx, noticed.through.vendor).ok) continue;
-    if (items.length === limit) return accept({ items, next: String(last) });
-    items.push(noticed);
-    last = Number(row.seq);
+    items.push({ ...noticed, denominator: denominatorOf(noticed.project) });
+    last = text(row.match_key);
   }
   return accept({ items, next: null });
 }
@@ -423,22 +463,17 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
     begin: () => {},
     unit: async (project, pass) => {
       const concerns = reader === null ? null : reader.concerns(ctx, project as Id<string>);
-      const ties = state.rows(
-        sql`SELECT * FROM ${MEMBER_TIE} WHERE id NOT IN (SELECT line FROM ${MEMBER_TIE_WITHDRAWAL}) ORDER BY seq`,
-      );
+      const ties = standingTies(state);
       const wanted: {
         key: string;
         tie: string;
         member: string;
         entity: string;
         through: string;
-        denominator: string;
       }[] = [];
       if (concerns !== null)
         for (const tie of ties) {
           const member = text(tie.from_member);
-          const standing = ties.filter((one) => text(one.from_member) === member).length;
-          const denominator = `ties=${standing};entities=${concerns.entities.length};money_facts=${concerns.moneyFacts.length}`;
           for (const through of namedBy(state, ctx, concerns, text(tie.to_entity) as EntityId)) {
             const throughJson = canonicalJson(through as unknown as JsonValue);
             const key = canonicalJson({ tie: text(tie.id), project, through: throughJson });
@@ -448,7 +483,6 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
               member,
               entity: text(tie.to_entity),
               through: throughJson,
-              denominator,
             });
           }
         }
@@ -457,7 +491,7 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
         for (const one of wanted)
           runIn(
             tx,
-            sql`INSERT INTO ${TIE_NOTICED} (match_key, tie, project, member, entity, through, denominator, made_at, pass) VALUES (${one.key}, ${one.tie}, ${project}, ${one.member}, ${one.entity}, ${one.through}, ${one.denominator}, ${at}, ${pass}) ON CONFLICT (match_key) DO UPDATE SET denominator = excluded.denominator, pass = excluded.pass`,
+            sql`INSERT INTO ${TIE_NOTICED} (match_key, tie, project, member, entity, through, made_at, pass) VALUES (${one.key}, ${one.tie}, ${project}, ${one.member}, ${one.entity}, ${one.through}, ${at}, ${pass}) ON CONFLICT (match_key) DO UPDATE SET pass = excluded.pass`,
           );
       };
     },

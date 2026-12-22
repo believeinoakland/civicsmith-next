@@ -1150,11 +1150,13 @@ export const closeRestoration: (
  *  much as one call may and returns the position to go on from, or `null` when it is done. The rows it reads are the
  *  ones put back. The same work starts again what the owner keeps in a table whose rows never leave and cannot do
  *  without, as the last number given of a count. It may be asked again from any position it returned, or from the
- *  start, and comes to the same. */
+ *  start, and comes to the same. `inPart` names those of its tables whose rows never leave that the work gives a part of
+ *  their rows again, from rows that did leave; none where it is not given. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type OwnerRebuild = {
   readonly owner: PackageName;
   readonly tables: readonly string[];
+  readonly inPart?: readonly string[];
   readonly rebuild: (after: string | null) => string | null;
 };
 

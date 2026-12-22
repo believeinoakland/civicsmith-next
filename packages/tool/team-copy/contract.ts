@@ -21,6 +21,7 @@ import type {
   ExportEnded,
   ExportUnknown,
   ExportVerdict,
+  LeftOutCode,
   ReadingsUnready,
   ReasonMalformed,
   RemarkCode,
@@ -100,7 +101,9 @@ export type ToldRefusal =
   | RowMalformed
   | "other";
 
-/** The keys of the words the program prints, a closed list: every code it can meet, and its own lines.
+/** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `left_out` says
+ *  what the copy leaves out of what members wrote, each of whom is told in the app; `unstated`, that the copy was made
+ *  before exports said so.
  *
  *  Of its own: `usage`; `folder_unopened`, `folder_unwritten`, `folder_other` (the folder holds the copy of another
  *  Civicsmith) and `copy_unreadable`; `unconnected`; `begun`, `goes_on` and `took` a table, a scope's markers, files or a
@@ -119,6 +122,7 @@ export type TeamCopyWordKey =
   | `refused.${ToldRefusal}`
   | `misfit.${Misfit}`
   | `empty.${NotCarried}`
+  | `left_out.${LeftOutCode | "unstated"}`
   | "program.usage"
   | "program.folder_unopened"
   | "program.folder_unwritten"
@@ -176,7 +180,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  whole copy against it before it is sealed; takes again what the check finds torn, since work goes on meanwhile; and
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
  *  completed it tells, and changes nothing. `--render` adds the record in an
- *  open standard. Given a folder that holds an export it began, it goes on with that one.
+ *  open standard. Given a folder that holds an export it began, it goes on with that one. Each of the three commands
+ *  says what the copy leaves out of what members wrote, by its own word.
  *
  *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
  *  without it the program says that it cannot tell whether this is the copy the team took.
@@ -192,6 +197,7 @@ export type ProgramStatus = 0 | 1 | 2;
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export const runProgram: (
   args: readonly string[],

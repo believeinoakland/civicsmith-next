@@ -329,10 +329,12 @@ export type RereadDue =
 
 /**
  * When a time rule of a profile or a view falls due for re-reading: 12 months after the earliest reading its basis
- * dates, or its `confirm_by` date when earlier; for a view's fact, the earliest over every profile that gave it. Reads
- * no clock: the caller compares the date with its own. Never refuses and never throws.
+ * dates, or its `confirm_by` date when earlier; for a view's fact, the earliest over every profile that gave it. The
+ * same is answered of a procedure guide, which carries `confirm_by` where it states a dated event. Reads no clock: the
+ * caller compares the date with its own. Never refuses and never throws.
  */
 // canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
 
 /** The basis a shipped fact carries until its source is actually read again. */
