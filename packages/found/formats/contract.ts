@@ -670,7 +670,8 @@ export type DocumentOptions = { readonly charset?: string | null; readonly yield
 declare const unitsCursorBrand: unique symbol;
 /** Where the next piece of a document begins: a text of at most 2,000 characters a caller stores and hands back, and
  * reads nothing in. It holds the place in the file and what a reader must know there (an open quote, the grain of the
- * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. */
+ * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. What of a web page
+ * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
 export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 
 /** The most one piece answers: units, and bytes of their text in UTF-8. Each absent is its ceiling in
@@ -679,12 +680,15 @@ export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 export type PieceBudget = { readonly units?: number; readonly bytes?: number };
 
 /** What only the end of a document tells: its paragraphs, where the format counts them; the rows of a delimited file,
- * empty ones included; its words; and the words of a web page's furniture, which are in no unit. */
+ * empty ones included; its words; the words of a web page's furniture, which are in no unit; and, for a plain text,
+ * JSON, XML and a web page, how the whole of it was decoded. The head tells that of the first window alone: a text
+ * that is ASCII so far, with nothing stating its encoding, is judged where it first is not. */
 export type DocumentTotals = {
   readonly paragraphs: number | null;
   readonly rows: number | null;
   readonly words: number;
   readonly setAside: number;
+  readonly encoding?: TextEncodingRead;
 };
 
 /** A piece of a document: its next units, in document order, the parts outside the body after the body; where the next
@@ -712,8 +716,8 @@ export type TextEncodingRead = {
 
 /**
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
- * property, a web page's `<title>` or else its first heading, at most 200 characters; `null` for none); a delimited
- * file's dialect; how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
+ * for none); a delimited file's dialect; how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -755,6 +759,7 @@ export interface OpenedDocument {
  *   formula as its cached value; notes on cells. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
+ *   A page of more than two million tags and texts is read whole, its furniture with it.
  * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
  */
 // canon:ggpyge — Every format entry answers the same questions
