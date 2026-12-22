@@ -115,6 +115,8 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 
 ## Technical questions, each with the recommendation followed
 
+*T1 to T5 are folded (harvest map §6 item 363). The canon had private notes already, as `nrsqcw`.*
+
 - **T1. Private notes have no entry.** *Recommend:* fold DEC-136 (3) and DEC-144 beside `2nbsas`: "A member may keep notes only they can see. A note is never cited, published, counted or exported; its author may change or delete it, leaving nothing."
 - **T2. `8yp0rz`'s text** names neither notes nor what bears on a hypothesis. *Recommend:* add both. *Links:* `rz2ym0`, `6ema10`, `7016j9`'s matrix, `1z5vwa` and `ar00xf` to it. `hn6nna` and `3b8zze`, in its group, are inquiry's to keep.
 - **T3. `rjpqyc`** has aspirations "order the same queue differently", and none ranks work. *Read:* in one project each puts first a question the other doesn't.

@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type {
   BindingUnusable,
+  CourtOrder,
   DigestMismatch,
   FileAbsent,
   FileHeld,
@@ -21,13 +22,16 @@ import type {
   FilesStand,
   FilesUnavailable,
   FileUpload,
+  GroundIncomplete,
   PackageName,
   PartMalformed,
   RangeMalformed,
   StoreName,
+  UnlawfulToHold,
   UploadLost,
   UploadMalformed,
 } from "../contract.ts";
+import { groundComplete } from "./expunge.ts";
 import { packageFolder, parsePackageName, parseStoreName } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 
@@ -320,13 +324,8 @@ export async function readFile(
 
 // ---- removing ----
 
-// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export async function deleteFile(
-  files: FileStore,
-  digest: Sha256Hex,
-): Promise<Outcome<boolean, FilesStand | FilesUnavailable>> {
+async function removed(files: FileStore, digest: Sha256Hex): Promise<Outcome<boolean, FilesUnavailable>> {
   const { bucket, key } = opened(files, digest);
-  if (FilesState.of(files).kind === "published") return refuse("files_stand");
   try {
     const held = (await bucket.head(key)) !== null;
     if (held) await bucket.delete(key);
@@ -334,4 +333,21 @@ export async function deleteFile(
   } catch {
     return refuse("files_unavailable");
   }
+}
+
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export const deleteFile = async (
+  files: FileStore,
+  digest: Sha256Hex,
+): Promise<Outcome<boolean, FilesStand | FilesUnavailable>> =>
+  FilesState.of(files).kind === "published" ? refuse("files_stand") : removed(files, digest);
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export async function deletePublishedFile(
+  files: FileStore,
+  digest: Sha256Hex,
+  ground: UnlawfulToHold | CourtOrder,
+): Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> {
+  if (FilesState.of(files).kind !== "published") throw new TypeError("only a published file is deleted for a ground");
+  return groundComplete(ground) ? removed(files, digest) : refuse("ground_incomplete");
 }

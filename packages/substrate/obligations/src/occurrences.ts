@@ -56,7 +56,7 @@ import { parseArising, parseOccurrences } from "./declare.ts";
 import { judgeMatter } from "./fields.ts";
 import { fieldsOf, type Held, inForceOn, matterKey, periodOf, seenHeld } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
-import { entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
+import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, idText, isObject, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, MATCH, OBLIGATION, TRANSITION } from "./tables.ts";
@@ -406,36 +406,50 @@ function metState(
   return { state: "undetermined", reason: candidates ? "due_between_days" : "order_unsettled" };
 }
 
-/** The date a money fact is placed at: the first dated event it concerns, else its own period. */
-function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): AsJson<DateTime> | null {
+/** The when an event is placed at: none where it holds none, or it was put off and its new day is not known. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export const placeOf = (event: Event): AsJson<DateTime> | null => (event.putOff ? null : event.when);
+
+/** A date something is met on, with the events it was read from and what each read rests on. */
+type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readonly DatedBy[] };
+
+/** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off, else
+ *  its own period. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
   const read = factOf(state.money, ctx, fact);
-  if (!read.ok) return null;
+  if (!read.ok) return { when: null, from: [] };
   for (const target of read.value.concerns) {
     if (!target.startsWith("EVT-")) continue;
     const event = eventOf(state.time, ctx, target);
-    if (event.ok && event.value.when !== null) return event.value.when;
+    if (event.ok && event.value.when !== null) return { when: placeOf(event.value), from: [datedBy(event.value)] };
   }
-  return read.value.period.period;
+  return { when: read.value.period.period, from: [] };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
  *  nowhere. */
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
-function paymentDate(
-  state: ObligationsState,
-  ctx: CallContext,
-  facts: readonly MoneyFactId[],
-): AsJson<DateTime> | null {
+function paymentDate(state: ObligationsState, ctx: CallContext, facts: readonly MoneyFactId[]): DatedRead {
   let latest: { readonly at: number; readonly when: AsJson<DateTime> } | null = null;
+  const from: DatedBy[] = [];
   for (const fact of facts) {
-    const when = factDate(state, ctx, fact);
-    if (when === null) return null;
-    const span = bounds(when);
-    if ("refused" in span || span.latest === null) return null;
+    const read = factDate(state, ctx, fact);
+    from.push(...read.from);
+    if (read.when === null) return { when: null, from };
+    const span = bounds(read.when);
+    if ("refused" in span || span.latest === null) return { when: null, from };
     const at = Date.parse(span.latest);
-    if (latest === null || at > latest.at) latest = { at, when };
+    if (latest === null || at > latest.at) latest = { at, when: read.when };
   }
-  return latest?.when ?? null;
+  return { when: latest?.when ?? null, from };
+}
+
+/** The date a match meets its occurrence on: its event's, or its payment's. */
+function matchDate(state: ObligationsState, ctx: CallContext, match: Match): DatedRead {
+  if (match.event === null) return paymentDate(state, ctx, match.payment ?? []);
+  const event = eventOf(state.time, ctx, match.event);
+  return event.ok ? { when: placeOf(event.value), from: [datedBy(event.value)] } : { when: null, from: [] };
 }
 
 /** A match row as answered. */
@@ -567,18 +581,14 @@ export function deriveOccurrence(
     "nothingOwed" in due ? { state: "discharged", reason: null } : null;
   let met: AsJson<DateTime> | null = null;
   let counted: Rests["evidence"] = null;
+  let dated: readonly DatedBy[] = [];
   if (state_ === null && match !== null) {
     if (match.exception !== null) state_ = { state: "discharged", reason: null };
     else {
-      const when =
-        match.event !== null
-          ? (() => {
-              const event = eventOf(state.time, ctx, match.event);
-              return event.ok ? event.value.when : null;
-            })()
-          : paymentDate(state, ctx, match.payment ?? []);
-      state_ = metState(when, due, dueReason);
-      met = when;
+      const read = matchDate(state, ctx, match);
+      state_ = metState(read.when, due, dueReason);
+      met = read.when;
+      dated = read.from;
     }
   } else if (state_ === null) {
     const measured = evidence.find((one) => one.current && one.when !== null);
@@ -643,6 +653,7 @@ export function deriveOccurrence(
       governing: resting?.governing ?? null,
       status: resting?.statusBy ?? null,
       match: matchRests(match),
+      dated,
       evidence: counted,
     },
   };

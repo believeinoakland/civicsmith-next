@@ -259,7 +259,7 @@ export const Cases = casesObject({
     assert.equal(JSON.stringify(found(w, {}, w.ctx.bo)).includes(line), false);
   },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   "an order by a field ends in the id, pages without a repeat, and puts what holds nothing there last either way":
     async (s) => {
       const w = await world(s);
@@ -436,7 +436,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   "a position made in another order, or of another form, is refused in every order": async (s) => {
     const w = await world(s);
     const doc = document(w);

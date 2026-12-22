@@ -52,6 +52,7 @@ import {
   OTHER_PROJECT,
   open,
   opened,
+  PREPARED,
   PROJECT,
   page,
   place,
@@ -535,7 +536,9 @@ export const Cases = casesObject({
       await settle(w);
       w.clock.advance(1_000);
     }
-    const { archives } = (await page(w, { at: "case", case: of, edition: 1 })).caseFile;
+    const { caseFile } = await page(w, { at: "case", case: of, edition: 1 });
+    assert.ok("archives" in caseFile);
+    const { archives } = caseFile;
     assert.equal(archives.state, "written");
     const part = archives.state === "written" ? archives.parts[0] : undefined;
     assert.ok(part !== undefined);
@@ -736,7 +739,7 @@ export const Cases = casesObject({
         ].map(({ matterStake }) => JSON.stringify(matterStake));
       };
       assert.deepEqual([...new Set(await stakes())], ['"stake_untold"']);
-      const stake = { says: "Two of us rent a berth there.", since: caseOf(of).preparedAt };
+      const stake = { says: "Two of us rent a berth there.", since: PREPARED };
       assert.deepEqual(showMatterStake(w.publicRead, PROJECT, stake), { ok: true, value: true });
       assert.deepEqual([...new Set(await stakes())], [JSON.stringify(stake)]);
       value(showMatterStake(w.publicRead, PROJECT, null));

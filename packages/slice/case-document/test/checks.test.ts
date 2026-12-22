@@ -11,6 +11,7 @@ import {
   CHECKS_VERSION,
   type ChainFinding,
   type CitedStandard,
+  type CustodyHopByDay,
   chainFacts,
   checkCaseDocument,
   type DocumentCheck,
@@ -143,13 +144,13 @@ test("the version names one set of checks, each once and in one of the two lists
 const LISTED = `
   no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
-  material_not_presentable original_carried standard_text_carried standard_passage_unrelied benchmark_called_violation
-  office_finding_unsupported calculation_incomplete custody_incomplete calculation_undisclosed searched_inconsistent
+  material_not_presentable original_carried extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
+  office_finding_unsupported calculation_incomplete custody_incomplete hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed standard_misstated stake_misstated calculation_misstated actions_misstated lens_misstated
+  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
@@ -435,7 +436,7 @@ test("a document this team fetched and a member's account travel as themselves, 
   const [minutes, lease] = base as [Material, Material];
   const account = everyForm().materials[5] as Material;
   for (const travels of [
-    { as: "cleaned_copy", copy },
+    { as: "cleaned_copy", copy, nothingToClean: false },
     { as: "photo_copy", copy, pixels: digest("p"), covered: false },
   ] as const) {
     has(check, { materials: [{ ...minutes, travels }, lease] }, { material: MINUTES });
@@ -454,7 +455,12 @@ test("a document this team fetched and a member's account travel as themselves, 
   clean(check, {
     materials: [
       minutes,
-      { ...lease, is: "member_document", text: null, travels: { as: "cleaned_copy", copy } } as Material,
+      {
+        ...lease,
+        is: "member_document",
+        text: null,
+        travels: { as: "cleaned_copy", copy, nothingToClean: false },
+      } as Material,
     ],
   });
 });
@@ -463,7 +469,7 @@ test("a document this team fetched and a member's account travel as themselves, 
 test("a photo travels as its covered copy and a member's document as its cleaned one, never as they came", () => {
   const copy = { copy: digest("copy") };
   const photo = { as: "photo_copy", ...copy, pixels: digest("p"), covered: false } as const;
-  const cleaned = { as: "cleaned_copy", ...copy } as const;
+  const cleaned = { as: "cleaned_copy", ...copy, nothingToClean: false } as const;
   const whole = { as: "whole", container: null } as const;
   for (const [is, travels, sound] of [
     ["photo", photo, true],
@@ -471,6 +477,10 @@ test("a photo travels as its covered copy and a member's document as its cleaned
     ["photo", whole, false],
     ["photo", cleaned, false],
     ["member_document", cleaned, true],
+    // The copy is the file itself where it held nothing to clean, and where that is said.
+    ["member_document", { ...cleaned, copy: MEMO, nothingToClean: true }, true],
+    ["member_document", { ...cleaned, copy: MEMO }, false],
+    ["member_document", { ...cleaned, nothingToClean: true }, false],
     ["member_document", whole, false],
     ["document", whole, true],
   ] as const)
@@ -492,7 +502,7 @@ test("a calculation's input is carried unless it would publish what the case doe
   });
   const whole = { as: "whole", container: null } as const;
   const print = { as: "fingerprint" } as const;
-  const cleaned = { as: "cleaned_copy", copy } as const;
+  const cleaned = { as: "cleaned_copy", copy, nothingToClean: false } as const;
   const photo = (covered: boolean) => ({ as: "photo_copy", copy, pixels: digest("pixels"), covered }) as const;
   const passages = { as: "passages_only", citedAs: "Code 1", access: "paywalled", howToRead: "Buy it" } as const;
   for (const travels of [print, cleaned, passages]) {
@@ -568,6 +578,9 @@ test("a workbook's copy is another file than the one supplied, which no input is
     has("original_carried", { calculations: [workbook({ inputs }, book)] }, { calculation: id });
   clean("original_carried", { calculations: [workbook()] });
   has1({ copy: SUPPLIED_SHEET });
+  // Unless it held nothing to clean, and that is said.
+  clean("original_carried", { calculations: [workbook({}, { copy: SUPPLIED_SHEET, nothingToClean: true })] });
+  has1({ nothingToClean: true });
   has1({}, [input({ sha256: SUPPLIED_SHEET })]);
   // Listed besides as a document that travels whole, it would be carried as that.
   const listed = (travels: Material["travels"]) => ({
@@ -948,8 +961,8 @@ test("each part of a finding against an office is in words and taken from legs o
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
 test("every document states a custody whose every hop says who, a name withheld with its reason among them", () => {
-  const hop = (who: Material["custody"][number]["who"]) => ({
-    materials: withMemo({ custody: [{ who, did: "kept it", at: null }] }),
+  const hop = (who: CustodyHopByDay["who"]) => ({
+    materials: withMemo({ ...fromWithheld, attestations: [], custody: [{ who, did: "kept it", day: null }] } as never),
   });
   clean("custody_incomplete", hop(withheld));
   clean("custody_incomplete", hop({ member: { level: "team" } }));
@@ -965,8 +978,8 @@ test("every document states a custody whose every hop says who, a name withheld 
 test("a document says where it came from in words: nothing it must give a name or a reason for is blank", () => {
   const check = "custody_incomplete";
   const on = (say: string): Parameters<typeof document>[2][] => [
-    { ...fromWithheld, source: { withheld: true, reason: say, receipts: [] } } as never,
-    { author: { withheld: true, reason: say } },
+    { ...fromWithheld, attestations: [], source: { withheld: true, reason: say, receipts: [] } } as never,
+    { ...fromWithheld, attestations: [], author: { withheld: true, reason: say } } as never,
     { author: { undetermined: true, asOf: instant(), basis: say } },
     { author: { named: say } },
     { source: { named: say, basis: "consent" } },

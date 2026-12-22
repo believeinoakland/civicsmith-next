@@ -40,8 +40,10 @@ import { LEVELS } from "./content.ts";
 import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
+import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
 import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
+import { hourTold } from "./hour.ts";
 import { checkSentences } from "./sentences.ts";
 import { ownWords, plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
@@ -668,7 +670,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const byCalculation: Place[] = [];
     for (const one of doc.calculations) {
       const { calculation, inputs, workbook } = one;
-      let supplied = workbook !== null && workbook.copy === workbook.original;
+      let supplied =
+        workbook !== null &&
+        ((workbook.copy === workbook.original) !== workbook.nothingToClean || withheld.has(workbook.copy));
       const hidden = new Set<Material["sha256"]>();
       for (const input of inputs) {
         const rowsOf = input.is === "table" ? input.readFrom.filter(hides) : [];
@@ -684,17 +688,14 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         for (const material of hidden) byCalculation.push({ material, calculation });
       if (supplied) byCalculation.push({ calculation });
     }
-    for (const {
-      is,
-      sha256: one,
-      text,
-      travels: { as },
-    } of doc.materials) {
+    for (const { is, sha256: one, text, travels } of doc.materials) {
+      const { as } = travels;
       if (
         // The digest of a short text tells it, to whoever tries words until some give it.
         (text !== null && as !== "whole") ||
         (is === "photo" && (as === "whole" || as === "cleaned_copy")) ||
         (is === "member_document" && (as === "whole" || as === "photo_copy")) ||
+        (travels.as === "cleaned_copy" && (travels.copy === one) !== travels.nothingToClean) ||
         // Listed as whatever it is, a workbook as it was supplied is never carried.
         (as === "whole" && withheld.has(one))
       )
@@ -702,6 +703,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     }
     return [...[...carried].map((material) => ({ material })), ...byCalculation];
   },
+
+  extract_differs: ({ doc, lists, legs }) => [
+    ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),
+    ...legs.flatMap((one) => {
+      const passages = "passages" in one.leg ? one.leg.passages : [];
+      const wrong = passages.filter((passage) => {
+        const material = lists.materials.get(passage.capture);
+        if (material?.travels.as !== "register_extract") return false;
+        const row = rowQuoted(material, passage);
+        return row === null || !isOfCells(passage.quoted, row);
+      });
+      return [...new Set(wrong.map(({ capture }) => capture))].map((capture) => at(one, capture));
+    }),
+  ],
 
   standard_text_carried: (reading) => {
     const paid = notFree(reading);
@@ -779,6 +794,8 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   custody_incomplete: ({ doc }) =>
     doc.materials.filter((one) => !saysWhence(one)).map(({ sha256: material }) => ({ material })),
+
+  hour_told: ({ doc }) => hourTold(doc),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
     reliedOn
@@ -906,6 +923,7 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   tie_undisclosed: true,
   standard_misstated: true,
   stake_misstated: true,
+  extract_misstated: true,
   calculation_misstated: true,
   actions_misstated: true,
   lens_misstated: true,

@@ -7,6 +7,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
 import type { Attribution, Capacity, CitationRefused, Line, LineBasis, LineId, LineKind } from "../contract.ts";
+import { seesTiesOf } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
@@ -311,9 +312,7 @@ export function withdrawalOf(
 export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "ties" | "no ties"): Line | null {
   if (isTie(row)) {
     if (ties === "no ties") return null;
-    const member = text(row.from_member);
-    if (!(ctx.class === "interface" && ctx.session !== null && (ctx.caller === member || ctx.sight.administers)))
-      return null;
+    if (!seesTiesOf(ctx, text(row.from_member))) return null;
   } else if (row.document !== null && !state.sees(ctx, text(row.document))) return null;
   const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
   if (valid === null) return null;

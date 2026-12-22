@@ -1,12 +1,10 @@
 // Policies' state, which its handle is: what it was given at startup, its hold on the core, and the two origin checks.
 // It holds nothing read from storage, so nothing outlives a request; the slot closes at the first call served.
-import type { PackageOps } from "@civicsmith/kernel-ops";
 import type { DocumentSight, Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { LayerHold, Norms } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 
 export class PoliciesState {
-  readonly ops: PackageOps;
   readonly norms: Norms;
   readonly jurisdiction: JurisdictionReader;
   readonly entities: Entities;
@@ -16,14 +14,7 @@ export class PoliciesState {
   readonly checks = new Map<C.TextOriginCheckName, C.TextOriginCheck>();
   #served = false;
 
-  constructor(
-    ops: PackageOps,
-    norms: Norms,
-    jurisdiction: JurisdictionReader,
-    entities: Entities,
-    sight: DocumentSight,
-  ) {
-    this.ops = ops;
+  constructor(norms: Norms, jurisdiction: JurisdictionReader, entities: Entities, sight: DocumentSight) {
     this.norms = norms;
     this.jurisdiction = jurisdiction;
     this.entities = entities;

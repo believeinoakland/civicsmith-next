@@ -3,12 +3,12 @@
 // "Noticed", only from a version whose gate is recorded, never from members' declared ties or source links.
 import { bounds, compare, type DateTime, type When } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
-import type { EntityId, Page } from "@civicsmith/substrate-entities";
+import { type Entity, type EntityId, entitiesListed, type Page } from "@civicsmith/substrate-entities";
 import { factOf, factsOfParty, type MoneyKind } from "@civicsmith/substrate-money";
-import { eventOf, eventsFor, type Role } from "@civicsmith/substrate-time";
+import { EVENTS_CONCERNING_MAX, type Event, eventOf, eventsConcerning, type Role } from "@civicsmith/substrate-time";
 import type { CheckCondition, CheckEnd, CheckId, CheckNoticed, InterestCheck, LineKind } from "../contract.ts";
 import { administers, hypothesisIn, inTransaction, isMember, joined, seesProject } from "./acts.ts";
 import {
@@ -306,23 +306,73 @@ export async function interestChecksRun(
 /** The owner of an input a derivation cites, recorded as the check read it. */
 type Owner = "line" | "event" | "money";
 
+/** What an event was read to say, which a reader must see it say too: that the person holds the role in it; that it
+ *  names the counterparty; and, where the check asks an order, the moment it is placed at. */
+type Shown = {
+  readonly event: string;
+  readonly person: string;
+  readonly role: Role;
+  readonly counterparty?: string;
+  readonly at?: When | null;
+};
+
 /** A result as held: its check and version, each input it cites with its owner, and the documents the sectors it read
- *  rest on. */
+ *  rest on; where an input is an event, each way it was found, as what its events say. */
 type Held = {
   readonly check: CheckId;
   readonly version: number;
   readonly inputs: readonly { readonly owner: Owner; readonly id: string }[];
   readonly rests: readonly string[];
+  readonly ways?: readonly (readonly Shown[])[];
 };
 
-/** A fact that puts a person in a check's denominator: its owner, and the documents a sector read for it rests on. */
-type Counted = { readonly owner: Owner; readonly id: string; readonly rests: readonly string[] };
+/** A fact that puts a person in a check's denominator: its owner, the documents a sector read for it rests on, and, for
+ *  an event, that the person holds the role in it. */
+type Counted = {
+  readonly owner: Owner;
+  readonly id: string;
+  readonly rests: readonly string[];
+  readonly shown?: Shown;
+};
 
 /** Whether the call may see an input a derivation cites, asked of its owner. */
 function inputSeen(state: OrgState, ctx: CallContext, input: Held["inputs"][number]): boolean {
   if (input.owner === "event") return eventOf(state.time, ctx, input.id).ok;
   if (input.owner === "money") return factOf(state.money, ctx, input.id).ok;
   return standingLine(state, ctx, input.id);
+}
+
+/** Whether two ids name one entity to the call: the same id, or the one entities answers both as, after a merge. */
+const sameEntity = (state: OrgState, ctx: CallContext, a: string, b: string): boolean =>
+  a === b || (entityAt(state, ctx, a)?.id ?? a) === (entityAt(state, ctx, b)?.id ?? b);
+
+/** Whether the person holds the role in the event, as the call sees it. */
+const holdsRole = (state: OrgState, ctx: CallContext, event: Event, person: string, role: Role): boolean =>
+  event.participants.some((one) => one.role === role && sameEntity(state, ctx, one.entity, person));
+
+/** The entities an event names beside the person: those that take part in it and those it concerns, as the call sees
+ *  it. */
+function othersIn(state: OrgState, ctx: CallContext, event: Event, person: string): readonly string[] {
+  const named = [...event.participants.map((one) => one.entity as string), ...event.concerns];
+  return [...new Set(named.flatMap((id) => entityAt(state, ctx, id)?.id ?? []))].filter(
+    (id) => !sameEntity(state, ctx, id, person),
+  );
+}
+
+/** Whether the call sees the event say what it was read to say: a participant, a concern and a date may each rest on an
+ *  attestation the event's reader may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+function shownTo(state: OrgState, ctx: CallContext, shown: Shown): boolean {
+  const read = eventOf(state.time, ctx, shown.event);
+  if (!read.ok || !holdsRole(state, ctx, read.value, shown.person, shown.role)) return false;
+  const { counterparty, at } = shown;
+  if (
+    counterparty !== undefined &&
+    !othersIn(state, ctx, read.value, shown.person).some((id) => sameEntity(state, ctx, id, counterparty))
+  )
+    return false;
+  return at === undefined || canonicalJson(whenOf(read.value) as JsonValue) === canonicalJson(at as JsonValue);
 }
 
 /** How many people the last completed pass counted in a check version's denominator by a fact the call may see, or
@@ -336,7 +386,10 @@ function countedFor(state: OrgState, ctx: CallContext, check: string, version: n
   if (counted.length === 0) return null;
   return counted.filter((row) =>
     json<readonly Counted[]>(row.facts).some(
-      (fact) => fact.rests.every((document) => state.sees(ctx, document)) && inputSeen(state, ctx, fact),
+      (fact) =>
+        fact.rests.every((document) => state.sees(ctx, document)) &&
+        inputSeen(state, ctx, fact) &&
+        (fact.shown === undefined || shownTo(state, ctx, fact.shown)),
     ),
   ).length;
 }
@@ -370,6 +423,7 @@ export async function checkResultsRun(
     if (gateOf(state, held.check, held.version) === null || !switchedOn(state, held.check, project)) continue;
     if (!held.inputs.every((input) => inputSeen(state, ctx, input))) continue;
     if (!held.rests.every((document) => state.sees(ctx, document))) continue;
+    if (held.ways !== undefined && !held.ways.some((way) => way.every((one) => shownTo(state, ctx, one)))) continue;
     if (items.length === limit) return accept({ items, next: last });
     const [version] = state.rows(
       sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${held.check} AND version = ${held.version}`,
@@ -403,14 +457,17 @@ function isPosition(value: string): boolean {
 
 // ---- evaluation ----
 
-/** A fact at one end: the row it is and its owner, the documents a sector read for it rests on, its counterparty, and the moments it starts and ends (`null` where not read). */
+/** A fact at one end: the row it is and its owner, the documents a sector read for it rests on, its counterparties (one
+ *  at most, but for an event), the moments it starts and ends (`null` where not read), and, for an event, that the
+ *  person holds the role in it. */
 type EndFact = {
   readonly id: string;
   readonly owner: Owner;
   readonly rests: readonly string[];
-  readonly counterparty: string | null;
+  readonly counterparties: readonly string[];
   readonly start: When | null;
   readonly end: When | null;
+  readonly shown?: Shown;
 };
 
 /** A bound's moment from a line's validity as the machine reads it, or `null`. */
@@ -434,7 +491,7 @@ function boundMoment(
 }
 
 /** The facts at one end for an entity, as the scheduler's call reads them. */
-async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd): Promise<readonly EndFact[]> {
+function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd): readonly EndFact[] {
   if ("line" in end) {
     const out: EndFact[] = [];
     for (const line of linesAt(state, ctx, entity, [end.line], "from", false, 500).lines) {
@@ -446,7 +503,7 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
         id: line.id,
         owner: "line",
         rests: sector?.document === null || sector === null ? [] : [sector.document],
-        counterparty: line.to.entity,
+        counterparties: [line.to.entity],
         start: boundMoment(line.valid, "from"),
         end: boundMoment(line.valid, "to"),
       });
@@ -454,24 +511,20 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
     return out;
   }
   if ("eventRole" in end) {
-    const read = await call(state.ops, ctx, eventsFor, {
-      entity,
-      kinds: null,
-      from: null,
-      to: null,
-      after: null,
-      limit: 500,
-    });
+    // Read synchronously: time's op for the same admits no scheduler.
+    const role = end.eventRole;
+    const read = eventsConcerning(state.time, ctx, entity, null, EVENTS_CONCERNING_MAX);
     if (!read.ok) return [];
-    return read.value.items
-      .filter((event) => event.participants.some((one) => one.entity === entity && one.role === end.eventRole))
+    return read.value.events
+      .filter((event) => holdsRole(state, ctx, event, entity, role))
       .map((event) => ({
         id: event.id,
         owner: "event" as const,
         rests: [],
-        counterparty: event.id,
+        counterparties: othersIn(state, ctx, event, entity),
         start: whenOf(event),
         end: whenOf(event),
+        shown: { event: event.id, person: entity, role },
       }));
   }
   const read = factsOfParty(state.money, ctx, entity as EntityId, end.side, null, 500);
@@ -486,7 +539,7 @@ async function factsAt(state: OrgState, ctx: CallContext, entity: string, end: C
         id: fact.id,
         owner: "money" as const,
         rests: [],
-        counterparty: other.stated ? other.entity : null,
+        counterparties: other.stated && other.entity !== null ? [other.entity] : [],
         start: period,
         end: period,
       };
@@ -511,11 +564,10 @@ function ordered(first: EndFact, second: EndFact, order: CheckCondition["order"]
 function joinOf(
   state: OrgState,
   ctx: CallContext,
-  a: string | null,
-  b: string | null,
+  a: string,
+  b: string,
   join: readonly LineKind[] | null,
 ): readonly string[] | null {
-  if (a === null || b === null) return null;
   if (join === null) return a === b ? [] : null;
   const starts: [string, string[]][] = [[a, []]];
   for (const line of linesAt(state, ctx, a, ["post_in", "part_of"], "from", false, 500).lines)
@@ -567,11 +619,30 @@ function people(state: OrgState, ctx: CallContext): readonly string[] {
   return [...ids].sort().filter((id) => entityAt(state, ctx, id)?.kind === "person");
 }
 
+/** The most entities one read of the registry takes. */
+const REGISTRY_BATCH = 1000;
+
+/** Every person registered: an event or a money fact may name one that organisations holds nothing of. */
+function everyPerson(state: OrgState, ctx: CallContext): readonly string[] {
+  const out: string[] = [];
+  let after: string | null = null;
+  do {
+    const page: Page<Entity> = must(
+      entitiesListed(state.entities, ctx, after, REGISTRY_BATCH),
+      "a read of the registry",
+    );
+    for (const one of page.items) if (one.kind === "person") out.push(one.id);
+    after = page.next;
+  } while (after !== null);
+  return out;
+}
+
 /** A unit of the checks' pass: one check version over one person, keyed so units sort by check, then version. */
 const unitKey = (check: InterestCheck, person: string): string =>
   `${check.id}|${String(check.version).padStart(9, "0")}|${person}`;
 
-/** Evaluates every check's current version over the people the record holds, one check and person per unit of a
+/** Evaluates every check's current version over the people the record holds (those organisations holds facts about, or,
+ *  where the first end is an event or money, every person registered), one check and person per unit of a
  *  pass, within its budget, resuming where the last firing stopped: each match held once, stamped with the pass, and
  *  each version's denominator counted (the people holding a fact of its first end, each kept with those facts, so that
  *  a reader's count leaves out what they may not see) and kept as the pass ends, when
@@ -582,9 +653,12 @@ const unitKey = (check: InterestCheck, person: string): string =>
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function runChecks(state: OrgState, ctx: CallContext, began: number): Promise<boolean> {
   const checks = currentChecks(state);
-  const persons = people(state, ctx);
+  const fromLine = (check: InterestCheck): boolean => "line" in check.condition.from;
+  const named = checks.some(fromLine) ? people(state, ctx) : [];
+  const every = checks.every(fromLine) ? [] : everyPerson(state, ctx);
   const byKey = new Map<string, { check: InterestCheck; person: string }>();
-  for (const check of checks) for (const person of persons) byKey.set(unitKey(check, person), { check, person });
+  for (const check of checks)
+    for (const person of fromLine(check) ? named : every) byKey.set(unitKey(check, person), { check, person });
   return runPass(state, ctx, began, {
     name: "interest-checks",
     units: [...byKey.keys()],
@@ -594,33 +668,55 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     unit: async (key, pass) => {
       const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
       const condition = check.condition;
-      const firsts = await factsAt(state, ctx, person, condition.from);
-      const found: Held[] = [];
+      const firsts = factsAt(state, ctx, person, condition.from);
+      // One result per set of inputs, with every way its events were found to match.
+      const found = new Map<string, Held>();
+      const joins = new Map<string, readonly string[] | null>();
+      const joined = (a: string, b: string): readonly string[] | null => {
+        const key = `${a} ${b}`;
+        const known = joins.get(key);
+        if (known !== undefined) return known;
+        const read = joinOf(state, ctx, a, b, condition.join);
+        joins.set(key, read);
+        return read;
+      };
+      const saying = (fact: EndFact, counterparty: string, at: When | null): readonly Shown[] =>
+        fact.shown === undefined
+          ? []
+          : [{ ...fact.shown, counterparty, ...(condition.order?.after === true ? { at } : {}) }];
+      const line = (id: string) => ({ owner: "line" as const, id });
       if (firsts.length > 0)
         for (const [other, via] of reach(state, ctx, person, condition.hops)) {
-          const seconds = await factsAt(state, ctx, other, condition.to);
+          const seconds = factsAt(state, ctx, other, condition.to);
           for (const first of firsts)
             for (const second of seconds) {
               if (first.id === second.id || !ordered(first, second, condition.order)) continue;
-              const joining = joinOf(state, ctx, first.counterparty, second.counterparty, condition.join);
-              if (joining === null) continue;
-              const line = (id: string) => ({ owner: "line" as const, id });
-              found.push({
-                check: check.id,
-                version: check.version,
-                inputs: [
-                  { owner: first.owner, id: first.id },
-                  ...via.map(line),
-                  { owner: second.owner, id: second.id },
-                  ...joining.map(line),
-                ],
-                rests: [...new Set([...first.rests, ...second.rests])].sort(),
-              });
+              for (const a of first.counterparties)
+                for (const b of second.counterparties) {
+                  const joining = joined(a, b);
+                  if (joining === null) continue;
+                  const inputs = [
+                    { owner: first.owner, id: first.id },
+                    ...via.map(line),
+                    { owner: second.owner, id: second.id },
+                    ...joining.map(line),
+                  ];
+                  const key = canonicalJson(inputs);
+                  const way = [...saying(first, a, first.end), ...saying(second, b, second.start)];
+                  const ways = [...(found.get(key)?.ways ?? []), way];
+                  found.set(key, {
+                    check: check.id,
+                    version: check.version,
+                    inputs,
+                    rests: [...new Set([...first.rests, ...second.rests])].sort(),
+                    ...(way.length === 0 ? {} : { ways }),
+                  });
+                }
             }
         }
       const at = state.now();
       return (tx) => {
-        for (const one of found) {
+        for (const one of found.values()) {
           const result = canonicalJson(one as unknown as JsonValue);
           runIn(
             tx,
@@ -628,7 +724,14 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
           );
         }
         if (firsts.length === 0) return;
-        const facts = canonicalJson(firsts.map(({ owner, id, rests }) => ({ owner, id, rests })));
+        const facts = canonicalJson(
+          firsts.map(({ owner, id, rests, shown }) => ({
+            owner,
+            id,
+            rests,
+            ...(shown === undefined ? {} : { shown }),
+          })) as unknown as JsonValue,
+        );
         runIn(
           tx,
           sql`INSERT INTO ${CHECK_COUNT} (check_id, version, person, facts, found) VALUES (${check.id}, ${check.version}, ${person}, NULL, ${facts}) ON CONFLICT (check_id, version, person) DO UPDATE SET found = excluded.found`,

@@ -56,6 +56,9 @@ Of the 35 providers, 31 can be connected by API key and 25 through a plan in the
 - **A Claude plan through Claude Code: yes.** Its page says a person may sign in to the unmodified program with their own plan "including where a platform hosts" it. Whoever hosts it must agree to the Commercial Terms. Team and Enterprise plans already carry them; a team hosting it for personal plans must accept them.
 - **A Claude sign-in through the keyholder: no.** Developers "may not collect, store, or intermediate" its credentials.
 
+### What was decided from this
+Bob ruled on 22 December 2026 (harvest map §6 item 361): the plans of Amazon's Kiro, Augment and ByteDance are not offered. Z.ai's plan, and ChatGPT plans through Codex's scripted mode, are offered, with the provider's own words shown to the member first.
+
 ## What the terms ask of the work
 
 Four providers set no limit on findings that name people that this survey could find: Cerebras, Nous Research, Ollama and Tabnine (its Enterprise agreement wasn't read). Twelve others ask that sensitive details be kept out, which Civicsmith could build. Seven ask, for some account, the consent of the people named, which this work can't have.

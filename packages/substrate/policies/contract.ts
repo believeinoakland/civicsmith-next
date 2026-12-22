@@ -416,9 +416,9 @@ export const policyDetail: (
 
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
  *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its
- *  confirmed force is mandatory or none is confirmed, or the norm is not a policy or a commitment. It reads the forces
- *  through the core's `readNorm` op, called as the context, so it is asynchronous, and a context that op does not admit
- *  is answered `norm_unknown`. An exercise of it is an event in time, read there over the policy. */
+ *  confirmed force is mandatory or none is confirmed, or the norm is not a policy or a commitment. It is answered
+ *  whatever the call's class, a member's who is away included. An exercise of it is an event in time, read there over
+ *  the policy. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
 export const discretionOf: (

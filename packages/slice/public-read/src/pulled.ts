@@ -16,6 +16,7 @@ import {
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import {
+  type DeletionGround,
   type EditionStanding,
   type OrderedPart,
   type OrderRef,
@@ -26,6 +27,7 @@ import {
 } from "@civicsmith/slice-publication";
 import type {
   CasesPage,
+  Deleted,
   DocketPage,
   EditionListed,
   MatterStake,
@@ -46,7 +48,7 @@ import type {
 import { isHost } from "./domain.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PUBLIC_FORMAT, PUBLIC_PAGE_BYTES, PUBLIC_PAGE_DEPTH, PUBLIC_PAGE_MOST } from "./pages.ts";
-import { isCase } from "./paths.ts";
+import { isCase, isProject } from "./paths.ts";
 import {
   flag,
   isRow,
@@ -69,7 +71,9 @@ const instant: Shape<Instant> = when((value) => parseInstant(value).ok);
 const digest: Shape<Sha256Hex> = when((value) => parseSha256(value).ok);
 const slug: Shape<TeamSlug> = when((value) => parseTeamSlug(value).ok);
 const caseId: Shape<Id<"CASE">> = when(isCase);
-const id: Shape<Id<string>> = when((value) => typeof value === "string" && /^[A-Z]{2,}(?:-[a-z0-9]+){2,}$/.test(value));
+/** A project's id, opaque: a slug could say what the project is about, and none is ever made with one. */
+// canon:a7ncz0 — The id grammar
+const projectId: Shape<Id<string>> = when((value) => typeof value === "string" && isProject(value));
 const key: Shape<SshPublicKey> = when((value) => typeof value === "string" && normalizeKey(value) === value);
 const day: Shape<string> = when((value) => typeof value === "string" && parseInstant(`${value}T00:00:00Z`).ok);
 /** An address a reader may be sent to by a page they did not write. */
@@ -99,7 +103,7 @@ const head = { format: word(PUBLIC_FORMAT), address: orNull(address), identity }
 
 const orderRef = object<OrderRef>({ case: caseId, entry: ordinal });
 const withheld = object<Withheld>({ withheld: orderRef });
-const effect = oneOf<Withholding["effect"]>({ remove: true, redact: true, seal: true });
+const effect = oneOf<Withholding["effect"]>({ remove: true, redact: true, seal: true, delete: true });
 
 const part = tagged<OrderedPart, "part">("part", {
   edition: object({ part: word("edition") }),
@@ -110,6 +114,13 @@ const part = tagged<OrderedPart, "part">("part", {
 });
 const stamp = tagged<Stamp, "is">("is", {
   withdrawn: object({ is: word("withdrawn"), at: instant, entry: ordinal, reason: textOr(text, withheld) }),
+  deleted: object({
+    is: word("deleted"),
+    at: instant,
+    entry: ordinal,
+    ground: oneOf<DeletionGround["is"]>({ court_order: true, unlawful_to_hold: true }),
+    reason: textOr(text, withheld),
+  }),
   ordered: object({
     is: word("ordered"),
     at: instant,
@@ -122,6 +133,7 @@ const stamp = tagged<Stamp, "is">("is", {
 const standing = object<EditionStanding>({
   newest: orNull(ordinal),
   withdrawn: flag,
+  deletedBy: orNull(orderRef),
   stamps: list(stamp),
   withheld: list(object<Withholding>({ part, at: orNull(text), effect, by: orderRef })),
 });
@@ -155,7 +167,7 @@ const cases = object<CasesPage>({
   cases: list(
     object<CasesPage["cases"][number]>({
       case: caseId,
-      project: id,
+      project: projectId,
       newest: ordinal,
       title: orNull(text),
       firstPublishedAt: instant,
@@ -177,6 +189,7 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
   disclosure: true,
   outcome: true,
   withdrawal: true,
+  deletion: true,
   standing_granted: true,
   standing_withdrawn: true,
   take_back: true,
@@ -218,12 +231,16 @@ const entry: Shape<PublishedEntry> = (value, at) => {
   return said.entry.body.kind === told.kind ? null : `${at}.kind`;
 };
 
+/** Why a title is not given: an order withholds it, or its edition was deleted. */
+const chosenTitle: Shape<Withheld | Deleted> = (value, at) =>
+  (isRow(value) && Object.hasOwn(value, "deleted") ? object<Deleted>({ deleted: orderRef }) : withheld)(value, at);
+
 const docketFields = object<DocketPage>({
   ...head,
   at: word("docket"),
   case: caseId,
   after: orNull(text),
-  title: textOr(text, withheld),
+  title: textOr(text, chosenTitle),
   matterStake,
   namespace: word(NS_DOCKET),
   editions: list(object<EditionListed>({ edition: ordinal, document: digest, publishedAt: instant, standing })),
