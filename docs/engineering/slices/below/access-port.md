@@ -20,7 +20,7 @@ Also closed, from `integration-below.md`: `changePassword` asks again, after its
 
 ## Tests
 
-None dropped. The old code's cases for asking a password again (R66, R71) and changing it (R3) count a wrong one under the sign-in window; they are covered by the new cases on the pause. Its five-minute window after a confirmation is not ported: here every act asks.
+The old tests on these rows, in `test/m/credentials`: the two on asking a password again (R66, R71) prove a five-minute window after a confirmation and a session's lock, neither of which the canon asks for, so they are dropped. What they and the change of password (R3) show of the count (a wrong password refused, and paused under the sign-in window) is in the new cases. The other rows had no old counterpart. No case of this package was dropped.
 
 Added 9: authority 3 (two readers; the seam's pause, and a voter removed meanwhile), credentials 4 net (one case that showed a confirmation was *not* counted is replaced by two showing it is; a change of password overtaken; a session's life; owners' keys), work 2. The case on the seam's `confirm` follows its new signature. Run once when finished: authority 109, credentials 111, work 48, all pass. Every dependent type-checks; Biome is clean. A doc comment was rewrapped after the run.
 
