@@ -172,12 +172,16 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what the core is given; registers the norm bundle's checks with the record (a norm bundle is written only by
  *  the core's own acts, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row kind
  *  with the record (a fact is held to a call only while the call may see its norms and the document its passage lies
- *  in, a restriction included), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`;
+ *  in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on, the norm
+ *  it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees them all, and
+ *  the core keeps it from one that may not read the norm's text or see its proposal), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`;
  *  provides every op below; and returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers
  *  start. The dimension is registered later, by `openNorms`, once every layer has registered. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const startNorms: (
   start: NormsStart,
 ) => Outcome<
