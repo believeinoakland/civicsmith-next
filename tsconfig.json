@@ -135,6 +135,12 @@
     },
     {
       "path": "packages/fleet/file-scanner/test"
+    },
+    {
+      "path": "packages/slice/basis/test"
+    },
+    {
+      "path": "packages/slice/case-document/test"
     }
   ]
 }

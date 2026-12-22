@@ -24,6 +24,7 @@
 
 - **A file no scanner can clear**, such as one with a password, stays out of use. The member is told what to try next.
 - **Removing confidential material under a litigation hold** waits until the hold is lifted, because you ruled that nothing named in a hold is purged. Three removals still go ahead: a court order, a lawful demand, and material that is illegal to hold. The last is a member's own judgment, so the hold is noted on it, and whoever placed the hold and the administrators are told. An old session's note said an ordered removal needs the hold lifted first; I depart from that, since lifting a hold frees everything else it covers.
+- **A statement of fact in a case that cites nothing.** Every such sentence, in the account or in what the case says about itself, must be tied to evidence or removed before signing. It may cite what the team did, such as a request it sent, a search it made or what it left out. A team's own reason, such as why it chose the subject, needs no citation and is shown as the team's own words.
 - **An administrator can't withdraw** a connection, source or placement another member made (your ruling today).
 
 ## Details I settled, so you can object
