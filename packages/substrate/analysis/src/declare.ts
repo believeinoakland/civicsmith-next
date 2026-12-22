@@ -17,11 +17,13 @@ import {
   parsePackageName,
 } from "@civicsmith/kernel-store";
 import {
-  type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
   type WorkKind,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
@@ -481,21 +483,12 @@ export const recordSecondCheck: typeof C.recordSecondCheck = authoredOp("record_
 
 // ---- what the assistant proposes ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.AnalysisProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.AnalysisProposal } };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
   declareOp<
     Proposed<C.AnalysisProposal>,
     "one",
-    { readonly held: true },
+    { readonly proposal: WorkProposalId },
     C.ArgumentsMalformed | C.SuggestionsOff | C.TableUnknown | C.CaptureUnknown | C.WorkbookUnknown,
     ProposeNature
   >({
@@ -512,33 +505,14 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
   "the op propose_to_analysis",
 );
 
-/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
-export function parseAcceptance(input: unknown): Outcome<Acceptance<C.AnalysisProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  const taken = input.taken;
-  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: {
-        request: request.value,
-        taken: { uptake: taken.uptake, content: taken.content as unknown as C.AnalysisProposal },
-      },
-    };
-  return { ok: false, code: "arguments_malformed" };
-}
+export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
+  "open_analysis_proposals",
+  parseOpenProposalsAsked,
+);
 
 export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
   "accept_analysis_proposal",
-  parseAcceptance,
+  parseAcceptance<C.AnalysisProposal>,
 );
 
 export const parseSwitchSuggestions = parser<Args<typeof C.switchSuggestions>>({ on: "boolean" });

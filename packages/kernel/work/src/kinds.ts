@@ -1,23 +1,18 @@
-// Declaring a kind of work, and the request ids work makes and reads back.
+// Declaring a kind of work.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { describeOp, type Op, type OpDescription } from "@civicsmith/kernel-ops";
 import type {
+  ProposalHeld,
   Proposed,
   WorkKind,
   WorkKindMalformed,
   WorkKindName,
   WorkReceiverClosed,
-  WorkRequestId,
-  WorkRequestIdMalformed,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** Lower-case words of `[a-z0-9]` joined by underscores, as a kind's name is written. */
 const WORDS = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
-
-/** A request id: `work-` and 32 lower-case hexadecimal characters, 128 bits drawn from the randomness given. */
-const REQUEST_ID = /^work-[0-9a-f]{32}$/;
-const REQUEST_ID_BYTES = 16;
 
 /** A kind of work at run time: its name, its receiving op as described, and whether accepting vouches. */
 export class DeclaredKind {
@@ -56,7 +51,7 @@ export class DeclaredKind {
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export function declareWorkKind<Q extends JsonValue, P extends JsonValue>(
   name: string,
-  receiver: Op<Proposed<P>, JsonValue, string, "propose">,
+  receiver: Op<Proposed<P>, JsonValue & ProposalHeld, string, "propose">,
   vouches: boolean,
 ): Outcome<WorkKind<Q, P>, WorkKindMalformed | WorkReceiverClosed> {
   const description = describeOp(receiver);
@@ -66,18 +61,4 @@ export function declareWorkKind<Q extends JsonValue, P extends JsonValue>(
   if (!description.classes.includes("interface") || !description.classes.includes("assistant"))
     return refuse("work_receiver_closed");
   return accept(new DeclaredKind(name as WorkKindName, description, vouches) as unknown as WorkKind<Q, P>);
-}
-
-export function parseWorkRequestId(value: unknown): Outcome<WorkRequestId, WorkRequestIdMalformed> {
-  if (typeof value !== "string" || !REQUEST_ID.test(value)) return refuse("work_request_id_malformed");
-  return accept(value as WorkRequestId);
-}
-
-/** Draws a new request id from the randomness given. */
-export function drawRequestId(randomness: { fill(bytes: Uint8Array): void }): WorkRequestId {
-  const bytes = new Uint8Array(REQUEST_ID_BYTES);
-  randomness.fill(bytes);
-  let hex = "";
-  for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
-  return `work-${hex}` as WorkRequestId;
 }

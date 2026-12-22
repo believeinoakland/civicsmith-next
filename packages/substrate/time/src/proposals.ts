@@ -1,20 +1,38 @@
 // What the assistant proposes in time, held apart and labeled as the machine's until a member takes it up; and the
 // member's act that takes one up, performing what it proposes as the member's own, the uptake kept.
-import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import {
+  judgeUptake,
+  newProposalId,
+  type OpenProposal,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
+import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
 import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
-import { DATED_FACT_KINDS, parseAcceptance, parseProposed, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
-import { addParticipantRun, attestRun, holdEventRun, inTransaction, isMember, relateEventsRun } from "./event-acts.ts";
-import { entityHeld, eventIdOf, isEventKind, isRole, seenStanding } from "./events.ts";
-import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, passage, text } from "./shapes.ts";
+import { DATED_FACT_KINDS, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
+import { attestParticipant, holdEventRun, inTransaction, isMember, relateEventsRun } from "./event-acts.ts";
+import {
+  entityHeld,
+  eventIdOf,
+  givenAttestation,
+  hypothesisFence,
+  isEventKind,
+  isRole,
+  seenStanding,
+} from "./events.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { isObject, json, keysAre, LIST_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -83,26 +101,44 @@ function judged(state: TimeState, ctx: CallContext, value: unknown): TimeProposa
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** What judging a proposal answers where it names something not held, or that the call may not see. */
+const UNSEEN: readonly string[] = ["event_unknown", "entity_unknown", "passage_unknown"];
+
+/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+ *  neither read nor decided. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function seen(state: TimeState, ctx: CallContext, held: TimeProposal): boolean {
+  const read = judged(state, ctx, held);
+  return typeof read !== "string" || !UNSEEN.includes(read);
+}
+
+/** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export async function proposeToTimeRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly held: true }, "arguments_malformed" | "event_unknown" | "entity_unknown" | "passage_unknown"> {
-  const args = parseProposed(given);
+): Answer<
+  { readonly proposal: WorkProposalId },
+  "arguments_malformed" | "event_unknown" | "entity_unknown" | "passage_unknown"
+> {
+  const args = parseProposed<TimeProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (proposal === "date_malformed") return refuse("arguments_malformed");
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
 }
 
@@ -126,8 +162,46 @@ function documentAttestation(
   return facts.length === 1 && only !== undefined ? { datedFact: text(only.id), passage: at } : "part_unknown";
 }
 
+/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function openTimeProposalsRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<OpenProposal<TimeProposal>>, "arguments_malformed" | "position_malformed"> {
+  const args = parseOpenProposalsAsked(given);
+  if (!args.ok) return args;
+  const { request, after, limit } = args.value;
+  let position = 0;
+  if (after !== null) {
+    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("position_malformed");
+    position = Number(row.seq);
+  }
+  const rows = state.rows(
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+  );
+  const items: OpenProposal<TimeProposal>[] = [];
+  for (const row of rows) {
+    const held = json<TimeProposal>(row.proposal);
+    if (!seen(state, ctx, held)) continue;
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push({
+      id: text(row.id) as WorkProposalId,
+      request: textOrNull(row.request) as WorkRequestId | null,
+      proposal: held,
+      by: text(row.proposer) as OpenProposal<TimeProposal>["by"],
+      machine: Number(row.machine) === 1,
+      at: text(row.made_at) as Instant,
+    });
+  }
+  return accept({ items, next: null });
+}
+
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words, and performs what
- *  it proposes; the uptake is kept with what it made. */
+ *  it proposes; the uptake is kept with what it made, in the act's own transaction. Nothing runs between reading the
+ *  proposal undecided and that transaction, since no act here waits on anything outside this object first. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
 export async function acceptTimeProposalRun(
@@ -144,99 +218,99 @@ export async function acceptTimeProposalRun(
   | "date_malformed"
   | "hypothesis_cited"
   | "part_unknown"
+  | "proposal_unknown"
   | ForeignCode
 > {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<TimeProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
-  if (row === undefined || row.uptake !== null) return refuse("arguments_malformed");
+  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+  const held = json<TimeProposal>(row.proposal);
+  if (!seen(state, ctx, held)) return refuse("proposal_unknown");
   const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code as ForeignCode);
-  const content = judged(
-    state,
-    ctx,
-    uptake.value.uptake === "as_proposed" ? json<TimeProposal>(row.proposal) : uptake.value.content,
-  );
+  const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
-  const made = await perform(state, ctx, content, args.value.request);
-  if (!made.ok) return made;
-  const request = args.value.request;
-  const kept = inTransaction(state, ctx, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made.value} WHERE request = ${request}`,
-    );
-    return accept(true);
-  });
-  return kept.ok ? accept({ made: made.value as Id<string> | null }) : kept;
+  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
+  const made = await perform(state, ctx, content, taking);
+  return made.ok ? accept({ made: made.value as Id<string> | null }) : made;
 }
 
 /** Performs what a proposal proposes as the member's act, answering the id of what it made (`null` for a deadline,
- *  which its owner adopts). */
+ *  which its owner adopts), the proposal marked taken up in the act's transaction; a dated fact is held as asked for by
+ *  the proposal. */
 async function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
-  request: string,
+  taking: Taking,
 ): Promise<Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown">> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
     refuse(outcome.code === "hypothesis_cited" ? "hypothesis_cited" : (outcome.code as ForeignCode));
   if ("datedFact" in proposal) {
     const fact = proposal.datedFact;
-    const held = holdFacts(state, ctx, fact.passage.document, request, [
-      {
-        passage: fact.passage,
-        kind: fact.kind,
-        value: fact.value as never,
-        method: "taken up from a proposal",
-        grade: { scale: "capture", letter: null },
-      },
-    ]);
+    const held = holdFacts(
+      state,
+      ctx,
+      fact.passage.document,
+      taking.id,
+      [
+        {
+          passage: fact.passage,
+          kind: fact.kind,
+          value: fact.value as never,
+          method: "taken up from a proposal",
+          grade: { scale: "capture", letter: null },
+        },
+      ],
+      taking,
+    );
     return held.ok ? accept(held.value[0]?.id ?? null) : foreign(held);
   }
   if ("event" in proposal) {
     const attestation = documentAttestation(state, proposal.event.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
-    const held = await holdEventRun(state, ctx, {
-      kind: proposal.event.kind,
-      status: "scheduled",
-      attestation,
-      where: null,
-      concerns: proposal.event.concerns,
-      within: null,
-    });
+    const held = await holdEventRun(
+      state,
+      ctx,
+      {
+        kind: proposal.event.kind,
+        status: "scheduled",
+        attestation,
+        where: null,
+        concerns: proposal.event.concerns,
+        within: null,
+      },
+      taking,
+    );
     return held.ok ? accept(held.value.id) : foreign(held);
   }
   if ("participant" in proposal) {
     const p = proposal.participant;
     const attestation = documentAttestation(state, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
-    const attested = await attestRun(state, ctx, { event: p.event, attestation });
-    if (!attested.ok) return foreign(attested);
-    const governs = attested.value.attestations.find(
-      (one) =>
-        "datedFact" in one.by &&
-        one.by.datedFact === attestation.datedFact &&
-        canonicalJson(one.by.passage as unknown as JsonValue) ===
-          canonicalJson(attestation.passage as unknown as JsonValue),
-    );
-    if (governs === undefined) throw new TypeError("time: an attestation just held is not read back");
-    const held = await addParticipantRun(state, ctx, {
-      event: attested.value.id,
-      entity: p.entity,
-      role: p.role,
-      attestation: governs.id,
-      vote: null,
-    });
-    return held.ok ? accept(held.value.id) : foreign(held);
+    const given = givenAttestation(state, ctx, attestation);
+    if (typeof given === "string") return foreign(refuse(given));
+    const fence = hypothesisFence(state, [p.passage.document]);
+    if (fence !== null) return foreign(fence);
+    const event = seenStanding(state, ctx, p.event);
+    if (event === null) throw new TypeError("time: a judged event is not read back");
+    return accept(attestParticipant(state, ctx, { event, entity: p.entity, role: p.role }, given, taking));
   }
   if ("relation" in proposal) {
     const p = proposal.relation;
     const attestation = documentAttestation(state, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
-    const held = await relateEventsRun(state, ctx, { from: p.from, to: p.to, kind: p.kind, attestation });
+    const held = await relateEventsRun(state, ctx, { from: p.from, to: p.to, kind: p.kind, attestation }, taking);
     return held.ok ? accept(held.value.id) : foreign(held);
   }
+  must(
+    inTransaction(state, ctx, (tx) => {
+      must(takeUp(state, tx, ctx, taking, null), "a proposal's uptake");
+      return accept(true);
+    }),
+    "a proposal's uptake",
+  );
   return accept(null);
 }

@@ -112,8 +112,10 @@ export const THEME = table(
 );
 
 /** Every placement in a theme: its target (as JSON, with its key and document), whether it stands as membership or a
- *  hunch, who placed it and who proposed it with their notes, the request a proposal answered and how it was taken
- *  up, and how it ended (withdrawn or rejected) with who, when and why. At most one stands per theme and target. */
+ *  hunch, who placed it and who proposed it with their notes, the proposal it was held as a hunch under with the
+ *  request that answered (both `null` where there was none) and how it was taken up, and how it ended (withdrawn,
+ *  rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and, for the first two,
+ *  why. At most one stands per theme and target. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(
@@ -123,11 +125,11 @@ export const PLACEMENT = table(
   [],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, theme TEXT NOT NULL, target_key TEXT NOT NULL, target TEXT NOT NULL, document TEXT NOT NULL, standing TEXT NOT NULL, placed_by TEXT, placed_at TEXT, note TEXT, proposed_by TEXT, proposed_at TEXT, proposal_note TEXT, proposal TEXT, request TEXT, uptake TEXT, ended TEXT, ended_by TEXT, ended_at TEXT, ended_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_theme ON ${t} (theme, standing, seq)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (theme, target_key)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_proposal ON ${t} (proposal)`,
   ]),
 );
 

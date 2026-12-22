@@ -16,13 +16,14 @@ import type {
   Obligation,
   ObligationFields,
   ObligationId,
+  ObligationsProposal,
   ObligationVersion,
   Withdrawal,
 } from "../contract.ts";
 import { judgeMatter, obligorBinding, passagesCited } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
-import { OBLIGATION, USE_LINK, VERSION } from "./tables.ts";
+import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
 
 /** An obligation held: its row and every version, oldest first. */
 export type Held = { readonly row: Row; readonly versions: readonly ObligationVersion[] };
@@ -173,6 +174,14 @@ export function useCount(state: ObligationsState, ctx: CallContext, power: strin
   return n;
 }
 
+/** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
+ *  where the call may see that passage's document. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
+  const [held] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${textOrNull(row.proposal)}`);
+  return held !== undefined && state.sees(ctx, json<ObligationsProposal>(held.proposal).from.document);
+}
+
 /** An obligation as read on a date, with its period as given for a clause's obligation and, for a person named
  *  obligor under a law or an order, whether it binds them on the date. */
 export function obligationView(
@@ -190,7 +199,7 @@ export function obligationView(
       : {
           by: text(row.proposed_by) as Actor,
           machine: Number(row.proposed_machine) === 1,
-          why: textOrNull(row.proposed_why),
+          why: whySeen(state, ctx, row) ? textOrNull(row.proposed_why) : null,
         };
   return {
     id: text(row.id) as ObligationId,

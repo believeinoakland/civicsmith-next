@@ -1,22 +1,20 @@
-// Proposals: what a machine or a member proposes about norms, held apart under the request it answers, labeled with
-// its proposer and whether it is machine work, and never read as what it proposes; the member's act that takes one up
-// as their own, at most once, with their own reason; and the reads of proposals, each answered only to a viewer who may
+// Proposals: what a machine or a member proposes about norms, held apart under its own id, labeled with its
+// proposer and whether it is machine work, and never read as what it proposes; the member's act that takes one up as
+// their own, at most once, with their own reason; and the reads of proposals, each answered only to a viewer who may
 // fully see its project and see every passage and norm it names.
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, type Row, sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import { judgeUptake, newProposalId, parseProposed } from "@civicsmith/kernel-work";
 import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import {
   FORCES,
   NORMS_WORK_KIND,
   PASSAGES_MAX,
-  PROPOSAL_ID,
   parseAcceptance,
   parseProposals,
-  parseProposed,
   parseReadProposal,
 } from "./declare.ts";
 import { declareNormRun } from "./declare-norm.ts";
@@ -260,6 +258,7 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
   const madeSeen = made !== null && (state.normRow(ctx, made) !== null || factSeen(state, ctx, made) !== null);
   return {
     id: text(row.id) as C.ProposalId,
+    request: textOrNull(row.request) as C.HeldProposal["request"],
     proposal: json(row.proposal),
     by: text(row.proposer) as C.HeldProposal["by"],
     machine: Number(row.machine) === 1,
@@ -268,8 +267,7 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
   };
 }
 
-/** Receives a proposal and holds it apart under its request, labeled as its proposer's; a request already taken up is
- *  not replaced, and an open one only by its own proposer, while that proposer may still see it. */
+/** Receives a proposal and holds it apart under its own new id, labeled as its proposer's. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
@@ -277,34 +275,22 @@ export async function proposeToNormsRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly proposal: C.ProposalId }, Judged | C.DetailRefused | C.DetailNotTaken | C.RequestTaken> {
-  const args = parseProposed(given);
+): Answer<{ readonly proposal: C.ProposalId }, Judged | C.DetailRefused | C.DetailNotTaken> {
+  const args = parseProposed<C.NormsProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
   const parts = detailNames(state, ctx, proposal);
   if (typeof parts === "string") return refuse(parts);
   const names = parts.length === 0 ? null : canonical(parts);
-  const request = args.value.request;
   const project = "norm" in proposal ? proposal.norm.project : null;
+  const id = newProposalId(state.given.work);
   return state.transact(ctx, (tx) => {
-    const [held] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE request = ${request}`);
-    if (held !== undefined) {
-      if (held.proposer !== ctx.caller || !proposalSeen(state, ctx, held)) return refuse("request_taken");
-      if (held.adopted_as === null)
-        runIn(
-          tx,
-          sql`UPDATE ${PROPOSAL} SET proposal = ${canonical(proposal)}, names = ${names}, project = ${project}, proposer = ${ctx.caller}, machine = ${ctx.class === "interface" ? 0 : 1}, made_at = ${state.now()} WHERE request = ${request}`,
-        );
-      return accept({ proposal: text(held.id) as C.ProposalId });
-    }
-    const id = allocateId(tx, PROPOSAL_ID, state.year(), null);
-    if (!id.ok) throw new TypeError(`norms: a proposal's id was not allocated (${id.code})`);
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id.value}, ${request}, ${canonical(proposal)}, ${names}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${names}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
     );
-    return accept({ proposal: id.value });
+    return accept({ proposal: id });
   });
 }
 
@@ -325,7 +311,7 @@ export async function acceptNormsProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (memberText(args.value.reason, REASON_MAX) === null) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
   if (row.adopted_as !== null) return refuse("proposal_adopted");
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);

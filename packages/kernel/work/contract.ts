@@ -5,16 +5,27 @@
 // caller. Work holds no table and keeps no state that changes after startup:
 // a request lives in the route that took it.
 
-import type { Branded, Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, Op, OpDescription, OpName } from "@civicsmith/kernel-ops";
+import { newDraftId as newDraftIdImpl, parseDraftMark as parseDraftMarkImpl } from "./src/draft.ts";
+import {
+  parseAcceptance as parseAcceptanceImpl,
+  parseOpenProposalsAsked as parseOpenProposalsAskedImpl,
+  parseProposed as parseProposedImpl,
+} from "./src/envelopes.ts";
 import { machineConnectionGrade as machineConnectionGradeImpl } from "./src/grade.ts";
+import {
+  parseWorkProposalId as parseWorkProposalIdImpl,
+  parseWorkRequestId as parseWorkRequestIdImpl,
+} from "./src/ids.ts";
 import {
   askForWork as askForWorkImpl,
   bindWorkPackage as bindWorkPackageImpl,
   createWork as createWorkImpl,
+  newProposalId as newProposalIdImpl,
   registerRoute as registerRouteImpl,
 } from "./src/kernel.ts";
-import { declareWorkKind as declareWorkKindImpl, parseWorkRequestId as parseWorkRequestIdImpl } from "./src/kinds.ts";
+import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
 import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
 
 // ---- the work kernel ----
@@ -23,8 +34,8 @@ import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
  *  which binds each asking package to it and registers the routes, all at startup. */
 export type WorkKernel = Branded<object, "WorkKernel">;
 
-/** Takes the randomness request ids are drawn from (given, never drawn directly), and returns a work kernel with no
- *  kind and no route. */
+/** Takes the randomness request and proposal ids are drawn from (given, never drawn directly), and returns a work
+ *  kernel with no kind and no route. */
 export const createWork: (randomness: { fill(bytes: Uint8Array): void }) => WorkKernel = createWorkImpl;
 
 // ---- requests and proposals ----
@@ -40,11 +51,73 @@ export type WorkRequestIdMalformed = "work_request_id_malformed";
 export const parseWorkRequestId: (value: unknown) => Outcome<WorkRequestId, WorkRequestIdMalformed> =
   parseWorkRequestIdImpl;
 
-/** What a route sends to a kind's receiving op: the request it answers, and the proposal. Whoever did the work, the
- *  receiving op reads which from its call context's class, and holds what it receives apart from the record until a
- *  member's act decides. */
+/** A proposal's id: opaque, and its own whatever request it answers, so one request may bring several proposals and none
+ *  replaces another. Drawn only by `newProposalId`, by the package that receives the proposal, and read back by
+ *  `parseWorkProposalId`. */
 // canon:3c03sk — Proposal
-export type Proposed<P extends JsonValue> = { readonly request: WorkRequestId; readonly proposal: P };
+export type WorkProposalId = Branded<string, "WorkProposalId">;
+
+/** A value given as a proposal's id is not one in the form `newProposalId` makes. */
+export type WorkProposalIdMalformed = "work_proposal_id_malformed";
+
+/** Takes a value from outside and returns it as a proposal's id, or refuses it. */
+export const parseWorkProposalId: (value: unknown) => Outcome<WorkProposalId, WorkProposalIdMalformed> =
+  parseWorkProposalIdImpl;
+
+/** What whoever did the work sends to a kind's receiving op: the request it answers, or `null` where a member started
+ *  the run directly and no package asked; and the proposal. Several may answer one request, each sent and held apart.
+ *  The receiving op reads who proposed from its call context's class, and holds what it receives apart from the record
+ *  until a member's act decides. It does not tell a proposal sent again from a new one: except in a package that holds
+ *  one proposal of the same thing, the same content sent twice is held twice, each to be taken up apart, so whoever
+ *  sends keeps what it has sent and the ids it was answered, and after a lost answer reads the package's open
+ *  proposals before sending again. */
+// canon:3c03sk — Proposal
+export type Proposed<P extends JsonValue> = { readonly request: WorkRequestId | null; readonly proposal: P };
+
+/** What every receiving op answers, with whatever else it says: the proposal under which what was sent is held. That is
+ *  its own new id; or, in a package that holds one proposal of the same thing, the id already held; or `null` where a
+ *  member's own act already did what is proposed and nothing is held. */
+export type ProposalHeld = { readonly proposal: WorkProposalId | null };
+
+/** A value from outside is not of the shape asked for. */
+export type ArgumentsMalformed = "arguments_malformed";
+
+/** Takes what a receiving op was sent, as its parser, and returns the request (which must be stated, `null` for none)
+ *  and the proposal, or refuses it. It judges the envelope alone: the proposal is an object as sent, whose content the
+ *  receiving op judges before holding it. */
+export const parseProposed: <P extends JsonValue>(input: unknown) => Outcome<Proposed<P>, ArgumentsMalformed> =
+  parseProposedImpl;
+
+// ---- the proposals still to be decided ----
+
+/** What is asked of a receiving package's read of its open proposals: those answering one request, or, for `null`,
+ *  every one, a proposal of no request included; the proposal to read after (`null` for the start); and the most to
+ *  answer. */
+export type OpenProposalsAsked = {
+  readonly request: string | null;
+  readonly after: string | null;
+  readonly limit: number;
+};
+
+/** A proposal held and not yet decided, as its package answers it: its id, which its acceptance names; the request it
+ *  answers, or `null`; what it proposes, as sent; who proposed it; whether it is machine work; and when. Each receiving
+ *  package that holds more than one proposal of a thing offers a look answering these, only to a caller who may see
+ *  everything the proposal names: by it a member finds what a request brought. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type OpenProposal<P extends JsonValue> = {
+  readonly id: WorkProposalId;
+  readonly request: WorkRequestId | null;
+  readonly proposal: P;
+  readonly by: CallContext["caller"];
+  readonly machine: boolean;
+  readonly at: Instant;
+};
+
+/** Takes what a read of open proposals was sent, as its parser, and returns it, or refuses it: ids in the form work
+ *  makes, and a limit of 1 to 200. */
+export const parseOpenProposalsAsked: (input: unknown) => Outcome<OpenProposalsAsked, ArgumentsMalformed> =
+  parseOpenProposalsAskedImpl;
 
 // ---- kinds of work ----
 
@@ -74,20 +147,20 @@ export type WorkKindMalformed = "work_kind_malformed";
  *  work sends the result. */
 export type WorkReceiverClosed = "work_receiver_closed";
 
-/** Takes a kind's name, the op that receives its results (an op that proposes, taking a request id and a proposal)
- *  and whether accepting its proposal vouches, and returns the kind, or refuses it. The declaring package states both
- *  types, as `declareWorkKind<Q, P>(…)`: what is asked appears in no argument. Pure: it registers nothing. An
- *  authored op cannot be named as a receiver, so an authored act is never routed. */
+/** Takes a kind's name, the op that receives its results (an op that proposes, taking `Proposed` and answering
+ *  `ProposalHeld`) and whether accepting its proposal vouches, and returns the kind, or refuses it. The declaring
+ *  package states both types, as `declareWorkKind<Q, P>(…)`: what is asked appears in no argument. Pure: it registers
+ *  nothing. An authored op cannot be named as a receiver, so an authored act is never routed. */
 export const declareWorkKind: <Q extends JsonValue, P extends JsonValue>(
   name: string,
-  receiver: Op<Proposed<P>, JsonValue, string, "propose">,
+  receiver: Op<Proposed<P>, JsonValue & ProposalHeld, string, "propose">,
   vouches: boolean,
 ) => Outcome<WorkKind<Q, P>, WorkKindMalformed | WorkReceiverClosed> = declareWorkKindImpl;
 
 // ---- an asking package's hold ----
 
-/** A package's hold on the work kernel: through it the package asks for work of its own kinds. Held by that package
- *  alone. */
+/** A package's hold on the work kernel: through it the package asks for work of its own kinds, and draws the ids of the
+ *  proposals it receives. Held by that package alone. */
 export type WorkHold = Branded<object, "WorkHold">;
 
 /** A package of that name is already bound to the work kernel. */
@@ -109,6 +182,9 @@ export const bindWorkPackage: (
   WorkPackageBound | WorkKindNotOwned | WorkKindTaken,
   { readonly heldBy?: OpDescription["owner"] }
 > = bindWorkPackageImpl;
+
+/** Takes a package's hold and returns a new proposal's id, for the package to hold a proposal it has judged under. */
+export const newProposalId: (hold: WorkHold) => WorkProposalId = newProposalIdImpl;
 
 // ---- routes ----
 
@@ -141,9 +217,10 @@ export type AssistantAbsent = "assistant_absent";
 
 /** How a member hands a request the member's route keeps to the assistant: takes the context of the member's call that
  *  starts the run and the request, and gives the request, with that context, to the assistant's route; or refuses with
- *  work's code or the assistant's route's own. The member's route is given it with every request, and keeps it with
- *  the request; it is the only way a request reaches the assistant's route. A request not in the form `askForWork`
- *  makes, of a bound kind and for its receiving op, is a defect. */
+ *  work's code or the assistant's route's own. The member's route is given it once, when it is registered, so a
+ *  request kept durably is handed over after a restart as before it; it is the only way a request reaches the
+ *  assistant's route. A request not in the form `askForWork` makes, of a bound kind and for its receiving op, is a
+ *  defect. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type HandOver = (
   ctx: CallContext,
@@ -153,16 +230,14 @@ export type HandOver = (
 /** A route as its package offers it: which route it is, and how it takes a request. `take` is given the context of the
  *  call that hands it the request, valid for that call only, from which the route records whom it works for; it keeps
  *  the request until the work is done, or refuses it with one of its own package's codes, as the assistant's route
- *  does while the team has the assistant disabled. The member's route is also given the hand-over to the assistant.
- *  Later work runs in calls of the route's own. */
+ *  does while the team has the assistant disabled. The member's route also takes, in `registered`, the hand-over to the
+ *  assistant, called once as the route is registered and before any request; it only keeps the hand-over, for its life,
+ *  and starts no work. Later work runs in calls of the route's own. */
 export type Route =
   | {
       readonly route: MemberRoute;
-      readonly take: (
-        ctx: CallContext,
-        request: WorkRequest,
-        handOver: HandOver,
-      ) => Promise<Outcome<true, ForeignCode>>;
+      readonly registered: (handOver: HandOver) => void;
+      readonly take: (ctx: CallContext, request: WorkRequest) => Promise<Outcome<true, ForeignCode>>;
     }
   | {
       readonly route: AssistantRoute;
@@ -172,9 +247,11 @@ export type Route =
 /** A route of that kind is already registered. */
 export type RouteRegistered = "route_registered";
 
-/** Takes the work kernel and a route its package offers, and registers it, or refuses while one of its kind is
- *  registered. Called by the composition root at startup; a route is never withdrawn, and whether it takes work is its
- *  own, read from durable state. */
+/** Takes the work kernel and a route its package offers, and registers it, giving the member's route its hand-over, or
+ *  refuses while one of its kind is registered, giving it nothing. A route missing one of its functions, or whose
+ *  `registered` throws or answers a promise, is a defect: it throws, the route is not registered, and a hand-over it
+ *  was given hands nothing over. Called by the composition root at startup; a route is never withdrawn, and whether it
+ *  takes work is its own, read from durable state. */
 export const registerRoute: (work: WorkKernel, route: Route) => Outcome<true, RouteRegistered> = registerRouteImpl;
 
 // ---- asking ----
@@ -185,8 +262,8 @@ export type KindNotAsked = "kind_not_asked";
 export type RouteAbsent = "route_absent";
 
 /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
- *  `null`), and hands the request, with the call's context and the hand-over, to the member's route, whether or not the
- *  assistant's is registered, returning the request's id; or refuses with work's code or the route's own. The asking
+ *  `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is
+ *  registered, returning the request's id; or refuses with work's code or the route's own. The asking
  *  package is not told who will do the work, and receives the result only through its receiving op. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForWork: <Q extends JsonValue, P extends JsonValue>(
@@ -210,11 +287,18 @@ export type OwnWords<P extends JsonValue> = { readonly uptake: "own_words"; read
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
 
-/** The accepting act's arguments, the same for every kind of proposal: the request whose proposal is taken up, and how.
+/** The accepting act's arguments, the same for every kind of proposal: the proposal taken up, and how.
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
- *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. */
+ *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. A proposal is
+ *  decided once, and only by a member who may see everything it names: any other is refused as one not held. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export type Acceptance<P extends JsonValue> = { readonly request: WorkRequestId; readonly taken: Uptake<P> };
+export type Acceptance<P extends JsonValue> = { readonly proposal: WorkProposalId; readonly taken: Uptake<P> };
+
+/** Takes what an accepting op was sent, as its parser, and returns the proposal's id and how it is taken up, or refuses
+ *  it. It judges the envelope alone: content written or edited is an object as sent, which the accepting op judges. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const parseAcceptance: <P extends JsonValue>(input: unknown) => Outcome<Acceptance<P>, ArgumentsMalformed> =
+  parseAcceptanceImpl;
 
 /** The kind vouches, and the member did not write their own words. */
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
@@ -227,6 +311,30 @@ export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
   kind: WorkKind<Q, P>,
   taken: Uptake<P>,
 ) => Outcome<Uptake<P>, OwnWordsRequired> = judgeUptakeImpl;
+
+// ---- text that began as a machine's draft ----
+
+/** A machine draft's id. Made only by `newDraftId` and `parseDraftMark`. */
+export type DraftId = Branded<string, "DraftId">;
+
+/** Takes randomness (given, never drawn directly) and returns a new draft's id: called by the package whose machine
+ *  writes the draft, which gives the id with the text. */
+export const newDraftId: (randomness: { fill(bytes: Uint8Array): void }) => DraftId = newDraftIdImpl;
+
+/** The mark a text carries where it began as a machine's draft: the draft, and whether a member edited it before it was
+ *  kept. For a draft placed in a field a member then saves; a held proposal's taking up is its `Uptake`. Every package
+ *  that keeps text a machine may have drafted keeps this mark, or `null`, beside the text. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+export type DraftMark = { readonly draft: DraftId; readonly edited: boolean };
+
+/** A mark is missing, or not a draft's id with whether the text was edited. */
+export type DraftMarkMalformed = "draft_mark_malformed";
+
+/** Takes the mark sent beside a text and returns it, `null` stating that the text began as no machine's draft; or
+ *  refuses it. A mark left out is refused, never read as `null`. It judges the shape alone: that the draft exists, and
+ *  that the text differs from it, is for whoever can read the draft. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+export const parseDraftMark: (value: unknown) => Outcome<DraftMark | null, DraftMarkMalformed> = parseDraftMarkImpl;
 
 // ---- the grade a machine-proposed connection carries ----
 
