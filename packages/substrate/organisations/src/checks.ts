@@ -9,7 +9,15 @@ import { type Actor, allocateId, append, type Row, sql } from "@civicsmith/kerne
 import { type Entity, type EntityId, entitiesListed, type Page } from "@civicsmith/substrate-entities";
 import { factOf, factsOfParty, type MoneyKind } from "@civicsmith/substrate-money";
 import { EVENTS_CONCERNING_MAX, type Event, eventOf, eventsConcerning, type Role } from "@civicsmith/substrate-time";
-import type { CheckCondition, CheckEnd, CheckId, CheckNoticed, InterestCheck, LineKind } from "../contract.ts";
+import type {
+  CheckCondition,
+  CheckCut,
+  CheckEnd,
+  CheckId,
+  CheckNoticed,
+  InterestCheck,
+  LineKind,
+} from "../contract.ts";
 import { administers, hypothesisIn, inTransaction, isMember, joined, seesProject } from "./acts.ts";
 import {
   CHECK_ID,
@@ -31,6 +39,7 @@ import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, text } from "
 import { type OrgState, runIn } from "./state.ts";
 import {
   CHECK_COUNT,
+  CHECK_CUT,
   CHECK_GATE,
   CHECK_RESULT,
   CHECK_SWITCH,
@@ -396,7 +405,9 @@ function countedFor(state: OrgState, ctx: CallContext, check: string, version: n
 
 /** A page of what the checks switched on for a project noticed: only from a version whose gate is recorded, only where
  *  the call may see every input cited and every document a sector it read rests on; every other result withheld and
- *  not counted. Pages run in the order of the results' keys, so a position tells nothing of those withheld. */
+ *  not counted. Pages run in the order of the results' keys, so a position tells nothing of those withheld. Beside
+ *  them, whose facts the last pass did not read to their end. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -404,7 +415,7 @@ export async function checkResultsRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<CheckNoticed>, "arguments_malformed" | "position_malformed"> {
+): Answer<Page<CheckNoticed> & { readonly cut: readonly CheckCut[] }, "arguments_malformed" | "position_malformed"> {
   const args = parseCheckResults(given);
   if (!args.ok) return args;
   const limit = pageLimit(args.value.limit);
@@ -412,7 +423,8 @@ export async function checkResultsRun(
   const after = args.value.after;
   if (after !== null && !isPosition(after)) return refuse("position_malformed");
   const project = args.value.project;
-  if (!seesProject(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
+  if (!seesProject(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null, cut: [] });
+  const cut = cutsFor(state, ctx, project);
   const items: CheckNoticed[] = [];
   const counts = new Map<string, number | null>();
   let last = "";
@@ -424,7 +436,7 @@ export async function checkResultsRun(
     if (!held.inputs.every((input) => inputSeen(state, ctx, input))) continue;
     if (!held.rests.every((document) => state.sees(ctx, document))) continue;
     if (held.ways !== undefined && !held.ways.some((way) => way.every((one) => shownTo(state, ctx, one)))) continue;
-    if (items.length === limit) return accept({ items, next: last });
+    if (items.length === limit) return accept({ items, next: last, cut });
     const [version] = state.rows(
       sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${held.check} AND version = ${held.version}`,
     );
@@ -443,7 +455,7 @@ export async function checkResultsRun(
     });
     last = text(row.result_key);
   }
-  return accept({ items, next: null });
+  return accept({ items, next: null, cut });
 }
 
 /** Whether a position from outside is of the form a page answers: a result's key, a JSON object. */
@@ -490,11 +502,76 @@ function boundMoment(
   return null;
 }
 
+/** The most facts of one kind a check reads of one entity: lines, events or money. */
+const FACTS_READ = 500;
+
+/** One read of an entity's facts: lines of some kinds, events, or money on one side. */
+type FactsRead =
+  | { readonly lines: readonly LineKind[]; readonly direction: "from" | "both" }
+  | { readonly events: true }
+  | { readonly money: "payer" | "payee" };
+
+/** A read cut at `FACTS_READ`, with whose facts it read. */
+type Cut = { readonly entity: string; readonly read: FactsRead };
+
+/** The reads of one unit that were cut, each once. */
+class Cuts {
+  readonly held = new Set<string>();
+
+  add(entity: string, read: FactsRead): void {
+    const cut: Cut = { entity, read };
+    this.held.add(canonicalJson(cut as unknown as JsonValue));
+  }
+
+  /** The entity's lines of the kinds, in the order recorded, as far as a check reads them. */
+  lines(
+    state: OrgState,
+    ctx: CallContext,
+    entity: string,
+    kinds: readonly LineKind[],
+    direction: "from" | "both",
+  ): ReturnType<typeof linesAt>["lines"] {
+    const read = linesAt(state, ctx, entity, kinds, direction, false, FACTS_READ);
+    if (read.more) this.add(entity, { lines: kinds, direction });
+    return read.lines;
+  }
+}
+
+/** Whether the read, made by the call, would be cut too: whoever sees no more than was read is not told that there is
+ *  more. */
+// canon:m3nb22 — A count is a disclosure
+function cutFor(state: OrgState, ctx: CallContext, { entity, read }: Cut): boolean {
+  if ("lines" in read) return linesAt(state, ctx, entity, read.lines, read.direction, false, FACTS_READ).more;
+  if ("events" in read) {
+    const events = eventsConcerning(state.time, ctx, entity, null, EVENTS_CONCERNING_MAX);
+    return events.ok && events.value.truncated;
+  }
+  const facts = factsOfParty(state.money, ctx, entity as EntityId, read.money, null, FACTS_READ);
+  return facts.ok && facts.value.more;
+}
+
+/** The entities some of whose facts the checks shown for the project did not read, as far as the call sees that there
+ *  are more, each check's in the order of their ids. */
+function cutsFor(state: OrgState, ctx: CallContext, project: string): readonly CheckCut[] {
+  const found = new Map<string, { readonly check: CheckId; readonly version: number; readonly of: EntityId[] }>();
+  for (const row of state.rows(sql`SELECT check_id, version, cut FROM ${CHECK_CUT} ORDER BY check_id, version, cut`)) {
+    const [check, version] = [text(row.check_id) as CheckId, Number(row.version)];
+    if (gateOf(state, check, version) === null || !switchedOn(state, check, project)) continue;
+    const cut = json<Cut>(row.cut);
+    const key = canonicalJson([check, version]);
+    const held = found.get(key) ?? { check, version, of: [] };
+    if (held.of.includes(cut.entity as EntityId) || !cutFor(state, ctx, cut)) continue;
+    held.of.push(cut.entity as EntityId);
+    found.set(key, held);
+  }
+  return [...found.values()];
+}
+
 /** The facts at one end for an entity, as the scheduler's call reads them. */
-function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd): readonly EndFact[] {
+function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd, cuts: Cuts): readonly EndFact[] {
   if ("line" in end) {
     const out: EndFact[] = [];
-    for (const line of linesAt(state, ctx, entity, [end.line], "from", false, 500).lines) {
+    for (const line of cuts.lines(state, ctx, entity, [end.line], "from")) {
       // The governing sector act is part of what the result rests on: a reader who may not see its document is not
       // shown the result.
       const sector = end.sector === null ? null : sectorOf(state, line.to.entity);
@@ -515,6 +592,7 @@ function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEn
     const role = end.eventRole;
     const read = eventsConcerning(state.time, ctx, entity, null, EVENTS_CONCERNING_MAX);
     if (!read.ok) return [];
+    if (read.value.truncated) cuts.add(entity, { events: true });
     return read.value.events
       .filter((event) => holdsRole(state, ctx, event, entity, role))
       .map((event) => ({
@@ -527,8 +605,9 @@ function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEn
         shown: { event: event.id, person: entity, role },
       }));
   }
-  const read = factsOfParty(state.money, ctx, entity as EntityId, end.side, null, 500);
+  const read = factsOfParty(state.money, ctx, entity as EntityId, end.side, null, FACTS_READ);
   if (!read.ok) return [];
+  if (read.value.more) cuts.add(entity, { money: end.side });
   return read.value.facts
     .filter((fact) => fact.kind === end.money && fact.withdrawn === null)
     .map((fact) => {
@@ -567,14 +646,14 @@ function joinOf(
   a: string,
   b: string,
   join: readonly LineKind[] | null,
+  cuts: Cuts,
 ): readonly string[] | null {
   if (join === null) return a === b ? [] : null;
   const starts: [string, string[]][] = [[a, []]];
-  for (const line of linesAt(state, ctx, a, ["post_in", "part_of"], "from", false, 500).lines)
+  for (const line of cuts.lines(state, ctx, a, ["post_in", "part_of"], "from"))
     starts.push([line.to.entity, [line.id]]);
   for (const [start, via] of starts)
-    for (const line of linesAt(state, ctx, start, join, "from", false, 500).lines)
-      if (line.to.entity === b) return [...via, line.id];
+    for (const line of cuts.lines(state, ctx, start, join, "from")) if (line.to.entity === b) return [...via, line.id];
   return null;
 }
 
@@ -585,13 +664,14 @@ function reach(
   ctx: CallContext,
   person: string,
   hops: number,
+  cuts: Cuts,
 ): ReadonlyMap<string, readonly string[]> {
   const seen = new Map<string, readonly string[]>([[person, []]]);
   let frontier = [person];
   for (let hop = 0; hop < hops; hop += 1) {
     const next: string[] = [];
     for (const one of frontier)
-      for (const line of linesAt(state, ctx, one, HOP_KINDS, "both", false, 500).lines) {
+      for (const line of cuts.lines(state, ctx, one, HOP_KINDS, "both")) {
         const from = "entity" in line.from ? line.from.entity : null;
         const other = from === one ? line.to.entity : from;
         if (other === null || seen.has(other)) continue;
@@ -646,7 +726,8 @@ const unitKey = (check: InterestCheck, person: string): string =>
  *  pass, within its budget, resuming where the last firing stopped: each match held once, stamped with the pass, and
  *  each version's denominator counted (the people holding a fact of its first end, each kept with those facts, so that
  *  a reader's count leaves out what they may not see) and kept as the pass ends, when
- *  the results it did not raise again are removed. Reads only what the record holds, through the owners' reads; never
+ *  the results it did not raise again are removed. A read of one entity's facts cut at `FACTS_READ` is kept beside the
+ *  results. Reads only what the record holds, through the owners' reads; never
  *  a declared tie or a source link. Answers whether the pass ended. */
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:h98657 — A check's results go to their own table, never stored on the person
@@ -668,7 +749,8 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     unit: async (key, pass) => {
       const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
       const condition = check.condition;
-      const firsts = factsAt(state, ctx, person, condition.from);
+      const cuts = new Cuts();
+      const firsts = factsAt(state, ctx, person, condition.from, cuts);
       // One result per set of inputs, with every way its events were found to match.
       const found = new Map<string, Held>();
       const joins = new Map<string, readonly string[] | null>();
@@ -676,7 +758,7 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
         const key = `${a} ${b}`;
         const known = joins.get(key);
         if (known !== undefined) return known;
-        const read = joinOf(state, ctx, a, b, condition.join);
+        const read = joinOf(state, ctx, a, b, condition.join, cuts);
         joins.set(key, read);
         return read;
       };
@@ -686,8 +768,8 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
           : [{ ...fact.shown, counterparty, ...(condition.order?.after === true ? { at } : {}) }];
       const line = (id: string) => ({ owner: "line" as const, id });
       if (firsts.length > 0)
-        for (const [other, via] of reach(state, ctx, person, condition.hops)) {
-          const seconds = factsAt(state, ctx, other, condition.to);
+        for (const [other, via] of reach(state, ctx, person, condition.hops, cuts)) {
+          const seconds = factsAt(state, ctx, other, condition.to, cuts);
           for (const first of firsts)
             for (const second of seconds) {
               if (first.id === second.id || !ordered(first, second, condition.order)) continue;
@@ -723,6 +805,11 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
             sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, derivation, made_at, pass) VALUES (${result}, ${one.check}, ${one.version}, ${result}, ${at}, ${pass}) ON CONFLICT (result_key) DO UPDATE SET pass = excluded.pass`,
           );
         }
+        for (const cut of cuts.held)
+          runIn(
+            tx,
+            sql`INSERT INTO ${CHECK_CUT} (check_id, version, cut, pass) VALUES (${check.id}, ${check.version}, ${cut}, ${pass}) ON CONFLICT (check_id, version, cut) DO UPDATE SET pass = excluded.pass`,
+          );
         if (firsts.length === 0) return;
         const facts = canonicalJson(
           firsts.map(({ owner, id, rests, shown }) => ({
@@ -740,6 +827,7 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     },
     end: (tx, pass) => {
       runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE pass < ${pass}`);
+      runIn(tx, sql`DELETE FROM ${CHECK_CUT} WHERE pass < ${pass}`);
       runIn(tx, sql`DELETE FROM ${CHECK_COUNT} WHERE found IS NULL`);
       runIn(tx, sql`UPDATE ${CHECK_COUNT} SET facts = found`);
     },

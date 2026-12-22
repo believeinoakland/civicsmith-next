@@ -1602,6 +1602,14 @@ export type CheckNoticed = {
   readonly counted: number | null;
 };
 
+/** A check version whose last completed run did not read everything the record holds: the entities of whom it read the
+ *  first 500 lines, events or money facts at one end and not the rest, so that what rests on the rest was not checked.
+ *  An entity is named only where the call itself may see more than 500, since to anyone else it would tell of what they
+ *  may not see. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:m3nb22 — A count is a disclosure
+export type CheckCut = { readonly check: CheckId; readonly version: number; readonly of: readonly EntityId[] };
+
 /** No check has that id, or that version. */
 export type CheckUnknown = "check_unknown";
 /** The condition reaches more than two hops, or hops through a kind other than "related to" and "associate of". */
@@ -1660,12 +1668,13 @@ export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what the checks switched on for it
  *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and the
  *  document each sector the check read rests on, never from members' declared ties or source links. The position is
- *  the last result's key, so it counts nothing withheld. */
+ *  the last result's key, so it counts nothing withheld. Every page says of whom the checks shown did not read all
+ *  that is held (`cut`), whether or not they noticed anything. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const checkResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
-  Page<CheckNoticed>,
+  Page<CheckNoticed> & { readonly cut: readonly CheckCut[] },
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = checkResultsImpl;

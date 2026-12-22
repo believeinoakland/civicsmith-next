@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { addParticipant, type Event, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type CheckCut,
   type CheckNoticed,
   checkResults,
   declareTie,
@@ -286,6 +287,40 @@ export const Cases = casesObject({
       ).items.map((one) => one.counted);
     assert.deepEqual(await counted(w.ctx.ann, PROJECT_A), [2]);
     assert.deepEqual(await counted(w.ctx.bo, PROJECT_B), [1], "a post only a document Bo may not see states");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:m3nb22 — A count is a disclosure
+  "a check says of whom it did not read every fact, to whoever may see that there are more": async (s) => {
+    const w = await world(s);
+    const [pat, town] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Town of Harbor")];
+    const holds = { line: "holds", sector: null };
+    const check = await gated(w, { from: holds, to: { eventRole: "voted" }, join: null, order: null, hops: 0 });
+    const cut = async (ctx: typeof w.ctx.ann, project: string) =>
+      (
+        await looked<unknown, Page<CheckNoticed> & { readonly cut: readonly CheckCut[] }, string>(
+          w,
+          checkResults,
+          { project, after: null, limit: 1 },
+          ctx,
+        )
+      ).cut;
+    for (let n = 0; n < 499; n += 1) {
+      // Each is its own request in production; a timer lets the object commit what it has written.
+      if (n % 20 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      await line(w, pat, await entity(w, "institution", `Firm ${n}`), { valid: days(null, null) });
+    }
+    await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+    await fireOnce(w);
+    assert.deepEqual(await cut(w.ctx.ann, PROJECT_A), [], "500 are read whole");
+    const basis = { passage: onPage(document(w, true)) };
+    await line(w, pat, town, { valid: days("2021-01-01", null), basis });
+    await fireOnce(w);
+    assert.deepEqual(await cut(w.ctx.ann, PROJECT_A), [{ check, version: 1, of: [pat] }]);
+    assert.deepEqual(await cut(w.ctx.bo, PROJECT_B), [], "Bo sees 500, and is not told that there is one more");
+    w.contributors.add("ann");
+    await wrote(w, switchCheck, { check, project: PROJECT_A, on: false });
+    assert.deepEqual(await cut(w.ctx.ann, PROJECT_A), []);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
