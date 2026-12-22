@@ -245,6 +245,12 @@
       "path": "packages/slice/inquiry/test"
     },
     {
+      "path": "packages/slice/case-drafts/test"
+    },
+    {
+      "path": "packages/slice/contradiction/test"
+    },
+    {
       "path": "packages/slice/steps/test"
     }
   ]

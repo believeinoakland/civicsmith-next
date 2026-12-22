@@ -5,7 +5,9 @@ import { providers } from "@civicsmith/fleet-keyholder";
 import { readAiList } from "../contract.ts";
 import {
   ai,
+  BUILT_IN,
   byProgram,
+  dollars,
   FREE,
   HELD,
   KEYS,
@@ -107,6 +109,22 @@ test("text that is no JSON, another format's list and something else entirely ar
   assert.deepEqual(faultAt("[1]"), ["list_malformed", "format"]);
   assert.deepEqual(faultAt(text((list) => (list.format = "civicsmith-ai-list/2"))), ["list_format_unknown", undefined]);
   assert.deepEqual(faultAt(text((list) => (list.format = "another/1"))), ["list_malformed", "format"]);
+});
+
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+test("the built-in AI's plan states what it does for nothing each day and how its money is known, and no other plan does", () => {
+  const at = (id: typeof KEYS, change: object) => {
+    const read = readAiList(JSON.stringify(withPlan(id, change as never)));
+    return read.ok ? null : [read.code, read.at];
+  };
+  const { plans } = listOf();
+  const place = (id: typeof KEYS) => `plans[${plans.findIndex((held) => held.plan === id)}]`;
+  const no = (where: string) => ["list_malformed", where];
+  assert.deepEqual(at(BUILT_IN, { freeEachDay: null }), no(`${place(BUILT_IN)}.freeEachDay`));
+  assert.deepEqual(at(BUILT_IN, { freeEachDay: { known: false } }), no(`${place(BUILT_IN)}.freeEachDay`));
+  assert.deepEqual(at(BUILT_IN, { money: "none" }), no(`${place(BUILT_IN)}.money`));
+  assert.deepEqual(at(KEYS, { freeEachDay: stated(dollars("1")) }), no(`${place(KEYS)}.freeEachDay`));
+  assert.equal(at(BUILT_IN, { freeEachDay: stated(dollars("0.11")) }), null);
 });
 
 test("prices in two currencies for one AI on one plan are refused, for no sum could be made of them", () => {

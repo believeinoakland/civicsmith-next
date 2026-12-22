@@ -18,7 +18,7 @@ import { flagDependents } from "./cascade.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { BUNDLES, DELETIONS, EDGES, REMOVED } from "./tables.ts";
-import { isStated } from "./words.ts";
+import { isReason } from "./words.ts";
 import { AUTHORED, add, feed, liveOf, write, writeReach } from "./write.ts";
 
 // canon:y4j8sg — Gated deletion
@@ -36,7 +36,7 @@ export function deleteBundle(
   if (live === null) return refuse("bundle_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
   if (deletion.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
-  if (!isStated(deletion.reason)) return refuse("reason_missing");
+  if (!isReason(deletion.reason)) return refuse("reason_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const { flagged, unreached } = flagDependents(
     hold.kernel,

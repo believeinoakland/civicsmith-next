@@ -259,6 +259,7 @@ export const OPS = {
     record({ for: owner, check: oneOf(CHECKS), required: flag }),
   ),
   setLimits: act<typeof C.setLimits>("set_ai_account_limits", record({ account, limits: list(limit, ITEMS_MAX) })),
+  payPastFree: act<typeof C.payPastFree>("pay_past_free_ai_amount", record({ account, agree: flag })),
   keepFromAi: act<typeof C.keepFromAi>("keep_from_ai", record({ what: teamOrProject, on: flag, reason: orNull(text) })),
   agreeToRecipient: act<typeof C.agreeToRecipient>("agree_to_ai_recipient", recipient, OWN_SETTINGS),
   markAttentionSeen: act<typeof C.markAttentionSeen>(
@@ -270,7 +271,7 @@ export const OPS = {
   removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId })),
   startTest: act<typeof C.startTest>(
     "start_ai_test",
-    record({ ai: aiId, parts, withKey: flag, ceiling: money, password }),
+    record({ ai: aiId, parts, withKey: flag, ceiling: money, limitsTold, password }),
   ),
   stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: account as unknown as Read<C.AiTestId> })),
   sendTestResults: act<typeof C.sendTestResults>(

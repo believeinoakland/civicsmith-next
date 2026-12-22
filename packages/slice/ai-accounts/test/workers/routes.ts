@@ -132,6 +132,12 @@ export function fakeKeyholder(clock: Clock) {
         : { ok: true, state: "held", held: heldOf(held) };
     },
     call: neverAsked,
+    // A key goes by the store the world has (`gatewayKeys` is tested apart), and a test's by the tester.
+    beginKey: neverAsked,
+    keyHeld: neverAsked,
+    dropKey: neverAsked,
+    beginTest: neverAsked,
+    endTest: neverAsked,
     disconnect: async (connection) => {
       if (does.undoes !== null) return does.undoes;
       const held = connections.get(connection);

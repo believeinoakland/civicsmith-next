@@ -6,6 +6,8 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey B §1, §2.1, §
 
 *Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): a picture nobody read makes a reading partial (choice 16); a search finds the names members stated or accepted (limit 21); a request to read again names several documents (limit 3); a date is seen by whoever sees the document (limit 17; T8); `declineReading` in `kernel/work`'s shape. Q1 is decided as written; T1 to T8 are folded.*
 
+*Brought on 22 December 2026 to what operations and find ask, to pictures beside text and to item 351 (f) by `claude/s-intake-next` (`intake-next.md`): `kindsTold`, `unitsHeld`, `better` and `overLimit`, `picturesOf` and `again: "pictures"`. The last sentence of choice 16 no longer holds: a member may ask for those pictures.*
+
 **In short.** A document is read whole, by itself, once it is released for use: what it is, all its text, and what the reader of its kind finds in it. A part is *interpreted* (typed cells, names tied to the people and bodies the team knows, dates, an agenda's files) only when a member opens it, cites it or asks. It is read again only when a member asks. A reading that fails never takes away the one held.
 
 ## Refusals and limits a member would meet that the canon does not state

@@ -253,9 +253,11 @@ export type Pseudonym = Branded<string, "Pseudonym">;
  *  receipt's fingerprint; their pseudonym, `null` where they gave no secret; and the secret made for them, told here
  *  and never again. The fingerprint is the SHA-256 of the id, the digest, the size and the instant together. A
  *  published case names an unnamed source's receipt by it: whoever holds the receipt can recognize it, and nobody can
- *  work back from it to the file. */
+ *  work back from it to the file. The id is never published, nor given to a package that publishes: with it, anyone
+ *  could try each instant of the day a case states until the fingerprint came out, and so learn the hour. */
 // canon:sx5m84 — Hand the team material through the doorbell
 // canon:bas156 — Published case
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:hd7czd — Hand material to the team
 export type KnockReceipt = {
   readonly receipt: InboxId;
@@ -342,7 +344,7 @@ export declare const bindInboxKind: (
 /** Takes the owner's hold, the context of the call that brought the item, what it is about, and its words, contact and
  *  file (`null` for what there is none of, but not all three), and keeps it in the inbox, answering its id and when it
  *  came; or refuses, keeping nothing. The owner has judged that its sender may send it. Nothing the sender gave becomes
- *  part of the record by it. */
+ *  part of the record by it. A call made for a member who is away brings nothing, so one is a defect and throws. */
 // canon:y34vs4 — Only an authenticated member's act writes record state
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
@@ -427,10 +429,11 @@ export type Removed = { readonly ground: ExpungeGround; readonly by: Actor; read
  *  marks a source's withdrawal nobody has recorded.
  *
  *  Every member sees a knock. An answer is seen by whoever sees its source and, where it is about an entry, the entry.
- *  An item of another kind is seen as its owner says. Once pulled, an item is seen by whoever may see the document: one
- *  that was limited to projects is absent for everyone else, from here, from every count and from its sender's other
- *  material. Where the document is no longer held, being expunged or given up for its redacted copy, the item is seen
- *  as the document last was, so a handled item, and a withdrawal by its sender, never go out of everyone's sight. */
+ *  An item of another kind is seen as its owner says. Once pulled, an item is seen by whoever may see the document now:
+ *  while that is limited to projects, as it was pulled or since, the item is absent for everyone else, from here, from
+ *  every count and from its sender's other material. Where the document is no longer held, being expunged, the item is
+ *  seen as the document last was, so a handled item, and a withdrawal by its sender, never go out of everyone's
+ *  sight. */
 // canon:tgj7tp — The doorbell's inbox, as members see it
 // canon:zs2kg2 — Inbox
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
@@ -626,9 +629,11 @@ export type SourceId = Id<"SRC">;
 
 /** The source is not held, or the call may not see it; the two answer alike. A member sees a source while they may see
  *  something it gave, in the inbox or in the record, or are named to read a detail of it, or recorded something of it
- *  themselves. What is no longer held counts as seen by whoever could see it last. To see a redacted copy, or a file
- *  cut from an archive, is not to see what it came from, nor the source of that. An administrator sees no more than any
- *  member does. To see a source is not to see its history: each entry has a sight of its own (`SourceEntry`). */
+ *  themselves. What was limited to projects after it came in is something they may see no longer, unless they see one
+ *  of those projects. What is no longer held counts as seen by whoever could see it last. To see a redacted copy, or a
+ *  file cut from an archive, is not to see what it came from, nor the source of that. An administrator sees no more
+ *  than any member does. To see a source is not to see its history: each entry has a sight of its own
+ *  (`SourceEntry`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export type SourceUnknown = "source_unknown";
@@ -669,11 +674,12 @@ export type Detail = { readonly entry: EntryId } | "pseudonym";
  *  with another is told here; with which is a detail like any other (`readDetail`).
  *
  *  An entry is seen by the member who recorded it, by its readers, and by whoever may see everything the source had
- *  given that its recorder could see then, where they could see any of it. So what was learned from material limited to
- *  projects stays with those who may see that material, though the source knocks again or is named as the giver of an
- *  open document; and what was learned from open material is not hidden by material its recorder never saw. A mistake
- *  is seen by whoever sees the entry it is about. A link is absent for whoever may not see the other source, whatever
- *  else they are.
+ *  given that its recorder could see then, where they could see any of it: as each thing given is seen now, so that an
+ *  entry follows its material when that is opened to the team or limited afterward. So what was learned from material
+ *  limited to projects stays with those who may see that material, though the source knocks again or is named as the
+ *  giver of an open document; and what was learned from open material is not hidden by material its recorder never saw.
+ *  A mistake is seen by whoever sees the entry it is about. A link is absent for whoever may not see the other source,
+ *  whatever else they are.
  *
  *  An entry the call does not see is absent, and nothing here tells of it: what refers to it reads `null`, and the
  *  entry it took the place of stands, to that call, as though nothing had. */
@@ -1267,8 +1273,12 @@ export type WithheldReason = "nothing_allows_naming";
  *  came another way; what may be shown of them; and why their name is withheld, `null` where it is not. One that shows
  *  nothing is "an unnamed source", with a receipt's fingerprint and day, which are kept though the knock's file is
  *  expunged. The time is given to no package that publishes: it can point to who was at work, or whose network was
- *  used. The source has it on their own receipt. */
+ *  used. The source has it on their own receipt. Withholding it hides the hour from a case's readers, and not from
+ *  whoever has the timestamp service's log, or watched the request, since the material's own digest was sent there at
+ *  that hour. */
 // canon:bas156 — Published case
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:zqh104 — The timestamp service has seen the fingerprint of a source's material at the hour it came in
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 export type SourceTold = {
@@ -1278,20 +1288,40 @@ export type SourceTold = {
   readonly withheld: WithheldReason | null;
 };
 
-/** What may be told of who gave a document, for an audience: what it stands on; and each source of it, none where it
- *  stands on `no_source`. Whether evidence is independent is `sameGiver`'s to say. What a document's own words, its
- *  name, its note or its custody tell of a source is not judged here. */
+/** Which of a document's trusted timestamps may be shown to an audience without telling the hour at which someone who
+ *  may not be named gave it. `any`: no person gave it, or every one who did may be named. `day_end`: a source of it is
+ *  withheld or not yet stated, though another may be named, so only the one asked after the day had ended is shown.
+ *  Where none such is held, the case says that it has none it can show, and an earlier one is not put in its place. In
+ *  both, that an earlier one is held and left out is said only where one is held, since a first request can fail for
+ *  good. `since`: it stands on `no_source` and a person gave it as well. Only one that was asked for an arrival no
+ *  person gave, or by a member's later act, is shown, and only if asked at that instant or later, the instant being
+ *  the first arrival no person gave. Which arrival one was asked for is told by its record and never judged from its
+ *  date: a try, however late, of what was owed for a person's arrival is not shown, nor one whose record does not say.
+ *  Where none is left, the case says of the document what it says of one that has no timestamp at all, in the same
+ *  words, and never that one can't be shown, that an earlier one is held or that one was asked after a day had ended,
+ *  since each would tell that somebody gave it. */
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+export type TimestampsShown = "any" | "day_end" | { readonly since: Instant };
+
+/** What may be told of who gave a document, for an audience: what it stands on; each source of it, none where it stands
+ *  on `no_source`; and which of its timestamps may be shown. Whether evidence is independent is `sameGiver`'s to say.
+ *  What a document's own words, its name, its note or its custody tell of a source, and what else in a case tells the
+ *  hour, is not judged here. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type Attribution = {
   readonly rests: Rests;
   readonly sources: readonly SourceTold[];
+  readonly timestamps: TimestampsShown;
 };
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
  *  gave it now, or refuses; for every other class of caller the document is unknown. The package that publishes asks
  *  it, and `withdrawalsWaiting`, last, in the turn in which the case becomes public: both answer at once and wait for
- *  nothing. The sources' ids are for that package to judge by, and never to be published or told to its caller. */
+ *  nothing. The sources' ids, and why only some timestamps may be shown, are for that package to judge by, and never to
+ *  be published or told to its caller. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt

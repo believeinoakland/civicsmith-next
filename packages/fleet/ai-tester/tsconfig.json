@@ -8,6 +8,9 @@
   "files": ["contract.ts", "src/adapters.ts", "src/client.ts", "src/wire.ts", "src/asked.ts"],
   "references": [
     {
+      "path": "../keyholder"
+    },
+    {
       "path": "../../found/ai-gate"
     }
   ]

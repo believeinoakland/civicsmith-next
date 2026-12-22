@@ -6,12 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
-import { type Account, heldAccount, openedTo, openFor, orderOf, ownersList, putLast } from "./account.ts";
+import { type Account, heldAccount, liveAccount, openedTo, openFor, orderOf, ownersList, putLast } from "./account.ts";
 import { catalogNow, giveBuiltIn } from "./catalog.ts";
 import { isWarningAccepted } from "./choose.ts";
 import { putTold } from "./connect.ts";
 import { daysFor } from "./days.ts";
-import { isMeasurable, limitKey, mostOf, standingsOf, unitOf } from "./limits.ts";
+import { isMeasurable, isWhole, limitKey, mostOf, standingsOf, unitOf } from "./limits.ts";
 import { isAbove, ZERO } from "./money.ts";
 import { allowedAt } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -275,6 +275,27 @@ export async function setLimits(
     put(sql`UPDATE ${ACCOUNT} SET limits = ${JSON.stringify(limits)} WHERE account = ${account}`),
   );
   return accept(standingsOf(state, catalog, { ...held.value, limits }, days));
+}
+
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export async function payPastFree(
+  state: AiState,
+  ctx: CallContext,
+  { account, agree }: { readonly account: C.AiAccountId; readonly agree: boolean },
+): Answer<C.AiAccount, Admin | C.AccountAbsent | C.NothingFree | C.LimitMissing> {
+  const no = notAdministrator(ctx);
+  if (no !== null) return refuse(no);
+  const catalog = await catalogNow(state);
+  const held = liveAccount(state, account);
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  if (held === null || held.owner.kind !== "team") return refuse("account_absent");
+  if ((catalog.plan(held.plan)?.freeEachDay ?? null) === null) return refuse("nothing_free");
+  if (agree && !held.limits.some(isWhole)) return refuse("limit_missing");
+  const agreed = agree ? JSON.stringify({ by: ctx.caller, at: state.now() }) : null;
+  change(state, ctx, held, "past_free_agreed", { agree }, (put) =>
+    put(sql`UPDATE ${ACCOUNT} SET pays_past_free = ${agreed} WHERE account = ${account}`),
+  );
+  return accept(await answered(state, ctx, account));
 }
 
 // ---- lists of accounts ----
