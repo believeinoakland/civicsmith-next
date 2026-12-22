@@ -16,6 +16,7 @@ import {
   isOfStructure,
   lineTold,
   ORGANISATIONS,
+  titleOf,
 } from "./render-people.ts";
 import {
   entityCitation,
@@ -158,13 +159,13 @@ function membership(source: Source, line: Line): Json {
   const isPost = kindOf(source, line.to.entity) === "office";
   return held({
     id: line.id,
-    label: line.title,
+    label: titleOf(source, line),
     role: line.role ?? line.capacity,
     person_id: "entity" in line.from ? line.from.entity : null,
     [isPost ? "post_id" : "organization_id"]: line.to.entity,
     start_date: valid.from,
     end_date: valid.to,
-    ...from(line.id, lineCitation(line), lineTold(line)),
+    ...from(line.id, lineCitation(line), lineTold(source, line)),
   });
 }
 

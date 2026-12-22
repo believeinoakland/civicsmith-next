@@ -43,6 +43,7 @@ import type {
   RangeOutOfOrder,
   ReadingsUnready,
   ReasonMalformed,
+  RenderingFormat,
   RenderingPart,
   TableStated,
   Taken,
@@ -223,6 +224,7 @@ export const exportFiles: Op<
   "look"
 > = lookOp("export_files", parser<ListArgs>({ export: text, after: textOrNull }));
 
+type TablePlace = Pick<TableStated, "scope" | "owner" | "table">;
 type ExportArgs = { readonly export: string };
 const parseExport = parser<ExportArgs>({ export: text });
 
@@ -232,10 +234,11 @@ export const exportProgress: Op<
     readonly began: Instant;
     readonly ends: Instant;
     readonly completed: Instant | null;
-    readonly tables: readonly (PartProgress &
-      Pick<TableStated, "scope" | "owner" | "table"> & { readonly removed: boolean })[];
+    readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean })[];
+    readonly uncarried: readonly TablePlace[];
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
     readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
+    readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
   },
   Given,
   "look"

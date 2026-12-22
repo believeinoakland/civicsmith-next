@@ -259,7 +259,6 @@ export async function fullWorld(
     money,
     organisations,
     clock,
-    randomness,
   };
   const exporting = value(startExport(start));
   for (const readings of READINGS) value(registerOwnerReadings(exporting, readings));

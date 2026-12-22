@@ -53,11 +53,20 @@ export const gatheredCitation = (facts: readonly PersonFact[], lines: readonly L
   ...lines.flatMap((line) => lineCitation(line).map((one): Json => ({ record: line.id, ...one }))),
 ];
 
+/** A line's title, in its document's words; one holding a digit is withheld, since it may be a street address or a phone
+ *  number. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+export function titleOf(source: Source, line: Line): string | null {
+  if (line.title === null || !/\p{Nd}/u.test(line.title)) return line.title;
+  source.withhold(line.id, "title_in_words");
+  return null;
+}
+
 /** A line as an item states it beside its standard's fields. */
-export const lineTold = (line: Line): Loose => ({
+export const lineTold = (source: Source, line: Line): Loose => ({
   kind: line.kind,
   role: line.role,
   capacity: line.capacity,
-  title: line.title,
+  title: titleOf(source, line),
   valid: line.valid.valid,
 });

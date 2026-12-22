@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { beginExport, completeExport, exportLog, exportNotices, LOG_PAGE, NOTICES_MAX } from "../../contract.ts";
-import { act, BULK, fill, Holder, looked, refusedWith, world, wrote } from "./support.ts";
+import { act, BULK, fill, forged, Holder, looked, refusedWith, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:pg8wrt — Every full export is recorded and every administrator is told
@@ -72,6 +72,12 @@ export const Cases = casesObject({
       const rest = await looked(w, exportLog, { after: first.after }, "admin");
       assert.deepEqual([rest.entries.map((one) => one.export), rest.after], [begun.slice(LOG_PAGE), null]);
       refusedWith(await act(w, exportLog, { after: "200" }, "admin"), "position_unknown");
+      for (const after of ["", "x", "0", "-1", "1.5", "1e3"])
+        refusedWith(
+          await act(w, exportLog, { after: forged(["export_log"], after) }, "admin"),
+          "position_unknown",
+          after,
+        );
     },
 
   // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned

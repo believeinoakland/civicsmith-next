@@ -23,6 +23,7 @@ import type {
   PartProgress,
   PartUnknown,
   ReadingsUnready,
+  RenderingFormat,
   TableStated,
 } from "../contract.ts";
 import { EXPORT_FORM, PART_ENTRIES } from "./constants.ts";
@@ -30,6 +31,7 @@ import { heldApart } from "./files.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   dropManifest,
+  FORGOTTEN,
   MARKERS_SHAPE,
   markRemoved,
   openRun,
@@ -45,7 +47,7 @@ import {
 } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
 import { type ExportState, PRODUCED_BY, type Query, unreadyIn } from "./state.ts";
-import { COMPLETIONS, FILES, MANIFEST_PARTS, PAGES, PARTS, RUNS } from "./tables.ts";
+import { COMPLETIONS, FILES, MANIFEST_PARTS, PAGES, PARTS, RENDERED, RUNS } from "./tables.ts";
 import { dropPages, settle } from "./take.ts";
 import { countsOf } from "./verify.ts";
 
@@ -55,15 +57,27 @@ const carriedOf = (tables: readonly TableStated[]): readonly Carried[] =>
 
 // ---- progress ----
 
+type TablePlace = Pick<TableStated, "scope" | "owner" | "table">;
 type Progress = {
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
-  readonly tables: readonly (PartProgress &
-    Pick<TableStated, "scope" | "owner" | "table"> & { readonly removed: boolean })[];
+  readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean })[];
+  readonly uncarried: readonly TablePlace[];
   readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
   readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
+  readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
 };
+
+/** The names of every part whose pages or markers an export states now. */
+const partsCarried = (tables: readonly TableStated[]): ReadonlySet<string> =>
+  new Set<string>([...SCOPES, ...carriedOf(tables).map(partOf)]);
+
+/** The table a part's name is of. */
+function placeOf(part: string): TablePlace {
+  const [scope, owner, table] = part.split(":");
+  return { scope, owner, table } as TablePlace;
+}
 
 // A look writes nothing, so what was removed since the last act read it is read here and told, and marked by the next.
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -83,21 +97,29 @@ export function exportProgressRun(
   const [files] = state.query(
     sql`SELECT count(*) FILTER (WHERE named = 1) AS named, count(*) FILTER (WHERE named = 1 AND done = 1) AS taken, count(*) FILTER (WHERE named = 0) AS removed FROM ${FILES} WHERE export = ${id}`,
   );
+  const stated = state.allStated();
+  const carried = partsCarried(stated);
+  const rendered = state.query(sql`SELECT format, stale FROM ${RENDERED} WHERE export = ${id} ORDER BY format`);
   return accept({
     began,
     ends,
     completed,
-    tables: carriedOf(state.allStated()).map((table) => {
+    tables: carriedOf(stated).map((table) => {
       const { scope, owner, table: name } = table;
       const part = partAs(taken, partOf(table), shapeOf(table));
       return { scope, owner, table: name, pages: part.pages, done: part.done, removed: isStale(partOf(table), part) };
     }),
+    uncarried: [...taken.keys()].filter((part) => !carried.has(part)).map(placeOf),
     markers: SCOPES.map((scope) => {
       const part = partAs(taken, scope, MARKERS_SHAPE);
       // Markers left before the last page was taken are had by going on.
       return { scope, pages: part.pages, done: part.done, stale: part.done && isStale(scope, part) };
     }),
     files: { named: Number(files?.named), taken: Number(files?.taken), removed: Number(files?.removed) },
+    renderings: rendered.map(({ format, stale }) => ({
+      format: format as RenderingFormat,
+      removed: stale === 1 || lost.size > 0,
+    })),
   });
 }
 
@@ -116,16 +138,19 @@ function isTaken(query: Query, run: Run, tables: readonly TableStated[]): boolea
   );
 }
 
-// Forgets what was taken of a table whose rows travel no longer, or that is declared no longer.
+// Forgets what was taken of a table whose rows travel no longer, or that is declared no longer, but for its name, by
+// which the holder is told to destroy the pages it has.
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 function forgetUncarried(query: Query, run: Run, tables: readonly TableStated[]): void {
-  const carried = new Set<string>([...SCOPES, ...carriedOf(tables).map(partOf)]);
-  for (const part of partsTaken(query, run.export).keys()) {
-    if (carried.has(part)) continue;
+  const carried = partsCarried(tables);
+  for (const [part, { shape }] of partsTaken(query, run.export)) {
+    if (carried.has(part) || shape === FORGOTTEN) continue;
     dropManifest(query, run);
     dropPages(query, run.export, part, 0);
     settle(query, run.export, part);
-    query(sql`DELETE FROM ${PARTS} WHERE export = ${run.export} AND part = ${part}`);
+    query(
+      sql`UPDATE ${PARTS} SET shape = ${FORGOTTEN}, pages = 0, done = 0, stale = 0 WHERE export = ${run.export} AND part = ${part}`,
+    );
   }
 }
 

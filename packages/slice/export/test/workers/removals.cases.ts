@@ -25,6 +25,7 @@ import {
   digestOf,
   fill,
   Holder,
+  LISTING,
   looked,
   PROBE,
   PROBE_READINGS,
@@ -207,7 +208,7 @@ export const Cases = casesObject({
   "once completed, a removal is still told, the sealed manifest stands, and the page it was on is answered no more":
     async (s, env) => {
       const w = await world(s, env, { name: "after-sealing" });
-      await fill(w);
+      const { letter } = await fill(w);
       const holder = await (await Holder.begin(w)).everything();
       const fingerprint = await holder.make();
       const sealed = { export: holder.export, fingerprint };
@@ -220,7 +221,88 @@ export const Cases = casesObject({
       refusedWith(await act(w, takeMarkers, { export: holder.export, scope: "corpus", index: 0 }), "changed_since");
       assert.equal((await wrote(w, makeManifest, { export: holder.export })).fingerprint, fingerprint);
       assert.deepEqual((await progressOf(w, holder)).removed, ["bulk"]);
+      const file = { export: holder.export, files: "captured", sha256: letter, offset: 0 };
+      value(await act(w, takeFile, file));
+      await remove(w, VERSION, { item: "ITEM-1", n: 1 });
+      refusedWith(await act(w, takeFile, file), "changed_since");
     },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  "a file is handed over no more from the moment its row is expunged, and one another row names once its page is taken anew":
+    async (s, env) => {
+      const w = await world(s, env, { name: "expunged-file" });
+      const early = await store(w, bytesOf("early"));
+      const late = await store(w, bytesOf("late"));
+      const elsewhere = await store(w, bytesOf("elsewhere"));
+      write(
+        w,
+        version("A", 1, [["captured", early, 5]]),
+        version("Z", 1, [["captured", late, 4]]),
+        sql`INSERT INTO ${LISTING} (whole, n, parts) VALUES (${digestOf("w")}, 1, ${JSON.stringify([elsewhere])})`,
+      );
+      const holder = await Holder.begin(w);
+      await holder.table(VERSION);
+      await holder.table(LISTING);
+      const asked = (sha256: string) =>
+        act(w, takeFile, { export: holder.export, files: "captured", sha256, offset: 0 });
+      await remove(w, VERSION, { item: "Z", n: 1 });
+      assert.deepEqual((await progressOf(w, holder)).removed, ["version"]);
+      refusedWith(await asked(late), "file_unnamed", "its row is gone");
+      refusedWith(await asked(early), "file_unnamed", "whether its row stands is not known until it is read again");
+      assert.equal(value(await asked(elsewhere)).written.holding, "whole", "a table that lost no row names it");
+      assert.equal((await holder.page(VERSION, 0)).last, true);
+      assert.equal(value(await asked(early)).written.holding, "whole");
+      refusedWith(await asked(late), "file_unnamed");
+    },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  "while a table is taken again, a file is answered only where a page already taken anew names it": async (s, env) => {
+    const w = await world(s, env, { name: "midway" });
+    const early = await store(w, bytesOf("early"));
+    const late = await store(w, bytesOf("late"));
+    write(
+      w,
+      version("A", 1, [["captured", early, 5]]),
+      ...Array.from({ length: 1100 }, (_, i) => version("M", i + 1)),
+      version("Z", 1, [["captured", late, 4]]),
+    );
+    const holder = await Holder.begin(w);
+    await holder.table(VERSION);
+    await remove(w, VERSION, { item: "Z", n: 1 });
+    assert.equal((await holder.page(VERSION, 0)).last, false);
+    const asked = (sha256: string) => act(w, takeFile, { export: holder.export, files: "captured", sha256, offset: 0 });
+    assert.equal(value(await asked(early)).written.holding, "whole");
+    refusedWith(await asked(late), "file_unnamed");
+  },
+
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  "a file told as removed and destroyed is taken again from its start when a row names it again": async (s, env) => {
+    const w = await world(s, env, { name: "named-again" });
+    const { letter } = await fill(w);
+    const holder = await (await Holder.begin(w)).everything();
+    await remove(w, VERSION, { item: "ITEM-1", n: 1 });
+    await holder.table(VERSION);
+    await holder.markers("corpus");
+    await holder.everyFile();
+    assert.equal(holder.files.has(`captured ${letter}`), false, "told as removed, and destroyed");
+    write(w, version("ITEM-3", 1, [["captured", letter, 24]]));
+    await holder.table(VERSION);
+    const listed = (await holder.listed()).find((one) => one.sha256 === letter);
+    assert.deepEqual([listed?.next, listed?.removed], [0, false]);
+    assert.deepEqual((await progressOf(w, holder)).files, { named: 5, taken: 4, removed: 0 });
+    refusedWith(await act(w, makeManifest, { export: holder.export }), "export_incomplete");
+    // Expunged again before it is asked for, it is told again: the holder may not have destroyed it the first time.
+    await remove(w, VERSION, { item: "ITEM-3", n: 1 });
+    await holder.table(VERSION);
+    assert.equal((await holder.listed()).find((one) => one.sha256 === letter)?.removed, true);
+    write(w, version("ITEM-3", 1, [["captured", letter, 24]]));
+    await holder.table(VERSION);
+    await holder.markers("corpus");
+    await holder.everyFile();
+    const fingerprint = await holder.make();
+    const given = { copy: holder.copy(), readings: READINGS, expects: holder.tables, fingerprint };
+    assert.equal(value(await verifyExport(given)).verdict, "verified");
+  },
 
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   "a file only the removed row named and never handed over is listed no more, and one still named elsewhere stays":

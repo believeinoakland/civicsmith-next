@@ -98,7 +98,7 @@ export function exportLogRun(
 > {
   if (!ctx.sight.administers) return refuse("not_an_administrator");
   const before = after === null ? String(FIRST) : positionOf(LIST, after);
-  if (before === null) return refuse("position_unknown");
+  if (before === null || !/^[1-9]\d{0,15}$/.test(before)) return refuse("position_unknown");
   const { entries, last } = pageOf(state, Number(before), LOG_PAGE);
   return accept({ entries, after: last === null ? null : positionText(LIST, String(last)) });
 }

@@ -1,13 +1,14 @@
 // An export rendered in open standards, over the dimensions that hold events, people and money; and that same record
 // taken whole.
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
-import { putFile } from "@civicsmith/kernel-store";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { parseStoreName, purge, putFile } from "@civicsmith/kernel-store";
 import { declareTie, withdrawLine } from "@civicsmith/substrate-organisations";
 import { addParticipant } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   exportLog,
+  exportProgress,
   RENDERING_FORMATS,
   RENDERING_RECORDS,
   type RenderingFormat,
@@ -17,7 +18,7 @@ import {
   verifyExport,
 } from "../../contract.ts";
 import { document, entity, event, type FullWorld, fact, fullWorld, line, payment, READINGS, side } from "./full.ts";
-import { act, bytesOf, Holder, looked, refusedWith, value, wrote } from "./support.ts";
+import { act, bytesOf, forged, Holder, looked, refusedWith, value, wrote } from "./support.ts";
 
 const FORMATS = Object.keys(RENDERING_FORMATS) as RenderingFormat[];
 
@@ -97,6 +98,15 @@ async function scene(w: FullWorld) {
     tie: (tied as { written: { line: string } }).written.line,
   };
 }
+
+const byRecord = (a: { readonly record: string }, b: { readonly record: string }): number =>
+  a.record < b.record ? -1 : 1;
+
+const purgeOne = async (w: FullWorld, bundle: string): Promise<void> => {
+  value(
+    await purge(w.database, value(parseStoreName("harbor-team")), { form: "bundle", bundle: bundle as Id<string> }),
+  );
+};
 
 const items = (json: Body): Body[] =>
   [
@@ -179,6 +189,59 @@ export const Cases = casesObject({
       const payments = (await rendered(w, id, "ftm_money")).json.entities;
       const unstated = payments.find((one: Body) => one.id === r.money.unstated);
       assert.equal("payer" in unstated.properties, false, "a party not stated is left out and not said to be withheld");
+    },
+
+  // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+  "a line's title that may hold an address or a phone number is withheld, and named by its line": async (s, env) => {
+    const w = await fullWorld(s, env);
+    const [ada, ben] = [await entity(w, "person", "Ada Lane"), await entity(w, "person", "Ben Roe")];
+    const board = await entity(w, "institution", "Harbor Board");
+    const told = await line(w, "holds", ada, board, {
+      capacity: "employee",
+      title: "Tenant, 12 Elm Row, tel. 555-0100",
+    });
+    const kin = await line(w, "related_to", ada, ben, { title: "aunt, \u0665\u0665\u0665-0100" });
+    const plain = await line(w, "holds", ben, board, { capacity: "employee", title: "Clerk of the Board" });
+    const { export: id } = await Holder.begin(w);
+    const title = (record: string) => ({ record, what: "title_in_words" });
+    const popolo = await rendered(w, id, "popolo");
+    const people = await rendered(w, id, "ftm_people");
+    for (const part of [popolo, people])
+      for (const said of ["Elm Row", "555-0100", "aunt"])
+        assert.ok(!part.body.includes(said), `${part.format} ${said}`);
+    assert.deepEqual(popolo.withheld, [title(told)]);
+    assert.deepEqual([...people.withheld].sort(byRecord), [title(told), title(kin)].sort(byRecord));
+    const memberships = new Map(popolo.json.memberships.map((one: Body) => [one.id, one.label]));
+    assert.deepEqual([memberships.get(told), memberships.get(plain)], [undefined, "Clerk of the Board"]);
+    const family = people.json.entities.find((one: Body) => one.id === kin);
+    assert.deepEqual([family.schema, "relationship" in family.properties], ["Family", false]);
+  },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  // canon:0c6kn6 — Purge
+  "a rendering taken before a row was removed is told as to be destroyed, until it is taken again from its first part":
+    async (s, env) => {
+      const w = await fullWorld(s, env);
+      await scene(w);
+      const { export: id } = await Holder.begin(w);
+      const renderings = async () =>
+        (await looked(w, exportProgress, { export: id })).renderings.map((one) => [one.format, one.removed]);
+      assert.deepEqual(await renderings(), []);
+      await rendered(w, id, "popolo");
+      assert.deepEqual(await renderings(), [["popolo", false]]);
+      await purgeOne(w, document(w));
+      assert.deepEqual(await renderings(), [["popolo", true]]);
+      await rendered(w, id, "ocel");
+      assert.deepEqual(await renderings(), [
+        ["ocel", false],
+        ["popolo", true],
+      ]);
+      await rendered(w, id, "popolo");
+      assert.deepEqual(await renderings(), [
+        ["ocel", false],
+        ["popolo", false],
+      ]);
     },
 
   "events are rendered with who took part, when and where, and an undated one has no date": async (s, env) => {
@@ -309,6 +372,19 @@ export const Cases = casesObject({
     refusedWith(await asked("csv"), "format_unknown");
     refusedWith(await asked("toString"), "format_unknown");
     refusedWith(await asked("popolo", "1"), "position_unknown");
+    const list = ["export_rendering", id, "popolo"];
+    for (const after of [
+      "",
+      "x",
+      "null",
+      '{"after":null,"list":0}',
+      '{"after":null,"list":2,"part":1}',
+      '{"after":null,"list":0,"part":-1}',
+      '{"after":7,"list":0,"part":1}',
+      '{"after":"nowhere","list":0,"part":1}',
+      '{"after":"nowhere","list":1,"part":1}',
+    ])
+      refusedWith(await asked("popolo", forged(list, after)), "position_unknown", after);
     const logged = async () => (await looked(w, exportLog, { after: null }, "admin")).entries[0];
     assert.deepEqual([(await logged())?.rendered, (await logged())?.taken.lastAt], [[], null]);
     for (const format of ["popolo", "ocel", "popolo"] as const) await rendered(w, id, format);
@@ -338,7 +414,10 @@ export const Cases = casesObject({
           await act(w, takeRendering, { export: id, format: "ocel", after: first.after }),
           "position_unknown",
         );
+        await purgeOne(w, document(w));
         const second = await rendered(w, id, format, first.after);
+        const told = (await looked(w, exportProgress, { export: id })).renderings.find((one) => one.format === format);
+        assert.equal(told?.removed, true, "a later part does not make good the first");
         assert.deepEqual([second.part, second.after, second.json.civicsmith.more], [1, null, false]);
         const all = [...items(first.json), ...items(second.json)].map((one) => one.id);
         assert.deepEqual([...all].sort(), [board, master, ...people, holds].sort(), format);

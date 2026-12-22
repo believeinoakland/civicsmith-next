@@ -55,3 +55,40 @@ For the coordinator (`RULES.md` 4), beyond those in `export.md`: decisions 6 and
 
 - **The composition root:** `nameExporter`, both file stores, every package's readings with `EXPORT_READINGS` among them, and its own test that `readingsUnready` is empty.
 - **The `tool/` program that takes an export** (item 315): the order of its calls is that of `Holder` in `test/workers/support.ts`.
+
+## Fixes
+
+After the blind verification (`export-verify.md`), 22 December 2026: 12 fixed, none rejected. The package type-checks, Biome is clean and its tests pass. Each has a test that would have caught it, save V12, which is a type and comments.
+
+| Id | Outcome | Why, and what was done |
+|---|---|---|
+| V1 | fixed | A file told as removed and named again is reset to be taken from its start. That bytes of it once left stays known, so a second removal is told again even where the holder had not destroyed them |
+| V2 | fixed | `takeFile` reads the removals in the transaction that hands the bytes over, and answers only a file named by a page that stands: not replaced, of a table that lost no row since, still travelling under the class and key it was taken under. Otherwise `file_unnamed`, or `changed_since` once completed |
+| V3 | fixed | A page entry's `unread` is held against what the checker's own reading could not read: `counts_differ`, at the page, `item` being `unread` |
+| V4 | fixed in part, the rest stated | New finding `row_misplaced`: rows run in the order of the stated key, and an identical neighbour is a repeat. A row whose key moves while its table is taken is carried under two different keys, or not at all, and no copy can show it: `beginExport` now says so. Different rows under one key are let pass, since the store does not hold a mutable table's declared key unique |
+| V5 | fixed, with a question | A title holding a digit (of any script) is withheld as `title_in_words`, in both renderings of people. One place: `titleOf` in `src/render-people.ts` |
+| V6 | fixed | The part that lists the file again is found where parts are read, so `index` is that part's number |
+| V7 | fixed | New finding `file_stray`, given only where every page and row was read |
+| V8 | fixed | `exportProgress` lists each format rendered, `removed` once any row that travels is expunged or purged, until its first part is taken again. It does not say whether that row was rendered, so a rendering may be told to be destroyed needlessly, never the reverse |
+| V9 | fixed | `exportProgress` lists as `uncarried` each table of which pages were taken and whose rows travel no longer |
+| V10 | fixed | What a position holds is judged after its digest, in `takeRendering`, `exportLog` and `exportFiles`; one the dimension refuses is `position_unknown` too |
+| V11 | fixed | The cases named are tested |
+| V12 | fixed | `randomness` is gone from `ExportStart`; the long comments are wrapped |
+
+### Contract changes
+
+No other package's contract or code uses any of these (grepped over `packages/*/*/contract.ts` and `src/`), so none has a user to notify.
+
+| Item | Change | Reason |
+|---|---|---|
+| `ExportStart` | `randomness` removed | V12 |
+| `CheckCode` | `RowMisplaced`, `FileStray` added | V4, V7 |
+| `RenderingWithheld` | `title_in_words` added | V5 |
+| `exportProgress` | answers `uncarried` and `renderings` too | V9, V8 |
+| `takeFile`, `FileUnnamed`, `exportFiles`, `beginExport`, `CountsDiffer`, `verifyExport`, `takeRendering` | comments only: the promises above | V1 to V5, V7, V8 |
+
+One new working table, `rendered` (never exported, cleared as the others are).
+
+### Question for the coordinator
+
+**A line's title in a rendering** (V5; `wj58gn`, `vkn739`). A title is a document's own words. Withholding only those with a digit stops the usual address or phone number and keeps "Harbor Master" and "sister", which `7bexns` needs to say how people are related. It misses an address written without a digit ("Twelve Elm Row"), and loses harmless titles such as "Ward 3 councilmember". The alternative is to withhold every title. *Recommend* keeping the digit rule.

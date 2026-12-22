@@ -12,7 +12,19 @@ import type { ExportEnded, ExportId, ExportUnknown, TableStated } from "../contr
 import { EXPORT_ID, MANIFEST_DAYS } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { daysAfter, type ExportState, type Query, reached } from "./state.ts";
-import { COMPLETIONS, FILES, LOG, MANIFEST_PARTS, NAMES, PAGES, PARTS, READ_TO, RUNS, WHOLES } from "./tables.ts";
+import {
+  COMPLETIONS,
+  FILES,
+  LOG,
+  MANIFEST_PARTS,
+  NAMES,
+  PAGES,
+  PARTS,
+  READ_TO,
+  RENDERED,
+  RUNS,
+  WHOLES,
+} from "./tables.ts";
 
 export type Run = {
   readonly export: ExportId;
@@ -59,7 +71,7 @@ export function sweep(state: ExportState, query: Query): void {
     sql`SELECT r.export, c.at FROM ${RUNS} AS r LEFT JOIN ${COMPLETIONS} AS c ON c.export = r.export WHERE r.ends <= ${now}`,
   )) {
     const id = String(row.export);
-    for (const table of [READ_TO, PARTS, PAGES, NAMES, WHOLES, FILES])
+    for (const table of [READ_TO, PARTS, PAGES, NAMES, WHOLES, FILES, RENDERED])
       query(sql`DELETE FROM ${table} WHERE export = ${id}`);
     if (row.at !== null && !reached(now, manifestEnds(row.at as Instant))) continue;
     for (const table of [MANIFEST_PARTS, RUNS]) query(sql`DELETE FROM ${table} WHERE export = ${id}`);
@@ -87,6 +99,9 @@ export const shapeOf = (table: TableStated & { readonly carried: "rows" }): stri
 
 /** The shape of a scope's markers, which is always the same. */
 export const MARKERS_SHAPE = "markers";
+
+/** The shape of a table whose pages were forgotten, since its rows travel no longer: that they were taken stays known. */
+export const FORGOTTEN = "forgotten";
 
 /** How far a part has been taken: `stale` where a row was removed from the table, or a marker left in the scope, since
  *  its pages were taken. */
@@ -194,8 +209,8 @@ export function keepReadTo(query: Query, id: ExportId, scope: Scope, to: ReadTo)
   );
 }
 
-/** Marks every part of the scopes given that lost a row, or whose markers grew, since it was taken. What is marked
- *  drops the manifest. */
+/** Marks every part of the scopes given that lost a row, or whose markers grew, since it was taken, and every rendering
+ *  taken before. A part marked drops the manifest. */
 export function markRemoved(state: ExportState, query: Query, run: Run, scopes: readonly Scope[]): void {
   const from = readTo(query, run.export);
   for (const scope of scopes) {
@@ -207,6 +222,7 @@ export function markRemoved(state: ExportState, query: Query, run: Run, scopes: 
       to.purgeAfter === before.purgeAfter;
     if (isUnmoved) continue;
     keepReadTo(query, run.export, scope, to);
+    if (parts.size > 0) query(sql`UPDATE ${RENDERED} SET stale = 1 WHERE export = ${run.export}`);
     for (const part of parts) {
       const marked = query(
         sql`UPDATE ${PARTS} SET stale = 1 WHERE export = ${run.export} AND part = ${part} AND pages > 0 RETURNING part`,

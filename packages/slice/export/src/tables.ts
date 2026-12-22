@@ -106,6 +106,11 @@ export const FILES = table("file", WORKING, [], (t) => [
   sql`CREATE TABLE ${t} (export TEXT NOT NULL, files TEXT NOT NULL, sha256 TEXT NOT NULL, named INTEGER NOT NULL, handed INTEGER NOT NULL, next INTEGER NOT NULL, done INTEGER NOT NULL, size INTEGER, PRIMARY KEY (export, files, sha256))`,
 ]);
 
+/** Each format an export was rendered in, and whether a row was removed since its first part was last taken. */
+export const RENDERED = table("rendered", WORKING, [], (t) => [
+  sql`CREATE TABLE ${t} (export TEXT NOT NULL, format TEXT NOT NULL, stale INTEGER NOT NULL, PRIMARY KEY (export, format))`,
+]);
+
 /** The bodies of the parts of the manifest that stands. */
 export const MANIFEST_PARTS = table("manifest_part", WORKING, [], (t) => [
   sql`CREATE TABLE ${t} (export TEXT NOT NULL, part INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (export, part))`,
@@ -123,6 +128,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NAMES,
   WHOLES,
   FILES,
+  RENDERED,
   MANIFEST_PARTS,
 ]);
 

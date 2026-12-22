@@ -17,6 +17,7 @@ import {
   bytesOf,
   digestOf,
   fill,
+  forged,
   Holder,
   LISTING,
   looked,
@@ -191,5 +192,12 @@ export const Cases = casesObject({
     assert.equal(new Set([...first.files, ...rest.files].map((file) => file.sha256)).size, FILES_LISTED + 1);
     refusedWith(await act(w, exportFiles, { export: other.export, after: first.after }), "position_unknown");
     refusedWith(await act(w, exportFiles, { export: one.export, after: "captured" }), "position_unknown");
+    const list = ["export_files", one.export];
+    for (const after of ["", "captured", `elsewhere:${digestOf("f0")}`, "captured:short"])
+      refusedWith(
+        await act(w, exportFiles, { export: one.export, after: forged(list, after) }),
+        "position_unknown",
+        after,
+      );
   },
 });

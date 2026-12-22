@@ -16,10 +16,12 @@ import { accept, must, refuse } from "./outcome.ts";
 import { FTM_EVENTS, FTM_MONEY, FTM_PEOPLE } from "./render-ftm.ts";
 import { FISCAL_DATA_PACKAGE, OCDS, OCEL, POPOLO } from "./render-others.ts";
 import { type Format, type Listed, type ListName, Source } from "./render-source.ts";
-import { openRun } from "./run.ts";
+import { markRemoved, openRun } from "./run.ts";
+import { readCanonical, SCOPES } from "./shapes.ts";
 import { type ExportState, positionOf, positionText } from "./state.ts";
-import { RENDERINGS } from "./tables.ts";
+import { RENDERED, RENDERINGS } from "./tables.ts";
 import { tally } from "./take.ts";
+import { isObject } from "./values.ts";
 
 const FTM = { standard: "FollowTheMoney", version: "3.8" };
 
@@ -59,9 +61,21 @@ const NEVER_RENDERED = ["person_address", "person_contact", "person_locality", "
 type Place = { readonly part: number; readonly list: number; readonly after: string | null };
 const FIRST: Place = { part: 0, list: 0, after: null };
 
+const isCount = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 0;
+
+// The place a position holds, or `null` where it holds none of a format of that many lists.
+function placeOf(position: string | null, lists: number): Place | null {
+  const read = position === null ? undefined : readCanonical(position);
+  if (!isObject(read) || Object.keys(read).length !== 3) return null;
+  const { part, list, after } = read;
+  const isPlace = isCount(part) && isCount(list) && (list as number) < lists;
+  return isPlace && (after === null || typeof after === "string") ? (read as Place) : null;
+}
+
 type Batch = { readonly [L in ListName]: Listed[L][] };
 
-// Reads the records of one part, and where the next begins, or `null` for none.
+// Reads the records of one part, and where the next begins, or `null` for none; or answers `null` where the place given
+// is after no record its list could hold.
 function readPart(source: Source, { lists, takes }: Format, place: Place) {
   const records: Batch = { entities: [], events: [], lines: [], facts: [] };
   let left = RENDERING_RECORDS;
@@ -69,6 +83,7 @@ function readPart(source: Source, { lists, takes }: Format, place: Place) {
   for (let name = lists[list]; name !== undefined; name = lists[list]) {
     if (left === 0) return { records, next: { part: place.part + 1, list, after } };
     const page = source.page(name, after, left);
+    if (page === null) return null;
     const taken = page.items.filter((record) => takes(record, name));
     (records[name] as Listed[ListName][]).push(...taken);
     left -= taken.length;
@@ -88,13 +103,15 @@ export function takeRenderingRun(
   if (!Object.hasOwn(FORMATS, args.format)) return refuse("format_unknown");
   const format = args.format as RenderingFormat;
   const list = ["export_rendering", args.export, format];
-  const given = args.after === null ? null : positionOf(list, args.after);
-  if (args.after !== null && given === null) return refuse("position_unknown");
-  const place = given === null ? FIRST : (JSON.parse(given) as Place);
-  const { export: id } = opened.value;
+  const place = args.after === null ? FIRST : placeOf(positionOf(list, args.after), FORMATS[format].lists.length);
+  if (place === null) return refuse("position_unknown");
+  const run = opened.value;
+  const { export: id } = run;
   const { start } = state;
   const source = new Source(start, ctx, id);
-  const { records, next } = readPart(source, FORMATS[format], place);
+  const read = readPart(source, FORMATS[format], place);
+  if (read === null) return refuse("position_unknown");
+  const { records, next } = read;
   const { part } = place;
   const made = FORMATS[format].body(source, records, { now: state.now(), team: start.team(), part });
   const withheld = source.withheld;
@@ -112,6 +129,10 @@ export function takeRenderingRun(
     const known = query(sql`SELECT 1 FROM ${RENDERINGS} WHERE export = ${id} AND format = ${format}`);
     if (known.length === 0)
       must(append(tx, RENDERINGS, { export: id, format, at: state.now() }), "a rendering's row in the log");
+    // The first part begins the rendering again, of the record as it stands; a later one leaves it marked.
+    markRemoved(state, query, run, SCOPES);
+    if (args.after === null)
+      query(sql`INSERT OR REPLACE INTO ${RENDERED} (export, format, stale) VALUES (${id}, ${format}, 0)`);
     tally(state, query, id, {});
     return accept({
       format,

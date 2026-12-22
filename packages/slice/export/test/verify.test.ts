@@ -90,6 +90,11 @@ test("a part of the manifest missing, altered or holding what is no entry is fou
     from.entries = (entries) => [...entries, entries.at(-1) as never];
   });
   assert.deepEqual(codes(await check(twice)), ["part_fault"], "a file listed twice");
+  const first = changed((from) => {
+    from.entries = (entries) => [...entries.slice(-1), ...entries.slice(-1), ...entries.slice(0, -1)];
+  });
+  const place = { index: 0, ...captured(WHOLE) };
+  assert.deepEqual(found(await check(first)), [{ code: "part_fault", at: place }], "in the part that lists it again");
 });
 
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
@@ -183,9 +188,90 @@ test("a table the checker cannot read, a row its owner cannot, and one that says
     from.rows.files = [
       [{ id: 1, said: "broken" }, said({ history: [entry(1, null)] }), said({ names: [file(LETTER)] })],
     ];
+    from.entries = (entries) => entries.map((one) => (one.table === "files" ? { ...one, unread: 2 } : one));
   });
   const row = { code: "row_unreadable", at: at("files", { index: 0 }) };
   assert.deepEqual(found(await check(rows)), [row, row]);
+});
+
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+test("how many rows a page's entry says were not read is held against what the checker could not read", async () => {
+  const claimed = changed((from) => {
+    from.entries = (entries) => entries.map((one) => (one.table === "audit" ? { ...one, unread: 5 } : one));
+  });
+  const wrong = { code: "counts_differ", at: at("audit", { index: 0, item: "unread" }) };
+  assert.deepEqual(found(await check(claimed)), [wrong]);
+  const hidden = changed((from) => {
+    from.rows.files = [[said({ names: [file(LETTER), file(WHOLE)] }), { id: 2, said: "broken" }]];
+    from.entries = (entries) => entries.map((one) => (one.table === "files" ? { ...one, unread: 0 } : one));
+  });
+  assert.deepEqual(found(await check(hidden)), [
+    { code: "row_unreadable", at: at("files", { index: 0 }) },
+    { code: "counts_differ", at: at("files", { index: 0, item: "unread" }) },
+  ]);
+});
+
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+test("a table's rows run in the order of its key: one repeated, on its page or a later one, out of order, or without its key is found", async () => {
+  const rows = (...pages: Record<string, unknown>[][]) =>
+    changed((from) => {
+      from.rows.audit = pages as never;
+    });
+  const misplaced = (index: number) => [{ code: "row_misplaced", at: at("audit", { index }) }];
+  assert.deepEqual(found(await check(rows([{ id: 1 }, { id: 2 }], [{ id: 2 }, { id: 3 }]))), misplaced(1));
+  assert.deepEqual(found(await check(rows([{ id: 1 }, { id: 1 }]))), misplaced(0));
+  assert.deepEqual(found(await check(rows([{ id: 2 }, { id: 1 }]))), misplaced(0));
+  assert.deepEqual(found(await check(rows([{ id: 1 }, { other: 2 }]))), misplaced(0));
+  const reversed = changed((from) => {
+    from.rows.audit = [[{ id: 1 }], [{ id: 2 }]];
+    from.entries = (entries) => [...entries].reverse();
+  });
+  assert.equal((await check(reversed)).verdict, "verified", "the manifest may list a table's pages in any order");
+});
+
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+test("rows are held to the order the engine keeps: null, numbers, texts by their bytes in UTF-8, then bytes", async () => {
+  const ids = [
+    null,
+    null,
+    { real: "-inf" },
+    -1,
+    0.5,
+    2,
+    9007199254740992,
+    9007199254740992,
+    { integer: "9007199254740993" },
+    "",
+    "a",
+    "ab",
+    "\u{fffd}",
+    "\u{1f30a}",
+    { bytes: "" },
+    { bytes: "AA==" },
+    { bytes: "AAE=" },
+    { bytes: "/w==" },
+  ];
+  const copy = changed((from) => {
+    from.rows.audit = [ids.map((id) => ({ id })) as never];
+  });
+  assert.deepEqual(found(await check(copy)), []);
+  const backwards = changed((from) => {
+    from.rows.audit = [[...ids].reverse().map((id) => ({ id })) as never];
+  });
+  // Each but the first comes too early, save the two given twice that no key tells apart.
+  assert.equal(found(await check(backwards)).length, ids.length - 3);
+  const paired = changed((from) => {
+    from.tables = from.tables.map((one) => (one.table === "audit" ? { ...one, key: ["a", "b"] } : one));
+    from.rows.audit = [
+      [
+        { a: 1, b: 9 },
+        { a: 2, b: 1 },
+        { a: 2, b: 2 },
+        { a: 2, b: 1 },
+      ],
+    ];
+  });
+  assert.equal(found(await check(paired)).length, 1);
 });
 
 test("each count the manifest states is held against what it lists", async () => {
@@ -263,6 +349,25 @@ test("a file a row names must be listed; one the sender did not hold, or of anot
       entries.map((one) => (one.sha256 === sha256(WHOLE) ? { ...one, holding: "absent" } : one));
   });
   assert.equal((await check(claimed)).verdict, "verified_with_remarks", "said not to be held, though its parts are");
+});
+
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+test("a file no row names is found, but not where some row was not read, which may be the one that names it", async () => {
+  const stray = (more: (from: Draft) => void = () => {}) =>
+    changed((from) => {
+      from.files[sha256("the giver")] = "the giver";
+      more(from);
+    });
+  assert.deepEqual(found(await check(stray())), [{ code: "file_stray", at: captured("the giver") }]);
+  const unread = stray((from) => {
+    from.rows.files?.[0]?.push({ id: 2, said: "broken" });
+  });
+  assert.deepEqual(codes(await check(unread)), ["row_unreadable"]);
+  const copy = stray();
+  const page = await check(copy, {
+    copy: { page: (one) => (one.entry === "page" && one.table === "audit" ? lacks() : copy.copy.page(one)) },
+  });
+  assert.deepEqual(codes(page), ["page_missing"]);
 });
 
 test("a text a row names is held by a row, under its own digest", async () => {
@@ -356,7 +461,7 @@ test("while the copy cannot be read, by its own word or by failing, no verdict i
 
 test("only so many findings are listed, and all are counted, with every remark beside them", async () => {
   const many = changed((from) => {
-    from.rows.files?.[0]?.push(...Array.from({ length: FINDINGS_MAX + 5 }, () => ({ id: 1, said: "broken" })));
+    from.rows.files?.[0]?.push(...Array.from({ length: FINDINGS_MAX + 5 }, (_, i) => ({ id: i + 2, said: "broken" })));
     from.tables.push({ scope: "head", owner: OWNER, table: "novel", carried: "none", class: "never" });
   });
   const verdict = await check(many);

@@ -51,6 +51,36 @@ function readValue(written: unknown): SqlValue | undefined {
   return form === "integer" && /^(?:0|-?[1-9][0-9]*)$/.test(text) ? BigInt(text) : undefined;
 }
 
+// The order of a value's type among the engine's: null, then a number, then a text, then bytes.
+const rankOf = (value: SqlValue): number =>
+  value === null ? 0 : typeof value === "string" ? 2 : value instanceof Uint8Array ? 3 : 1;
+
+// The order the engine keeps texts in is that of their characters' numbers, where one written in two units here comes
+// after every one written in one.
+function compareTexts(a: string, b: string): number {
+  const numberAt = (text: string, at: number): number => {
+    const unit = text.charCodeAt(at);
+    return (unit & 0xf800) === 0xd800 ? unit + 0x10000 : unit;
+  };
+  const most = Math.min(a.length, b.length);
+  for (let at = 0; at < most; at++) if (a[at] !== b[at]) return numberAt(a, at) - numberAt(b, at);
+  return a.length - b.length;
+}
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const most = Math.min(a.length, b.length);
+  for (let at = 0; at < most; at++) if (a[at] !== b[at]) return (a[at] as number) - (b[at] as number);
+  return a.length - b.length;
+}
+
+/** Tells the order two values stand in as the engine orders them: below zero where the first comes first. */
+export function compareValues(a: SqlValue, b: SqlValue): number {
+  if (typeof a === "string" && typeof b === "string") return compareTexts(a, b);
+  if (a instanceof Uint8Array && b instanceof Uint8Array) return compareBytes(a, b);
+  if (rankOf(a) !== rankOf(b) || a === null || b === null) return rankOf(a) - rankOf(b);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** A row as a page's body holds it. */
 export const writeRow = (row: Row): JsonValue =>
   Object.fromEntries(Object.entries(row).map(([column, value]) => [column, writeValue(value)]));

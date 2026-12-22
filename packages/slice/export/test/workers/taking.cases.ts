@@ -1,20 +1,27 @@
 // Taking an export: what a beginning states, how pages are taken, resumed and taken again, and a copy checked whole.
 import assert from "node:assert/strict";
+import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as contract from "../../contract.ts";
 import {
   beginExport,
   completeExport,
+  EXPORT_PACKAGE,
   EXPORT_READINGS,
+  exportFiles,
   exportProgress,
   makeManifest,
+  manifestPart,
   readingsUnready,
   readPage,
   registerOwnerReadings,
+  startExport,
   type TableStated,
+  takeFile,
   takeMarkers,
   takePage,
+  takeRendering,
   verifyExport,
 } from "../../contract.ts";
 import {
@@ -238,6 +245,11 @@ export const Cases = casesObject({
       assert.deepEqual(state.get("late"), [0, false]);
       assert.deepEqual(state.get("audit"), [0, false]);
       assert.equal(state.has("version"), false);
+      // Its pages are told as to be destroyed, before anything is made of it and after.
+      const version = [{ scope: "corpus", owner: PROBE, table: "version" }];
+      assert.deepEqual(progress.uncarried, version);
+      const letter = { ...id, files: "captured", sha256: files.letter, offset: 0 };
+      refusedWith(await act(again, takeFile, letter), "file_unnamed", "only a row that travels no longer names it");
       const after = new Holder(again, holder.export, holder.tables);
       await after.table(audit);
       await after.table(late);
@@ -246,7 +258,54 @@ export const Cases = casesObject({
       assert.equal(manifest.manifest.counts.files, 2, "the parts, which the listing still names");
       const removed = (await after.listed()).filter((one) => one.removed).map((one) => String(one.sha256));
       assert.deepEqual(removed.sort(), [files.letter, files.edition].map(String).sort());
+      const { fingerprint } = manifest;
+      assert.equal((await wrote(again, makeManifest, id)).fingerprint, fingerprint, "forgotten once, not each time");
+      assert.deepEqual((await looked(again, exportProgress, id)).uncarried, version);
+      // Declared again as it was, it is taken again from its first page.
+      const back = await world(s, env, { name: "upgraded", clock: w.clock });
+      const returned = await looked(back, exportProgress, id);
+      assert.deepEqual(
+        returned.uncarried.map((one) => String(one.table)),
+        ["late"],
+      );
+      const [one] = returned.tables.filter((each) => each.table === "version");
+      assert.deepEqual([one?.pages, one?.done], [0, false]);
+      await new Holder(back, holder.export, holder.tables).table(VERSION);
     },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "once completed, a table whose class or key has changed since is answered no more": async (s, env) => {
+    const w = await world(s, env, { name: "reclassed" });
+    await fill(w);
+    const holder = await (await Holder.begin(w)).everything();
+    const fingerprint = await holder.make();
+    value(await act(w, completeExport, { export: holder.export, fingerprint }));
+    const audit = table("audit", "exported", ["id"], "id TEXT PRIMARY KEY, act TEXT");
+    const tables = TABLES.map((one) => (one === AUDIT ? audit : one));
+    const again = await world(s, env, { name: "reclassed", clock: w.clock, tables });
+    const place = { export: holder.export, scope: "corpus", owner: PROBE, index: 0 };
+    refusedWith(await act(again, takePage, { ...place, table: "audit" }), "changed_since");
+    value(await act(again, takePage, { ...place, table: "bulk" }));
+  },
+
+  "pages of markers are taken in order": async (s, env) => {
+    const w = await world(s, env);
+    const holder = await Holder.begin(w);
+    const page = (index: number) => act(w, takeMarkers, { export: holder.export, scope: "head", index });
+    refusedWith(await page(1), "page_out_of_order");
+    assert.equal(value(await page(0)).written.last, true);
+    refusedWith(await page(1), "page_out_of_order", "none is past the last");
+  },
+
+  "export starts once, and only with its own hold on the ops": async (s, env) => {
+    const w = await world(s, env);
+    const ops = createOps(w.clock);
+    const other = { name: PROBE, scope: "corpus", tables: [], idKinds: [], dependsOn: [] } as const;
+    refusedWith(startExport({ ...w.start, ops: value(bindOpsPackage(ops, other)) }), "op_not_owned");
+    const own = { ...w.start, ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)) };
+    value(startExport(own));
+    refusedWith(startExport(own), "op_name_taken");
+  },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "no export begins, and no page of the table is taken, while a table's reading is unstated or misnamed": async (
@@ -318,6 +377,23 @@ export const Cases = casesObject({
     const { export: id } = await wrote(w, beginExport, { reason: "Leaving." });
     refusedWith(await act(w, takeMarkers, { export: id, scope: "nowhere", index: 0 }), "arguments_malformed");
     refusedWith(await act(w, takeMarkers, { export: id, scope: "head", index: -1 }), "arguments_malformed");
+    const page = { export: id, scope: "corpus", owner: PROBE, table: "bulk", index: 0 };
+    const file = { export: id, files: "captured", sha256: "x", offset: 0 };
+    for (const [op, args] of [
+      [takePage, { ...page, index: "0" }],
+      [takePage, { ...page, index: 0.5 }],
+      [takeFile, { ...file, offset: -1 }],
+      [takeFile, { ...file, sha256: null }],
+      [exportFiles, { export: id }],
+      [exportFiles, { export: id, after: 0 }],
+      [exportProgress, { export: 7 }],
+      [makeManifest, {}],
+      [completeExport, { export: id }],
+      [manifestPart, { export: id, part: null }],
+      [takeRendering, { export: id, format: "popolo" }],
+      [takeRendering, { export: id, format: "popolo", after: 1 }],
+    ] as const)
+      refusedWith(await act(w, op as typeof takePage, args), "arguments_malformed", op.description.name);
     for (const unknown of ["EXPT-2026-aaaaaaaaaaaaaaaa", "elsewhere"])
       refusedWith(await act(w, exportProgress, { export: unknown }), "export_unknown");
   },

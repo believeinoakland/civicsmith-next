@@ -2,7 +2,7 @@
 // every kind of row an export follows; export started over it as the composition root would; the callers it tells apart;
 // and a holder who takes an export through its ops alone, keeping a copy that can be checked.
 import assert from "node:assert/strict";
-import { type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   admitCaller,
   bindOpsPackage,
@@ -273,7 +273,6 @@ export async function world(
     money: unread,
     organisations: unread,
     clock,
-    randomness,
   };
   const exporting = value(startExport(start));
   for (const readings of options.readings ?? [EXPORT_READINGS, PROBE_READINGS])
@@ -322,6 +321,10 @@ export async function remove(w: World, of: TableDeclaration, ...keys: readonly R
     ),
   );
 }
+
+/** A position of a list as an op would write it, holding what no answer gave: what binds it to its list is no secret. */
+export const forged = (list: readonly string[], after: string): string =>
+  `${sha256(canonicalJson([...list, after])).slice(0, 16)}.${after}`;
 
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const digestOf = (text: string): Sha256Hex => sha256(text);

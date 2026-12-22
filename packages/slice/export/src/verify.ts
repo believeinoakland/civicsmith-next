@@ -13,6 +13,7 @@ import type {
   FileKind,
   HistoryEntry,
   OwnerReadings,
+  Row,
   RowNames,
   Scope,
 } from "@civicsmith/kernel-store";
@@ -39,7 +40,7 @@ import { accept, refuse } from "./outcome.ts";
 import { readMarkers, readPage } from "./page.ts";
 import { readingOf, saidBy } from "./said.ts";
 import { isManifest, readEntries, SCOPES } from "./shapes.ts";
-import { isObject } from "./values.ts";
+import { compareValues, isObject, writeRow } from "./values.ts";
 
 // Thrown to end the check where the copy could not be read, so that no verdict is given.
 class Unreadable extends Error {}
@@ -108,6 +109,24 @@ type Told = {
   readonly standsAt: string[];
 };
 
+/** Whether a row stands where the order of its table's key puts it: it holds every column of the key, comes no earlier
+ *  than the row before it, and is not that row again. Two rows alike are one row given twice only where their key tells
+ *  rows apart: neither null, nor an integer past the safe ones, which is read as the nearest number. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+function isInPlace(row: Row, before: Row | undefined, key: readonly string[]): boolean {
+  if (!key.every((column) => Object.hasOwn(row, column))) return false;
+  if (before === undefined || key.length === 0) return true;
+  for (const column of key) {
+    const order = compareValues(before[column] ?? null, row[column] ?? null);
+    if (order !== 0) return order < 0;
+  }
+  const isTold = key.every((column) => {
+    const value = row[column] ?? null;
+    return value !== null && !(typeof value === "number" && Math.abs(value) > Number.MAX_SAFE_INTEGER);
+  });
+  return !isTold || canonicalJson(writeRow(row)) !== canonicalJson(writeRow(before));
+}
+
 class Check {
   readonly findings = new Listing<CheckCode>();
   readonly remarks = new Listing<RemarkCode>();
@@ -120,6 +139,8 @@ class Check {
   readonly #textsGone = new Set<string>();
   readonly #histories = new Map<string, Told>();
   readonly #historiesGone = new Set<string>();
+  readonly #lastRows = new Map<string, Row>();
+  /** Whether some row the copy should hold was not read, so that what it names is not known. */
   #isBlind = false;
 
   constructor(copy: ExportCopy, readings: readonly OwnerReadings[]) {
@@ -175,15 +196,26 @@ class Check {
     return stated;
   }
 
-  /** The entries of every part whose text is the one the manifest fingerprints. */
+  /** The entries of every part whose text is the one the manifest fingerprints. A file listed twice is a fault of the
+   *  part that lists it again. */
   async entries(manifest: ExportManifest): Promise<readonly ManifestEntry[]> {
     const all: ManifestEntry[] = [];
+    const files = new Set<string>();
     for (const [index, part] of manifest.parts.entries()) {
       const body = await asked(() => this.#copy.part(index), isText);
       const entries = body === null || sha256(body) !== part.fingerprint ? null : readEntries(body);
-      if (entries === null || entries.length !== part.entries || entries.length > PART_ENTRIES)
+      if (entries === null || entries.length !== part.entries || entries.length > PART_ENTRIES) {
+        this.#isBlind = true;
         this.findings.add("part_fault", { index });
-      else for (const entry of entries) all.push(entry);
+        continue;
+      }
+      for (const entry of entries) {
+        all.push(entry);
+        if (entry.entry !== "file") continue;
+        const key = fileKey(entry.files, entry.sha256);
+        if (files.has(key)) this.findings.add("part_fault", { index, files: entry.files, sha256: entry.sha256 });
+        files.add(key);
+      }
     }
     return all;
   }
@@ -191,17 +223,17 @@ class Check {
   // ---- pages ----
 
   /** Holds the pages listed against the tables stated: each of a table that carries rows, under its class, and every
-   *  such table and every scope's markers in a sequence with no page missing. Answers those to read. */
+   *  such table and every scope's markers in a sequence with no page missing. Answers those to read, each sequence in
+   *  its order. */
   // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
   pages(
     entries: readonly ManifestEntry[],
     stated: ReadonlyMap<string, TableStated>,
   ): readonly (PageEntry | MarkersEntry)[] {
-    const sequences = new Map<string, { readonly at: CheckPlace; readonly indexes: number[] }>();
+    const sequences = new Map<string, { readonly at: CheckPlace; readonly read: (PageEntry | MarkersEntry)[] }>();
     for (const table of stated.values())
-      if (table.carried === "rows") sequences.set(tableKey(table), { at: tablePlace(table), indexes: [] });
-    for (const scope of SCOPES) sequences.set(scope, { at: { scope }, indexes: [] });
-    const read: (PageEntry | MarkersEntry)[] = [];
+      if (table.carried === "rows") sequences.set(tableKey(table), { at: tablePlace(table), read: [] });
+    for (const scope of SCOPES) sequences.set(scope, { at: { scope }, read: [] });
     for (const entry of entries) {
       if (entry.entry === "file") continue;
       const key = entry.entry === "markers" ? entry.scope : tableKey(entry);
@@ -214,29 +246,40 @@ class Check {
         }
         if (table.class !== entry.class) this.findings.add("table_misstated", at);
       }
-      sequences.get(key)?.indexes.push(entry.index);
-      read.push(entry);
+      sequences.get(key)?.read.push(entry);
     }
-    for (const { at, indexes } of sequences.values()) {
+    const missing = (at: CheckPlace, index: number): void => {
+      this.#isBlind = true;
+      this.findings.add("page_missing", { ...at, index });
+    };
+    for (const { at, read } of sequences.values()) {
       let next = 0;
-      for (const index of indexes.sort((a, b) => a - b)) {
+      for (const { index } of read.sort((a, b) => a.index - b.index)) {
         // A page listed twice stands in another's place.
         if (index < next) this.findings.add("page_misplaced", { ...at, index });
-        else if (index > next) this.findings.add("page_missing", { ...at, index: next });
+        else if (index > next) missing(at, next);
         next = Math.max(next, index + 1);
       }
-      if (indexes.length === 0) this.findings.add("page_missing", { ...at, index: 0 });
+      if (read.length === 0) missing(at, 0);
     }
-    return read;
+    return [...sequences.values()].flatMap(({ read }) => read);
   }
 
-  async page(of: ExportManifest["export"], entry: PageEntry | MarkersEntry, unread: Set<string>): Promise<void> {
+  async page(
+    of: ExportManifest["export"],
+    entry: PageEntry | MarkersEntry,
+    stated: ReadonlyMap<string, TableStated>,
+    unread: Set<string>,
+  ): Promise<void> {
     const at: CheckPlace =
       entry.entry === "page"
         ? { ...tablePlace(entry), index: entry.index }
         : { scope: entry.scope, index: entry.index };
     const body = await asked(() => this.#copy.page(entry), isText);
-    if (body === null) return this.findings.add("page_missing", at);
+    if (body === null) {
+      this.#isBlind = true;
+      return this.findings.add("page_missing", at);
+    }
     if (entry.entry === "markers") {
       const markers = readMarkers(of, entry, body);
       if (!markers.ok) return this.findings.add(markers.code, at);
@@ -244,7 +287,11 @@ class Check {
       return;
     }
     const page = readPage(of, entry, body);
-    if (!page.ok) return this.findings.add(page.code, at);
+    if (!page.ok) {
+      this.#isBlind = true;
+      return this.findings.add(page.code, at);
+    }
+    this.#order(stated.get(tableKey(entry)), page.value.rows, at);
     const reading = readingOf(this.#readings.get(entry.owner), entry.table);
     if (reading === null) {
       this.#isBlind = true;
@@ -252,12 +299,26 @@ class Check {
       unread.add(tableKey(entry));
       return;
     }
+    let unreadable = 0;
     for (const row of page.value.rows) {
       const said = saidBy(reading, row, entry.scope);
       if (said === null) {
+        unreadable += 1;
         this.#isBlind = true;
         this.findings.add("row_unreadable", at);
       } else this.#follow(said, entry.scope, at);
+    }
+    // canon:hv0erp — An export carries its own manifest and is checked on both sides
+    if (unreadable !== entry.unread) this.findings.add("counts_differ", { ...at, item: "unread" });
+  }
+
+  /** Holds a page's rows to the order of the key their table states, from the last row of the page before. */
+  #order(table: TableStated | undefined, rows: readonly Row[], at: CheckPlace): void {
+    if (table?.carried !== "rows") return;
+    const place = tableKey(table);
+    for (const row of rows) {
+      if (!isInPlace(row, this.#lastRows.get(place), table.key)) this.findings.add("row_misplaced", at);
+      this.#lastRows.set(place, row);
     }
   }
 
@@ -340,17 +401,14 @@ class Check {
   // ---- files ----
 
   async files(entries: readonly FileEntry[]): Promise<void> {
-    const listed = new Map<string, FileEntry>();
-    for (const [index, entry] of entries.entries()) {
-      const key = fileKey(entry.files, entry.sha256);
-      if (listed.has(key)) this.findings.add("part_fault", { index, files: entry.files, sha256: entry.sha256 });
-      listed.set(key, entry);
-    }
+    const listed = new Map(entries.map((entry) => [fileKey(entry.files, entry.sha256), entry]));
     for (const [key, named] of this.#named)
       if (!listed.has(key))
         this.findings.add("file_unlisted", { ...named.from, files: named.files, sha256: named.sha256 });
     for (const [key, entry] of listed) {
       const at: CheckPlace = { files: entry.files, sha256: entry.sha256 };
+      // canon:xvmk0h — A source's records are exempt from purge and never leak
+      if (!this.#isBlind && !this.#named.has(key)) this.findings.add("file_stray", at);
       if (entry.holding === "absent") {
         this.remarks.add("absent_at_source", at);
         continue;
@@ -455,7 +513,7 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
     const stated = check.tables(manifest, given.expects);
     const entries = await check.entries(manifest);
     const unread = new Set<string>();
-    for (const entry of check.pages(entries, stated)) await check.page(manifest.export, entry, unread);
+    for (const entry of check.pages(entries, stated)) await check.page(manifest.export, entry, stated, unread);
     for (const { scope, marker } of check.markers) check.marked(stated, scope, marker);
     const counts = countsOf(manifest.tables.length, entries);
     for (const [item, count] of Object.entries(counts))

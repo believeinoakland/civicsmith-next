@@ -4,7 +4,15 @@ import type { MoneyFact } from "@civicsmith/substrate-money";
 import type { Line } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import { amountOf, factTold, isPaid, periodOf, sideOf, whoOf } from "./render-money.ts";
-import { type Gathered, gather, gatheredCitation, isOfPeople, isOfStructure, lineTold } from "./render-people.ts";
+import {
+  type Gathered,
+  gather,
+  gatheredCitation,
+  isOfPeople,
+  isOfStructure,
+  lineTold,
+  titleOf,
+} from "./render-people.ts";
 import {
   datesOf,
   entityCitation,
@@ -149,7 +157,8 @@ function lineItem(source: Source, line: Line): Json {
   const valid = validOf(line.valid);
   // How two people are related is held as the line's title, in the document's words.
   const isKin = shape.role === "relationship";
-  const role = isKin ? line.title : (line.role ?? line.capacity ?? (shape === LINK ? line.kind : null));
+  const title = titleOf(source, line);
+  const role = isKin ? title : (line.role ?? line.capacity ?? (shape === LINK ? line.kind : null));
   return {
     id: line.id,
     schema: shape.schema,
@@ -157,11 +166,11 @@ function lineItem(source: Source, line: Line): Json {
       [shape.from]: "entity" in line.from ? source.refer(line.id, line.from.entity) : null,
       [shape.to]: source.refer(line.id, line.to.entity),
       ...(shape.role === undefined ? {} : { [shape.role]: role }),
-      summary: isKin ? null : line.title,
+      summary: isKin ? null : title,
       startDate: valid.from,
       endDate: valid.to,
     }),
-    ...from(line.id, lineCitation(line), lineTold(line)),
+    ...from(line.id, lineCitation(line), lineTold(source, line)),
   };
 }
 

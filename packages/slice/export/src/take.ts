@@ -88,13 +88,14 @@ function* inLists(items: readonly string[]): Generator<string> {
   for (let at = 0; at < items.length; at += NAMES_AT_ONCE) yield `[${items.slice(at, at + NAMES_AT_ONCE).join(",")}]`;
 }
 
+// A file told as removed and named again is to be taken again from its start, since the holder destroyed what it had.
 function keepNaming(query: Query, id: string, part: string, page: number, { names, wholes }: Naming): void {
   for (const list of inLists([...names])) {
     query(
       sql`INSERT INTO ${NAMES} (export, part, page, old, files, sha256) SELECT ${id}, ${part}, ${page}, 0, value ->> 0, value ->> 1 FROM json_each(${list})`,
     );
     query(
-      sql`INSERT INTO ${FILES} (export, files, sha256, named, handed, next, done) SELECT ${id}, value ->> 0, value ->> 1, 1, 0, 0, 0 FROM json_each(${list}) WHERE true ON CONFLICT (export, files, sha256) DO UPDATE SET named = 1`,
+      sql`INSERT INTO ${FILES} (export, files, sha256, named, handed, next, done) SELECT ${id}, value ->> 0, value ->> 1, 1, 0, 0, 0 FROM json_each(${list}) WHERE true ON CONFLICT (export, files, sha256) DO UPDATE SET next = iif(named = 0, 0, next), done = iif(named = 0, 0, done), size = iif(named = 0, NULL, size), named = 1`,
     );
   }
   for (const list of inLists(wholes.map((whole) => JSON.stringify(whole))))

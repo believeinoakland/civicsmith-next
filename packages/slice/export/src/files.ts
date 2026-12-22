@@ -22,9 +22,10 @@ import type {
 import { toBase64 } from "./base64.ts";
 import { FILE_RANGE_BYTES, FILES_LISTED } from "./constants.ts";
 import { accept, refuse } from "./outcome.ts";
-import { dropManifest, openRun, type Run } from "./run.ts";
+import { dropManifest, markRemoved, openRun, partAs, partOf, partsTaken, type Run, shapeOf } from "./run.ts";
+import { SCOPES } from "./shapes.ts";
 import { type ExportState, positionOf, positionText, type Query } from "./state.ts";
-import { FILES, WHOLES } from "./tables.ts";
+import { FILES, NAMES, WHOLES } from "./tables.ts";
 import { tally } from "./take.ts";
 
 /** How a file not held whole is held: in the parts its latest listing states, or not at all. */
@@ -78,6 +79,23 @@ function namedAt(
   });
 }
 
+/** Whether a page that stands names a file: one not since replaced, of a table whose rows still travel under the class
+ *  and key it was taken under, and that has lost no row since. */
+// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+function isNamedStill(state: ExportState, query: Query, { run, files, sha256 }: Named): boolean {
+  const rows = query(
+    sql`SELECT DISTINCT part FROM ${NAMES} WHERE export = ${run.export} AND files = ${files} AND sha256 = ${sha256} AND old = 0`,
+  );
+  const naming = new Set(rows.map((row) => String(row.part)));
+  const taken = partsTaken(query, run.export);
+  return state.allStated().some((table) => {
+    if (table.carried !== "rows" || !naming.has(partOf(table))) return false;
+    const part = partAs(taken, partOf(table), shapeOf(table));
+    return part.pages > 0 && !part.stale;
+  });
+}
+
 // The range as the file store holds it now; `null` for a file not held whole.
 async function rangeAt(
   store: FileStore,
@@ -116,6 +134,9 @@ export async function takeFileRun(
     const asked = namedAt(state, query, args);
     if (!asked.ok) return asked;
     const { run, next: was, done, handed, size } = asked.value;
+    markRemoved(state, query, run, SCOPES);
+    if (!isNamedStill(state, query, asked.value))
+      return refuse(run.completed === null ? "file_unnamed" : "changed_since");
     const end = range === null ? 0 : offset + range.bytes.length;
     const next = range === null || end >= range.size ? null : end;
     const holding = range === null ? heldApart(query, run.export, files, sha256) : "whole";
@@ -143,7 +164,15 @@ type Listed = {
   readonly after: string | null;
 };
 
-const START = ["", ""] as const;
+type Place = readonly [files: string, sha256: string];
+const START: Place = ["", ""];
+
+// The file a position names, or `null` where it names none.
+function placeOf(position: string | null): Place | null {
+  const [files = "", sha256 = "", ...more] = position?.split(":") ?? [];
+  const isFile = (files === "captured" || files === "published") && parseSha256(sha256).ok;
+  return isFile && more.length === 0 ? [files, sha256] : null;
+}
 
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 export function exportFilesRun(
@@ -153,9 +182,9 @@ export function exportFilesRun(
   const opened = openRun(state, state.query, args.export);
   if (!opened.ok) return opened;
   const list = ["export_files", args.export];
-  const read = args.after === null ? null : positionOf(list, args.after);
-  if (args.after !== null && read === null) return refuse("position_unknown");
-  const [files, sha256] = read === null ? START : [read.slice(0, read.indexOf(":")), read.slice(read.indexOf(":") + 1)];
+  const from = args.after === null ? START : placeOf(positionOf(list, args.after));
+  if (from === null) return refuse("position_unknown");
+  const [files, sha256] = from;
   const rows = state.query(
     sql`SELECT files, sha256, named, next, done FROM ${FILES} WHERE export = ${args.export} AND (files, sha256) > (${files}, ${sha256}) ORDER BY files, sha256 LIMIT ${FILES_LISTED + 1}`,
   );

@@ -50,8 +50,8 @@ export class Source {
     this.export = of;
   }
 
-  /** A page of a dimension's listing. */
-  page<L extends ListName>(list: L, after: string | null, limit: number): Page<Listed[L]> {
+  /** A page of a dimension's listing, or `null` where the dimension knows no such position. */
+  page<L extends ListName>(list: L, after: string | null, limit: number): Page<Listed[L]> | null {
     const { entities, time, organisations, money } = this.#start;
     const ctx = this.#ctx;
     const read = {
@@ -60,13 +60,15 @@ export class Source {
       lines: () => linesListed(organisations, ctx, after, limit),
       facts: () => factsListed(money, ctx, after, limit),
     }[list]();
+    if (!read.ok && read.code === "position_malformed") return null;
     return must(read as { readonly ok: true; readonly value: Page<Listed[L]> }, `a page of ${list}`);
   }
 
   /** Every standing line. */
   *lines(): Generator<Line> {
     for (let after: string | null = null; ; ) {
-      const page: Page<Line> = this.page("lines", after, LISTED_AT_ONCE);
+      const page: Page<Line> | null = this.page("lines", after, LISTED_AT_ONCE);
+      if (page === null) throw new TypeError("export: a position the lines answered was refused");
       yield* page.items;
       if (page.next === null) return;
       after = page.next;
