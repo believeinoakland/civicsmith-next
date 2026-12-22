@@ -2,7 +2,7 @@
 
 22 December 2026. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
-**What you need to do:** answer the one question at the end, and say if anything else here is wrong. Everything else follows your earlier rulings, or is a detail those rulings settle.
+**What you need to do:** say if anything here is wrong. Your question is answered (22 December 2026, harvest map §6 item 310). Everything else follows your earlier rulings, or is a detail those rulings settle.
 
 ## What each part does
 
@@ -47,11 +47,6 @@
 
 **One gap to know about.** Your rule says no part of the assistant reaches members until its AI passes a test. That test, and the small service that publishes the approved list of AIs, aren't in the plan yet. I'll add them before the assistant's turn.
 
-## One question
+## The question, answered
 
-**Must a published case say that AI helped make it?** Civicsmith always records this inside the team. No rule says what readers outside are told.
-
-- **(a) Yes, stated from the record.** A line appears only when some of the text began as a machine draft, and says which parts: "The assistant drafted the account of the contract. A member revised and signed it." A case the assistant didn't help draft carries no line.
-- **(b) No,** since a member stands behind every word. The team can say so if asked.
-
-**I recommend (a).** Critics may use it, but it would do far more harm if it came out later.
+**Must a published case say that AI helped make it?** Yes, stated from the record: a line appears only when some of the text began as a machine draft, and names which parts. A case the assistant didn't help draft carries no line.

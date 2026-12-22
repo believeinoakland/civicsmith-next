@@ -5,6 +5,7 @@ export const meta = {
     { title: 'Port', detail: 'write each unit to its contract (port old behaviour, or make the listed changes)' },
     { title: 'Verify', detail: 'blind read against canon entries, contract and standards' },
     { title: 'Fix', detail: 'fold real findings, reject others with reasons' },
+    { title: 'Integrate', detail: 'merge a stage\'s branches; after the last, open the pull request' },
   ],
 }
 
@@ -12,7 +13,10 @@ export const meta = {
 // { plan: string (why this is Bob's approved plan, with §6 items), scratch: string (the session's scratchpad),
 //   trailer: string (the attribution line or lines a commit message ends with),
 //   units: [{ name, short, wt, branch, dir, npm, docs (report folder), read (extra reading), old, mode,
-//             workers (bool), notes, probes, task (optional: replaces the port task) }] }
+//             workers (bool), notes, probes, task (optional: replaces the port task) }],
+//   stages: optional, in place of units: [[unit, ...], ...], each stage starting from the one before, integrated;
+//   integrate: optional { wt, branch, npm (the packages to test), title, notes }: a worker merges each stage's branches
+//   there, makes the next stage's worktrees, and after the last opens the pull request with auto-merge }
 
 const opts = { model: 'opus', effort: 'medium' }
 const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs'
@@ -64,8 +68,8 @@ const FINDINGS = {
   required: ['findings'],
 }
 
-const results = await pipeline(
-  args.units,
+const run = (units) => pipeline(
+  units,
   (p) => agent(port(p), { ...opts, label: `port ${p.short}`, phase: 'Port' }).then((r) => ({ port: r })),
   (prev, p) => agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS })
     .then((v) => ({ ...prev, findings: v ? v.findings : [] })),
@@ -73,4 +77,28 @@ const results = await pipeline(
     // The coordinating session reads this result whole, so it is short: the full reports are in the unit's docs folder.
     .then((r) => ({ name: p.name, branch: p.branch, findings: prev.findings.length, fix: String(r).slice(0, 900) })),
 )
-return results
+
+
+const integrate = (units, next) => {
+  const g = args.integrate
+  return agent(`This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
+Your task: integrate finished branches. Work in the git worktree ${g.wt} (branch ${g.branch}); never edit another worktree, never force-push, never delete a branch or tag, never print a secret.
+1. Merge into ${g.branch}, in this order: ${units.map((u) => u.branch).join(', ')}. Resolve conflicts by keeping what both sides promise; rebuild root tsconfig references from both sides and regenerate pnpm-lock.yaml with \`pnpm install\`. Read each unit's report (${[...new Set(units.map((u) => u.docs))].join(', ')}): where one lists a change another package must make, make it if it is small and settled; otherwise list it.
+2. Type-check the tree. Bob's rule: "DO NOT run tests unnecessarily. Ever." Run only the tests of packages that two of these branches changed, or that you changed: their result is not known. \`ci\` runs the rest. Fix what fails at its cause; never weaken a test. Run Biome on what you changed.
+3. Push ${g.branch} (retry network errors only).${next ? `
+4. For the next stage make these worktrees from ${g.branch}, and run \`pnpm install\` in each: ${next.map((u) => `${u.wt} on new branch ${u.branch}`).join('; ')}.` : `
+4. Merge origin/main in, push, and open one pull request to main titled "${g.title}": what it does, how it was checked, what is left open, ending with the lines "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and "https://claude.ai/code/session_018Bhceg5vYKwM6eq6xErUMq". Use \`gh api\` (REST only; \`gh pr\` is refused). Turn on auto-merge: \`gh api -X PUT repos/believeinoakland/civicsmith-next/pulls/<n>/ccr/auto_merge -f merge_method=merge\`. Then watch its \`ci\` check with a sleeping loop of at most 9 minutes a command; if it fails, fix the cause and push. Stop when it has merged.
+5. After the merge, close the contract notices it met (\`${CANON} notices\`, \`notices-done <ids> --by <pr>\`), reading each first; list any that needs work.`}
+${g.notes || ''}
+Commit messages end with: ${args.trailer}. Write anything longer than your answer to ${units[0].docs}/integration-${g.branch.replace(/.*\//, '')}.md and commit it before pushing.
+Return at most 8 short lines: merged or not, the pull request, what is left, and only the questions the coordinator must decide.`, { ...opts, label: `integrate ${g.branch}`, phase: 'Integrate' })
+}
+
+const stages = args.stages || [args.units]
+const out = []
+for (let i = 0; i < stages.length; i++) {
+  const done = (await run(stages[i])).filter(Boolean)
+  out.push(...done)
+  if (args.integrate) out.push({ integrate: await integrate(stages[i], stages[i + 1]) })
+}
+return out
