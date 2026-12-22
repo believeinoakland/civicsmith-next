@@ -30,6 +30,9 @@ export const BUNDLES = table({
         sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, stamp INTEGER NOT NULL, state TEXT NOT NULL, version TEXT NOT NULL, versions INTEGER NOT NULL, team TEXT, member_authored INTEGER NOT NULL, open_annotations INTEGER NOT NULL, flag_at TEXT, flag_cause TEXT, flag_source TEXT)`,
         sql`CREATE INDEX ${t}_by_project ON ${t} (project, id)`,
         sql`CREATE INDEX ${t}_by_flag ON ${t} (project, flag_at)`,
+        // A bundle leaves the live record by a gated deletion, which writes `REMOVED` first, or by a purge.
+        // canon:0c6kn6 — Purge
+        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.id, OLD.project); END`,
       ],
     },
   ],
@@ -145,6 +148,27 @@ export const DELETIONS = table({
   ],
 });
 
+/** The bundles a gated deletion removed and no purge has cleared. The store's purge clears tables without telling their
+ *  owner, so the triggers on this table and on the live record see one, whatever order it clears them in: a bundle has
+ *  a row in one of the two until it is purged. The deletion record cannot carry the trigger, being append-only. */
+// canon:0c6kn6 — Purge
+export const REMOVED = table({
+  name: "removed",
+  mode: "mutable",
+  key: ["bundle"],
+  purge: "clear",
+  bundleColumn: "bundle",
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT)`,
+        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.bundle, OLD.project); END`,
+      ],
+    },
+  ],
+});
+
 /** The projects a team-wide bundle's sight is restricted to, written at its creation and never changed: one row per
  *  restricted bundle, the projects as a JSON list. A bundle with no row is seen as its scope is. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
@@ -182,9 +206,9 @@ export const RELEASES = table({
   ],
 });
 
-/** The change feed: one row per change, written in the change's own commit; its position is greater than any its
- *  project's feed has given, those of changes a purge cleared since included; `write_order`, counted from the rows left, would be given
- *  again. */
+/** The change feed: one row per change, written in the change's own commit. Its position follows the last one its
+ *  project's feed gave (`FEED_KEYS`), never the rows left: a purge or an expunging may have removed the newest, whose
+ *  position, and whose `write_order`, would then be given again. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 // canon:g38qjw — The change feed is emitted from the first version
 export const FEED = table({
@@ -204,9 +228,9 @@ export const FEED = table({
   ],
 });
 
-/** The bundles a purge cleared, in the order cleared: each id with its project, and the last position its project's feed
- *  had given when it was cleared, below which no later change is placed. Written only by the roll's trigger, in the
- *  purge's own commit; it holds no content, and no purge clears it. */
+/** The bundles a purge cleared, in the order cleared: each id with its project. Written only by the triggers on
+ *  `BUNDLES` and `REMOVED`, in the purge's own commit; it holds no content, and no purge clears it. An expunging of a
+ *  row of those tables is noted here too, and told apart where this is read: the bundle still has its versions. */
 // canon:0c6kn6 — Purge
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 export const PURGED = table({
@@ -219,30 +243,8 @@ export const PURGED = table({
     {
       step: 1,
       statements: (t) => [
-        sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, bundle TEXT NOT NULL, project TEXT, last INTEGER NOT NULL)`,
-        sql`CREATE INDEX ${t}_by_project ON ${t} (project, last)`,
-      ],
-    },
-  ],
-});
-
-/** Every bundle created where the scope is and not purged, live or removed by a gated deletion, with its type. The
- *  store's purge clears tables without telling their owner, so this table's trigger is what sees one: it notes the
- *  bundle in `PURGED` with the feed's last position, read before the purge clears the feed. The record declares this
- *  table before the feed, and the store clears tables in the order declared. */
-// canon:0c6kn6 — Purge
-export const ROLL = table({
-  name: "roll",
-  mode: "mutable",
-  key: ["bundle"],
-  purge: "clear",
-  bundleColumn: "bundle",
-  migrations: [
-    {
-      step: 1,
-      statements: (t) => [
-        sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT, type TEXT NOT NULL)`,
-        sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} BEGIN INSERT INTO ${PURGED} (bundle, project, last) VALUES (OLD.bundle, OLD.project, (SELECT coalesce(max(f.position), 0) FROM ${FEED} AS f WHERE f.project IS OLD.project)); END`,
+        sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, bundle TEXT NOT NULL, project TEXT)`,
+        sql`CREATE INDEX ${t}_by_project ON ${t} (project, position)`,
       ],
     },
   ],
@@ -250,19 +252,20 @@ export const ROLL = table({
 
 /** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
  *  team-wide scope), made at the first change the feed records, so a position read under a context is opaque and
- *  tells nothing of the changes between two it shows. It holds no content and outlives a purge, so a position a reader
- *  kept across one still reads. */
+ *  tells nothing of the changes between two it shows; and the last position the feed gave. It holds no content and
+ *  outlives a purge, so a position a reader kept across one still reads and none is given again; it declares no key, so
+ *  no expunging reaches it. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const FEED_KEYS = table({
   name: "feed_keys",
   mode: "mutable",
-  key: ["project"],
+  key: [],
   purge: "exempt",
   bundleColumn: null,
   migrations: [
     {
       step: 1,
-      statements: (t) => [sql`CREATE TABLE ${t} (project TEXT, key TEXT NOT NULL)`],
+      statements: (t) => [sql`CREATE TABLE ${t} (project TEXT, key TEXT NOT NULL, last INTEGER NOT NULL)`],
     },
   ],
 });
@@ -275,7 +278,6 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
   name: NAME.value,
   tables: Object.freeze([
     PURGED,
-    ROLL,
     BUNDLES,
     VERSIONS,
     TEXTS,
@@ -283,6 +285,7 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
     ANNOTATIONS,
     ADDRESSINGS,
     DELETIONS,
+    REMOVED,
     FEED,
     RESTRICTIONS,
     RELEASES,

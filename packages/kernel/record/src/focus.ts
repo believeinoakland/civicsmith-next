@@ -14,7 +14,7 @@ import type {
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { query } from "./rows.ts";
-import { ROLL } from "./tables.ts";
+import { BUNDLES, DELETIONS, VERSIONS } from "./tables.ts";
 import { readReach, readReaches } from "./write.ts";
 
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
@@ -42,11 +42,21 @@ export function focusOf(
   const hold = Hold.of(given);
   if (readReach(hold) === null || typeof bundle !== "string") return refuse("bundle_unknown");
   for (const reach of readReaches(hold)) {
-    // The roll, not the live record: a purge reaches a deleted bundle's history, so its focus is asked too.
-    const [row] = query(reach, sql`SELECT type FROM ${ROLL} WHERE bundle = ${bundle} AND project IS ${reach.project}`);
-    if (row === undefined) continue;
+    // A deleted bundle's focus is asked too, since a purge reaches its history; and one whose rows an expunging removed
+    // in part is still held, of a type nobody can say.
+    const [row] = query(
+      reach,
+      sql`SELECT coalesce((SELECT type FROM ${BUNDLES} WHERE id = ${bundle} AND project IS ${reach.project}), (SELECT type FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project})) AS type, EXISTS (SELECT 1 FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}) AS versions`,
+    );
+    const type = row?.type ?? null;
+    if (type === null && Number(row?.versions) !== 1) continue;
     if (reach.project !== null) return accept(reach.project as Id<string>);
-    const answer: unknown = hold.kernel.focusReaders.get(String(row.type))?.(bundle);
+    let answer: unknown;
+    try {
+      answer = hold.kernel.focusReaders.get(String(type))?.(bundle);
+    } catch {
+      return refuse("focus_unknown");
+    }
     if (typeof answer !== "object" || answer === null) return refuse("focus_unknown");
     const { ok, value } = answer as { readonly ok?: unknown; readonly value?: unknown };
     const said = ok === true && (value === null || (typeof value === "string" && value.trim() !== ""));

@@ -88,6 +88,8 @@ export const Cases = casesObject({
         passage: naming(w, { id: open.bundle }, passage(secret.bundle)),
         document: naming(w, { id: secret.bundle }),
         row: naming(w, { id: "EVT-2026-0001" }),
+        "id beside a passage": naming(w, { ...passage(open.bundle), id: secret.bundle }),
+        "passage beside an id": naming(w, { ...passage(secret.bundle), id: open.bundle }),
       };
       for (const hold of [w.notes, terms.hold]) {
         assert.ok(value(readFile(hold, w.ctx.bo, shown.bundle, "names.json")));
@@ -126,7 +128,17 @@ export const Cases = casesObject({
     assert.equal(value(read()).text, "said");
     assert.deepEqual(asked, [{ bundle: landed.bundle, version: landed.version, path: "text.txt", text: "said" }]);
     refusedWith(read(w.ctx.assistant), "file_withheld", "its owner keeps it from an assistant");
-    for (const wrong of [undefined, null, "none", {}, [null], [{}], [{ id: 7 }], [{ id: "" }]]) {
+    for (const wrong of [
+      undefined,
+      null,
+      "none",
+      {},
+      [null],
+      [{}],
+      [{ id: 7 }],
+      [{ id: "" }],
+      [{ document: landed.bundle, id: null }],
+    ]) {
       answer = wrong;
       refusedWith(read(), "file_withheld", JSON.stringify(wrong));
     }

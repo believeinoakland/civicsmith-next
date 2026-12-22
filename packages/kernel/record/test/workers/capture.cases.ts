@@ -10,6 +10,7 @@ import {
   declareMechanicalOperation,
   judge,
   type Promoted,
+  promote,
   readBundle,
   readPassage,
   registerPassageReader,
@@ -118,6 +119,52 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
+  "a migration captures nothing: it neither states another captured original nor gives it other bytes": async (s) => {
+    const { w } = await watched(s);
+    const files = [large("a.pdf", "one"), large("b.pdf", "two"), inline("notes.txt", "seen")];
+    const landed = value(writeNote(w, { files, capture: "a.pdf" })) as Promoted;
+    const unstated = value(writeNote(w, { files })) as Promoted;
+    const migrating = (from: Promoted) => ({ target: { ...over(from), migrateTo: 2 }, fields: { schema: "note@2" } });
+    refusedWith(writeNote(w, { ...migrating(landed), capture: "b.pdf" }), "capture_moved");
+    refusedWith(writeNote(w, { ...migrating(landed), files: [large("a.pdf", "other")] }), "capture_moved");
+    refusedWith(writeNote(w, { ...migrating(unstated), capture: "a.pdf" }), "capture_moved", "a first one too");
+    const migrated = value(
+      writeNote(w, { ...migrating(landed), files: [inline("notes.txt", "rewritten")], capture: "a.pdf" }),
+    ) as Promoted;
+    assert.equal(captureOf(w, migrated), "a.pdf");
+    const cited = { document: landed.bundle, extent: { kind: "document" } };
+    assert.equal(value(await readPassage(w.notes, w.ctx.ann, cited, landed.version)).newer, null);
+  },
+
+  // canon:5mzwff — A replayed creation carries the past's bytes verbatim
+  // canon:343836 — A write over a stale base is never silently applied
+  "a replayed creation states its captured original, and a write over a stale base leaves the live one's": async (
+    s,
+  ) => {
+    const { w } = await watched(s);
+    const replayed = value(
+      inTx(w.notesStore, (tx) =>
+        promote(w.notes, tx, w.ctx.operator, {
+          target: { replay: "note" as ObjectTypeName, id: "NOTE-2025-0001" as Promoted["bundle"] },
+          writer: { writer: "authored" },
+          files: [inline("bundle.md", documentOf("note", { id: "NOTE-2025-0001" })), large("a.pdf", "one")],
+          resolves: [],
+          capture: "a.pdf",
+        }),
+      ),
+    ) as Promoted;
+    assert.equal(captureOf(w, replayed), "a.pdf");
+    const live = value(writeNote(w, { target: over(replayed), files: [large("b.pdf", "two")] })) as Promoted;
+    const stale = value(writeNote(w, { target: over(replayed), files: [large("c.pdf", "three")], capture: "c.pdf" }));
+    assert.equal(stale.landed, "diverged");
+    assert.equal(captureOf(w, live), "a.pdf");
+    const cited = { document: replayed.bundle, extent: { kind: "document" } };
+    const read = value(await readPassage(w.notes, w.ctx.ann, cited, replayed.version));
+    assert.equal(read.newer?.version, live.version, "a kept branch is no newer capture");
+  },
+
   // canon:m3y9mz — Accretive adds need no base check
   // canon:ja743p — A mechanical write changes only its operation's declared fields
   "an accretive add may state the first captured original and never change it, and a mechanical write does neither":
@@ -130,6 +177,17 @@ export const Cases = casesObject({
       const refused = writeNote(w, { target: over(landed), writer: mechanical, capture: "scan.pdf" });
       refusedWith(refused, "fields_undeclared");
       assert.deepEqual(!refused.ok && refused.fields, ["capture"]);
+      const forecast = (capture?: string) =>
+        value(
+          judge(w.notes, w.ctx.ann, {
+            target: over(landed),
+            writer: mechanical,
+            files: [inline("bundle.md", documentOf("note"))],
+            resolves: [],
+            ...(capture === undefined ? {} : { capture }),
+          }),
+        ).map((finding) => finding.code);
+      assert.deepEqual([forecast(), forecast("scan.pdf")], [[], ["fields_undeclared"]], "judging finds it alike");
       const stated = value(writeNote(w, { target: accretive, capture: "scan.pdf" })) as Promoted;
       assert.equal(captureOf(w, stated), "scan.pdf");
       refusedWith(writeNote(w, { target: accretive, capture: "b.pdf" }), "not_accretive");

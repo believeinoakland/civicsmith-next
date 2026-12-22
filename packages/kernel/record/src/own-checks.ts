@@ -21,15 +21,16 @@ import { isOneSentence } from "./words.ts";
 
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
  *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
- *  replayed creation, or the audit), whether the write creates the bundle, whether an edge's target resolves to a
- *  bundle, whether it names a row of a registered row kind its owner answers held and seen, the other bundles whose
- *  live edges cite the subject, and how many citations the project's other bundles hold (`null` for a bundle recorded
- *  under no project). */
+ *  replayed creation, or the audit), whether the write creates the bundle, whether it names another file as the
+ *  captured original than the version it starts from, whether an edge's target resolves to a bundle, whether it names a
+ *  row of a registered row kind its owner answers held and seen, the other bundles whose live edges cite the subject,
+ *  and how many citations the project's other bundles hold (`null` for a bundle recorded under no project). */
 export type OwnContext = {
   readonly kernel: Kernel;
   readonly at: Instant | null;
   readonly legacyReadable: boolean;
   readonly creating: boolean;
+  readonly captureMoved: boolean;
   readonly resolves: (target: string) => boolean;
   readonly row: (target: string) => boolean;
   readonly citers: () => readonly string[];
@@ -336,18 +337,20 @@ export function changedParts(subject: CheckSubject): readonly string[] {
   return changed.sort();
 }
 
-/** What a mechanical write changed outside its operation's declared fields. */
-export function undeclaredChanges(subject: CheckSubject): readonly string[] {
+/** What a mechanical write changed outside its operation's declared fields, which file is the captured original
+ *  (`capture`) included: no operation declares that. */
+export function undeclaredChanges(subject: CheckSubject, captureMoved: boolean): readonly string[] {
   if (subject.writer.writer !== "mechanical") return [];
   const declared = OperationValue.of(subject.writer.operation).fields;
-  return changedParts(subject).filter((part) => !declared.includes(part));
+  const undeclared = changedParts(subject).filter((part) => !declared.includes(part));
+  return captureMoved ? [...undeclared, "capture"] : undeclared;
 }
 
 // canon:ja743p — A mechanical write changes only its operation's declared fields
 // canon:4pjs1g — Mechanical writer
 const mechanicalConformance = (): CatalogEntry =>
-  own("mechanical_conformance", 20, ["fields_undeclared"], (subject) =>
-    undeclaredChanges(subject).length > 0 ? [error("fields_undeclared")] : [],
+  own("mechanical_conformance", 20, ["fields_undeclared"], (subject, _read, context) =>
+    undeclaredChanges(subject, context.captureMoved).length > 0 ? [error("fields_undeclared")] : [],
   );
 
 // A large file's bytes are asked for only by the audit: whether bytes exist under its address, as the probe answers.

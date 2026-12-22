@@ -52,3 +52,38 @@ None was open on either package.
 - `aef3q8`: should the entry say that a change in a source's status covers a use withdrawn and a firmer identity, and an upstream retraction covers an edition superseded or withdrawn? Recommend yes, as decided in U1 item 6.
 - `a19qth`: is a list of purged bundle ids, and the feed's key, a table an owner may declare exempt? Recommend yes: the ledger of issued ids already outlives a purge, and neither holds content.
 - `pksm4g`: is one projector enough? Recommend yes while find is the only consumer; a second would need a name on each.
+
+## Fixes
+After the blind verification (`below-record-verify.md`): 11 fixed, 2 rejected here. Record's tests: 149 pass (6 cases added). Norms is unchanged and was not run again.
+
+- **V1, fixed.** The feed's last position is a counter in `feed_keys`, which no purge clears and, having no declared key, no expunging reaches.
+- **V2, fixed in the record.** The refusal `document_not_in_use` also names the newest later capture and whether it holds the passage (`newer`). It stays a refusal, so a new citation of a withdrawn version is never let through. Norms' `withNewer` must read it (below).
+- **V3, fixed.** A reference carrying both a document and an id is judged by both.
+- **V4, fixed.** A use reader that throws reads as `uses_unreadable`, a focus reader that throws as `focus_unknown`.
+- **V5, rejected here.** Real against `BELOW.md`'s rule, but closing it in the record alone breaks every contract `substrate/contracts` reads through its own hold. The contract states the exception; see the question below.
+- **V6, fixed.** A migration that names another captured original, or gives it other bytes, is refused `capture_moved`: a migration captures nothing.
+- **V7, fixed.** `mechanical_conformance` knows whether the capture moved, so `judge` finds what `promote` refuses.
+- **V8, fixed.** The `roll` table is gone. A purge is seen by triggers on the live record and on `removed` (the bundles a gated deletion removed), and is told only when the bundle's versions are gone too. `focusOf` answers `focus_unknown` for a bundle whose versions are held and whose type is not.
+- **V9, fixed in the record.** Neither the feed's position nor the purge notice depends any longer on the order the store clears tables in, so `kernel/store` need promise none.
+- **V10, fixed.** The contract states large files as the capturing package's duty, and says `readFile` does not judge use.
+- **V11, rejected.** `changesForProjection` predates this work, is marked internal, and its removal is not additive. Recommended below as a change of its own.
+- **V12, fixed.** Cases added for each promise named.
+- **V13, fixed.** Both comments laid out again.
+
+This replaces what is said above of the `roll` table, of `purged` holding a feed position, and of the store's clearing order.
+
+### Contract changes of the fixes
+- `promote`: `capture_moved` (`CaptureMoved`).
+- `readPassage`: the refusal's detail gains `newer`.
+- Doc comments only: `UseReader`, `UsesUnreadable`, `registerUseReader`, `DocumentNotInUse`, `FileReference`, `readFile`, `FocusUnknown`, `Promotion`, `BundleView`, `FeedPosition`.
+
+No other package's `contract.ts` uses a changed item; every dependent type-checks.
+
+### Owed by other packages
+- **Norms** (`src/norms.ts`, `withNewer`): on `document_not_in_use`, read `newer` from the refusal. Until then `newerCaptureHolds` is `null` there.
+- **Ties** (`src/evidenced.ts`, `captureHolds`): ask `inUse` before reading a document's inline files as captured content.
+- **`kernel/store` (U2):** an export class for the record's new tables `removed` and `purged` (never), not `roll`.
+
+### Questions (technical)
+- **V5:** may an undeclared type's files stay readable through its owner's hold until `contracts` registers its reader? Recommend yes, and that the change registering it removes the exception.
+- **V11:** may `changesForProjection` be retired in favour of the projector? Recommend yes, in a change of its own.

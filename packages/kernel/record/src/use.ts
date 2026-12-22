@@ -18,7 +18,7 @@ export function registerUseReader(record: RecordKernel, reader: UseReader): Outc
 }
 
 /** Why a document's version holding those files is not in use, or `null` when it is: it holds no large file, or the
- *  use reader answers them released. No reader, or any answer but the two promised, holds it. */
+ *  use reader answers them released. No reader, one that throws, or any answer but the two promised, holds it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export function heldFor(
@@ -30,7 +30,12 @@ export function heldFor(
   for (const file of files) if (file.held === "large") digests.add(file.sha256);
   if (digests.size === 0) return null;
   if (kernel.useReader === null) return "uses_unreadable";
-  const answer: unknown = kernel.useReader(document, Object.freeze([...digests]));
+  let answer: unknown;
+  try {
+    answer = kernel.useReader(document, Object.freeze([...digests]));
+  } catch {
+    return "uses_unreadable";
+  }
   if (typeof answer !== "object" || answer === null) return "uses_unreadable";
   const { use, code } = answer as { readonly use?: unknown; readonly code?: unknown };
   if (use === "released") return null;

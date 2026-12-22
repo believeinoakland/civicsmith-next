@@ -185,7 +185,7 @@ export async function readPassage(
   Outcome<
     PassageRead,
     PassageUnknown | PassagesUnreadable | DocumentNotInUse,
-    { readonly heldFor?: ForeignCode | UsesUnreadable }
+    { readonly heldFor?: ForeignCode | UsesUnreadable; readonly newer?: PassageRead["newer"] }
   >
 > {
   const hold = Hold.of(given);
@@ -205,8 +205,7 @@ export async function readPassage(
   // canon:343836 — A write over a stale base is never silently applied
   if (judgedVersion === null || judgedVersion.kind === "diverged") return refuse("passage_unknown");
   const why = heldFor(hold.kernel, passage.document, judgedVersion.files);
-  if (why !== null) return refuse("document_not_in_use", { heldFor: why });
-  const holds = await judged(found.reach, reader, passage, judgedVersion);
+  const holds = why === null ? await judged(found.reach, reader, passage, judgedVersion) : null;
   const capture = newerCapture(found.reach, judgedVersion, writerOf);
   // A newer capture awaiting its verdict is not read for the passage either.
   const newer =
@@ -219,5 +218,7 @@ export async function readPassage(
               ? await judged(found.reach, reader, passage, capture)
               : null,
         });
+  // A fact already held on the version cited still learns of a newer capture when that version's use is withdrawn.
+  if (why !== null) return refuse("document_not_in_use", { heldFor: why, newer });
   return accept(Object.freeze({ document: passage.document, version: judgedVersion.version, holds, newer }));
 }

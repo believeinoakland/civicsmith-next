@@ -114,6 +114,29 @@ export const Cases = casesObject({
     assert.equal(bundle.inUse, false, "an answer that comes later is none");
   },
 
+  // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  "a use reader that throws leaves the document out of use, saying it could not be read": async (s) => {
+    const w = await world(s);
+    value(registerPassageReader(w.record, () => true));
+    value(
+      registerUseReader(w.record, (_document, files) => {
+        if (files.includes(sha256("second"))) throw new Error("the verdicts cannot be read");
+        return RELEASED;
+      }),
+    );
+    const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
+    const second = value(
+      writeNote(w, { target: { bundle: first.bundle, base: first.version }, files: [large("scan.pdf", "second")] }),
+    ) as Promoted;
+    const bundle = seen(w, first.bundle);
+    assert.deepEqual([bundle.inUse, bundle.heldFor], [false, "uses_unreadable"]);
+    const refused = await readPassage(w.notes, w.ctx.ann, whole(first.bundle), null);
+    refusedWith(refused, "document_not_in_use");
+    assert.equal(!refused.ok && refused.heldFor, "uses_unreadable");
+    const cited = value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version));
+    assert.deepEqual([cited.holds, cited.newer], [true, { version: second.version, holds: null }]);
+  },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a document the caller may not see reads as an unknown passage, and its use is not asked": async (s) => {
     const w = await world(s);
@@ -170,5 +193,42 @@ export const Cases = casesObject({
       version: second.version,
       holds: true,
     });
+  },
+
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a passage whose cited version was withdrawn is not read, and the refusal still names a newer capture": async (s) => {
+    const w = await world(s);
+    const shown: string[] = [];
+    value(
+      registerPassageReader(w.record, (_passage, version) => {
+        shown.push(version.version);
+        return true;
+      }),
+    );
+    let withdrawn: string[] = [];
+    value(
+      registerUseReader(w.record, (_document, files) =>
+        files.some((one) => withdrawn.includes(one)) ? held("threat_found") : RELEASED,
+      ),
+    );
+    const first = value(writeNote(w, { files: [large("scan.pdf", "first")] })) as Promoted;
+    const read = async () => {
+      const refused = await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version);
+      refusedWith(refused, "document_not_in_use");
+      return refused.ok ? null : { heldFor: refused.heldFor, newer: refused.newer };
+    };
+    withdrawn = [sha256("first")];
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: null }, "none is newer");
+    const second = value(
+      writeNote(w, { target: { bundle: first.bundle, base: first.version }, files: [large("scan.pdf", "second")] }),
+    ) as Promoted;
+    assert.deepEqual(await read(), {
+      heldFor: "threat_found",
+      newer: { version: second.version, holds: true },
+    });
+    assert.deepEqual(shown, [second.version], "the withdrawn version is not shown to the passage reader");
+    withdrawn = [sha256("first"), sha256("second")];
+    assert.deepEqual(await read(), { heldFor: "threat_found", newer: { version: second.version, holds: null } });
   },
 });

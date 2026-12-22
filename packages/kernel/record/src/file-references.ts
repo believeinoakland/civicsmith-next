@@ -36,12 +36,13 @@ export function registerFileReferences(
   return accept(true);
 }
 
-/** The id a reference is seen by: a passage's document, or the id named; `null` for a value that is no reference. */
-function idOf(reference: unknown): Id<string> | null {
+/** The ids a reference is seen by: a passage's document, or the id named, or both where it carries both; `null` for a
+ *  value that is no reference. */
+function idsOf(reference: unknown): readonly Id<string>[] | null {
   if (typeof reference !== "object" || reference === null) return null;
   const { document, id } = reference as { readonly document?: unknown; readonly id?: unknown };
-  const named = document === undefined ? id : document;
-  return typeof named === "string" ? (named as Id<string>) : null;
+  const named = [document, id].filter((one) => one !== undefined);
+  return named.length > 0 && named.every((one) => typeof one === "string") ? (named as Id<string>[]) : null;
 }
 
 /** Whether the call sees everything the file names, by its owner's answer; an answer that is no list withholds it. */
@@ -50,9 +51,13 @@ function idOf(reference: unknown): Id<string> | null {
 function seesAllNamed(given: RecordHold, ctx: CallContext, reader: FileReferencesReader, file: FileAsked): boolean {
   const named: unknown = reader(file, ctx);
   if (!Array.isArray(named)) return false;
-  const ids = (named as readonly unknown[]).map(idOf);
-  if (ids.includes(null)) return false;
-  return [...new Set(ids as readonly Id<string>[])].every((one) => heldAndVisible(given, ctx, one).ok);
+  const ids = new Set<Id<string>>();
+  for (const reference of named as readonly unknown[]) {
+    const seenBy = idsOf(reference);
+    if (seenBy === null) return false;
+    for (const one of seenBy) ids.add(one);
+  }
+  return [...ids].every((one) => heldAndVisible(given, ctx, one).ok);
 }
 
 // canon:3sxgpd — The document's own bytes are the record's word on what it is

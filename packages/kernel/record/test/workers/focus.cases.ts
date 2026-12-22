@@ -56,6 +56,7 @@ export const Cases = casesObject({
     value(
       registerFocusReader(terms.hold, "term" as ObjectTypeName, (bundle) => {
         asked.push(bundle);
+        if (answer instanceof Error) throw answer;
         return answer as ReturnType<FocusReader>;
       }),
     );
@@ -79,9 +80,10 @@ export const Cases = casesObject({
       { ok: true, value: " " },
       undefined,
       PROJECT_B,
+      new Error("the owner's tables cannot be read"),
     ]) {
       answer = wrong;
-      refusedWith(focusOf(terms.hold, term.bundle), "focus_unknown", JSON.stringify(wrong));
+      refusedWith(focusOf(terms.hold, term.bundle), "focus_unknown", String(wrong));
     }
     answer = { ok: true, value: PROJECT_A };
     value(

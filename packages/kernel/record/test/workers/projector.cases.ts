@@ -21,6 +21,7 @@ import {
   changesForProjection,
   deleteBundle,
   type FeedPosition,
+  focusOf,
   openProjector,
   type Projected,
   type Projector,
@@ -30,6 +31,7 @@ import {
   projectedBundle,
   projectedChanges,
   promote,
+  RECORD_PACKAGE,
   registerProjectReader,
   releaseRestriction,
 } from "../../contract.ts";
@@ -76,6 +78,16 @@ const caseOf = (w: World) =>
       }),
     ),
   ) as Promoted;
+
+/** Expunges the rows the key names from one of the record's own tables in the corpus scope, as confidential. */
+const expungeOwn = (w: World, name: string, key: Readonly<Record<string, string | null>>) =>
+  value(
+    transact(w.stores.corpus, attribution(), (tx) => {
+      const table = RECORD_PACKAGE.tables.find((one) => one.name === name);
+      assert.ok(table, name);
+      return expunge(tx, table, key, { ground: "confidential" }, actor("ann"));
+    }),
+  );
 
 /** What happened, each as a short word: a change's kind and bundle, a purged bundle, or an expunged table. */
 const told = (happened: readonly Projected[]) =>
@@ -243,5 +255,71 @@ export const Cases = casesObject({
     assert.deepEqual(told(read.happened), ["expunged facts", `created ${note.bundle}`]);
     assert.deepEqual(projectedChanges(projector, CORPUS, read.next, 10).happened, []);
     assert.deepEqual(projectedChanges(projector, { project: PROJECT_A }, null, 10).happened, [], "another place's");
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
+  "an expunging of the feed's newest row gives its position to no later change": async (s) => {
+    const { w, projector } = await projected(s);
+    writeNote(w);
+    const newest = value(writeNote(w)) as Promoted;
+    const kept = projectedChanges(projector, CORPUS, null, 10).next;
+    const [, last] = changesForProjection(w.notes, null, 10).changes;
+    const reader = changesAfter(w.notes, null, 10, w.ctx.ann).next;
+    expungeOwn(w, "feed", { bundle: newest.bundle });
+    const later = value(writeNote(w)) as Promoted;
+    assert.deepEqual(told(projectedChanges(projector, CORPUS, kept, 10).happened), [
+      "expunged feed",
+      `created ${later.bundle}`,
+    ]);
+    const since = changesForProjection(w.notes, last?.position ?? null, 10).changes;
+    assert.deepEqual(
+      since.map((change) => change.bundle),
+      [later.bundle],
+    );
+    assert.deepEqual(
+      changesAfter(w.notes, reader, 10, w.ctx.ann).changes.map((change) => change.bundle),
+      [later.bundle],
+    );
+    assert.throws(
+      () => expungeOwn(w, "feed_keys", { project: null }),
+      /refused with row_malformed/,
+      "what keeps the position stays",
+    );
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:0c6kn6 — Purge
+  "an expunging of some of the record's rows of a bundle is no purge of it, and a purge after it is one": async (s) => {
+    const { w, projector } = await projected(s);
+    const live = value(writeNote(w)) as Promoted;
+    const torn = value(writeNote(w)) as Promoted;
+    const deleted = value(writeNote(w)) as Promoted;
+    value(
+      inTx(w.notesStore, (tx) =>
+        deleteBundle(w.notes, tx, w.ctx.ann, { bundle: deleted.bundle, base: deleted.version, reason: "A duplicate." }),
+      ),
+    );
+    const kept = projectedChanges(projector, CORPUS, null, 10).next;
+    expungeOwn(w, "feed", { bundle: live.bundle });
+    expungeOwn(w, "bundles", { id: torn.bundle });
+    for (const table of ["removed", "deletions"]) expungeOwn(w, table, { bundle: deleted.bundle });
+    const after = projectedChanges(projector, CORPUS, kept, 10);
+    assert.deepEqual(told(after.happened), [
+      "expunged feed",
+      "expunged bundles",
+      "expunged removed",
+      "expunged deletions",
+    ]);
+    assert.equal(value(projectedBundle(projector, CORPUS, live.bundle)).id, live.bundle);
+    for (const held of [torn, deleted]) {
+      refusedWith(focusOf(w.notes, held.bundle), "focus_unknown", "its versions are held, of a type nobody can say");
+    }
+    for (const held of [live, torn, deleted]) await purgeOne(w, held.bundle);
+    assert.deepEqual(
+      told(projectedChanges(projector, CORPUS, after.next, 10).happened).sort(),
+      [live, torn, deleted].map((held) => `purged ${held.bundle}`).sort(),
+    );
+    refusedWith(focusOf(w.notes, deleted.bundle), "bundle_unknown");
   },
 });

@@ -17,7 +17,7 @@ import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { changesHeld, pageOf } from "./reads.ts";
 import { query, type Reach } from "./rows.ts";
-import { PURGED } from "./tables.ts";
+import { PURGED, VERSIONS } from "./tables.ts";
 import { viewIn } from "./write.ts";
 
 /** A projector as `openProjector` made it: the kernel it reads through and the scopes it was opened on. */
@@ -91,9 +91,10 @@ export function projectedChanges(
   const size = pageOf(limit);
   const happened: Projected[] = [];
   let { purged, expunged, changes } = from;
+  // A bundle whose versions are still held lost its row to an expunging, which its tombstone tells, not to a purge.
   for (const row of query(
     reach,
-    sql`SELECT position, bundle FROM ${PURGED} WHERE position > ${purged} AND project IS ${reach.project} ORDER BY position LIMIT ${size}`,
+    sql`SELECT p.position AS position, p.bundle AS bundle FROM ${PURGED} AS p WHERE p.position > ${purged} AND p.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${VERSIONS} AS v WHERE v.bundle = p.bundle) ORDER BY p.position LIMIT ${size}`,
   )) {
     happened.push(Object.freeze({ happened: "purged", bundle: String(row.bundle) as Id<string> }));
     purged = Number(row.position);
