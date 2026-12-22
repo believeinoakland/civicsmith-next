@@ -83,6 +83,8 @@ One thing is not covered: a signature on a shared guide (question 4). The librar
 
 ## Questions
 
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1, 3 and 4 to 8 as recommended, and folded; the contract did not change. Question 2 is Bob's, and limit 5 stays as it is until he answers. The edge tells a guide's author that teammates can read it (`mwn2ab`).*
+
 For Bob (each changes what members see or can do; the contract follows the recommendation meanwhile):
 
 1. **May teammates read a member's guide before its author adopts it?** (`t27grc`) *Recommend yes*, marked as the author's own: a review can then come first. The other way keeps a rough draft private, and reviews only after adoption.

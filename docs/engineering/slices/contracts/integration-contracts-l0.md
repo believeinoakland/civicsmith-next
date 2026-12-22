@@ -22,7 +22,7 @@ Already made on `claude/below2`, not yet on `main`: `kernel/authority`'s `positi
 | `kernel/authority` | a reader of whether a member is active, for any class of caller | fetch (blocks its code), bias |
 | `kernel/authority` | a reader of whether a project is hidden and when it was last set hidden, whoever calls | ai-accounts |
 | `kernel/credentials` | replace a sealed secret where it may be opened, keeping its member and purpose | ai-accounts: without it no subscription by sign-in lasts |
-| `kernel/record` | a reader of whether an id was purged, and whether it was then open to the whole team | looks |
+| `kernel/record` | a reader of whether an id was purged (whether it was then open to the whole team is no longer needed: `level0-changes.md`) | looks |
 | `kernel/record`, `kernel/provenance`, every package with a table | their readings for an export | export |
 | `kernel/provenance` | a received route for the member's own browser; givers and the directing act in tables of their own | fetch; export |
 | `kernel/store` | the instant the whole store was last purged, kept in each scope; which tables a purge cleared, and when, for the exporter; the litigation hold on `expunge` | looks; export; looks |

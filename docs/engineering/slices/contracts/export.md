@@ -63,6 +63,8 @@ No row of a read that lists for renderings may come from a table that is not `ex
 
 ## Questions
 
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): B1 is built, as a package of its own with a writer in `kernel/store`, and needs the id ledger's part in an export; T1 to T6 as recommended, and folded. The contract did not change. Whether leads travel is Bob's, and stands in `slice/looks`.*
+
 ### For Bob
 
 - **B1. How does a team put its copy back?** The canon says a team that must move "makes a new copy by export and import" (`r1vgyv`), but no entry says what that import does, and no package owns it: `slice/import` takes in published cases, not a team's record. The old program never built it. Without it a team leaves with a copy that can be checked and read, not worked in. *Recommend* building it, as a package of its own: the root of trust only, into an empty new copy only, after the whole copy checks. *Cost:* one contract, a writer in `kernel/store` for every declared table, the id ledger, and how rows of an older version are brought forward. What never leaves (sources' details, members' declared ties, passwords and keys) would be entered again.
